@@ -9,9 +9,8 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { quizReply, rawAnswer, resultReply } from '../supabase/functions/student-submit/quiz-routes.ts';
-import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 
 const B1 = '11111111-1111-4111-8111-111111111111';
 const B2 = '22222222-2222-4222-8222-222222222222';
@@ -218,71 +217,5 @@ describe('a Fill in the Blanks on the student’s page', () => {
     expect(M.describe(one, one.answer)).toBe('chloroplasts / cells');
     expect(one.accepted.map(a => M.describe(one, a))).toEqual(['chloroplasts / leaves']);
     expect(M.describe(one, { [B1]: '   ' })).toBe('');
-  });
-});
-
-describe('Demo Mode’s sample quiz with Fill in the Blanks', () => {
-  const AID = 'sci8-quiz-plant-cells';
-  let realOn;
-  let wasDemo;
-  beforeAll(() => {
-    wasDemo = window.isDemoMode;
-    realOn = BuildFlags.on;
-    BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    loadDemoClass({ quizzes: true });
-    saveReturnSettings('sci8', { student_page_enabled: true });
-  });
-  afterAll(() => {
-    vi.useRealTimers();
-    BuildFlags.on = realOn;
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
-
-  it('is made with the switch on, and each answer earns a share of the points for each blank right', () => {
-    const quiz = QuizData.get('sci8', AID);
-    expect(quiz.questions.map(x => x.kind)).toEqual(['blanks', 'blanks', 'choice']);
-    expect(quiz.questions[0].body.bank).toEqual(['chloroplasts', 'photosynthesis']);
-    expect(quiz.questions.map(x => quizKeyProblem(x))).toEqual([null, null, null]);
-    const m = QuizResults.model('sci8', AID);
-    const [food, cell] = quiz.questions.map(x => x.id);
-    const got = first => {
-      const s = m.students.find(x => x.first === first).sug.counted.questions;
-      return [s[food].earned, s[cell].earned];
-    };
-    expect(got('Cece')).toEqual([2, 3]);
-    expect(got('Noor')).toEqual([2, 2]);
-    expect(got('Sam')).toEqual([1, 1]);
-    expect(got('Liam')).toEqual([1, 2]);
-    expect(got('Priya')).toEqual([1, 2]);
-  });
-
-  it('By Question folds the same answer into one row, as its Spelling reads each blank', () => {
-    const m = QuizResults.model('sci8', AID);
-    const rows = QuizCardGroups.layout(m, m.questions[0]).rows;
-    const right = rows.find(r => r.right);
-    expect(right.who.map(x => x.s.first).sort()).toEqual(['Cece', 'Mateo', 'Noor']);
-    expect(right.text).toBe('photosynthesis / chloroplasts · Photosynthesis / chloroplast');
-    const q = m.questions[0];
-    const [b1, b2] = quizBlankIds(q.body);
-    expect(QuizCardGroups.keyOf(q, { answer: { [b1]: 'Photosynthesis ', [b2]: 'x' } })).toBe(
-      QuizCardGroups.keyOf(q, { answer: { [b2]: 'x', [b1]: 'photosynthesis' } }),
-    );
-    expect(QuizCardGroups.formOf(q, { answer: { [b2]: ' x', [b1]: 'y' } })).toEqual({ [b1]: 'y', [b2]: 'x' });
-  });
-
-  it('Class Results names the word typed most in a blank the key does not take there', () => {
-    const rows = ClassResultsQuiz.stats(QuizResults.model('sci8', AID));
-    expect(rows.map(r => [r.right, r.partly, r.wrong])).toEqual([
-      [3, 3, 0],
-      [2, 4, 0],
-      [4, 0, 2],
-    ]);
-    expect(rows[0].top).toEqual({ text: 'respiration', count: 1 });
-    expect(rows[1].top).toEqual({ text: 'membrane', count: 1 });
   });
 });

@@ -6,7 +6,7 @@
  * migrations/20261102_courses_count_equally.sql.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const CID = 'e0000000-0000-4000-8000-00000000ce01';
 const B = 'e0000000-0000-4000-8000-00000000ce02';
@@ -171,81 +171,5 @@ describe('saving and loading', () => {
     }
     expect(patches[0]).toMatchObject({ courses_count_equally: true });
     expect('courses_count_equally' in (patches[1] || {})).toBe(false);
-  });
-});
-
-describe('Copy Grading Setup', () => {
-  beforeEach(setUpClass);
-
-  it('copies it with the calculation method', async () => {
-    _cache.courseConfigs[CID].coursesCountEqually = true;
-    var plan = GradingSetupCopy.planSetup(CID, B, { calcMethod: true });
-    expect(plan.changes).toEqual([
-      {
-        key: 'calcMethod',
-        label: 'Calculation Method',
-        lines: ['Mean → Mean, each course counted equally.'],
-      },
-    ]);
-    await GradingSetupCopy.applySetup(plan, {});
-    expect(getCoursesCountEqually(B)).toBe(true);
-  });
-});
-
-describe('in Class Settings', () => {
-  var confirms;
-  var originalConfirm;
-  var originalGetElementById;
-  var originalScrollTo;
-  var main;
-
-  beforeEach(() => {
-    setUpClass();
-    confirms = [];
-    originalConfirm = globalThis.showConfirm;
-    globalThis.showConfirm = function (title, message, okLabel, okStyle, onConfirm) {
-      confirms.push({ title, message, run: onConfirm });
-    };
-    main = { innerHTML: '' };
-    originalGetElementById = document.getElementById;
-    document.getElementById = function (id) {
-      return id === 'main' ? main : originalGetElementById(id);
-    };
-    originalScrollTo = window.scrollTo;
-    window.scrollTo = function () {};
-    DashClassManager.resetState();
-    DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-  });
-
-  afterEach(() => {
-    globalThis.showConfirm = originalConfirm;
-    document.getElementById = originalGetElementById;
-    window.scrollTo = originalScrollTo;
-  });
-
-  it('the Grading tab switch names both courses and asks before changing grades', () => {
-    DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
-    expect(main.innerHTML).toContain('Each Course Counts Equally');
-    expect(main.innerHTML).not.toMatch(/id="cm-courses-equal"[^>]*checked/);
-    expect(main.innerHTML).toContain('A course with more competencies or folders counts for more in the overall.');
-    DashClassManager.handleChange({ dataset: { actionChange: 'cmCoursesCountEqually' }, checked: true });
-    expect(confirms).toHaveLength(1);
-    expect(confirms[0].title).toBe('Count Each Course Equally?');
-    expect(confirms[0].message).toContain('1 of your 1 students');
-    expect(getCoursesCountEqually(CID)).toBe(false);
-    confirms[0].run();
-    expect(getCoursesCountEqually(CID)).toBe(true);
-    expect(main.innerHTML).toMatch(/id="cm-courses-equal"[^>]*checked/);
-    expect(main.innerHTML).toContain('English Language Arts 8 and Social Studies 8 each make up half of the overall.');
-  });
-
-  it('is not shown for a class with one course', () => {
-    _cache.learningMaps[CID].sections.forEach(function (s) {
-      s.subject = 'ela';
-    });
-    DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
-    expect(main.innerHTML).toContain('Points and Proficiency');
-    expect(main.innerHTML).not.toContain('Each Course Counts Equally');
   });
 });

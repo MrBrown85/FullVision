@@ -10,7 +10,8 @@
  * with them, even after it reloaded.
  *
  * Two devices here are "the laptop" (the device this file drives: the real
- * data layer, outbox and Class Settings) and "the school computer". The
+ * data layer, the outbox, and what Class Settings' screens call,
+ * tests/helpers/class-settings-presses.js) and "the school computer". The
  * school computer's change reaches the stand-in server as one request
  * naming the one setting (server.fromAnotherDevice); the first describe
  * checks that this is what a real device with a fresh copy sends, and the
@@ -41,6 +42,8 @@ import {
   classSettingsServer,
 } from './helpers/class-settings-server.js';
 import { phoneFiles } from './helpers/entry-files.js';
+import { forgetPage, openClassSettings } from './helpers/class-settings-presses.js';
+import { duplicateClass } from '../data-api/classActions.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
@@ -58,51 +61,12 @@ vi.setConfig({ testTimeout: 30000 });
 let server;
 let original;
 let tabs = [];
+/** Class Settings, open on the laptop. */
+let form;
 
 const setOnline = on => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
 
 /* ── The laptop ─────────────────────────────────────────────────────────── */
-
-/* Everything a page holds in memory goes, as on a reload or when the tab is
-   closed. localStorage (the saved classes and the outbox) stays. */
-function forgetPage() {
-  Object.keys(_cache).forEach(function (field) {
-    _cache[field] = field === 'courses' || field === 'config' ? null : {};
-  });
-  COURSES = loadCourses();
-  _classVersion = {};
-  _classFresh = {};
-  _refreshState = {};
-  _loadError = {};
-  _localWrites = {};
-  _serverState = {};
-  _dirtyMarked = {};
-  _classLoads = {};
-  _initPromise = null;
-  _gradeReturnsLoadedFor = {};
-  _studentSaveQueue = {};
-  _assessmentSaveQueue = {};
-  _categorySaveQueue = {};
-  _learningMapSaveQueue = {};
-  _learningMapIdRemap = {};
-  _noteSaveQueue = {};
-  _idRekeys = {};
-  _pendingSyncs = 0;
-  _pendingLocalCids.clear();
-  _idmapRaw = null;
-  _idmapCache = null;
-  _echoNeedsReload = false;
-  _classBundleMissing = false;
-  _useSupabase = false;
-  _supabaseDegraded = false;
-  _teacherId = null;
-  // The next write configures whichever copy of the outbox is current.
-  _outboxConfigured = false;
-  if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
-  _loadRetryTimer = null;
-  clearProfCache();
-  DashClassManager.resetState();
-}
 
 /* The outbox module loads again with the page. Offline while it loads, so
    its start-up flush stays quiet (as tests/write-path-audit.test.js does). */
@@ -143,14 +107,7 @@ async function openApp(opts) {
   await initData(CID);
   if (connected) await quiet();
   else await settle();
-  DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-  DashClassManager.openClassManager();
-  DashClassManager.handleAction('cmTermCancel', { dataset: {} }); // no term edits left from another test
-  // The categories are asked for on a timer (_cmCatPrepare): let it run. A
-  // draw that built every tab took long enough that it always had.
-  await new Promise(r => setTimeout(r, 5));
-  await settle();
-  if (connected) await quiet();
+  form = openClassSettings(CID);
 }
 
 /* The class changed on the server and the laptop hears of it (its sync
@@ -184,22 +141,6 @@ function useDevice(image) {
   localStorage._store = image ? JSON.parse(image) : {};
 }
 
-/* ── Class Settings, as the teacher's clicks reach it ───────────────────── */
-const act = (action, dataset) => DashClassManager.handleAction(action, { dataset: dataset || {} });
-// Points and Proficiency is locked until Edit and saves with Save: edit, press a preset, save.
-const pointsScale = name => {
-  act('cmSetTab', { tab: 'grading' });
-  act('cmPtsEdit');
-  act(name);
-  act('cmPtsSave');
-  act('cmPtsCancel');
-};
-const input = (action, dataset, value) =>
-  DashClassManager.handleInput({ dataset: Object.assign({ actionInput: action }, dataset), value: String(value) });
-const change = (action, props) =>
-  DashClassManager.handleChange(Object.assign({ dataset: { actionChange: action } }, props));
-const blur = (action, value) => DashClassManager.handleBlur({ dataset: { actionBlur: action }, value: value });
-
 const BC_SCALE = () => ({
   boundaries: clone(DEFAULT_GRADING_SCALE.boundaries),
   percents: clone(BC_LETTER_BAND_PERCENTS),
@@ -227,7 +168,7 @@ const SETTINGS = [
     harm: true,
     was: 'mostRecent',
     now: 'highest',
-    set: v => act('cmSetCalcMethod', { value: v }),
+    set: v => form.method(v),
     // shared/calc.ts: cc.calcMethod || course.calcMethod || 'average'
     held: () => (getCourseConfig(CID) || {}).calcMethod || (COURSES[CID] || {}).calcMethod || 'average',
   },
@@ -237,11 +178,7 @@ const SETTINGS = [
     harm: true,
     was: 0.7,
     now: 0.9,
-    // The slider saves when it is let go (its change event), as a drag ends.
-    set: v => {
-      input('cmDecaySlider', {}, Math.round(v * 100));
-      change('cmDecayCommit', { value: String(Math.round(v * 100)) });
-    },
+    set: v => form.newer(Math.round(v * 100)),
     // shared/calc.ts: cc.decayWeight != null ? cc.decayWeight : course.decayWeight || 0.65
     held: () => {
       const cc = getCourseConfig(CID) || {};
@@ -254,7 +191,7 @@ const SETTINGS = [
     harm: true,
     was: 3,
     now: 5,
-    set: v => change('cmRecentLimit', { value: v ? String(v) : '' }),
+    set: v => form.recent(v),
     held: () => getRecentScoreLimit(CID) || null,
   },
   {
@@ -263,7 +200,7 @@ const SETTINGS = [
     harm: true,
     was: 3,
     now: null,
-    set: v => change('cmRecentLimit', { value: v ? String(v) : '' }),
+    set: v => form.recent(v),
     held: () => getRecentScoreLimit(CID) || null,
   },
   {
@@ -272,7 +209,7 @@ const SETTINGS = [
     harm: true,
     was: false,
     now: true,
-    set: v => change('cmFoldersCountAsOne', { checked: v }),
+    set: v => form.foldersAsOne(v),
     held: () => getFoldersCountAsOne(CID),
   },
   {
@@ -281,7 +218,7 @@ const SETTINGS = [
     harm: true,
     was: true,
     now: false,
-    set: v => change('cmCoursesCountEqually', { checked: v }),
+    set: v => form.coursesEqual(v),
     held: () => getCoursesCountEqually(CID),
   },
   {
@@ -292,10 +229,9 @@ const SETTINGS = [
     now: clone(DEFAULT_GRADING_SCALE),
     // The two scales Class Settings has a button for. Save waits for a change, so the
     // defaults are set from the BC scale (as Reset to Defaults is pressed on a changed class).
-    set: v => {
-      if (v.percents['4-'] != null) return pointsScale('cmPointsScaleBc');
-      pointsScale('cmPointsScaleBc');
-      pointsScale('cmPointsScaleReset');
+    set: async v => {
+      await form.scale('bc');
+      if (v.percents['4-'] == null) await form.scale('reset');
     },
     held: () => clone(getGradingScale(CID)),
   },
@@ -315,7 +251,11 @@ const SETTINGS = [
     harm: true,
     was: true,
     now: false,
-    set: v => act('cmSetRoundPercent', { value: v ? 'whole' : 'decimal' }),
+    // Save waits for a change here too, and a Grade 9 class shows one decimal until told otherwise.
+    set: async v => {
+      if (getRoundWholePercent(CID) === v) await form.whole(!v);
+      await form.whole(v);
+    },
     held: () => getRoundWholePercent(CID),
     other: 'Rubric Levels',
   },
@@ -325,7 +265,7 @@ const SETTINGS = [
     harm: true,
     was: 'letter',
     now: 'both',
-    set: v => act('cmSetGradingSystem', { value: v }),
+    set: v => form.style(v),
     held: () => courseGradeMode(CID),
   },
   {
@@ -334,13 +274,7 @@ const SETTINGS = [
     harm: true,
     was: TERMS_A,
     now: TERMS_B,
-    set: rows => {
-      act('cmTermPreset', { value: 'semesters' }); // two rows to type into
-      rows.forEach((r, i) =>
-        ['label', 'starts_on', 'ends_on'].forEach(f => input('cmTermLive', { idx: String(i), field: f }, r[f])),
-      );
-      act('cmTermSave');
-    },
+    set: rows => form.semesters(rows),
     held: () => clone(getReportingTerms(CID)),
   },
   {
@@ -348,7 +282,7 @@ const SETTINGS = [
     col: 'level_order',
     was: 'asc',
     now: 'desc',
-    set: v => act('cmSetLevelOrder', { value: v }),
+    set: v => form.levels(v),
     held: () => (levelOrderFor(CID)[0] === 1 ? 'asc' : 'desc'),
   },
   {
@@ -364,7 +298,7 @@ const SETTINGS = [
     col: 'late_work_policy',
     was: 'Two days of grace.',
     now: 'No late work after the unit test.',
-    set: v => blur('cmLateWorkPolicy', v),
+    set: v => form.lateWork(v),
     held: () => (COURSES[CID] || {}).lateWorkPolicy,
   },
 ];
@@ -377,7 +311,7 @@ async function laptopHolds(s) {
     expect(server.course[s.col]).toEqual(s.was);
     return;
   }
-  s.set(s.was);
+  await s.set(s.was);
   await quiet();
   expect(server.course[s.col], 'the laptop’s own earlier change reached the server').toEqual(s.was);
 }
@@ -389,7 +323,7 @@ function schoolSets(s) {
 /* Tonight, on the laptop: a different setting, nothing else. */
 async function laptopSavesAnother(s) {
   const other = byName(s.other || 'Round to a Whole %');
-  other.set(other.was);
+  await other.set(other.was);
   await quiet();
   expect(server.course[other.col], 'the setting the laptop did change was saved').toEqual(other.was);
 }
@@ -401,20 +335,12 @@ beforeEach(() => {
     teacher: _teacherId,
     quiet: _REFRESH_QUIET_MS,
     bundle: globalThis.__FV_CLASS_BUNDLE,
-    confirm: globalThis.showConfirm,
-    undo: globalThis.showUndoToast,
-    dismiss: globalThis.dismissUndoToast,
     queue: window.v2Queue,
     store: localStorage._store,
   };
   tabs = [];
   _REFRESH_QUIET_MS = 0;
   globalThis.__FV_CLASS_BUNDLE = true;
-  // Every "this changes grades for N students" question is answered Change.
-  globalThis.showConfirm = (title, message, ok, style, onConfirm) => onConfirm();
-  // Points and Proficiency offers Undo after Save; nothing here presses it.
-  globalThis.showUndoToast = () => {};
-  globalThis.dismissUndoToast = () => {};
   localStorage._store = {};
   server = classSettingsServer();
   globalThis.getSupabase = () => server.fake;
@@ -431,9 +357,6 @@ afterEach(() => {
   window.v2Queue = original.queue;
   if (original.queue && typeof original.queue.claim === 'function') original.queue.claim();
   globalThis.getSupabase = original.getSupabase;
-  globalThis.showConfirm = original.confirm;
-  globalThis.showUndoToast = original.undo;
-  globalThis.dismissUndoToast = original.dismiss;
   globalThis.__FV_CLASS_BUNDLE = original.bundle;
   _useSupabase = original.useSupabase;
   _teacherId = original.teacher;
@@ -500,7 +423,7 @@ describe('the stand-in server', () => {
 describe('a device with a fresh copy of the class', () => {
   it.each(SETTINGS.filter(s => s.set).map(s => [s.name, s]))('saves %s, and the server takes it', async (_, s) => {
     await openApp();
-    s.set(s.now);
+    await s.set(s.now);
     await quiet();
     expect(server.course[s.col]).toEqual(s.now);
     expect(s.held()).toEqual(s.now);
@@ -557,7 +480,7 @@ describe('what does not change', () => {
     await openApp();
     await laptopHolds(method); // Most Recent
     schoolSets(method); // Highest
-    method.set('decayingAvg'); // the laptop, later, not told
+    await method.set('decayingAvg'); // the laptop, later, not told
     await quiet();
     expect(server.course.calc_method).toBe('decayingAvg');
   });
@@ -624,7 +547,7 @@ describe('a second tab, with no connection in either', () => {
     localStorage.setItem('gb-courseconfig-' + CID, JSON.stringify(saved));
     window.v2Queue.push('update_course', { p_course_id: CID, p_patch: { level_order: 'desc', _changed_only: true } });
 
-    act('cmSetRoundPercent', { value: 'whole' });
+    await form.whole(true);
     await settle();
     expect(window.v2Queue.queued('update_course').map(e => e.payload.p_patch)).toEqual([
       { level_order: 'desc', _changed_only: true },
@@ -640,32 +563,24 @@ describe('a second tab, with no connection in either', () => {
 describe('every save of a class setting on the desktop leaves a method changed at school alone', () => {
   const SRC = 'e0000000-0000-4000-8000-0000000000b2';
   const SAVES = SETTINGS.filter(s => s.set && s.col !== 'calc_method').map(s => [s.name, () => s.set(s.was)]);
-  SAVES.push([
-    'Class Name',
-    () =>
-      DashClassManager.handleBlur({
-        dataset: { actionBlur: 'cmUpdateName' },
-        value: 'History 12 (Block C)',
-        style: {},
-      }),
-  ]);
+  SAVES.push(['Class Name', () => form.name('History 12 (Block C)')]);
   SAVES.push([
     'Copy Grading Setup into the class (Course % and Rubric Levels from another class)',
     async () => {
       // Another class on this device, set up differently.
       COURSES[SRC] = { id: SRC, name: 'History 11', gradeLevel: '11', gradingSystem: 'proficiency' };
       _cache.courseConfigs[SRC] = { roundPercent: true, levelOrder: 'asc' };
-      const plan = GradingSetupCopy.planSetup(SRC, CID, { roundPercent: true, levelOrder: true });
-      expect(plan.changes.map(c => c.key)).toEqual(['roundPercent', 'levelOrder']);
-      await GradingSetupCopy.applySetup(plan);
+      const plan = form.planCopy(SRC, ['roundPercent', 'levelOrder']);
+      expect(plan.changes.map(c => c.part)).toEqual(['roundPercent', 'levelOrder']);
+      await form.copy(plan);
     },
   ]);
   SAVES.push([
     'Save Categories (a new weighting)',
     async () => {
-      input('cmCatWeightLive', { idx: '0' }, 70);
-      input('cmCatWeightLive', { idx: '1' }, 30);
-      act('cmCatSave');
+      form.category(0, { weight: 70 });
+      form.category(1, { weight: 30 });
+      await form.saveCategories();
       await quiet();
       expect(server.categories.map(c => c.weight)).toEqual([70, 30]);
     },
@@ -720,7 +635,7 @@ describe('two computers, one class: the grades each one works out', () => {
     const method = byName('Calculation Method');
     // Last month, on the laptop.
     await openApp();
-    method.set('mostRecent');
+    await method.set('mostRecent');
     await quiet();
     expect(everyStudent()).toEqual(MOST_RECENT);
     const laptop = closeApp();
@@ -729,7 +644,7 @@ describe('two computers, one class: the grades each one works out', () => {
     useDevice(null);
     await openApp();
     expect(everyStudent()).toEqual(MOST_RECENT);
-    method.set('highest');
+    await method.set('highest');
     await quiet();
     expect(server.course.calc_method).toBe('highest');
     expect(everyStudent()).toEqual(HIGHEST);
@@ -796,7 +711,7 @@ describe('a change this device has made and not yet sent', () => {
     const round = byName('Round to a Whole %');
     await openApp();
     await goOffline();
-    round.set(true);
+    await round.set(true);
     await settle();
     expect(server.course.round_percent).toBe(null);
     await openApp(); // online again: the class list and the class load while the change still waits
@@ -809,7 +724,7 @@ describe('a change this device has made and not yet sent', () => {
     const levels = byName('Rubric Levels');
     await openApp();
     await goOffline();
-    levels.set('asc');
+    await levels.set('asc');
     await settle();
     schoolSets(byName('Count Only the Most Recent')); // something else changes at school
     server.reachable = true;
@@ -825,7 +740,7 @@ describe('a change this device has made and not yet sent', () => {
     const style = byName('Grading Style');
     await openApp();
     await goOffline();
-    style.set('letter');
+    await style.set('letter');
     await settle();
     await openApp();
     await goOnline();
@@ -845,7 +760,7 @@ describe('a save made offline with an old copy, sent later', () => {
       await goOffline();
       schoolSets(s);
       const other = byName(s.other || 'Round to a Whole %');
-      other.set(other.was);
+      await other.set(other.was);
       await settle();
       expect(server.sent.filter(r => r.name === 'update_course').length, 'nothing sent while offline').toBe(
         server.patches().length,
@@ -862,7 +777,7 @@ describe('a save made offline with an old copy, sent later', () => {
     await laptopHolds(method);
     await goOffline();
     schoolSets(method);
-    act('cmSetRoundPercent', { value: 'whole' });
+    await form.whole(true);
     await settle();
     await openApp(); // the next evening, online
     await goOnline();
@@ -885,7 +800,7 @@ describe('an update_course written to the outbox by the code before this fix', (
     await openApp();
     await laptopHolds(byName('Calculation Method'));
     server.sent.length = 0;
-    act('cmSetRoundPercent', { value: 'whole' });
+    await form.whole(true);
     await quiet();
     // On main this was the whole copy: expect(server.patches()).toEqual([WHOLE_COPY])
     // passed there (commit bf757b81). With the fix it is the one key the
@@ -1013,7 +928,7 @@ describe('an old whole-copy update_course is weighed against the server’s row 
     expect(getSyncDotState().status).toBe('error');
     expect(told).toEqual([NOT_SENT]);
     // The teacher sets it again, and that goes.
-    act('cmSetLevelOrder', { value: 'asc' });
+    form.levels('asc');
     await quiet();
     expect(server.patches()).toEqual([{ level_order: 'asc' }]);
   });
@@ -1055,7 +970,7 @@ describe('an old whole-copy update_course is weighed against the server’s row 
     expect(cc.gradingScale).toBeUndefined();
     expect(cc.roundPercent).toBeUndefined();
     // Not by a later save of something else, either.
-    act('cmSetLevelOrder', { value: 'asc' });
+    form.levels('asc');
     await quiet();
     expect(server.patches()).toEqual([{ level_order: 'asc' }]);
     // Nor on the next page.
@@ -1101,7 +1016,7 @@ describe('an old whole-copy update_course is weighed against the server’s row 
     expect(getSyncDotState().status).toBe('error');
     // A later settings save for the class lands. It used to clear the
     // failed save, and the red dot with it, in the same second.
-    act('cmSetRoundPercent', { value: 'whole' });
+    await form.whole(true);
     await quiet();
     expect(server.patches()).toEqual([{ round_percent: true }]);
     expect(getSyncDotState().status).toBe('error');
@@ -1252,7 +1167,7 @@ describe('what a settings write is kept and sent as', () => {
     await openApp();
     const before = server.fake.calls.length;
     saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID)));
-    act('cmSetLevelOrder', { value: 'desc' }); // Extending First, as the class already is
+    form.levels('desc'); // Extending First, as the class already is
     await quiet();
     expect(server.fake.calls.slice(before)).toEqual([]);
   });
@@ -1260,8 +1175,8 @@ describe('what a settings write is kept and sent as', () => {
   it('is queued with a mark that says "only what changed", and no request carries the mark', async () => {
     await openApp();
     await goOffline();
-    act('cmSetRoundPercent', { value: 'whole' });
-    act('cmSetGradingSystem', { value: 'letter' });
+    await form.whole(true);
+    form.style('letter');
     await settle();
     expect(window.v2Queue.queued('update_course').map(e => e.payload.p_patch)).toEqual([
       { round_percent: true, _changed_only: true },
@@ -1276,7 +1191,7 @@ describe('what a settings write is kept and sent as', () => {
     for (const s of SETTINGS.filter(x => x.set)) {
       server.sent.length = 0;
       // A value the class does not already have, so there is a change to send.
-      s.set(JSON.stringify(s.held()) === JSON.stringify(s.now) ? s.was : s.now);
+      await s.set(JSON.stringify(s.held()) === JSON.stringify(s.now) ? s.was : s.now);
       await quiet();
       const keys = [].concat(...server.patches().map(Object.keys));
       expect(
@@ -1298,7 +1213,7 @@ describe('what a settings write is kept and sent as', () => {
     expect(window.v2Queue.deadLetter().map(e => e.payload.p_patch)).toEqual([
       { calc_method: 'bogus', round_percent: true, _changed_only: true },
     ]);
-    act('cmSetRoundPercent', { value: 'decimal' });
+    await form.whole(false);
     await quiet();
     expect(server.course.round_percent).toBe(false);
     // The newer Round to a Whole % landed: the refused one no longer sets it.
@@ -1323,8 +1238,8 @@ describe('lists saved whole', () => {
     });
     expect(server.categories.map(c => c.name)).toEqual(['Assignments', 'Tests', 'Projects']);
     // On the laptop: rename one category, nothing else.
-    input('cmCatNameLive', { idx: '1' }, 'Quizzes');
-    act('cmCatSave');
+    form.category(1, { name: 'Quizzes' });
+    await form.saveCategories();
     await quiet();
     expect(server.categories.map(c => c.name)).toContain('Projects');
   });
@@ -1338,8 +1253,8 @@ describe('lists saved whole', () => {
         { id: CAT_TESTS, name: 'Tests', weight: 70 },
       ],
     });
-    input('cmCatNameLive', { idx: '1' }, 'Quizzes');
-    act('cmCatSave');
+    form.category(1, { name: 'Quizzes' });
+    await form.saveCategories();
     await quiet();
     expect(server.categories.map(c => c.weight)).toEqual([30, 70]);
   });
@@ -1351,8 +1266,8 @@ describe('lists saved whole', () => {
     await openApp();
     await laptopHolds(terms);
     schoolSets(terms);
-    input('cmTermLive', { idx: '0', field: 'label' }, 'First Half');
-    act('cmTermSave');
+    form.term(0, 'name', 'First Half');
+    await form.saveTerms();
     await quiet();
     expect(server.course.reporting_terms.map(t => t.label)).toEqual(['First Half', 'Term 2']);
     expect(server.course.reporting_terms[0].ends_on).toBe(TERMS_A[0].ends_on);
@@ -1375,9 +1290,9 @@ describe('Save Categories works offline, over the class’s categories version',
     await openApp();
     const loaded = server.categoriesVersion;
     server.fake.calls.length = 0;
-    input('cmCatWeightLive', { idx: '0' }, 70);
-    input('cmCatWeightLive', { idx: '1' }, 30);
-    act('cmCatSave');
+    form.category(0, { weight: 70 });
+    form.category(1, { weight: 30 });
+    await form.saveCategories();
     await quiet();
     expect(server.categories.map(c => c.weight)).toEqual([70, 30]);
     expect(sentSaves()[0].params.p_if_version).toBe(loaded);
@@ -1387,13 +1302,13 @@ describe('Save Categories works offline, over the class’s categories version',
   it('offline: the list is kept and queued, and goes out when the connection is back', async () => {
     await openApp();
     await goOffline();
-    input('cmCatWeightLive', { idx: '0' }, 70);
-    input('cmCatWeightLive', { idx: '1' }, 30);
-    act('cmCatSave');
+    form.category(0, { weight: 70 });
+    form.category(1, { weight: 30 });
+    await form.saveCategories();
     await settle();
     expect(getCategories(CID).map(c => c.weight)).toEqual([70, 30]);
     expect(window.v2Queue.queued('save_categories').length).toBe(1);
-    expect(DashClassManager.categoriesDraft().dirty).toBe(false);
+    expect(form.hasUnsavedPercent()).toBe(false);
     await goOnline();
     expect(server.categories.map(c => c.weight)).toEqual([70, 30]);
     expect(window.v2Queue.queued('save_categories').length).toBe(0);
@@ -1402,8 +1317,8 @@ describe('Save Categories works offline, over the class’s categories version',
   it('the list changed on another device first: refused, this device takes the server’s list, what was saved is kept beside it', async () => {
     await openApp();
     await goOffline();
-    input('cmCatNameLive', { idx: '1' }, 'Quizzes');
-    act('cmCatSave');
+    form.category(1, { name: 'Quizzes' });
+    await form.saveCategories();
     await settle();
     schoolAddsProjects();
     await goOnline();
@@ -1729,9 +1644,8 @@ describe('a class made on this device reaches the server with the settings this 
     // The original's class row says Average; this device's settings for it
     // say Decaying Average 80% (it is what the device grades with).
     await openApp();
-    act('cmSetCalcMethod', { value: 'decayingAvg' });
-    input('cmDecaySlider', {}, 80);
-    change('cmDecayCommit', { value: '80' });
+    form.method('decayingAvg');
+    form.newer(80);
     await quiet();
     COURSES[CID].calcMethod = 'average';
     COURSES[CID].decayWeight = 0.65;
@@ -1746,7 +1660,7 @@ describe('a class made on this device reaches the server with the settings this 
       if (name === 'update_course' && params.p_course_id !== CID) sent.push(clone(params.p_patch));
       return send(name, params);
     };
-    DashClassManager.duplicateCourse(CID, 'C');
+    await duplicateClass(CID, 'C');
     for (let i = 0; i < 40; i++) await settle();
     const copy = Object.keys(COURSES).find(cid => cid !== CID);
     expect(copy).toBe('e0000000-0000-4000-8000-00000000c0de');
@@ -1846,9 +1760,10 @@ describe('a class saved before its copy said whether older notes are still owed'
       'list_teacher_courses',
       'get_class_bundle',
       'list_course_submissions_since',
+      'list_course_recordings', // every page asks it: the data layer here has all its files, as a page's has
       'list_course_goal_dates',
       'list_course_core_self_assessments',
-      'list_course_guardians',
+      // The old computer app's Class Settings also asked for list_course_guardians. The new one does not.
     ]);
     expect(server.fake.calls.find(c => c.name === 'get_class_bundle').params.p_if_version).toBe(server.version);
   });
@@ -1887,7 +1802,7 @@ describe('Demo Mode', () => {
     await openApp();
     localStorage.setItem('gb-demo-mode', '1');
     server.sent.length = 0;
-    act('cmSetRoundPercent', { value: 'whole' });
+    await form.whole(true);
     await settle();
     expect(getRoundWholePercent(CID)).toBe(true);
     expect(server.sent).toEqual([]);

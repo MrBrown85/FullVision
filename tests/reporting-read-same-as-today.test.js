@@ -8,19 +8,10 @@ import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import {
-  keepLastStudent,
-  readComments,
-  readLastStudent,
-  readReports,
-  readReportShown,
-  readSupports,
-} from '../data-api/reportComments.ts';
+import { readComments, readReports } from '../data-api/reportComments.ts';
 import { pronounWords } from '../data-api/pronouns.ts';
-import { readRoster } from '../data-api/roster.ts';
 
-for (const file of ['teacher/report-one-head.ts', 'teacher/page-reports.ts'])
-  runInThisContext(appSource(file), { filename: file });
+for (const file of []) runInThisContext(appSource(file), { filename: file });
 
 const SHELL =
   '<html><body><div id="page-layout"><div id="sidebar-mount"></div><button id="sidebar-toggle"></button><div id="main"></div></div></body></html>';
@@ -140,97 +131,10 @@ function makeClass(seed, terms) {
 }
 
 const find = selector => document.querySelector(selector);
-const wordsIn = selector => find(selector)?.textContent.trim() ?? '';
-const isShown = selector => find(selector) !== null && !find(selector).closest('[hidden]');
-
-/** linkedom leaves a text box's words escaped, which a browser doesn't. */
-function typedIn(box) {
-  const words = document.createElement('div');
-  words.innerHTML = box.textContent;
-  return words.textContent;
-}
-
-/** What today's page draws for each student in one report. */
-function drawToday(CID, report) {
-  let annotate;
-  window.setSidebarAnnotator = value => (annotate = value ?? annotate);
-  find('#report-period').value = `Report ${report}`;
-  return ReportQuestionnaire.getTqStudents().map(({ id }, i) => {
-    ReportQuestionnaire.tqStudentIndex = i;
-    ReportQuestionnaire.tqCommentTab('this');
-    const box = find('#tq-narrative');
-    const { sub, mark } = annotate(id);
-    const tabs = [...document.querySelectorAll('.qn-comment-tabs button')];
-    const own = {
-      id,
-      note: { words: sub, isReady: mark !== '' },
-      facts: wordsIn('.qn-head-sub'),
-      text: typedIn(box),
-      approved: wordsIn('#tq-approved-chip'),
-      canCopy: isShown('#tq-copy-btn'),
-      tabs: tabs.map(each => each.textContent),
-    };
-    const earlier = tabs.slice(1).map(({ dataset }) => {
-      ReportQuestionnaire.tqCommentTab(dataset.tab);
-      return {
-        label: wordsIn('.qn-hint').replace('Went home in ', ''),
-        paragraphs: [...document.querySelectorAll('.qn-earlier p')].map(p => p.textContent),
-      };
-    });
-    return { ...own, earlier };
-  });
-}
-
-/** The same, from what the door says. */
-function readNew(CID, report) {
-  const comments = readComments(CID, report);
-  const nameOf = number => readReports(CID).find(each => each.number === number)?.name ?? `Report ${number}`;
-  return readRoster(CID).map(({ id, pronouns }) => {
-    const comment = comments.find(({ studentId }) => studentId === id);
-    const { isWritten } = comment;
-    const names = comment.earlier.map(each => nameOf(each.report));
-    return {
-      id,
-      note: {
-        words: isWritten ? (comment.isApproved ? '' : 'Needs Approval') : 'No Comment',
-        isReady: comment.isApproved,
-      },
-      facts: [pronouns, ...readSupports(CID, id), 'Student Dashboard ›'].filter(Boolean).join(' · '),
-      text: comment.text,
-      approved: comment.isApproved ? `Approved ${comment.approvedOn}` : '',
-      canCopy: comment.text.trim() !== '',
-      tabs: names.length ? ['This Report', ...names] : [],
-      earlier: comment.earlier.map(({ text }, i) => ({
-        label: `${names[i]} · read only`,
-        paragraphs: text.split(/\n\s*\n/).map(each => each.trim()),
-      })),
-    };
-  });
-}
 
 beforeEach(() => localStorage.clear());
 
 const CLASSES = Object.keys(TERMS).flatMap(terms => [11, 22, 33, 44].map(seed => [terms, seed]));
-
-it.each(CLASSES)(
-  'terms %s, class %i: the same comments, states and order (A16 B1-B4 D1 D2 D9 D14 K26 K28)',
-  (terms, seed) => {
-    const CID = makeClass(seed, terms);
-    // First, and all of it: today's page saves some of what it draws.
-    const read = readReports(CID).map(({ number }) => readNew(CID, number));
-    PageReports.init({ course: CID, tab: 'questionnaire' });
-    try {
-      const picker = find('#report-period');
-      expect(readReports(CID).map(({ number, name }) => [`Report ${number}`, name])).toEqual(
-        [...picker.options].map(option => [option.value, option.textContent]),
-      );
-      expect(`Report ${readReportShown(CID)}`).toBe(picker.value);
-      expect(read).toEqual(readReports(CID).map(({ number }) => drawToday(CID, number)));
-    } finally {
-      PageReports.destroy();
-    }
-  },
-);
 
 it('no student is given another’s words, nor any a draft’s notes', () => {
   for (const [terms, seed] of CLASSES) {
@@ -243,90 +147,6 @@ it('no student is given another’s words, nor any a draft’s notes', () => {
         expect(JSON.stringify(comment)).not.toContain('Never shown');
       }
     }
-  }
-});
-
-it('opens on the student today’s page was left on, until another is opened here (A19)', () => {
-  const CID = makeClass(11, 'own');
-  PageReports._helpers.tqRemember(CID, 'left-on');
-  expect(readLastStudent(CID)).toBe('left-on');
-  keepLastStudent(CID, 'opened-here');
-  expect(readLastStudent(CID)).toBe('opened-here');
-});
-
-it('reads an emoji, and an old code for one, as today’s page does', () => {
-  const CID = makeClass(11, 'own');
-  const students = getStudents(CID);
-  const said = [
-    'Great 🎉👩🏽‍🔬',
-    '<p>Great 🎉</p>',
-    '<p>&#8212; caf&#233; &#x2019;</p>',
-    '<p>&#128512;</p>',
-    '<p>&#x1F600;</p>',
-  ];
-  const all = said.map((narrative, i) => [students[i].id, { 'term-1': { narrative } }]);
-  saveTermRatings(CID, Object.fromEntries(all));
-  const read = readComments(CID, 1);
-  PageReports.init({ course: CID, tab: 'questionnaire' });
-  const today = drawToday(CID, 1);
-  PageReports.destroy();
-  const textOf = (list, key) => said.map((_, i) => list.find(each => each[key] === students[i].id).text);
-  expect(textOf(read, 'studentId')).toEqual(textOf(today, 'id'));
-  // The last two are not the emoji: today's page cuts the code short (report-questionnaire.ts, plainComment).
-  expect(textOf(read, 'studentId')).toEqual(['Great 🎉👩🏽‍🔬', 'Great 🎉', '— café ’', '\uF600', '\uF600']);
-});
-
-/** The first student's comment in report 2, by the door and then by today's page, which must say the same. */
-function shown(CID, narrative, ieDeadline, approvedAt = null) {
-  const [{ id }] = getStudents(CID);
-  saveTermRatings(CID, { [id]: { 'term-2': { narrative, ieDeadline, approvedAt } } });
-  const { text } = readComments(CID, 2).find(({ studentId }) => studentId === id);
-  PageReports.init({ course: CID, tab: 'questionnaire', student: id });
-  const row = drawToday(CID, 2).find(each => each.id === id);
-  PageReports.destroy();
-  expect(text).toBe(row.text);
-  return text;
-}
-
-it('leaves out a draft’s passed deadline, puts in a picked one, and changes no approved comment (N39)', () => {
-  const CID = makeClass(11, 'own');
-  const passed = 'Ana works hard. The IE stands until December 10. Keep going.';
-  expect(shown(CID, passed, '2026-12-10')).toBe('Ana works hard. Keep going.');
-  expect(shown(CID, passed, '2026-12-10', '2026-12-01T19:00:00Z')).toBe(passed);
-  const unpicked = 'Hand it in by [date]. Keep going.';
-  expect(shown(CID, unpicked, null)).toBe('Keep going.');
-  expect(shown(CID, unpicked, '2027-01-15')).toBe('Hand it in by January 15. Keep going.');
-  expect(shown(CID, 'The IE stands until [date].', null)).toBe('');
-  // The date without "IE" beside it, "IE" in another word, and December 1, which is not in December 18.
-  for (const [kept, deadline] of [
-    ['Come December 10. An IE is open.', '2026-12-10'],
-    ['The DIET ends December 10.', '2026-12-10'],
-    ['The IE of December 18.', '2026-12-01'],
-  ]) {
-    expect(shown(CID, kept, deadline)).toBe(kept);
-  }
-});
-
-it('lets a deadline stand from today, by the class’s clock, to the last school day (N39)', () => {
-  const [own, none] = [makeClass(11, 'own'), makeClass(11, 'none')];
-  const at = (moment, CID, deadline) => {
-    vi.setSystemTime(new Date(moment));
-    return shown(CID, 'By [date].', deadline);
-  };
-  const noon = '2026-12-23T20:00:00Z';
-  try {
-    expect(at(noon, own, '2026-12-23')).toBe('By December 23.');
-    expect(at('2026-12-24T03:00:00Z', own, '2026-12-23')).toBe('By December 23.'); // still the 23rd in BC
-    expect(at('2026-12-24T20:00:00Z', own, '2026-12-23')).toBe('');
-    expect(at(noon, own, '2027-06-24')).toBe('By June 24.');
-    expect(at(noon, own, '2027-06-25')).toBe('');
-    // With no terms, September to June, on both sides of the new year.
-    for (const moment of [noon, '2027-02-01T20:00:00Z']) {
-      expect(at(moment, none, '2027-06-30')).toBe('By June 30.');
-      expect(at(moment, none, '2027-07-01')).toBe('');
-    }
-  } finally {
-    vi.setSystemTime(new Date('2026-12-23T19:00:00Z'));
   }
 });
 
@@ -361,103 +181,3 @@ it('reads the pronouns on file as today’s page does', () => {
     expect([each, ...pronounWords(each)]).toEqual([each, subj, obj, poss, refl]);
   }
 });
-
-let demo;
-/** Four of Demo Mode's students, afresh for each run, with the pronouns asked for. */
-function demoClass() {
-  if (!demo) {
-    window.isDemoMode = () => true;
-    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-    seedIfNeeded();
-    demo = { students: getStudents('sci8').slice(0, 4), scores: _cache.scores.sci8 };
-  }
-  const { students, scores } = demo;
-  // New students each time: today's page remembers the pronouns it last drew.
-  return run => {
-    const named = id => `${id} ${run}`;
-    _cache.scores.sci8 = Object.fromEntries(Object.entries(scores).map(([id, all]) => [named(id), all]));
-    clearProfCache();
-    return pronouns => {
-      saveStudents(
-        'sci8',
-        students.map(each => ({ ...each, id: named(each.id), pronouns })),
-      );
-      return getStudents('sci8');
-    };
-  };
-}
-/** What the bank writes of a student, a sentence each. */
-function bankSentences(student, seed) {
-  const context = CommentBank.context(CommentBank.facts('sci8', student, 'term-2'), {});
-  return ReportQuestionnaire.rowsFromDraft(CommentBank.draft(context, { seed })).map(({ text }) => text);
-}
-/** Each student's comment as the door has it, and whether today's page writes it again as it opens. */
-function readAndRewrite() {
-  const read = readComments('sci8', 2);
-  PageReports.init({ course: 'sci8', tab: 'questionnaire' });
-  const today = drawToday('sci8', 2);
-  PageReports.destroy();
-  return read.map(comment => {
-    const { text } = today.find(({ id }) => id === comment.studentId);
-    return { ...comment, isRewritten: text !== comment.text };
-  });
-}
-
-it('warns of a one-sentence “they” draft that says “its”, or names a piece titled “Her Story” (F19)', () => {
-  const runs = demoClass();
-  const assessments = _cache.assessments.sci8;
-  _cache.assessments.sci8 = assessments.map(each => ({ ...each, title: 'Her Story' }));
-  const found = [];
-  for (const [now, says] of [
-    ['it/its', /\bits?\b/i],
-    ['she/her', /Her Story/],
-  ]) {
-    for (const seed of [1, 2, 3]) {
-      const sentences = runs(`${now} ${seed}`)('they/them').map(student => bankSentences(student, seed));
-      const most = Math.max(...sentences.map(({ length }) => length));
-      for (let i = 0; i < most; i++) {
-        const enrol = runs(`${now} ${seed} ${i}`);
-        const drafts = enrol('they/them').map(({ id }, at) => [
-          id,
-          { 'term-2': { narrative: sentences[at][i] ?? '' } },
-        ]);
-        saveTermRatings('sci8', Object.fromEntries(drafts));
-        enrol(now);
-        for (const { text, isRewritten, mayHaveOldPronouns } of readAndRewrite())
-          if (isRewritten) found.push({ now, text, mayHaveOldPronouns, isCase: says.test(text) });
-      }
-    }
-  }
-  _cache.assessments.sci8 = assessments;
-  expect(found.filter(({ mayHaveOldPronouns }) => !mayHaveOldPronouns)).toEqual([]);
-  for (const now of ['it/its', 'she/her']) expect(found.some(each => each.now === now && each.isCase)).toBe(true);
-}, 120_000);
-
-it('warns of each bank-written draft of these that today’s page writes again, and of none with the same pronouns (F19)', () => {
-  const runs = demoClass();
-  const WAS = ['he/him', 'she/her', 'they/them', 'xe/xem', 'ey/em'];
-  const NOW = [...WAS, '', 'she/they', 'he/they', 'xe/they', 'ze/them'];
-  let [changed, warned, kept] = [0, 0, 0];
-  for (const was of WAS) {
-    for (const now of NOW) {
-      const enrol = runs(`${was} ${now}`);
-      const drafts = enrol(was).map((student, i) => {
-        const narrative = bankSentences(student, 1).join(' ');
-        // Two in four keep the pronouns they were written with, one of those its sentences too, as an approval leaves it.
-        const sentences = i === 0 ? [{ text: narrative }] : [];
-        const draftMeta = i < 2 ? { v: 1, sentences, pronouns: ReportBlocks.getPronouns(student) } : null;
-        return [student.id, { 'term-2': { narrative, draftMeta, approvedAt: null } }];
-      });
-      saveTermRatings('sci8', Object.fromEntries(drafts));
-      enrol(now);
-      for (const { text, isRewritten, mayHaveOldPronouns } of readAndRewrite()) {
-        if (isRewritten) changed++;
-        else mayHaveOldPronouns ? warned++ : kept++;
-        if (isRewritten) expect(mayHaveOldPronouns, `${was} to ${now}: ${text}`).toBe(true);
-        if (was === now) expect(mayHaveOldPronouns, text).toBe(false);
-      }
-    }
-  }
-  expect(changed).toBeGreaterThan(100);
-  expect(kept).toBeGreaterThan(warned);
-}, 60_000);

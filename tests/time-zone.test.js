@@ -41,7 +41,7 @@ describe('tests run in BC time', () => {
      with tomorrow's date). A fallback after courseToday or getTodayStr, for a page without them, is allowed. */
   it('the app takes no "today" from the UTC date', () => {
     const utcToday = /new Date\(\)\.toISOString\(\)\.slice\(0, ?10\)/;
-    const found = ['shared', 'teacher', 'teacher-mobile', 's']
+    const found = ['shared', 'teacher-mobile', 's']
       .flatMap(d => files(join(ROOT, d)))
       .flatMap(p =>
         readFileSync(p, 'utf8')

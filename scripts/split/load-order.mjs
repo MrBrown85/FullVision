@@ -26,10 +26,10 @@ import { fileURLToPath } from 'node:url';
 import { describeModule } from './module-map.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const LISTS = ['teacher/entry.js', 'teacher-mobile/entry.js', 'data-api/layer.ts', 'scripts/eval/app.mjs'];
+const LISTS = ['teacher-mobile/entry.js', 'data-api/layer.ts', 'scripts/eval/app.mjs'];
 const MARK = name => `Moved from ${name} with scripts/split/cut-module.mjs`;
 
-/** The files cut from `rel`, in the order `teacher/entry.js` loads them, then `rel`; and what the lists disagree on. */
+/** The files cut from `rel`, in the order the phone's entry loads them, then `rel`; and what the lists disagree on. */
 export function loadOrderOf(rel, root = ROOT) {
   const dir = path.dirname(rel);
   const parts = fs.readdirSync(path.join(root, dir)).filter(

@@ -451,14 +451,6 @@ import type { Within } from './auth-check.ts';
     opts = opts || {};
     const sb = getSupabase();
     if (!sb) return;
-    // old-app-only: start
-    // A delete still in its Undo window commits now, so it is sent below, not saved back by pagehide after the wipe.
-    try {
-      if (typeof dismissUndoToast === 'function') dismissUndoToast();
-    } catch (e) {
-      console.warn('Could not commit the pending Undo:', e);
-    }
-    // old-app-only: end
     // This device off the App Icon Count's push; its delete goes out with the writes below.
     await window.AppBadgeTeacher?.signingOut();
     // Give in-flight writes a moment to land. What is unsent after that is in the outbox, which the check below reports.
@@ -662,12 +654,6 @@ import type { Within } from './auth-check.ts';
       }
     }
     if (event === 'TOKEN_REFRESHED' && !user) {
-      // old-app-only: start
-      if (typeof isLongFormAuthContextActive === 'function' && isLongFormAuthContextActive()) {
-        if (typeof markLongFormSessionExpired === 'function') markLongFormSessionExpired();
-        return;
-      }
-      // old-app-only: end
       // Session expired while the app was open
       if (typeof showSessionExpiredToast === 'function') showSessionExpiredToast();
     }

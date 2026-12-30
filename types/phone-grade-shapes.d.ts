@@ -64,6 +64,3 @@ interface PhoneSwiperOpts {
   only?: string | null;
   ids?: string[];
 }
-
-/** Scores by student id. */
-type PhoneScoreMap = Record<string, FvScoreEntry[]>;

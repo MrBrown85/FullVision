@@ -8,10 +8,8 @@ import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { readReportCard } from '../data-api/reportCard.ts';
-import { readReportParts } from '../features/print-reports/model/parts.ts';
-import { anyLevelWord, biggestLevelChange, competencyMarksByAssessment, coursePercentChange } from '../shared/calc.ts';
-import { makeChoices, makeClass, STYLES } from './helpers/report-card-classes.js';
-import { drawToday, shown } from './helpers/report-card-drawn.js';
+import { anyLevelWord, biggestLevelChange } from '../shared/calc.ts';
+import { makeClass } from './helpers/report-card-classes.js';
 
 const old = { document: globalThis.document, isDemoMode: globalThis.isDemoMode };
 beforeAll(() => {
@@ -48,32 +46,6 @@ it('the Proficiency Word is today’s, at every level', () => {
     expect(anyLevelWord(level), level).toBe(ReportBlocks.profWord(level));
 });
 
-/** Held to today's drawn table, in the classes where neither report's grade is held back, which are the ones it is said in. */
-it('the Overall Change of a Letter class is the one today’s table draws', () => {
-  const said = new Set();
-  for (const seed of SEEDS) {
-    const CID = classOf(seed, { style: 'letter' });
-    saveCourseConfig(CID, { ...getCourseConfig(CID), roundPercent: seed % 2 === 0 }); // half print "78.8%"
-    clearProfCache();
-    for (const { id } of getStudents(CID)) _cache.termRatings[CID][id] = {};
-    const { model } = makeChoices(seed, CID);
-    model.options.proficiency = { ...model.options.proficiency, overall: true, change: true };
-    model.removed = {};
-    const percentIn = (sid, term) =>
-      inReport(() => readAsOfTerm(CID, term, () => getCourseLetterData(CID, sid).R ?? null));
-    drawToday(CID, model, REPORT, 'Term 2').forEach(({ said: { standing } }, i) => {
-      if (!standing || standing.titles[1] === 'Start of Term') return;
-      const change = standing.overall.split(' | ')[3];
-      const { id } = getStudents(CID)[i];
-      expect(coursePercentChange(percentIn(id, 1), percentIn(id, REPORT)), `class ${seed}`).toBe(change);
-      expect(readReportCard(CID, id, REPORT).card.overallBefore.change).toBe(change);
-      said.add(change[0]);
-      if (change.includes('.')) said.add('a tenth');
-    });
-  }
-  expect([...said]).toEqual(expect.arrayContaining(['+', '−', 'a tenth']));
-});
-
 it('the competency followed when none is picked is the one today’s Focus Area takes, for the same reason', () => {
   const reasons = new Set();
   for (const seed of SEEDS)
@@ -103,40 +75,4 @@ it('of competencies that moved alike the lowest now is followed, then the first;
     moved: false,
   });
   expect(biggestLevelChange([])).toBeNull();
-});
-
-it('by competency, a piece its standards disagree on has the mark, percent and word today’s list prints', () => {
-  let disagreeing = 0;
-  for (const seed of SEEDS)
-    for (const style of STYLES) {
-      const CID = classOf(seed, { style });
-      const { choices, model } = makeChoices(seed, CID);
-      // Newest First: with Oldest First today's list takes the year's first pieces, a fault that isn't copied.
-      const same = { organize: 'competency', order: 'newest', onlyMissing: false, twoColumns: false, percent: true };
-      Object.assign(choices.assessments, same, { range: 'year', score: true, word: style === 'letter' });
-      Object.assign(model.options.assessments, same, {
-        ...{ missingOnly: false, columns: 'one', range: 'all', per: 5, score: true, word: style === 'letter' },
-      });
-      const today = drawToday(CID, model, REPORT, 'Term 2');
-      getStudents(CID).forEach(({ id }, i) => {
-        const mine = shown(readReportParts(CID, id, REPORT, 'Term 2', choices));
-        expect(mine.list, `class ${seed}, ${style}`).toEqual(today[i].said.list);
-        const marksOf = tag => inReport(() => tagMarksByAssessment(CID, id, tag));
-        for (const { tags } of getSections(CID)) {
-          const best = inReport(() =>
-            competencyMarksByAssessment(
-              CID,
-              id,
-              tags.map(tag => tag.id),
-            ),
-          );
-          for (const [piece, mark] of Object.entries(best)) {
-            const all = tags.flatMap(tag => marksOf(tag.id)).filter(each => each.assessmentId === piece);
-            if (new Set(all.map(({ score }) => score)).size > 1) disagreeing += 1;
-            expect(mark).toBe(Math.max(...all.map(({ score }) => score)));
-          }
-        }
-      });
-    }
-  expect(disagreeing).toBeGreaterThan(50);
 });

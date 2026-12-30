@@ -1,24 +1,22 @@
 /**
  * A screen writes a grade only through shared/grader.ts
  * (docs/plans/student-page-build-plan.md, 1.4). This guard fails when any
- * other file calls one of the score writers in shared/data.ts.
- *
- * It began with a cap for each screen that still called them, lowered as
- * the screen moved onto the grader: the desktop grader dialog (S0-T2), the
- * gradebook and Class Results (S1-T1), the phone's Grade tab (S1-T2) and
- * the Assignments page (S1-T3). The last cap reached zero with S1-T3, so
- * the caps are gone: no call is allowed.
+ * other file calls one of the score writers in shared/data.ts: in shared/, the
+ * phone page and the student page, and in the new app (data-api/, features/).
  *
  * A call is counted wherever its name is followed by "(" in the file's
- * text, a comment included.
+ * text, a comment included. The new app has functions of its own with a
+ * writer's name (data-api/returns.ts returnGrades, which asks Grader): a call of
+ * one it makes or imports from its own folders is not the writer's.
  */
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { appSource } from './helpers/app-source.js';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
-const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
+const DIRS = ['shared', 'teacher-mobile', 's'];
+const NEW_APP = ['data-api', 'features'];
 
 /* Every function in shared/data.ts that writes a grade. Not here: a class
    restored from a backup (import_json_restore), which has its own rule
@@ -113,6 +111,28 @@ function count(src) {
   return (src.match(CALL) || []).length;
 }
 
+const newAppFiles = () =>
+  NEW_APP.flatMap(dir =>
+    readdirSync(join(ROOT, dir), { recursive: true })
+      .map(f => dir + '/' + f)
+      .filter(f => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && !f.includes('/tests/')),
+  );
+
+/** The names a file of the new app makes itself, or imports from anywhere but shared/. */
+function ownNames(src) {
+  const made = [...src.matchAll(/\bfunction (\w+)\(/g)].map(([, name]) => name);
+  const imported = [...src.matchAll(/\bimport (?:type )?\{([^}]*)\} from '([^']+)'/g)]
+    .filter(([, , from]) => !/(^|\/)shared\//.test(from))
+    .flatMap(([, names]) => names.split(',').map(name => name.trim().split(' as ').at(-1)));
+  return new Set([...made, ...imported]);
+}
+
+/** The writers a file of the new app calls. `door` is its own data layer, handed to it. */
+function newAppCalls(src) {
+  const own = ownNames(src);
+  return (src.replace(/\bdoor\.\w+\(/g, '').match(CALL) || []).filter(call => !own.has(call.slice(0, -1)));
+}
+
 describe('grades are written only through shared/grader.ts', () => {
   it('every writer in the list is a function in shared/data.ts', () => {
     const data = [
@@ -147,14 +167,24 @@ describe('grades are written only through shared/grader.ts', () => {
   it('no file but shared/grader.ts calls a score writer in data.js', () => {
     const files = sources();
     // The screens are among the files read.
-    ['teacher/page-assignments.ts', 'teacher/page-gradebook.ts', 'teacher-mobile/tab-grade.ts'].forEach(rel => {
-      expect(files.some(f => f.rel === rel)).toBe(true);
-    });
+    expect(files.some(f => f.rel === 'teacher-mobile/tab-grade.ts')).toBe(true);
     const calls = files
       .map(f => [f.rel, count(f.src)])
       .filter(([, n]) => n > 0)
       .map(([rel, n]) => rel + ': ' + n + ' (write through shared/grader.ts)');
     expect(calls).toEqual([]);
+  });
+
+  it('no file of the new app calls one either', () => {
+    const files = newAppFiles();
+    expect(files).toEqual(expect.arrayContaining(['data-api/typed.ts', 'features/gradebook/model/menuActs.ts']));
+    const calls = files.flatMap(f => newAppCalls(readFileSync(join(ROOT, f), 'utf-8')).map(call => f + ': ' + call));
+    expect(calls).toEqual([]);
+    // It sees one from shared/, and one nobody imported.
+    const from = path => `import { returnGrades } from '${path}';\nreturnGrades(classId);`;
+    expect(newAppCalls(from('../shared/data-draft-returned.ts'))).toEqual(['returnGrades(']);
+    expect(newAppCalls(from('../../../data-api/returns.ts'))).toEqual([]);
+    expect(newAppCalls('window.saveScores(classId, all);')).toEqual(['saveScores(']);
   });
 
   it('counts a writer’s call, and not a grader action or a longer name', () => {

@@ -1,19 +1,20 @@
-// A student's answers on a quiz, each with how it is marked. The marks are calc.ts's. The words for an answer are the
+// A student's answers on a quiz, each with how it is marked. layer/grades/ marks them. The words for an answer are the
 // ones today's card says (teacher/quiz-results.ts, answerText and rightText).
 import type { Fields } from './check.ts';
 import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AttemptId, QuestionId } from './ids.ts';
 import { toAttemptId, toQuestionId } from './ids.ts';
 import './layer.ts';
-import { quizByLevel } from '../shared/calc.ts';
+import { isByLevel as isLevelled } from '../layer/grades/quiz.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
 import { quizBlanksWords } from '../shared/quiz-blanks.ts';
 import { quizMatchWords } from '../shared/quiz-match.ts';
 import { quizNumberWords } from '../shared/quiz-number.ts';
 import { quizOrderWords } from '../shared/quiz-order.ts';
+import { askedOf } from './quizAsked.ts';
 import { plainMark } from './quizModel.ts';
 
-const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
+export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
 /** level: a written answer given a level, not points. out: it doesn't count for this student, or for anyone. */
 export type AnswerResult = 'right' | 'partly' | 'wrong' | 'waiting' | 'out' | 'level';
 type FixResult = 'right' | 'wrong' | 'ignored';
@@ -136,7 +137,7 @@ const plainResult = (question: Fields, sent: Fields): unknown => plainMark(quest
 function markOf(question: Fields, sent: Fields, { questions, fixed }: Fields): AnswerMark {
   const id = textOf(question['id']);
   const { earned, level, result: how } = fieldsOf(fieldsOf(questions)[id]);
-  const isByLevel = quizByLevel(handBack(question)); // it has no points, so none can be given
+  const isByLevel = isLevelled(askedOf(question)); // it has no points, so none can be given
   const isFullPoints = question['for_everyone'] === 'full_points' && !isByLevel && how !== 'out';
   const result = oneOf(how, RESULTS) ?? 'waiting';
   const isFixed = fieldsOf(fixed)[id] === 'back';
@@ -184,7 +185,7 @@ function workOf(
 ): AnswerWork {
   const { id, kind, points, for_everyone: forEveryone } = question;
   const review = reviewOf(sent, id);
-  const isByLevel = quizByLevel(handBack(question));
+  const isByLevel = isLevelled(askedOf(question));
   const isChanged = review['reason'] === 'changed';
   const isOut = mark.result === 'out';
   const takes =
@@ -209,7 +210,7 @@ export const reviewOf = (sent: Fields, questionId: unknown): Fields =>
     .map(fieldsOf)
     .find(each => each['question_id'] === questionId) ?? {};
 
-/** One try's answers. `sent`: as the student sent it. `marked`: as calc.ts marks it. */
+/** One try's answers. `sent`: as the student sent it. `marked`: as it is marked. */
 export function answersOf(questions: readonly Fields[], sent: Fields, marked: Fields): readonly QuizAnswer[] {
   const given = listOf(sent['answers']).map(fieldsOf);
   return questions.map((question, place) => {

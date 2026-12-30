@@ -15,9 +15,13 @@
  * - The taxonomy fields (habit, level, skill, standing) match `when`.
  */
 import './setup.js';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { readBank } from '../features/reporting/model/bank.ts';
+import { madeDesk } from '../features/reporting/tests/made.ts';
 
-const RQ = ReportQuestionnaire;
+beforeAll(loadCommentEngine);
+
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const KEYS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
@@ -27,9 +31,6 @@ const cells = () => COMMENT_BANK.sentences.filter(s => s.group === 'Habit Rating
 const cell = (habit, level) => cells().filter(s => s.habit === habit && s.level === level);
 const FAMILY = ['Habits in Class', 'More Habits in Class', 'Habits That Would Help'];
 const summaries = () => COMMENT_BANK.sentences.filter(s => FAMILY.indexOf(s.group) >= 0);
-/* The Next Step frames, excluded where a cell frame is to be drafted: with
-   a next step in the comment, the habits step takes the summary. */
-const nextSteps = () => COMMENT_BANK.sentences.filter(s => s.group === 'Next Step').map(s => s.id);
 
 function piece(day, pct) {
   const d = new Date(2026, 8, 1 + day);
@@ -90,7 +91,6 @@ const withNext = {
     },
   ],
 };
-const habitsRow = d => d.sentences.find(x => x.step === 'habits');
 /* Classmates' comments that hold every summary frame fitting this
    student, so the habits step has used them all. */
 const summariesUsed = ctx =>
@@ -185,23 +185,6 @@ describe('the Habit Ratings cells', () => {
       expect(CommentBank.fits(s, ctxFor({})), s.id + ' unrated').toBe(false);
     });
   });
-
-  it('is offered by Browse Sentences for every cell: the fitting frames are its own', () => {
-    KEYS.forEach(habit =>
-      LEVELS.forEach(level => {
-        const ctx = ctxFor({ ...all(4), [habit]: level });
-        const list = RQ.browseList('habits', ctx, { fits: true });
-        const ids = list.rows.map(r => r.id);
-        cell(habit, level).forEach(s => expect(ids, s.id).toContain(s.id));
-        cells()
-          .filter(s => s.habit !== habit || s.level !== level)
-          .forEach(s => {
-            // Another cell fits only when it is a habit rated Consistently.
-            expect(ids.indexOf(s.id) >= 0, s.id).toBe(s.habit !== habit && s.level === 4);
-          });
-      }),
-    );
-  });
 });
 
 describe('Generate and the Habit Ratings frames', () => {
@@ -221,54 +204,13 @@ describe('Generate and the Habit Ratings frames', () => {
               habit + ' ' + level,
             ).toBe(false);
           }
-          // The cell frames stay in Browse Sentences.
-          const browse = RQ.browseList('habits', ctx, { fits: true }).rows.map(r => r.id);
+          // The cell frames stay in the Comment Bank.
+          const { cases } = readBank({ ...madeDesk(), context: ctx }, { part: 'habits', isAll: false, search: '' }, '');
+          const browse = cases.flatMap(({ lines }) => lines.map(({ id }) => id));
           cell(habit, level).forEach(s => expect(browse, s.id).toContain(s.id));
         });
       }),
     );
-  });
-
-  it('a rating change redraws the habits part, and nothing else (#586)', () => {
-    const prev = CommentBank.draft(ctxFor({ ...all(4), feedback: 2 }), { seed: 1, exclude: nextSteps() });
-    const d = CommentBank.redrawHabits(ctxFor({ ...all(4), devices: 1 }), prev);
-    expect(d.habits.after).toMatch(/keeping his phone and devices on his work\.$/);
-    expect(d.sentences.map(x => x.step)).toEqual(prev.sentences.map(x => x.step));
-    expect(d.text).toBe(prev.text.replace(d.habits.before, d.habits.after));
-  });
-});
-
-describe('Other Wording and the Habit Ratings frames', () => {
-  const rowOf = s => ({ id: s.id, step: CommentBank.stepOf(s), s, text: s.text });
-
-  it('on a cell row offers only that cell’s other frames', () => {
-    KEYS.forEach(habit =>
-      LEVELS.forEach(level => {
-        const ctx = ctxFor({ ...all(4), [habit]: level });
-        const mine = cell(habit, level);
-        const alts = RQ.alternatives(rowOf(mine[0]), ctx, {}, {});
-        expect(alts.length, habit + ' ' + level).toBe(2);
-        alts.forEach(s => {
-          expect(s.habit, s.id).toBe(habit);
-          expect(s.level, s.id).toBe(level);
-          expect(s.id).not.toBe(mine[0].id);
-        });
-      }),
-    );
-  });
-
-  it('on a row of the habits part for families, offers only that part’s frames, never a cell frame', () => {
-    const ctx = ctxFor({ ...all(4), part: 2 });
-    FAMILY.forEach(group => {
-      const row = summaries().find(s => s.group === group && CommentBank.fits(s, ctx));
-      if (!row) return;
-      const alts = RQ.alternatives(rowOf(row), ctx, {}, {});
-      expect(alts.length, group).toBeGreaterThan(0);
-      alts.forEach(s => {
-        expect(s.group).toBe(group);
-        expect(CommentBank.fits(s, ctx)).toBe(true);
-      });
-    });
   });
 });
 

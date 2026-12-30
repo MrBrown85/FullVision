@@ -2,6 +2,7 @@
 // teacher's other device, and the first class is as it was, to the letter. The rules are docs/plans/
 // class-settings-parity.md's, named by their lines.
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { ask, quoted } from './local-database.js';
 import { askAs, teacherId } from './new/database.js';
 import { daysAgo } from './new/device.js';
@@ -160,4 +161,48 @@ test('Restore Class from Backup makes a class with the same students, marks and 
   const grades = await gradebook(other, id);
   expect(grades.join()).toMatch(/Saskia Kemp.*12.*Thaddeus Lund.*18/);
   expect(await gradebook(other, restored)).toEqual(grades);
+});
+
+test('restored with no internet, the class has its students’ names at once, in a backup of it too, and theirs are never written over', async ({
+  page,
+}) => {
+  const name = `Offline Again ${Date.now().toString(36)}`;
+  const { id, students, device } = await markedClass(name);
+  await page.goto(`/class-settings?course=${id}`);
+  const backup = async () => {
+    const saving = page.waitForEvent('download');
+    await actions(page, 'Download Class Backup');
+    return (await saving).path();
+  };
+  const file = await backup();
+  await page.getByRole('button', { name: 'Restore from Backup' }).click();
+  const box = page.getByRole('dialog', { name: 'Restore Class from Backup' });
+  await box.getByLabel('Backup File').setInputFiles(file);
+  await expect(box.getByRole('status')).toContainText('2 Students · 2 Assessments · Saved');
+  await box.getByLabel('Class Name').fill(`${name} Again`);
+  await page.context().setOffline(true);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: `${name} Again` })).toBeVisible();
+
+  // A backup of it, saved meanwhile, is all there will be of them if both classes are ever deleted.
+  const { things } = JSON.parse(await readFile(await backup(), 'utf8'));
+  const people = new Map(things.filter(({ thing }) => thing === 'person').map(each => [each.id, each.fields]));
+  const named = things.filter(({ thing }) => thing === 'student').map(({ fields }) => people.get(fields.person));
+  expect(named).toEqual([expect.objectContaining(SASKIA), expect.objectContaining(THADDEUS)]);
+
+  // Put right on another device before this one is back: the older name here doesn't take its place.
+  device.students.set(id, students[0], { lastName: 'Kempe' });
+  await device.send();
+  await page.context().setOffline(false);
+  await expect.poll(() => idOf(`${name} Again`, 'C', id), { timeout: 45_000 }).not.toBe('');
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeAttached();
+  const again = await idOf(`${name} Again`, 'C', id);
+  const both = [await held(id), await held(again)];
+  const theirs = [
+    { first_name: 'Saskia', last_name: 'Kempe', school_number: SASKIA.schoolNumber },
+    { first_name: 'Thaddeus', last_name: 'Lund', school_number: THADDEUS.schoolNumber },
+  ];
+  expect(both.map(each => each.students)).toEqual([theirs, theirs]);
+  await page.goto(`/gradebook?course=${again}`);
+  await expect(page.getByRole('row', { name: /Saskia Kempe/ })).toBeVisible();
 });

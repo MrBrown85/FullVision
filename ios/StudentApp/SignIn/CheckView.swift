@@ -58,12 +58,14 @@ struct CheckView: View {
   private func number(_ label: String) -> some View {
     VStack(alignment: .leading, spacing: 6) {
       Text(label).font(.headline).accessibilityHidden(true)
-      TextField(label, text: $entry.number, prompt: Text(""))
-        .accessibilityLabel(label)
-        .font(.title2)
-        .keyboardType(.numberPad)
-        .focused($typing)
-        .modifier(Field())
+      Fitting(most: entry.numberRoom, text: $entry.number) {
+        TextField(label, text: $0, prompt: Text(""))
+          .accessibilityLabel(label)
+          .font(.title2)
+          .keyboardType(.numberPad)
+          .focused($typing)
+          .modifier(Field())
+      }
     }
   }
 

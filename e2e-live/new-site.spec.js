@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
 import { askForIt, deleteStudents, handInPhoto, makeCard, photoIsSeen } from './photo-steps.js';
-import { servesNewApp, signInPageIsStrict, studentPageAnswers, watch } from './watch.js';
+import { signInPageIsStrict, studentPageAnswers, watch } from './watch.js';
 
 /**
- * The deployed site after a release (.github/workflows/live-site.yml), once it serves the new app: the sign-in page's
+ * The deployed site after a release (.github/workflows/live-site.yml): the sign-in page's
  * policy, a teacher making a class and a mark in the app's own screens, the mark on a second device, which only the server
  * could have given it, today's phone app opening on a phone, a student's photo handed in and opened, and the student page
  * answered by the live function. For the shared test account, with a class of its own that it deletes, and its student first,
- * with their card and photo. site.spec.js is for the app before it.
+ * with their card and photo.
  */
 
 const { TEST_USER_EMAIL, TEST_USER_PASSWORD } = process.env;
@@ -68,7 +68,6 @@ async function deleteCheckClasses() {
 
 test.beforeAll(async ({ browser, baseURL }) => {
   test.skip(!TEST_USER_EMAIL || !TEST_USER_PASSWORD, 'Needs TEST_USER_EMAIL and TEST_USER_PASSWORD');
-  test.skip(!(await servesNewApp(baseURL)), 'The app before the new one is served: site.spec.js');
   context = await browser.newContext({ baseURL });
   await watch(context, new URL(baseURL).origin, problems);
   page = await context.newPage();

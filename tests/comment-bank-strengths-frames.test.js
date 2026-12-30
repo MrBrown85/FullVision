@@ -67,7 +67,6 @@ function facts(family, comps, over) {
     over,
   );
 }
-const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);
 const verified = (s, text, pv, f, step) =>
   CommentBank.verify({ text, sentences: [{ id: s.id, part: s.part, step, text }], provenance: [pv] }, f, {});
 
@@ -525,44 +524,5 @@ describe('the IE deadline frames', () => {
       expect(verified(s, legacy, kept, ieFacts(''), 'ieDeadline').text).toBe('');
       expect(verified(s, legacy, kept, ieFacts('2026-12-18'), 'ieDeadline').text).toContain('December 18');
     });
-  });
-
-  it('the deadline picker finds the deadline sentence by its date, whichever frame it is, and replaces the date', () => {
-    const RQ = ReportQuestionnaire;
-    const picked = CommentBank.context(ieFacts('2026-12-18'), {});
-    const moved = CommentBank.context(ieFacts('2027-01-08'), {});
-    frames.forEach(s => {
-      const before = CommentBank.fill(s, picked, { first: true });
-      const text = 'Noor’s mark this term is IE. ' + before + ' Please contact me so we can talk about this plan.';
-      // From the draft's record of the step, else from the text.
-      const last = { sentences: [{ step: 'ieDeadline', text: before }] };
-      expect(RQ.deadlineSentence(text, 'December 18', last, null), s.id).toBe(before);
-      expect(RQ.deadlineSentence(text, 'December 18', null, null), s.id).toBe(before);
-      expect(RQ.deadlineSentence(text, 'December 18', null, [{ step: 'ieDeadline', text: before }]), s.id).toBe(before);
-      const after = before.replace('December 18', 'January 8');
-      expect(after, s.id).toBe(CommentBank.fill(s, moved, { first: true }));
-      const again = text.replace(before, after);
-      expect(RQ.deadlineSentence(again, 'January 8', null, null), s.id).toBe(after);
-      expect(RQ.deadlineSentence(again, 'December 18', null, null), s.id).toBe('');
-      // No date picked before: there is no sentence to find.
-      expect(RQ.deadlineSentence(text, '', null, null), s.id).toBe('');
-    });
-  });
-
-  it("the picker matches the whole date, prefers the sentence that says IE, and never edits a teacher's sentence", () => {
-    const RQ = ReportQuestionnaire;
-    const deadline = 'The deadline to replace this IE with a grade is December 1.';
-    // "December 1" is not in "December 18": the teacher's sentence is left alone.
-    const text = 'Noor’s mark this term is IE. The next test is December 18. ' + deadline + ' Please contact me.';
-    expect(RQ.deadlineSentence(text, 'December 1', null, null)).toBe(deadline);
-    // A teacher-typed sentence with the same date earlier in the comment:
-    // the sentence that says IE is the deadline's.
-    const typed = 'Noor’s mark this term is IE. Work is due December 1. ' + deadline + ' Please contact me.';
-    expect(RQ.deadlineSentence(typed, 'December 1', null, null)).toBe(deadline);
-    // A row the teacher edited is never the one changed, even for its step.
-    const rows = [{ step: 'ieDeadline', text: 'Work is due December 1.', edited: true }];
-    expect(RQ.deadlineSentence(typed, 'December 1', null, rows)).toBe(deadline);
-    // No sentence holds the date as a whole: nothing to change.
-    expect(RQ.deadlineSentence('The next test is December 18. Please contact me.', 'December 1', null, null)).toBe('');
   });
 });

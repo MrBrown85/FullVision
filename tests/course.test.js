@@ -405,22 +405,5 @@ describe('course-percentage', () => {
       seed({ categories: [], assessments: [points('t', 200)], scores: [score('t', 99.9)] });
       expect(getCourseLetterData(CID, SID)).toMatchObject({ R: 50, S: 'C-' });
     });
-
-    it('shows the letter card for a points class with no linked competencies', () => {
-      seed({
-        categories: [],
-        assessments: [{ ...points('t', 20), tagIds: [] }],
-        scores: [{ assessmentId: 't', tagId: 'overall', score: 15, date: '2026-10-10' }],
-      });
-      _cache.students[CID] = [{ id: SID, firstName: 'Ana', lastName: 'Lee' }];
-      if (typeof COURSES === 'undefined') globalThis.COURSES = {};
-      COURSES[CID] = { id: CID, name: 'Math 10', gradingSystem: 'letter' };
-      expect(getOverallProficiency(CID, SID)).toBe(0);
-      const html = renderStudentHeader(CID, SID);
-      expect(html).toContain('letter-card');
-      expect(html).toContain('75%');
-      delete COURSES[CID];
-      delete _cache.students[CID];
-    });
   });
 });

@@ -1,11 +1,12 @@
 /**
  * Points work on the phone: the score is a field. A tap selects the number,
- * typing replaces it, and Done or tapping away saves with the desktop points
+ * typing replaces it, and Done or tapping away saves with the computer's points
  * box's rules. + and − stay. The card names every competency the assessment
  * assesses. Runs in Demo Mode on Mid-Year Comprehensive Exam (out of 80).
  */
 import { test, expect } from '@playwright/test';
-import { appBooted } from './app-booted.js';
+import { sameClassOnAComputer } from './in-the-new-app.js';
+import { cell } from './new-grader.js';
 
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 
@@ -79,22 +80,12 @@ test('typed points replace the score, a number that cannot be one is refused, an
   await card.locator('[data-action="m-grade-points-dec"]').click();
   await expect(field).toHaveValue('72');
 
-  // The desktop gradebook shows the typed score.
-  const desktop = await page.context().newPage();
-  await desktop.setViewportSize({ width: 1400, height: 900 });
-  await desktop.goto('/gradebook');
-  await appBooted(desktop);
-  const cell = await desktop.evaluate(async sid => {
-    const cid = getActiveCourse();
-    const a = getAssessments(cid).find(x => x.title === 'Mid-Year Comprehensive Exam');
-    for (let i = 0; i < 50; i++) {
-      const td = document.querySelector(`[data-sid="${sid}"][data-aid="${a.id}"]`);
-      if (td) return td.innerText.trim();
-      await new Promise(f => setTimeout(f, 100));
-    }
-    return null;
-  }, sid);
-  expect(cell).toBe('72');
+  // The computer's Gradebook shows the typed score.
+  const who = await page.evaluate(sid => displayName(getStudents('sci8').find(({ id }) => id === sid)), sid);
+  const computer = await sameClassOnAComputer(page, '/gradebook?course=sci8');
+  await computer.setViewportSize({ width: 3200, height: 1500 }); // every column drawn
+  await expect(await cell(computer, who, 'Mid-Year Comprehensive Exam')).toHaveText('72');
+  await computer.context().close();
 });
 
 test('+ and − step within the bonus limit, and the % shows beside the field', async ({ page }) => {

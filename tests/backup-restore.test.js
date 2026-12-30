@@ -10,6 +10,9 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
+import { classBackup } from '../data-api/backup.ts';
+import { readPageSwitches } from '../data-api/pageSwitches.ts';
+import { readReportFeedback } from '../data-api/reportFeedback.ts';
 
 const CID = 'b1000000-0000-4000-8000-000000000001';
 const S1 = 'b1000000-0000-4000-8000-000000000011';
@@ -265,24 +268,8 @@ function resetClass() {
 }
 
 /* Download Class Backup's file for CID, as parsed JSON. */
-function downloadBackup() {
-  var written = null;
-  var originalBlob = globalThis.Blob;
-  var originalUrl = URL.createObjectURL;
-  var originalCreate = document.createElement;
-  globalThis.Blob = function (parts) {
-    written = parts.join('');
-  };
-  URL.createObjectURL = () => 'blob:backup';
-  document.createElement = () => ({ click() {} });
-  try {
-    DashClassManager.handleAction('cmDownloadBackup', { dataset: { cid: CID } });
-  } finally {
-    globalThis.Blob = originalBlob;
-    URL.createObjectURL = originalUrl;
-    document.createElement = originalCreate;
-  }
-  return FVBackupRestore.parseBackup(written);
+async function downloadBackup() {
+  return FVBackupRestore.parseBackup((await classBackup(CID)).text);
 }
 
 function counterIds() {
@@ -302,10 +289,10 @@ describe('restore class from backup', () => {
   var plan;
   var id;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     resetClass();
     _bundleToCache(CID, bundle());
-    backup = downloadBackup();
+    backup = await downloadBackup();
     plan = FVBackupRestore.planRestore(backup, { name: 'Science 8 (Restored)', makeId: counterIds() });
     id = old => plan.ids[old];
   });
@@ -532,12 +519,12 @@ describe('restore class from backup', () => {
   });
 
   // A points score's own total (score.out_of, 2026120502): a quiz question that did not count for the student.
-  it("keeps a points score's own total, on the server and on this device", () => {
+  it("keeps a points score's own total, on the server and on this device", async () => {
     resetClass();
     var b = bundle();
     b.gradebook.score_rows[2] = [0, 2, 17, null, '', 0, null, 18];
     _bundleToCache(CID, b);
-    var own = FVBackupRestore.planRestore(downloadBackup(), { name: 'Copy', makeId: counterIds() });
+    var own = FVBackupRestore.planRestore(await downloadBackup(), { name: 'Copy', makeId: counterIds() });
     var row = own.payload.scores.find(s => s.enrollment_id === own.ids[E1] && s.assessment_id === own.ids[A3]);
     expect(row).toMatchObject({ value: 17, out_of: 18 });
     expect(own.payload.scores.filter(s => s.out_of != null)).toHaveLength(1);
@@ -675,15 +662,18 @@ describe('restoreClassFromBackup', () => {
   var backup;
   var originals;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     resetClass();
     _bundleToCache(CID, bundle());
-    backup = downloadBackup();
+    backup = await downloadBackup();
     originals = {
       _writeRpc: globalThis._writeRpc,
       _writesEnabled: globalThis._writesEnabled,
       _isDemoSession: globalThis._isDemoSession,
+      getSupabase: globalThis.getSupabase,
     };
+    // Loading data-api/ put the real one in place, which has no server here, and a save with none sends nothing.
+    globalThis.getSupabase = () => ({});
   });
 
   afterEach(() => {
@@ -713,16 +703,13 @@ describe('restoreClassFromBackup', () => {
      page off, on this device and on the server, as a duplicated class does;
      its Return Grades choice comes along. */
   describe('a backup of a class whose student page is on', () => {
-    beforeEach(() => {
+    beforeEach(async () => {
       resetClass();
       var b = bundle();
       b.gradebook.course.student_page_enabled = true;
       b.gradebook.course.return_grades = 'on_return';
       _bundleToCache(CID, b);
-      backup = downloadBackup();
-    });
-    afterEach(() => {
-      CmStudentPage._reset();
+      backup = await downloadBackup();
     });
 
     it('the backup holds both settings, as the class had them', () => {
@@ -744,8 +731,7 @@ describe('restoreClassFromBackup', () => {
       expect('student_page_enabled' in getCourseConfig(cid)).toBe(false);
       expect(JSON.parse(localStorage.getItem('gb-courseconfig-' + cid)).student_page_enabled).toBeUndefined();
       expect(getReturnSettings(cid)).toEqual({ student_page: false, return_grades: 'on_return' });
-      expect(CmStudentPage.isShown(cid)).toBe(true);
-      expect(CmStudentPage.render(cid)).not.toContain('sp-card');
+      expect(readPageSwitches(cid)).toMatchObject({ isOn: false, returns: 'on_return', extras: null });
       // In what the server is sent: off, and the same choice.
       var row = sent[0][1].p_payload.courses[0];
       expect(row.student_page_enabled).toBe(false);
@@ -766,7 +752,7 @@ describe('restoreClassFromBackup', () => {
       await restored.sent;
       expect(getReturnSettings(restored.cid)).toEqual({ student_page: false, return_grades: 'on_return' });
       expect('student_page_enabled' in getCourseConfig(restored.cid)).toBe(false);
-      expect(CmStudentPage.render(restored.cid)).not.toContain('sp-card');
+      expect(readPageSwitches(restored.cid)).toMatchObject({ isOn: false, returns: 'on_return', extras: null });
     });
 
     it('a backup with no choice made restores with none', () => {
@@ -828,7 +814,7 @@ describe('a backup of an observation from a reflection', () => {
   });
 
   it('keeps the mark in the file, in what the server is sent, and in the restored class', async () => {
-    var backup = downloadBackup();
+    var backup = await downloadBackup();
     var plan = FVBackupRestore.planRestore(backup, { name: 'Copy', makeId: counterIds() });
     expect(plan.payload.observations[0].context_type).toBe('reflection');
     globalThis._isDemoSession = () => true;
@@ -839,8 +825,17 @@ describe('a backup of an observation from a reflection', () => {
     expect(obs).toHaveLength(2);
     obs.forEach(o => expect(isReflectionObservation(o)).toBe(true));
     var st = getStudents(restored.cid)[0];
-    expect(ReportFeedback.observations(restored.cid, st, null)).toEqual([]);
+    expect(readReportFeedback(restored.cid, st.id, 1).observations).toEqual([]);
     expect(ReportBlocks.renderBlockObservations(restored.cid, st)).not.toContain('Helped a classmate');
+    // A note on a piece of work is on no feedback page, so the mark is tried on one that is on none. Without the mark it
+    // prints, so the empty lists here are the mark's doing.
+    const asked = context => {
+      saveQuickObs(restored.cid, { [st.id]: [{ ...obs[0], assignmentContext: undefined, context }] });
+      return readReportFeedback(restored.cid, st.id, 1).observations.map(o => o.text);
+    };
+    expect(asked('reflection')).toEqual([]);
+    expect(asked('lab')).toEqual(['Helped a classmate']);
+    expect(ReportBlocks.renderBlockObservations(restored.cid, st)).toContain('Helped a classmate');
   });
 });
 
@@ -860,8 +855,8 @@ describe('a backup of an observation with follow-ups', () => {
     _bundleToCache(CID, b);
   });
 
-  it('sends each follow-up once, after the observations, under its observation, with fresh ids', () => {
-    var plan = FVBackupRestore.planRestore(downloadBackup(), { name: 'Copy', makeId: counterIds() });
+  it('sends each follow-up once, after the observations, under its observation, with fresh ids', async () => {
+    var plan = FVBackupRestore.planRestore(await downloadBackup(), { name: 'Copy', makeId: counterIds() });
     var id = old => plan.ids[old];
     expect(plan.payload.observations.map(r => r.id)).toEqual([id(OB1), id(FU1), id(FU2)]);
     expect(plan.payload.observations[1]).toEqual({

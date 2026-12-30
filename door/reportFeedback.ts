@@ -8,6 +8,7 @@ import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { gradeOn, groupForStudents } from '../layer/grades/overall.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { percentText, pointsText, stepName } from '../layer/grades/words.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
@@ -127,7 +128,7 @@ function scoreOf({ piece, marked }: Given, isOff: boolean): Score {
   const outOf = pointsText(total);
   return score === null
     ? { ...none, outOf }
-    : { ...none, outOf, score: pointsText(score), percent: percentText((score / total) * 100) };
+    : { ...none, outOf, score: pointsText(score), percent: percentText(pointsPercent(score, total)) };
 }
 
 /** Null when it says nothing the report doesn't. */

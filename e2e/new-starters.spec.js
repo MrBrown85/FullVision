@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';
 import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 import { FONTS, useFont } from './wide-font.js';
 
 // The wide font is a style the page's own rules would refuse.
@@ -228,12 +229,12 @@ test.describe('signed in', () => {
   }
 
   test('a list that did not load is never called none, and Try Again brings it (K12)', async ({ page }) => {
+    await holdClock(page);
     await openSignedIn(page, true);
     await expect(page.getByText('Sentence Starters Didn’t Load')).toBeVisible();
     await expect(page.getByText(/No sentence starters yet/)).toHaveCount(0);
     for (const name of ['Add These Starters', 'Add Starter']) await expect(button(page, name)).toHaveCount(0);
-    await page.evaluate(() => (window.__e2eFailReads = false));
-    await button(page, 'Try Again').click();
+    await pressTryAgain(page);
     await expect(page.getByText('No sentence starters yet. Here are six to begin with.')).toBeVisible();
     await expect(page.getByText('Sentence Starters Didn’t Load')).toHaveCount(0);
     await expect(button(page, 'Add Starter')).toBeVisible();

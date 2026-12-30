@@ -4,10 +4,11 @@ import { fieldsOf, textOf } from './check.ts';
 import './layer.ts';
 import type { MadeChoice, MadeNumber, MadeShort } from './quizMade.ts';
 import { acceptedAnswers } from './quizMadeSave.ts';
-import { quizShortResult } from '../shared/calc.ts';
+import { keyResult } from '../layer/grades/quiz.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { quizNumberFigure, quizNumberFractions } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
+import { askedOf } from './quizAsked.ts';
 
 /** How the key marks an answer typed in Test an Answer. */
 export function testAnswer({ answers, spelling, others }: MadeShort, typed: string): 'right' | 'waiting' | 'wrong' {
@@ -17,7 +18,8 @@ export function testAnswer({ answers, spelling, others }: MadeShort, typed: stri
     ignore_accents: spelling.ignoresAccents,
     others,
   };
-  const result = quizShortResult({ answer: [...acceptedAnswers(answers)], rules }, typed);
+  const key = { answer: [...acceptedAnswers(answers)], rules };
+  const result = keyResult(askedOf({ kind: 'short', points: 1, key }), typed);
   return result === 'right' || result === 'waiting' ? result : 'wrong';
 }
 

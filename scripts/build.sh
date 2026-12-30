@@ -5,11 +5,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${1:-dist}"
+# Without FV_SITE=new there is no computer app: every address of it would be Page Not Found.
+if [ "${NETLIFY:-}" = "true" ] && [ "${FV_SITE:-}" != "new" ]; then
+  echo "Stopped: FV_SITE is not \"new\", so this site would have no computer app. netlify.toml sets it under [build.environment]." >&2
+  exit 1
+fi
 # From switch day the phone app is on the new data layer too (scripts/new-door.mjs).
 if [ "${FV_SITE:-}" = "new" ]; then export FV_LAYER=new; fi
 bash scripts/build-vite.sh "$OUT"
 
-# From switch day (netlify.toml sets it): the new web app in place of today's teacher pages, on the same site.
+# From switch day (netlify.toml sets it): the computer app, on the same site.
 if [ "${FV_SITE:-}" = "new" ]; then bash scripts/build-new-site.sh "$OUT"; fi
 
 # The transcript model (scripts/fetch-transcribe-model.mjs): downloaded and checked against pinned SHA-256s on
