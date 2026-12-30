@@ -1,6 +1,7 @@
 // Starting FullVision and opening a class. What this device has is on screen at once, and can be marked at once: the server
 // is asked for the rest behind it, and what was done meanwhile is not lost.
 import '../data-api/layer.ts';
+import { note } from '../data-api/news.ts';
 import { browserStore } from '../layer/browser-store.ts';
 import { openClassList } from '../layer/class-list.ts';
 import type { TeacherId } from '../layer/ids.ts';
@@ -97,8 +98,10 @@ export const readListState = (): 'read' | 'on its way' | 'not read' =>
 /** Whether there is anything of it here to read. */
 export const isHere = (classId: ClassId): boolean => layer().things.read(classId, 'class', classId) !== null;
 
-/** Has a class ready to read: from this device, or from the server when it has never been here. */
+/** Has a class ready to read: from this device, or from the server when it has never been here. The pages are told how it
+    went, unless it was here already: one that asked while it was on its way keeps that answer until it is told. */
 export async function bring(classId: ClassId): Promise<void> {
+  const wasHere = isHere(classId);
   broken.delete(classId);
   coming.add(classId);
   try {
@@ -113,6 +116,7 @@ export async function bring(classId: ClassId): Promise<void> {
     throw failure;
   } finally {
     coming.delete(classId);
+    if (!wasHere) note({ data: true, saving: true }); // the sync dot says it too
   }
 }
 
