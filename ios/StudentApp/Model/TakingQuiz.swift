@@ -50,6 +50,8 @@ final class TakingQuiz: Identifiable {
   @ObservationIgnored private var note: String?
   @ObservationIgnored private let saver: QuizSaver
   @ObservationIgnored private var asking = false
+  /// The loads under way: until each is over, the saver may be about to start.
+  @ObservationIgnored private var loading = 0
 
   /// The returned view as it now stands: the fixes sent.
   func show(_ got: QuizBack) { back = got }
@@ -79,12 +81,17 @@ final class TakingQuiz: Identifiable {
   var closedOn: String? { Day(closesOn).map(\.short) }
   /// Waiting to be saved, so Sign Out says so.
   var isWaiting: Bool { saver.isWaiting }
+  /// Its own saver sends its answers, or is about to: nothing else may send them (Quizzes.pickUp).
+  var holdsAnswers: Bool { loading > 0 || !saver.stopped }
 
   // MARK: Opening
 
   func load(again: Bool = false) async {
     if again { busy = true } else if mode != .returned { mode = .loading }
-    defer { busy = false }
+    loading += 1
+    defer { (busy, loading) = (false, loading - 1) }
+    // Answers an earlier visit kept may be on their way by themselves: this quiz's saver starts after them.
+    await home.pickedUp(id)
     do throws(Refusal) {
       let reply = try await home.server.quiz(id, newTry: again, home.me)
       adopt(reply, first: !again)
