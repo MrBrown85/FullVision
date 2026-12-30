@@ -115,7 +115,3 @@ export function gradeSeparately({ classId, studentId, assessmentId }: Cell): voi
 /** Whether going back would replace marks of their own, so it asks first. */
 export const isReplacedByGroup = ({ classId, studentId, assessmentId }: Cell): boolean =>
   Boolean(backToGroupGradeSource(classId, assessmentId, studentId));
-
-export function backToGroup({ classId, studentId, assessmentId }: Cell): void {
-  if (may(classId, 'edit')) Grader.backToGroupGrade(classId, assessmentId, studentId);
-}
