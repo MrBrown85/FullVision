@@ -1,7 +1,7 @@
 // Every part of the new layer, put together for whoever is signed in. Until someone is, they are there and empty, so a
 // read before sign-in finds nothing rather than failing.
 import { openAssessments } from '../layer/assessments.ts';
-import type { MarkState, Server } from '../layer/change.ts';
+import type { Edit, MarkState, Server } from '../layer/change.ts';
 import { openBulletins } from '../layer/bulletins.ts';
 import { openChanges } from '../layer/changes.ts';
 import type { Changes } from '../layer/changes.ts';
@@ -120,6 +120,14 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     bulletins: openBulletins({ changes, things, files, readers: bulletinReaders, now: () => new Date(), newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
+    /** Asks the server for one change now, and never keeps it to send later. False when it is refused. Rejects when no answer
+        came: the server may have it, and the next news says. */
+    async askNow(classId: ClassId, edits: readonly Edit[]): Promise<boolean> {
+      const change = { id: newId(), age: 0, edits };
+      const { number: since } = await store.glance(classId);
+      const { outcomes } = await server.exchange({ device: store.device, classId, since, changes: [change] });
+      return outcomes.some(({ id, is }) => id === change.id && is === 'done');
+    },
   };
 }
 type Parts = ReturnType<typeof putTogether> & { readonly classes: ClassList };

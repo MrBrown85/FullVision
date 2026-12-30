@@ -10,6 +10,7 @@ import { memoryStore } from '../layer/memory-store.ts';
 import { openFullVision } from '../door/open.ts';
 import { putTogether } from '../door/parts.ts';
 import { changePage, countDrafts, readPageSwitches } from '../door/pageSwitches.ts';
+import { countWaiting } from '../door/saving.ts';
 import { sendNow, stopSending } from '../door/sending.ts';
 import { standFor } from '../door/session.ts';
 
@@ -29,10 +30,11 @@ const CLASS = {
 };
 const DRAFT = { student: 's1', work: 'a1', part: 'level', put: { level: 3, sign: 0 } };
 
-let isOut, tablet;
+let isOut, atChange, tablet;
 beforeEach(async () => {
   stopSending();
   isOut = false;
+  atChange = null; // or the internet goes as a change is sent: 'before' the server has it, 'after', or 'after, for a moment'
   vi.stubGlobal('reportError', failure => Promise.reject(failure)); // Node has none
   const answers = demoServer({
     now: () => Date.now(),
@@ -44,7 +46,14 @@ beforeEach(async () => {
     teacher: TEACHER,
     async ask(name, { p_device: device, p_class: classId, p_since: since, p_changes: changes }) {
       if (isOut) throw new TypeError('Failed to fetch');
-      if (name === 'exchange') return answers.exchange({ device, classId, since, changes });
+      if (name === 'exchange') {
+        const goes = changes.length ? atChange : null;
+        isOut = goes === 'before' || goes === 'after';
+        if (goes === 'before') throw new TypeError('Failed to fetch');
+        const answer = await answers.exchange({ device, classId, since, changes });
+        if (goes) throw new TypeError('Failed to fetch');
+        return answer;
+      }
       return name === 'my_classes' ? answers.classes() : null;
     },
   });
@@ -100,4 +109,42 @@ it.each(RELEASES)('%s, the internet gone before the teacher says yes: not change
   expect(await anaHas()).toBe(undefined);
   expect(readPageSwitches('art')).toMatchObject({ isOn: true, returns: 'on_return' });
   expect(isChanged).toBe(false); // which the page says: Could not change this
+});
+
+const backOnline = async () => {
+  atChange = null;
+  isOut = false;
+  await sendNow();
+};
+
+it.each(RELEASES)('%s, the internet gone as it is sent: never sent later', async (_, change) => {
+  expect(await countDrafts('art')).toBe(0);
+  atChange = 'before';
+  const isChanged = await changePage('art', change);
+  await new Promise(resolve => setTimeout(resolve, 80)); // one that waits is tried soon after
+  expect(countWaiting()).toBe(0);
+  await markOnTablet();
+  await backOnline();
+  expect(await anaHas()).toBe(undefined);
+  expect(readPageSwitches('art')).toMatchObject({ isOn: true, returns: 'on_return' });
+  expect(isChanged).toBe(false);
+  // Asked again, it counts the tablet's draft.
+  expect(await countDrafts('art')).toBe(1);
+});
+
+it.each(RELEASES)('%s, only the answer lost: the switch follows what the server has', async (_, change) => {
+  await markOnTablet();
+  expect(await countDrafts('art')).toBe(1);
+  atChange = 'after';
+  expect(await changePage('art', change)).toBe(false); // it can't be known yet
+  await backOnline();
+  expect(readPageSwitches('art')).toMatchObject(change);
+  expect(await anaHas()).toEqual([{ part: 'level', put: DRAFT.put }]);
+});
+
+it('Student Page off, its answer lost and the internet back at once: made, and said so', async () => {
+  expect(await countDrafts('art')).toBe(0);
+  atChange = 'after, for a moment';
+  expect(await changePage('art', { isOn: false })).toBe(true);
+  expect(readPageSwitches('art').isOn).toBe(false);
 });

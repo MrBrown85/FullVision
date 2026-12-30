@@ -1,7 +1,9 @@
 // Class Settings' Student Page switches: the page itself, when a grade shows on it, and what students can do there.
 import type { Extra, PageChange, PageSwitches } from '../data-api/pageSwitches.ts';
 import { releasesDrafts } from '../data-api/pageSwitches.ts';
+import { isSame } from '../data-api/same.ts';
 import type { Fields } from '../layer/fields.ts';
+import { may } from './access.ts';
 import { classEdits, saveEdits } from './asIf.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
@@ -38,20 +40,19 @@ export const readPageSwitches = kept((classId: ClassId): PageSwitches => {
   };
 });
 
-/** Milliseconds a count waits for the server. */
+/** Milliseconds the server is given to answer. */
 const LONGEST = 15_000;
 
-/** Whether this device has all the server has of the class now. */
-function isUpToDate(classId: ClassId): Promise<boolean> {
-  const asked = sendNow(classId).then(
-    () => true,
-    () => false,
-  );
+/** What the server said. False when no answer came. */
+function inTime(asked: Promise<boolean>): Promise<boolean> {
   const late = new Promise<false>(resolve => {
     setTimeout(resolve, LONGEST, false);
   });
-  return Promise.race([asked, late]);
+  return Promise.race([asked.catch(() => false), late]);
 }
+
+/** Whether this device has all the server has of the class now. */
+const isUpToDate = (classId: ClassId): Promise<boolean> => inTime(sendNow(classId).then(() => true));
 
 /** How many grades wait as drafts, those marked on another device too. Null when the server can't be asked: this device's own
     count could leave some out, and they would be given with the rest. */
@@ -67,11 +68,21 @@ const set = (classId: ClassId, puts: Partial<Fields<'class'>>): boolean =>
   saveEdits(classId, classEdits(classId, puts));
 
 /** False when it couldn't be changed. It goes up before any mark made after it, so one is never shown to a student that
-    was given once grades were held back. The server returns every draft when the class stops holding them, so that waits for
-    the server too: made with no internet, it would give what was marked elsewhere before it was sent. */
+    was given once grades were held back. */
 export async function changePage(classId: ClassId, change: PageChange): Promise<boolean> {
-  if (releasesDrafts(change) && !(await isUpToDate(classId))) return false;
-  return set(classId, 'isOn' in change ? { studentPage: change.isOn } : { returns: change.returns });
+  const puts = 'isOn' in change ? { studentPage: change.isOn } : { returns: change.returns };
+  return releasesDrafts(change) ? release(classId, puts) : set(classId, puts);
+}
+
+/** The server returns every draft when the class stops holding them. So this never waits on the device: sent later, it would
+    give what was marked elsewhere meanwhile, which nobody was asked about. */
+async function release(classId: ClassId, puts: Partial<Fields<'class'>>): Promise<boolean> {
+  if (!may(classId, 'manage') || !(await isUpToDate(classId))) return false;
+  const isMade = await inTime(layer().askNow(classId, classEdits(classId, puts)));
+  // The switch shows what the server has, which may have it though its answer was lost.
+  const isRead = await isUpToDate(classId);
+  const now = layer().things.read(classId, 'class', classId);
+  return isMade || (isRead && isSame({ ...now, ...puts }, now));
 }
 
 const FIELD = { sendWork: 'sendWork', reflect: 'reflect', overall: 'showOverall' } as const satisfies Record<
