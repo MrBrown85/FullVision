@@ -1445,15 +1445,15 @@ export const PhotoQueue = (function () {
     _retryTimer = null;
   }
 
-  /* Delete every waiting photo from this device. For Sign Out, and Done on
-     the student page. Always resolves: { ok, error }. */
-  async function wipe(): Promise<{ ok: boolean; error: string | null }> {
+  /* Deletes every waiting photo (Sign Out; Done on the student page). keepOwned: only Demo Mode's, with no owner. */
+  async function wipe(opts?: { keepOwned?: boolean }): Promise<{ ok: boolean; error: string | null }> {
     _epoch++;
     _stopTimers();
     _sendingId = null;
     var error: string | null = null;
     try {
-      await _getStore().clear();
+      if (!opts?.keepOwned) await _getStore().clear();
+      else await _getStore().remove((await _getStore().list()).flatMap(m => (m.owner ? [] : m.id)));
     } catch (err) {
       error = _message(err);
     }

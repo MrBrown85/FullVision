@@ -311,15 +311,14 @@ import type { Within } from './auth-check.ts';
     });
   }
 
-  /* The photo queue: through PhotoQueue.wipe() where the page has it (it
-     also stops a send under way and tells the other tabs), else by deleting
-     its database. Resolves either way, after 2 s at most. */
-  function _deletePhotoQueue() {
+  /* The photo queue: through PhotoQueue.wipe() where the page has it (it also stops a send under way and tells the other
+     tabs), else by deleting its database. Resolves either way, after 2 s at most. `keepOwned`: only Demo Mode's go. */
+  function _deletePhotoQueue(keepOwned: boolean) {
     const q = window.PhotoQueue;
     if (q && typeof q.wipe === 'function') {
       return Promise.race([
         Promise.resolve()
-          .then(() => q.wipe())
+          .then(() => q.wipe({ keepOwned }))
           .catch(e => console.warn('Could not clear waiting photos:', e)),
         new Promise((r: (v?: void) => void) => setTimeout(r, 2000)),
       ]);
@@ -480,6 +479,7 @@ import type { Within } from './auth-check.ts';
     const late = opts.force ? 0 : _countUnsent();
     if (late > 0) return { unsent: late };
     _signingOut = true;
+    const wasDemo = window.isDemoMode();
     try {
       _clearDeviceData();
     } catch (err) {
@@ -495,9 +495,8 @@ import type { Within } from './auth-check.ts';
     }
     // Printed report copies (shared/report-issues.ts) hold every student's full report, in IndexedDB.
     await _deleteDatabase('fv-report-issues', 'printed report copies');
-    // Photos of student work waiting on this device (shared/photo-queue.js,
-    // IndexedDB) never outlive a sign-out on a shared device.
-    await _deletePhotoQueue();
+    // Photos waiting here never outlive a sign-out on a shared device. A teacher's do outlive Demo Mode.
+    await _deletePhotoQueue(wasDemo);
     // All portals share the same login page — it routes to the right interface after sign-in.
     // opts.redirect picks its tab (Leave Demo Mode's Create an Account: /login.html#signup).
     window.location.href = opts.redirect || '/login.html';

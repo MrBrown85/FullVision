@@ -1,10 +1,12 @@
 // Signing in, as today. Only what the page finds as it opens differs: with nobody signed in, no class stays on this device.
 import '../data-api/layer.ts';
 import { fieldsOf } from '../data-api/check.ts';
-import { arrive as todays, whoIsIn as whoTodays } from '../data-api/signIn.ts';
+import { arrive as todays, countUnsent, whoIsIn as whoTodays } from '../data-api/signIn.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { AppBadge } from '../shared/app-badge.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from './session.ts';
+import { openKeeping } from './setAside.ts';
 import { sendTodays } from './todaysWaiting.ts';
 
 export * from '../data-api/signIn.ts';
@@ -50,3 +52,12 @@ export const whoIsIn: typeof whoTodays = async () => {
   sendTodays(); // the phone app signs in on its own page, and asks this next
   return who;
 };
+
+/** Whether today's app may have left a save here that Demo Mode would lose. It may, until its outbox has been read. */
+function mayLoseTodays(): boolean {
+  const { loaded, unread } = fieldsOf(v2Queue.stats());
+  return countUnsent() > 0 || loaded === false || unread === true;
+}
+
+/** Demo Mode from the sign-in page. It asks only where something would be lost: the rest is kept for its teacher. */
+export const startDemo = (askFirst: boolean): boolean => openKeeping(askFirst && mayLoseTodays());

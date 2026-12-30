@@ -20,7 +20,7 @@ interface PhotoQueueApi {
   blobs(id: string): Promise<PqBlobs | null>;
   retry(id: string, opts?: { again?: boolean }): Promise<{ ok: boolean; reason?: string }>;
   remove(id: string | null): Promise<{ ok: boolean; reason?: string }>;
-  wipe(): Promise<{ ok: boolean; error: string | null }>;
+  wipe(opts?: { keepOwned?: boolean }): Promise<{ ok: boolean; error: string | null }>;
   release(): void;
   subscribe(listener: (event: PqEvent) => void): () => void;
   pathFor(ids: PqIds): string;
