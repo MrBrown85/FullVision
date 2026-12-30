@@ -65,7 +65,7 @@ export const RecPress = (function () {
         window.RecStudent.paint('#sp-rec-sheet-title');
       },
       'rec-send': () => A.send(R),
-      'rec-unsend': () => A.unsend(R),
+      'rec-unsend': () => (StudentPage as StudentPageFull).askWithdraw(R.aid, 'rec-unsend', () => A.unsend(R)),
       'rec-up-retry': () => A.upload(S, R, el.getAttribute('data-up') || '', true),
       'rec-up-drop': () => A.upload(S, R, el.getAttribute('data-up') || '', false),
       'rec-edit': () => window.RecEdit.open({ aid: R.aid, partId: R.sheet }),

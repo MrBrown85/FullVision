@@ -350,6 +350,7 @@ interface SvSend {
     canChange: boolean;
     canSend: boolean;
     teacherPages: number;
+    writing: number;
     thumbs: string[];
   } | null;
 }
