@@ -489,9 +489,10 @@ jobs:
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
     # so a shard costs no money, and setting one up takes under half a minute.
-    # On a pull request twelve, since Dec 30, 2026: the new app's tests run on the live data layer alone
-    # there (e2e-live, five more), and those that wait for it (e2e/waiting.js) here with all the rest. After a
-    # merge both run whole. tests/e2e-every-test-runs.test.js holds that no test is left out by both.
+    # On a pull request the sixteen are eleven here and five in e2e-live, since Dec 30, 2026: the new app's
+    # tests run on the live data layer alone there, and those that wait for it (e2e/waiting.js) here with all
+    # the rest. After a merge both run whole. tests/e2e-every-test-runs.test.js holds that no test is left
+    # out by both, and scripts/skipped-tests.mjs that none skips itself unsaid.
     timeout-minutes: 30
     env:
       FV_NOT_LIVE: ${{ github.event_name == 'pull_request' && '1' || '' }}
@@ -516,7 +517,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
 
     steps:
       - name: Check out repository
@@ -590,7 +591,7 @@ jobs:
       - name: Run Playwright
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
-        run: npx playwright test --reporter=list,blob $(cat shard-locations.txt)
+        run: npx playwright test --reporter=list,blob,./scripts/skipped-tests.mjs $(cat shard-locations.txt)
 
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
@@ -766,7 +767,7 @@ jobs:
       - name: Run Playwright on the live data layer
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: live-report-${{ matrix.shard }}.zip
-        run: npx playwright test --reporter=list,blob $(cat shard-locations.txt)
+        run: npx playwright test --reporter=list,blob,./scripts/skipped-tests.mjs $(cat shard-locations.txt)
 
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
