@@ -7,7 +7,7 @@ import type { Quiz, Try, TryMark } from './quiz.ts';
 import { levelOfPoints } from './scale.ts';
 
 /** From so many points questions, a competency has enough for their points to say a level. */
-const ENOUGH = 3;
+export const ENOUGH = 3;
 
 /** none: every question was left out. too_few: not enough questions on the competency to say. */
 type State = 'not_sent' | 'waiting' | 'none' | 'too_few' | 'scored';

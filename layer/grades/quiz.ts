@@ -5,7 +5,6 @@ import type { Fields } from '../fields.ts';
 import type { CompetencyId, QuestionId, TryId } from '../ids.ts';
 import { amount } from '../reads.ts';
 import type { Put } from '../reads.ts';
-import type { Thing } from '../things.ts';
 import { fieldIn } from '../view.ts';
 import type { Piece, Style } from './graded-class.ts';
 import { clamp, onPaper } from './numbers.ts';
@@ -18,7 +17,7 @@ interface QuizQuestion extends Asked {
   readonly competency: CompetencyId | null;
 }
 
-type Result = 'right' | 'partly' | 'wrong' | 'waiting' | 'level' | 'out';
+export type Result = 'right' | 'partly' | 'wrong' | 'waiting' | 'level' | 'out';
 interface AnswerMark {
   readonly earned: number;
   /** waiting: only the teacher can mark it. out: it doesn't count for this student. */
@@ -56,6 +55,20 @@ export const pointsToGive = (points: number, worth: number): number => clamp(Mat
 export function resultOf(earned: number, worth: number): Result {
   if (earned >= worth) return 'right';
   return earned > 0 ? 'partly' : 'wrong';
+}
+/** How the key marks an answer, whatever the teacher does to it. */
+export function keyResult(question: Asked, said: Put): Result {
+  const share = shareRight(question, said);
+  return share === null ? 'waiting' : resultOf(share, 1);
+}
+/** What answers shown as one read as. `points`: what they all have, null when they differ or one waits. Points say nothing
+    of a question worth 0: one answered in parts reads as its answers do where they all read alike, and all else reads Right. */
+export function resultTogether(question: Asked, points: number | null, results: readonly Result[]): Result {
+  if (points === null) return 'waiting';
+  const worth = worthOf(question);
+  const [first, ...rest] = results;
+  if (worth > 0 || !first || !['blanks', 'match', 'order'].includes(question.kind)) return resultOf(points, worth);
+  return rest.every(each => each === first) ? first : resultOf(points, worth);
 }
 function pointsMark(points: number, worth: number): AnswerMark {
   const earned = Math.min(points, worth);
@@ -108,7 +121,7 @@ export interface Quiz {
   readonly piece: Pick<Piece, 'scoring' | 'outOf' | 'competencies'>;
   readonly scale: Scale;
 }
-export type Try = Pick<Thing<'try'>, 'id' | 'place' | 'answers' | 'fixes' | 'sentAt'>;
+export type Try = Pick<Fields<'try'>, 'place' | 'answers' | 'fixes' | 'sentAt'> & { readonly id: TryId };
 
 export interface TryMark {
   readonly try: TryId;
