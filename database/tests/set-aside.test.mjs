@@ -229,6 +229,27 @@ test('the server’s passing trouble sets nothing aside, until the same save has
   assert.equal(app.saving().hasProblem, true);
 });
 
+test('while the whole server is down nothing is counted against a save, however long that lasts', async () => {
+  const app = await appFor(mine);
+  const said = randomUUID();
+  app.give(words(mine, mine.ada, 'comment', said));
+  const { exchange } = app.server;
+  app.server.exchange = async () => {
+    throw Object.assign(new Error('the database is starting up'), { code: '57P03' });
+  };
+  for (let time = 0; time < 12; time++) await assert.rejects(app.send());
+  app.server.exchange = exchange;
+  app.give(level(mine, mine.ben, 3));
+  // Back, and slow at first: once isn't five times.
+  const right = turnDown(app, holds(said), { code: '57014' });
+  await assert.rejects(app.send());
+  assert.equal(app.saving().hasProblem, false);
+  right();
+  await app.send();
+  assert.equal(await stored(mine, mine.ada, 'comment'), said);
+  assert.deepEqual(await stored(mine, mine.ben, 'level'), at(3));
+});
+
 test('undone, the mark that took its place gives it back', async () => {
   const app = await appFor(mine);
   const right = turnDown(app, holds('"level":3'));

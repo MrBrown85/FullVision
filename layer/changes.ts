@@ -301,23 +301,19 @@ class OneList implements Changes {
       } catch (failure) {
         const [first] = sent;
         if (!first || !wasAnswered(failure)) throw failure;
-        const isFound = sent.length === 1 && this.#isAtFault(first, failure);
+        const isAlone = sent.length === 1;
+        const tries = (this.#tries.get(first.id) ?? 0) + 1;
+        const isFound = isAlone && (isOwnFault(failure) || tries >= MOST_TRIES);
         // Asked with none of them. No answer to that either: it is the class or the server, and they wait as they are.
         await this.#exchange(stored, [], isFound ? [first] : []);
-        if (sent.length === 1 && !isFound) throw failure;
+        if (isAlone) this.#tries.set(first.id, tries);
+        if (isAlone && !isFound) throw failure;
         if (isFound) faults.push(failure);
+        if (isFound) this.#triedAt.set(first.id, this.#needs.now());
         most = isFound ? MOST_AT_ONCE : Math.ceil(sent.length / 2);
       }
     }
     if (faults.length) throw faults[0];
-  }
-
-  #isAtFault({ id }: Change, failure: unknown): boolean {
-    const tries = (this.#tries.get(id) ?? 0) + 1;
-    this.#tries.set(id, tries);
-    if (!isOwnFault(failure) && tries < MOST_TRIES) return false;
-    this.#triedAt.set(id, this.#needs.now());
-    return true;
   }
 
   /** Tries those aside again, each alone, oldest first. One that needs another waits until that is in. */
