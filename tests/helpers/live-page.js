@@ -13,6 +13,15 @@ export function usePage() {
   for (const name of names) globalThis[name] = dom[name];
   dom.HTMLElement.prototype.focus ??= () => undefined;
   dom.HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }); // prettier-ignore
+  // linkedom's has no words to start with, which React gives it.
+  Object.defineProperty(dom.HTMLTextAreaElement.prototype, 'defaultValue', {
+    get() {
+      return this.textContent;
+    },
+    set(words) {
+      this.textContent = words;
+    },
+  });
   // React asks whether typing is heard of here.
   globalThis.document = Object.assign(dom.document, { oninput: null });
   globalThis.screen = { orientation: { addEventListener() {}, removeEventListener() {} }, width: 1440, height: 900 };
