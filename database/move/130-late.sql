@@ -49,18 +49,6 @@ begin
                    and l.checkbox_id is not distinct from _p.checkbox_id and l.period is not distinct from _p.period
                    and l.try_id is not distinct from _p.try_id and l.question_id is not distinct from _p.question_id
                    and l.made_at >= _p.made_at and fv.mark_put(row(l.*)::fv.mark_part) is not distinct from fv.mark_put(_p)) end;
-        -- What was deleted there with its competency or its row looks emptied at the moment it was made. A clear is later than the mark.
-        continue when fv.mark_put(_p) is null and exists (
-            select 1 from fv.mark_part m where m.student_id = _p.student_id and m.assessment_id = _p.assessment_id and m.part = _p.part
-               and m.criterion_id is not distinct from _p.criterion_id and m.competency_id is not distinct from _p.competency_id
-               and m.checkbox_id is not distinct from _p.checkbox_id and m.period is not distinct from _p.period
-               and m.try_id is not distinct from _p.try_id and m.question_id is not distinct from _p.question_id and m.made_at >= _p.made_at);
-        -- With them gone there, today's side falls back on a level of the whole piece. Here they still stand, and so does what they have.
-        continue when _p.part = 'level' and _p.criterion_id is null and not exists (
-                select 1 from public.tag_score t where (t.enrollment_id, t.assessment_id, t.tag_id) = (_p.student_id, _p.assessment_id, _p.competency_id))
-            and exists (select 1 from fv.assessment a where a.id = _p.assessment_id and (a.rubric_id is not null or exists (
-                select 1 from unnest(a.competencies) c join fv_move.agreed g on (g.class_id, g.thing, g.id) = (p_class, 'competency', c)
-                 where not exists (select 1 from public.tag t where t.id = c))));
         -- Never there, and nothing now.
         continue when fv.mark_put(_p) is null and not exists (select 1 from fv.mark_part m where m.student_id = _p.student_id
                                                                  and m.assessment_id = _p.assessment_id and m.part = _p.part);

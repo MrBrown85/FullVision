@@ -1,15 +1,16 @@
 -- With the clock stopped, one way: what an old app still saves to today's tables is brought to the new side, and nothing is ever
--- copied back. Today's tables are only read. A mark, a comment or a Return goes by the time it was really made, as always. For
--- anything else, what was edited on the new side since both were last the same stands; what was deleted there stays deleted; and a
--- delete on today's side deletes nothing here. What is left for that is noted, by its id and none of its words.
+-- copied back. Today's tables are only read. Of a mark or a comment, only what was changed there comes, and the newer stands where
+-- its time is known (293-late-marks.sql). A Return goes by when it was pressed. For anything else, what was edited on the new side
+-- since both were last the same stands; what was deleted there stays deleted; and a delete on today's side deletes nothing here.
+-- What is left for that is noted, by its id and none of its words.
 
 -- What was left where it is, and why. done_at: it has come since. No one's words or names.
 create table if not exists fv_move.left_there (
     class_id uuid        not null references fv.class (id) on delete cascade,   -- or a teacher's own place
     thing    text        not null,
-    id       uuid        not null,
-    part     text        not null default '',   -- which field; none: the whole of it
-    why      text        not null,   -- changed here since, answered here already, deleted here, deleted there, its place is taken, no place for it here, waits for its files
+    id       uuid        not null,   -- of a mark, its student
+    part     text        not null default '',   -- which field; none: the whole of it. Of a mark, its work, which part, and what that is about
+    why      text        not null,   -- changed here since, may not have been meant, taken off there, answered here already, deleted here, deleted there, its place is taken, no place for it here, waits for its files
     noted_at timestamptz not null default now(),
     done_at  timestamptz,
     primary key (class_id, thing, id, part, why)
@@ -107,6 +108,8 @@ declare
     _before  bigint;
     _count   bigint;
     _passed  jsonb := '[]';   -- what the new side would not take, and why
+    _is_first boolean;        -- the first look since the clock last ran
+    _same    timestamptz;     -- when both sides were last the same
 begin
     insert into fv_move.watch (class_id) values (p_class) on conflict do nothing;
     select * into _w from fv_move.watch where class_id = p_class for update;
@@ -140,7 +143,9 @@ begin
     update pg_temp.say s set id = k.id from fv.markup k cross join lateral (values (k.id::text), ('mk-' || k.id)) x (name)
      where k.class_id = p_class and s.thing = 'markup' and s.id = fv_move.slot('markup', coalesce(k.file_id, k.handin_id)::text, x.name);
 
-    if _w.known_at is null or _w.known_at < _w.kept_at then
+    _is_first := _w.known_at is null or coalesce(_w.known_at < _w.kept_at, false);
+    _same := coalesce(_w.kept_at, (select c.landed_at from fv.change c where c.class_id = p_class and c.number = 1), now());
+    if _is_first then
         insert into fv_move.known (class_id, thing, id)
         select p_class, 'markup', s.as_said from pg_temp.say s where s.thing = 'markup' and fv_move.marked_at(s.fields) <= _w.kept_at
         union
@@ -186,16 +191,19 @@ begin
                 select b.id, r.enrollment_id, r.reminded_at from public.bulletin_reminder r join public.bulletin b on b.id = r.bulletin_id where b.course_id = p_class
                 union all select b.id, null, b.shown_again_at from public.bulletin b where b.course_id = p_class) r (bulletin, student, at)
              where n.class_id = p_class and n.gone_at is null and n.id = fv_move.slot('reminder', r.bulletin::text, r.student::text) and r.at > n.created_at;
-            _count := _count + fv_move.late_marks(p_class);
+            perform fv_move.marks_look(p_class, _is_first, _w.seen is distinct from _now, _same);
+            _count := _count + fv_move.marks_land(p_class);
             perform fv.mark_return_on_save((select c from fv.change c where c.id = _change.id));
-            perform fv_move.returns(p_class), fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
+            perform fv_move.returns_alone(p_class), fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
             _count := _count + (select count(*) from fv.report where class_id = p_class and number = fv_move.turn(p_class))
                              + (select count(*) from fv.mark_return where class_id = p_class and number = fv_move.turn(p_class));
         end if;
         _count := _count + fv_move.turned(p_class) + fv_move.unnumbered(p_class) - _before;
         -- Nothing was late: leave no trace of having looked.
         if _count = 0 then raise exception using errcode = 'FV002'; end if;
-    exception when sqlstate 'FV002' then null;
+    exception when sqlstate 'FV002' then
+        -- What was looked up went with it, and there may be something to note.
+        if not _own then perform fv_move.marks_look(p_class, _is_first, _w.seen is distinct from _now, _same); end if;
     end;
     perform set_config('fv_move.is_alone', '', true);
 
@@ -219,6 +227,7 @@ begin
      where s.thing = 'file' and h.kind in ('original', 'audio') and not exists (select 1 from fv_move.waiting(p_class) w where w.whole = s.as_said)
         on conflict do nothing;
 
+    if not _own then perform fv_move.marks_said(p_class); end if;
     insert into fv_move.left_there as l (class_id, thing, id, part, why)
     select p_class, e.thing, e.id, e.field, e.why from pg_temp.edit e where e.why <> 'waits for its files'
     union all
