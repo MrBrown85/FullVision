@@ -11,7 +11,7 @@ export function usePage() {
   const dom = parseHTML('<!DOCTYPE html><html><body></body></html>');
   const names = ['HTMLElement', 'HTMLInputElement', 'HTMLTextAreaElement', 'HTMLSelectElement', 'Element', 'Node', 'Event', 'CustomEvent', 'SVGElement', 'DocumentFragment', 'MutationObserver']; // prettier-ignore
   for (const name of names) globalThis[name] = dom[name];
-  dom.HTMLElement.prototype.focus ??= () => undefined;
+  for (const does of ['focus', 'blur', 'select', 'scrollIntoView']) dom.HTMLElement.prototype[does] ??= () => undefined;
   dom.HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }); // prettier-ignore
   // linkedom's has no words to start with, which React gives it.
   Object.defineProperty(dom.HTMLTextAreaElement.prototype, 'defaultValue', {
