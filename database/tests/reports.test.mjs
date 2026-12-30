@@ -6,9 +6,10 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { openPrinted } from '../../layer/printed.ts';
-import { openReports } from '../../layer/reports.ts';
+import { openReports, reportIdOf } from '../../layer/reports.ts';
 import { openThings } from '../../layer/things.ts';
 import { appFor } from './app.mjs';
+import { doorFile, openDoor } from './door-app.mjs';
 import { server } from './server.mjs';
 import { addClass, addTeacher, change, deleteStudent, deviceFor, fields, level, storedThing } from './world.mjs';
 
@@ -140,6 +141,25 @@ test('an approval is only of the words that were read: different ones, typed her
   laptop.reports.save(mine.id, adaIn(2), { isApproved: false });
   await laptop.app.send();
   assert.equal((await found(adaIn(2))).approvedAt, null);
+});
+
+test('Undo of a change to an approved comment brings back its approval, of the day it was approved', async () => {
+  const { changes } = await openDoor(mine);
+  const { readSavedComment, saveCommentChange } = await doorFile('commentSaved');
+  const place = { classId: mine.id, studentId: mine.ada, report: 2 };
+  const day = '2026-11-20T18:00:00.000Z';
+  const words = `Ada plans with care. ${randomUUID()}`;
+  changes.add(mine.id, [
+    ...fields('report', reportIdOf(adaIn(2)), { here: true, ...adaIn(2), words, approved: { at: day, words } }),
+  ]);
+  const was = readSavedComment(place);
+  assert.equal(was.approvedAt, day);
+  saveCommentChange(place, { words: 'Something else.' });
+  assert.equal(readSavedComment(place).approvedAt, '');
+  saveCommentChange(place, { words: was.words, approvedAt: was.approvedAt });
+  await changes.send();
+  const kept = await found(adaIn(2));
+  assert.deepEqual([kept.words, kept.approvedAt], [words, day]);
 });
 
 test('a printed report stays as it was printed when a mark changes, and opens on another device', async () => {
