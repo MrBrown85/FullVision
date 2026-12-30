@@ -1,111 +1,158 @@
 ---
 title: Record Observations
+kind: job
 section: Observations
 order: 1
-summary: An observation is a short dated note about one or more students, marked as a strength, growth, concern or note. It can carry tags and a context, and be linked to an assessment or a competency.
-checked: 2026-11-24
+summary: An observation is a short dated note about one or more students, marked as a strength, growth, concern or note. It can carry tags and be linked to an assessment or a competency.
+checked: 2026-12-29
 pages:
   - /observations
-  - /observations/starters
 demo: /observations
+keywords:
+  - anecdotal notes
+  - sentence starter
+  - follow up
 labels:
   - Observations
-  - + Student
+  - Student
   - Strength
   - Growth
   - Concern
   - Note
-  - Private
-  - + Starter
+  - What did you notice?
   - + Add Tag
-  - + Context
-  - + Link
-  - + Assessment
-  - + Competency
-  - Level
+  - Collaboration
   - Add
-  - Save as Starter
-  - Save Starter
-  - Edit My Starters…
-  - My Sentence Starters
-  - Add Starter
-  - + Follow Up
-  - Called Home
+  - Private
+  - Show
+  - + Starter
+  - Asked a great question in class
+  - Link
+  - + Assessment
+  - Plant Growth Quick Check
+  - + Competency
+  - Follow Up
   - Spoke With Student
-  - Still Happening
   - Resolved
   - Save
-  - Not Observed in 3+ Weeks
-  - Show
-  - All
   - Open Concerns
-  - Tag
-  - Type
-  - Date
-  - Context
+  - Not Observed in 3+ Weeks
+  - Filter
   - Clear Filters
+  - Undo
 next:
-  - score-a-student-from-the-gradebook
-  - fill-in-the-term-questionnaire
-shots:
-  - file: record-observations.jpg
-    route: /observations
-    steps:
-      - click role=button[name="Select students"]
-      - click .obsc-menu >> text="Mateo Cruz"
-      - click role=button[name="+ Starter"]
-    clip: 252,56,1180,500
+  - read-the-gradebook
+walk:
+  - do:
+      - click role=link[name="Observations"]
+    alt: The Dashboard, with Observations ringed in the bar at the top.
+  - do:
+      - click text=/^\+ Student$/
+      - click role=option[name="Mateo Cruz"]
+    alt: The list of students open under Student, with Mateo Cruz ringed.
+    crop: main
+  - do:
+      - click role=button[name="Strength"]
+    alt: Mateo Cruz chosen, with Strength ringed among the four types.
+    crop: role=region[name="Add Observation"]
+  - do:
+      - fill [placeholder="What did you notice?"] | Mateo explained the control variable to a partner.
+    alt: The empty note box, ringed.
+    crop: role=region[name="Add Observation"]
+  - do:
+      - click text="+ Add Tag"
+      - scroll role=option[name="Collaboration"]
+      - click role=option[name="Collaboration"]
+    alt: The list of tags open, with Collaboration ringed.
+    crop: main
+  - do:
+      - click text="Add"
+    alt: The finished note with its student, type and tag, and Add ringed.
+    crop: role=region[name="Add Observation"]
+    done:
+      see: role=heading[name="Today"]
+      alt: The new observation at the top of the list, under Today.
+      crop: main
+  - fresh: true
+    do:
+      - click text="+ Starter"
+      - click text="Asked a great question in class"
+    alt: The list of sentence starters, with Asked a great question in class ringed.
+    crop: main
+  - fresh: true
+    do:
+      - click role=button[name=/Link$/]
+      - click role=option[name="+ Assessment"]
+      - scroll role=option[name="Plant Growth Quick Check"]
+      - click role=option[name="Plant Growth Quick Check"]
+    alt: The list of assessments, with Plant Growth Quick Check ringed.
+    crop: main
+  - fresh: true
+    do:
+      - click role=article[name="Ethan Dubois"] >> nth=0 >> role=button[name=/Follow Up$/]
+    alt: An observation about Ethan Dubois, with + Follow Up ringed.
+    crop: role=article[name="Ethan Dubois"]
+  - do:
+      - click role=button[name="Spoke With Student"]
+      - click text="Save"
+    alt: The Follow Up window with Spoke With Student chosen and Save ringed.
+    done:
+      see: text=1 Follow-Up
+      alt: The observation now showing one follow-up.
+      crop: role=article[name="Ethan Dubois"]
+  - fresh: true
+    do:
+      - click role=button[name=/^Not Observed in 3\+ Weeks/]
+    alt: The student list, with Not Observed in 3+ Weeks ringed above it.
+  - do:
+      - click role=link[name=/^Amara Osei/]
+    alt: The list cut to the students not observed lately, with Amara Osei ringed.
+  - fresh: true
+    do:
+      - click role=button[name="Filter"]
+      - click role=checkbox[name="Concern"]
+    alt: The filter panel open, with Concern ringed under Type.
+    crop: main
+done:
+  see: 'role=button[name="Remove Filter: Concern"]'
+  alt: Concern ticked in the filter panel, with a Concern chip beside the search box.
 ---
 
-## Steps
+1. Choose **Observations**.
+2. Choose + **Student**, then a student, here Mateo Cruz. Shift-click picks more than one.
+3. Choose a type: **Strength**, **Growth**, **Concern** or **Note**.
+4. Type the observation under **What did you notice?**
+5. For a tag, choose **+ Add Tag**, then the tag, here **Collaboration**.
+6. Choose **Add**.
 
-1. Open **Observations**. The capture strip is at the top of the page.
-2. Choose **+ Student** and select a student. Shift-click selects more than one. Typing @ and a name in the box also adds a student.
-3. Choose a type: **Strength**, **Growth**, **Concern** or **Note**. Concerns and notes are marked **Private** and are never printed or sent home.
-4. Type the observation in the box, or start from a sentence starter (below).
-5. Choose **+ Add Tag** for a learning disposition, Core Competency or custom tag, and **+ Context** for the setting, such as Whole class or Small group.
-6. To link the observation, choose **+ Link**, then **+ Assessment** or **+ Competency**. A linked competency can take a **Level**, which is evidence only and never changes a grade.
-7. Choose **Add**, or press Enter. Shift+Enter starts a new line in the box.
+A **Concern** or a **Note** is marked **Private**: never printed or sent home. Its text stays covered on screen, which others may see, until **Show** is chosen.
 
-The observation appears in the list under its date, and the strip clears for the next one.
+After a concern, the app offers to flag the student. The flag shows beside the name in the student list.
 
-![The capture strip with a student chosen and the starter menu open](img/record-observations.jpg 'The + Starter menu lists the most-used starters first.')
+The bin on a card deletes an observation, and the message that follows offers **Undo**. One with follow-ups asks first, because they are deleted with it.
 
-## Find Observations
+## Start From a Sentence Starter
 
-The search box looks in the note, the student's name, the tags, the context and the linked assessment. To see one student, choose their name in the list beside the page; shift-click adds more. The filter button at the end of the search box opens a panel to narrow the list by **Tag**, **Type**, **Date** or **Context**. Tick as many tags, types and contexts as you like (an observation shows if it matches any); **Date** takes one choice. Each filter that is on shows as a chip beside **Show**, and the × on a chip removes it. **Clear Filters** removes them all.
+1. Choose **+ Starter**, then a starter, here **Asked a great question in class**.
 
-On a card, choose its type to show only that type, or one of its tags to show only that tag.
+## Link an Assessment
 
-## Follow Up on an Observation
+1. Choose + **Link**, **+ Assessment**, then the assessment, here **Plant Growth Quick Check**. **+ Competency** links a competency the same way.
 
-A follow-up is a dated entry under an observation, such as a call home about a concern. Follow-ups are for the teacher only: they are never printed, sent home or shown to students.
+## Follow Up
 
-1. On the observation's card, choose **+ Follow Up**. It is also in the window that opens when the card is clicked.
-2. Choose **Called Home**, **Spoke With Student**, **Still Happening** or **Resolved**, and type any details. Either one is enough.
-3. Choose **Save**, or press Enter.
+1. On the observation, here the one about Ethan Dubois, choose + **Follow Up**.
+2. Choose what happened, here **Spoke With Student**, then **Save**.
 
-The card then shows how many follow-ups it has and the date of the last one; choose that line to show or hide them. Choose a follow-up to change or delete it. A concern with a **Resolved** follow-up is closed. The **Open Concerns** option beside the search box counts the concerns that are not closed, such as 2; choose it to list only those, and choose it again (or **All**) to see everything.
+Follow-ups never print on a report.
 
-Deleting an observation also deletes its follow-ups. The question before the delete says how many.
+**Open Concerns**, above the list, shows the concerns that have no **Resolved** follow-up.
 
-## See Who Hasn't Been Observed
+## Find Who Has Not Been Observed
 
-The student list beside the page shows how many days ago each student was last observed. From three weeks it turns amber, and a student with no observations reads None.
+1. Choose **Not Observed in 3+ Weeks**, above the student list.
+2. Choose a student, here Amara Osei, to start an observation about them.
 
-1. Choose **Not Observed in 3+ Weeks** above the student list. The list keeps only those students.
-2. Choose a student to start an observation for them. Once it is added, they leave the list when you choose the next student.
-3. Choose **Not Observed in 3+ Weeks** again to show everyone.
+## Filter the List
 
-## Sentence Starters
-
-A sentence starter is a saved opening line with its type, context and tags. The same starters are offered in every class.
-
-1. Choose **+ Starter**, or type / in the box, then select a starter. Its text goes in the box, and it sets any type, context and tags not chosen yet.
-2. Finish the sentence, then choose **Add**.
-
-To keep the text in the box as a new starter, choose **Save as Starter**, then **Save Starter**. The observation itself is added only with **Add**.
-
-**Edit My Starters…** at the foot of the **+ Starter** menu opens **My Sentence Starters**. Starters are added there with **Add Starter**, and edited, reordered or deleted in the list.
-
-In the student list at the left of the Observations page, the code beside each name is the student's overall level: EMG is Emerging, DEV Developing, PRF Proficient and EXT Extending. IE, Insufficient Evidence, means no score yet.
+1. Choose **Filter**, at the end of the search box, then tick a choice, here **Concern**. **Clear Filters** in the same panel removes every choice.

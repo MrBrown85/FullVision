@@ -1,88 +1,129 @@
 ---
 title: Print Grades
+kind: job
 section: Gradebook
 order: 3
 summary: Print Grades prints a class grade sheet laid out like a paper record book, with a row for each student and a column for each assessment. The same window prints a blank gradebook or a blank attendance sheet.
-checked: 2026-11-05
+checked: 2026-12-29
 pages:
   - /gradebook
-demo: /gradebook
+keywords:
+  - blank gradebook
+  - attendance sheet
+  - print rubrics
 labels:
   - Gradebook
   - More
   - Print Grades
-  - Term
-  - All Time
-  - Custom Dates
-  - Assessments
-  - All Assessments
-  - Shown in the Gradebook
-  - Pick Assessments
-  - Scores
-  - Proficiency
-  - Percentages
-  - Points
-  - Show As
-  - Sort By
-  - Final Grade
-  - Class Average Row
-  - Late Marks
-  - Paper
-  - Text Size
   - Print
+  - Term
+  - Sheet
+  - Assessments
+  - Pick Assessments
+  - Cell Structure Quiz
+  - Scores
+  - Percentages
+  - Show As
+  - Name Only
+  - Sort By
+  - Paper
+  - Legal
+  - Text Size
+  - Compact
+  - Class Average Row
+  - Final Grade
+  - Late Marks
   - Blank Gradebook
   - Blank Attendance
-  - What to Print
-  - Students
-  - Page
-  - Sheet
-  - Grades
-  - Letter
-  - Legal
-  - Normal
-  - Compact
-  - Previous Page
-  - Next Page
+  - Class Average
+  - Mid-Year Lab Skills Check
   - Print Rubrics
-  - Print Scores
-  - Include
-  - Assignment Description
+  - Custom Dates
+  - Shown in the Gradebook
 next:
   - read-the-gradebook
   - print-report-cards
-shots:
-  - file: print-grades.jpg
-    route: /gradebook
-    steps:
+walk:
+  - do:
+      - click role=link[name="Gradebook"]
+    alt: The Dashboard, with Gradebook ringed in the bar at the top.
+  - do:
       - click role=button[name="More"]
       - click role=menuitem[name="Print Grades"]
-    clip: 160,100,1120,700
+    alt: The three dots menu open in the Gradebook, with Print Grades ringed.
+    crop: main
+    done:
+      see: role=dialog[name="Print Grades"]
+      alt: The Print Grades window, with the first page pictured beside the choices.
+      crop: role=dialog[name="Print Grades"]
+  - do:
+      - point role=button[name=/^Print \d+ Pages/]
+    alt: The Print Grades window with the Print button ringed.
+  - do:
+      - select role=combobox[name="Term"] | Term 1 Year to Date
+    alt: The Term menu ringed.
+  - do:
+      - select role=combobox[name="Assessments"] | Pick Assessments
+      - click role=checkbox[name=/^Cell Structure Quiz/]
+    alt: The list of assessments to tick, with Cell Structure Quiz ringed.
+  - do:
+      - select role=combobox[name="Scores"] | Percentages
+    alt: The Scores menu ringed.
+  - do:
+      - select role=combobox[name="Show As"] | Name Only
+    alt: The Show As menu ringed, under Students.
+  - do:
+      - click role=button[name="Compact"]
+    alt: Compact ringed beside Text Size.
+  - do:
+      - scroll role=dialog >> text="Class Average Row"
+      - click role=dialog >> text="Class Average Row"
+    alt: The switch for Class Average Row ringed.
+  - do:
+      - scroll role=button[name="Blank Gradebook"]
+      - click role=button[name="Blank Gradebook"]
+    alt: Blank Gradebook ringed beside Sheet.
+    done:
+      see: text=/· Blank Gradebook ·/
+      alt: The blank gradebook pictured, ready to print.
+      crop: role=dialog[name="Print Grades"]
+  - do:
+      - press Escape
+      - scroll role=button[name=/^Class Results for Mid-Year Lab Skills Check/]
+      - click role=button[name=/^Class Results for Mid-Year Lab Skills Check/]
+    alt: The average under Mid-Year Lab Skills Check, ringed in the Class Average row.
+  - do:
+      - click role=link[name="Print Rubrics"]
+    alt: The results for Mid-Year Lab Skills Check, with Print Rubrics ringed.
+done:
+  see: role=dialog[name="Print Rubrics"]
+  alt: The Print Rubrics window, with the first student's rubric pictured.
 ---
 
-## Steps
+1. Choose **Gradebook**.
+2. Open **More**, the three dots at the right, and choose **Print Grades**.
+3. Choose **Print**, which shows the number of pages. The browser's print window opens.
 
-1. Open the **Gradebook**, open **More**, the three dots at the right of the toolbar, and choose **Print Grades**.
-2. Under **What to Print**, choose the **Sheet**: **Grades**, **Blank Gradebook** or **Blank Attendance**. Then set what it holds:
+The sheet holds grades unless the choices are changed. The picture at the left shows each page as it prints.
 
-- **Term**: **All Time**, one term to date, or **Custom Dates**.
-- **Assessments**: **All Assessments**, **Pick Assessments**, or, when Gradebook filters are on, **Shown in the Gradebook**.
-- **Scores**: **Proficiency**, **Percentages** or **Points**.
+## Choose What Goes on the Sheet
 
-3. Under **Students**, set how students are listed with **Show As** (Pupil # and Name, Name Only or Pupil # Only) and **Sort By**.
-4. Under **Page**, choose the **Paper** (**Letter** or **Legal**) and the **Text Size** (**Normal** or **Compact**). Under **Include**, **Final Grade** adds the overall grade, **Class Average Row** adds an average under each column, and **Late Marks** prints an L after late work.
+1. Under **Term**, choose the dates, such as Term 1 Year to Date.
+2. To print only some work, choose **Pick Assessments** under **Assessments**, then tick each one, here **Cell Structure Quiz**.
+3. Under **Scores**, choose how scores print, such as **Percentages**.
+4. Under **Show As**, choose how students are listed, such as **Name Only**. **Sort By** sets their order.
+5. Beside **Text Size**, choose **Compact** for smaller print. **Paper** offers **Legal**.
+6. Turn **Class Average Row** off to leave out the averages. **Final Grade** and **Late Marks** have switches too.
 
-![The Print Grades window with the first page pictured at the left](img/print-grades.jpg 'The Print Grades window. The picture and page count update with each choice.')
+Under **Term**, **Custom Dates** takes a From and a To date. That sheet has no **Final Grade**.
 
-5. Choose **Print**, which names the pages (Print 3 Pages). The browser's print window opens.
+While a filter is on in the Gradebook, **Assessments** also offers **Shown in the Gradebook**.
 
-The preview at the left shows a page as it prints; **Previous Page** and **Next Page** turn it. The line at the foot gives the students and columns. The choices are kept for next time.
+## Print a Blank Sheet
 
-## Blank Sheets
+1. Beside **Sheet**, choose **Blank Gradebook** for empty score boxes, or **Blank Attendance** for a column each school day.
 
-Choose **Blank Gradebook** to print the same grid with every score box empty. Choose **Blank Attendance** to print school days across the top in place of assessments, Monday to Friday from the Monday of the current week.
+## Print Rubrics for One Assessment
 
-## Sheets for One Assessment
-
-The grader prints a sheet per student for one assessment, to hand back with the work. **Print Rubrics** prints the graded rubric for rubric and level work. **Print Scores** prints the points or Complete/Incomplete mark for points work.
-
-To hand out the task and its rubric on one sheet, turn on **Assignment Description** under **Include**. It prints the assessment's Description under the name and above the rubric, on blank and completed rubrics alike. It appears only when the assessment has a description.
+1. In the Gradebook's **Class Average** row, select the average under the assessment, here **Mid-Year Lab Skills Check**.
+2. Choose **Print Rubrics**. A sheet for each student is ready to print.
