@@ -57,7 +57,7 @@ export function saveCommentChange(place: CommentPlace, change: CommentChange): b
   const { words, approvedAt, habits, basis, deadline, piece, record } = change;
   layer().reports.save(classId, at(place), {
     ...(words !== undefined && { words }),
-    ...(approvedAt !== undefined && { isApproved: approvedAt !== '' }),
+    ...(approvedAt !== undefined && { isApproved: approvedAt !== '', ...(approvedAt && { approvedAt }) }),
     ...(habits && { habits: { ...NOT_RATED, ...habits } }),
     ...(basis && { basis }),
     ...(deadline !== undefined && { deadline: deadline || null }),

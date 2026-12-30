@@ -21,6 +21,11 @@ export interface Work {
   readonly boxes: Readonly<Record<string, string>>;
   /** Pairs or groups. None: each student works alone. */
   readonly groups: readonly (readonly StudentId[])[];
+  /** Those in a group students made themselves, with a code. Not said: nobody. */
+  readonly byStudents?: readonly StudentId[];
+  /** One who works alone can be in a group without the teacher saving it: students may make their own, or their partner is
+      off the roster and can be put back. Not said: no. */
+  readonly mayGroup?: boolean;
   /** The rows graded for each student, not for the group. */
   readonly eachStudent: readonly string[];
 }

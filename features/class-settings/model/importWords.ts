@@ -1,15 +1,17 @@
 // What Import Roster says: of the file, of each row that needs a look, before it saves, and after.
 import type { Counts, ImportPlan, Trouble } from './importPlan.ts';
-import { blanksIn, counted, countPlan, listed } from './importPlan.ts';
+import { blanksIn, counted, countNew, countPlan, listed } from './importPlan.ts';
 import { nameSaid } from './importMatch.ts';
 import type { Withdrawn } from '../../../data-api/enrolment.ts';
 import type { AskedRow } from './importMatch.ts';
 import { IMPORT_LABELS } from './importLabels.ts';
 
 /** "1 new student and 1 new name." */
-export function changesSaid({ added, asked: same, returning, renamed, updated, missing }: ImportPlan): string {
+export function changesSaid(plan: ImportPlan): string {
+  const { asked: rows, returning, renamed, updated, missing } = plan;
+  const [added, same] = [countNew(plan), rows.filter(({ isSameName }) => isSameName)];
   const parts = [
-    added.length && counted(added.length, 'new student', 'new students'),
+    added && counted(added, 'new student', 'new students'),
     same.length && counted(same.length, 'name with a different number', 'names with different numbers'),
     returning.length && counted(returning.length, 'withdrawn student', 'withdrawn students'),
     renamed.length && counted(renamed.length, 'new name', 'new names'),
@@ -81,9 +83,17 @@ export function withdrawnIn({ when }: Withdrawn): string {
   return month ? `Withdrawn in ${month}` : 'Withdrawn';
 }
 
-/** "Student number 12 in this class, 99 in the file." */
-export const askedSaid = ({ student, known }: AskedRow): string =>
-  `Student number ${known.number} ${known.withdrawn ? `(${withdrawnIn(known.withdrawn)})` : 'in this class'}, ${student.number} in the file.`;
+/** Whose name stands over a row that is asked about, and what is said beside it: "Student number 12 in this class, 99 in the
+    file.", with "Tobi Okonkwo in this class, Okonkwo in the file." before it where the names differ. */
+export function askedSaid({ student, known, isSameName }: AskedRow): { readonly name: string; readonly says: string } {
+  const name = isSameName ? known.name : nameSaid(student);
+  const here = known.withdrawn ? `(${withdrawnIn(known.withdrawn)})` : 'in this class';
+  const says = [
+    !isSameName && `${known.name} in this class, ${name} in the file.`,
+    known.number && student.number && `Student number ${known.number} ${here}, ${student.number} in the file.`,
+  ];
+  return { name, says: says.filter(Boolean).join(' ') };
+}
 
 /** Before a first list goes in. */
 export function footFirst(plan: ImportPlan, className: string, isReady: boolean): FootSaid {

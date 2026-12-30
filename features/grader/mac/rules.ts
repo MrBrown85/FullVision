@@ -9,6 +9,7 @@ export {
   markPicked,
   notSaved,
   numberLeft,
+  ownLineLeft,
   plusMinusPicked,
   rowCommentLeft,
   scoreLeft,

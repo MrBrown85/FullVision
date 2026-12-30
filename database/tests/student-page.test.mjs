@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, makeDatabase } from '../throwaway.mjs';
+import { appFor } from './app.mjs';
 import { noteApp } from './note-app.mjs';
 import { server } from './server.mjs';
 import { fileAt, openPage, phone, printCard } from './student-app.mjs';
@@ -109,6 +110,80 @@ test('a grade is on the page once it is returned, as it was returned, and hidden
   assert.deepEqual(Object.keys((await read()).grade.criteria), [row]);
   await press(fields('criterion', row, { here: false }));
   assert.equal((await read()).grade, null);
+});
+
+/** The teacher's own app, with every request turned down that holds one of these, until the returned function is called. */
+async function turnedDown(isBad) {
+  const app = await appFor(mine);
+  const { exchange } = app.server;
+  app.server.exchange = async sent => {
+    if (sent.changes.some(isBad)) throw Object.assign(new Error('Turned down by the test'), { code: 'P0001' });
+    return exchange.call(app.server, sent);
+  };
+  return { app, right: () => (app.server.exchange = exchange) };
+}
+
+test('grades held for Return, and that save turned down: a mark given after it isn’t on the page until it is in', async () => {
+  await press(fields('class', mine.id, { returns: 'on_save' }));
+  const page = await openPage(mine, mine.ada, BORN);
+  const read = async () => pieceOn(await page('page'), mine.lab).grade?.criteria[mine.method].value ?? null;
+  await press([level(mine, mine.ada, 2)]);
+  assert.equal(await read(), 2);
+  const { app, right } = await turnedDown(({ edits }) => edits.some(({ part }) => part === 'returns'));
+  app.give(...fields('class', mine.id, { returns: 'on_return' }));
+  app.give(level(mine, mine.ada, 1));
+  await assert.rejects(app.send());
+  assert.equal(await read(), 2);
+  right();
+  await app.send();
+  assert.equal(app.saving().waiting, 0);
+  assert.notEqual(await read(), 1);
+});
+
+test('Return waits for a mark turned down before it, so the student never gets the old one', async () => {
+  const page = await openPage(mine, mine.ada, BORN);
+  const read = async () => pieceOn(await page('page'), mine.lab).grade?.criteria[mine.method].value ?? null;
+  await press([level(mine, mine.ada, 1)]);
+  const { app, right } = await turnedDown(({ edits }) => edits.some(({ put }) => put?.level === 3));
+  await app.send(); // it has the 1
+  app.give(level(mine, mine.ada, 3));
+  app.give({ student: mine.ada, work: mine.lab, part: 'return', put: true });
+  await assert.rejects(app.send());
+  assert.equal(await read(), null);
+  right();
+  await app.send();
+  assert.equal(await read(), 3);
+});
+
+test('work scored another way after it was returned shows what the teacher sees, and the first score once it is changed back', async () => {
+  // docs/decisions/2026-12-29-scores-when-the-scoring-changes.md
+  const page = await openPage(mine, mine.ada, BORN);
+  const cell = { student: mine.ada, work: mine.quiz };
+  const read = async () => {
+    const { grade } = pieceOn(await page('page'), mine.quiz);
+    return grade && [grade.value, grade.out_of ?? null];
+  };
+  const scoredBy = (scoring, outOf = null) => press(fields('assessment', mine.quiz, { scoring, outOf }));
+  const returned = put => press([{ ...cell, part: 'score', put }], [{ ...cell, part: 'return', put: true }]);
+  await scoredBy('points', 20);
+  for (const [points, complete] of [
+    [15, 1],
+    [0.5, 1],
+    [0, 0],
+  ]) {
+    await returned({ points, outOf: 18 });
+    assert.deepEqual(await read(), [points, 18]);
+    await scoredBy('complete');
+    assert.deepEqual(await read(), [complete, null]);
+    await scoredBy('points', 20);
+    assert.deepEqual(await read(), [points, 18]);
+  }
+  await scoredBy('complete');
+  await returned({ complete: true });
+  await scoredBy('points', 20);
+  assert.equal(await read(), null);
+  await scoredBy('complete');
+  assert.deepEqual(await read(), [1, null]);
 });
 
 test('nothing a student may not see is in any answer their page gets', async () => {

@@ -1,7 +1,8 @@
 // One student of a pair or group on their own: graded separately on the whole piece, or apart on one row of it; and the
 // rows graded for each of them. What is copied to whom is layer/group.ts's.
 import type { GroupOf } from '../data-api/groupRows.ts';
-import { isAlike } from '../layer/change.ts';
+import { asGroups, isAlone } from '../layer/alone.ts';
+import { isAlike, partKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { may } from './access.ts';
@@ -14,7 +15,7 @@ import { rowAt } from './marks.ts';
 import { layer } from './parts.ts';
 import { changesOf, isLocked, keepPress, separate } from './pressed.ts';
 import { rubricOf } from './rubricOf.ts';
-import { isSeparate, markOn, rowsSeparate } from './separate.ts';
+import { isSeparate, markOn, rowsSeparate, saidOn } from './separate.ts';
 import { everyone } from './students.ts';
 
 export type { GroupOf } from '../data-api/groupRows.ts';
@@ -38,8 +39,9 @@ export const readGroupOf = kept(
 );
 
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'tick', 'comment']);
+/** What a student has of a grade that could be the group's: a line for them alone is no part of it. */
 const gradeOf = (cell: Cell): readonly Held[] =>
-  Object.values(markOn(cell).parts).filter(({ part }) => GRADE.has(part));
+  Object.values(asGroups(saidOn(cell)).parts).filter(({ part }) => GRADE.has(part));
 
 /** The others whose grade could be copied: still with the group, and not Missing or Excused. */
 const holdersFor = (cell: Cell): readonly Cell[] =>
@@ -56,6 +58,28 @@ export const readGroupSource = kept(
     return (holders.find(each => gradeOf(each).length) ?? holders[0])?.studentId ?? null;
   },
 );
+
+/** Whether all a student has on a piece is what their group was given: nothing on a row of their own, no comment for them
+    alone, and the same as the member it would be copied from. False for a student in no group, or graded separately. */
+export function holdsOnlyGroups(cell: Cell): boolean {
+  const { classId, studentId, assessmentId } = cell;
+  const work = layer().work.workOf(classId, assessmentId);
+  if (!work || !groupWith(cell)?.graded.includes(studentId)) return false;
+  const rowOf = ({ criterion, competency, checkbox }: Held): string =>
+    criterion ?? competency ?? (checkbox && work.boxes[checkbox]) ?? '';
+  const apart = new Set([...work.eachStudent, ...rowsSeparate(cell)]);
+  const isApart = (held: Held): boolean => apart.has(rowOf(held));
+  const { parts } = saidOn(cell);
+  const isTheirs = (held: Held): boolean =>
+    held.part === 'own' || isAlone(parts, partKey(held)) || (GRADE.has(held.part) && isApart(held));
+  if (Object.values(parts).some(isTheirs)) return false;
+  const source = readGroupSource(classId, studentId, assessmentId);
+  if (!source) return true;
+  const from = { ...cell, studentId: source };
+  for (const row of rowsSeparate(from)) apart.add(row);
+  const shared = (each: Cell): readonly Held[] => gradeOf(each).filter(held => !isApart(held));
+  return isAlike(shared(cell), shared(from));
+}
 
 /** What a mark holds on one row: its level, its comments and its ticks. */
 function onRow(cell: Cell, rowId: RowId): readonly Held[] {

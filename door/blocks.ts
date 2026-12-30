@@ -78,7 +78,3 @@ export function isReplacedByGroup(cell: Cell): boolean {
   const mates = groups?.find(({ members }) => members.includes(studentId))?.graded ?? [];
   return !isLocked(cell) && mates.some(id => id !== studentId && !isLocked({ ...cell, studentId: id }));
 }
-
-export function backToGroup(cell: Cell): void {
-  if (may(cell.classId, 'edit')) separate(cell, false);
-}

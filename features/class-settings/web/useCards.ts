@@ -23,6 +23,8 @@ const [STALE, HELD] = [60_000, 600_000];
 interface Held {
   readonly cards: readonly CardFor[];
   readonly isShown: boolean;
+  /** When they were made, by this device's clock. */
+  readonly at: number;
 }
 
 interface State {
@@ -50,12 +52,12 @@ function useHere(): () => boolean {
   return useCallback(() => isHere.current, []);
 }
 
-/** Lets the codes go after ten minutes by the clock: a closed lid holds a timer back. */
+/** Lets the codes go ten minutes after they were made, by the clock: a closed lid holds a timer back. */
 function useHeld() {
   const [held, setHeld] = useState<Held | null>(null);
   useEffect(() => {
     if (!held) return undefined;
-    const ends = Date.now() + HELD;
+    const ends = held.at + HELD;
     const timer = setInterval(() => Date.now() >= ends && setHeld(null), 1000);
     const drop = () => setHeld(null);
     window.addEventListener('pagehide', drop);
@@ -126,7 +128,7 @@ function useMaking(classId: ClassId, list: ReturnType<typeof useCardList>, setHe
     setState(was => ({ ...was, cards: after, doing: 'nothing', problem }));
     if (cards.length) {
       // Drawn before it is printed.
-      flushSync(() => setHeld({ cards, isShown }));
+      flushSync(() => setHeld({ cards, isShown, at: Date.now() }));
       const whose = cards.map(({ card }) => card);
       markPrinted(classId, whose);
     }
@@ -149,7 +151,6 @@ export function useCards(classId: ClassId) {
   const make = useMaking(classId, list, setHeld);
   const { state, patch } = list;
   const readAgain = () => void list.readAgain().catch(reportError);
-  const unlocked = (card: PageCard): PageCard => ({ ...card, locked: '', wrongTries: 0 });
   return {
     ...state,
     held,
@@ -157,13 +158,14 @@ export function useCards(classId: ClassId) {
     readAgain,
     make,
     printed: () => setHeld(was => was && { ...was, isShown: false }),
+    // A card says Locked until the list, read once the server has heard, says it isn't: its student may be waiting on it.
     unlock: (id: string) => {
       unlockCard(classId, id, readAgain);
-      patch(card => (card.id === id ? unlocked(card) : card));
+      readAgain();
     },
     unlockAll: () => {
       unlockCards(classId, readAgain);
-      patch(card => (card.locked ? unlocked(card) : card));
+      readAgain();
     },
     stopOn: (day: string | null) => {
       setUntil(classId, day, readAgain);

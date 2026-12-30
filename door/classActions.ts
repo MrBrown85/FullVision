@@ -21,7 +21,8 @@ export async function setArchived(classId: ClassId, archived: boolean): Promise<
   return true;
 }
 
-/** As the class is now, less the terms (their dates are one school year's) and the Student Page, which starts off. */
+/** As the class is now, less the terms (their dates are one school year's) and the Student Page, which starts off. The copy of
+    an archived class is one in use. */
 function copyOf(classId: ClassId, block: string) {
   const { things } = layer();
   const own = things.read(classId, 'class', classId);
@@ -32,6 +33,7 @@ function copyOf(classId: ClassId, block: string) {
       block: block || null,
       name: block ? settings.name : `${settings.name} (Copy)`,
       studentPage: false,
+      isArchived: false,
     },
     categories: things.list(classId, 'category').map(({ name, weight, counting }) => ({ name, weight, counting })),
     map: copyOfRows(rowsOf(classId)),

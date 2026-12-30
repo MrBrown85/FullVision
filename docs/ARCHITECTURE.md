@@ -60,6 +60,8 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 - **A change** is one press, however many marks and settings it touches (`layer/change.ts`). It shows at once, is written to the device a moment later, and is sent in the order made. It comes off the list only when the server has answered for it (`layer/changes.ts`).
 - **On the device** (`layer/browser-store.ts`): one IndexedDB database an account, named `fullvision <teacher id>`, with the classes, marks, waiting changes, refused changes and files on their way up. Every tab uses the same one and tells the others; a Web Lock lets one tab send at a time. `layer/at-once.ts` notes a change in localStorage for the few milliseconds IndexedDB takes. The iPhone app keeps the same in its own store (`layer/app/`).
 - **Sending** (`door/sending.ts`): a moment after a change; again after 1 second, then twice as long each time up to 30, while there is no answer; when the internet or the page comes back; and every minute, for what was done on another device.
+- **One the server can't take** stays in its place, tried again, and all that was done after it in that class waits behind it: order carries meaning, as when a Return follows a mark. Other classes go on. The sync dot says so at once, or after half a minute when the trouble is passing or nothing answers (`door/sending.ts`), and Sign Out counts what waits in every class. A sign-in the server calls expired is renewed once, then the dot says Signed out.
+- **As the web app opens** (`door/open.ts`) the class saved on the device shows at once, locked, while the server checks the sign-in. Nothing is written, sent or asked for until the check ends. It ends by itself after about 12 seconds with no answer, so a teacher with no internet can work. A check that fails takes the classes off the device and goes to Sign In; what waited to be sent from before stays. The phone page doesn't ask the server, and the Mac and iPhone apps answer the check themselves.
 - **One call:** `public.exchange` takes a class's waiting changes and the number this device holds the class at, and answers what became of each change and everything newer. `public.my_classes` lists the classes. A few things that aren't changes have calls of their own (`door/session.ts`).
 - **Sent twice counts once.** A change has an id made on the device, and the server answers the second time with the outcome of the first.
 - **The newer edit stands,** by the time it was made: the server's clock less the change's age. Each mark part and each field is settled by itself, so two devices that change different things both keep them.
@@ -69,7 +71,7 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 - **Signing out** deletes the account's database from the browser, after saying what would be lost.
 - **Demo Mode** is a server in the page (`layer/demo/`) with the database's own rules, holding `door/sampleClass.json`. The database's tests run on it too (`npm run test:demo-server`).
 
-What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and `fv-move-keep` brings it over (below).
+What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and nothing brings it over from there (below).
 
 ## Grades
 
@@ -95,7 +97,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).
 - **Stored files.** The bucket `work` holds a class's files as `<class>/<file>`, and `student-takes` the pieces of a recording being made. The old buckets stay beside them: `student-photos`, `student-audio`, `work-originals`, `handout-files`, `bulletin-files`, `quiz-pictures`.
 - **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
-- **The old tables.** `fv-move-keep` runs `fv_move.keep_all()` every minute. It brings to the new tables what a device or an older app still saves to the old ones, and copies back what is made on the new side, so FullVision could go back. Stored files are copied by hand (`scripts/copy-class-files.mjs`). This goes on until the old tables are locked, which has no date. They are kept until after July 2027 and deleted only on Colin's word.
+- **The old tables.** `fv-move-keep`, the job that kept the two sides the same, is off since December 29 2026. What a device or an older app still saves to the old tables stays there: it is counted, reading only, and entered again by hand (Colin: "Yes, just check"). The old tables are not locked. They are kept until after July 2027 and deleted only on Colin's word.
 - **The old tables' shape.** [`schema.generated.sql`](schema.generated.sql) is the exact live shape of `public` and `student_submit`; CI fails when it drifts. Every table there has RLS, through the `fv_owns_*` functions, and is written only through `public` RPCs. The file leaves out the new database's own functions. [`../schema.sql`](../schema.sql) is a hand-written reading guide to the old tables.
 - **Still in the old tables:** a teacher's account row, which Delete My Account and Restore Account change, and the app icon count sent to a phone while FullVision is closed (`badge-push`).
 - **Changes:** [`migrations.md`](migrations.md). Nothing is tested against `gradebook-prod`.
@@ -232,7 +234,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/link-nav.js`
 - `shared/loading-screen.ts`: the loading screen's logo and line
 - `shared/app-level.ts`: this copy's version, sent with every call
-- `shared/supabase.ts`: auth, session, sign-out wipe
+- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token
 - `shared/constants.ts`: scales, labels, BC designations
 - `shared/points-typed.ts`: says why a typed number was not saved as a score
 - `shared/line-icons-more.ts`

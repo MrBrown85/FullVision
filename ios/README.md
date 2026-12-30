@@ -16,7 +16,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 ## On a Real iPhone
 
-**Update no phone before the server's job for late saves is live.** What the old app had yet to send goes to the old tables, which FullVision no longer reads. That job copies it to the new ones within ten minutes.
+**What the old teacher app had yet to send goes to the old tables, and nothing brings it over to FullVision from there,** though the dot says All changes saved. So before the update, open the old app once with internet and wait for those words. Whoever looks after the database counts what reached the old tables since December 29, before that, after it and after the new app has opened, and what is found is entered again by hand.
 
 1. For the teacher's app, run `npm ci` once in the repository's folder, in Terminal. It downloads the packages the app is built with, and needs Node 24 (nodejs.org) on the Mac.
 2. On the iPhone, turn on Settings › Privacy & Security › Developer Mode. The phone restarts. The switch is there once the phone has been plugged into a Mac with Xcode.
@@ -58,5 +58,7 @@ The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs 
 - `TeacherMac/`: the app itself, which only opens the window.
 
 A screen reads with `try await desk.door.readStudents(classId, order: .lastName)` in `.task(id: desk.version)`, and saves with a call such as `setLevel`. The door says when to read again.
+
+**It is on ice since Dec 29 2026: nothing builds or tests `TeacherDesk/` or `TeacherMac/`, so they may no longer build** (`docs/decisions/2026-12-29-mac-app-on-ice.md`). Leave the whole script below alone until Colin takes it up again. `bash ios/test-mac.sh TeacherKit` is the part still in use: the engine's tests alone, for the teachers' iPhone app, on every pull request that reaches it.
 
 `bash ios/test-mac.sh` tests both packages and builds the app. No simulator is needed. It runs four tests at once; a run of your own with many suites needs the same (`SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4 xcrun swift test …`), or the system's JavaScript library can stop it (the script says why). The speed tests (`GradebookSpeedTests`) run by themselves afterwards: beside other tests their times are not the app's.

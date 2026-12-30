@@ -34,7 +34,7 @@ function scoreOn({ grades, student, piece }: Mark, rubric: WorkRubric, key: stri
   const counts = stepName(value);
   const given = grades.mark(student, piece).levels.get(key);
   if (!RubricScale.has(rubric) || !given) return counts;
-  return `${RubricScale.label(rubric, RubricScale.fromStored(rubric, given.level, given.sign))} · ${counts}`;
+  return `${RubricScale.label(rubric, RubricScale.fromStored(rubric, given.level, given.kept))} · ${counts}`;
 }
 
 function onRubric(mark: Mark, rubric: WorkRubric): PieceFeedback['rows'] {

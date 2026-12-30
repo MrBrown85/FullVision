@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests what the Mac app is made of (TeacherKit, TeacherDesk) and builds it, with no simulator. npm ci first.
 # It leaves the app at ios/build/mac/Build/Products/Debug/FullVision.app.
+#   bash ios/test-mac.sh TeacherKit     the engine's tests alone, which the teachers' iPhone app is built on: no Mac app
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # One run at a time on a Mac. Every screen test takes its turn on the one main thread, and two runs side by side (a pull
@@ -88,9 +89,15 @@ tested() {
 # The packages' downloads one at a time, before the two test runs start together. Both need Sentry's frameworks, and
 # on a Mac that has never built them (GitHub's, Dec 23 2026) the two runs downloaded them into Swift's one shared
 # cache at once: the second found each file "already exists in file system" and the build stopped.
-for package in TeacherKit TeacherDesk; do
+packages=(TeacherKit TeacherDesk)
+[ "${1:-}" != TeacherKit ] || packages=(TeacherKit)
+for package in "${packages[@]}"; do
   xcrun swift package resolve --package-path "ios/$package" --scratch-path "ios/build/$package"
 done
+if [ "${1:-}" = TeacherKit ]; then
+  tested TeacherKit
+  exit
+fi
 # Every group runs, whatever failed before it: one push then says all there is to fix.
 failed=
 run() { tested "$@" || failed=1; }

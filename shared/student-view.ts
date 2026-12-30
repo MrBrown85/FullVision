@@ -946,8 +946,8 @@ export const StudentView = (function () {
   }
 
   /* The rows of a grade as the page names them: a rubric's criteria, or the
-     piece's competencies (an Overall level alone under the first), each
-     with its level's words (constants.js's scoreLevelText). */
+     piece's competencies, each with its level's words (constants.js's
+     scoreLevelText). */
   function gradeRows(
     row: SvReplyAssessment,
     grade: SvGrade,
@@ -957,12 +957,7 @@ export const StudentView = (function () {
     if (rubric) return rubricView(rubric, grade, tags).rows;
     if (row.score_mode === 'points' || row.score_mode === 'complete') return [];
     var parts = grade.tags || {};
-    var ids = row.tag_ids || [];
-    if (!Object.keys(parts).length && (num(grade.value) as number) > 0 && ids.length) {
-      parts = {};
-      parts[ids[0]] = { value: grade.value, modifier: grade.modifier, comment: null };
-    }
-    return ids
+    return (row.tag_ids || [])
       .filter(function (id) {
         return parts[id];
       })
@@ -1248,20 +1243,7 @@ export const StudentView = (function () {
         if (row.rubric_id && rubrics[row.rubric_id]) {
           piece.rubric = rubricView(rubrics[row.rubric_id], grade, tags);
         } else if (row.score_mode !== 'points' && row.score_mode !== 'complete') {
-          var parts = grade.tags || {};
-          var ids = row.tag_ids || [];
-          // An Overall level alone shows under the first competency, as the app shows it.
-          if (!Object.keys(parts).length && (num(grade.value) as number) > 0 && ids.length) {
-            parts = {};
-            parts[ids[0]] = { value: grade.value, modifier: grade.modifier, comment: null };
-          }
-          piece.competencies = ids
-            .filter(function (id) {
-              return parts[id];
-            })
-            .map(function (id) {
-              return levelRow(id, (tags[id] || {}).label, parts[id]);
-            });
+          piece.competencies = gradeRows(row, grade, tags, null);
         }
         if (piece.updated) markWas(piece, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null);
       }

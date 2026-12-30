@@ -118,7 +118,8 @@ begin
         select f.id, p_class as course_id, f.bulletin as bulletin_id, f.f->'kind' as kind, coalesce(nullif(btrim(f.f->>'name'), ''), 'File') as title, f.pages as page_count,
                coalesce(o.bytes, (select least(sum(s.bytes), f.pages * 2097152::bigint) from sent s where s.id = f.id), 1) as bytes, 'ready' as status,
                coalesce(case when o.position is not null and o.position = f.i then o.position end, f.i) as position
-          from f left join public.bulletin_file o on o.id = f.id) r)) into strict _count;
+          from f left join public.bulletin_file o on o.id = f.id) r))
+         + (select count(*) from sent) into strict _count;   -- counted, so that each is listed though today has its size already
     delete from public.bulletin_reminder t using fv.reminder m where m.class_id = p_class and m.gone_at is not null and (t.bulletin_id, t.enrollment_id) = (m.bulletin_id, m.student_id);
     perform fv_move.put_back('public.bulletin_reminder', 'bulletin_id, enrollment_id', (select jsonb_agg(to_jsonb(r)) from (
         select m.bulletin_id, m.student_id as enrollment_id, max(m.created_at) as reminded_at from fv.reminder m join fv.bulletin b on b.id = m.bulletin_id and b.gone_at is null
@@ -182,8 +183,11 @@ begin
         select id, class_id as course_id, assessment_id, student_id as enrollment_id, type as mime, device as device_hash, lengths as piece_ms, named as links_to, named_at as links_at, started_at
           from fv.take where class_id = p_class) r));
 
+    -- Today's always says who started a group. On the new side nobody did once that student is deleted for good: then it is who
+    -- today's side has (280-forget.sql), or the longest member, one still in it first.
     perform fv_move.put_back('public.assessment_team', 'id', (select jsonb_agg(to_jsonb(r)) from (
-        select t.id, t.class_id as course_id, t.assessment_id, t.code, t.started_by, t.created_at, t.asked_at,
+        select t.id, t.class_id as course_id, t.assessment_id, t.code,
+               coalesce(t.started_by, o.started_by, (select (m->>'student')::uuid from jsonb_array_elements(t.members) with ordinality x (m, n) order by m->>'left' is not null, n limit 1)) as started_by, t.created_at, t.asked_at,
                case when fv_move.is_standing(t) then fv_move.in_team(t.members) end as synced,
                case when t.gone_at is not null then 'ended' when t.answer is not null then t.answer->>'said' when t.needs_ok then 'asking' else 'ok' end as state,
                case when t.gone_at is not null then coalesce(o.answered_at, t.gone_at) when t.answer is not null then coalesce(o.answered_at, now()) end as answered_at

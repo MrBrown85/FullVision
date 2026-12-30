@@ -84,6 +84,13 @@ async function marksIn({ ids }) {
   const tell = ({ type, text, x, y }) => (type === 'note' ? text : `${type} at ${x.toFixed(1)}, ${y.toFixed(1)}`);
   return Object.fromEntries(rows.map(([id, page, all]) => [`${nameOf(id)} ${page}`, all.map(tell)]));
 }
+/** The pages of work whose marks a request saves, by their files. The new layer sends both in one. */
+function pagesMarkedBy(request) {
+  const { p_file_id, p_changes = [] } = request.postDataJSON() ?? {};
+  if (request.url().endsWith('/save_markup')) return [p_file_id];
+  const edits = p_changes.flatMap(change => change.edits);
+  return edits.filter(({ thing, part }) => thing === 'markup' && part === 'file').map(({ put }) => put);
+}
 const UNMARKED = { 'Nora 1': [], 'Nora 2': [], 'Owen 1': [] };
 
 /* ── The phone's screens ──────────────────────────────────────── */
@@ -142,19 +149,29 @@ test('marks made with no internet, whose first answer is lost, are each stored o
   expect(await marksIn(place)).toEqual(UNMARKED);
   await phone.close();
 
-  let lost = 0;
+  // The first answer about each page is lost, once the marks on it are stored. Each request is known by the pages it
+  // carries: others go at the same moment, and an answer of theirs lost in its place would prove nothing.
+  const lost = new Set();
+  const storedByThen = [];
+  let timesAgain = 0;
   saves.onSave = async ({ route, land }) => {
-    const [before, tell] = [JSON.stringify(await marksIn(place)), await land()];
-    if (lost || JSON.stringify(await marksIn(place)) === before) return tell();
-    lost += 1;
+    const pages = pagesMarkedBy(route.request());
+    const tell = await land();
+    if (pages.every(page => lost.has(page))) {
+      timesAgain += pages.length;
+      return tell();
+    }
+    pages.forEach(page => lost.add(page));
+    storedByThen.push(await marksIn(place));
     return route.abort('connectionreset');
   };
   const again = await phone.context().newPage();
   await phone.context().setOffline(false);
   await again.goto(APP);
   const stored = { 'Nora 1': ['tick at 0.3, 0.2'], 'Nora 2': ['cross at 0.6, 0.7', words], 'Owen 1': [] };
-  await expect.poll(() => lost, SLOW).toBe(1);
+  await expect.poll(() => storedByThen, SLOW).toContainEqual(stored); // both pages', with no word of it on the phone
   await expect(again.locator('#m-app .tb-sync-dot').first()).toHaveClass(/idle/, SLOW); // sent again, and answered
+  expect(timesAgain).toBeGreaterThanOrEqual(2);
   expect(await marksIn(place)).toEqual(stored);
 
   await openCard(again, place, 'Nora');

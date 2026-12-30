@@ -1,11 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { askForIt, deleteStudents, handInPhoto, makeCard, photoIsSeen } from './photo-steps.js';
 import { servesNewApp, signInPageIsStrict, studentPageAnswers, watch } from './watch.js';
 
 /**
  * The deployed site after a release (.github/workflows/live-site.yml), once it serves the new app: the sign-in page's
  * policy, a teacher making a class and a mark in the app's own screens, the mark on a second device, which only the server
- * could have given it, today's phone app opening on a phone, and the student page answered by the live function. For the shared test account, with a class of its
- * own that it deletes. site.spec.js is for the app before it.
+ * could have given it, today's phone app opening on a phone, a student's photo handed in and opened, and the student page
+ * answered by the live function. For the shared test account, with a class of its own that it deletes, and its student first,
+ * with their card and photo. site.spec.js is for the app before it.
  */
 
 const { TEST_USER_EMAIL, TEST_USER_PASSWORD } = process.env;
@@ -52,6 +54,9 @@ async function deleteCheckClasses() {
     await button(page, 'Class Actions').click();
     const archive = page.getByRole('menuitem', { name: 'Archive Class' });
     if (await archive.isVisible()) {
+      await page.keyboard.press('Escape');
+      await deleteStudents(page);
+      await button(page, 'Class Actions').click();
       await archive.click();
       await button(page, 'Class Actions').click();
     }
@@ -129,15 +134,38 @@ test.describe.serial('one signed-in visit', () => {
     }
   });
 
-  test('5 its class is deleted', deleteCheckClasses);
+  test('5 a student’s photo is handed in with their card, and opens on the teacher’s second device', async ({
+    browser,
+    baseURL,
+  }) => {
+    test.setTimeout(120_000);
+    const card = await makeCard(page);
+    const course = await askForIt(page);
+    const size = { width: 390, height: 844 };
+    const devices = [
+      await browser.newContext({ baseURL, viewport: size, screen: size }),
+      await browser.newContext({ baseURL }),
+    ];
+    try {
+      for (const device of devices) await watch(device, new URL(baseURL).origin, problems);
+      const [phone, other] = await Promise.all(devices.map(device => device.newPage()));
+      const photo = await handInPhoto(phone, card);
+      await signIn(other);
+      await photoIsSeen(other, course, photo);
+    } finally {
+      for (const device of devices) await device.close();
+    }
+  });
+
+  test('6 its student and its class are deleted', deleteCheckClasses);
 });
 
-test('6 the student page asks for a card, and the live function says an unknown code is not found', ({
+test('7 the student page asks for a card, and the live function says an unknown code is not found', ({
   browser,
   baseURL,
 }) => studentPageAnswers(browser, baseURL, problems));
 
-test('7 the front page, Help and Privacy are still there', async () => {
+test('8 the front page, Help and Privacy are still there', async () => {
   for (const [address, heading] of [
     ['/', /FullVision/],
     ['/help/', /Help/],
@@ -149,6 +177,6 @@ test('7 the front page, Help and Privacy are still there', async () => {
   }
 });
 
-test('8 no page showed an error, a policy violation, or a missing or broken file', () => {
+test('9 no page showed an error, a policy violation, or a missing or broken file', () => {
   expect(problems).toEqual([]);
 });

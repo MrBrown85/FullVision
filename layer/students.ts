@@ -64,6 +64,16 @@ function parted(puts: object): { readonly who: Partial<Person>; readonly place: 
   };
 }
 
+/** Someone with no first name goes by what they are called, or by the one name they have, and by a dash when they have
+    none: the database keeps nobody without a first name. */
+export function withFirstName<
+  T extends { readonly firstName: string; readonly lastName: string; readonly preferred: string },
+>(who: T): T {
+  const [first, last, called] = [who.firstName, who.lastName, who.preferred].map(name => name.trim());
+  if (first) return who;
+  return called ? { ...who, firstName: called } : { ...who, firstName: last || '—', lastName: '' };
+}
+
 const isBlank = (firstName: string | undefined): boolean => firstName !== undefined && !firstName.trim();
 
 class OpenStudents implements Students {

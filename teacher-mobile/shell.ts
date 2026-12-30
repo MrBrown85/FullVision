@@ -62,12 +62,13 @@ import { openOrSay } from './not-open.ts';
   }
 
   async function _bootApp() {
+    MTabBar.listen();
     const opened = await openOrSay();
     if (opened === undefined) return;
     _cid = opened as ClassId;
     MC.setupOfflineDetection();
-    // The tab the teacher last used on this device; Students the first time.
-    _activeTab = MTabBar.saved();
+    // The tab tapped while the classes came, or the one last used on this device; Students the first time.
+    _activeTab = MTabBar.open(_switchTab);
     MTabBar.paint(_activeTab);
     _renderTab(_activeTab);
     _bindEvents();
@@ -1302,13 +1303,6 @@ import { openOrSay } from './not-open.ts';
         MGrade.jumpToStudent(idx);
         return;
       }
-    });
-
-    // Tab bar clicks
-    (document.getElementById('m-tab-bar') as HTMLElement).addEventListener('click', function (e) {
-      var tab = (e.target as HTMLInputElement).closest('.m-tab-item');
-      if (!tab) return;
-      _switchTab(tab.getAttribute('data-tab') as string);
     });
 
     // Search input

@@ -39,14 +39,14 @@ export async function whereIs(
 /** A part, told of the layer's own pieces. */
 interface Told {
   readonly name: string;
-  readonly inWords: (classId: ClassId, piece: Piece) => string;
+  readonly inWords: (classId: ClassId, piece: Piece, after: Piece) => string;
   readonly there: (from: ClassId, after: Piece, to: ClassId) => Partial<Piece> | null;
   readonly says: (to: ClassId, after: Piece) => string;
 }
 
 const part = ({ name, inWords, there, says }: Told): Part => ({
   name,
-  inWords: (classId, piece) => inWords(classId, pieceFrom(piece)),
+  inWords: (classId, piece, after) => inWords(classId, pieceFrom(piece), pieceFrom(after)),
   there: (from, after, to): Opaque | null => there(from, pieceFrom(after), to),
   says: (to, after) => says(to, pieceFrom(after)),
 });
@@ -93,7 +93,8 @@ const OWN: readonly Told[] = [
   },
   {
     name: 'scoring',
-    inWords: (_, piece) => `${piece.scoring} ${pointsOf(piece)}`,
+    // A copy with Max Points of its own keeps them while both are in points, and goes to another scoring with the first.
+    inWords: (_, piece, after) => `${piece.scoring} ${after.scoring === 'points' ? pointsOf(piece) : ''}`,
     there: (_, { scoring, outOf }, to) => (scoring === 'reading' && !offersDibels(to) ? null : { scoring, outOf }),
     says: (to, piece) => {
       const points = pointsOf(piece);
