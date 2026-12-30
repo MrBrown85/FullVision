@@ -31,6 +31,22 @@
       "sourceHash": "fcadf5513c90fcfb",
       "testHash": "45451cbfa4457dab",
       "why": "Settings shows only whoever is signed in."
+    },
+    "on the phone too, what a teacher left stays on day 30 and is gone on day 31": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: true; Received: false",
+      "fault": {
+        "find": "> DAYS_KEPT",
+        "replace": ">= DAYS_KEPT"
+      },
+      "line": 86,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "9d6595bc0578be6c",
+      "why": "A teacher back on their phone on the 30th day would find their marks gone."
     }
   },
   "test": "e2e-saves/phone-second-teacher.spec.js"

@@ -1,0 +1,85 @@
+{
+  "proofs": {
+    "a device whose clock is wrong deletes nothing, then or once it is right": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"save\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "Math.abs(said - here) < DAY",
+        "replace": "said > 0"
+      },
+      "line": 29,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "e459845ce65e37d7",
+      "why": "A computer whose clock jumps ahead would delete marks at once."
+    },
+    "two teachers on one computer: only the one who hasn’t been in loses anything, and what is nobody’s goes in its own time": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -   Array [; -     \"words\",; -   ],; +   Array [],; - Timeout 15000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "!savedTeacher() && inPlace() === whose",
+        "replace": "inPlace()"
+      },
+      "line": 60,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "e459845ce65e37d7",
+      "why": "The teacher signed in would lose their half-written words with the other’s."
+    },
+    "what a teacher left stays on day 30, and on day 31 it is gone and is never sent": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"save\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "> DAYS_KEPT",
+        "replace": ">= DAYS_KEPT"
+      },
+      "line": 86,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "e459845ce65e37d7",
+      "why": "A teacher back on the 30th day would find their marks gone."
+    },
+    "what is nobody’s has days of its own, not those of something that has gone": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; - Array [; -   \"save\",; - ]; + Array []",
+      "fault": {
+        "find": "if (!left.includes(NOBODY)) dropHere(lastInOf(NOBODY));",
+        "replace": ""
+      },
+      "line": 82,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "e459845ce65e37d7",
+      "why": "A save found today would go at once, by the days of one that went long ago."
+    },
+    "work from before any day was noted counts from the day it is first found": {
+      "commit": "938b436f8",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"save\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "if (!last) keepHere(lastInOf(whose), day);",
+        "replace": "if (!last) await forget(whose);"
+      },
+      "line": 85,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "e459845ce65e37d7",
+      "why": "The first opening after the update would delete work that has waited since before it."
+    }
+  },
+  "test": "e2e-saves/kept-too-long.spec.js"
+}
