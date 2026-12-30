@@ -665,20 +665,17 @@ export const PhotoQueue = (function () {
     return !!err && (err.name === 'QuotaExceededError' || err.code === 22 || /quota/i.test(_message(err)));
   }
 
-  /* Queue the pages of one send. ref says what they belong to (ids local or
-     server): { course, assessment, enrollment, submission }. pages are
-     PhotoShrink's, in order: [{ blob, thumb, hash, width, height, name }].
-     All of them are kept, or none.
-       → { ok: true, batch, ids }                      ids: each page's local id
-       → { ok: false, reason: 'storage_full' | 'store_failed' | 'invalid', error } */
-  async function add(ref: PqRef, pageList: PqShrunk[]): Promise<PqAddReply> {
-    ref = ref || {};
-    var bad = ID_KEYS.slice(0, 4).some(function (k) {
-      return typeof ref[k] !== 'string' || !ref[k];
-    });
-    if (bad || !Array.isArray(pageList) || !pageList.length) return { ok: false, reason: 'invalid' };
+  /* Keeps the pages of one add, all or none. ids: what they belong to. ownFields: what one page says that others don't.
+     A handout's and a bulletin's pages say their kind, and keep no thumbnail. */
+  async function _keepPages(
+    pageList: PqShrunk[],
+    ids: PqIds,
+    ownFields: (page: PqShrunk, i: number) => Partial<PqMeta>,
+    kind?: 'handout' | 'bulletin',
+  ): Promise<PqAddReply> {
+    if (!Array.isArray(pageList) || !pageList.length) return { ok: false, reason: 'invalid' };
     var unsized = pageList.some(function (p) {
-      return !p || !p.blob || !p.thumb || !(p.blob.size > 0) || !(p.thumb.size > 0);
+      return !p || !p.blob || !(p.blob.size > 0) || (!kind && !(p.thumb && p.thumb.size > 0));
     });
     if (unsized) return { ok: false, reason: 'invalid' };
 
@@ -686,38 +683,34 @@ export const PhotoQueue = (function () {
     var now = Date.now();
     var batch = _uuid4();
     var owner = _ownerNow();
-    var first = typeof ref.firstOrder === 'number' ? ref.firstOrder : 0;
     var items = pageList.map(function (page, i) {
       var id = newLocalId();
+      var thumb = kind ? null : (page.thumb as Blob);
       return {
         meta: {
           id: id,
           batch: batch,
+          ...(kind && { kind: kind, path: null }),
           owner: owner,
-          ids: {
-            course: ref.course,
-            assessment: ref.assessment,
-            enrollment: ref.enrollment,
-            submission: ref.submission,
-            file: id,
-          },
-          order: typeof page.order === 'number' ? page.order : first + i,
+          ids: { ...ids, file: id },
+          order: i,
           hash: page.hash || null,
           bytes: page.blob.size,
-          thumb_bytes: (page.thumb as Blob).size,
+          thumb_bytes: thumb ? thumb.size : 0,
           width: page.width || null,
           height: page.height || null,
           name: page.name || null,
           queued_at: now,
           state: 'waiting',
-          sent: { photo: false, thumb: false },
+          sent: { photo: false, thumb: !thumb },
           attempts: 0,
           last_error: null,
           last_code: null,
           next_at: 0,
+          ...ownFields(page, i),
         },
         photo: page.blob,
-        thumb: page.thumb,
+        thumb: thumb,
       };
     });
     try {
@@ -734,11 +727,35 @@ export const PhotoQueue = (function () {
     }
     _storageFull = false;
     await _reload();
-    var ids = items.map(function (item) {
+    var added = items.map(function (item) {
       return item.meta.id;
     });
-    _changed('add', { batch: batch, ids: ids });
-    return { ok: true, batch: batch, ids: ids };
+    _changed('add', { batch: batch, ids: added });
+    return { ok: true, batch: batch, ids: added };
+  }
+
+  /* Queue the pages of one send. ref says what they belong to (ids local or
+     server): { course, assessment, enrollment, submission }. pages are
+     PhotoShrink's, in order: [{ blob, thumb, hash, width, height, name }].
+     All of them are kept, or none.
+       → { ok: true, batch, ids }                      ids: each page's local id
+       → { ok: false, reason: 'storage_full' | 'store_failed' | 'invalid', error } */
+  async function add(ref: PqRef, pageList: PqShrunk[]): Promise<PqAddReply> {
+    ref = ref || {};
+    var bad = ID_KEYS.slice(0, 4).some(function (k) {
+      return typeof ref[k] !== 'string' || !ref[k];
+    });
+    if (bad) return { ok: false, reason: 'invalid' };
+    var first = typeof ref.firstOrder === 'number' ? ref.firstOrder : 0;
+    var ids = {
+      course: ref.course,
+      assessment: ref.assessment,
+      enrollment: ref.enrollment,
+      submission: ref.submission,
+    };
+    return _keepPages(pageList, ids, function (page, i) {
+      return { order: typeof page.order === 'number' ? page.order : first + i };
+    });
   }
 
   /* Queue the pages of one handout (the teacher's PDF, Handouts and Links).
@@ -752,66 +769,13 @@ export const PhotoQueue = (function () {
     var bad = ['course', 'assessment', 'resource'].some(function (k) {
       return typeof ref[k] !== 'string' || !ref[k];
     });
-    if (bad || !Array.isArray(pageList) || !pageList.length) return { ok: false, reason: 'invalid' };
-    var unsized = pageList.some(function (p) {
-      return !p || !p.blob || !(p.blob.size > 0);
-    });
-    if (unsized) return { ok: false, reason: 'invalid' };
-
-    await ready();
-    var now = Date.now();
-    var batch = _uuid4();
-    var owner = _ownerNow();
-    var items = pageList.map(function (page, i) {
-      var id = newLocalId();
-      return {
-        meta: {
-          id: id,
-          batch: batch,
-          kind: 'handout',
-          path: null,
-          // A handout file's own type (text/html, text/plain, application/epub+zip); none for a PDF's page.
-          mime: FILE_TYPES[page.mime as string] ? page.mime : null,
-          owner: owner,
-          ids: { course: ref.course, assessment: ref.assessment, resource: ref.resource, file: id },
-          order: i,
-          hash: page.hash || null,
-          bytes: page.blob.size,
-          thumb_bytes: 0,
-          width: page.width || null,
-          height: page.height || null,
-          name: page.name || null,
-          queued_at: now,
-          state: 'waiting',
-          sent: { photo: false, thumb: true },
-          attempts: 0,
-          last_error: null,
-          last_code: null,
-          next_at: 0,
-        },
-        photo: page.blob,
-        thumb: null,
-      };
-    });
-    try {
-      await _getStore().putAll(items);
-    } catch (err) {
-      if (_isQuota(err as PqError)) {
-        _storageFull = true;
-        _notifyLocal('storage-full', { error: _message(err) });
-        return { ok: false, reason: 'storage_full', error: _message(err) };
-      }
-      _storeError = _message(err);
-      _notifyLocal('store-failed', { error: _storeError });
-      return { ok: false, reason: 'store_failed', error: _storeError };
-    }
-    _storageFull = false;
-    await _reload();
-    var ids = items.map(function (item) {
-      return item.meta.id;
-    });
-    _changed('add', { batch: batch, ids: ids });
-    return { ok: true, batch: batch, ids: ids };
+    if (bad) return { ok: false, reason: 'invalid' };
+    var ids = { course: ref.course, assessment: ref.assessment, resource: ref.resource };
+    // A handout file's own type (text/html, text/plain, application/epub+zip); none for a PDF's page.
+    var ownFields = function (page: PqShrunk) {
+      return { mime: FILE_TYPES[page.mime as string] ? page.mime : null };
+    };
+    return _keepPages(pageList, ids, ownFields, 'handout');
   }
 
   /* start_handout_upload answered: each waiting handout page takes the path
@@ -855,67 +819,14 @@ export const PhotoQueue = (function () {
      kept, or none. Answers as add() does. */
   async function addBulletin(ref: PqRef, pageList: PqShrunk[]): Promise<PqAddReply> {
     ref = ref || {};
-    var bad = !isServerId(ref.course) || !isServerId(ref.key);
-    if (bad || !Array.isArray(pageList) || !pageList.length) return { ok: false, reason: 'invalid' };
-    var unsized = pageList.some(function (p) {
-      return !p || !p.blob || !(p.blob.size > 0);
-    });
-    if (unsized) return { ok: false, reason: 'invalid' };
-
-    await ready();
-    var now = Date.now();
-    var batch = _uuid4();
-    var owner = _ownerNow();
-    var items = pageList.map(function (page, i) {
-      var id = newLocalId();
+    if (!isServerId(ref.course) || !isServerId(ref.key)) return { ok: false, reason: 'invalid' };
+    var ownFields = function (page: PqShrunk, i: number) {
       return {
-        meta: {
-          id: id,
-          batch: batch,
-          kind: 'bulletin',
-          path: null,
-          owner: owner,
-          ids: { course: ref.course, key: ref.key, file: id },
-          order: i,
-          file_index: typeof page.file === 'number' ? page.file : 0,
-          page: typeof page.page === 'number' ? page.page : i + 1,
-          hash: page.hash || null,
-          bytes: page.blob.size,
-          thumb_bytes: 0,
-          width: page.width || null,
-          height: page.height || null,
-          name: page.name || null,
-          queued_at: now,
-          state: 'waiting',
-          sent: { photo: false, thumb: true },
-          attempts: 0,
-          last_error: null,
-          last_code: null,
-          next_at: 0,
-        },
-        photo: page.blob,
-        thumb: null,
+        file_index: typeof page.file === 'number' ? page.file : 0,
+        page: typeof page.page === 'number' ? page.page : i + 1,
       };
-    });
-    try {
-      await _getStore().putAll(items);
-    } catch (err) {
-      if (_isQuota(err as PqError)) {
-        _storageFull = true;
-        _notifyLocal('storage-full', { error: _message(err) });
-        return { ok: false, reason: 'storage_full', error: _message(err) };
-      }
-      _storeError = _message(err);
-      _notifyLocal('store-failed', { error: _storeError });
-      return { ok: false, reason: 'store_failed', error: _storeError };
-    }
-    _storageFull = false;
-    await _reload();
-    var ids = items.map(function (item) {
-      return item.meta.id;
-    });
-    _changed('add', { batch: batch, ids: ids });
-    return { ok: true, batch: batch, ids: ids };
+    };
+    return _keepPages(pageList, { course: ref.course, key: ref.key }, ownFields, 'bulletin');
   }
 
   /* post_bulletin answered: each waiting bulletin page takes the path the
