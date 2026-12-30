@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { dashboardAskedFor } from './dashboard-asked-for.js';
 import { mockPersistentAuthFlow } from './helpers.js';
-import { appBooted } from './app-booted.js';
+
+test.use({ serviceWorkers: 'block' });
 
 // Continue with Google sends the teacher to Google, which comes back to
 // login.html?signin=google signed in; that page goes on into the gradebook.
@@ -25,14 +27,14 @@ test.describe('Continue with Google', () => {
   });
 
   test('signs in and opens the gradebook, with Google’s name as the display name', async ({ page }) => {
+    const sentToTheDashboard = await dashboardAskedFor(page);
     await page.goto('/login.html');
     const button = page.locator('#google-btn');
     await expect(button).toBeVisible();
     await expect(button).toHaveText('Continue with Google');
 
     await button.click();
-    await page.waitForURL(/\/dashboard/);
-    await appBooted(page);
+    await sentToTheDashboard();
 
     const calls = await oauthCalls(page);
     expect(calls).toHaveLength(1);

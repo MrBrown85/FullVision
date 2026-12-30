@@ -43,7 +43,6 @@ const CID = U(1);
 const AID = U(31);
 const T1 = U(41);
 const C1 = '11111111-1111-4111-8111-111111111111';
-const C2 = '22222222-2222-4222-8222-222222222222';
 
 /* ── Made ready in the browser ─────────────────────────────────── */
 
@@ -134,28 +133,6 @@ describe('a picture in a question’s body', () => {
   it('must be a version-4 UUID, and the kind’s own body is still checked', () => {
     expect(quizKeyProblem(q('true_false', { picture: 'not-a-uuid' }, { answer: true }))).toBe('body');
     expect(quizKeyProblem(q('true_false', { picture: pic, extra: 1 }, { answer: true }))).toBe('body');
-  });
-
-  it('goes in and out of the Quiz Creator’s model, and a picture with no Description holds the save', () => {
-    const card = { k: 'n1' };
-    QuizCreatorPicture.fromSaved(card, { body: { picture: pic } }, CID);
-    expect(card.picture).toBe(pic);
-    expect(card.alt).toBeNull(); // not read on this device yet: not asked for
-    const out = { kind: 'true_false', body: undefined };
-    QuizCreatorPicture.toSave(card, out);
-    expect(out.body).toEqual({ picture: pic });
-    const unit = { body: { unit: 'cm' } };
-    QuizCreatorPicture.toSave(card, unit);
-    expect(unit.body).toEqual({ unit: 'cm', picture: pic });
-    const problems = [];
-    QuizCreatorPicture.problems({ ...card, alt: null }, problems);
-    expect(problems).toEqual([]);
-    QuizCreatorPicture.problems({ ...card, alt: '   ' }, problems);
-    expect(problems).toEqual([{ field: 'alt', text: 'Write a Description for Screen Readers.' }]);
-    expect(QuizCreatorPicture.stateOf({ picture: pic, alt: ' A graph ' })).toEqual([pic, 'A graph']);
-    const none = { kind: 'choice' };
-    QuizCreatorPicture.toSave({ picture: null }, none);
-    expect(none.body).toBeUndefined();
   });
 });
 

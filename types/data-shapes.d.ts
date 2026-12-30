@@ -52,9 +52,6 @@ interface LocalWriteRecord {
   fields: Record<string, number>;
 }
 
-/** A click's target, which may be a node with no `closest` (a text node, the document): the code tests for it. */
-type ClickTarget = (Omit<HTMLElement, 'closest'> & { closest?: HTMLElement['closest'] }) | null;
-
 /** Any object whose keys are ids or names and whose values this file does not look into. */
 /** One hand-set section level (setSectionOverride in shared/calc.ts). */
 interface DataSectionOverride {
@@ -348,30 +345,6 @@ interface FvPreparedPage {
   width?: number;
   height?: number;
   bytes?: number;
-}
-
-/** A page the photo queue holds before it is sent (shared/photo-queue.ts pages()). */
-interface FvQueuedPage {
-  id: string;
-  /** What the page is for: 'bulletin' for a bulletin's file, else a submission's page. */
-  kind?: string;
-  /** For a bulletin's page, the bulletin's key. */
-  ids?: { key: string };
-  queuedAt?: number;
-  /** The batch the page was queued in (its key). */
-  batch?: string;
-  order?: number;
-  hash?: string;
-  /** The path the server named for the page, once placed. */
-  path?: string;
-  /** Where the page stands in the queue (failed, …). */
-  state?: string;
-  blob: Blob;
-  thumb: Blob;
-  width?: number;
-  height?: number;
-  bytes?: number;
-  thumb_bytes?: number;
 }
 
 /** One send of work, as getAssessmentSubmissions gives it (data-student-work.js). */

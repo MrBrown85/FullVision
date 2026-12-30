@@ -1,10 +1,10 @@
 name: Mutation Testing
 
-# Plants one small bug at a time in shared/calc.js and checks that some unit test notices (scripts/mutate.mjs;
+# Plants one small bug at a time in shared/calc.ts and checks that some unit test notices (scripts/mutate.mjs;
 # docs/testing.md, "Mutation testing"). It reports and never gates: it runs weekly and by hand, never on a pull
 # request, and is not a required check. The score and the twenty functions with the most survivors go to the run's
 # summary; the full report is kept as an artifact. The repository is public, so anyone can download it: it holds
-# only places in shared/calc.js, the lines around each change, the test files' names and the score. No student,
+# only places in shared/calc.ts, the lines around each change, the test files' names and the score. No student,
 # teacher or class data, and no secrets (the run uses none).
 on:
   schedule:

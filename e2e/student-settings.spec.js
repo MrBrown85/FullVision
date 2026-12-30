@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { CECE, fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, KEY, CHROMEBOOK, serve, stored, fits, named, contrast, signIn } from './student-card-fake.js';
-import { appBooted } from './app-booted.js';
+import { demoOnAComputer, openPreview } from './in-the-new-app.js';
 
 /* Settings on the student page (Colin, 2026-11-17: "let's replace the log
    out button and the class picker button at the top with a gear icon.
@@ -443,16 +443,13 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
       if (!e.stack && /\/sw\.js due to access control checks\.$/.test(e.message)) return;
       errors.push(String(e));
     });
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await appBooted(page);
+    await demoOnAComputer(page);
     await page.waitForFunction(() => {
       const cid = typeof getActiveCourse === 'function' && getActiveCourse();
       return !!cid && getStudents(cid).length > 0;
     });
     await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), true));
-    await page.goto('/dashboard?manage=student-page');
-    await page.getByRole('button', { name: 'Open Preview' }).click();
+    await openPreview(page);
     await page.locator('[data-ps-device="chromebook"]').click();
     const screen = page.locator('.ps-screen');
     for (const size of ['normal', 'large', 'larger']) {

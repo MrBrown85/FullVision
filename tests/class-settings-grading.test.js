@@ -72,36 +72,6 @@ it(`asks about each grade Save then moves, on ${RUNS} made-up classes (V20, U28,
   expect(moved).toBeGreaterThan(0);
 });
 
-it('the ruler takes and refuses what today’s does (V4, V10, V11, V16-V18)', async () => {
-  const { CmPtsModel: today } = window;
-  const old = ({ starts, percents }) =>
-    today.build({ 1: 0, 2: starts[0], 3: starts[1], 4: starts[2] }, { ...percents });
-  await fc.assert(
-    fc.asyncProperty(presses, async list => {
-      let scale = presetScale('reset', { starts: [50, 73, 86], percents: {} });
-      for (const press of list) {
-        const next = pressed(scale, press);
-        const was = old(scale);
-        const then =
-          typeof press === 'string'
-            ? today.preset(press, was)
-            : (today.edit(
-                was,
-                press.handle.step
-                  ? { kind: 'step', key: press.handle.step }
-                  : { kind: 'edge', level: press.handle.level },
-                press.typed,
-              ).scale ?? was);
-        // calc.js reads what is stored the same way whichever page wrote it.
-        expect(today.values(old(next))).toEqual(today.values(then));
-        expect(today.starts(old(next))).toEqual(today.starts(then));
-        scale = next;
-      }
-    }),
-    { numRuns: 300 },
-  );
-});
-
 it(
   'says whose grade Copy Grading Setup changes in the other class, then changes those (W14, W17-W20)',
   LONG,

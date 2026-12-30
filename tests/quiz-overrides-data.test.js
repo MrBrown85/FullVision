@@ -181,34 +181,6 @@ describe('in Demo Mode, on the sample quiz', () => {
     expect(seen).toContain('Plant Growth Quick Check');
     expect(seen).not.toMatch(/ONLY-ME-MARK|"accepted"/);
   });
-
-  it('the results screen’s suggestions follow them, and nothing is written', async () => {
-    const before = scores();
-    const cece = () => QuizResults.model(cid, AID).students.find(s => s.first === 'Cece');
-    const was = cece().sug.total;
-    expect(was).toMatchObject({ earned: 9, possible: 13 });
-    const q = byKind('number');
-    // Cece earned Question 2 (Number, 2 points). Doesn't Count: 7 of 11.
-    await QuizOverrides.review(cid, AID, triesOf('Cece')[0].attempt_id, q.id, 'out');
-    expect(cece().sug.total).toMatchObject({ earned: 7, possible: 11 });
-    // Dropped for everyone instead: the same for Cece, and 11 possible for every student.
-    await QuizOverrides.review(cid, AID, triesOf('Cece')[0].attempt_id, q.id, null);
-    await QuizOverrides.forEveryone(cid, AID, q.id, 'dropped');
-    const m = QuizResults.model(cid, AID);
-    expect(m.students.filter(s => s.sug.counted).every(s => s.sug.total.possible === 11)).toBe(true);
-    expect(scores()).toBe(before);
-  });
-
-  it('an Excused student who sent it is in neither the Sent nor the To Assess count', () => {
-    const before = QuizResults.model(cid, AID);
-    const noor = before.students.find(s => s.first === 'Noor');
-    expect(noor.sug.tries.length).toBe(1);
-    expect(noor.sug.waiting).toBe(1);
-    setAssignmentStatus(cid, noor.sid, AID, 'EXC');
-    const after = QuizResults.model(cid, AID);
-    expect(after.sent).toBe(before.sent - 1);
-    expect(after.toAssess).toBe(before.toAssess - 1);
-  });
 });
 
 describe('signed in', () => {

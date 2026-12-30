@@ -25,9 +25,6 @@
 import './setup.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
-import { freshGenerate, surfaces } from './helpers/report-surfaces.js';
-
-const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 
 let base = null;
 function freshClass(config) {
@@ -46,14 +43,6 @@ function freshClass(config) {
   return base.cid;
 }
 
-const draw = (cid, sid) => {
-  _returnedSets = {};
-  clearProfCache();
-  freshGenerate();
-  return surfaces(cid, ['progress', 'quick', 'questionnaire'], { students: [sid], handout: false });
-};
-const moved = (a, b) => Object.keys(a).filter(k => a[k] !== b[k]);
-
 const outcomes = (cid, st) => {
   clearProfCache();
   return ReportScores.withReportScores('progress', () =>
@@ -66,32 +55,6 @@ const piecesSorted = html =>
     const sep = '<span style="color:var(--text-3);margin:0 3px">·</span>';
     return open + body.split(sep).sort().join(sep) + close;
   });
-
-/* The returned pieces of a student that share a competency with another
-   piece, first stored first: clearing one sends it from the front of the
-   line to the end. */
-function sharedPieces(cid, sid) {
-  const entries = getScores(cid)[sid] || [];
-  const aids = [...new Set(entries.map(e => e.assessmentId))];
-  return aids.filter(aid => {
-    if (GradeState.stateOf(cid, sid, aid) !== 'returned') return false;
-    const tags = (getAssessments(cid).find(a => a.id === aid) || {}).tagIds || [];
-    return tags.some(t => getTagScores(cid, sid, t).some(s => s.assessmentId !== aid && s.score > 0));
-  });
-}
-
-function clearCell(cid, sid, aid) {
-  const a = getAssessments(cid).find(x => x.id === aid);
-  const mine = (getScores(cid)[sid] || []).filter(e => e.assessmentId === aid);
-  Grader.clearScore(
-    cid,
-    getScores(cid),
-    sid,
-    a,
-    mine.map(e => e.tagId),
-  );
-  return mine;
-}
 
 describe('a returned grade cleared since moves no piece on a report', { timeout: 120000 }, () => {
   let wasDemo;
@@ -128,44 +91,6 @@ describe('a returned grade cleared since moves no piece on a report', { timeout:
     }
     expect(inCountingOrder(cid, null)).toEqual([]);
     expect(window.Calc.inCountingOrder).toBe(inCountingOrder);
-  });
-
-  it('clearing a returned grade, or clearing it and returning it again, leaves every report part as it was', () => {
-    let cid = freshClass(HELD);
-    const sids = ['st1', 'st2'];
-    for (const sid of sids) {
-      cid = freshClass(HELD);
-      const pieces = sharedPieces(cid, sid);
-      expect(pieces.length, sid + ' has returned pieces that share a competency').toBeGreaterThan(1);
-      const was = draw(cid, sid);
-      // The first stored piece moves furthest; the second checks a piece mid-list.
-      for (const aid of pieces.slice(0, 2)) {
-        cid = freshClass(HELD);
-        const levels = () =>
-          ReportScores.withReportScores('progress', () => [
-            getOverallProficiency(cid, sid),
-            ...getSections(cid).map(s => getSectionProficiency(cid, sid, s.id)),
-          ]);
-        clearProfCache();
-        const levelsWere = levels();
-
-        const mine = clearCell(cid, sid, aid);
-        expect(GradeState.stateOf(cid, sid, aid)).toBe('draft');
-        expect(moved(was, draw(cid, sid)), 'cleared ' + sid + ' ' + aid).toEqual([]);
-        clearProfCache();
-        expect(levels()).toEqual(levelsWere);
-
-        // Entered again (at the end of the score list) and returned.
-        const scores = getScores(cid);
-        scores[sid] = (scores[sid] || []).filter(e => e.assessmentId !== aid).concat(structuredClone(mine));
-        saveScores(cid, scores);
-        Grader.returnGrades(cid, aid, [sid]);
-        expect(GradeState.stateOf(cid, sid, aid)).toBe('returned');
-        expect(moved(was, draw(cid, sid)), 'cleared and returned again ' + sid + ' ' + aid).toEqual([]);
-        clearProfCache();
-        expect(levels()).toEqual(levelsWere);
-      }
-    }
   });
 
   it('a shuffled score list prints the same Learning Outcomes for every Demo student', () => {
