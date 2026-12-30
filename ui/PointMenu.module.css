@@ -1,7 +1,6 @@
 .point {
   position: fixed;
   width: 0;
-  height: 0;
 }
 
 .menu {
@@ -12,6 +11,8 @@
   border-radius: var(--radius);
   background: var(--surface);
   box-shadow: 0 4px 20px color-mix(in srgb, var(--behind-box) 30%, transparent);
+  /* One too tall for its place scrolls, and none of it is drawn past its own edge. */
+  overflow-y: auto;
 }
 
 .menu[data-list] {

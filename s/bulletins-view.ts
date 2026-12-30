@@ -37,6 +37,7 @@ export const StudentBulletinsView = (function () {
   'use strict';
   /* In bulletins-tabs.js (moved 2026-12-06). */
   var fitTabs = StudentBulletinsTabs.fitTabs;
+  var fitPin = StudentBulletinsTabs.fitPin;
 
   var w = window as unknown as SBulletinsViewWindow;
   var SEP = ' · ';
@@ -742,6 +743,7 @@ export const StudentBulletinsView = (function () {
   return {
     body: body,
     fitTabs: fitTabs,
+    fitPin: fitPin,
     placeAsk: placeAsk,
     fitViewer: fitViewer,
     press: press,
