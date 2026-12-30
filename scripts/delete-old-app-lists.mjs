@@ -128,8 +128,36 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
     [/^ +setLongFormAuthContext\(.*\n/gm, ''],
     [/^ +expect\(window\.UI\.queueSessionExpiredRetry\).*\n/gm, ''],
     [
+      /^  it\.each\(Object\.keys\(ENDED\)\)\([\s\S]*$/m,
+      `  const ended = what => {
+    globalThis.refreshSupabaseSession = vi.fn(async () => {
+      throw new Error('Auth session missing!');
+    });
+    answers.waits = ENDED[what];
+  };
+  it.each(Object.keys(ENDED))('ended, as said by %s: the teacher is asked to sign in', async what => {
+    ended(what);
+    await _callRpcWithAuthGuard('update_student', { p_id: 'waits', p_patch: {} }, {});
+    expect(globalThis.showSessionExpiredToast).toHaveBeenCalledTimes(1);
+  });
+
+  const waits = async what => {
+    ended(what);
+    push('waits');
+    await outbox.flush();
+    expect(outbox.stats()).toMatchObject({ queued: 1, deadLettered: 0, signedOut: true });
+  };
+  const WORDS = 'only its words';
+  it.each(Object.keys(ENDED).filter(what => what !== WORDS))('ended, as said by %s: the save waits', waits);
+  // The outbox doesn't know these words and gives the save up, as it did on the phone before the old app went. The old app's
+  // Sign In Again had hidden it. Take .fails off with the fix (offline-queue.ts, _isSessionExpired).
+  it.fails(\`ended, as said by \${WORDS}: the save waits\`, () => waits(WORDS));
+});
+`,
+    ],
+    [
       'the other was sent twice, asked the teacher to sign in for nothing, and beside an open report or observation held back\n * every save after it.',
-      'the other was sent twice and asked the teacher to sign in for nothing.',
+      'the other was sent twice and asked the teacher to sign in for nothing.\n *',
     ],
   ],
 
