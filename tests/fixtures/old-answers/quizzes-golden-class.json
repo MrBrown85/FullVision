@@ -1,0 +1,3116 @@
+[
+  {
+    "told": {
+      "name": "golden, proficiency",
+      "style": "proficiency",
+      "returns": "on_return",
+      "students": [
+        ["ava", "Ava", "Aston"],
+        ["ben", "Ben", "Bston"],
+        ["cara", "Cara", "Cston"],
+        ["dev", "Dev", "Dston"],
+        ["eli", "Eli", "Eston"],
+        ["fay", "Fay", "Fston"],
+        ["gus", "Gus", "Gston"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        { "id": "essay", "title": "Essay", "date": "2026-10-01", "scoring": "levels", "competencies": ["t1", "t2"] },
+        {
+          "id": "comp",
+          "title": "Light Check",
+          "date": "2026-11-10",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 1, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "c1",
+              "kind": "choice",
+              "prompt": "Ask c1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "c2",
+              "kind": "number",
+              "prompt": "Ask c2",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": 12.5, "tolerance": 0.5 }
+            },
+            {
+              "id": "c3",
+              "kind": "true_false",
+              "prompt": "Ask c3",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": false }
+            },
+            {
+              "id": "c4",
+              "kind": "choice",
+              "prompt": "Ask c4",
+              "points": 2,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["c0", "c2"] }
+            },
+            {
+              "id": "c5",
+              "kind": "choice",
+              "prompt": "Ask c5",
+              "points": 1,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "c6",
+              "kind": "text",
+              "prompt": "Ask c6",
+              "points": 2,
+              "competency": "t2",
+              "key": { "answer": null }
+            },
+            {
+              "id": "c7",
+              "kind": "choice",
+              "prompt": "Ask c7",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "points",
+          "title": "Growth Points Check",
+          "date": "2026-11-11",
+          "scoring": "points",
+          "outOf": 8,
+          "competencies": ["t1"],
+          "quiz": { "tries": 2, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "p1",
+              "kind": "choice",
+              "prompt": "Ask p1",
+              "points": 2,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "p2",
+              "kind": "choice",
+              "prompt": "Ask p2",
+              "points": 3,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "p3",
+              "kind": "text",
+              "prompt": "Ask p3",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "p4",
+              "kind": "choice",
+              "prompt": "Ask p4",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "latest",
+          "title": "Patterns Practice",
+          "date": "2026-11-12",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": null },
+          "questions": [
+            {
+              "id": "l1",
+              "kind": "choice",
+              "prompt": "Ask l1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l2",
+              "kind": "choice",
+              "prompt": "Ask l2",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l3",
+              "kind": "choice",
+              "prompt": "Ask l3",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l4",
+              "kind": "true_false",
+              "prompt": "Ask l4",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l5",
+              "kind": "true_false",
+              "prompt": "Ask l5",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l6",
+              "kind": "true_false",
+              "prompt": "Ask l6",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "ava", "work": "essay", "levels": { "t1": "1", "t2": "3" } },
+        { "student": "ben", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "cara", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "dev", "work": "essay", "levels": { "t1": "4", "t2": "2" } },
+        { "student": "eli", "work": "essay", "levels": { "t1": "1", "t2": "3+" } },
+        { "student": "fay", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "gus", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "ben", "work": "comp", "levels": { "t1": "2" } },
+        { "student": "ben", "work": "points", "points": 5 },
+        { "student": "cara", "work": "comp", "status": "missing" },
+        { "student": "dev", "work": "comp", "status": "excused" },
+        { "student": "cara", "work": "points", "status": "missing" },
+        { "student": "dev", "work": "points", "status": "excused" },
+        { "student": "cara", "work": "latest", "status": "missing" },
+        { "student": "dev", "work": "latest", "status": "excused" }
+      ],
+      "tries": [
+        {
+          "id": "comp-Ava-1",
+          "student": "ava",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Ben-1",
+          "student": "ben",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Cara-1",
+          "student": "cara",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Dev-1",
+          "student": "dev",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Eli-1",
+          "student": "eli",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Fay-1",
+          "student": "fay",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Fay-2",
+          "student": "fay",
+          "work": "comp",
+          "number": 2,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "points-Ava-1",
+          "student": "ava",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Ben-1",
+          "student": "ben",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 1], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Cara-1",
+          "student": "cara",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c1"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Dev-1",
+          "student": "dev",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Eli-1",
+          "student": "eli",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed."], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-1",
+          "student": "fay",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 1], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-2",
+          "student": "fay",
+          "work": "points",
+          "number": 2,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c0"]] }
+        },
+        {
+          "id": "latest-Ava-1",
+          "student": "ava",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c1"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Ben-1",
+          "student": "ben",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [true], "l6": [true] }
+        },
+        {
+          "id": "latest-Eli-1",
+          "student": "eli",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c1"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [true] }
+        },
+        {
+          "id": "latest-Fay-1",
+          "student": "fay",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Fay-2",
+          "student": "fay",
+          "work": "latest",
+          "number": 2,
+          "answers": { "l1": [["c1"]], "l2": [["c1"]], "l3": [["c0"]], "l4": [true], "l5": [false], "l6": [false] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "ava": ["2.0", 2, 50, "C-", 2, 1, 3],
+        "ben": ["3.0", 2.3333333333, 62.5, "C", 3, 2, 4],
+        "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+        "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+        "eli": ["2.2", 2.1666666667, 54.2, "C-", 2.1666666667, 1, 3.3333333333],
+        "fay": ["3.0", 3, 75, "B", 3, 2, 4],
+        "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+      },
+      "work": {
+        "comp": {
+          "students": {
+            "ava": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Developing saved | 2 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"],
+              "saved": ["0 Developing"],
+              "withNothingSaved": {
+                "levels": ["Questioning | Developing suggested | 2 / 4", "Patterns | Proficient suggested | 4 / 5"]
+              }
+            },
+            "cara": { "figure": "Missing", "total": "10 / 10", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "eli": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Proficient suggested | 3 / 4", "Patterns | Emerging suggested | 2 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Not Right | 0 / 1 | True | False | ",
+                "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Extending suggested | 5 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask c1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                  "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                  "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                  "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                  "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                  "Question 6 Ask c6 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 5,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Choice 0", 1, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["12.9", 2, "ava cara eli fay", false, [], []],
+                ["14", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["False", 1, "ava ben cara fay", false, [], []],
+                ["True", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0; Choice 2", 2, "ava ben cara fay", false, [], []],
+                ["Choice 1", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 1, "ben cara eli fay", false, [], []],
+                ["Choice 0", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava cara eli", false, [], []],
+                ["Choice 1", 0, "ben fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 7 Levels",
+              "Confirm 7 levels for 4 students on Light Check? They count toward each student’s grade. They stay drafts until you return them. 1 level you set on this piece stays as it is. 2 students are marked Missing or Excused and left out.",
+              "Confirm 7 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+              "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+              "eli": { "t1": "3", "t2": "1", "kept": "try 1: 6 / 10" },
+              "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+            },
+            "grades": {
+              "ava": ["2.8", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+              "ben": ["2.8", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["3.5", 3.5, 87.5, "A", 3.5, 3, 4],
+              "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "c3": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli"],
+                "moves": ["eli | t1 | Proficient | Extending"],
+                "marks": {
+                  "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+                  "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+                  "eli": { "t1": "4", "t2": "1", "kept": "try 1: 7 / 10" },
+                  "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+                },
+                "grades": {
+                  "ava": ["2.8", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+                  "ben": ["2.8", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.3", 2.3333333333, 58.3, "C-", 2.3333333333, 2.5, 2.1666666667],
+                  "fay": ["3.5", 3.5, 87.5, "A", 3.5, 3, 4],
+                  "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "points": {
+          "students": {
+            "ava": {
+              "figure": "8 / 8",
+              "total": "8 / 8 · 100%",
+              "score": "8 / 8 100% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "ben": {
+              "figure": "5 / 8",
+              "total": "5 / 8 · 63%",
+              "score": "5 / 8 63% saved",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "saved": ["5"],
+              "withNothingSaved": { "score": "4 / 8 50% suggested" }
+            },
+            "cara": { "figure": "Missing", "total": "0 / 8 · 0%", "counted": 1, "first": 1 },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1 },
+            "eli": {
+              "figure": "To Assess",
+              "score": "Assess Question 3",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Not Assessed Yet | To Assess | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "fay": {
+              "figure": "6 / 8",
+              "total": "6 / 8 · 75%",
+              "tries": "Best of 2 Tries",
+              "score": "6 / 8 75% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                  "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                  "Question 3 Ask p3 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0 }
+          },
+          "questions": [
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 2, "ava ben eli fay", false, [], []],
+                ["Choice 1", 0, "cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 3, "ava eli fay", false, [], []],
+                ["Choice 0", 0, "ben cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "cara eli fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Scores",
+              "Confirm 2 scores for 2 students on Growth Points Check? They count toward each student’s grade. They stay drafts until you return them. 1 score you set on this piece stays as it is. 2 students are marked Missing or Excused and left out. 1 student waits for a short answer to be assessed and is left out.",
+              "Confirm 2 Scores",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+              "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+              "fay": { "points": 6, "kept": "try 1: 6 / 8" }
+            },
+            "grades": {
+              "ava": ["3.0", 3.1666666667, 84.4, "B", 3, 3, 3],
+              "ben": ["2.8", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["3.5", 3.3333333333, 81.3, "B", 3.5, 3, 4],
+              "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "p1": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["ava", "ben", "fay"],
+                "moves": ["ava | points | 8 | 6", "fay | points | 6 | 4"],
+                "marks": {
+                  "ava": { "points": 6, "kept": "try 1: 6 / 6" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 4, "kept": "try 1: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["3.0", 3.1666666667, 82.1, "B", 3, 3, 3],
+                  "ben": ["2.9", 2.8333333333, 75, "B", 2.9166666667, 2.3333333333, 3.5],
+                  "cara": ["2.0", 2, 11.1, "IE", 2, 3, 1],
+                  "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.1", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["3.3", 3, 78.6, "B", 3.3333333333, 2.6666666667, 4],
+                  "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+                }
+              },
+              "p3": {
+                "to": "full_points",
+                "asks": [
+                  "Confirm 1 Score",
+                  "Confirm 1 score for 1 student on Growth Points Check? It counts toward the student’s grade. It stays a draft until you return it. 2 students are marked Missing or Excused and left out.",
+                  "Confirm 1 Score",
+                  1
+                ],
+                "changed": ["ben", "fay"],
+                "moves": ["fay | points | 6 | 7"],
+                "marks": {
+                  "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 7, "kept": "try 1: 7 / 8" }
+                },
+                "grades": {
+                  "ava": ["3.0", 3.1666666667, 84.4, "B", 3, 3, 3],
+                  "ben": ["2.8", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.1", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["3.7", 3.6666666667, 87.5, "A", 3.6666666667, 3.3333333333, 4],
+                  "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "latest": {
+          "students": {
+            "ava": {
+              "figure": "5 / 6",
+              "total": "5 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Extending suggested | 3 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Extending suggested | 3 / 3", "Patterns | Emerging suggested | 1 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Not Right | 0 / 1 | True | False | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "cara": { "figure": "Missing", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "dev": { "figure": "Excused", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "eli": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "3 / 6",
+              "total": "3 / 6",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Emerging suggested | 1 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Not Right | 0 / 1 | True | False | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                  "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                  "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "eli fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben eli", false, [], []],
+                ["Choice 1", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ben eli fay", false, [], []],
+                ["Choice 1", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava ben eli", false, [], []],
+                ["True", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava eli fay", false, [], []],
+                ["True", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava fay", false, [], []],
+                ["True", 0, "ben eli", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 8 Levels",
+              "Confirm 8 levels for 4 students on Patterns Practice? They count toward each student’s grade. They stay drafts until you return them.",
+              "Confirm 8 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+              "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+              "eli": { "t1": "2", "t2": "2", "kept": "try 1: 4 / 6" },
+              "fay": { "t1": "1", "t2": "2", "kept": "try 2: 3 / 6" }
+            },
+            "grades": {
+              "ava": ["3.0", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+              "ben": ["2.6", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+              "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1", 2.0555555556, 51.4, "C-", 2.0555555556, 2, 2.1111111111],
+              "fay": ["2.9", 2.875, 72.5, "C+", 2.9166666667, 2.5, 3.3333333333],
+              "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "l1": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli", "fay"],
+                "moves": ["eli | t1 | Developing | Extending", "fay | t1 | Emerging | Developing"],
+                "marks": {
+                  "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+                  "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+                  "eli": { "t1": "4", "t2": "2", "kept": "try 1: 5 / 6" },
+                  "fay": { "t1": "2", "t2": "2", "kept": "try 2: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["3.0", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "ben": ["2.6", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+                  "cara": ["2.0", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.4", 2.3888888889, 59.7, "C-", 2.3888888889, 2.6666666667, 2.1111111111],
+                  "fay": ["3.0", 3, 75, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "gus": ["2.0", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "golden, letter",
+      "style": "letter",
+      "returns": "on_return",
+      "students": [
+        ["ava", "Ava", "Aston"],
+        ["ben", "Ben", "Bston"],
+        ["cara", "Cara", "Cston"],
+        ["dev", "Dev", "Dston"],
+        ["eli", "Eli", "Eston"],
+        ["fay", "Fay", "Fston"],
+        ["gus", "Gus", "Gston"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        { "id": "essay", "title": "Essay", "date": "2026-10-01", "scoring": "levels", "competencies": ["t1", "t2"] },
+        {
+          "id": "comp",
+          "title": "Light Check",
+          "date": "2026-11-10",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 1, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "c1",
+              "kind": "choice",
+              "prompt": "Ask c1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "c2",
+              "kind": "number",
+              "prompt": "Ask c2",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": 12.5, "tolerance": 0.5 }
+            },
+            {
+              "id": "c3",
+              "kind": "true_false",
+              "prompt": "Ask c3",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": false }
+            },
+            {
+              "id": "c4",
+              "kind": "choice",
+              "prompt": "Ask c4",
+              "points": 2,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["c0", "c2"] }
+            },
+            {
+              "id": "c5",
+              "kind": "choice",
+              "prompt": "Ask c5",
+              "points": 1,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "c6",
+              "kind": "text",
+              "prompt": "Ask c6",
+              "points": 2,
+              "competency": "t2",
+              "key": { "answer": null }
+            },
+            {
+              "id": "c7",
+              "kind": "choice",
+              "prompt": "Ask c7",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "points",
+          "title": "Growth Points Check",
+          "date": "2026-11-11",
+          "scoring": "points",
+          "outOf": 8,
+          "competencies": ["t1"],
+          "quiz": { "tries": 2, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "p1",
+              "kind": "choice",
+              "prompt": "Ask p1",
+              "points": 2,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "p2",
+              "kind": "choice",
+              "prompt": "Ask p2",
+              "points": 3,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "p3",
+              "kind": "text",
+              "prompt": "Ask p3",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "p4",
+              "kind": "choice",
+              "prompt": "Ask p4",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "latest",
+          "title": "Patterns Practice",
+          "date": "2026-11-12",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": null },
+          "questions": [
+            {
+              "id": "l1",
+              "kind": "choice",
+              "prompt": "Ask l1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l2",
+              "kind": "choice",
+              "prompt": "Ask l2",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l3",
+              "kind": "choice",
+              "prompt": "Ask l3",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l4",
+              "kind": "true_false",
+              "prompt": "Ask l4",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l5",
+              "kind": "true_false",
+              "prompt": "Ask l5",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l6",
+              "kind": "true_false",
+              "prompt": "Ask l6",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "ava", "work": "essay", "levels": { "t1": "1", "t2": "3" } },
+        { "student": "ben", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "cara", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "dev", "work": "essay", "levels": { "t1": "4", "t2": "2" } },
+        { "student": "eli", "work": "essay", "levels": { "t1": "1", "t2": "3+" } },
+        { "student": "fay", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "gus", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "ben", "work": "comp", "levels": { "t1": "2" } },
+        { "student": "ben", "work": "points", "points": 5 },
+        { "student": "cara", "work": "comp", "status": "missing" },
+        { "student": "dev", "work": "comp", "status": "excused" },
+        { "student": "cara", "work": "points", "status": "missing" },
+        { "student": "dev", "work": "points", "status": "excused" },
+        { "student": "cara", "work": "latest", "status": "missing" },
+        { "student": "dev", "work": "latest", "status": "excused" }
+      ],
+      "tries": [
+        {
+          "id": "comp-Ava-1",
+          "student": "ava",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Ben-1",
+          "student": "ben",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Cara-1",
+          "student": "cara",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Dev-1",
+          "student": "dev",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Eli-1",
+          "student": "eli",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Fay-1",
+          "student": "fay",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Fay-2",
+          "student": "fay",
+          "work": "comp",
+          "number": 2,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "points-Ava-1",
+          "student": "ava",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Ben-1",
+          "student": "ben",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 1], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Cara-1",
+          "student": "cara",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c1"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Dev-1",
+          "student": "dev",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Eli-1",
+          "student": "eli",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed."], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-1",
+          "student": "fay",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 1], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-2",
+          "student": "fay",
+          "work": "points",
+          "number": 2,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c0"]] }
+        },
+        {
+          "id": "latest-Ava-1",
+          "student": "ava",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c1"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Ben-1",
+          "student": "ben",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [true], "l6": [true] }
+        },
+        {
+          "id": "latest-Eli-1",
+          "student": "eli",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c1"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [true] }
+        },
+        {
+          "id": "latest-Fay-1",
+          "student": "fay",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Fay-2",
+          "student": "fay",
+          "work": "latest",
+          "number": 2,
+          "answers": { "l1": [["c1"]], "l2": [["c1"]], "l3": [["c0"]], "l4": [true], "l5": [false], "l6": [false] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "ava": ["C- 50%", 2, 50, "C-", 2, 1, 3],
+        "ben": ["C 62.5%", 2.3333333333, 62.5, "C", 3, 2, 4],
+        "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+        "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+        "eli": ["C- 54.2%", 2.1666666667, 54.2, "C-", 2.1666666667, 1, 3.3333333333],
+        "fay": ["B 75%", 3, 75, "B", 3, 2, 4],
+        "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+      },
+      "work": {
+        "comp": {
+          "students": {
+            "ava": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Developing saved | 2 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"],
+              "saved": ["0 Developing"],
+              "withNothingSaved": {
+                "levels": ["Questioning | Developing suggested | 2 / 4", "Patterns | Proficient suggested | 4 / 5"]
+              }
+            },
+            "cara": { "figure": "Missing", "total": "10 / 10", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "eli": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Proficient suggested | 3 / 4", "Patterns | Emerging suggested | 2 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Not Right | 0 / 1 | True | False | ",
+                "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Extending suggested | 5 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask c1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                  "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                  "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                  "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                  "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                  "Question 6 Ask c6 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 5,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Choice 0", 1, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["12.9", 2, "ava cara eli fay", false, [], []],
+                ["14", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["False", 1, "ava ben cara fay", false, [], []],
+                ["True", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0; Choice 2", 2, "ava ben cara fay", false, [], []],
+                ["Choice 1", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 1, "ben cara eli fay", false, [], []],
+                ["Choice 0", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava cara eli", false, [], []],
+                ["Choice 1", 0, "ben fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 7 Levels",
+              "Confirm 7 levels for 4 students on Light Check? They count toward each student’s grade. They stay drafts until you return them. 1 level you set on this piece stays as it is. 2 students are marked Missing or Excused and left out.",
+              "Confirm 7 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+              "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+              "eli": { "t1": "3", "t2": "1", "kept": "try 1: 6 / 10" },
+              "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+            },
+            "grades": {
+              "ava": ["C+ 68.8%", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+              "ben": ["C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+              "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["A 87.5%", 3.5, 87.5, "A", 3.5, 3, 4],
+              "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "c3": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli"],
+                "moves": ["eli | t1 | Proficient | Extending"],
+                "marks": {
+                  "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+                  "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+                  "eli": { "t1": "4", "t2": "1", "kept": "try 1: 7 / 10" },
+                  "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+                },
+                "grades": {
+                  "ava": ["C+ 68.8%", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+                  "ben": ["C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+                  "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["C- 58.3%", 2.3333333333, 58.3, "C-", 2.3333333333, 2.5, 2.1666666667],
+                  "fay": ["A 87.5%", 3.5, 87.5, "A", 3.5, 3, 4],
+                  "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "points": {
+          "students": {
+            "ava": {
+              "figure": "8 / 8",
+              "total": "8 / 8 · 100%",
+              "score": "8 / 8 100% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "ben": {
+              "figure": "5 / 8",
+              "total": "5 / 8 · 63%",
+              "score": "5 / 8 63% saved",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "saved": ["5"],
+              "withNothingSaved": { "score": "4 / 8 50% suggested" }
+            },
+            "cara": { "figure": "Missing", "total": "0 / 8 · 0%", "counted": 1, "first": 1 },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1 },
+            "eli": {
+              "figure": "To Assess",
+              "score": "Assess Question 3",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Not Assessed Yet | To Assess | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "fay": {
+              "figure": "6 / 8",
+              "total": "6 / 8 · 75%",
+              "tries": "Best of 2 Tries",
+              "score": "6 / 8 75% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                  "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                  "Question 3 Ask p3 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0 }
+          },
+          "questions": [
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 2, "ava ben eli fay", false, [], []],
+                ["Choice 1", 0, "cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 3, "ava eli fay", false, [], []],
+                ["Choice 0", 0, "ben cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "cara eli fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Scores",
+              "Confirm 2 scores for 2 students on Growth Points Check? They count toward each student’s grade. They stay drafts until you return them. 1 score you set on this piece stays as it is. 2 students are marked Missing or Excused and left out. 1 student waits for a short answer to be assessed and is left out.",
+              "Confirm 2 Scores",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+              "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+              "fay": { "points": 6, "kept": "try 1: 6 / 8" }
+            },
+            "grades": {
+              "ava": ["B 84.4%", 3.1666666667, 84.4, "B", 3, 3, 3],
+              "ben": ["C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+              "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["B 81.3%", 3.3333333333, 81.3, "B", 3.5, 3, 4],
+              "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "p1": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["ava", "ben", "fay"],
+                "moves": ["ava | points | 8 | 6", "fay | points | 6 | 4"],
+                "marks": {
+                  "ava": { "points": 6, "kept": "try 1: 6 / 6" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 4, "kept": "try 1: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["B 82.1%", 3.1666666667, 82.1, "B", 3, 3, 3],
+                  "ben": ["B 75%", 2.8333333333, 75, "B", 2.9166666667, 2.3333333333, 3.5],
+                  "cara": ["IE 11.1%", 0.5, 11.1, "IE", 2, 3, 1],
+                  "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["B 78.6%", 3, 78.6, "B", 3.3333333333, 2.6666666667, 4],
+                  "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              },
+              "p3": {
+                "to": "full_points",
+                "asks": [
+                  "Confirm 1 Score",
+                  "Confirm 1 score for 1 student on Growth Points Check? It counts toward the student’s grade. It stays a draft until you return it. 2 students are marked Missing or Excused and left out.",
+                  "Confirm 1 Score",
+                  1
+                ],
+                "changed": ["ben", "fay"],
+                "moves": ["fay | points | 6 | 7"],
+                "marks": {
+                  "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 7, "kept": "try 1: 7 / 8" }
+                },
+                "grades": {
+                  "ava": ["B 84.4%", 3.1666666667, 84.4, "B", 3, 3, 3],
+                  "ben": ["C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+                  "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["A 87.5%", 3.6666666667, 87.5, "A", 3.6666666667, 3.3333333333, 4],
+                  "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "latest": {
+          "students": {
+            "ava": {
+              "figure": "5 / 6",
+              "total": "5 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Extending suggested | 3 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Extending suggested | 3 / 3", "Patterns | Emerging suggested | 1 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Not Right | 0 / 1 | True | False | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "cara": { "figure": "Missing", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "dev": { "figure": "Excused", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "eli": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "3 / 6",
+              "total": "3 / 6",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Emerging suggested | 1 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Not Right | 0 / 1 | True | False | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                  "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                  "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "eli fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben eli", false, [], []],
+                ["Choice 1", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ben eli fay", false, [], []],
+                ["Choice 1", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava ben eli", false, [], []],
+                ["True", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava eli fay", false, [], []],
+                ["True", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava fay", false, [], []],
+                ["True", 0, "ben eli", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 8 Levels",
+              "Confirm 8 levels for 4 students on Patterns Practice? They count toward each student’s grade. They stay drafts until you return them.",
+              "Confirm 8 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+              "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+              "eli": { "t1": "2", "t2": "2", "kept": "try 1: 4 / 6" },
+              "fay": { "t1": "1", "t2": "2", "kept": "try 2: 3 / 6" }
+            },
+            "grades": {
+              "ava": ["B 82.5%", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+              "ben": ["C 65%", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+              "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+              "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["C- 51.4%", 2.0555555556, 51.4, "C-", 2.0555555556, 2, 2.1111111111],
+              "fay": ["C+ 72.5%", 2.875, 72.5, "C+", 2.9166666667, 2.5, 3.3333333333],
+              "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "l1": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli", "fay"],
+                "moves": ["eli | t1 | Developing | Extending", "fay | t1 | Emerging | Developing"],
+                "marks": {
+                  "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+                  "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+                  "eli": { "t1": "4", "t2": "2", "kept": "try 1: 5 / 6" },
+                  "fay": { "t1": "2", "t2": "2", "kept": "try 2: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["B 82.5%", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "ben": ["C 65%", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+                  "cara": ["IE 10%", 0.5, 10, "IE", 2, 3, 1],
+                  "dev": ["B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["C- 59.7%", 2.3888888889, 59.7, "C-", 2.3888888889, 2.6666666667, 2.1111111111],
+                  "fay": ["B 75%", 3, 75, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "gus": ["C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "golden, both",
+      "style": "both",
+      "returns": "on_return",
+      "students": [
+        ["ava", "Ava", "Aston"],
+        ["ben", "Ben", "Bston"],
+        ["cara", "Cara", "Cston"],
+        ["dev", "Dev", "Dston"],
+        ["eli", "Eli", "Eston"],
+        ["fay", "Fay", "Fston"],
+        ["gus", "Gus", "Gston"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        { "id": "essay", "title": "Essay", "date": "2026-10-01", "scoring": "levels", "competencies": ["t1", "t2"] },
+        {
+          "id": "comp",
+          "title": "Light Check",
+          "date": "2026-11-10",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 1, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "c1",
+              "kind": "choice",
+              "prompt": "Ask c1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "c2",
+              "kind": "number",
+              "prompt": "Ask c2",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": 12.5, "tolerance": 0.5 }
+            },
+            {
+              "id": "c3",
+              "kind": "true_false",
+              "prompt": "Ask c3",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": false }
+            },
+            {
+              "id": "c4",
+              "kind": "choice",
+              "prompt": "Ask c4",
+              "points": 2,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["c0", "c2"] }
+            },
+            {
+              "id": "c5",
+              "kind": "choice",
+              "prompt": "Ask c5",
+              "points": 1,
+              "competency": "t2",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "c6",
+              "kind": "text",
+              "prompt": "Ask c6",
+              "points": 2,
+              "competency": "t2",
+              "key": { "answer": null }
+            },
+            {
+              "id": "c7",
+              "kind": "choice",
+              "prompt": "Ask c7",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "points",
+          "title": "Growth Points Check",
+          "date": "2026-11-11",
+          "scoring": "points",
+          "outOf": 8,
+          "competencies": ["t1"],
+          "quiz": { "tries": 2, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "p1",
+              "kind": "choice",
+              "prompt": "Ask p1",
+              "points": 2,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "p2",
+              "kind": "choice",
+              "prompt": "Ask p2",
+              "points": 3,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c1"] }
+            },
+            {
+              "id": "p3",
+              "kind": "text",
+              "prompt": "Ask p3",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "p4",
+              "kind": "choice",
+              "prompt": "Ask p4",
+              "points": 1,
+              "competency": null,
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            }
+          ]
+        },
+        {
+          "id": "latest",
+          "title": "Patterns Practice",
+          "date": "2026-11-12",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": null },
+          "questions": [
+            {
+              "id": "l1",
+              "kind": "choice",
+              "prompt": "Ask l1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l2",
+              "kind": "choice",
+              "prompt": "Ask l2",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l3",
+              "kind": "choice",
+              "prompt": "Ask l3",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "Choice 0" },
+                { "id": "c1", "text": "Choice 1" },
+                { "id": "c2", "text": "Choice 2" }
+              ],
+              "key": { "answer": ["c0"] }
+            },
+            {
+              "id": "l4",
+              "kind": "true_false",
+              "prompt": "Ask l4",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l5",
+              "kind": "true_false",
+              "prompt": "Ask l5",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            },
+            {
+              "id": "l6",
+              "kind": "true_false",
+              "prompt": "Ask l6",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": false }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "ava", "work": "essay", "levels": { "t1": "1", "t2": "3" } },
+        { "student": "ben", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "cara", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "dev", "work": "essay", "levels": { "t1": "4", "t2": "2" } },
+        { "student": "eli", "work": "essay", "levels": { "t1": "1", "t2": "3+" } },
+        { "student": "fay", "work": "essay", "levels": { "t1": "2", "t2": "4" } },
+        { "student": "gus", "work": "essay", "levels": { "t1": "3", "t2": "1" } },
+        { "student": "ben", "work": "comp", "levels": { "t1": "2" } },
+        { "student": "ben", "work": "points", "points": 5 },
+        { "student": "cara", "work": "comp", "status": "missing" },
+        { "student": "dev", "work": "comp", "status": "excused" },
+        { "student": "cara", "work": "points", "status": "missing" },
+        { "student": "dev", "work": "points", "status": "excused" },
+        { "student": "cara", "work": "latest", "status": "missing" },
+        { "student": "dev", "work": "latest", "status": "excused" }
+      ],
+      "tries": [
+        {
+          "id": "comp-Ava-1",
+          "student": "ava",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Ben-1",
+          "student": "ben",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Cara-1",
+          "student": "cara",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Dev-1",
+          "student": "dev",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Eli-1",
+          "student": "eli",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [true],
+            "c4": [["c1"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 1],
+            "c7": [["c0"]]
+          }
+        },
+        {
+          "id": "comp-Fay-1",
+          "student": "fay",
+          "work": "comp",
+          "number": 1,
+          "answers": {
+            "c1": [["c1"]],
+            "c2": [14],
+            "c3": [false],
+            "c4": [["c1"]],
+            "c5": [["c0"]],
+            "c6": ["Because the light changed.", 0],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "comp-Fay-2",
+          "student": "fay",
+          "work": "comp",
+          "number": 2,
+          "answers": {
+            "c1": [["c0"]],
+            "c2": [12.9],
+            "c3": [false],
+            "c4": [["c0", "c2"]],
+            "c5": [["c1"]],
+            "c6": ["Because the light changed.", 2],
+            "c7": [["c1"]]
+          }
+        },
+        {
+          "id": "points-Ava-1",
+          "student": "ava",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Ben-1",
+          "student": "ben",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 1], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Cara-1",
+          "student": "cara",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c1"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Dev-1",
+          "student": "dev",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 2], "p4": [["c0"]] }
+        },
+        {
+          "id": "points-Eli-1",
+          "student": "eli",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed."], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-1",
+          "student": "fay",
+          "work": "points",
+          "number": 1,
+          "answers": { "p1": [["c0"]], "p2": [["c1"]], "p3": ["Because the light changed.", 1], "p4": [["c1"]] }
+        },
+        {
+          "id": "points-Fay-2",
+          "student": "fay",
+          "work": "points",
+          "number": 2,
+          "answers": { "p1": [["c0"]], "p2": [["c0"]], "p3": ["Because the light changed.", 0], "p4": [["c0"]] }
+        },
+        {
+          "id": "latest-Ava-1",
+          "student": "ava",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c1"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Ben-1",
+          "student": "ben",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [true], "l6": [true] }
+        },
+        {
+          "id": "latest-Eli-1",
+          "student": "eli",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c1"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [true] }
+        },
+        {
+          "id": "latest-Fay-1",
+          "student": "fay",
+          "work": "latest",
+          "number": 1,
+          "answers": { "l1": [["c0"]], "l2": [["c0"]], "l3": [["c0"]], "l4": [false], "l5": [false], "l6": [false] }
+        },
+        {
+          "id": "latest-Fay-2",
+          "student": "fay",
+          "work": "latest",
+          "number": 2,
+          "answers": { "l1": [["c1"]], "l2": [["c1"]], "l3": [["c0"]], "l4": [true], "l5": [false], "l6": [false] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "ava": ["2.0 · C- 50%", 2, 50, "C-", 2, 1, 3],
+        "ben": ["3.0 · C 62.5%", 2.3333333333, 62.5, "C", 3, 2, 4],
+        "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+        "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+        "eli": ["2.2 · C- 54.2%", 2.1666666667, 54.2, "C-", 2.1666666667, 1, 3.3333333333],
+        "fay": ["3.0 · B 75%", 3, 75, "B", 3, 2, 4],
+        "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+      },
+      "work": {
+        "comp": {
+          "students": {
+            "ava": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Developing saved | 2 / 4", "Patterns | Proficient suggested | 4 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"],
+              "saved": ["0 Developing"],
+              "withNothingSaved": {
+                "levels": ["Questioning | Developing suggested | 2 / 4", "Patterns | Proficient suggested | 4 / 5"]
+              }
+            },
+            "cara": { "figure": "Missing", "total": "10 / 10", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1, "states": ["level", "level"] },
+            "eli": {
+              "figure": "6 / 10",
+              "total": "6 / 10",
+              "levels": ["Questioning | Proficient suggested | 3 / 4", "Patterns | Emerging suggested | 2 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Not Right | 0 / 1 | True | False | ",
+                "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "9 / 10",
+              "total": "9 / 10",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Extending suggested | 4 / 4", "Patterns | Extending suggested | 5 / 5"],
+              "answers": [
+                "Question 1 Ask c1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask c2 | Right | 2 / 2 | 12.9 |  | ",
+                "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                "Question 4 Ask c4 | Right | 2 / 2 | Choice 0; Choice 2 |  | ",
+                "Question 5 Ask c5 | Right | 1 / 1 | Choice 1 |  | ",
+                "Question 6 Ask c6 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask c1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                  "Question 2 Ask c2 | Not Right | 0 / 2 | 14 | 12.5, give or take 0.5 | ",
+                  "Question 3 Ask c3 | Right | 1 / 1 | False |  | ",
+                  "Question 4 Ask c4 | Not Right | 0 / 2 | Choice 1 | Choice 0; Choice 2 | ",
+                  "Question 5 Ask c5 | Not Right | 0 / 1 | Choice 0 | Choice 1 | ",
+                  "Question 6 Ask c6 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 7 Ask c7 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 5,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Choice 0", 1, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["12.9", 2, "ava cara eli fay", false, [], []],
+                ["14", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["False", 1, "ava ben cara fay", false, [], []],
+                ["True", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0; Choice 2", 2, "ava ben cara fay", false, [], []],
+                ["Choice 1", 0, "eli", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 1, "ben cara eli fay", false, [], []],
+                ["Choice 0", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava cara eli", false, [], []],
+                ["Choice 1", 0, "ben fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 7 Levels",
+              "Confirm 7 levels for 4 students on Light Check? They count toward each student’s grade. They stay drafts until you return them. 1 level you set on this piece stays as it is. 2 students are marked Missing or Excused and left out.",
+              "Confirm 7 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+              "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+              "eli": { "t1": "3", "t2": "1", "kept": "try 1: 6 / 10" },
+              "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+            },
+            "grades": {
+              "ava": ["2.8 · C+ 68.8%", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+              "ben": ["2.8 · C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1 · C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["3.5 · A 87.5%", 3.5, 87.5, "A", 3.5, 3, 4],
+              "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "c3": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli"],
+                "moves": ["eli | t1 | Proficient | Extending"],
+                "marks": {
+                  "ava": { "t1": "4", "t2": "3", "kept": "try 1: 9 / 10" },
+                  "ben": { "t1": "2", "t2": "3", "kept": "try 1: 6 / 10" },
+                  "eli": { "t1": "4", "t2": "1", "kept": "try 1: 7 / 10" },
+                  "fay": { "t1": "4", "t2": "4", "kept": "try 2: 9 / 10" }
+                },
+                "grades": {
+                  "ava": ["2.8 · C+ 68.8%", 2.75, 68.8, "C+", 2.75, 2.5, 3],
+                  "ben": ["2.8 · C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.3 · C- 58.3%", 2.3333333333, 58.3, "C-", 2.3333333333, 2.5, 2.1666666667],
+                  "fay": ["3.5 · A 87.5%", 3.5, 87.5, "A", 3.5, 3, 4],
+                  "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "points": {
+          "students": {
+            "ava": {
+              "figure": "8 / 8",
+              "total": "8 / 8 · 100%",
+              "score": "8 / 8 100% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Right | 2 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "ben": {
+              "figure": "5 / 8",
+              "total": "5 / 8 · 63%",
+              "score": "5 / 8 63% saved",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "saved": ["5"],
+              "withNothingSaved": { "score": "4 / 8 50% suggested" }
+            },
+            "cara": { "figure": "Missing", "total": "0 / 8 · 0%", "counted": 1, "first": 1 },
+            "dev": { "figure": "Excused", "counted": 1, "first": 1 },
+            "eli": {
+              "figure": "To Assess",
+              "score": "Assess Question 3",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Not Assessed Yet | To Assess | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "fay": {
+              "figure": "6 / 8",
+              "total": "6 / 8 · 75%",
+              "tries": "Best of 2 Tries",
+              "score": "6 / 8 75% suggested",
+              "answers": [
+                "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                "Question 2 Ask p2 | Right | 3 / 3 | Choice 1 |  | ",
+                "Question 3 Ask p3 | Partly Right | 1 / 2 | Because the light changed. |  | ",
+                "Question 4 Ask p4 | Not Right | 0 / 1 | Choice 1 | Choice 0 | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask p1 | Right | 2 / 2 | Choice 0 |  | ",
+                  "Question 2 Ask p2 | Not Right | 0 / 3 | Choice 0 | Choice 1 | ",
+                  "Question 3 Ask p3 | Not Right | 0 / 2 | Because the light changed. |  | ",
+                  "Question 4 Ask p4 | Right | 1 / 1 | Choice 0 |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0 }
+          },
+          "questions": [
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 2, "ava ben eli fay", false, [], []],
+                ["Choice 1", 0, "cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 1", 3, "ava eli fay", false, [], []],
+                ["Choice 0", 0, "ben cara", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [["Because the light changed.", null, "ava ben cara eli fay", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "cara eli fay", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Scores",
+              "Confirm 2 scores for 2 students on Growth Points Check? They count toward each student’s grade. They stay drafts until you return them. 1 score you set on this piece stays as it is. 2 students are marked Missing or Excused and left out. 1 student waits for a short answer to be assessed and is left out.",
+              "Confirm 2 Scores",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+              "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+              "fay": { "points": 6, "kept": "try 1: 6 / 8" }
+            },
+            "grades": {
+              "ava": ["3.0 · B 84.4%", 3.1666666667, 84.4, "B", 3, 3, 3],
+              "ben": ["2.8 · C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+              "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1 · C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+              "fay": ["3.5 · B 81.3%", 3.3333333333, 81.3, "B", 3.5, 3, 4],
+              "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "p1": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["ava", "ben", "fay"],
+                "moves": ["ava | points | 8 | 6", "fay | points | 6 | 4"],
+                "marks": {
+                  "ava": { "points": 6, "kept": "try 1: 6 / 6" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 4, "kept": "try 1: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["3.0 · B 82.1%", 3.1666666667, 82.1, "B", 3, 3, 3],
+                  "ben": ["2.9 · B 75%", 2.8333333333, 75, "B", 2.9166666667, 2.3333333333, 3.5],
+                  "cara": ["2.0 · IE 11.1%", 2, 11.1, "IE", 2, 3, 1],
+                  "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.1 · C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["3.3 · B 78.6%", 3, 78.6, "B", 3.3333333333, 2.6666666667, 4],
+                  "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              },
+              "p3": {
+                "to": "full_points",
+                "asks": [
+                  "Confirm 1 Score",
+                  "Confirm 1 score for 1 student on Growth Points Check? It counts toward the student’s grade. It stays a draft until you return it. 2 students are marked Missing or Excused and left out.",
+                  "Confirm 1 Score",
+                  1
+                ],
+                "changed": ["ben", "fay"],
+                "moves": ["fay | points | 6 | 7"],
+                "marks": {
+                  "ava": { "points": 8, "kept": "try 1: 8 / 8" },
+                  "ben": { "points": 5, "kept": "try 1: 4 / 8" },
+                  "fay": { "points": 7, "kept": "try 1: 7 / 8" }
+                },
+                "grades": {
+                  "ava": ["3.0 · B 84.4%", 3.1666666667, 84.4, "B", 3, 3, 3],
+                  "ben": ["2.8 · C 65.6%", 2.5, 65.6, "C", 2.75, 2, 3.5],
+                  "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.1 · C- 52.1%", 2.0833333333, 52.1, "C-", 2.0833333333, 2, 2.1666666667],
+                  "fay": ["3.7 · A 87.5%", 3.6666666667, 87.5, "A", 3.6666666667, 3.3333333333, 4],
+                  "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        },
+        "latest": {
+          "students": {
+            "ava": {
+              "figure": "5 / 6",
+              "total": "5 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Extending suggested | 3 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "ben": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Extending suggested | 3 / 3", "Patterns | Emerging suggested | 1 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Not Right | 0 / 1 | True | False | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "cara": { "figure": "Missing", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "dev": { "figure": "Excused", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "eli": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Developing suggested | 2 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "level"]
+            },
+            "fay": {
+              "figure": "3 / 6",
+              "total": "3 / 6",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Emerging suggested | 1 / 3", "Patterns | Developing suggested | 2 / 3"],
+              "answers": [
+                "Question 1 Ask l1 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 2 Ask l2 | Not Right | 0 / 1 | Choice 1 | Choice 0 | ",
+                "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                "Question 4 Ask l4 | Not Right | 0 / 1 | True | False | ",
+                "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "level"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask l1 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 2 Ask l2 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 3 Ask l3 | Right | 1 / 1 | Choice 0 |  | ",
+                  "Question 4 Ask l4 | Right | 1 / 1 | False |  | ",
+                  "Question 5 Ask l5 | Right | 1 / 1 | False |  | ",
+                  "Question 6 Ask l6 | Right | 1 / 1 | False |  | "
+                ]
+              }
+            },
+            "gus": { "figure": "Not Sent", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] }
+          },
+          "questions": [
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben", false, [], []],
+                ["Choice 1", 0, "eli fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ava ben eli", false, [], []],
+                ["Choice 1", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice 0", 1, "ben eli fay", false, [], []],
+                ["Choice 1", 0, "ava", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava ben eli", false, [], []],
+                ["True", 0, "fay", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava eli fay", false, [], []],
+                ["True", 0, "ben", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["False", 1, "ava fay", false, [], []],
+                ["True", 0, "ben eli", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 8 Levels",
+              "Confirm 8 levels for 4 students on Patterns Practice? They count toward each student’s grade. They stay drafts until you return them.",
+              "Confirm 8 Levels",
+              4
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+              "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+              "eli": { "t1": "2", "t2": "2", "kept": "try 1: 4 / 6" },
+              "fay": { "t1": "1", "t2": "2", "kept": "try 2: 3 / 6" }
+            },
+            "grades": {
+              "ava": ["3.0 · B 82.5%", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+              "ben": ["2.6 · C 65%", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+              "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+              "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+              "eli": ["2.1 · C- 51.4%", 2.0555555556, 51.4, "C-", 2.0555555556, 2, 2.1111111111],
+              "fay": ["2.9 · C+ 72.5%", 2.875, 72.5, "C+", 2.9166666667, 2.5, 3.3333333333],
+              "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+            },
+            "later": {
+              "l1": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["eli", "fay"],
+                "moves": ["eli | t1 | Developing | Extending", "fay | t1 | Emerging | Developing"],
+                "marks": {
+                  "ava": { "t1": "2", "t2": "4", "kept": "try 1: 5 / 6" },
+                  "ben": { "t1": "4", "t2": "1", "kept": "try 1: 4 / 6" },
+                  "eli": { "t1": "4", "t2": "2", "kept": "try 1: 5 / 6" },
+                  "fay": { "t1": "2", "t2": "2", "kept": "try 2: 4 / 6" }
+                },
+                "grades": {
+                  "ava": ["3.0 · B 82.5%", 3.125, 82.5, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "ben": ["2.6 · C 65%", 2.5, 65, "C", 2.5833333333, 2.5, 2.6666666667],
+                  "cara": ["2.0 · IE 10%", 2, 10, "IE", 2, 3, 1],
+                  "dev": ["3.0 · B 75%", 3, 75, "B", 3, 4, 2],
+                  "eli": ["2.4 · C- 59.7%", 2.3888888889, 59.7, "C-", 2.3888888889, 2.6666666667, 2.1111111111],
+                  "fay": ["3.0 · B 75%", 3, 75, "B", 3.0416666667, 2.75, 3.3333333333],
+                  "gus": ["2.0 · C- 50%", 2, 50, "C-", 2, 3, 1]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]

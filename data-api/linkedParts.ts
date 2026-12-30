@@ -47,7 +47,8 @@ export async function whereIs(classId: ClassId, group: string) {
 export interface Part {
   /** What a copy that changed it for itself keeps: "Its own due date stays as it is." */
   readonly name: string;
-  readonly inWords: (classId: ClassId, piece: Fields) => string;
+  /** `after`: the first class's work as the change leaves it, which can decide what of a piece is compared. */
+  readonly inWords: (classId: ClassId, piece: Fields, after: Fields) => string;
   /** Null when the other class can't take it. */
   readonly there: (from: ClassId, after: Fields, to: ClassId) => Fields | null;
   /** What the change is, in the other class's words. */

@@ -149,7 +149,6 @@ export function useCards(classId: ClassId) {
   const make = useMaking(classId, list, setHeld);
   const { state, patch } = list;
   const readAgain = () => void list.readAgain().catch(reportError);
-  const unlocked = (card: PageCard): PageCard => ({ ...card, locked: '', wrongTries: 0 });
   return {
     ...state,
     held,
@@ -157,13 +156,14 @@ export function useCards(classId: ClassId) {
     readAgain,
     make,
     printed: () => setHeld(was => was && { ...was, isShown: false }),
+    // A card says Locked until the list, read once the server has heard, says it isn't: its student may be waiting on it.
     unlock: (id: string) => {
       unlockCard(classId, id, readAgain);
-      patch(card => (card.id === id ? unlocked(card) : card));
+      readAgain();
     },
     unlockAll: () => {
       unlockCards(classId, readAgain);
-      patch(card => (card.locked ? unlocked(card) : card));
+      readAgain();
     },
     stopOn: (day: string | null) => {
       setUntil(classId, day, readAgain);

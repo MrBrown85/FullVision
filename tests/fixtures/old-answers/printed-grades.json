@@ -1,0 +1,1206 @@
+{
+  "answers": [
+    {
+      "class": "reported-1",
+      "shown": ["a1", "a3", "a5", "a7", "a11", "a14"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Essay 5 | Essay 3 | Quiz 6 | Lab 13 | Lab 1 | Essay 2 | Quiz 15 | Essay 11 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "EXC | 2.8 | EXC | 1.7 | 2.8 | M | 2.3 | 3.2 | 2.2 | M | 4.0 | 1.0",
+              "final": "2.5"
+            },
+            "Number 1, Ben": {
+              "scores": "3.8 | M | 3.3 | 1.7 | — | 4.0 | M | 1.2 (late) | 2.2 | ✗ | 1.0 | 1.0",
+              "final": "2.6"
+            },
+            "Number 2, Cy": { "scores": "— | — | 3.3 | — | — | — | — | — | 2.2 | — | — | —", "final": "3.6" }
+          },
+          "average": {
+            "scores": "3.8 | 2.8 | 3.3 | 1.7 | 2.8 | 2.0 | 2.3 | 2.2 | 2.2 | 0% | 2.5 | 1.0",
+            "final": "2.9"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Essay 5 | Essay 3 | Quiz 6 | Lab 13 | Lab 1 | Essay 2 | Quiz 15 | Essay 11 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "EXC | 71% | EXC | 42% | 71% | M | 58% | 79% | 54% | M | 100% | 10%",
+              "final": "2.5"
+            },
+            "Number 1, Ben": {
+              "scores": "96% | M | 83% | 42% | — | 100% | M | 29% (late) | 54% | ✗ | 10% | 10%",
+              "final": "2.6"
+            },
+            "Number 2, Cy": { "scores": "— | — | 83% | — | — | — | — | — | 54% | — | — | —", "final": "3.6" }
+          },
+          "average": {
+            "scores": "96% | 71% | 83% | 42% | 71% | 50% | 58% | 54% | 54% | 0% | 50% | 10%",
+            "final": "2.9"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Essay 5 | Essay 3 | Quiz 6 | Lab 13 | Lab 1 | Essay 2 | Quiz 15 | Essay 11 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "EXC | 2.8 | EXC | 1.7 | 2.8 | M | 2.3 | 3.2 | 2.2 | M | 6 | 2",
+              "final": "2.5"
+            },
+            "Number 1, Ben": {
+              "scores": "3.8 | M | 3.3 | 1.7 | — | 10 | M | 1.2 (late) | 2.2 | ✗ | 0.75 | 2",
+              "final": "2.6"
+            },
+            "Number 2, Cy": { "scores": "— | — | 3.3 | — | — | — | — | — | 2.2 | — | — | —", "final": "3.6" }
+          },
+          "average": {
+            "scores": "3.8 | 2.8 | 3.3 | 1.7 | 2.8 | 5 | 2.3 | 2.2 | 2.2 | 0% | 50% | 2",
+            "final": "2.9"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "1" },
+          "columns": "Essay 5 | Essay 3 | Essay 2 | Quiz 15 | Essay 11 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": { "scores": "EXC | 2.8 | M | 2.3 | 3.2 | 2.2 | M | 4.0 | 1.0", "final": "2.3" },
+            "Number 1, Ben": { "scores": "3.8 | M | 4.0 | M | 1.2 (late) | 2.2 | ✗ | 1.0 | 1.0", "final": "2.4" },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | 2.2 | — | — | —", "final": "1.9" }
+          },
+          "average": { "scores": "3.8 | 2.8 | 2.0 | 2.3 | 2.2 | 2.2 | 0% | 2.5 | 1.0", "final": "2.2" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "2" },
+          "columns": "Essay 5 | Essay 3 | Lab 13 | Essay 2 | Quiz 15 | Essay 11 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "EXC | 71% | 42% | M | 58% | 79% | 54% | M | 100% | 10%",
+              "final": "2.5"
+            },
+            "Number 1, Ben": {
+              "scores": "96% | M | 42% | 100% | M | 29% (late) | 54% | ✗ | 10% | 10%",
+              "final": "2.6"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | 54% | — | — | —", "final": "1.9" }
+          },
+          "average": { "scores": "96% | 71% | 42% | 50% | 58% | 54% | 54% | 0% | 50% | 10%", "final": "2.3" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": {
+            "scoresAs": "points",
+            "term": "custom",
+            "from": "2026-12-10",
+            "to": "2026-10-15",
+            "undated": true
+          },
+          "columns": "Essay 3 | Lab 13 | Essay 2 | Quiz 15 | Lab 9 | Essay 14 | Essay 7 | Lab 4",
+          "students": {
+            "Number 0, Anastasia": { "scores": "2.8 | 1.7 | M | 2.3 | 2.2 | M | 6 | 2", "final": "not printed" },
+            "Number 1, Ben": { "scores": "M | 1.7 | 10 | M | 2.2 | ✗ | 0.75 | 2", "final": "not printed" },
+            "Number 2, Cy": { "scores": "— | — | — | — | 2.2 | — | — | —", "final": "not printed" }
+          },
+          "average": { "scores": "2.8 | 1.7 | 5 | 2.3 | 2.2 | 0% | 50% | 2", "final": "not printed" },
+          "key": "M Missing · ✗ Incomplete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-2",
+      "shown": ["a0", "a2", "a5", "a7", "a9", "a11"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 6 | Essay 3 | Essay 0 | Lab 5 | Lab 11 | Lab 7 | Lab 2 | Lab 1 | Quiz 8 | Essay 9 | Quiz 12 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "M | 2.3 | ✗ | EXC | ✗ | 4.0 | M | 1.3 | 3.2 | M | M | —",
+              "final": "IE 28%"
+            },
+            "Same, Ben": {
+              "scores": "M | 1.0 | EXC | M | EXC | EXC | 1.0 | EXC | 3.2 | — | — | —",
+              "final": "IE 9%"
+            },
+            "Same, Cy": { "scores": "— | — | ✗ | — | — | — | — | 1.3 | — | — | — | —", "final": "IE 24%" }
+          },
+          "average": {
+            "scores": "0% | 1.7 | 0% | 0% | 0% | 4.0 | 0.5 | 1.3 | 3.2 | 0% | 0% | —",
+            "final": "IE 20%"
+          },
+          "key": "M Missing · EXC Excused · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 6 | Essay 3 | Essay 0 | Lab 5 | Lab 11 | Lab 7 | Lab 2 | Lab 1 | Quiz 8 | Essay 9 | Quiz 12 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "M | 58% | ✗ | EXC | ✗ | 100% | M | 33% | 79% | M | M | —",
+              "final": "IE 28%"
+            },
+            "Same, Ben": {
+              "scores": "M | 25% | EXC | M | EXC | EXC | 13% | EXC | 79% | — | — | —",
+              "final": "IE 9%"
+            },
+            "Same, Cy": { "scores": "— | — | ✗ | — | — | — | — | 33% | — | — | — | —", "final": "IE 24%" }
+          },
+          "average": {
+            "scores": "0% | 42% | 0% | 0% | 0% | 100% | 6% | 33% | 79% | 0% | 0% | —",
+            "final": "IE 20%"
+          },
+          "key": "M Missing · EXC Excused · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 6 | Essay 3 | Essay 0 | Lab 5 | Lab 11 | Lab 7 | Lab 2 | Lab 1 | Quiz 8 | Essay 9 | Quiz 12 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "M | 58% | ✗ | EXC | ✗ | 20 | M | 33% | 79% | M | M | —",
+              "final": "IE 28%"
+            },
+            "Same, Ben": { "scores": "M | 25% | EXC | M | EXC | EXC | 2 | EXC | 79% | — | — | —", "final": "IE 9%" },
+            "Same, Cy": { "scores": "— | — | ✗ | — | — | — | — | 33% | — | — | — | —", "final": "IE 24%" }
+          },
+          "average": { "scores": "0% | 42% | 0% | 0% | 0% | 20 | 6% | 33% | 79% | 0 | 0% | —", "final": "IE 20%" },
+          "key": "M Missing · EXC Excused · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "1" },
+          "columns": "Lab 5 | Lab 7 | Quiz 8",
+          "students": {
+            "Same, Anastasia": { "scores": "EXC | 100% | 79%", "final": "IE" },
+            "Same, Ben": { "scores": "M | EXC | 79%", "final": "No Letter Grade" },
+            "Same, Cy": { "scores": "— | — | —", "final": "—" }
+          },
+          "average": { "scores": "0% | 100% | 79%", "final": "C- 50%" },
+          "key": "M Missing · EXC Excused · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "2" },
+          "columns": "Quiz 6 | Lab 5 | Lab 7 | Lab 2 | Quiz 8 | Essay 9 | Quiz 12",
+          "students": {
+            "Same, Anastasia": { "scores": "M | EXC | 20 | M | 79% | M | M", "final": "IE 36%" },
+            "Same, Ben": { "scores": "M | M | EXC | 2 | 79% | — | —", "final": "IE" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "0% | 0% | 20 | 6% | 79% | 0 | 0%", "final": "IE 21%" },
+          "key": "M Missing · EXC Excused · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "work": "pick", "picked": ["a0", "a3", "a7", "a10"] },
+          "columns": "Essay 3 | Essay 0 | Lab 7 | Essay 10",
+          "students": {
+            "Same, Anastasia": { "scores": "58% | ✗ | 100% | —", "final": "IE 28%" },
+            "Same, Ben": { "scores": "25% | EXC | EXC | —", "final": "IE 9%" },
+            "Same, Cy": { "scores": "— | ✗ | — | —", "final": "IE 24%" }
+          },
+          "average": { "scores": "42% | 0% | 100% | —", "final": "IE 20%" },
+          "key": "EXC Excused · ✗ Incomplete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-3",
+      "shown": ["a0", "a4", "a6", "a8", "a10", "a12"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Essay 11 | Essay 5 | Lab 7 | Quiz 13 | Essay 4 | Lab 9 | Quiz 10 | Quiz 2 | Quiz 12 | Lab 8 | Essay 0 | Lab 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "2.3 | 1.0 | 2.3 | — | ✓ | 4.0 (late) | 3.0 | ✗ | 2.5 | 1.0 | — | —",
+              "final": "1.8 · C 65%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.3 | EXC | 1.3 (late) | EXC | ✓ | 1.0 | M | EXC | 2.5 | EXC | 1.0 | EXC",
+              "final": "1.2 · IE 45%"
+            },
+            "Number 2, Cy": {
+              "scores": "2.3 | — | — | — | — | — | 3.0 | ✗ | 2.5 | 1.0 | — | —",
+              "final": "2.1 · C+ 71%"
+            }
+          },
+          "average": {
+            "scores": "2.3 | 1.0 | 1.8 | — | 100% | 2.5 | 2.0 | 0% | 2.5 | 1.0 | 1.0 | —",
+            "final": "1.7 · C 60%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Essay 11 | Essay 5 | Lab 7 | Quiz 13 | Essay 4 | Lab 9 | Quiz 10 | Quiz 2 | Quiz 12 | Lab 8 | Essay 0 | Lab 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "58% | 13% | 58% | — | ✓ | 100% (late) | 80% | ✗ | 63% | 45% | — | —",
+              "final": "1.8 · C 65%"
+            },
+            "Number 1, Ben": {
+              "scores": "58% | EXC | 33% (late) | EXC | ✓ | 13% | M | EXC | 63% | EXC | 0% | EXC",
+              "final": "1.2 · IE 45%"
+            },
+            "Number 2, Cy": {
+              "scores": "58% | — | — | — | — | — | 80% | ✗ | 63% | 45% | — | —",
+              "final": "2.1 · C+ 71%"
+            }
+          },
+          "average": {
+            "scores": "58% | 13% | 46% | — | 100% | 61% | 53% | 0% | 63% | 45% | 0% | —",
+            "final": "1.7 · C 60%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Essay 11 | Essay 5 | Lab 7 | Quiz 13 | Essay 4 | Lab 9 | Quiz 10 | Quiz 2 | Quiz 12 | Lab 8 | Essay 0 | Lab 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "2.3 · 58% | 0.75 | 2.3 · 58% | — | ✓ | 10 (late) | 16 | ✗ | 2.5 · 63% | 9 | — | —",
+              "final": "1.8 · C 65%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.3 · 58% | EXC | 1.3 · 33% (late) | EXC | ✓ | 1 | M | EXC | 2.5 · 63% | EXC | 0 | EXC",
+              "final": "1.2 · IE 45%"
+            },
+            "Number 2, Cy": {
+              "scores": "2.3 · 58% | — | — | — | — | — | 16 | ✗ | 2.5 · 63% | 9 | — | —",
+              "final": "2.1 · C+ 71%"
+            }
+          },
+          "average": {
+            "scores": "2.3 · 58% | 13% | 1.8 · 46% | — | 100% | 61% | 10.7 | 0% | 2.5 · 63% | 9 | 0 | —",
+            "final": "1.7 · C 60%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "1" },
+          "columns": "Essay 11 | Lab 7 | Quiz 13 | Essay 4 | Quiz 10 | Quiz 2 | Quiz 12",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "2.3 · 58% | 2.3 · 58% | — | ✓ | 16 | ✗ | 2.5 · 63%",
+              "final": "2.9 · C+ 71%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.3 · 58% | 1.3 · 33% (late) | EXC | ✓ | M | EXC | 2.5 · 63%",
+              "final": "1.9 · No Letter Grade"
+            },
+            "Number 2, Cy": { "scores": "2.3 · 58% | — | — | — | 16 | ✗ | 2.5 · 63%", "final": "2.7 · C+ 71%" }
+          },
+          "average": {
+            "scores": "2.3 · 58% | 1.8 · 46% | — | 100% | 10.7 | 0% | 2.5 · 63%",
+            "final": "2.5 · C 64%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "2" },
+          "columns": "Essay 11 | Lab 7 | Quiz 13 | Essay 4 | Lab 9 | Quiz 10 | Quiz 2 | Quiz 12 | Lab 8",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "2.3 | 2.3 | — | ✓ | 4.0 (late) | 3.0 | ✗ | 2.5 | 1.0",
+              "final": "2.8 · B 74%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.3 | 1.3 (late) | EXC | ✓ | 1.0 | M | EXC | 2.5 | EXC",
+              "final": "1.3 · No Letter Grade"
+            },
+            "Number 2, Cy": { "scores": "2.3 | — | — | — | — | 3.0 | ✗ | 2.5 | 1.0", "final": "2.1 · C+ 71%" }
+          },
+          "average": { "scores": "2.3 | 1.8 | — | 100% | 2.5 | 2.0 | 0% | 2.5 | 1.0", "final": "2.1 · C 63%" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "work": "shown", "late": false },
+          "columns": "Essay 4 | Quiz 10 | Quiz 12 | Lab 8 | Essay 0 | Lab 6",
+          "students": {
+            "Number 0, Anastasia": { "scores": "✓ | 3.0 | 2.5 | 1.0 | — | —", "final": "1.8 · C 65%" },
+            "Number 1, Ben": { "scores": "✓ | M | 2.5 | EXC | 1.0 | EXC", "final": "1.2 · IE 45%" },
+            "Number 2, Cy": { "scores": "— | 3.0 | 2.5 | 1.0 | — | —", "final": "2.1 · C+ 71%" }
+          },
+          "average": { "scores": "100% | 2.0 | 2.5 | 1.0 | 1.0 | —", "final": "1.7 · C 60%" },
+          "key": "M Missing · EXC Excused · ✓ Complete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-4",
+      "shown": ["a0", "a2", "a6", "a8", "a10", "a12"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Lab 10 | Quiz 3 | Quiz 6 | Quiz 12 | Lab 7 | Quiz 11 | Lab 13 | Quiz 1 | Lab 9 | Essay 0 | Essay 8 | Lab 2",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "M | 3.2 | 1.0 | ✗ | EXC | EXC | EXC | ✗ | 1.7 | 1.3 (late) | 4.0 | 4.0 (late)",
+              "final": "2.7"
+            },
+            "Number 1, Ben": {
+              "scores": "EXC | 1.8 (late) | — | M | EXC | M | ✗ | ✓ | 1.7 (late) | M | 4.0 (late) | EXC",
+              "final": "2.7"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | 1.0 | — | — | — | — | — | — | —", "final": "1.0" }
+          },
+          "average": { "scores": "— | 2.5 | 1.0 | 0% | 1.0 | — | 0% | 50% | 1.7 | 1.3 | 4.0 | 4.0", "final": "2.1" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Lab 10 | Quiz 3 | Quiz 6 | Quiz 12 | Lab 7 | Quiz 11 | Lab 13 | Quiz 1 | Lab 9 | Essay 0 | Essay 8 | Lab 2",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "M | 79% | 0% | ✗ | EXC | EXC | EXC | ✗ | 42% | 33% (late) | 100% | 138% (late)",
+              "final": "2.7"
+            },
+            "Number 1, Ben": {
+              "scores": "EXC | 46% (late) | — | M | EXC | M | ✗ | ✓ | 42% (late) | M | 100% (late) | EXC",
+              "final": "2.7"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | 0% | — | — | — | — | — | — | —", "final": "1.0" }
+          },
+          "average": { "scores": "— | 63% | 0% | 0% | 0% | — | 0% | 50% | 42% | 33% | 100% | 138%", "final": "2.1" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Lab 10 | Quiz 3 | Quiz 6 | Quiz 12 | Lab 7 | Quiz 11 | Lab 13 | Quiz 1 | Lab 9 | Essay 0 | Essay 8 | Lab 2",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "M | 3.2 | 0 | ✗ | EXC | EXC | EXC | ✗ | 1.7 | 1.3 (late) | 20 | 22 (late)",
+              "final": "2.7"
+            },
+            "Number 1, Ben": {
+              "scores": "EXC | 1.8 (late) | — | M | EXC | M | ✗ | ✓ | 1.7 (late) | M | 20 (late) | EXC",
+              "final": "2.7"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | 0 | — | — | — | — | — | — | —", "final": "1.0" }
+          },
+          "average": { "scores": "— | 2.5 | 0 | 0% | 0% | — | 0% | 50% | 1.7 | 1.3 | 20 | 138%", "final": "2.1" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "1" },
+          "columns": "Lab 10 | Quiz 6 | Quiz 12 | Lab 9",
+          "students": {
+            "Number 0, Anastasia": { "scores": "M | 1.0 | ✗ | 1.7", "final": "1.4" },
+            "Number 1, Ben": { "scores": "EXC | — | M | 1.7 (late)", "final": "1.8" },
+            "Number 2, Cy": { "scores": "— | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "— | 1.0 | 0% | 1.7", "final": "1.6" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "2" },
+          "columns": "Lab 10 | Quiz 3 | Quiz 6 | Quiz 12 | Lab 7 | Quiz 11 | Lab 13 | Quiz 1 | Lab 9 | Essay 0 | Essay 8",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "M | 79% | 0% | ✗ | EXC | EXC | EXC | ✗ | 42% | 33% (late) | 100%",
+              "final": "1.9"
+            },
+            "Number 1, Ben": {
+              "scores": "EXC | 46% (late) | — | M | EXC | M | ✗ | ✓ | 42% (late) | M | 100% (late)",
+              "final": "2.7"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | 0% | — | — | — | — | — | —", "final": "1.0" }
+          },
+          "average": { "scores": "— | 63% | 0% | 0% | 0% | — | 0% | 50% | 42% | 33% | 100%", "final": "1.8" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": {
+            "scoresAs": "points",
+            "term": "custom",
+            "from": "2026-12-10",
+            "to": "2026-10-15",
+            "undated": false
+          },
+          "columns": "Lab 7 | Quiz 11 | Lab 9",
+          "students": {
+            "Number 0, Anastasia": { "scores": "EXC | EXC | 1.7", "final": "not printed" },
+            "Number 1, Ben": { "scores": "EXC | M | 1.7 (late)", "final": "not printed" },
+            "Number 2, Cy": { "scores": "0 | — | —", "final": "not printed" }
+          },
+          "average": { "scores": "0% | — | 1.7", "final": "not printed" },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-5",
+      "shown": ["a0", "a2", "a4", "a6", "a8", "a11"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 2 | Quiz 12 | Essay 1 | Essay 0 | Essay 3 | Lab 7 | Lab 8 | Quiz 11 | Quiz 6 | Essay 4 | Quiz 9 | Essay 5",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "3.0 | 1.5 | ✗ (late) | M | 3.2 | 1.7 | EXC | M | 2.2 | EXC | EXC | 3.0",
+              "final": "C- 56%"
+            },
+            "Number 1, Ben": {
+              "scores": "3.0 | 1.5 | ✗ | EXC | 1.8 | 3.5 (late) | 1.8 | EXC | M | 2.8 | 1.0 | —",
+              "final": "IE 46%"
+            },
+            "Number 2, Cy": { "scores": "3.0 | 1.5 | — | — | — | — | — | — | — | — | 1.0 | —", "final": "IE 38%" }
+          },
+          "average": {
+            "scores": "3.0 | 1.5 | 0% | 0% | 2.5 | 2.6 | 1.8 | 0% | 1.1 | 2.8 | 1.0 | 3.0",
+            "final": "IE 47%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 2 | Quiz 12 | Essay 1 | Essay 0 | Essay 3 | Lab 7 | Lab 8 | Quiz 11 | Quiz 6 | Essay 4 | Quiz 9 | Essay 5",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "75% | 38% | ✗ (late) | M | 79% | 42% | EXC | M | 54% | EXC | EXC | 80%",
+              "final": "C- 56%"
+            },
+            "Number 1, Ben": {
+              "scores": "75% | 38% | ✗ | EXC | 46% | 88% (late) | 46% | EXC | M | 71% | 0% | —",
+              "final": "IE 46%"
+            },
+            "Number 2, Cy": { "scores": "75% | 38% | — | — | — | — | — | — | — | — | 0% | —", "final": "IE 38%" }
+          },
+          "average": {
+            "scores": "75% | 38% | 0% | 0% | 63% | 65% | 46% | 0% | 27% | 71% | 0% | 80%",
+            "final": "IE 47%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 2 | Quiz 12 | Essay 1 | Essay 0 | Essay 3 | Lab 7 | Lab 8 | Quiz 11 | Quiz 6 | Essay 4 | Quiz 9 | Essay 5",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "75% | 38% | ✗ (late) | M | 79% | 42% | EXC | M | 54% | EXC | EXC | 16",
+              "final": "C- 56%"
+            },
+            "Number 1, Ben": {
+              "scores": "75% | 38% | ✗ | EXC | 46% | 88% (late) | 46% | EXC | M | 71% | 0 | —",
+              "final": "IE 46%"
+            },
+            "Number 2, Cy": { "scores": "75% | 38% | — | — | — | — | — | — | — | — | 0 | —", "final": "IE 38%" }
+          },
+          "average": {
+            "scores": "75% | 38% | 0% | 0% | 63% | 65% | 46% | 0 | 27% | 71% | 0 | 16",
+            "final": "IE 47%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "work": "pick", "picked": ["a0", "a3", "a6", "a9"] },
+          "columns": "Essay 0 | Essay 3 | Quiz 6 | Quiz 9",
+          "students": {
+            "Number 0, Anastasia": { "scores": "M | 79% | 54% | EXC", "final": "C- 56%" },
+            "Number 1, Ben": { "scores": "EXC | 46% | M | 0%", "final": "IE 46%" },
+            "Number 2, Cy": { "scores": "— | — | — | 0%", "final": "IE 38%" }
+          },
+          "average": { "scores": "0% | 63% | 27% | 0%", "final": "IE 47%" },
+          "key": "M Missing · EXC Excused · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-6",
+      "shown": ["a0", "a2", "a4", "a6", "a8", "a10"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 1 | Essay 5 | Lab 11 | Quiz 4 | Essay 8 | Essay 6 | Quiz 2 | Lab 9 | Essay 7 | Quiz 10 | Quiz 0 | Quiz 3",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "Intensive | — | EXC | 2.0 | 2.2 (late) | 3.0 | EXC | 2.5 | EXC | 2.7 | — | 3.0",
+              "final": "2.2 · C 60.3%"
+            },
+            "Same, Ben": {
+              "scores": "M | M | M | 4.0 | 2.2 | 1.7 | M | EXC | 1.2 | 2.7 | EXC | 4.0",
+              "final": "3.8 · IE 21%"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | 2.2 | — | — | — | 1.2 | — | — | —", "final": "1.4 · C- 54.2%" }
+          },
+          "average": {
+            "scores": "— | 0% | — | 3.0 | 2.2 | 2.3 | — | 2.5 | 1.2 | 2.7 | — | 3.5",
+            "final": "2.5 · IE 45.2%"
+          },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 1 | Essay 5 | Lab 11 | Quiz 4 | Essay 8 | Essay 6 | Quiz 2 | Lab 9 | Essay 7 | Quiz 10 | Quiz 0 | Quiz 3",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "Intensive | — | EXC | 50% | 54% (late) | 75% | EXC | 63% | EXC | 67% | — | 80%",
+              "final": "2.2 · C 60.3%"
+            },
+            "Same, Ben": {
+              "scores": "M | M | M | 100% | 54% | 42% | M | EXC | 29% | 67% | EXC | 100%",
+              "final": "3.8 · IE 21%"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | 54% | — | — | — | 29% | — | — | —", "final": "1.4 · C- 54.2%" }
+          },
+          "average": {
+            "scores": "— | 0% | — | 75% | 54% | 58% | 0% | 63% | 29% | 67% | — | 90%",
+            "final": "2.5 · IE 45.2%"
+          },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 1 | Essay 5 | Lab 11 | Quiz 4 | Essay 8 | Essay 6 | Quiz 2 | Lab 9 | Essay 7 | Quiz 10 | Quiz 0 | Quiz 3",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "Intensive | — | EXC | 2.0 · 50% | 2.2 · 54% (late) | 3.0 · 75% | EXC | 2.5 · 63% | EXC | 2.7 · 67% | — | 6",
+              "final": "2.2 · C 60.3%"
+            },
+            "Same, Ben": {
+              "scores": "M | M | M | 4.0 · 100% | 2.2 · 54% | 1.7 · 42% | M | EXC | 1.2 · 29% | 2.7 · 67% | EXC | 7.5",
+              "final": "3.8 · IE 21%"
+            },
+            "Same, Cy": {
+              "scores": "— | — | — | — | 2.2 · 54% | — | — | — | 1.2 · 29% | — | — | —",
+              "final": "1.4 · C- 54.2%"
+            }
+          },
+          "average": {
+            "scores": "— | 0% | — | 3.0 · 75% | 2.2 · 54% | 2.3 · 58% | 0 | 2.5 · 63% | 1.2 · 29% | 2.7 · 67% | — | 6.8",
+            "final": "2.5 · IE 45.2%"
+          },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "1" },
+          "columns": "Quiz 4 | Lab 9",
+          "students": {
+            "Same, Anastasia": { "scores": "2.0 · 50% | 2.5 · 63%", "final": "1.7 · No Letter Grade" },
+            "Same, Ben": { "scores": "4.0 · 100% | EXC", "final": "3.8 · IE" },
+            "Same, Cy": { "scores": "— | —", "final": "—" }
+          },
+          "average": { "scores": "3.0 · 75% | 2.5 · 63%", "final": "2.7 · B 78.9%" },
+          "key": "EXC Excused · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "2" },
+          "columns": "Quiz 1 | Quiz 4 | Essay 8 | Lab 9 | Essay 7 | Quiz 10 | Quiz 0",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "Intensive | 2.0 | 2.2 (late) | 2.5 | EXC | 2.7 | —",
+              "final": "2.1 · No Letter Grade"
+            },
+            "Same, Ben": { "scores": "M | 4.0 | 2.2 | EXC | 1.2 | 2.7 | EXC", "final": "3.7 · No Letter Grade" },
+            "Same, Cy": { "scores": "— | — | 2.2 | — | 1.2 | — | —", "final": "1.4 · C- 54.2%" }
+          },
+          "average": { "scores": "— | 3.0 | 2.2 | 2.5 | 1.2 | 2.7 | —", "final": "2.4 · C 63.3%" },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "work": "shown", "late": false },
+          "columns": "Quiz 4 | Essay 8 | Essay 6 | Quiz 2 | Quiz 10 | Quiz 0",
+          "students": {
+            "Same, Anastasia": { "scores": "2.0 | 2.2 | 3.0 | EXC | 2.7 | —", "final": "2.2 · C 60.3%" },
+            "Same, Ben": { "scores": "4.0 | 2.2 | 1.7 | M | 2.7 | EXC", "final": "3.8 · IE 21%" },
+            "Same, Cy": { "scores": "— | 2.2 | — | — | — | —", "final": "1.4 · C- 54.2%" }
+          },
+          "average": { "scores": "3.0 | 2.2 | 2.3 | — | 2.7 | —", "final": "2.5 · IE 45.2%" },
+          "key": "M Missing · EXC Excused · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-7",
+      "shown": ["a0", "a3", "a5", "a7", "a10", "a12"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 11 | Lab 6 | Lab 13 | Lab 5 | Quiz 8 | Lab 3 | Lab 12 | Essay 7 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | M | 4.0 | 2.7 (late) | — | 4.0 (late) | 1.0 | 3.5 | 3.3 | 3.8 | 1.0 (late) | 4.0 (late)",
+              "final": "B 80%"
+            },
+            "Number 1, Ben": {
+              "scores": "✓ | 2.0 | 1.0 (late) | 2.7 | EXC | 4.0 | EXC | 3.5 (late) | 3.3 | 2.2 | 1.0 | 4.0",
+              "final": "B 78%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | 2.7 | — | — | — | 3.5 | — | — | 1.0 | 4.0", "final": "B 80%" }
+          },
+          "average": {
+            "scores": "100% | 1.0 | 2.5 | 2.7 | — | 4.0 | 1.0 | 3.5 | 3.3 | 3.0 | 1.0 | 4.0",
+            "final": "B 79%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 11 | Lab 6 | Lab 13 | Lab 5 | Quiz 8 | Lab 3 | Lab 12 | Essay 7 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | M | 100% | 67% (late) | — | 100% (late) | 25% | 88% | 83% | 96% | 10% (late) | 100% (late)",
+              "final": "B 80%"
+            },
+            "Number 1, Ben": {
+              "scores": "✓ | 56% | 47% (late) | 67% | EXC | 100% | EXC | 88% (late) | 83% | 54% | 10% | 100%",
+              "final": "B 78%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | 67% | — | — | — | 88% | — | — | 10% | 100%", "final": "B 80%" }
+          },
+          "average": {
+            "scores": "100% | 25% | 73% | 67% | — | 100% | 25% | 88% | 83% | 75% | 10% | 100%",
+            "final": "B 79%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 11 | Lab 6 | Lab 13 | Lab 5 | Quiz 8 | Lab 3 | Lab 12 | Essay 7 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | M | 7.5 | 67% (late) | — | 100% (late) | 25% | 88% | 83% | 96% | 0.75 (late) | 20 (late)",
+              "final": "B 80%"
+            },
+            "Number 1, Ben": {
+              "scores": "✓ | 9 | 3.5 (late) | 67% | EXC | 100% | EXC | 88% (late) | 83% | 54% | 0.75 | 20",
+              "final": "B 78%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | 67% | — | — | — | 88% | — | — | 0.75 | 20", "final": "B 80%" }
+          },
+          "average": {
+            "scores": "100% | 25% | 5.5 | 67% | — | 100% | 25% | 88% | 83% | 75% | 0.8 | 20",
+            "final": "B 79%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "1" },
+          "columns": "Lab 13 | Quiz 8 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": { "scores": "4.0 | — | 3.3 | 3.8 | 1.0 (late) | 4.0 (late)", "final": "IE" },
+            "Number 1, Ben": { "scores": "1.0 (late) | EXC | 3.3 | 2.2 | 1.0 | 4.0", "final": "No Letter Grade" },
+            "Number 2, Cy": { "scores": "— | — | — | — | 1.0 | 4.0", "final": "—" }
+          },
+          "average": { "scores": "2.5 | — | 3.3 | 3.0 | 1.0 | 4.0", "final": "B 80%" },
+          "key": "EXC Excused · L Late · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "2" },
+          "columns": "Quiz 11 | Lab 13 | Quiz 8 | Lab 3 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | 100% | — | 100% (late) | 83% | 96% | 10% (late) | 100% (late)",
+              "final": "IE"
+            },
+            "Number 1, Ben": {
+              "scores": "✓ | 47% (late) | EXC | 100% | 83% | 54% | 10% | 100%",
+              "final": "No Letter Grade"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | 10% | 100%", "final": "—" }
+          },
+          "average": { "scores": "100% | 73% | — | 100% | 83% | 75% | 10% | 100%", "final": "B 85%" },
+          "key": "EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": {
+            "scoresAs": "points",
+            "term": "custom",
+            "from": "2026-12-10",
+            "to": "2026-10-15",
+            "undated": true
+          },
+          "columns": "Quiz 11 | Quiz 8 | Lab 3 | Quiz 2 | Quiz 10 | Lab 4 | Essay 0",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | — | 100% (late) | 83% | 96% | 0.75 (late) | 20 (late)",
+              "final": "not printed"
+            },
+            "Number 1, Ben": { "scores": "✓ | EXC | 100% | 83% | 54% | 0.75 | 20", "final": "not printed" },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | 0.75 | 20", "final": "not printed" }
+          },
+          "average": { "scores": "100% | — | 100% | 83% | 75% | 0.8 | 20", "final": "not printed" },
+          "key": "EXC Excused · L Late · ✓ Complete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-8",
+      "shown": ["a0", "a2", "a4", "a6", "a10", "a12"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 10 | Quiz 2 | Essay 13 | Lab 4 | Essay 1 | Essay 3 | Lab 12 | Quiz 9 | Essay 11 | Essay 6 | Quiz 5 | Lab 0",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | M | M | — | 3.0 | EXC | 4.0 | 3.8 | 2.5 | M | ✗ | 3.3",
+              "final": "2.9 · C- 54%"
+            },
+            "Same, Ben": {
+              "scores": "M | ✓ (late) | M | 1.0 (late) | 1.0 (late) | EXC | 4.0 | M | 3.0 | 3.2 (late) | M | —",
+              "final": "3.1 · IE 49%"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "— | 50% | — | 1.0 | 2.0 | — | 4.0 | 3.8 | 2.8 | 3.2 | 0% | 3.3",
+            "final": "3.0 · C- 52%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 10 | Quiz 2 | Essay 13 | Lab 4 | Essay 1 | Essay 3 | Lab 12 | Quiz 9 | Essay 11 | Essay 6 | Quiz 5 | Lab 0",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | M | M | — | 80% | EXC | 100% | 96% | 63% | M | ✗ | 83%",
+              "final": "2.9 · C- 54%"
+            },
+            "Same, Ben": {
+              "scores": "M | ✓ (late) | M | 45% (late) | 47% (late) | EXC | 110% | M | 75% | 79% (late) | M | —",
+              "final": "3.1 · IE 49%"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "— | 50% | — | 45% | 63% | — | 105% | 96% | 69% | 79% | 0% | 83%",
+            "final": "3.0 · C- 52%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 10 | Quiz 2 | Essay 13 | Lab 4 | Essay 1 | Essay 3 | Lab 12 | Quiz 9 | Essay 11 | Essay 6 | Quiz 5 | Lab 0",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | M | M | — | 6 | EXC | 10 | 3.8 · 96% | 2.5 · 63% | M | ✗ | 3.3 · 83%",
+              "final": "2.9 · C- 54%"
+            },
+            "Same, Ben": {
+              "scores": "M | ✓ (late) | M | 4.5 (late) | 3.5 (late) | EXC | 11 | M | 3.0 · 75% | 3.2 · 79% (late) | M | —",
+              "final": "3.1 · IE 49%"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "— | 50% | — | 4.5 | 4.8 | — | 10.5 | 3.8 · 96% | 2.8 · 69% | 3.2 · 79% | 0% | 3.3 · 83%",
+            "final": "3.0 · C- 52%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "1" },
+          "columns": "Quiz 10 | Quiz 2",
+          "students": {
+            "Same, Anastasia": { "scores": "EXC | M", "final": "IE 0%" },
+            "Same, Ben": { "scores": "M | ✓ (late)", "final": "3.3 · IE" },
+            "Same, Cy": { "scores": "— | —", "final": "—" }
+          },
+          "average": { "scores": "— | 50%", "final": "3.3 · IE 3%" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "2" },
+          "columns": "Quiz 10 | Quiz 2 | Essay 13 | Lab 4 | Essay 1 | Essay 3 | Lab 12 | Quiz 9",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | M | M | — | 6 | EXC | 10 | 3.8 · 96%",
+              "final": "3.6 · No Letter Grade"
+            },
+            "Same, Ben": {
+              "scores": "M | ✓ (late) | M | 4.5 (late) | 3.5 (late) | EXC | 11 | M",
+              "final": "3.3 · No Letter Grade"
+            },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "— | 50% | — | 4.5 | 4.8 | — | 10.5 | 3.8 · 96%", "final": "3.4 · IE 47%" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "work": "pick", "picked": ["a0", "a3", "a6", "a11"] },
+          "columns": "Essay 3 | Essay 11 | Essay 6 | Lab 0",
+          "students": {
+            "Same, Anastasia": { "scores": "EXC | 63% | M | 83%", "final": "2.9 · C- 54%" },
+            "Same, Ben": { "scores": "EXC | 75% | 79% (late) | —", "final": "3.1 · IE 49%" },
+            "Same, Cy": { "scores": "— | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "— | 69% | 79% | 83%", "final": "3.0 · C- 52%" },
+          "key": "M Missing · EXC Excused · L Late · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-9",
+      "shown": ["a0", "a2", "a4", "a6", "a8", "a10", "a12"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Lab 6 | Essay 7 | Lab 0 | Quiz 5 | Lab 1 | Quiz 9 | Lab 8 | Quiz 11 | Essay 13 | Essay 3 | Quiz 4",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "— | EXC | M | M | 3.3 (late) | — | 4.0 | 1.0 | 1.8 | M | 1.0 | M | — | EXC",
+              "final": "2.0"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "2.5" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | 1.0 | — | — | ✓", "final": "2.2" }
+          },
+          "average": {
+            "scores": "— | — | — | — | 3.3 | — | 2.0 | 0.5 | 1.8 | — | 1.0 | — | — | 50%",
+            "final": "2.2"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Lab 6 | Essay 7 | Lab 0 | Quiz 5 | Lab 1 | Quiz 9 | Lab 8 | Quiz 11 | Essay 13 | Essay 3 | Quiz 4",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "— | EXC | M | M | 83% (late) | — | 100% | 0% | 46% | M | 25% | M | — | EXC",
+              "final": "2.0"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "2.5" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | 25% | — | — | ✓", "final": "2.2" }
+          },
+          "average": {
+            "scores": "— | — | — | — | 83% | 0% | 50% | 0% | 46% | 0% | 25% | 0% | — | 50%",
+            "final": "2.2"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Lab 6 | Essay 7 | Lab 0 | Quiz 5 | Lab 1 | Quiz 9 | Lab 8 | Quiz 11 | Essay 13 | Essay 3 | Quiz 4",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "— | EXC | M | M | 3.3 (late) | — | 20 | 0 | 1.8 | M | 1.0 | M | — | EXC",
+              "final": "2.0"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "2.5" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | 1.0 | — | — | ✓", "final": "2.2" }
+          },
+          "average": { "scores": "— | — | — | — | 3.3 | 0 | 10 | 0 | 1.8 | 0 | 1.0 | 0 | — | 50%", "final": "2.2" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "1" },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Essay 7 | Lab 0 | Quiz 5 | Essay 13 | Essay 3 | Quiz 4",
+          "students": {
+            "Same, Anastasia": { "scores": "— | EXC | M | 3.3 (late) | — | 20 | M | — | EXC", "final": "2.9" },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M", "final": "2.0" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | ✓", "final": "4.0" }
+          },
+          "average": { "scores": "— | — | — | 3.3 | 0 | 10 | 0 | — | 50%", "final": "3.0" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "2" },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Lab 6 | Essay 7 | Lab 0 | Quiz 5 | Lab 1 | Quiz 9 | Lab 8 | Essay 13 | Essay 3 | Quiz 4",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "— | EXC | M | M | 3.3 (late) | — | 4.0 | 1.0 | 1.8 | M | M | — | EXC",
+              "final": "2.0"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "2.5" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | — | ✓", "final": "4.0" }
+          },
+          "average": { "scores": "— | — | — | — | 3.3 | — | 2.0 | 0.5 | 1.8 | — | — | — | 50%", "final": "2.8" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "work": "shown", "late": false },
+          "columns": "Quiz 2 | Essay 10 | Essay 12 | Lab 6 | Lab 0 | Lab 8 | Quiz 4",
+          "students": {
+            "Same, Anastasia": { "scores": "— | EXC | M | M | — | M | EXC", "final": "2.0" },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M", "final": "2.5" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | ✓", "final": "2.2" }
+          },
+          "average": { "scores": "— | — | — | — | — | — | 50%", "final": "2.2" },
+          "key": "M Missing · EXC Excused · ✓ Complete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-10",
+      "shown": ["a1", "a3", "a5", "a7", "a9", "a11", "a15"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Essay 13 | Lab 16 | Quiz 8 | Essay 2 | Essay 3 | Essay 4 | Essay 11 | Quiz 5 | Essay 9 | Lab 6 | Essay 15 | Quiz 1 | Lab 7 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | 3.5 | — | — | ✗ | 2.3 (late) | EXC | 4.0 | 1.0 | — | 1.3 (late) | 2.3 | 4.0 (late) | 2.3",
+              "final": "C 60%"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "IE 0%" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | ✗ | — | — | — | — | — | — | 2.3", "final": "IE 0%" }
+          },
+          "average": {
+            "scores": "0% | 1.8 | 0% | 0% | 0% | 1.2 | 0% | 2.0 | 0.5 | 0% | 0.7 | 1.2 | 2.0 | 1.6",
+            "final": "IE 20%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Essay 13 | Lab 16 | Quiz 8 | Essay 2 | Essay 3 | Essay 4 | Essay 11 | Quiz 5 | Essay 9 | Lab 6 | Essay 15 | Quiz 1 | Lab 7 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | 88% | — | — | ✗ | 58% (late) | EXC | 100% | 0% | — | 33% (late) | 58% | 125% (late) | 58%",
+              "final": "C 60%"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "IE 0%" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | ✗ | — | — | — | — | — | — | 58%", "final": "IE 0%" }
+          },
+          "average": {
+            "scores": "0% | 44% | 0% | 0% | 0% | 29% | 0% | 50% | 0% | 0% | 17% | 29% | 56% | 39%",
+            "final": "IE 20%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Essay 13 | Lab 16 | Quiz 8 | Essay 2 | Essay 3 | Essay 4 | Essay 11 | Quiz 5 | Essay 9 | Lab 6 | Essay 15 | Quiz 1 | Lab 7 | Essay 10",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | 88% | — | — | ✗ | 58% (late) | EXC | 20 | 0 | — | 33% (late) | 58% | 20 (late) | 58%",
+              "final": "C 60%"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M | M | M | M | M", "final": "IE 0%" },
+            "Same, Cy": { "scores": "— | — | — | — | — | — | ✗ | — | — | — | — | — | — | 58%", "final": "IE 0%" }
+          },
+          "average": {
+            "scores": "0 | 44% | 0% | 0% | 0% | 29% | 0% | 10 | 0 | 0% | 17% | 29% | 56% | 39%",
+            "final": "IE 20%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "1" },
+          "columns": "Essay 13 | Lab 16 | Essay 4 | Essay 11 | Quiz 5 | Essay 9 | Lab 6",
+          "students": {
+            "Same, Anastasia": { "scores": "EXC | 3.5 | 2.3 (late) | EXC | 4.0 | 1.0 | —", "final": "A 86%" },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M", "final": "No Letter Grade" },
+            "Same, Cy": { "scores": "— | — | — | ✗ | — | — | —", "final": "IE 0%" }
+          },
+          "average": { "scores": "0% | 1.8 | 1.2 | 0% | 2.0 | 0.5 | 0%", "final": "IE 29%" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "2" },
+          "columns": "Essay 13 | Lab 16 | Quiz 8 | Essay 4 | Essay 11 | Quiz 5 | Essay 9 | Lab 6 | Essay 15 | Quiz 1",
+          "students": {
+            "Same, Anastasia": {
+              "scores": "EXC | 88% | — | 58% (late) | EXC | 100% | 0% | — | 33% (late) | 58%",
+              "final": "A 86%"
+            },
+            "Same, Ben": { "scores": "M | M | M | M | M | M | M | M | M | M", "final": "IE 0%" },
+            "Same, Cy": { "scores": "— | — | — | — | ✗ | — | — | — | — | —", "final": "IE 0%" }
+          },
+          "average": { "scores": "0% | 44% | 0% | 29% | 0% | 50% | 0% | 0% | 17% | 29%", "final": "IE 29%" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": {
+            "scoresAs": "points",
+            "term": "custom",
+            "from": "2026-12-10",
+            "to": "2026-10-15",
+            "undated": false
+          },
+          "columns": "Essay 13 | Essay 4 | Essay 11 | Quiz 5 | Lab 6",
+          "students": {
+            "Same, Anastasia": { "scores": "EXC | 58% (late) | EXC | 20 | —", "final": "not printed" },
+            "Same, Ben": { "scores": "M | M | M | M | M", "final": "not printed" },
+            "Same, Cy": { "scores": "— | — | ✗ | — | —", "final": "not printed" }
+          },
+          "average": { "scores": "0 | 29% | 0% | 10 | 0%", "final": "not printed" },
+          "key": "M Missing · EXC Excused · L Late · ✗ Incomplete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-11",
+      "shown": ["a0", "a2", "a4", "a6", "a8", "a11"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Lab 1 | Quiz 10 | Essay 3 | Essay 8 | Lab 11 | Lab 2 | Essay 12 | Lab 7 | Essay 4 | Quiz 0 | Essay 5 | Essay 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | — | ✗ | EXC | ✓ | — | M | 1.0 | 1.0 | EXC | — | 2.3",
+              "final": "2.2 · IE 15%"
+            }
+          },
+          "average": {
+            "scores": "100% | — | 0% | — | 100% | — | — | 1.0 | 1.0 | — | — | 2.3",
+            "final": "2.2 · IE 15%"
+          },
+          "key": "M Missing · EXC Excused · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Lab 1 | Quiz 10 | Essay 3 | Essay 8 | Lab 11 | Lab 2 | Essay 12 | Lab 7 | Essay 4 | Quiz 0 | Essay 5 | Essay 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | — | ✗ | EXC | ✓ | — | M | 0% | 0% | EXC | — | 58%",
+              "final": "2.2 · IE 15%"
+            }
+          },
+          "average": {
+            "scores": "100% | — | 0% | — | 100% | — | — | 0% | 0% | — | — | 58%",
+            "final": "2.2 · IE 15%"
+          },
+          "key": "M Missing · EXC Excused · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Lab 1 | Quiz 10 | Essay 3 | Essay 8 | Lab 11 | Lab 2 | Essay 12 | Lab 7 | Essay 4 | Quiz 0 | Essay 5 | Essay 6",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "✓ | — | ✗ | EXC | ✓ | — | M | 0 | 0 | EXC | — | 2.3 · 58%",
+              "final": "2.2 · IE 15%"
+            }
+          },
+          "average": {
+            "scores": "100% | — | 0% | — | 100% | — | — | 0 | 0 | — | — | 2.3 · 58%",
+            "final": "2.2 · IE 15%"
+          },
+          "key": "M Missing · EXC Excused · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "term": "1" },
+          "columns": "Lab 1 | Lab 2 | Lab 7 | Quiz 0 | Essay 5",
+          "students": { "Number 0, Anastasia": { "scores": "✓ | — | 0% | EXC | —", "final": "2.8 · IE 29%" } },
+          "average": { "scores": "100% | — | 0% | — | —", "final": "2.8 · IE 29%" },
+          "key": "EXC Excused · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "2" },
+          "columns": "Lab 1 | Quiz 10 | Lab 2 | Essay 12 | Lab 7 | Quiz 0 | Essay 5",
+          "students": { "Number 0, Anastasia": { "scores": "✓ | — | — | M | 0 | EXC | —", "final": "2.8 · IE" } },
+          "average": { "scores": "100% | — | — | — | 0 | — | —", "final": "2.8 · IE 20%" },
+          "key": "M Missing · EXC Excused · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent", "work": "pick", "picked": ["a0", "a3", "a6", "a10"] },
+          "columns": "Quiz 10 | Essay 3 | Quiz 0 | Essay 6",
+          "students": { "Number 0, Anastasia": { "scores": "— | ✗ | EXC | 58%", "final": "2.2 · IE 15%" } },
+          "average": { "scores": "— | 0% | — | 58%", "final": "2.2 · IE 15%" },
+          "key": "EXC Excused · ✗ Incomplete · — No Score"
+        }
+      ]
+    },
+    {
+      "class": "reported-12",
+      "shown": ["a0", "a2", "a4", "a6", "a9", "a11"],
+      "sheets": [
+        {
+          "asked": { "scoresAs": "proficiency" },
+          "columns": "Quiz 6 | Essay 0 | Essay 11 | Quiz 4 | Lab 10 | Essay 3 | Lab 5 | Lab 7 | Essay 2 | Quiz 13 | Essay 9 | Quiz 1",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "1.0 (late) | ✗ | 2.3 | ✓ (late) | EXC | EXC | 4.0 (late) | 1.0 | 3.0 | — | 1.7 | 2.2 (late)",
+              "final": "B 84%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.0 | ✗ (late) | 1.5 | EXC | 4.0 (late) | 1.5 | 4.0 | 3.0 | 4.0 | — | M | 3.5 (late)",
+              "final": "A 97%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "1.5 | 0% | 1.9 | 100% | 4.0 | 1.5 | 4.0 | 2.0 | 3.5 | — | 0.8 | 2.8",
+            "final": "A 91%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "percent" },
+          "columns": "Quiz 6 | Essay 0 | Essay 11 | Quiz 4 | Lab 10 | Essay 3 | Lab 5 | Lab 7 | Essay 2 | Quiz 13 | Essay 9 | Quiz 1",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "48% (late) | ✗ | 71% | ✓ (late) | EXC | EXC | 110% (late) | 47% | 80% | — | 59% | 68% (late)",
+              "final": "B 84%"
+            },
+            "Number 1, Ben": {
+              "scores": "65% | ✗ (late) | 57% | EXC | 100% (late) | 57% | 100% | 80% | 100% | — | M | 90% (late)",
+              "final": "A 97%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "57% | 0% | 64% | 100% | 100% | 57% | 105% | 63% | 90% | — | 30% | 79%",
+            "final": "A 91%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points" },
+          "columns": "Quiz 6 | Essay 0 | Essay 11 | Quiz 4 | Lab 10 | Essay 3 | Lab 5 | Lab 7 | Essay 2 | Quiz 13 | Essay 9 | Quiz 1",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "48% (late) | ✗ | 71% | ✓ (late) | EXC | EXC | 8.25 (late) | 3.5 | 6 | — | 59% | 68% (late)",
+              "final": "B 84%"
+            },
+            "Number 1, Ben": {
+              "scores": "65% | ✗ (late) | 57% | EXC | 10 (late) | 57% | 7.5 | 6 | 7.5 | — | M | 90% (late)",
+              "final": "A 97%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": {
+            "scores": "57% | 0% | 64% | 100% | 10 | 57% | 7.9 | 4.8 | 6.8 | — | 30% | 79%",
+            "final": "A 91%"
+          },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "points", "term": "1" },
+          "columns": "Quiz 6 | Quiz 4 | Lab 10 | Lab 7 | Quiz 13 | Essay 9 | Quiz 1",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "48% (late) | ✓ (late) | EXC | 3.5 | — | 59% | 68% (late)",
+              "final": "IE 47%"
+            },
+            "Number 1, Ben": {
+              "scores": "65% | EXC | 10 (late) | 6 | — | M | 90% (late)",
+              "final": "No Letter Grade"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "57% | 100% | 10 | 4.8 | — | 30% | 79%", "final": "B 73%" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "term": "2" },
+          "columns": "Quiz 6 | Essay 0 | Quiz 4 | Lab 10 | Essay 3 | Lab 7 | Quiz 13 | Essay 9 | Quiz 1",
+          "students": {
+            "Number 0, Anastasia": {
+              "scores": "1.0 (late) | ✗ | ✓ (late) | EXC | EXC | 1.0 | — | 1.7 | 2.2 (late)",
+              "final": "IE 47%"
+            },
+            "Number 1, Ben": {
+              "scores": "2.0 | ✗ (late) | EXC | 4.0 (late) | 1.5 | 3.0 | — | M | 3.5 (late)",
+              "final": "A 90%"
+            },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | — | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "1.5 | 0% | 100% | 4.0 | 1.5 | 2.0 | — | 0.8 | 2.8", "final": "C+ 69%" },
+          "key": "M Missing · EXC Excused · L Late · ✓ Complete · ✗ Incomplete · — No Score"
+        },
+        {
+          "asked": { "scoresAs": "proficiency", "work": "shown", "late": false },
+          "columns": "Quiz 6 | Essay 0 | Essay 11 | Quiz 4 | Essay 2 | Essay 9",
+          "students": {
+            "Number 0, Anastasia": { "scores": "1.0 | ✗ | 2.3 | ✓ | 3.0 | 1.7", "final": "B 84%" },
+            "Number 1, Ben": { "scores": "2.0 | ✗ | 1.5 | EXC | 4.0 | M", "final": "A 97%" },
+            "Number 2, Cy": { "scores": "— | — | — | — | — | —", "final": "—" }
+          },
+          "average": { "scores": "1.5 | 0% | 1.9 | 100% | 3.5 | 0.8", "final": "A 91%" },
+          "key": "M Missing · EXC Excused · ✓ Complete · ✗ Incomplete · — No Score"
+        }
+      ]
+    }
+  ]
+}
