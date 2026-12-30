@@ -89,6 +89,7 @@ import './keyboard-settle.ts';
 import './row-owner-demo.ts';
 import './card-words.ts';
 import './kept-sign-in.ts';
+import './screen-kind.ts';
 import './held-work.ts';
 import './demo-learning.ts';
 import './demo-rubrics.ts';

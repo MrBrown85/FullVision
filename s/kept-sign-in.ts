@@ -12,6 +12,9 @@ import type { StudentAppSession } from './app.ts';
 import type { StudentPageState } from './student.ts';
 
 const SESSION_KEY = 'fv-s-session';
+const ENDED_KEY = 'fv-s-ended';
+// The reminders the student has ticked off (s/bulletins.ts): this sign-in's, so they go with it.
+const PINS_KEY = 'fv-s-pins-done';
 
 /** The sign-in the device keeps, or null. */
 export function readStored(): StudentAppSession | null {
@@ -35,55 +38,69 @@ export function endsAt(s: StudentAppSession): number | null {
   return isFinite(t) ? t : null;
 }
 
-/** Whether a session is over: it is known to have ended, or its end, one a server gave it, has come. Nothing on the device ends a session with none: only Sign
-    Out, another card recognised, or the server refusing it. The one place that decides it. */
+/** Whether a session is over: it is known to have ended, or its end, one a server gave it, has come. Nothing on the
+    device ends a session with none: only Sign Out, another card recognised, or the server refusing it. The one place
+    that decides it. */
 export function over(s: StudentAppSession, now = Date.now()): boolean {
   const end = endsAt(s);
   return !!s.ended || (end != null && end <= now);
 }
 
 /** Signed out of `mine`: the device forgets it. A newer sign-in, another tab's, stays. `ended`: nobody signed out, it
-    ended by itself (its time, or the server), and the other tabs are told, as they can't tell from its going. They
-    hear each change in turn, so they read this one though it is gone at once. A tab asleep hears neither, and takes
-    it for a sign-out. */
+    ended by itself (its time, or the server). The device then keeps a mark of which one until the next sign-in, as the
+    other tabs can't tell an end from a sign-out by its going, and one asleep may ask long after. */
 export function dropSignIn(mine: StudentAppSession | null, ended?: boolean): void {
   const there = readStored();
   if (there && there.token !== mine?.token) return;
-  if (there && ended) {
-    try {
-      localStorage.setItem(SESSION_KEY, endedMark(there));
-    } catch (e) {
-      /* storage full: taken for a sign-out */
-    }
-  }
-  dropAnySignIn();
+  // First: a tab that hears the sign-in go then finds the mark. With no room for it, the end is taken for a sign-out.
+  if (there && ended) quietly(() => localStorage.setItem(ENDED_KEY, markOf(there)));
+  forgetSignIn();
+  if (!ended) forgetEnd();
 }
 // Eight of the token's 64 characters: enough to know it by, and no use to sign in with.
-const endedMark = (s: StudentAppSession) => JSON.stringify({ ended: s.token.slice(0, 8) });
-/** Another tab's word (a `storage` event) that `mine` ended by itself. */
-export function heardItEnd(e: StorageEvent | undefined, mine: StudentAppSession | null): boolean {
-  return !!mine && e?.key === SESSION_KEY && e.newValue === endedMark(mine);
+const markOf = (s: StudentAppSession) => s.token.slice(0, 8);
+/** Whether `mine` ended by itself, with no sign-in on this device since. */
+export function endedHere(mine: StudentAppSession): boolean {
+  try {
+    return localStorage.getItem(ENDED_KEY) === markOf(mine);
+  } catch (e) {
+    return false;
+  }
+}
+/** A new sign-in, or a sign-out: the mark goes. */
+export function forgetEnd(): void {
+  quietly(() => localStorage.removeItem(ENDED_KEY));
+}
+function forgetSignIn() {
+  quietly(() => localStorage.removeItem(SESSION_KEY));
+  quietly(() => localStorage.removeItem(PINS_KEY));
+}
+// No storage, or a full one: nothing was kept.
+function quietly(change: () => void) {
+  try {
+    change();
+  } catch (e) {
+    /* as it was */
+  }
 }
 
 /** Whether the end of `mine` is not a sign-out: nobody has taken it off the device, or it is known to have ended. */
 export function endedByItself(mine: StudentAppSession | null): boolean {
   const there = readStored();
-  return !!mine && (there ? there.token === mine.token : !!mine.ended || !mine.kept);
+  return !!mine && (there ? there.token === mine.token : endedHere(mine) || !mine.kept);
 }
 
 /** The new sign-in a student's open work goes on under, when `mine` ended by itself and they have signed in again on
-    another tab; else null. */
+    another tab; else null. Signing in with their card for another class is not that: nothing of this class can be handed
+    in under it, so the work closes. */
 export function goesOn(mine: StudentAppSession, there: StudentAppSession | null, now: number) {
   return there && there.token !== mine.token && there.enrollment === mine.enrollment && over(mine, now) ? there : null;
 }
 
 /** Any sign-in the device keeps, forgotten: a card has been recognised here. */
 export function dropAnySignIn(): void {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch (e) {
-    /* nothing kept */
-  }
+  forgetSignIn();
+  forgetEnd();
 }
 
 /** What of the students' work on the device a sign-out may wipe, asked once its own sign-in is gone. `state` is the

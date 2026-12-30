@@ -253,7 +253,6 @@ interface StudentPageExtras {
   formSessionOver: (route: string, res: StudentRouteReply) => boolean;
   repaintPage: () => void;
   sessionRefused: (res: StudentRouteReply) => void;
-  checkSession: () => void;
   /** Assignments and My Learning read again when the student looks back (s/page-reread.ts calls these). */
   reread: { forms: () => void; formsAt: () => number };
   iconCount: (on?: boolean) => boolean | null | undefined;

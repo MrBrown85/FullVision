@@ -51,7 +51,8 @@ import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
 import { cardWord, pageWord } from './card-words.ts';
 import { holdWork } from './held-work.ts';
-import { dropAnySignIn, dropSignIn, endsAt, goesOn, heardItEnd, over, readStored } from './kept-sign-in.ts';
+import { dropAnySignIn, dropSignIn, endedHere, endsAt, forgetEnd, goesOn, over, readStored } from './kept-sign-in.ts';
+import { screenKind } from './screen-kind.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -1163,6 +1164,7 @@ export interface StudentAppState {
     if (end == null || end <= Date.now()) return;
     try {
       write(s);
+      forgetEnd();
       s.kept = !!readStored();
     } catch (e) {
       /* a private window: this tab only */
@@ -1287,60 +1289,47 @@ export interface StudentAppState {
     leave(message, done);
   }
 
-  /* The card's own screens that show, or are opening, the session's page.
-     The session is watched only while one of them is up: a questionnaire or
-     a report opened in the same tab is never taken down for it. Adding a
-     card, every screen of it is the signed-in student's. */
-  function showing() {
-    return (
-      pageState.S.screen === 'assignments' ||
-      // The quiz screen is the signed-in student's page too: Done elsewhere, or an end the server gave, ends it (s/quiz.js).
-      pageState.S.screen === 'quiz' ||
-      (pageState.S.screen === 'cardmessage' && !!pageState.S.again) ||
-      (pageState.S.screen === 'loading' && pageState.S.heading === TITLE) ||
-      (!!pageState.adding && !!pageState.session && has(ADDING_SCREENS, pageState.S.screen))
-    );
-  }
-  /* The screens a student works on. A sign-out in another tab closes them, or another student's sign-in. A sign-in
-     that ends by itself doesn't: the student is still here, and keeps their note, photos and words. */
-  var WORK_SCREENS = { send: 1, writing: 1, team: 1, rec: 1, 'rec-listen': 1, 'rec-revise': 1, 'rec-tr': 1 };
-  var ADDING_SCREENS = { cardstart: 1, cardscan: 1, cardcheck: 1, cardnotme: 1, cardmessage: 1, loading: 1 };
+  // What the screen shows of the signed-in student (s/screen-kind.ts).
+  const kind = () => screenKind(pageState.S, !!pageState.adding && !!pageState.session);
 
   /* Is the session this tab shows still the device's, and still live?
      Asked when an end it has comes due, and before the page is
      shown again (the lid opened, the tab switched to, the Back button), so
      a list whose session is over is never drawn or uncovered. */
   function checkSession(now?: number) {
-    var working = has(WORK_SCREENS, pageState.S.screen);
-    if (!pageState.session || pageState.S.demo || !(working || showing())) return;
+    const shown = kind();
+    if (!pageState.session || pageState.S.demo || shown === 'code') return;
     if (pageState.session.kept) {
       var stored = readStored();
-      const next = working && goesOn(pageState.session, stored, clock(now));
+      const ended = endedHere(pageState.session);
+      if (ended) pageState.session.ended = true; // for goesOn, once a new sign-in has taken the mark away
+      const next = shown === 'work' && goesOn(pageState.session, stored, clock(now));
       if (next) {
         pageState.session = next;
         window.Writing?.signedInAgain();
       }
       // Done in another tab, or another student signed in there. The last few seconds' words go first, if they can.
-      if (stored ? stored.token !== pageState.session.token : !(working && pageState.session.ended)) {
+      if (stored ? stored.token !== pageState.session.token : !(shown === 'work' && ended)) {
         window.Writing?.lastWords();
         return leave(MESSAGES.signed_out);
       }
       adoptSize(stored); // a Text Size chosen in another tab of this session
     }
-    if (over(pageState.session, clock(now))) return working ? undefined : leave(MESSAGES.signed_out);
+    if (over(pageState.session, clock(now))) return shown === 'work' ? undefined : leave(MESSAGES.signed_out);
     return arm(now);
   }
 
   // The server has ended the sign-in of a student at work: the page says so and stays, unless they signed out elsewhere.
   function staysOnWork(e: unknown) {
     var words = e === 'signed_out' ? 'signed_out' : pageWord(e);
-    if (!words || !pageState.session || !has(WORK_SCREENS, pageState.S.screen)) return false;
+    if (!words || !pageState.session || kind() !== 'work') return false;
     checkSession();
     if (!pageState.session) return true;
     dropSignIn(pageState.session, true);
     pageState.session.ended = true;
-    if (pageState.S.send) pageState.S.send.message = MESSAGES[words];
+    (pageState.S.send || pageState.S).message = MESSAGES[words];
     if (pageState.S.screen === 'send') paint('#sp-send-title');
+    if (pageState.S.screen === 'part') paint();
     return true;
   }
 
@@ -1379,7 +1368,7 @@ export interface StudentAppState {
      list of a session that ended while nobody was looking is never on
      screen, not for one frame, however the browser orders its events. */
   function cover() {
-    if (pageState.session && !pageState.S.demo && showing() && typeof document !== 'undefined') {
+    if (pageState.session && !pageState.S.demo && kind() !== 'code' && typeof document !== 'undefined') {
       document.documentElement.classList.add('sp-away');
     }
   }
@@ -2526,10 +2515,7 @@ export interface StudentAppState {
       window.addEventListener(name, uncover);
     });
     window.addEventListener('pagehide', cover);
-    window.addEventListener('storage', function (e) {
-      if (pageState.session && heardItEnd(e, pageState.session)) pageState.session.ended = true;
-      checkSession();
-    });
+    window.addEventListener('storage', () => checkSession());
     // Escape and Tab over Settings and Sign Out? (s/settings.js).
     StudentSettings.keys(
       function () {
@@ -2551,7 +2537,6 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).repaintPage = repaintPage;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
-  (StudentPage as StudentPageFull).checkSession = checkSession;
   (StudentPage as StudentPageFull).reread = { forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
@@ -2579,6 +2564,8 @@ export interface StudentAppState {
        html.sp-size-large and html.sp-size-larger). Signed out, the state is new: Normal. */
     drawn: function (root: HTMLElement, state: StudentPageState) {
       sizeClasses(sizeOf(state && state.textSize));
+      // Back to the page from work, after the sign-in ended by itself: the page is not theirs to see until they sign in.
+      if (pageState.session && over(pageState.session)) checkSession();
     },
     start: function (hash: string) {
       // Null until the demo address sets it (Demo Mode only).

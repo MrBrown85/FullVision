@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { CECE, OMAR, WORK, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { builtFile } from '../scripts/e2e-build.mjs';
 import {
+  ENDED,
   TODAY,
   KEY,
   PHONE,
@@ -538,7 +539,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
       await expect(page.locator('.sp-ml-row, .sp-piece')).toHaveCount(0);
       await expect(page.getByRole('button', { name: 'Try Again' })).toHaveCount(0);
       await expect.poll(() => routes(posts), error).toEqual(['page', 'bulletins', 'quiz-list', 'done']);
-      expect((await stored(page)).local, error).toEqual({});
+      expect((await stored(page)).local, error).toEqual(ENDED);
       await named(page);
       await shot(page, '13-page-' + error.replace('_', '-'));
     }
@@ -750,7 +751,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('.sp-ml-row, .sp-piece')).toHaveCount(0);
     await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    expect((await stored(page)).local).toEqual({});
+    expect((await stored(page)).local).toEqual(ENDED);
     expect(await page.locator('body').innerText()).not.toMatch(/Cece|Science 8/);
     await named(page);
     await contrast(page);

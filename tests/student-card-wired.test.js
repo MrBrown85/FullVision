@@ -32,6 +32,8 @@ import { CARD_ROUTES, cardReply } from '../supabase/functions/student-submit/car
 const TODAY = new Date().toLocaleDateString('en-CA');
 const KEY = 'fv-s-session';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
+// All a device keeps of a sign-in that ended by itself: which one, by 8 of its token's 64 characters, until the next.
+const ENDED = { 'fv-s-ended': expect.stringMatching(/^[0-9a-f]{8}$/) };
 
 /* Every piece, as the page lists it (redesign of 2026-11-14): To Do,
    then Coming Up, as the Chromebook's list beside the cards shows them
@@ -470,7 +472,7 @@ describe('the page won’t open: each refusal has its line', () => {
     expect(page.root().querySelector(LIST)).toBeNull();
     expect(page.root().querySelector('[data-act="page-retry"]')).toBeNull();
     // The session can open nothing now: it is gone from the device and the server.
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
     expect(dev.fn.state.sessions).toEqual({});
     expect(page.T.state().page).toBeNull();
     expect(page.run('StudentData.page()')).toBeNull();
@@ -486,7 +488,7 @@ describe('the page won’t open: each refusal has its line', () => {
     expect(note.textContent).toBe(SIGNED_OUT);
     expect(note.getAttribute('role')).toBe('status');
     expect(page.root().querySelector('form[data-form="card"]')).toBeTruthy();
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 
   it('the page can’t be reached: it says so with Try Again, keeps the session, and opens when the internet is back', async () => {
@@ -540,7 +542,7 @@ describe('the page won’t open: each refusal has its line', () => {
     ]);
     expect(page.root().querySelector(LIST)).toBeNull();
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 });
 
@@ -665,7 +667,7 @@ describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a
     expect(page.root().querySelector(LIST)).toBeNull();
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     expect(page.root().querySelector('.sp-msg').getAttribute('role')).toBe('status');
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
     expect(page.T.state().page).toBeNull();
     expect(page.run('StudentData.page()')).toBeNull();
     expect(page.root().innerHTML).not.toContain('Cece');
@@ -682,7 +684,7 @@ describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a
     expect(page.calls).toEqual([]);
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     expect(page.root().querySelector('form[data-form="card"]')).toBeTruthy();
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 
   it('the migration lands while a student is signed in: the end the page kept goes at its next read, and it stays', async () => {

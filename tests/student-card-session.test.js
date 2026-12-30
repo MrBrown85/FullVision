@@ -29,6 +29,8 @@ const KEY = 'fv-s-session';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
 const UNREACHED = 'FullVision could not be reached. Check the internet connection and try again.';
 const MIN = 60 * 1000;
+// All a device keeps of a sign-in that ended by itself: which one, by 8 of its token's 64 characters, until the next.
+const ENDED = { 'fv-s-ended': expect.stringMatching(/^[0-9a-f]{8}$/) };
 
 const text = page => page.root().textContent;
 const routes = page => page.calls.map(c => c.body.route);
@@ -490,7 +492,7 @@ describe('a session’s end is checked before the list can be drawn again', () =
     await page.settle();
     expect(page.root().querySelector(LIST)).toBeNull();
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 
   /* A device that slept with the list open: the clock has moved and no
@@ -509,7 +511,7 @@ describe('a session’s end is checked before the list can be drawn again', () =
     expect(page.root().querySelector(LIST)).toBeNull();
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     expect(text(page)).not.toMatch(/Cece|Energy Transfer/);
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 
   it('an entry kept by the page before Dec 7 (a last-touched time, a midnight end) still opens the page', async () => {
@@ -560,7 +562,7 @@ describe('a session’s end is checked before the list can be drawn again', () =
       expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
       if (how === 'focus') page.show();
       expect(atUncover).toBe(0);
-      expect(dev.store).toEqual({});
+      expect(dev.store).toEqual(ENDED);
     },
   );
 
@@ -578,7 +580,47 @@ describe('a session’s end is checked before the list can be drawn again', () =
     expect(seen).toEqual([0, 0]);
     expect(page.calls).toEqual([]);
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
+  });
+});
+
+describe('signed out in another tab: every screen closes but the few that show nobody’s work', () => {
+  // Typing or scanning a code, and what a code that opens nothing says. A new screen isn't one of these: it closes.
+  const STAY = [
+    'cardcheck',
+    'cardmessage',
+    'cardnotme',
+    'cardscan',
+    'cardstart',
+    'loading',
+    'message',
+    'signedout',
+    'unreached',
+  ];
+
+  it('each screen of the page, asked in turn', async () => {
+    const dev = school();
+    const stayed = [];
+    const names = openStudentPage({ store: {} }).T.screens();
+    expect(names).toEqual(expect.arrayContaining(['send', 'writing', 'reflect', 'part', 'quiz', 'team', 'rec']));
+    for (const name of names) {
+      delete dev.store[KEY];
+      const page = await signIn(dev);
+      const state = page.T.state();
+      Object.assign(state, { screen: name, heading: '' });
+      delete dev.store[KEY];
+      page.T.checkSession();
+      if (page.T.state() === state) stayed.push(name);
+    }
+    expect(stayed.sort()).toEqual(STAY);
+  });
+
+  it('a hidden tab is covered on every screen that closes', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    page.T.state().screen = 'reflect';
+    page.hide();
+    expect(page.ctx.document.documentElement.classList.contains('sp-away')).toBe(true);
   });
 });
 

@@ -304,6 +304,7 @@ const VIEW = [
   'fv-reflect-preview', // a questionnaire handed to its preview tab
   'fv-take-device',
   'fv-s-session', // a student's sign-in on this device
+  'fv-s-ended', // the sign-in that last ended by itself here, by a part of its token, until the next one
   'fv-s-locked-',
   'sb-', // Supabase's own sign-in
 ];

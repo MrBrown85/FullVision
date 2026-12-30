@@ -9,7 +9,7 @@ import {
   samplePage,
 } from '../tests/helpers/fake-student-submit.js';
 import { PHOTO } from './send-screens.js';
-import { KEY, PHONE, SIGNED_OUT, TODAY, logOut, serve, signIn } from './student-card-fake.js';
+import { KEY, PHONE, SIGNED_OUT, TODAY, logOut, openLearning, serve, signIn } from './student-card-fake.js';
 
 /* Who can see what, and a save. Cece leaves a tab open and signs out in another; Omar signs in there.
    - The old tab never signs Omar out, and never takes work of his waiting on the device (live-faults.md, G34).
@@ -269,6 +269,119 @@ for (const [name, work] of Object.entries(SCREENS))
     await expect(page.locator('.sp-send-page')).toHaveCount(0);
     expect(await page.locator('body').innerText()).not.toMatch(/My note|Saved words|Cece/);
   });
+
+/* The rest of what she writes from her page. */
+const FORM = '00000091-0000-4000-8000-000000000000';
+const about = { id: FORM, title: 'November Reflection', description: '', minutes: null, sent_at: null };
+const question = { id: 'q1', kind: 'text', prompt: 'How did it go?', options: {}, core_ids: [] };
+const HER_PAGE = {
+  feedback: {
+    ok: true,
+    v: 1,
+    reflect_on_feedback: true,
+    show_my_learning: false,
+    assessments: [],
+    last_plan: null,
+  },
+  forms: {
+    ok: true,
+    v: 1,
+    reports: [],
+    questionnaires: [{ ...about, state: 'open', opens_on: null, closes_on: '2099-11-30' }],
+  },
+  form: {
+    ok: true,
+    context: {},
+    parts: [{ id: 'p1', kind: 'core_reflection', title: 'November Reflection', questions: [question] }],
+  },
+};
+const herPage = more => body => {
+  const json = { ...HER_PAGE, ...more }[body.route];
+  return json ? { status: 200, json } : null;
+};
+const FROM_HER_PAGE = {
+  'Reflect on Feedback': async page => {
+    await openLearning(page);
+    await page.locator('.sp-ml-row[data-act="feedback"][data-piece="' + WORK.energy + '"]').click();
+    await page.locator('[data-act="reflect-open"]').click();
+    await page.locator('[data-act="reflect-sense"][data-value="yes"]').click();
+    await page.locator('#sp-reflect-plan').fill('My plan.');
+    return page.locator('#sp-reflect-plan');
+  },
+  'a questionnaire': async page => {
+    await page.locator('[data-act="tab"][data-tab="questionnaires"]').locator('visible=true').click();
+    await page.locator('[data-act="q-start"]').locator('visible=true').first().click();
+    await page.locator('#q-q1').fill('My plan.');
+    return page.locator('#q-q1');
+  },
+};
+for (const [name, open] of Object.entries(FROM_HER_PAGE)) {
+  test(`Cece signs out in another tab: ${name} closes`, async ({ page }) => {
+    const { other } = await twoTabs(page, { answer: herPage() });
+    const box = await open(page);
+    await logOut(other);
+    await closed(page);
+    await expect(box).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.stringify({ ...sessionStorage }))).not.toContain('My plan.');
+  });
+  test(`the server ends Cece’s sign-in: ${name} stays, and Back doesn’t show her page`, async ({ page }) => {
+    const { fn, other } = await twoTabs(page, { answer: herPage() });
+    const box = await open(page);
+    fn.state.sessions = {};
+    await other.goto('/s/');
+    await closed(other);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(box).toHaveValue('My plan.');
+    await page.locator('[data-act="reflect-back"], [data-act="back"]').locator('visible=true').click();
+    await closed(page);
+  });
+}
+
+test('a questionnaire submitted after the server ended the sign-in: her answers stay on screen', async ({ page }) => {
+  const refused = { ok: false, error: 'signed_out' };
+  await twoTabs(page, { answer: herPage({ answer: refused }) });
+  const box = await FROM_HER_PAGE['a questionnaire'](page);
+  await page.locator('[data-act="send"]').click();
+  await expect(page.locator('.sp-foot .sp-msg')).toHaveText(SIGNED_OUT);
+  await expect(box).toHaveValue('My plan.');
+});
+
+test('a tab asleep when the server ends the sign-in keeps her note, and closes once she has signed out', async ({
+  page,
+}) => {
+  const { fn, other } = await twoTabs(page);
+  await openWork(page);
+  await page.locator('#sp-send-note').fill('My note.');
+  await sleep(page);
+  fn.state.sessions = {};
+  await other.goto('/s/');
+  await closed(other);
+  await wake(page);
+  await expect(page.locator('#sp-send-note')).toHaveValue('My note.');
+  // Asleep again, while she signs in and out elsewhere.
+  await sleep(page);
+  await signIn(other);
+  await logOut(other);
+  await wake(page);
+  await closed(page);
+  await expect(page.locator('#sp-send-note')).toHaveCount(0);
+});
+
+test('Omar’s finished reminders stay finished when Cece’s old tab closes, and go with his own sign-out', async ({
+  page,
+}) => {
+  const { other } = await twoTabs(page);
+  const finished = () => other.evaluate(() => localStorage.getItem('fv-s-pins-done'));
+  await sleep(page);
+  await logOut(other);
+  await omarSignsIn(other);
+  await other.evaluate(() => localStorage.setItem('fv-s-pins-done', '{"b1":1}'));
+  await wake(page);
+  await closed(page);
+  expect(await finished()).toBe('{"b1":1}');
+  await logOut(other);
+  expect(await finished()).toBeNull();
+});
 
 test('Cece’s last words go to the server before the tab closes, while it still knows her', async ({ page }) => {
   // Her Sign Out hasn't reached the server.

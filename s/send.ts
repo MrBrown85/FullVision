@@ -382,8 +382,6 @@ export interface StudentSendState {
     if (send) window.SendNote.keep(send);
     pageState.S.send = null;
     pageState.S.screen = 'assignments';
-    (StudentPage as StudentPageFull).checkSession?.(); // ended while they worked: the list is not theirs to see
-    if (pageState.S.screen !== 'assignments') return;
     // Work just sent has moved to My Learning: the keyboard goes to the segments; otherwise to the card.
     StudentPage.paint(
       id && onScreen(id) ? '[data-piece="' + String(id).replace(/["\\]/g, '') + '"] .sp-piece-title' : '.sp-segment-on',
