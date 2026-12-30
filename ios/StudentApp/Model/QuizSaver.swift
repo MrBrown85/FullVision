@@ -20,8 +20,9 @@ final class QuizSaver {
   private(set) var stopped = true
   private var offline = false
   private var lastAt: Date?
-  /// The answers the server holds, as far as this phone knows, and the try they are in.
-  private var onServer: [String: JSON] = [:]
+  /// What the server may hold for each question if only this phone has answered: what it last said, and every answer
+  /// sent since whose reply never came. And the try they are in.
+  private var mayHold: [String: [JSON?]] = [:]
   private var tryNumber: Int?
   /// Questions whose answer the server refused (a Short Answer too long for it): not saved until the student changes it.
   private(set) var refused: Set<String> = []
@@ -40,7 +41,8 @@ final class QuizSaver {
     stopped = false
     offline = false
     backoff = 0
-    onServer = reply.answers.json.compactMapValues { JSON($0) }
+    let held = reply.answers.json.compactMapValues { JSON($0) }
+    mayHold = Dictionary(questions.map { ($0.id, [held[$0.id]]) }) { a, _ in a }
     tryNumber = reply._try?.number
     let kept = home.waiting?.read(home.me.enrollment, id, as: [String: Waiting].self) ?? [:]
     var restored: [(String, JSON?)] = []
@@ -49,15 +51,17 @@ final class QuizSaver {
       let v = q.kept(w.value)
       if w.value != nil, v == nil { continue }
       restored.append((q.id, v))
-      waiting[q.id] = Waiting(value: v, version: w.version, over: onServer[q.id], tryNumber: tryNumber)
+      // Still over what it was given over, not what the server holds now: that may be another device's.
+      waiting[q.id] = Waiting(value: v, version: w.version, mayHold: w.mayHold, tryNumber: w.tryNumber)
+      mayHold[q.id] = w.tryNumber == tryNumber ? w.mayHold ?? [] : []
       soon(q.id, 0.15)
     }
     if !waiting.isEmpty { persist() }
     return restored
   }
 
-  /// The class was read and this quiz is not open: what an earlier visit left waiting goes now, once, where the server
-  /// still holds what this phone last saw. An answer given since on another device, or in another try, is newer than
+  /// The class was read and this quiz is not open: what an earlier visit left waiting goes now, once, where what the
+  /// server holds is what this phone last saw or sent. An answer given since on another device, or in another try, is newer than
   /// the one here. That one, and any the server does not take, stays on the phone until the quiz is opened.
   func pickUp() async {
     (stopped, offline, backoff, alone) = (false, false, 0, true)
@@ -67,14 +71,22 @@ final class QuizSaver {
       reply.can_answer, let now = reply._try, !now.sent, let number = now.number
     else { return }
     let held = reply.answers.json.compactMapValues { JSON($0) }
-    let same = kept.filter { $0.value.tryNumber == number }
-    // Already there: it landed, and only the server's word that it had was lost.
-    let there = same.filter { held[$0.key] == $0.value.value }
-    waiting = kept.filter { there[$0.key] == nil }
-    if !there.isEmpty { persist() }
-    let going = same.filter { there[$0.key] == nil && held[$0.key] == $0.value.over }
+    waiting = kept
+    var going: [String] = []
+    for q in reply.questions.compactMap(QuizItemQuestion.init) {
+      guard let w = kept[q.id], w.tryNumber == number else { continue }
+      let now = q.asStored(held[q.id])
+      if now == q.asStored(w.value) {
+        // Already there: it landed, and only the server's word that it had was lost.
+        waiting[q.id] = nil
+      } else if let known = w.mayHold, known.contains(where: { q.asStored($0) == now }) {
+        mayHold[q.id] = known
+        going.append(q.id)
+      }
+    }
+    if waiting != kept { persist() }
     await withTaskGroup(of: Void.self) { group in
-      for qid in going.keys { group.addTask { await self.run(qid) } }
+      for qid in going { group.addTask { await self.run(qid) } }
     }
   }
 
@@ -82,7 +94,7 @@ final class QuizSaver {
   func queue(_ qid: String, _ value: JSON?, version: Int?, quick: Bool) {
     guard !stopped else { return }
     refused.remove(qid)
-    waiting[qid] = Waiting(value: value, version: version, over: onServer[qid], tryNumber: tryNumber)
+    waiting[qid] = Waiting(value: value, version: version, mayHold: mayHold[qid], tryNumber: tryNumber)
     persist()
     if !flying.contains(qid) { soon(qid, quick ? 0.15 : 0.7) }
     tell()
@@ -115,7 +127,7 @@ final class QuizSaver {
   }
 
   private func run(_ qid: String) async {
-    guard !stopped, let sending = waiting[qid], !flying.contains(qid) else { return }
+    guard !stopped, !flying.contains(qid), let sending = leaving(qid) else { return }
     timers[qid]?.cancel()
     timers[qid] = nil
     flying.insert(qid)
@@ -155,15 +167,28 @@ final class QuizSaver {
     }
   }
 
+  /// An answer about to go. It may land with its reply lost, so it is kept as one the server may hold: the first of
+  /// them, which is the server's own word, and the latest few.
+  private func leaving(_ qid: String) -> Waiting? {
+    guard let going = waiting[qid] else { return nil }
+    var known = mayHold[qid] ?? []
+    if !known.contains(going.value) { known.append(going.value) }
+    if known.count > 10 { known.remove(at: 1) }
+    mayHold[qid] = known
+    waiting[qid]?.mayHold = known
+    persist()
+    return waiting[qid]
+  }
+
   /// The server has this answer. One given while it was on its way goes next, over this one.
   private func landed(_ sent: Waiting, _ reply: QuizSaveReply, _ qid: String) {
     (offline, backoff) = (false, 0)
     lastAt = reply.saved_at.flatMap(Day.moment) ?? Date()
-    onServer[qid] = sent.value
+    mayHold[qid] = [sent.value]
     if waiting[qid] == sent {
       waiting[qid] = nil
     } else {
-      waiting[qid]?.over = sent.value
+      waiting[qid]?.mayHold = [sent.value]
       if waiting[qid] != nil, timers[qid] == nil { soon(qid, 0.15) }
     }
     persist()

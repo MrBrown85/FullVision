@@ -16,11 +16,11 @@ final class TakingQuiz: Identifiable {
   enum Mode: Equatable { case loading, failed(again: Bool), resume, take, check, sent, closed, returned }
   enum Saving: Equatable { case idle, saving, saved(Date?), offline, refused }
   /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device, with
-  /// the answer the server held when it was given and the try it is for, so it never replaces one given since.
+  /// what the server may hold from this phone and the try it is for, so it never replaces one given since elsewhere.
   struct Waiting: Codable, Equatable {
     var value: JSON?
     var version: Int?
-    var over: JSON?
+    var mayHold: [JSON?]?
     var tryNumber: Int?
   }
 
