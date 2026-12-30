@@ -97,7 +97,10 @@ async function pressWithdraw(at) {
   await expect(shown(card(at.phone, at.title), 'Hand In Work')).toBeVisible(SLOW);
   expect(await isIn(at.lab)).toEqual([]);
 }
-const openWriting = phone => shown(phone, 'Edit Your Writing').click();
+async function openWriting(phone) {
+  await expect(shown(phone, 'Edit Your Writing')).toBeVisible();
+  await shown(phone, 'Edit Your Writing').click();
+}
 
 /** What today's page left behind before Replace opened with the writing: a draft with none of it. */
 async function strayDraft({ phone, lab }, text) {
@@ -266,6 +269,23 @@ test('Withdraw gives the writing back above a draft with none of it left', async
   await at.phone.reload();
   await pressWithdraw(at);
   expect(await draftOf(at.lab)).toBe(`${OLD}\nx`);
+  await at.phone.context().close();
+});
+
+test('writing taken out on Replace stays out when a photo goes in', async ({ page, database, browser }) => {
+  const at = await start({ page, database, browser }, 'Bean Taken Out', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await openWriting(at.phone);
+  await sheet(at.phone).press('ControlOrMeta+a');
+  await at.phone.keyboard.press('Backspace');
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe('');
+  await savedBefore(at.lab);
+  await act(at.phone, 'writing-back').click();
+  await addPhoto(at.phone);
+  await expect(at.phone.locator('.sp-wr-card')).toHaveCount(0);
+  await pressHandIn(at.phone);
+  await expect.poll(() => isIn(at.lab), SLOW).toEqual([[null, 1]]);
   await at.phone.context().close();
 });
 
