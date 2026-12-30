@@ -6,7 +6,7 @@ import { kept, noteChoice } from './changes.ts';
 import { groupsAmong } from './groups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
-import { sendNow } from './sending.ts';
+import { isInStep } from './sending.ts';
 import { readStudents } from './students.ts';
 import { pagesIn } from './whatCame.ts';
 
@@ -71,10 +71,7 @@ export async function lookForWorkIn(classId: ClassId): Promise<void> {
   noteChoice();
   const { classes, changes } = layer();
   await Promise.all(classes.read().map(({ id }) => changes.open(id)));
-  const isAnswered = await sendNow(classId).then(
-    () => true,
-    () => false,
-  );
+  const isAnswered = await isInStep(classId);
   looks.set(classId, wasHere || isAnswered ? 'here' : 'failed');
   noteChoice();
 }

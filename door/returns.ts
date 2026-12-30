@@ -1,6 +1,7 @@
 // Giving students their grades on a piece of work, and taking them back, in a class that holds grades until the teacher
 // returns them.
 import type { ReturnLists, Returned, ReturnState, RunToReturn, ToReturn } from '../data-api/returns.ts';
+import { markKey } from '../layer/change.ts';
 import { dropChange, lastChange, remember } from '../data-api/undo.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
@@ -169,6 +170,31 @@ export function returnGrades(classId: ClassId, assessmentId: AssessmentId, stude
   if (waiting.length) give(classId, assessmentId, waiting);
   return waiting.length > 0;
 }
+
+/** Whether the server has yet to answer for a Return of any of these. What was returned is on paper at once, and the server
+    can still refuse it: what prints it waits for the answer, though the grade was marked again since. */
+export const isReturnOnItsWay = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+): boolean =>
+  studentIds.some(student => {
+    const waiting = layer().changes.waitingOn(classId, markKey({ student, work: assessmentId }));
+    return waiting.filter(({ part }) => part === 'return').at(-1)?.put === true;
+  });
+
+/** Those who read as returned only by a Return on its way: a draft again, once it is answered, was refused. One marked again
+    since is a draft already, and is asked about as one. */
+export const readUnconfirmed = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+): readonly StudentId[] =>
+  studentIds.filter(id => isReturnOnItsWay(classId, assessmentId, [id]) && !hasDraft(classId, assessmentId, [id]));
+
+/** Whether any of these students' grades on the work is a draft now. */
+export const hasDraft = (classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean =>
+  studentIds.some(studentId => isDraft({ classId, studentId, assessmentId }));
 
 /** One already on its way back is left out. */
 export const readReturned = kept(

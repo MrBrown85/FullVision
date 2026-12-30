@@ -1,8 +1,9 @@
 // A class as one file, and the changes that make a new class of it. Every id in it is new in the class it makes, so nothing
 // is written over a class the teacher still has. Work students sent, quizzes and bulletins stay out: their files and their
 // tries are the server's to keep.
-import { notesKept } from './alone.ts';
-import type { Edit, Held, Json } from './change.ts';
+import { notesApart, notesKept } from './alone.ts';
+import { markKey } from './change.ts';
+import type { Edit, Held, Json, MarkEdit } from './change.ts';
 import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
 import type { ThingName } from './fields.ts';
@@ -17,7 +18,7 @@ import { reportIdOf } from './reports.ts';
 import { slotId } from './slot.ts';
 import { openTeams } from './teams.ts';
 import { editsOf, isHere, openThings } from './things.ts';
-import { madeAt } from './view.ts';
+import { layEdit, madeAt } from './view.ts';
 
 /** In the order they are made in: what a thing is of comes before it. */
 const KINDS = [
@@ -76,10 +77,26 @@ function workAsKept(changes: Changes, classId: ClassId): (id: string) => Readonl
   return id => kept.get(id) ?? {};
 }
 
+/** Whose words are whose in the groups students made: the restored class has them as the teacher's, where it can't be told. */
+function notesToKeep(changes: Changes, classId: ClassId): ReadonlyMap<string, MarkEdit> {
+  const things = openThings(changes);
+  const teams = openTeams({ changes, things });
+  const all = things.list(classId, 'assessment').flatMap(({ id }) => {
+    const groups = teams.on(classId, id).map(({ members }) => members);
+    const work = { groups, byStudents: teams.byStudents(classId, id), eachStudent: [] };
+    return notesApart(work, id, student => changes.read(classId, markKey({ student, work: id })));
+  });
+  return new Map(all.map(note => [markKey(note), note]));
+}
+
 /** Everything the class holds that a backup keeps. */
 export function classFile(changes: Changes, classId: ClassId): ClassFile {
   const asKept = workAsKept(changes, classId);
-  const kept = changes.keys(classId).map(key => ({ key, state: changes.read(classId, key) }));
+  const told = notesToKeep(changes, classId);
+  const kept = changes.keys(classId).map(key => {
+    const [state, note] = [changes.read(classId, key), told.get(key)];
+    return { key, state: note ? layEdit(state, note) : state };
+  });
   const all = KINDS.flatMap(thing =>
     kept.flatMap(({ key, state }): readonly SavedThing[] => {
       if (!key.startsWith(`${thing}/`) || (thing !== 'person' && !isHere(state))) return [];

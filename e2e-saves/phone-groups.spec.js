@@ -100,12 +100,21 @@ const test = base.extend({
     isTapped();
     saves.onSave = null;
     await phone.locator('.m-seg-btn[data-val="all"]').click();
-    // The list is drawn again as each of the class's loads lands, which can fall between Playwright's look and its press. The
-    // press is on the new button then, but Playwright, still holding the old one, calls it missed. So it looks first
-    // (`trial`: in view, and nothing over it, such as the tab bar), and then presses once where the button is (`force`), as
-    // a finger does. A press that opens nothing still fails here.
+    // The list is drawn again as each of the class's loads lands. So the button is waited for until it stays, in view and
+    // with nothing over it, such as the tab bar. Then it is pressed once, where it is (`force`), as a finger does: a list
+    // drawn again just then has its new button there. A press that opens nothing still fails here. Playwright's `trial`
+    // can't do the looking: it presses too, and hides that only from what listens after it. The app hears it first.
     const asking = phone.locator(`.m-tg-team[data-aid="${work}"]`);
-    await asking.click({ trial: true });
+    await expect(async () => {
+      const stays = await asking.evaluate(async one => {
+        one.scrollIntoView({ block: 'center' });
+        await new Promise(done => setTimeout(done, 300));
+        const { x, y, width, height } = one.getBoundingClientRect();
+        return one.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      });
+      expect(stays).toBe(true);
+    }).toPass({ timeout: 15_000 });
+    await expect(phone.locator('.m-team-sheet')).toHaveCount(0);
     await asking.click({ force: true });
     await expect(phone.locator('.m-team-sheet')).toBeVisible();
     await use(phone.locator('.m-team-sheet'));

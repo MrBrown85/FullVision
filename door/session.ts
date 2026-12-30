@@ -6,10 +6,14 @@ import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
+import { AppLevel } from '../shared/app-level.ts';
 import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
+import { fetchInTime } from '../shared/in-time.ts';
 import { session } from '../shared/session-calls.ts';
+
+AppLevel.fetch = fetchInTime;
 
 export { session };
 
@@ -59,11 +63,6 @@ function renewed(): Promise<boolean> {
   return renewing;
 }
 
-/** As long as the server is given to answer before the connection is called silent. The answer may still come. */
-const SILENT_AFTER = 30_000;
-let hearSilence = (): void => undefined;
-export const onSilence = (hear: () => void): void => void (hearSilence = hear);
-
 /** The check of the sign-in, as FullVision opens. Nothing is asked of the server before it has ended. */
 let checked: Promise<unknown> = Promise.resolve();
 export const askAfter = (check: Promise<unknown>): void => void (checked = check);
@@ -72,8 +71,7 @@ async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
   await checked;
   const send = async () => {
-    const silence = setTimeout(hearSilence, SILENT_AFTER);
-    const answer = await Promise.resolve(session.client()?.rpc(name, asks)).finally(() => clearTimeout(silence));
+    const answer = await session.client()?.rpc(name, asks);
     if (!answer) throw new Error('There is no server to ask.');
     const { error, status = 0 } = answer;
     return { ...answer, status, hasEnded: Boolean(error) && _isSessionExpiredRpcError(error, status) };
@@ -104,6 +102,9 @@ export async function meet(name: string): Promise<void> {
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
+
+/** The teacher's classes whose students' files will be cleared, long unopened. Demo Mode has none. */
+export const photosGoing = (): Promise<unknown> => ask('photos_going', {});
 
 /** The pages of these reports as they were printed. */
 export const printedPages = async (classId: ClassId, ids: readonly PrintedId[]): Promise<Record<PrintedId, string>> =>

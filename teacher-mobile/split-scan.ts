@@ -128,6 +128,8 @@ function close(quiet?: boolean) {
   s.file = null;
   s.stage = null;
   s.root.remove();
+  // Closed while another class was on its way: the phone stays on this one.
+  if (s.switching) openClass(s.cid).catch(reportError);
   if (!quiet && _cfg.onClose) _cfg.onClose();
 }
 
@@ -246,9 +248,7 @@ function toCheck(s: ScanState) {
 
 function toSplit(s: ScanState) {
   if (!s.m || (s.run && s.run.busy)) return;
-  s.stage = null;
-  s.run = null;
-  s.note = '';
+  Object.assign(s, { stage: null, run: null, note: '' });
   s.phase = s.m.counts().pieces ? 'split' : 'done';
   draw(s);
   if (s.phase === 'split') focusNextUnnamed(s, -1);
@@ -296,13 +296,13 @@ async function switchClass(s: ScanState, cid: ClassId): Promise<void> {
   s.switching = true;
   draw(s);
   const isOpen = await openClass(cid).catch(() => null);
+  // The class that didn't come counts as the open one: this screen, and the phone, stay on the one before.
+  if (_s === s && isOpen === null) await openClass(s.cid).catch(reportError);
   if (_s !== s) return;
   s.switching = false;
   if (isOpen === null) s.said = "That class couldn't be opened. Try again.";
   if (isOpen) {
-    s.cid = cid;
-    s.aid = '';
-    s.choices = {};
+    Object.assign(s, { cid, aid: '', choices: {} });
     pickAssessment(s);
     if (_cfg.onClass) _cfg.onClass(cid);
   }
