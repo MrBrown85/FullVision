@@ -108,6 +108,8 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
     'package.json',
     ['    "match:gradebook": "playwright test --config=e2e-visual/gradebook-match/playwright.config.js",\n', ''],
   ],
+  ['tests/e2e-app-booted.test.js', ["  ['account-open-failed.spec.js:31', 'makes the next boot fail, then reloads to see it'],\n  ['demo-mode-pill.spec.js:102', 'leaves for the sign-in page at once'],\n  ['signup-confirmation.spec.js:91', 'leaves for the sign-in page at once'],\n", ''], ["  ['outbox-idb.spec.js:354', 'tests a class that waits for an outbox loading late, so its tab acts during boot'],\n", '']], // prettier-ignore
+  ['tests/new-app-only.test.js', ["      'new-download-all-my-data.spec.js',\n      'new-gradebook-scores.spec.js',\n      'new-grader-levels.spec.js',\n", ''], ["'e2e/new-help.spec.js', 'e2e/new-gradebook-scores.spec.js'", "'e2e/new-help.spec.js', 'e2e/new-student.spec.js'"]], // prettier-ignore
   ['knip.json', ['    "e2e-visual/gradebook-match/gradebook.match.js",\n', '']],
   ['e2e-visual/pages.spec.js', [/^const DESKTOP_APP = \[\n[\s\S]*?^\];\n/m, ''], [/^  \{\n    name: '[^']+',\n(?:(?!^  \},\n)[\s\S])*?^    sheets: DESKTOP_APP,\n[\s\S]*?^  \},\n/gm, '']], // prettier-ignore
   ['e2e/sw-versions-server.mjs', ["export const servedAt = (src, page = 'teacher/app.html') =>", 'export const servedAt = (src, page) =>'], ['const APP_ROUTES = [', "// The old computer app's addresses, for a device that still holds it (e2e/old-app-saved.spec.js). A build's own\n// _redirects come first.\nconst APP_ROUTES = ["]], // prettier-ignore
