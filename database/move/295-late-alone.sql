@@ -277,7 +277,7 @@ declare
     _rule  text;
 begin
     if to_regclass('public.course_sync_cursor') is null then
-        perform cron.unschedule(jobid) from cron.job where jobname = 'fv-late';
+        if exists (select 1 from cron.job where jobname = 'fv-late') then perform cron.unschedule('fv-late'); end if;
         return;
     end if;
     if exists (select 1 from cron.job j where j.jobname = 'fv-move-keep' and to_jsonb(j)->>'active' is distinct from 'false') then return; end if;
