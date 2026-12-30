@@ -1,23 +1,10 @@
 // What shared/data-learning-map.ts sets for other files to use through its bridge, as the type check sees it: the module's own
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
-declare var migrateLearningMap: typeof import('../../../shared/data-learning-map.ts').migrateLearningMap;
-declare var migrateOverridesForFlatMap: typeof import('../../../shared/data-learning-map.ts').migrateOverridesForFlatMap;
-declare var migrateGoalsForFlatMap: typeof import('../../../shared/data-learning-map.ts').migrateGoalsForFlatMap;
-declare var migrateReflectionsForFlatMap: typeof import('../../../shared/data-learning-map.ts').migrateReflectionsForFlatMap;
 declare var getLearningMap: typeof import('../../../shared/data-learning-map.ts').getLearningMap;
 declare var saveLearningMap: typeof import('../../../shared/data-learning-map.ts').saveLearningMap;
-declare var withFreshLearningMapIds: typeof import('../../../shared/data-learning-map.ts').withFreshLearningMapIds;
-declare var getRemovedSections: typeof import('../../../shared/data-learning-map.ts').getRemovedSections;
-declare var mergeRemovedSectionsFromServer: typeof import('../../../shared/data-learning-map.ts').mergeRemovedSectionsFromServer;
-declare var removeCompetencies: typeof import('../../../shared/data-learning-map.ts').removeCompetencies;
-declare var restoreCompetency: typeof import('../../../shared/data-learning-map.ts').restoreCompetency;
-declare var _learningMapSaveQueue: typeof import('../../../shared/data-learning-map.ts')._learningMapSaveQueue;
 declare var _learningMapIdRemap: typeof import('../../../shared/data-learning-map.ts')._learningMapIdRemap;
 declare var _learningMapTags: typeof import('../../../shared/data-learning-map.ts')._learningMapTags;
 declare var _patchLearningMapEntityId: typeof import('../../../shared/data-learning-map.ts')._patchLearningMapEntityId;
-declare var _learningMapSignatures: typeof import('../../../shared/data-learning-map.ts')._learningMapSignatures;
-declare var getCompetencyGroups: typeof import('../../../shared/data-learning-map.ts').getCompetencyGroups;
-declare var saveCompetencyGroups: typeof import('../../../shared/data-learning-map.ts').saveCompetencyGroups;
 declare var getCompetencyGroupById: typeof import('../../../shared/data-learning-map.ts').getCompetencyGroupById;
 declare var getGroupedSections: typeof import('../../../shared/data-learning-map.ts').getGroupedSections;
 declare var getSections: typeof import('../../../shared/data-learning-map.ts').getSections;

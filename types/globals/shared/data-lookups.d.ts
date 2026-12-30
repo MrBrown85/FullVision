@@ -7,4 +7,3 @@ declare var _noteOnlyScoreKey: typeof import('../../../shared/data-lookups.ts').
 declare var scoreKeyInfo: typeof import('../../../shared/data-lookups.ts').scoreKeyInfo;
 declare var _rubricKeyedScores: typeof import('../../../shared/data-lookups.ts')._rubricKeyedScores;
 declare var _rubricsRev: typeof import('../../../shared/data-lookups.ts')._rubricsRev;
-declare var _noteRubricsSet: typeof import('../../../shared/data-lookups.ts')._noteRubricsSet;

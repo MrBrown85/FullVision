@@ -9,5 +9,4 @@ declare var _serverStateOr: typeof import('../../../shared/data-server-baseline.
 declare var _forgetServerState: typeof import('../../../shared/data-server-baseline.ts')._forgetServerState;
 declare var _keptText: typeof import('../../../shared/data-server-baseline.ts')._keptText;
 declare var _scoresApart: typeof import('../../../shared/data-server-baseline.ts')._scoresApart;
-declare var _keepText: typeof import('../../../shared/data-server-baseline.ts')._keepText;
 declare var _keptValue: typeof import('../../../shared/data-server-baseline.ts')._keptValue;

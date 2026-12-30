@@ -2,5 +2,3 @@
 // types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var CURRICULUM_INDEX: typeof import('../../../shared/data-curriculum-index.ts').CURRICULUM_INDEX;
 declare var loadCurriculumIndex: typeof import('../../../shared/data-curriculum-index.ts').loadCurriculumIndex;
-declare var buildLearningMapFromTags: typeof import('../../../shared/data-curriculum-index.ts').buildLearningMapFromTags;
-declare var curriculumGradingDefaults: typeof import('../../../shared/data-curriculum-index.ts').curriculumGradingDefaults;

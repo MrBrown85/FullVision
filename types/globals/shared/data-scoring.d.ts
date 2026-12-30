@@ -10,7 +10,6 @@ declare var setAssignmentStatus: typeof import('../../../shared/data-scoring.ts'
 declare var applyAssignmentStatus: typeof import('../../../shared/data-scoring.ts').applyAssignmentStatus;
 declare var getPointsScore: typeof import('../../../shared/data-scoring.ts').getPointsScore;
 declare var getCompletionMark: typeof import('../../../shared/data-scoring.ts').getCompletionMark;
-declare var _setPointsScoreOne: typeof import('../../../shared/data-scoring.ts')._setPointsScoreOne;
 declare var getCollabGroupOf: typeof import('../../../shared/data-scoring.ts').getCollabGroupOf;
 declare var isGradedSeparately: typeof import('../../../shared/data-scoring.ts').isGradedSeparately;
 declare var isLinkedGroupMember: typeof import('../../../shared/data-scoring.ts').isLinkedGroupMember;
@@ -18,8 +17,6 @@ declare var isGroupWithheld: typeof import('../../../shared/data-scoring.ts').is
 declare var _onRoster: typeof import('../../../shared/data-scoring.ts')._onRoster;
 declare var _linkedGroupPeers: typeof import('../../../shared/data-scoring.ts')._linkedGroupPeers;
 declare var groupGradingUnits: typeof import('../../../shared/data-scoring.ts').groupGradingUnits;
-declare var backToGroupGradeSource: typeof import('../../../shared/data-scoring.ts').backToGroupGradeSource;
-declare var _groupGradeHolder: typeof import('../../../shared/data-scoring.ts')._groupGradeHolder;
 declare var _holdsGroupCopy: typeof import('../../../shared/data-scoring.ts')._holdsGroupCopy;
 declare var setGradedSeparately: typeof import('../../../shared/data-scoring.ts').setGradedSeparately;
 declare var upsertScore: typeof import('../../../shared/data-scoring.ts').upsertScore;

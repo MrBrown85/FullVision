@@ -5,7 +5,6 @@ declare var _DATA_KEYS: typeof import('../../../shared/data-state.ts')._DATA_KEY
 declare var _useSupabase: typeof import('../../../shared/data-state.ts')._useSupabase;
 declare var _teacherId: typeof import('../../../shared/data-state.ts')._teacherId;
 declare var _initPromise: typeof import('../../../shared/data-state.ts')._initPromise;
-declare var _storageFullKeys: typeof import('../../../shared/data-state.ts')._storageFullKeys;
 declare var _outboxRefused: typeof import('../../../shared/data-state.ts')._outboxRefused;
 declare var _supabaseDegraded: typeof import('../../../shared/data-state.ts')._supabaseDegraded;
 declare var _degradedReason: typeof import('../../../shared/data-state.ts')._degradedReason;
