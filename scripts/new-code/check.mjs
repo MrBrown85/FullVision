@@ -40,7 +40,7 @@ function run(root, tool, args) {
    other line counts, whatever it names. */
 const CURRENT_APP = /^(shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 /* A page rule imports the door, which runs in a browser and is checked as such above. Only the rule's own lines count. */
-const PAST_THE_PAGE = /^(data-api|layer|shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
+const PAST_THE_PAGE = /^(data-api|shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 async function types(root, config, notMine = CURRENT_APP) {
   const { out, failed } = await run(root, 'tsc', ['-p', path.join(root, config), '--pretty', 'false']);
   if (!failed) return '';

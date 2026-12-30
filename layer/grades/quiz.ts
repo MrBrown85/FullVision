@@ -5,7 +5,6 @@ import type { Fields } from '../fields.ts';
 import type { CompetencyId, QuestionId, TryId } from '../ids.ts';
 import { amount } from '../reads.ts';
 import type { Put } from '../reads.ts';
-import type { Thing } from '../things.ts';
 import { fieldIn } from '../view.ts';
 import type { Piece, Style } from './graded-class.ts';
 import { clamp, onPaper } from './numbers.ts';
@@ -122,7 +121,7 @@ export interface Quiz {
   readonly piece: Pick<Piece, 'scoring' | 'outOf' | 'competencies'>;
   readonly scale: Scale;
 }
-export type Try = Pick<Thing<'try'>, 'id' | 'place' | 'answers' | 'fixes' | 'sentAt'>;
+export type Try = Pick<Fields<'try'>, 'place' | 'answers' | 'fixes' | 'sentAt'> & { readonly id: TryId };
 
 export interface TryMark {
   readonly try: TryId;
