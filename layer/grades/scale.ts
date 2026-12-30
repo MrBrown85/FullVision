@@ -73,10 +73,17 @@ export function scaleFrom(put: Json | undefined): Scale {
   return { starts: [...own].sort((one, other) => other.min - one.min), percents: percentsFrom(percents) };
 }
 
+/** So many points of so many, as a percent. More than all of them is over 100. */
+export const pointsPercent = (earned: number, possible: number): number => (earned / possible) * 100;
+
+/** How full a bar of a grade is, in percent: its percent, or its level out of 4 where that is all there is. */
+export const fillOf = (level: number | null, percent: number | null = null): number =>
+  clamp(percent ?? pointsPercent(level ?? 0, 4), 0, 100);
+
 /** The level so many points of so many reach. 0 where there are none to earn. */
 export function levelOfPoints(earned: number, possible: number, { starts }: Scale): Level {
   if (!(possible > 0)) return 0;
-  const percent = onPaper((earned / possible) * 100);
+  const percent = onPaper(pointsPercent(earned, possible));
   return starts.find(({ min }) => percent >= min)?.level ?? 1;
 }
 

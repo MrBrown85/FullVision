@@ -12,6 +12,7 @@ import { markTry } from '../layer/grades/quiz.ts';
 import type { Quiz, Try, TryMark } from '../layer/grades/quiz.ts';
 import { scoreIn } from '../layer/grades/marked.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { percentText, pointsText } from '../layer/grades/words.ts';
 import type { TryId } from '../layer/ids.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -315,7 +316,7 @@ export function pointsRead(model: Fields, studentId: unknown, points: number, to
   const piece = on?.grades.of.work.find(({ id }) => id === model['aid']);
   const own = total === undefined && piece ? on?.grades.pointsOn(student, piece)?.possible : total;
   const all = own || piece?.outOf || 100;
-  const percent = percentText((points / all) * 100);
+  const percent = percentText(pointsPercent(points, all));
   const [score, outOf] = [pointsText(points), pointsText(all)];
   return { score, outOf, percent, text: `${score} / ${outOf} · ${percent}` };
 }

@@ -2,6 +2,7 @@
 // Comment, then each criterion of its rubric, or each competency, with its level and the comment on it.
 import type { PieceFeedback } from '../data-api/pieceFeedback.ts';
 import type { Held } from '../layer/change.ts';
+import { levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { hasPoints } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
@@ -18,7 +19,6 @@ import type { WorkRubric } from './rubricOf.ts';
 import { rubricOf } from './rubricOf.ts';
 import { markOn } from './separate.ts';
 import { commentsOn } from './sheetMarks.ts';
-import { levelOnRow } from './studentRubrics.ts';
 
 export type { PieceFeedback } from '../data-api/pieceFeedback.ts';
 

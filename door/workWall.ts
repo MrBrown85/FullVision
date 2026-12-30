@@ -1,10 +1,10 @@
 // The Work Wall: every student's work on one assessment, side by side, with how each stands and the level they have. It can
 // be looked at by one criterion of the rubric, or by one competency. The teacher's own view: a grade not returned is in it.
 import type { WallRow, WallViews } from '../data-api/workWall.ts';
-import { cellOf } from '../layer/grades/cell.ts';
+import { cellOf, levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
-import { competencyLevel, isOut, outOfFor, rowLevel } from '../layer/grades/piece.ts';
+import { competencyLevel, isOut, outOfFor } from '../layer/grades/piece.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { levelText } from '../layer/grades/words.ts';
 import { readAssessment } from './assessments.ts';
@@ -50,11 +50,10 @@ function markBy(classId: ClassId, studentId: StudentId, { id }: Assessment, by: 
   return onPiece(classId, id, UNMARKED, (grades, piece) => {
     const marked = grades.mark(studentId, piece);
     if (isOut(marked)) return { ...UNMARKED, mark: readCellShown(classId, studentId, id).text };
-    const row = piece.rubric?.rows.find(({ key }) => key === by);
     const competency = piece.competencies.find(each => each === by);
-    const worth = row
-      ? rowLevel(row, marked)
-      : competency && competencyLevel(piece, marked, competency, grades.of.scale)?.value;
+    const worth = competency
+      ? competencyLevel(piece, marked, competency, grades.of.scale)?.value
+      : levelOnRow(grades, studentId, piece, by);
     return worth ? { mark: levelText(grades.of, worth), level: levelRead(worth), worth } : UNMARKED;
   });
 }
