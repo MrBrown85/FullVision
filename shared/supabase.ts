@@ -15,6 +15,8 @@
  */
 
 import { FV_APP_LEVEL, appFetch } from './app-level.ts';
+import { _isPassingAuthError, _renewIfExpired, _renewSession, _within } from './auth-check.ts';
+import type { Within } from './auth-check.ts';
 
 (function () {
   'use strict';
@@ -190,6 +192,8 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     return data;
   };
 
+  window.renewSession = () => _renewSession(getSupabase());
+
   window.showSessionExpiredToast = function () {
     var el = document.getElementById('sync-toast');
     if (el) el.remove();
@@ -265,22 +269,6 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     return stats.unread ? Math.max(n, 1) : n; // the outbox's store may hold saves this page cannot read: one at least
   }
 
-  function _isNetworkAuthError(error: B20AuthError | null | undefined) {
-    if (!error) return false;
-    if (error.name === 'AuthRetryableFetchError' || error.status === 0) return true;
-    return /fetch|network|offline/i.test(error.message || '');
-  }
-
-  /* An auth error that says nothing about the session: the network, the
-     Auth server's own trouble (5xx, 429, a reply that isn't JSON). The
-     session may be fine; ask again. Any other error is the server saying
-     the session is gone. */
-  function _isPassingAuthError(error: B20AuthError) {
-    if (_isNetworkAuthError(error)) return true;
-    if (error.name === 'AuthUnknownError') return true;
-    return error.status === 429 || (error.status as number) >= 500;
-  }
-
   /* requireAuth's waits between session checks that could not tell (another
      tab holding the auth lock, a network blip), and the most any one check
      or the whole series may take: supabase-js retries a token refresh on its
@@ -288,19 +276,6 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
   const _AUTH_RETRY_WAITS_MS = [500, 1000, 2000];
   const _authCheckMs = () => (navigator.onLine === false ? 1000 : 4000);
   const _AUTH_TOTAL_MS = 8000;
-  // Resolves with the call's result, or { timedOut: true } after ms.
-  type TimedOut = { timedOut: true; data?: undefined; error?: undefined };
-  type Within<T> = (Awaited<T> & { timedOut?: undefined }) | TimedOut;
-  function _within<T>(promise: PromiseLike<T>, ms: number): Promise<Within<T>> {
-    return Promise.race([
-      promise,
-      new Promise(function (resolve: (v: TimedOut) => void) {
-        setTimeout(function () {
-          resolve({ timedOut: true });
-        }, ms);
-      }),
-    ]) as Promise<Within<T>>;
-  }
 
   // `andSession`: the saved sign-in (sb-*) goes too.
   function _removeSavedClassData(andSession: boolean) {
@@ -376,6 +351,11 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     };
     wipe();
     window.addEventListener('pagehide', wipe);
+    try {
+      sessionStorage.setItem('fv-turned-away', '1'); // for Sign In: the saved sign-in may still look good to this device
+    } catch (e) {
+      /* it goes by the saved sign-in alone */
+    }
     try {
       document.documentElement.style.visibility = 'hidden';
     } catch (e) {
@@ -627,6 +607,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         }
         const session = saved && saved.data.session;
         const expected = (session && session.user && session.user.id) || null;
+        let isRenewed = false;
         for (let attempt = 0; ; attempt++) {
           let passing = null;
           try {
@@ -637,6 +618,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
               if (expected && data.user.id !== expected) return _leaveSignedOut(true);
               return;
             }
+            if (!isRenewed && (isRenewed = await _renewIfExpired(error, sb, _authCheckMs()))) continue;
             // The session is gone (expired or revoked), not just unreachable.
             if (!error || !_isPassingAuthError(error)) return _leaveSignedOut();
             passing = error;
@@ -649,9 +631,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
             console.warn('Session check could not tell after retries:', passing);
             break;
           }
-          await new Promise(function (resolve) {
-            setTimeout(resolve, waits[attempt]);
-          });
+          await new Promise(resolve => setTimeout(resolve, waits[attempt]));
         }
         // Still unsure. A browser with no saved session is signed out. A
         // session that is saved but can't be refreshed right now (offline the

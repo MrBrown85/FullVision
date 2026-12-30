@@ -5,7 +5,7 @@ import { wasAnswered } from '../layer/change.ts';
 import type { ClassId } from './ids.ts';
 import { tellElsewhere } from './changes.ts';
 import { layer } from './parts.ts';
-import { meet, Refused, savedTeacher } from './session.ts';
+import { meet, onSilence, Refused, savedTeacher } from './session.ts';
 
 /** Long enough for one press's changes to go together. */
 const SOON = 50;
@@ -14,9 +14,13 @@ const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 30_000;
 /** While nothing is wrong, for what was done on another device. */
 const LOOK_AGAIN = 60_000;
+/** How long it may go on failing before the sync dot says so. */
+const SAID_AFTER = 30_000;
 
-type Line = 'fine' | 'no answer' | 'signed out';
+/** 'no answer': not for long yet. 'silent': the connection gives none. 'trouble': the server answers, and can't. */
+type Line = 'fine' | 'no answer' | 'silent' | 'trouble' | 'signed out';
 let line: Line = 'fine';
+let failingSince: number | null = null;
 let isAllowed = false;
 let allow = (): void => undefined;
 let allowed = new Promise<void>(resolve => (allow = resolve));
@@ -25,11 +29,24 @@ let hasMet = false;
 let isListDue = true;
 let hasList = false;
 let sending: Promise<void> | null = null;
+/** Whether the last round got through all it was asked for, though some classes may have failed in it. */
+let isRoundWhole = false;
 type About = readonly ClassId[] | 'every class';
 /** What the next round is to ask for news of, beside those with something to send. Null: nobody has asked for a round. */
 let asked: About | null = null;
 let wait = FIRST_WAIT;
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+/** The database's own trouble: a lost connection, a change to it under way, only reading for now, two at once, no room, a
+    time limit, a restart. The web server's: its schema on the way. */
+const PASSES = /^(08|0A000|25|40|53|55|57|58|XX|PGRST00)/;
+
+/** Whether the server answered that what it was sent is at fault, and not that it is in trouble itself. */
+function isOwnFault(failure: unknown): boolean {
+  if (!wasAnswered(failure)) return false;
+  const { code, status }: { code: unknown; status?: unknown } = failure;
+  return !(Number(status) >= 500 || status === 408 || status === 429 || PASSES.test(String(code)));
+}
 
 /** How the last try went. */
 export const readLine = (): Line => line;
@@ -43,6 +60,16 @@ function setLine(now: Line): void {
   line = now;
   note({ data: true, saving: true }); // a page says of its class whether it could be checked
 }
+
+function lineAfter(failure: unknown): Line {
+  if (failure instanceof Refused) return 'signed out';
+  failingSince ??= Date.now();
+  // What was sent is at fault. It is tried again, in its place, and what the teacher did after it waits behind it.
+  if (isOwnFault(failure)) return 'trouble';
+  if (Date.now() - failingSince < SAID_AFTER) return 'no answer';
+  return wasAnswered(failure) ? 'trouble' : 'silent';
+}
+onSilence(() => line !== 'signed out' && setLine('silent'));
 
 function sendIn(milliseconds: number, go = tryAgain): void {
   clearTimeout(timer);
@@ -68,6 +95,7 @@ async function readList(): Promise<void> {
 }
 
 async function sendAll(): Promise<void> {
+  isRoundWhole = false;
   try {
     if (!hasMet) await meet(savedTeacher()?.name ?? '');
     hasMet = true;
@@ -84,15 +112,17 @@ async function sendAll(): Promise<void> {
         });
       if (isListDue) await readList();
     } while (asked);
+    isRoundWhole = true;
     if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
-    lastAnswer = new Date().toISOString();
+    failingSince = null;
+    if (!layer().changes.saving().waiting) lastAnswer = new Date().toISOString();
     setLine('fine');
     sendIn(LOOK_AGAIN);
   } catch (failure) {
-    const isOver = failure instanceof Refused;
-    setLine(isOver ? 'signed out' : 'no answer');
-    if (!isOver) sendIn(wait);
+    const now = lineAfter(failure);
+    setLine(now);
+    if (now !== 'signed out') sendIn(wait);
     wait = Math.min(wait * 2, LONGEST_WAIT);
     throw failure;
   } finally {
@@ -114,6 +144,17 @@ async function send(about: About): Promise<void> {
 /** Sends now, and takes in what is new, in this class or in every one open. Rejects when there was no answer; it is tried
     again all the same. Asked while it is sending, it goes round once more, so what was just made is in it. */
 export const sendNow = (classId?: ClassId): Promise<void> => send(classId ? [classId] : 'every class');
+
+/** Whether the server has all this device did to this class, and this device all it has of it. Another class's stuck save is
+    no matter. */
+export async function isInStep(classId: ClassId): Promise<boolean> {
+  try {
+    await sendNow(classId);
+    return true;
+  } catch {
+    return isRoundWhole && !layer().changes.hasFailed(classId);
+  }
+}
 
 /** After a change, or to hear what is new in a class. While there is no answer the next try is already set. */
 export function sendSoon(classId?: ClassId): void {

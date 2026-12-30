@@ -13,6 +13,7 @@ import type { AssessmentId, CategoryId, ClassId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import { countsIn, shareText, termCrossed } from './movesGrade.ts';
 import { layer } from './parts.ts';
+import { isPartOf } from './separate.ts';
 
 export type { Move } from '../data-api/gradeMoved.ts';
 
@@ -51,9 +52,16 @@ function dateMove(classId: ClassId, before: Piece, after: Piece): Move | null {
   return crossed && { what: 'date', term: crossed.name, isOut: crossed.isOut };
 }
 
+/** Whether anyone has a mark on it as it was or as it will be. A level on a rubric's row stops counting once the rubric is
+    off, and counts again when it is back. */
+function hasScores(classId: ClassId, before: Piece, after: Piece): boolean {
+  const [was, now] = [before, after].map(piece => isPartOf(layer().work.workAs(classId, piece)));
+  return scoredOn(classId, before.id, held => Boolean(was?.(held) || now?.(held))) > 0;
+}
+
 function scoringMove(classId: ClassId, before: Piece, after: Piece): Move | null {
   const told = ({ scoring, outOf, rubric, competencies }: Piece) => [scoring, outOf, rubric, [...competencies].sort()];
-  return isSame(told(before), told(after)) || !scoredOn(classId, before.id) ? null : { what: 'scoring' };
+  return isSame(told(before), told(after)) || !hasScores(classId, before, after) ? null : { what: 'scoring' };
 }
 
 /** What the change moves, in the order it is said. None for a reading benchmark, which counts toward no grade. */

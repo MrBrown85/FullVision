@@ -12,6 +12,7 @@ import { watchOpener } from './backToOpener.ts';
 import { DemoAddress } from './DemoAddress.tsx';
 import { moveInApp } from './inAppLinks.ts';
 import { parseAsks, signInLink } from './links.ts';
+import { stopKeysWhileLocked } from './lockedKeys.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { focusPressed } from './pressFocus.ts';
@@ -52,6 +53,7 @@ const failed = (error: unknown): void => {
   show(<Opening hasFailed />);
 };
 
+stopKeysWhileLocked();
 document.addEventListener('click', moveInApp);
 document.addEventListener('pointerdown', focusPressed, true);
 watchOpener(router);

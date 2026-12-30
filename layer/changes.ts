@@ -62,6 +62,8 @@ export interface Changes {
   /** Sends what waits, for every class, and takes in what is new: in every class open here, or only in those `about`.
       Rejects when the server gave no answer. */
   send(about?: readonly ClassId[]): Promise<void>;
+  /** Whether the server gave no good answer the last time it was asked about this class. */
+  hasFailed(classId: ClassId): boolean;
   saving(): Saving;
   onNews(hear: (news: News) => void): () => void;
 }
@@ -89,6 +91,7 @@ class OneList implements Changes {
   readonly #keys = new WeakMap<KeptClass, readonly string[]>();
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
+  readonly #failed = new Set<ClassId>();
   #hasProblem = false;
   #isDeviceFull = false;
   #keeping: Promise<unknown> = Promise.resolve();
@@ -196,7 +199,9 @@ class OneList implements Changes {
       for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
         try {
           while (await this.#exchange(classId));
+          this.#failed.delete(classId);
         } catch (failure) {
+          this.#failed.add(classId);
           // A class the server can't do keeps none of the others back.
           if (!wasAnswered(failure)) throw failure;
           faults.push(failure);
@@ -205,6 +210,8 @@ class OneList implements Changes {
     });
     if (faults.length) throw faults[0];
   }
+
+  hasFailed = (classId: ClassId): boolean => this.#failed.has(classId);
 
   saving(): Saving {
     const all = [...this.#classes.values()];

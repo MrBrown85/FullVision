@@ -36,10 +36,12 @@ function toGrade(): number | null {
 
 let timer: ReturnType<typeof setTimeout> | undefined;
 let isWatching = false;
+let isLeaving = false;
 
 function show(): void {
   clearTimeout(timer);
   timer = undefined;
+  if (isLeaving) return;
   const count = isOn() ? toGrade() : null;
   if (count !== null) AppBadge.set(count);
 }
@@ -79,6 +81,21 @@ export async function turnIconCount(to: boolean): Promise<void> {
   if (!to) await AppBadge.turnOff();
   noteChoice();
   await countEveryClass();
+}
+
+/** Milliseconds signing out waits for the browser to end a push. */
+const LONGEST = 3000;
+
+/** Signing out: how much waits for a teacher is nobody else's to see. The number goes, and no count begun before puts it back,
+    nor a push this device asked for before the switch. The page is loaded again after it. */
+export async function forgetCount(): Promise<void> {
+  isLeaving = true;
+  AppBadge.clear();
+  if (readHere(KEY) !== '1') return; // it asked for none
+  const late = new Promise<void>(resolve => {
+    setTimeout(resolve, LONGEST);
+  });
+  await Promise.race([AppBadge.pushUnsubscribe(), late]);
 }
 
 /** The number itself, once every class has loaded. Null while none has. */

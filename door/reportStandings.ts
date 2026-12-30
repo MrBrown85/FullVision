@@ -188,12 +188,8 @@ export function standingsOf(of: Reported): Standings {
         },
       };
     },
-    together: (ids, now) =>
-      earlierOf(
-        grades,
-        grades.rollUp(id => (ids.includes(id) ? beforeOf(id) : 0)),
-        now,
-      ),
+    // The plain mean, as the folder's level now is: how its courses count is for the overall alone.
+    together: (ids, now) => earlierOf(grades, mean(ids.map(beforeOf).filter(level => level > 0)) ?? 0, now),
     focus: focusOf(of, fromOf),
     overall:
       grades.of.style === 'proficiency'

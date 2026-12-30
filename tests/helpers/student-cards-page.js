@@ -177,7 +177,7 @@ export async function openPage({ server, students }) {
     root = null;
     await settle();
   };
-  return { ...handsOn(document), prints, errors, show, close };
+  return { ...handsOn(document), prints, errors, show, close, words: () => document.body.textContent };
 }
 
 /** Everything as it was before openPage. */

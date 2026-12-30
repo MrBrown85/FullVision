@@ -59,7 +59,11 @@ export interface Assessments {
   deleteForGood(classId: ClassId, id: AssessmentId): string | null;
   /** For marks (`work.ts`). Null: it is not in the class. */
   readonly workOf: (classId: ClassId, id: AssessmentId) => Work | null;
+  /** The same of a piece as it was, or as it would be. */
+  readonly workAs: (classId: ClassId, piece: Told) => Work;
 }
+
+type Told = Pick<Assessment, 'id' | 'scoring' | 'outOf' | 'rubric' | 'competencies' | 'eachStudent'>;
 
 interface NewWork extends Puts {
   /** From a form, which has given it one so that saving twice makes one. */
@@ -197,12 +201,15 @@ class OpenAssessments implements Assessments {
 
   workOf = (classId: ClassId, id: AssessmentId): Work | null => {
     const work = this.read(classId, id);
-    if (!work) return null;
+    return work && this.workAs(classId, work);
+  };
+
+  workAs = (classId: ClassId, work: Told): Work => {
     const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);
     const rows = rubric ? rubric.rows.map(({ origin }) => origin) : work.competencies;
     const boxes = rubric ? rubric.rows.flatMap(row => row.boxes.map(box => [box.origin, row.origin] as const)) : [];
     const { teams } = this.#needs;
-    const groups = teams.on(classId, id).map(({ members }) => members);
+    const groups = teams.on(classId, work.id).map(({ members }) => members);
     const scored = rubric ? [...rubric.competencies, ...rubric.rows.flatMap(row => row.competencies)] : [];
     return {
       scoring: work.scoring,
@@ -212,8 +219,8 @@ class OpenAssessments implements Assessments {
       besides: rubric?.rows.length ? work.competencies.filter(id => !scored.includes(id)) : [],
       boxes: Object.fromEntries(boxes),
       groups,
-      byStudents: teams.byStudents(classId, id),
-      mayGroup: teams.mayMake(classId, id) || groups.some(({ length }) => length < 2),
+      byStudents: teams.byStudents(classId, work.id),
+      mayGroup: teams.mayMake(classId, work.id) || groups.some(({ length }) => length < 2),
       eachStudent: work.eachStudent,
     };
   };
