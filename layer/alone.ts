@@ -77,6 +77,13 @@ export function notesKept(parts: Parts): Held | null {
   return notes.length ? { part: 'wrote', put: Object.fromEntries(notes) } : null;
 }
 
+/** The notes on words put under another key as well, from each to each. */
+export function notesCarried(parts: Parts, moves: readonly (readonly [from: string, to: string])[]): readonly Held[] {
+  const notes = notesOn(parts);
+  const own = moves.flatMap(([from, to]) => (isAlone(parts, from) ? [[to, notes[from] ?? null] as const] : []));
+  return own.length ? [{ part: 'wrote', put: { ...notes, ...Object.fromEntries(own) } }] : [];
+}
+
 type Theirs = MarkState & { readonly student: StudentId };
 
 /** Of the marks of a group as it is made: what those `isNew` to it have, and not everyone in it, is for each of those alone. */

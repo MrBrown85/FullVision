@@ -18,7 +18,7 @@ import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
 import { typeReading } from '../../../data-api/readings.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { typeInBox, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
+import { typeInBox, typeComplete, typeOwnLine, typePoints, typeStatus } from '../../../data-api/typed.ts';
 import type { Undone } from '../../../data-api/undo.ts';
 import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
@@ -40,6 +40,7 @@ const DOOR = {
   setFromPaper,
   typeComment: typeInBox,
   typeComplete,
+  typeOwnLine,
   typePoints,
   typeReading,
   typeStatus,
@@ -55,6 +56,9 @@ export interface GraderTold {
   /** What its Undo takes back (undoChange). Null for no Undo. */
   readonly change: ChangeId | null;
 }
+
+/** How long after the last key an Overall Comment saves, in milliseconds. It saves when it is left too. */
+export const SAVES_AFTER = 800;
 
 const CLEARED_LASTS = 5000;
 const REFUSED_LASTS = 6000;
@@ -158,6 +162,15 @@ export function commentLeft(cell: Cell, text: string, door: GraderActs = DOOR): 
   return comment === door.readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment
     ? null
     : refusedOf(door.typeComment(cell, comment));
+}
+
+/** Saves the line for one student of a group alone, as the Overall Comment is saved. Graded separately by then, they have no
+    such line. */
+export function ownLineLeft(cell: Cell, text: string, door: GraderActs = DOOR): GraderTold | null {
+  const { own } = door.readBoxes(cell.classId, cell.studentId, cell.assessmentId);
+  const words = text.trim();
+  if (own === null) return notSaved();
+  return words === own ? null : refusedOf(door.typeOwnLine(cell, words));
 }
 
 /** Saves a comment on a criterion or a competency, when it is left. Emptied, it is taken off. */

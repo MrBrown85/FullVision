@@ -53,7 +53,13 @@ export const typeComment = (cell: Cell, comment: string): Saved =>
 
 /** The Overall Comment, from the box of whoever is graded together: a group's is for the group. */
 export const typeInBox = (cell: Cell, comment: string): Saved =>
-  typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment, isWithGroup(cell)));
+  typeWords({ ...cell, rowId: null }, 'overall', () =>
+    setComment(cell, comment, isWithGroup(cell) ? 'group' : undefined),
+  );
+
+/** The line for this student alone, beside their group's Overall Comment. */
+export const typeOwnLine = (cell: Cell, comment: string): Saved =>
+  typeWords({ ...cell, rowId: null }, 'own', () => setComment(cell, comment, 'student'));
 
 /** The Note for the Report. */
 export const typeNote = (cell: Cell, write: () => Saved): Saved => typeWords({ ...cell, rowId: null }, 'report', write);

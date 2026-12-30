@@ -1,6 +1,7 @@
 // What work marked with levels is marked on, in full: its rubric, or its competencies. And the box ticked under a level.
 import type { Boxes, Marked, Marking, MarkingLevel, MarkingRow, RowComment, RowComments } from '../data-api/marking.ts';
-import { asGroups } from '../layer/alone.ts';
+import { asGroups, wordsOn } from '../layer/alone.ts';
+import { partKey } from '../layer/change.ts';
 import type { Held, MarkState } from '../layer/change.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { number, text } from '../layer/reads.ts';
@@ -157,13 +158,31 @@ export const readBoxes = keptForStudent((classId: ClassId, studentId: StudentId,
     const row = criterion ?? competency;
     return row !== undefined && isOwnRow(cell, toRowId(row));
   };
-  const mark = isWithGroup(cell) ? asGroups(markOn(cell), held => !isTheirs(held)) : markOn(cell);
+  const isInGroup = isWithGroup(cell);
+  const mark = isInGroup ? asGroups(markOn(cell), held => !isTheirs(held)) : markOn(cell);
   const rows = readAssessment(classId, assessmentId)?.rows ?? [];
+  const rowOf = (id: RowId): RowComments => {
+    const said = commentsOn(mark, id);
+    const earlier = isInGroup ? aloneOn(cell, id).map(({ words }) => words) : [];
+    return { ...said, own: [said.own, ...earlier].filter(Boolean).join('\n\n') };
+  };
   return {
     comment: text(mark.parts['comment/']?.put),
-    rows: Object.fromEntries(rows.map(({ id }) => [id, commentsOn(mark, id)])),
+    own: isInGroup ? (wordsOn(markOn(cell).parts, 'comment/').own ?? '') : null,
+    rows: Object.fromEntries(rows.map(({ id }) => [id, rowOf(id)])),
   };
 });
+
+/** What was written on a group's row for this student alone before the row was the group's: it stands with the group's own
+    comment, and shows on the line for this student. */
+function aloneOn(cell: Cell, rowId: RowId) {
+  if (isOwnRow(cell, rowId)) return [];
+  const { parts } = markOn(cell);
+  return (['line', 'beyond'] as const).flatMap(part => {
+    const { own: words } = wordsOn(parts, partKey({ part, ...rowAt(cell, rowId) }));
+    return words === null ? [] : [{ part, words }];
+  });
+}
 
 /** Gives a row a level, with its + or −, or clears it. */
 export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Saved =>
@@ -177,12 +196,17 @@ export function giveRowComment(cell: Cell, rowId: RowId, which: RowComment, comm
   const isHeld = marking?.kind === 'singlePoint' && which === 'wentBeyond';
   // On a group's row, a line for one student alone. Someone who has one can always change it.
   const isAlone = which === 'own' && (isWithGroup(cell) || commentsOn(markOn(cell), rowId).own !== '');
-  const mayHold = isHeld || (marking?.kind !== 'competencies' && (isAlone || isOwnRow(cell, rowId)));
+  const earlier = which === 'own' && isWithGroup(cell) ? aloneOn(cell, rowId) : [];
+  const takesOwn = marking?.kind !== 'competencies';
+  const mayHold = isHeld || earlier.length > 0 || (takesOwn && (isAlone || isOwnRow(cell, rowId)));
   const isThere = isRow && (which === 'comment' || mayHold);
   const why = refusal(cell, 'levels') ?? (isThere ? null : 'not found');
-  return typeRowComment(cell, rowId, which, () =>
-    giveTo(cell, why, [{ part: PARTS[which], ...rowAt(cell, rowId), put: comment }]),
-  );
+  const at = rowAt(cell, rowId);
+  // Changed, those words are on the line for them, or where the row has none stay in its comment.
+  const whose = 'student' as const;
+  const moved = earlier.map(({ part }, i) => ({ part, ...at, put: takesOwn || i ? null : comment, whose }));
+  const given = which === 'own' && !takesOwn ? [] : [{ part: PARTS[which], ...at, put: comment }];
+  return typeRowComment(cell, rowId, which, () => giveTo(cell, why, [...given, ...moved]));
 }
 
 /** Ticks a box or clears it, and gives the level the boxes now come to, unless the teacher picked another by hand. */

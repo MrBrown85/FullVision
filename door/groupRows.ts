@@ -1,7 +1,7 @@
 // One student of a pair or group on their own: graded separately on the whole piece, or apart on one row of it; and the
 // rows graded for each of them. What is copied to whom is layer/group.ts's.
 import type { GroupOf } from '../data-api/groupRows.ts';
-import { isAlone } from '../layer/alone.ts';
+import { asGroups, isAlone } from '../layer/alone.ts';
 import { isAlike, partKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -39,8 +39,9 @@ export const readGroupOf = kept(
 );
 
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'tick', 'comment']);
+/** What a student has of a grade that could be the group's: a line for them alone is no part of it. */
 const gradeOf = (cell: Cell): readonly Held[] =>
-  Object.values(markOn(cell).parts).filter(({ part }) => GRADE.has(part));
+  Object.values(asGroups(markOn(cell)).parts).filter(({ part }) => GRADE.has(part));
 
 /** The others whose grade could be copied: still with the group, and not Missing or Excused. */
 const holdersFor = (cell: Cell): readonly Cell[] =>

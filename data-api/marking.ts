@@ -271,12 +271,15 @@ export const readMarked = keptForStudent(
 export interface Boxes {
   /** The Overall Comment's. */
   readonly comment: string;
+  /** Beside it, the line for this student alone. Null for one who has none to write: not graded with a group. */
+  readonly own: string | null;
   readonly rows: Marked['comments'];
 }
 
 export const readBoxes = keptForStudent(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Boxes => ({
     comment: readMark({ classId, studentId, assessmentId }).comment,
+    own: null,
     rows: readMarked(classId, studentId, assessmentId).comments,
   }),
 );

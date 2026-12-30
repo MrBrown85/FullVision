@@ -177,7 +177,7 @@ const QUIET: Door = {
   readKeptComments: () => null,
   readLastComment: () => null,
   readLevelWords: () => 'auto',
-  readBoxes: () => ({ comment: '', rows: {} }),
+  readBoxes: () => ({ comment: '', own: null, rows: {} }),
   readMark: () => madeMark(),
   readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
@@ -212,6 +212,7 @@ const QUIET: Door = {
   readPoints: () => ({ points: null, problem: '' }),
   typeComment: saved,
   typeComplete: saved,
+  typeOwnLine: saved,
   typePoints: saved,
   typeReading: saved,
   typeStatus: saved,
@@ -222,6 +223,7 @@ export function madeDoor(more: Partial<Door> = {}): Door {
   // Nobody's words here are for one of a group alone, so the boxes hold what the marks do.
   const readBoxes: Door['readBoxes'] = (classId, studentId, assessmentId) => ({
     comment: door.readMark({ classId, studentId, assessmentId }).comment,
+    own: null,
     rows: door.readMarked(classId, studentId, assessmentId).comments,
   });
   return { ...door, readBoxes, ...more };

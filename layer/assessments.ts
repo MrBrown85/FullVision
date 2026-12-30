@@ -1,6 +1,6 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
 // answers what the marks need to know of each piece.
-import { notesFor } from './alone.ts';
+import { notesCarried, notesFor } from './alone.ts';
 import { isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
@@ -12,7 +12,7 @@ import type { Rubrics } from './rubrics.ts';
 import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
-import { madeAt } from './view.ts';
+import { layEdit, madeAt } from './view.ts';
 import type { Work } from './work.ts';
 import { newestFirst } from './when.ts';
 
@@ -144,11 +144,12 @@ class OpenAssessments implements Assessments {
     if (!before || isBlank(puts.title)) return null;
     const after = { ...before, ...puts };
     const isUndated = puts.assigned !== undefined && !puts.assigned;
+    const carried = this.#carried(classId, before, after);
     return this.#needs.changes.add(classId, [
       ...editsOf('assessment', id, { ...puts, ...(isUndated && { assigned: this.#needs.today(classId) }) }),
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
-      ...this.#carried(classId, before, after),
-      ...this.#kept(classId, before, after),
+      ...carried,
+      ...this.#kept(classId, before, after, carried),
     ]);
   }
 
@@ -232,35 +233,53 @@ class OpenAssessments implements Assessments {
       .filter(key => key.endsWith(`/${id}`) && key !== `assessment/${id}`)
       .map(key => ({ key, parts: this.#needs.changes.read(classId, key).parts }));
 
-  /** What was written for a student while they worked alone, noted as theirs when they are put in a group. */
-  #kept(classId: ClassId, { id, way, groups }: Assessment, after: Assessment): readonly Edit[] {
+  /** What was written for a student while they worked alone, noted as theirs when they are put in a group: with what the
+      same save `carried` under another row. */
+  #kept(
+    classId: ClassId,
+    { id, way, groups }: Assessment,
+    after: Assessment,
+    carried: readonly MarkEdit[],
+  ): readonly Edit[] {
     if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return [];
     const { things, changes, teams } = this.#needs;
     const was = teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
     return after.groups.flatMap(group => {
       const here = group.filter(student => things.read(classId, 'student', student));
-      const marks = here.map(student => ({ student, ...changes.read(classId, markKey({ student, work: id })) }));
+      const marks = here.map(student => {
+        const own = carried.filter(edit => edit.student === student);
+        return { student, ...own.reduce(layEdit, changes.read(classId, markKey({ student, work: id }))) };
+      });
       return notesFor(id, marks, ({ student }) => !was.includes(student));
     });
   }
 
   /** What each student has under one thing, put under another as well where they have nothing. It stays where it was, for
       when the work is changed back. */
-  #carried(classId: ClassId, before: Assessment, after: Assessment): readonly Edit[] {
+  #carried(classId: ClassId, before: Assessment, after: Assessment): readonly MarkEdit[] {
     const moves = this.#moves(classId, before, after);
     if (!moves.length) return [];
     return this.#marksOn(classId, before.id).flatMap(({ key, parts }) => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
       const student = key.split('/')[0] as StudentId;
       const put = (part: OnRow, about: Row): Json => parts[partKey({ part, ...about })]?.put ?? null;
-      return moves.flatMap(({ from, to, takes }) => {
+      const moved = moves.flatMap(({ from, to, takes }) => {
         const own = from.find(about => put('level', about) !== null);
         if (!own || put('level', to) !== null) return [];
-        return takes.flatMap((part): readonly MarkEdit[] => {
+        return takes.flatMap(part => {
           const has = put(part, own);
-          return has === null ? [] : [{ student, work: before.id, part, ...to, put: has }];
+          return has === null ? [] : [{ part, own, to, has }];
         });
       });
+      const notes = notesCarried(
+        parts,
+        moved.map(({ part, own, to }) => [partKey({ part, ...own }), partKey({ part, ...to })]),
+      );
+      return [...moved.map(({ part, to, has }) => ({ part, ...to, put: has })), ...notes].map((held): MarkEdit => ({
+        ...held,
+        student,
+        work: before.id,
+      }));
     });
   }
 

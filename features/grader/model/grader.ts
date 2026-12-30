@@ -15,6 +15,7 @@ import type { ReportNote } from '../../../data-api/reflection.ts';
 import { readReflection, readReportNote } from '../../../data-api/reflection.ts';
 import { mayRevise, readRevision } from '../../../data-api/revisions.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
+import { SAVES_AFTER } from './act.ts';
 import type { GraderBenchmark } from './benchmark.ts';
 import { benchmarkOf } from './benchmark.ts';
 import type { GraderGrade } from './grade.ts';
@@ -178,7 +179,6 @@ export interface GraderShown extends WorkShown {
   readonly print: GraderPrint | null;
 }
 
-const SAVES_AFTER = 800;
 const WIDTHS = { checklistWidth: 640, levelWordsWidth: 560 } as const;
 
 const STATUSES = [

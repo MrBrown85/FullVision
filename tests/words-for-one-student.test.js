@@ -1,7 +1,8 @@
 /**
  * A comment written for one student alone stays with that student, also when Individual work is made pair or group work
  * again, and never reaches the others or goes home to them. The group's next grade still reaches everyone, and so does a
- * comment written for the group from then on (docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md).
+ * comment written for the group: that student has the group's and then theirs, as a new paragraph (Colin, Dec 29, 2026:
+ * "Yes, keep both"; docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md).
  */
 import { beforeAll, expect, it } from 'vitest';
 import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
@@ -69,6 +70,7 @@ const inPairs = () => save({ together: { way: 'pair', pairs: [['ana', 'ben']] } 
 const alone = () => save({ together: { way: 'individual' } });
 const comments = () => [ANA, BEN].map(each => marks.readMark(each).comment);
 const lines = () => [ANA, BEN].map(at => marking.readMarked(ID, at.studentId, LAB).comments.plan?.comment ?? '');
+const both = (...paragraphs) => paragraphs.join('\n\n');
 const levels = row => [ANA, BEN].map(each => marks.readMark(each).levels[row]?.level ?? null);
 const apart = () => groupRows.readGroupOf(ID, 'ana', LAB).separate;
 
@@ -94,11 +96,11 @@ it('written while the work was Individual, on the whole work and on a row', asyn
   // From Ben's side it is the same.
   typed.typeRowLevel(BEN, 'ask', 2);
   expect([levels('ask'), comments(), apart()]).toEqual([[2, 2], ['See me, Ana.', ''], []]);
-  // Written for the pair now, both have it, and Undo gives Ana hers back.
+  // Written for the pair now, both have it, and Ana hers after it. Undo leaves her with hers.
   typed.typeComment(BEN, 'Good pair work.');
   marking.giveRowComment(BEN, 'plan', 'comment', 'Both of you plan well.');
-  expect(comments()).toEqual(['Good pair work.', 'Good pair work.']);
-  expect(lines()).toEqual(['Both of you plan well.', 'Both of you plan well.']);
+  expect(comments()).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+  expect(lines()).toEqual([both('Both of you plan well.', 'Ana, plan first.'), 'Both of you plan well.']);
   undo.undoLast(ID);
   undo.undoLast(ID);
   expect([comments(), lines()]).toEqual([
@@ -115,7 +117,10 @@ it('a student who joins a pair that has a comment takes it with the next grade',
   typed.typeComment(CAL, 'Cal, start here.');
   save({ together: { way: 'group', groups: [['ana', 'ben', 'cal']] } });
   typed.typeRowLevel(ANA, 'plan', 3);
-  expect(marks.readMark(CAL)).toMatchObject({ comment: 'Cal, start here.', levels: { plan: { level: 3 } } });
+  expect(marks.readMark(CAL)).toMatchObject({
+    comment: both('Good pair work.', 'Cal, start here.'),
+    levels: { plan: { level: 3 } },
+  });
   expect(comments()).toEqual(['Good pair work.', 'Good pair work.']);
   typed.typeComment(CAL, '');
   marks.setComment(BEN, 'All three of you.');
@@ -155,17 +160,21 @@ it('Missing or Excused, off and on, and with the pair’s own comment there', as
     marks.setStatus(ANA, null);
     expect([levels('plan'), comments()]).toEqual([
       [3, 3],
-      [words, 'Good pair work.'],
+      [both('Good pair work.', words), 'Good pair work.'],
     ]);
   }
   typed.typeRowLevel(BEN, 'plan', 2);
-  expect([levels('plan'), comments(), apart()]).toEqual([[2, 2], ['Get well, Ana.', 'Good pair work.'], []]);
-  // With both out, Ana is the last to hold the pair's grade. Ben takes that with the pair's comment, not hers.
+  expect([levels('plan'), comments(), apart()]).toEqual([
+    [2, 2],
+    [both('Good pair work.', 'Get well, Ana.'), 'Good pair work.'],
+    [],
+  ]);
+  // With both out, Ana is the last to hold the pair's grade, and its comment. Ben takes that, and not hers.
   marks.setStatus(BEN, 'missing');
   marks.setStatus(ANA, 'missing');
   marks.setStatus(BEN, null);
   expect(levels('plan')[1]).toBe(2);
-  expect(comments()).toEqual(['Get well, Ana.', 'Good pair work.']);
+  expect(comments()).toEqual([both('Good pair work.', 'Get well, Ana.'), 'Good pair work.']);
 });
 
 it('Mark Blank Cells passes over the one it was written for, with their partner Missing too', async () => {
@@ -215,13 +224,13 @@ it.each(boxes)(
       ['See me, Ana.', ''],
       ['Ana, plan first.', ''],
     ]);
-    // One written for the pair is in them, and hers comes back to her, not to them, with Undo.
+    // One written for the pair is in them, and hers is not.
     act().commentLeft(ANA, 'Good pair work.');
     act().rowCommentLeft(ANA, 'plan', 'comment', 'Plan together.');
     expect(shown()).toEqual(['Good pair work.', 'Plan together.']);
     expect([comments(), lines()]).toEqual([
-      ['Good pair work.', 'Good pair work.'],
-      ['Plan together.', 'Plan together.'],
+      [both('Good pair work.', 'See me, Ana.'), 'Good pair work.'],
+      [both('Plan together.', 'Ana, plan first.'), 'Plan together.'],
     ]);
     undo.undoLast(ID);
     undo.undoLast(ID);
@@ -373,4 +382,123 @@ it('a level that no longer shows is kept under the pair’s score', async () => 
   alone();
   save({ scoring: 'competencies', outOf: null });
   expect(levels('plan')).toEqual([null, 2]);
+});
+
+/* Ana's own line, under her name in the Grader's list of the pair. */
+const members = () => grader.readGrader({ ...PLACE, studentId: 'ana' }).group.members;
+const herLine = () => members().map(({ line }) => line?.text ?? null);
+const type = (at, words) => graderAct.ownLineLeft(at, words);
+const pair = () => open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+const giveBoth = () =>
+  parts.changes.add(
+    ID,
+    ['ana', 'ben'].map(student => ({ student, work: LAB, part: 'return', put: true })),
+  );
+const givenTo = student =>
+  parts.changes.read(ID, `${student}/${LAB}`).returned.given.find(({ part }) => part === 'comment')?.put ?? null;
+
+it('a line typed for one of a pair in the Grader is hers alone, beside the pair’s box, and goes home with the next Return', async () => {
+  parts = await pair();
+  typed.typeRowLevel(ANA, 'plan', 3);
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  type(ANA, 'See me, Ana.');
+  expect([inGrader()[0], inAssignments()[0], herLine()]).toEqual([
+    'Good pair work.',
+    'Good pair work.',
+    ['See me, Ana.', ''],
+  ]);
+  giveBoth();
+  expect([givenTo('ana'), givenTo('ben')]).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+  // Changed after it, and the pair's too: what they have stays until the next Return.
+  type(ANA, both('Come at lunch.', 'Bring the graph.'));
+  blockAct.commentLeft(ANA, 'Well measured, both.');
+  expect(herLine()).toEqual([both('Come at lunch.', 'Bring the graph.'), '']);
+  expect([givenTo('ana'), givenTo('ben')]).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+  giveBoth();
+  expect([givenTo('ana'), givenTo('ben')]).toEqual([
+    both('Well measured, both.', 'Come at lunch.', 'Bring the graph.'),
+    'Well measured, both.',
+  ]);
+  // A box left as it was saves nothing. Emptied, hers is off and the pair's stays; Undo gives it back.
+  type(ANA, both('Come at lunch.', 'Bring the graph.'));
+  type(ANA, '');
+  expect(comments()).toEqual(['Well measured, both.', 'Well measured, both.']);
+  undo.undoLast(ID);
+  expect([herLine()[0], inGrader()[0]]).toEqual([both('Come at lunch.', 'Bring the graph.'), 'Well measured, both.']);
+  expect(apart()).toEqual([]);
+});
+
+it('a line can be written to one who is Missing, and none to one graded separately, who has one comment', async () => {
+  await pair();
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  marks.setStatus(BEN, 'missing');
+  type(BEN, 'Hand in your half, Ben.');
+  expect(herLine()).toEqual(['', 'Hand in your half, Ben.']);
+  expect(comments()).toEqual(['Good pair work.', 'Hand in your half, Ben.']);
+  marks.setStatus(BEN, null);
+  expect(comments()[1]).toBe(both('Good pair work.', 'Hand in your half, Ben.'));
+  groupRows.gradeSeparately(BEN);
+  expect(herLine()).toEqual(['', null]);
+  expect(grader.readGrader({ ...PLACE, studentId: 'ben' }).comment.text).toBe(
+    both('Good pair work.', 'Hand in your half, Ben.'),
+  );
+});
+
+it('made Individual and a pair again, the pair’s comment is the pair’s and her line is hers, changed meanwhile or not', async () => {
+  for (const [now, hers] of [
+    [null, 'See me, Ana.'],
+    [both('Good pair work.', 'See me at lunch, Ana.'), 'See me at lunch, Ana.'],
+  ]) {
+    await pair();
+    graderAct.commentLeft(ANA, 'Good pair work.');
+    type(ANA, 'See me, Ana.');
+    alone();
+    expect(comments()).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+    if (now) typed.typeComment(ANA, now);
+    inPairs();
+    typed.typeRowLevel(BEN, 'plan', 3);
+    expect([inGrader()[0], herLine(), levels('plan'), apart()]).toEqual(['Good pair work.', [hers, ''], [3, 3], []]);
+    expect(comments()).toEqual([both('Good pair work.', hers), 'Good pair work.']);
+  }
+});
+
+it('a restored backup keeps the pair’s comment and her line apart', async () => {
+  const first = await pair();
+  typed.typeRowLevel(ANA, 'plan', 3);
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  type(ANA, 'See me, Ana.');
+  const file = JSON.parse(JSON.stringify(backup.classFile(first.changes, ID)));
+  parts = await openOnDoor({ id: ID, fields: { name: 'Science 8', grade: '8' }, things: [] });
+  const again = backup.editsFromFile(file, { classId: ID, name: 'Science 8', isKnown: () => true, newId: () => 'new' });
+  parts.changes.add(ID, again);
+  changes.noteChoice();
+  expect([inGrader()[0], herLine()]).toEqual(['Good pair work.', ['See me, Ana.', '']]);
+  graderAct.commentLeft(ANA, 'Well measured.');
+  expect(comments()).toEqual([both('Well measured.', 'See me, Ana.'), 'Well measured.']);
+});
+
+it('what each of them reads, on their page, their report and a printed sheet: both for her, the pair’s for him, no label', async () => {
+  const [feedback, sheets] = await Promise.all([
+    import('../data-api/pieceFeedback.ts'),
+    import('../data-api/reportFeedback.ts'),
+  ]);
+  parts = await pair();
+  typed.typeRowLevel(ANA, 'plan', 3);
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  type(ANA, 'See me, Ana.');
+  giveBoth();
+  const read = id => [
+    feedback.readPieceFeedback(ID, id, LAB).comment,
+    sheets.readReportFeedback(ID, id, 0).pieces[0].comment.join('\n\n'),
+  ];
+  expect(read('ana')).toEqual(Array(2).fill(both('Good pair work.', 'See me, Ana.')));
+  expect(read('ben')).toEqual(Array(2).fill('Good pair work.'));
+});
+
+it('Mark Blank Cells: a pair with only its comment is blank but for the one with a line', async () => {
+  await pair();
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  expect([ANA, BEN].map(blanks.kindOf)).toEqual(['blank', 'blank']);
+  type(ANA, 'See me, Ana.');
+  expect([ANA, BEN].map(blanks.kindOf)).toEqual([null, 'blank']);
 });
