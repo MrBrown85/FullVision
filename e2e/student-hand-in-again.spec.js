@@ -51,6 +51,12 @@ async function handIn(page, fails, note) {
       body: Buffer.from(got.bytes || []),
     });
   });
+  // Playwright can't read a Blob that WebKit sends: it goes up as its bytes.
+  await page.addInitScript(() => {
+    const { fetch } = window;
+    window.fetch = async (url, init) =>
+      fetch(url, init?.body instanceof Blob ? { ...init, body: await init.body.arrayBuffer() } : init);
+  });
   await page.goto('/s/#P3R8-WDK4');
   await page.getByLabel('Student Number').fill('0123456');
   await page.getByRole('button', { name: 'Yes' }).click();

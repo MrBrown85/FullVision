@@ -814,6 +814,28 @@ describe('a finish the server did not answer is asked again by itself', () => {
     expect([...dev.fn.world.subs.values()][0].note).toBe('My lab.');
   });
 
+  it('a photo going in with a PowerPoint file on the card too: the photo’s button says Handing In…', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await page.click('[data-segment="upcoming"]');
+    await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
+    await page.T.sendFiles([{}], -1);
+    await page.T.sendChange({
+      classList: { contains: c => c === 'sp-send-input' },
+      getAttribute: () => null,
+      files: [{ name: 'Slides.pptx', type: '', size: 9 }],
+    });
+    await page.settle();
+    expect(text(page, '.sp-wd-cant-how')).toContain('Hand it in on its own.');
+    await page.click('[data-act="send-go"]');
+    await page.settle();
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+  });
+
   it('Back while a Replace waits, then Replace again: the hand-in under way, not a second one', async () => {
     const dev = school();
     const page = await signIn(dev);
