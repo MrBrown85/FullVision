@@ -15,7 +15,7 @@
    student page on and Return Grades set to When I Return Them). In any
    other class the data layer's returned set is the working copy itself
    (getReturnedScores, getReturnedRubricCheckIds), so such a class prints
-   exactly what it printed before (tests/report-surfaces-other-classes.test.js).
+   exactly what it printed before (tests/report-holds-drafts-door.test.js).
 
    Three things go through here, and tests/report-score-seam.test.js fails
    when a report file goes around any of them:
