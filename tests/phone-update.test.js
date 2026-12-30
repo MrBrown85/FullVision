@@ -240,19 +240,41 @@ it('goes on saying so for a refused mark when the same work’s other competency
   }
 });
 
-it('goes on saying so for a refused observation when the student’s next one is saved', async () => {
-  const observe = words => ctx => ctx.addQuickOb(classId, cell.sid, words, [], 'strength', 'whole-class');
-  refuse(({ path, body }) => path.endsWith('/create_observation') && body.p_body === 'Led the lab');
-  await refusedBefore(observe('Led the lab'), ['create_observation'], ctx => {
-    goOffline(ctx);
-    observe('Cleaned up')(ctx);
-  });
+// The next one names the same student or class, and is another thing.
+it.each([
+  [
+    'observation when the student’s next one',
+    'create_observation',
+    (ctx, words) => ctx.addQuickOb(classId, cell.sid, words, [], 'strength', 'whole-class'),
+  ],
+  [
+    'bulletin when the class’s next one',
+    'post_bulletin',
+    (ctx, words) =>
+      ctx._writeRpc('post_bulletin', {
+        p_course_id: classId,
+        p_bulletin: { body: words },
+        p_files: null,
+        p_idempotency_key: randomUUID(),
+      }),
+  ],
+])('goes on saying so for a refused %s is saved', async (_, endpoint, write) => {
+  refuse(({ path, body }) => path.endsWith(`/${endpoint}`) && JSON.stringify(body).includes('Led the lab'));
+  await refusedBefore(
+    ctx => write(ctx, 'Led the lab'),
+    [endpoint],
+    ctx => {
+      goOffline(ctx);
+      write(ctx, 'Cleaned up');
+    },
+  );
   host.online = true;
   const ctx = await open();
-  await expect.poll(() => sent('create_observation').map(each => each.p_body)).toContain('Cleaned up');
+  await expect.poll(() => JSON.stringify(sent(endpoint))).toContain('Cleaned up');
   await settle(500);
   expect(saving(ctx)).toEqual(NOT_SAVED);
-  expect(kept('create_observation')).toMatchObject([{ p_body: 'Led the lab' }]);
+  expect(kept(endpoint)).toHaveLength(1);
+  expect(JSON.stringify(kept(endpoint))).toContain('Led the lab');
 });
 
 it('keeps a refused comment that a newer level for the same work left alone', async () => {
