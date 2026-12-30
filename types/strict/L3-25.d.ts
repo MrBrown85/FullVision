@@ -46,13 +46,6 @@ export interface ResBatch {
   files: { path: string; order?: number }[];
 }
 
-/** A page the photo queue holds, as _handoutCommit reads it. */
-export interface ResQueuedPage {
-  id: string;
-  batch?: unknown;
-  order?: number;
-}
-
 /** A resource row as the server's list_course_resources and add calls send it. */
 export interface ServerRes {
   id?: string;
