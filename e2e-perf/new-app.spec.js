@@ -15,8 +15,20 @@ import { PIECE, workIn } from './work-in.js';
 const APP = process.env.SPEED_APP;
 const ROUNDS = Number(process.env.SPEED_ROUNDS) || 3;
 const CPU = Number(process.env.PERF_CPU) || 4;
-/** In milliseconds. */
-const LIMITS = {};
+/** In milliseconds: twice the slowest of ten rounds, rounded up, because one of GitHub's machines can take twice as long as another.
+    Beside each, that run's middle and slowest round, and the old app's middle of five on the same machine, with 842 pieces of
+    work in (Dec 30 2026, run 52797645302). The aim is less: 1 s for a page and 0.1 s for a press. */
+const LIMITS = {
+  'Gradebook, opened': 3800, // 1,729, 1,875; old 9,230
+  'Grader, from a cell': 1000, // 331, 494; old 1,082
+  'Grader, next student': 500, // 112, 235; old 466
+  'Grader, a level': 1600, // 713, 760
+  'Grader, closed': 550, // 247, 269; old 8,252
+  'Assignments, from the Gradebook': 1300, // 591, 648; old 3,937, loaded whole
+  'Assignments, a piece opened': 650, // 298, 314; old 2,823
+  'Assignments, a level': 1000, // 466, 497; old 1,006
+  'Gradebook, from Assignments': 650, // 296, 314
+};
 
 const THUMB = readFileSync('assets/sample-work/cell-lab-cece-1-thumb.jpg').toString('base64');
 
