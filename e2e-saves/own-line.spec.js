@@ -10,7 +10,8 @@ test.skip(!IS_NEW, 'the old layer keeps no line beside a group’s Overall Comme
 test.afterEach(({ database }) => openUsualNext(database));
 
 const WORK = 'Bridge in Pairs';
-const NAMES = { Ana: 'Ana Birch', Ben: 'Ben Cedar' };
+// Names no other class here has.
+const NAMES = { Ana: 'Ana Birch', Bo: 'Bo Cypress' };
 const line = (page, who) => grader(page).getByRole('textbox', { name: `${NAMES[who]} Only` });
 const both = (...paragraphs) => paragraphs.join('\n\n');
 
@@ -28,7 +29,7 @@ async function openPair(page, database) {
     const who = { p_course_id: course, p_first_name: first, p_last_name: name.split(' ')[1] };
     places[first] = (await database.call('create_student_and_enroll', who)).enrollment_id;
   }
-  await database.call('save_collab', { p_id: work, p_mode: 'pairs', p_config: { pairs: [[places.Ana, places.Ben]] } });
+  await database.call('save_collab', { p_id: work, p_mode: 'pairs', p_config: { pairs: [[places.Ana, places.Bo]] } });
   await page.goto('/gradebook');
   await page.getByRole('combobox', { name: 'Select course' }).selectOption(course);
   await openGrader(page);
@@ -70,7 +71,7 @@ test('a line for one of a pair is stored after the pair’s comment on her mark 
   await openGrader(page);
   await expect(comment(page)).toHaveValue('Your bridge held the most.');
   await expect(line(page, 'Ana')).toHaveValue('See me about your plan.');
-  await expect(line(page, 'Ben')).toHaveValue('');
+  await expect(line(page, 'Bo')).toHaveValue('');
   await comment(page).fill('Strong triangles, both.');
   await line(page, 'Ana').fill('Come at lunch.\n\nBring the plan.');
   await line(page, 'Ana').blur();
