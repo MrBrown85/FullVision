@@ -188,6 +188,7 @@ for (const slow of [false, true]) {
       await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await expect(page.getByText(/^Recording · .* · 1 Part$/)).toBeVisible();
       await page.getByRole('button', { name: 'Withdraw' }).click();
+      await page.getByRole('alertdialog', { name: 'Withdraw Work?' }).getByRole('button', { name: 'Withdraw' }).click();
       await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Hand In Recording|Hand In Saved Parts/ })).toBeVisible();
       expect(errors).toEqual([]);
@@ -379,7 +380,16 @@ test.describe('Your Recording', () => {
     await expect(page.locator('.sp-rec-chip')).toHaveText('Handed In');
     await expect(page.locator('.sp-rec-handle')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Open / })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Withdraw' }).click();
+    const withdraw = page.getByRole('button', { name: 'Withdraw' });
+    const question = page.getByRole('alertdialog', { name: 'Withdraw Work?' });
+    await withdraw.click();
+    await expect(question).toContainText('returns to Assignments. After grading starts, ask your teacher instead.');
+    await question.getByRole('button', { name: 'Cancel' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(page.locator('.sp-rec-chip')).toHaveText('Handed In');
+    await expect(withdraw).toBeFocused();
+    await withdraw.click();
+    await question.getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('button', { name: 'Hand In Recording' })).toBeVisible();
   });
 });

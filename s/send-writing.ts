@@ -16,14 +16,19 @@
      Demo Mode keeps the writing with the work sent, and Withdraw puts it
      back as the draft unless there is a newer one.
 
+   Replace first makes the writing that was handed in the draft (WritingDrafts.keepSent), and Hand In waits for it:
+   whatever goes in, a photo alone too, takes the place of what was in, and the server deletes that.
+
    send.js calls these at its own steps (this file loads before it); it
    keeps nothing of its own but the send it drew last. */
 import { esc } from '../shared/html.ts';
 import type { StudentPageState } from './student.ts';
+import type { DraftKey } from './writing-drafts.ts';
 
 export const SendWriting = (function () {
   'use strict';
   var W = null as typeof Writing | null;
+  var S = null as StudentPageState | null;
   var shown = null as { send: StudentSendJob; piece: SvPiece } | null; // the send and piece Check and Send drew last
   function writing() {
     W = W || window.Writing;
@@ -55,11 +60,87 @@ export const SendWriting = (function () {
     return !!draft(send);
   }
 
+  var RETRY_MS = 5000;
+  var NOT_KEPT = {
+    unread: 'The writing did not load. Check the internet connection, then try again.',
+    unsaved: 'Your writing could not be saved. Check the internet connection, then try again.',
+  } as Record<string, string>;
+
+  /** The first time a send is drawn its draft is asked for, and Check and Send drawn again when it is in. */
+  function askOnce(send: StudentSendJob, p: SvPiece) {
+    if (send.writingAsked) return;
+    send.writingAsked = true;
+    if (send.replace && p.send!.sent && p.send!.sent.writing > 0) return keep(send);
+    read(send).then(function () {
+      const d = W!.draftOf(send);
+      if (d && d.chars > 0) W!.repaintSend(send);
+    });
+  }
+
+  function showing(send: StudentSendJob) {
+    return !!S && S.send === send && S.screen === 'send';
+  }
+
+  /** The draft asked for; on Replace, the writing handed in made the draft too. → '' or why not (WritingDrafts.keepSent). */
+  function read(send: StudentSendJob, refused?: (res: StudentRouteReply) => void) {
+    const mine = S;
+    const { id, student, real, revision } = send;
+    const w: DraftKey = { id, student, real, revision, ...(send.replace && { going: 'replace' }) };
+    return window.WritingDrafts.keepSent(S, w, () => S === mine, refused).then(function (no) {
+      send.writingRead = !no;
+      return no;
+    });
+  }
+
+  /** Before a real send starts: its writing is known, so it can't go without it. A send opened again after the page was
+      closed has only its photos on the device, and on Replace another device may have handed writing in since this page was
+      opened. → null, or the refusal that keeps the send waiting. */
+  function ready(send: StudentSendJob): Promise<StudentRouteReply | null> {
+    if (!writing() || !W!.on() || has(send)) return Promise.resolve(null);
+    if (!send.replace && (send.writingRead || !window.SendWays?.sendTakes(send, 'writing')))
+      return Promise.resolve(null);
+    let refusal: StudentRouteReply = { ok: false, error: 'network' };
+    return read(send, res => (refusal = res)).then(no => (no ? refusal : null));
+  }
+
+  /** Replace: the writing handed in made the draft, asked for until it is, while the student is here. */
+  function keep(send: StudentSendJob) {
+    var was = (send.writingHeld = send.writingHeld || 'reading');
+    read(send).then(function (no) {
+      send.writingHeld = no;
+      if (no !== was) W!.repaintSend(send);
+      if (!no) return;
+      window.setTimeout(function () {
+        if (showing(send)) return keep(send);
+        send.writingAsked = false; // asked again when this send is next drawn
+      }, RETRY_MS);
+    });
+  }
+
+  function notKeptHtml(send: StudentSendJob) {
+    var words = NOT_KEPT[send.writingHeld || ''];
+    return words ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(words) + '</p>' : '';
+  }
+
+  /** Withdraw, asked by `ask` once a draft with none of the writing in it has that too: it would be all the student had
+      left. → the answer, or why the writing isn't safe yet. */
+  function withdraw(p: SvPiece | null, student: string, ask: () => Promise<StudentRouteReply>) {
+    if (!p || !p.send || !p.send.sent || !(p.send.sent.writing > 0)) return ask();
+    const mine = S;
+    let refusal: StudentRouteReply = { ok: false, error: 'network' };
+    return window.WritingDrafts.keepSent(
+      S,
+      { id: p.id, student, real: true, going: 'withdraw' },
+      () => S === mine,
+      res => (refusal = res),
+    ).then(no => (no ? refusal : ask()));
+  }
+
   /**
    * Write in FullVision, while there is no writing yet.
    **/
   function startHtml(send: StudentSendJob, p: SvPiece) {
-    if (!on(p) || has(send) || send.busy) return '';
+    if (!on(p) || has(send) || send.busy || send.writingHeld) return '';
     return (
       '<button type="button" class="sp-btn sp-btn-tint sp-wr-start" data-act="writing-open">' +
       window.SendWays.iconFor('Write in FullVision') +
@@ -67,19 +148,13 @@ export const SendWriting = (function () {
     );
   }
 
-  /** The writing's card: its first line as a title, the next lines under it, and Edit. The first time a send is
-      drawn, its draft is asked for, and Check and Send drawn again when it is in.*/
+  /** The writing's card: its first line as a title, the next lines under it, and Edit.*/
   function cardHtml(send: StudentSendJob, p: SvPiece) {
     if (!on(p)) return heldHtml(send, p);
     shown = { send: send, piece: p };
-    if (!send.writingAsked) {
-      send.writingAsked = true;
-      W!.prefetch(send).then(function (d) {
-        if (d && d.chars > 0) W!.repaintSend(send);
-      });
-    }
+    askOnce(send, p);
     var d = draft(send);
-    if (!d) return '';
+    if (!d) return notKeptHtml(send);
     // Asked for now: this file loads before the writing model does.
     var lines = window.WritingModel.plainText(d.doc as WmDoc)
       .split('\n')
@@ -97,7 +172,7 @@ export const SendWriting = (function () {
       (rest ? '<p class="sp-wr-card-lines">' + esc(rest.slice(0, 240)) + '</p>' : '') +
       (d.waiting ? '<p class="sp-wr-card-saving" role="status">Saving Writing…</p>' : '') +
       '</div>' +
-      (send.busy
+      (send.busy || send.writingHeld
         ? ''
         : '<button type="button" class="sp-btn sp-btn-line sp-wr-edit" data-act="writing-open" aria-label="Edit Your Writing">Edit</button>') +
       '</section>'
@@ -109,14 +184,9 @@ export const SendWriting = (function () {
      */
   function heldHtml(send: StudentSendJob, p: SvPiece) {
     if (!writing() || !W!.on() || !p || !p.send || !p.send.takes) return '';
-    if (!send.writingAsked) {
-      send.writingAsked = true;
-      W!.prefetch(send).then(function (d) {
-        if (d && d.chars > 0) W!.repaintSend(send);
-      });
-    }
+    askOnce(send, p);
     var d = W!.draftOf(send);
-    if (!d || !(d.chars > 0)) return '';
+    if (!d || !(d.chars > 0)) return notKeptHtml(send);
     return (
       '<p class="sp-send-hint sp-ways-held-line sp-wr-held" role="status">' +
       esc('Your writing is saved but will not be handed in. This assignment does not accept writing.') +
@@ -156,6 +226,7 @@ export const SendWriting = (function () {
 
   /** Whether the writing has a save still to go in.*/
   function waiting(send: StudentSendJob) {
+    if (send.writingHeld) return true;
     var d = writing() ? W!.draftOf(send) : null;
     return !!(d && d.waiting);
   }
@@ -164,7 +235,9 @@ export const SendWriting = (function () {
    */
   function refusal(send: StudentSendJob, e: string) {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
-    if (writing()) W!.prefetch(send);
+    // Another device may have handed in since: Replace then starts from that.
+    if (writing() && send.replace) keep(send);
+    else if (writing()) W!.prefetch(send);
     return e === 'no_writing'
       ? 'The writing is empty. Add text, then hand it in.'
       : 'Your writing was changed on another device. Check it, then hand in again.';
@@ -201,6 +274,13 @@ export const SendWriting = (function () {
     if (shown && shown.send === send && !send.busy) W!.open(send, shown.piece);
   }
 
+  window.StudentPage.addScreens({
+    file: 'send-writing',
+    share: function (state) {
+      S = state;
+    },
+  });
+
   return {
     on: on,
     has: has,
@@ -210,6 +290,8 @@ export const SendWriting = (function () {
     labelHtml: labelHtml,
     route: route,
     waiting: waiting,
+    ready: ready,
+    withdraw: withdraw,
     refusal: refusal,
     demoTake: demoTake,
     demoUnsent: demoUnsent,

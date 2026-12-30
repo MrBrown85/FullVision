@@ -107,6 +107,7 @@ import './send-word.ts';
 import './send-ways.ts';
 import './send-ways-held.ts';
 import './send-when.ts';
+import './send-ask.ts';
 import './send.ts';
 import './rec-ui.ts';
 import './rec-play.ts';

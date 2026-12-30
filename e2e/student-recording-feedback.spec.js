@@ -178,7 +178,12 @@ test.describe('the cards act', () => {
       test.setTimeout(slow ? 90_000 : 30_000);
       test.skip(slow && test.info().project.name.startsWith('webkit'), 'a slowed CPU needs Chromium');
       await start(page, 'rec-sent', { slow, segment: 'Coming Up' });
+      const question = page.getByRole('alertdialog', { name: 'Withdraw Work?' });
       await rc(page).getByRole('button', { name: 'Withdraw' }).click();
+      await question.getByRole('button', { name: 'Cancel' }).click();
+      await expect(rc(page)).toHaveAttribute('data-rc', 'sent');
+      await rc(page).getByRole('button', { name: 'Withdraw' }).click();
+      await question.getByRole('button', { name: 'Withdraw' }).click();
       await expect(rc(page)).toHaveAttribute('data-rc', 'unfinished');
       await expect(rc(page).getByRole('button', { name: 'Withdraw' })).toHaveCount(0);
     });
