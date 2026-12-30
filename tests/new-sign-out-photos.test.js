@@ -13,5 +13,5 @@ it('says what would be lost when another teacher’s photo waits', async () => {
   PhotoQueue.configure({ store: { list: async () => [waits], update: async () => undefined } });
   await PhotoQueue.ready();
   sendTodays();
-  expect(await signOut(false)).toMatch(/^1 change hasn’t reached the server yet/);
+  expect(String(await signOut(false))).toMatch(/^1 change hasn’t reached the server yet/);
 });
