@@ -1,224 +1,123 @@
 # FullVision
 
-FullVision is a teacher-facing web application for standards-based grading, classroom observations, and report preparation in British Columbia classroom workflows.
+A gradebook and report writer for BC classroom teachers. It grades on the proficiency scale (Emerging, Developing, Proficient, Extending, with + and −) and in letters and percents for grades 10 to 12, against the BC curriculum's competencies.
 
-The repository ships three production runtimes:
+It is live at [fullvision.ca](https://fullvision.ca). [Try Demo Mode](https://fullvision.ca/login.html?demo=1) opens a sample class with no account.
 
-- the computer app at `app/index.html`, with its screens in `features/`
-- a mobile PWA at `teacher-mobile/index.html`
-- the student page at `s/index.html`
+Only teachers have accounts. A student opens their own page with a printed card. There is no parent portal. Student data is stored in Canada.
 
-The computer and phone apps share the same authentication, data, offline queue, and grading logic. The student page has no sign-in of its own: a student opens it with a printed card, and it talks to the server through the `student-submit` edge function.
+## What It Does
 
-Production is deployed at [fullvision.ca](https://fullvision.ca). For engineering work, treat local runs as the reliable verification path: the live site can temporarily return `503 usage_exceeded` when Netlify quota is exhausted.
+- **Grade:** assessments, rubrics, quizzes, group work and a spreadsheet-style Gradebook.
+- **See the work:** students hand in photos, PDFs, writing and recordings, and the teacher writes on them.
+- **Report:** observations, term questionnaires, comments and printed progress reports.
+- **Share:** each student's page shows their returned work, feedback, bulletins and reflections.
+- **Work offline:** changes are kept on the device and sent when the internet is back.
 
-## Product scope
+How to use each part is on the help site, [fullvision.ca/help](https://fullvision.ca/help/), built from `help/articles/`.
 
-FullVision is a teacher-owned workflow. Students have no accounts: they open their own page (`s/`) with a printed card. There is no parent portal.
+## The Apps
 
-Core capabilities include:
+| Who                            | What                      | Code                       |
+| ------------------------------ | ------------------------- | -------------------------- |
+| Teachers, on a computer        | React and TypeScript      | `app/`, `features/`, `ui/` |
+| Teachers, on a phone           | A web page, in TypeScript | `teacher-mobile/`          |
+| Teachers, on an iPhone         | SwiftUI                   | `ios/TeacherApp/`          |
+| Students                       | A web page, in TypeScript | `s/`                       |
+| Students, on an iPhone or iPad | SwiftUI                   | `ios/StudentApp/`          |
 
-- standards-based assessment authoring and scoring
-- spreadsheet-style gradebook workflows
-- category-aware grading configuration
-- rubric editing with criterion weights and level overrides
-- student profile and performance views
-- classroom observations and reusable observation templates
-- report builder and term questionnaire flows
-- roster and course-management tools
-- mobile speed-grading and observation capture
-- offline-aware client behavior with queued retry
-- the student page (`s/`): assignments, feedback, My Learning and questionnaires (behind a per-class build switch)
-- student cards, printed from Class Settings › Student Page (behind a per-class build switch)
-- Send Work: students send photos or PDFs of their work (behind a per-class build switch)
-- Mark Up: the teacher draws on a student's work, on desktop and phone (behind a per-class build switch)
-- Preview as Student: the teacher sees what a student's page shows (behind a per-class build switch)
-- the help site at `fullvision.ca/help`, built from `help/articles/`
-- Download All My Data: one Excel workbook of every class, from the account menu
+The Mac and iPad teacher apps in `ios/` are set aside.
 
-## Current application state
+## How It Fits Together
 
-- `main` is the source-of-truth branch.
-- The Supabase-backed v2 read/write architecture is the live application model.
-- Desktop and mobile both run against the shared runtime under `shared/`. The student page reads some of it too.
-- The open-work list is [docs/ROADMAP.md](docs/ROADMAP.md); decisions and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md) (to 2026-11-30) and [docs/decisions/](docs/decisions/README.md) (one file each since).
-- Rules for working in the repo are in [CLAUDE.md](CLAUDE.md).
-- What is built and what is open is in [docs/STATUS.md](docs/STATUS.md).
+```text
+app/ + features/    teacher-mobile/    ios/TeacherApp/
+              \            |            /
+               door/     what a screen may read and save
+                 |
+               layer/    the device's copy, waiting changes, every grade a teacher sees
+                 |
+               Supabase  one call for a class: changes in, news out
 
-## Architecture summary
+s/ + ios/StudentApp/  ->  the student-submit function  ->  Supabase
+```
 
-FullVision is a TypeScript application built from browser-global modules rather than a framework runtime.
+The database is Supabase (PostgreSQL) in `ca-central-1`; the live tables and functions are in `database/`. Netlify serves the site. The full map is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Shared runtime:
+## Run It
 
-- `shared/supabase.js` handles auth, session refresh, sign-out, and sensitive re-authentication
-- `shared/data.js` handles boot hydration, local cache orchestration, and canonical RPC dispatch
-- `shared/offline-queue.js` provides queued retry, dead-letter handling, and UI subscriptions
-- `shared/calc.js` provides grading, category, percentage, and letter-calculation helpers
-
-Desktop runtime:
-
-- entry point: `app/main.tsx`
-- routes: `app/routes.tsx`
-- screens in `features/`, over `door/` and `layer/`
-
-Mobile runtime:
-
-- entry point: `teacher-mobile/index.html`
-- shell: `teacher-mobile/shell.js`
-- tab modules in `teacher-mobile/`
-
-Platform model:
-
-- static site deployment on Netlify
-- runtime environment injection through `netlify/edge-functions/inject-env.js`
-- Supabase Auth, Postgres, RLS, and public RPC surface for persistence
-- two Supabase edge functions, `supabase/functions/student-submit` (the student page's server) and `supabase/functions/teacher-cards` (makes student cards); they deploy separately from Netlify
-- local cache plus `localStorage` fallback for responsiveness and offline safety
-- retry queue via `window.v2Queue`
-
-For the stable system view, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Quick start
-
-### Prerequisites
-
-- Node.js 24. The repo pins it in `.nvmrc`, the same version CI uses. With nvm, run `nvm install` and then `nvm use` in the repo folder.
-- npm (it comes with Node)
-
-### Install
+You need Node 24, which `.nvmrc` pins.
 
 ```bash
 git clone https://github.com/MrBrown85/FullVision.git
 cd FullVision
-nvm install   # reads .nvmrc (Node 24)
-npm ci        # installs exactly what package-lock.json pins
+nvm install
+npm ci
 ```
 
-### Run locally in demo mode
+The computer app, in Demo Mode, needs no keys:
 
 ```bash
-npm run dev
+FV_LAYER=new npx vite --config vite.app.config.mjs
 ```
 
-This serves the app at `http://localhost:8347`. Open `http://localhost:8347/login.html?demo=1` (or `login.html` and choose Try Demo Mode). Demo Mode runs in the browser with no Supabase credentials and is the fastest way to inspect the UI.
+Open `http://localhost:8350/login.html?demo=1`.
 
-### Run the checks
-
-Before you open a pull request, run only the tests for what you changed; GitHub runs the full sweep on the pull request, and Safari after the merge. The rules are in [docs/testing.md](docs/testing.md).
+The phone page and the student page:
 
 ```bash
-npx vitest run tests/<your test>.test.js          # the unit tests for your change
-npx playwright install                            # once per machine: the browsers the browser tests need
-npx playwright test e2e/<your spec>.spec.js       # the browser test for your change
-npm run format:check                              # Prettier; CI fails on unformatted files
+FV_LAYER=new npm run dev
 ```
 
-Two developer tools (neither is a check):
+Open `http://localhost:8347/teacher-mobile/` or `http://localhost:8347/s/`. For the help site, run `node scripts/build-help.mjs` first, then open `http://localhost:8347/help/`.
 
-- `node scripts/hotspots.mjs` ranks app files by recent commits × size, with strict-error and copied-helper counts, so you fix debt where it costs time. Options: `--days`, `--top`, `--json`.
-- `node scripts/tidy-local.mjs` lists the merged worktrees and local branches in your clone that are safe to remove (dry run); add `--apply` to remove them.
+`FV_LAYER=new` picks the data layer fullvision.ca runs on. Without it you get the older one.
 
-### Run locally with Supabase credentials
+## Check a Change
 
-1. Copy `.env.example` to `.env`
-2. Set:
-   - `SUPABASE_URL`
-   - `SUPABASE_KEY`
-3. Start the local authenticated server:
+Run only the tests for what you changed. GitHub runs the rest on the pull request.
 
 ```bash
-npm run dev:local
+npx vitest run <the test files for your change>
+FV_LAYER=new npx playwright test e2e/<your spec>.spec.js
+npm run typecheck
+npm run check:new
+npm run format:check
 ```
 
-`dev:local` injects credentials into served HTML so authenticated flows can be exercised locally without a Netlify deployment.
+The first browser test on a computer needs `npx playwright install`. What each check covers is in [docs/testing.md](docs/testing.md).
 
-## Development commands
+## Release
 
-| Command                   | Purpose                                  |
-| ------------------------- | ---------------------------------------- |
-| `npm run dev`             | Serve the app locally on port `8347`     |
-| `npm run dev:local`       | Serve with local Supabase env injection  |
-| `npm test`                | Run the Vitest suite                     |
-| `npm run test:watch`      | Run Vitest in watch mode                 |
-| `npm run test:e2e`        | Run Playwright headless                  |
-| `npm run test:e2e:headed` | Run Playwright with a visible browser    |
-| `npm run format`          | Format JS, CSS, HTML, JSON, and Markdown |
-| `npm run format:check`    | Check formatting without rewriting files |
-| `npm run build`           | Build the static site into `dist/`       |
-| `npm run build:e2e`       | Build the E2E static output              |
+Work merges into `main`, which deploys nothing. A release is one pull request into `production`, which Netlify builds and serves. The `student-submit` and other functions in `supabase/functions/` are deployed on their own.
 
-This README intentionally avoids hard-coding test counts because they drift frequently.
+## Where Things Are
 
-## Deployment
+| Folder                         | What                                                                |
+| ------------------------------ | ------------------------------------------------------------------- |
+| `app/`, `features/`, `ui/`     | The computer app: its frame, a folder a page, shared parts          |
+| `door/`, `data-api/`           | What a screen may read and save                                     |
+| `layer/`                       | The data layer and the grades a teacher sees                        |
+| `shared/`                      | Older code still in use, with the grades a student sees (`calc.ts`) |
+| `teacher-mobile/`, `s/`        | The teacher's phone page, the student page                          |
+| `ios/`                         | The iPhone, iPad and Mac apps                                       |
+| `database/`                    | The live tables and functions, one file each                        |
+| `migrations/`, `schema.sql`    | The old tables' history                                             |
+| `supabase/functions/`          | The edge functions                                                  |
+| `help/`                        | The help site's articles and pictures                               |
+| `data/`                        | The BC curriculum and the Comment Bank                              |
+| `tests/`, `e2e/`, `e2e-saves/` | Unit tests, browser tests, tests that save to a throwaway database  |
+| `docs/`                        | Architecture, plans, decisions and reference                        |
 
-Netlify publishes the static output in `dist/` from the `production` branch. Work merges into `main` without deploying; a release is one pull request from `main` into `production`, which is one deploy.
+## Read Next
 
-Relevant files:
-
-- [netlify.toml](netlify.toml)
-- [scripts/build.sh](scripts/build.sh)
-- [netlify/edge-functions/inject-env.js](netlify/edge-functions/inject-env.js)
-
-Required Netlify environment variables:
-
-- `SUPABASE_URL`
-- `SUPABASE_KEY`
-
-`scripts/build.sh` names the service-worker cache after the deploy's commit, so installed PWAs drop stale caches on every deploy; there's nothing to bump by hand. The build saves every file a page loads or imports for offline use; only a file the app's code asks for by address goes in `PRECACHE_URLS` in [sw.js](sw.js), and `tests/sw-precache.test.js` fails until it is there. A page the worker saves also carries `<meta name="fv-release" content="fullvision-dev" />`, which the build fills in; the worker answers files from its saved copy only for a page that names its own release (`docs/plans/caching-plan.md`, section 8).
-
-## Backend and data model
-
-The live backend is Supabase Auth plus a public RPC surface over Postgres.
-
-The exact schema is [docs/schema.generated.sql](docs/schema.generated.sql). CI fails when it no longer matches the live database.
-
-[schema.sql](schema.sql) is a readable snapshot, not a replayable log. The data paths, offline sync and sign-in are described in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
-
-## Repository layout
-
-```text
-FullVision/
-├── app/                     the computer app: its start and routes
-├── features/                the computer app: a folder a screen
-├── door/, layer/            the data the screens read and save
-├── teacher-mobile/          mobile PWA
-├── s/                       student page
-├── shared/                  shared runtime modules
-├── help/                    help site articles and images
-├── supabase/                edge functions (student-submit, teacher-cards)
-├── migrations/              database migrations, one file per change
-├── data/                    BC curriculum data files
-├── assets/                  icons, splash and sample-work images
-├── vendor/                  third-party libraries
-├── docs/                    architecture, status, plans, decisions and reference
-├── e2e/                     Playwright specs
-├── e2e-live/                Playwright specs against the live site, after a release
-├── tests/                   Vitest specs
-├── scripts/                 local/dev/build scripts
-├── .github/                 CI workflow
-├── netlify/                 edge-function support
-├── dist/                    generated static output
-├── schema.sql               top-level schema mirror
-└── README.md
-```
-
-## Documentation map
-
-Use the docs in this order if you need to understand the current repository quickly:
-
-1. [README.md](README.md)
-2. [CLAUDE.md](CLAUDE.md)
-3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-4. [docs/ROADMAP.md](docs/ROADMAP.md)
-5. [docs/DECISIONS.md](docs/DECISIONS.md) and [docs/decisions/](docs/decisions/README.md)
-
-## Operational notes
-
-- Production availability can be affected by Netlify quota exhaustion.
-- Open work is in [docs/ROADMAP.md](docs/ROADMAP.md).
-- Teachers sign in. Students have no accounts: they answer questionnaires on the student page (`s/`) with a printed card. There is no parent portal.
+1. [CLAUDE.md](CLAUDE.md): the rules for working here
+2. [GLOSSARY.md](GLOSSARY.md): what each word means
+3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is built
+4. [docs/new-code.md](docs/new-code.md): where code goes, and what may import what
+5. [docs/STATUS.md](docs/STATUS.md) and [docs/ROADMAP.md](docs/ROADMAP.md): what is built, and what is open
+6. [docs/decisions/](docs/decisions/README.md): what was decided, and why ([DECISIONS.md](docs/DECISIONS.md) to 2026-11-30)
 
 ## License
 
-All rights reserved. Proprietary software.
+All rights reserved. Proprietary software. See [LICENSE.md](LICENSE.md).
