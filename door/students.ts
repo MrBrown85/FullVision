@@ -1,4 +1,5 @@
 // A class's students as every screen lists them, and the flag beside a name.
+import { byLastName } from '../data-api/nameOrder.ts';
 import type { Student, StudentOrder } from '../data-api/students.ts';
 import { colourOf, toDesignations } from '../data-api/students.ts';
 import type { Fields } from '../layer/fields.ts';
@@ -45,8 +46,6 @@ function toStudent({
 }
 
 type Name = Pick<Fields<'person'>, 'firstName' | 'lastName'>;
-const byLast = (one: Name, other: Name): number =>
-  one.lastName.localeCompare(other.lastName) || one.firstName.localeCompare(other.firstName);
 const byFirst = (one: Name, other: Name): number =>
   one.firstName.localeCompare(other.firstName) || one.lastName.localeCompare(other.lastName);
 
@@ -74,7 +73,7 @@ function placeIn(classId: ClassId, order: StudentOrder, grades: Grades | null): 
 
 /** The class's students as the layer keeps them, by name. */
 export const rowsByName = (classId: ClassId, order: 'firstName' | 'lastName') =>
-  [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLast);
+  [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLastName);
 
 /** Those on one place keep the order they are given in. */
 function sorted(students: readonly Student[], placeOf: (student: Student) => number): readonly Student[] {

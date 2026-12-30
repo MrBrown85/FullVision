@@ -93,7 +93,7 @@ test('a class list with a student who has only a last name adds everyone in it',
   ];
   const ids = saveImport(mine.id, { added, changed: [], returned: [], withdrawn: [] });
   assert.equal(ids?.length, 3);
-  // The same list with a name put right for one already in the class.
+  // The same list has no first name for one already in the class, who keeps theirs.
   const changed = [{ id: mine.ben, details: { firstName: '', lastName: 'Tan' }, codes: [] }];
   saveImport(mine.id, { added: [], changed, returned: [], withdrawn: [] });
   assert.equal(students.list(mine.id).length, 5);
@@ -107,7 +107,20 @@ test('a class list with a student who has only a last name adds everyone in it',
     ['Okonkwo', '', '', '72', '2012-03-04'],
     ['Tobi', 'Adeyemi', 'Tobi', '', null],
   ]);
-  assert.deepEqual(said(mine.ben).slice(0, 2), ['Tan', '']);
+  assert.deepEqual(said(mine.ben).slice(0, 2), ['Ben', 'Tan']);
+});
+
+test('a student with one name is listed by it among the last names', async () => {
+  const { students } = await openDoor(mine);
+  const { readStudents } = await doorFile('students');
+  students.add(mine.id, [
+    { firstName: 'Zoe', lastName: 'Adeyemi' },
+    { firstName: 'Okonkwo' },
+    { firstName: 'Cy', lastName: 'Tan' },
+    { firstName: 'Lee', lastName: 'Moss' },
+  ]);
+  const names = readStudents(mine.id, 'lastName').map(({ name }) => name);
+  assert.deepEqual(names, ['Ada', 'Zoe Adeyemi', 'Ben', 'Lee Moss', 'Okonkwo', 'Cy Tan']);
 });
 
 test('a withdrawn student keeps every mark, one still on its way too, and comes back with them to the same place', async () => {
