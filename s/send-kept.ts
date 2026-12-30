@@ -258,14 +258,17 @@ export const SendKept = (function () {
       return StudentPage.askClass(route, body, send.student);
     };
     send.keptRequest = send.keptRequest || newId();
-    return ask('file-start', {
+    const start = {
       assessment_id: send.id,
       intent: send.replace ? 'replace' : 'new',
       kind: k.kind,
       bytes: file.size,
       request_id: send.keptRequest,
       note: String(send.note || '').slice(0, 1000) || null,
-    })
+    };
+    // The file takes the place of writing that was in: that is the student's draft first.
+    return window.SendWriting.ready(send)
+      .then(no => no || ask('file-start', start))
       .then(function (r: StudentRouteReply) {
         if (!r || r.ok !== true) return r;
         if (r.state === 'sent') return r;

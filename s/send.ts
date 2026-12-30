@@ -1179,7 +1179,7 @@ export interface StudentSendState {
     // Kept again when new, never kept, or changed since (a page added after a refusal that kept the send).
     return (fresh || !send.kept || send.keptAs !== keptAs(send) ? saveAll(send) : Promise.resolve()).then(function () {
       if (offline()) return stop(send, 'notsent');
-      return startReal(send);
+      return SW.ready(send).then(no => (no ? refused(send, no) : startReal(send)));
     });
   }
 

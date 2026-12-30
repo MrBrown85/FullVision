@@ -71,7 +71,8 @@ export const SendWriting = (function () {
     if (send.writingAsked) return;
     send.writingAsked = true;
     if (send.replace && p.send!.sent && p.send!.sent.writing > 0) return keep(send);
-    W!.prefetch(send).then(function (d) {
+    read(send).then(function () {
+      const d = W!.draftOf(send);
       if (d && d.chars > 0) W!.repaintSend(send);
     });
   }
@@ -80,16 +81,32 @@ export const SendWriting = (function () {
     return !!S && S.send === send && S.screen === 'send';
   }
 
-  /** The writing handed in made the draft, for the student signed in now. */
-  function keepSent(send: DraftKey) {
-    var mine = S;
-    return window.WritingDrafts.keepSent(S, send, () => S === mine);
+  /** The draft asked for; on Replace, the writing handed in made the draft too. → '' or why not (WritingDrafts.keepSent). */
+  function read(send: StudentSendJob, refused?: (res: StudentRouteReply) => void) {
+    const mine = S;
+    const { id, student, real, revision } = send;
+    const w: DraftKey = { id, student, real, revision, ...(send.replace && { going: 'replace' }) };
+    return window.WritingDrafts.keepSent(S, w, () => S === mine, refused).then(function (no) {
+      send.writingRead = !no;
+      return no;
+    });
+  }
+
+  /** Before a real send starts: its writing is known, so it can't go without it. A send opened again after the page was
+      closed has only its photos on the device, and on Replace another device may have handed writing in since this page was
+      opened. → null, or the refusal that keeps the send waiting. */
+  function ready(send: StudentSendJob): Promise<StudentRouteReply | null> {
+    if (!writing() || !W!.on() || has(send)) return Promise.resolve(null);
+    if (!send.replace && (send.writingRead || !window.SendWays?.sendTakes(send, 'writing')))
+      return Promise.resolve(null);
+    let refusal: StudentRouteReply = { ok: false, error: 'network' };
+    return read(send, res => (refusal = res)).then(no => (no ? refusal : null));
   }
 
   /** Replace: the writing handed in made the draft, asked for until it is, while the student is here. */
   function keep(send: StudentSendJob) {
     var was = (send.writingHeld = send.writingHeld || 'reading');
-    keepSent(send).then(function (no) {
+    read(send).then(function (no) {
       send.writingHeld = no;
       if (no !== was) W!.repaintSend(send);
       if (!no) return;
@@ -105,11 +122,18 @@ export const SendWriting = (function () {
     return words ? '<p class="sp-send-msg sp-msg" role="alert">' + esc(words) + '</p>' : '';
   }
 
-  /** Withdraw, asked by `ask` only once the writing handed in is the draft: a draft that began empty after Replace would
-      be all the server kept. → its answer, or null when the writing isn't safe yet. */
+  /** Withdraw, asked by `ask` once a draft with none of the writing in it has that too: it would be all the student had
+      left. → the answer, or why the writing isn't safe yet. */
   function withdraw(p: SvPiece | null, student: string, ask: () => Promise<StudentRouteReply>) {
     if (!p || !p.send || !p.send.sent || !(p.send.sent.writing > 0)) return ask();
-    return keepSent({ id: p.id, student: student, real: true }).then(no => (no ? null : ask()));
+    const mine = S;
+    let refusal: StudentRouteReply = { ok: false, error: 'network' };
+    return window.WritingDrafts.keepSent(
+      S,
+      { id: p.id, student, real: true, going: 'withdraw' },
+      () => S === mine,
+      res => (refusal = res),
+    ).then(no => (no ? refusal : ask()));
   }
 
   /**
@@ -266,6 +290,7 @@ export const SendWriting = (function () {
     labelHtml: labelHtml,
     route: route,
     waiting: waiting,
+    ready: ready,
     withdraw: withdraw,
     refusal: refusal,
     demoTake: demoTake,

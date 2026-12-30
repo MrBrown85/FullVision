@@ -36,7 +36,8 @@ async function start({ page, database, browser }, title, takes) {
 
 /** The words in now, and how many photos. */
 const isIn = async lab => {
-  const rows = await ask(`select coalesce(json_agg(json_build_array(fv.writing_words(h.writing),
+  const rows =
+    await ask(`select coalesce(json_agg(json_build_array(case when h.writing is not null then fv.writing_words(h.writing) end,
       (select count(*) from fv.file f where f.handin_id = h.id and f.gone_at is null))), '[]')
     from fv.handin h where h.assessment_id = ${quoted(lab)} and h.gone_at is null`);
   return JSON.parse(rows);
@@ -50,16 +51,25 @@ async function pressHandIn(phone) {
   ).toBeVisible(SLOW);
 }
 
-/** Hands in OLD, and opens the page again. */
-async function handInOld({ phone, title, lab }) {
+async function write({ phone, title, lab }, words) {
   await shown(card(phone, title), 'Hand In Work').click();
   await shown(phone, 'Write in FullVision').click();
-  await sheet(phone).pressSequentially(OLD);
-  await expect.poll(() => draftOf(lab), SLOW).toBe(OLD);
+  await sheet(phone).pressSequentially(words);
+  await expect.poll(() => draftOf(lab), SLOW).toBe(words);
   await act(phone, 'writing-back').click();
-  await pressHandIn(phone);
-  expect(await isIn(lab)).toEqual([[OLD, 0]]);
-  await phone.reload();
+}
+/** Hands these words in, and opens the page again. */
+async function handIn(at, words) {
+  await write(at, words);
+  await pressHandIn(at.phone);
+  expect(await isIn(at.lab)).toEqual([[words, 0]]);
+  await at.phone.reload();
+}
+const handInOld = at => handIn(at, OLD);
+async function addPhoto(phone) {
+  const { file } = await madeUpPage(phone);
+  await phone.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
+  await expect(phone.locator('[data-act="send-remove"]').first()).toBeAttached();
 }
 
 /** The card's own Replace Photos and Withdraw. */
@@ -133,8 +143,7 @@ test('a photo handed in with Replace goes beside the writing, not in place of it
   const at = await start({ page, database, browser }, 'Bean and a Photo', 'photos,writing');
   await handInOld(at);
   await pressReplace(at);
-  const { file } = await madeUpPage(at.phone);
-  await at.phone.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
+  await addPhoto(at.phone);
   await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD);
   await expect(shown(at.phone, 'Hand In')).toBeEnabled();
   await pressHandIn(at.phone);
@@ -165,6 +174,91 @@ test('a draft that came from the writing handed in never gets it a second time',
   await act(at.phone, 'writing-back').click();
   await pressHandIn(at.phone);
   expect(await isIn(at.lab)).toEqual([[edited, 0]]);
+  await at.phone.context().close();
+});
+
+test('a word changed in a short draft doesn’t bring the old line back', async ({ page, database, browser }) => {
+  const at = await start({ page, database, browser }, 'Bean Short', 'photos,writing');
+  await handIn(at, 'Beans need light.');
+  await pressReplace(at);
+  await openWriting(at.phone);
+  await sheet(at.phone).press('End');
+  for (let letter = 0; letter < 'light.'.length; letter += 1) await at.phone.keyboard.press('Backspace');
+  await at.phone.keyboard.type('water.');
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe('Beans need water.');
+  await savedBefore(at.lab);
+  await at.phone.reload();
+  await pressReplace(at);
+  await openWriting(at.phone);
+  expect(await lines(at.phone)).toEqual(['Beans need water.']);
+  await at.phone.context().close();
+});
+
+for (const way of ['Hand In Work', 'Replace'])
+  test(`${way} with no internet: the page closed and opened again hands in the writing with the photo`, async ({
+    page,
+    database,
+    browser,
+  }) => {
+    const at = await start({ page, database, browser }, `Bean Closed ${way}`, 'photos,writing');
+    if (way === 'Replace') {
+      await handInOld(at);
+      await pressReplace(at);
+    } else await write(at, OLD);
+    await addPhoto(at.phone);
+    await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD);
+    await at.phone.context().setOffline(true);
+    await shown(at.phone, 'Hand In').click();
+    await expect(shown(at.phone, 'Try Again')).toBeVisible(SLOW);
+    // The page is closed while there is no internet, and opened once there is.
+    const again = await at.phone.context().newPage();
+    await at.phone.close();
+    await again.context().setOffline(false);
+    await again.goto('/s/');
+    await expect.poll(() => isIn(at.lab), SLOW).toEqual([[OLD, 1]]);
+    await again.context().close();
+  });
+
+test('two devices: a photo from a page opened before the writing was in goes beside the writing', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean Behind', 'photos,writing');
+  await shown(card(at.phone, at.title), 'Hand In Work').click();
+  await addPhoto(at.phone);
+  await pressHandIn(at.phone);
+  await at.phone.reload();
+  await openCard(at);
+  const other = { ...at, phone: await at.phone.context().newPage() };
+  await other.phone.goto('/s/');
+  await pressReplace(other);
+  await shown(other.phone, 'Write in FullVision').click();
+  await sheet(other.phone).pressSequentially(OLD);
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe(OLD);
+  await act(other.phone, 'writing-back').click();
+  await pressHandIn(other.phone);
+  expect(await isIn(at.lab)).toEqual([[OLD, 0]]);
+  await act(at.phone, 'send-replace').click();
+  await act(at.phone, 'send-ask-yes').click();
+  await addPhoto(at.phone);
+  await pressHandIn(at.phone);
+  await expect.poll(() => isIn(at.lab), SLOW).toEqual([[OLD, 1]]);
+  await at.phone.context().close();
+});
+
+test('Withdraw gives the writing back above a draft with none of it left', async ({ page, database, browser }) => {
+  const at = await start({ page, database, browser }, 'Bean Emptied', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await openWriting(at.phone);
+  await sheet(at.phone).press('ControlOrMeta+a');
+  await at.phone.keyboard.type('x');
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe('x');
+  await ask(`update fv.draft set saved_at = '2027-03-01T12:00:00-08:00' where assessment_id = ${quoted(at.lab)}`);
+  await at.phone.reload();
+  await pressWithdraw(at);
+  expect(await draftOf(at.lab)).toBe(`${OLD}\nx`);
   await at.phone.context().close();
 });
 
@@ -225,9 +319,7 @@ test('with no internet as Replace opens, nothing can be handed in until the writ
   await at.phone.context().route(cut, refuse);
   await act(at.phone, 'send-replace').click();
   await act(at.phone, 'send-ask-yes').click();
-  const { file } = await madeUpPage(at.phone);
-  await at.phone.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
-  await expect(at.phone.locator('.sp-send-page, [data-act="send-remove"]').first()).toBeAttached();
+  await addPhoto(at.phone);
   await expect(at.phone.getByText('The writing did not load.')).toBeVisible();
   await expect(shown(at.phone, 'Hand In')).toBeDisabled();
   await at.phone.context().unroute(cut, refuse);

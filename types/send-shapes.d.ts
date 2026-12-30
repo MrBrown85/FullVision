@@ -83,6 +83,8 @@ interface StudentSendJob {
   blocked?: string;
   /** The writing editor for the piece has been asked for (s/send-writing.ts). */
   writingAsked?: boolean;
+  /** What the server has of the writing is known. */
+  writingRead?: boolean;
   /** Replace: the writing handed in isn't the draft yet, so nothing may be handed in over it, and why. */
   writingHeld?: 'reading' | import('../s/writing-drafts.ts').DraftNotKept;
 }

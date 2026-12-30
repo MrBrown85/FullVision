@@ -16,6 +16,8 @@ export interface DraftKey {
   student: string;
   real?: boolean;
   revision?: boolean;
+  /** What takes the writing handed in away, for keepSent. Nothing does for new work. */
+  going?: 'replace' | 'withdraw';
 }
 /** A comment on the writing returned, quoted: its number, the words it was pinned to, and what it says. */
 export interface DraftQuote {
@@ -54,7 +56,7 @@ export const WritingDrafts = (function () {
   var M = window.WritingModel;
   var StudentPage = window.StudentPage;
   // Until this day a draft begun after Replace started empty, without the writing handed in. One saved since holds it, or
-  // the student took it out. This and beside() can go after June 2027.
+  // the student took it out. Can go after June 2027.
   var STARTED_EMPTY_UNTIL = Date.parse('2027-01-04T00:00:00-08:00');
   var DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
   var drafts: Record<string, DraftHeld> = {}; // 'student:piece' → { doc, rev, chars, waiting }
@@ -74,7 +76,11 @@ export const WritingDrafts = (function () {
 
   /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. With no draft yet it starts from
       the writing handed in or returned (fromSent).*/
-  function fetch(S: DraftState | null, w: DraftKey): Promise<DraftSeen | null> {
+  function fetch(
+    S: DraftState | null,
+    w: DraftKey,
+    refused?: (res: StudentRouteReply) => void,
+  ): Promise<DraftSeen | null> {
     if (!w.real) {
       var kept = (S!.demoWriting || {})[keyOf(w)];
       var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
@@ -88,7 +94,10 @@ export const WritingDrafts = (function () {
       return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
     return StudentPage.askClass('writing', { assessment_id: w.id }, w.student).then(function (res) {
-      if (!res || res.ok !== true) return null;
+      if (!res || res.ok !== true) {
+        if (res && refused) refused(res);
+        return null;
+      }
       var sent = Array.isArray(res.sent) && res.sent[0];
       // Revising: the comments given on the writing returned, beside the editor (W7).
       var comments = w.revision ? quoted(sent) : [];
@@ -198,41 +207,66 @@ export const WritingDrafts = (function () {
     });
   }
 
-  /** A draft that started empty after Replace, with the writing handed in put above it; null when the draft stands. */
-  function beside(got: DraftSeen): WritingDoc | null {
-    if (!got.sent || !(Date.parse(got.savedAt || '') < STARTED_EMPTY_UNTIL)) return null;
-    var draft = M.plainText(got.doc as ModelDoc);
-    var pieces = M.plainText(got.sent as ModelDoc).match(/[^]{1,20}/g) || [];
-    // Any whole piece of the writing in the draft: it came from the writing, and has been changed since.
-    if (pieces.some((piece, i) => (i === 0 || piece.length === 20) && draft.includes(piece))) return null;
-    var typed = M.charCount(got.doc as ModelDoc) > 0 ? got.doc.blocks : [];
+  const wordsIn = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+
+  /** Whether a draft came from this writing and was changed since: a stretch of it is still there, or half its words.
+      In doubt it did not, since a student can take a doubled line out but not bring a lost one back. */
+  function cameFrom(draft: string, writing: string) {
+    const stretches = writing.match(/[^]{20}/g) ?? [];
+    if (draft.includes(writing) || stretches.some(part => draft.includes(part))) return true;
+    const mine = wordsIn(draft);
+    const its = [...wordsIn(writing)];
+    return its.filter(word => mine.has(word)).length * 2 >= its.length;
+  }
+
+  /** The draft with the writing handed in put above it, when it holds none of it; null when it stands as it is. Withdraw
+      leaves the student with the draft alone. At Replace only a draft from before STARTED_EMPTY_UNTIL can have missed the
+      writing: a later one began with it. */
+  function beside(got: DraftSeen, going: DraftKey['going']): WritingDoc | null {
+    if (!got.sent || (going === 'replace' && !(Date.parse(got.savedAt || '') < STARTED_EMPTY_UNTIL))) return null;
+    if (cameFrom(M.plainText(got.doc as ModelDoc), M.plainText(got.sent as ModelDoc))) return null;
+    const typed = M.charCount(got.doc as ModelDoc) > 0 ? got.doc.blocks : [];
     return { v: 1, blocks: got.sent.blocks.concat(typed) } as WritingDoc;
   }
 
-  /** The writing handed in made the draft, before Replace or Withdraw can take it away. A draft begun since stands, and
-      so do words here not saved yet. `alive` as for save. */
-  function keepSent(S: DraftState | null, send: DraftKey, alive: () => boolean): Promise<DraftNotKept> {
-    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
-    var mine = draftOf(w);
+  /** What must be saved as the draft first, so nothing handed in is lost; null when nothing need be. Withdraw with no draft
+      needs none: the server makes the writing the draft (writing_back, database/functions/student-typing.sql). */
+  function toSave(got: DraftSeen, w: DraftKey) {
+    if (got.fromSent) return w.going === 'replace' ? got.doc : null;
+    return w.going && !w.revision ? beside(got, w.going) : null;
+  }
+
+  /** The draft as the server has it, asked for; and, before Replace or Withdraw can take it away, the writing handed in made
+      the draft. A draft begun since stands, and so do words here not saved yet. `alive` as for save; `refused` gets the
+      server's answer when it says no. */
+  function keepSent(
+    S: DraftState | null,
+    w: DraftKey,
+    alive: () => boolean,
+    refused?: (res: StudentRouteReply) => void,
+  ): Promise<DraftNotKept> {
+    const mine = draftOf(w);
     if (mine && (mine.waiting || mine.other)) return Promise.resolve('');
-    return fetch(S, w).then(function (got): DraftNotKept | Promise<DraftNotKept> {
+    const seen = (doc: WritingDoc, rev: number, saving: boolean) =>
+      remember({ id: w.id, student: w.student, doc, rev, dirty: false, saving });
+    return fetch(S, w, refused).then(function (got): DraftNotKept | Promise<DraftNotKept> {
       if (!got || !alive()) return 'unread';
-      var doc = got.fromSent ? got.doc : w.revision ? null : beside(got);
+      const doc = toSave(got, w);
       if (!doc) {
-        remember({ id: w.id, student: w.student, doc: got.doc, rev: got.rev, dirty: false, saving: false });
+        if (!got.fromSent) seen(got.doc, got.rev, false);
         return '';
       }
-      var whole = doc;
-      w.rev = got.rev;
-      remember({ id: w.id, student: w.student, doc: whole, rev: w.rev, dirty: false, saving: true });
-      return save(S!, w, whole, alive).then(function (res): DraftNotKept | Promise<DraftNotKept> {
+      seen(doc, got.rev, true);
+      return save(S!, { ...w, rev: got.rev }, doc, alive).then(function (res): DraftNotKept | Promise<DraftNotKept> {
         if (!alive()) return 'unsaved';
         if (res && res.ok === true) {
-          remember({ id: w.id, student: w.student, doc: whole, rev: res.rev!, dirty: false, saving: false });
+          seen(doc, res.rev!, false);
           return '';
         }
         delete drafts[keyOf(w)];
-        return res && res.error === 'changed' ? keepSent(S, send, alive) : 'unsaved';
+        if (res && res.error === 'changed') return keepSent(S, w, alive, refused);
+        if (res && refused) refused(res);
+        return 'unsaved';
       });
     });
   }
