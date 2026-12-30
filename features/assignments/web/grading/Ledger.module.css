@@ -17,6 +17,11 @@
   min-width: 0;
 }
 
+/* The rest is as wide as the card, though the columns need more than it has. */
+.ledger > :not(.headings, .row) {
+  max-width: 100cqi;
+}
+
 .tally,
 .figures {
   display: flex;
