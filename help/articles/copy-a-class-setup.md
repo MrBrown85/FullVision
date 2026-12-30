@@ -61,8 +61,10 @@ walk:
     crop: main
   - do:
       - click role=dialog >> role=switch[name=/Science 8$/]
+    alt: The Copy Grading Setup form, with the switch beside Block B, Science 8 ringed.
+  - do:
       - click role=dialog >> role=switch[name="Reporting Terms"]
-    alt: The Copy Grading Setup form with the new class switched on, and the Reporting Terms switch ringed.
+    alt: The same form with the new class switched on, and the Reporting Terms switch ringed.
   - do:
       - click role=dialog >> role=button[name="Review Changes"]
       - click role=dialog >> role=button[name="Copy Setup"]
@@ -86,7 +88,8 @@ With **None** chosen as the block, the new class is named Science 8 (Copy).
 ## Copy the Reporting Terms Across
 
 1. Select the first class, **Science 8** Block A. On the **Grading** tab, choose **Copy Grading Setup…**.
-2. Switch on the new class, **Science 8**, and **Reporting Terms**.
-3. Choose **Review Changes**, check the list, then choose **Copy Setup**.
+2. Switch on the new class, listed as Block B · **Science 8**.
+3. Under **What to Copy**, switch on **Reporting Terms**.
+4. Choose **Review Changes**, check the list, then choose **Copy Setup**.
 
 The same steps copy a setup into any class that already exists. **What to Copy** lists each part, and **Reporting Terms** starts off. Grades in that class then follow the new setup. Scores are not changed.

@@ -27,6 +27,7 @@ labels:
   - Categories
   - Total
   - Save
+  - Cancel
   - Competencies
   - Questioning and Predicting
   - Counts as One
@@ -133,7 +134,7 @@ scenes:
 
 1. On the Dashboard, choose **Class Settings**.
 2. Select the class, here **Science 8**, then the **Grading** tab.
-3. Under **Grading System**, choose **Proficiency**, **Letter** or **Both**. This is what students and families see as the grade.
+3. Under **Grading System**, choose what students and families see, here **Both**. The others are **Proficiency** and **Letter**.
 4. Choose a **Calculation Method**, here **Decaying Average**. Each shows its result for the same example scores.
 5. If grades would change, a message says how many. Choose **Change Method**.
 
@@ -141,12 +142,14 @@ scenes:
 
 ## Weigh Categories
 
-This is for a Letter or Both class, on the **Grading** tab. A Proficiency class shows no percent, so the weights are not used.
+This is for a class set to **Letter** or **Both** in step 3 above. A Proficiency class shows no percent, so the weights are not used.
 
 1. Under **Course Percentage**, choose **Edit**.
 2. Choose **+ Add Category**. Type a name in **Category name**, here Tests, then its weight, here 10.
 3. Change the other weights until the **Total** is 100%, here Quizzes & Checks from 25 to 15. Then choose **Save**.
 4. If grades would change, a message says how many. Choose **Save** again.
+
+**Edit** opens **Points and Proficiency**, above, at the same time. Either **Save** saves both, and either **Cancel** leaves both as they were.
 
 Once a class has categories, work with no category, or in one weighted 0%, is left out of the grade and of each competency's level.
 
@@ -154,5 +157,5 @@ Once a class has categories, work with no category, or in one weighted 0%, is le
 
 - A change to grading applies to the whole year, including terms that have ended. Report cards already printed, and marks already copied to MyEducation BC, stay as they were.
 - On the **Competencies** tab, **Counts as One** makes a folder count once in the overall. Turned off, each competency in it counts on its own.
-- **Points and Proficiency** sets the percent each level counts as. Its **Edit** opens with the one for Course Percentage.
+- **Points and Proficiency** sets the percent each level counts as, and where each level starts on a points score.
 - **Copy Grading Setup…** brings in the settings of another class, or sends these to one.

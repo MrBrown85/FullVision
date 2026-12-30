@@ -1,47 +1,62 @@
 ---
 title: Keyboard Shortcuts
+kind: reference
 section: Reference
 order: 4
-# The first sections are drawn from KEYBOARD_SHORTCUTS in shared/constants.ts (scripts/build-help.mjs); the body below follows them.
+# The first sections are drawn from SHORTCUTS in features/help/model/shortcuts.ts (scripts/build-help.mjs); the body below follows them.
 generated: keyboard-shortcuts
 summary: Keyboard shortcuts carry out common actions without the mouse. Each works only in the place listed. On a Mac, ⌘ stands in for Ctrl and Return for Enter.
-checked: 2026-11-05
-pages:
-  - /dashboard
-  - /assignments
-  - /gradebook
-  - /observations
-  - /reports
+checked: 2026-12-30
+keywords:
+  - hotkeys
+  - keys
 labels:
-  - Choose a Rubric
+  - Assess
+  - Return & Next
   - Approve and Next
   - Copy
-  - Remove From Comment
-  - Students
-  - Add Student
-  - Competencies
+  - Create Assessment
+  - Create and Add Another
 next:
+  - score-a-student-from-the-gradebook
   - grade-an-assessment
-  - write-comments
 ---
 
-## More Keys
+## Gradebook, Opening the Grader
 
-These keys are shown as hints on the screens where they work.
+- Open the grader on the selected score: Enter
 
-- Move through the rubric list, use the highlighted rubric, close the list: ↑ and ↓, Enter, Esc (**Choose a Rubric** in the New Assessment form)
-- Open the selected criterion's checklist: K (grading with a rubric)
-- Add a plus or a minus to the selected criterion's level: + or − (grading with a rubric)
-- Change student, or group for group work: ← and → (the scoring window)
-- Save the points and move to the next student: Enter (the scoring window, on points work)
-- Close the scoring window: Esc
-- Open the scoring window for the selected score: Enter (Gradebook)
-- Save an observation, start a new line, cancel: Enter, Shift+Enter, Esc (editing an observation)
-- Choose more than one student: Shift-click (recording an observation)
-- Move down a column, move across: Enter or ↓, Tab (the student table on the **Students** tab)
-- Close the **Add Student** form: Esc
-- Add the typed I Can statement: Enter (**Competencies** tab)
-- Save the comment and open the next student, as **Approve and Next** does: Ctrl+Enter (Write Comments)
-- Copy the comment as plain text, as **Copy** does: Ctrl+Shift+C (Write Comments)
-- Put back a sentence taken out with **Remove From Comment**: Ctrl+Z (Write Comments)
-- Close a student's Skills or Observations panel: Esc (Write Comments)
+## The Grader
+
+These work on a criterion or a competency. Select one first.
+
+- Give a level: 1 for Emerging to 4 for Extending
+- Add a plus or a minus: + or −
+- Next or previous criterion: ↓ or ↑
+- Next or previous student: → or ←
+- Return the grade and open the next student, as **Return & Next** does: Ctrl+Enter
+- Undo, redo: Ctrl+Z, Ctrl+Shift+Z
+- Close the grader: Esc
+
+With a recording open, ? lists the keys that play it.
+
+## Assignments, in Assess
+
+These work in an open assessment, in the **Assess** view.
+
+- Give the selected competency or criterion a level, and go down: 1 for Emerging to 4 for Extending
+- Add a plus or a minus: + or −
+- Clear the level: Delete
+- Move down or up: ↓ or ↑
+- Save points and go to the next student: Enter
+
+## New Assessment
+
+- Save the assessment, as **Create Assessment** does: Ctrl+Enter
+- Save it and start another, as **Create and Add Another** does: Ctrl+Shift+Enter
+- Leave the form: Esc
+
+## Write Comments
+
+- Approve the comment and open the next student, as **Approve and Next** does: Ctrl+Enter
+- Copy the comment as plain text, as **Copy** does: Ctrl+Shift+C

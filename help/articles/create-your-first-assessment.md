@@ -55,6 +55,9 @@ walk:
   - do:
       - scroll role=button[name=/Choose Competencies/]
       - click role=button[name=/Choose Competencies/]
+    alt: The Competencies card, below Scoring, with + Choose Competencies ringed.
+    crop: role=region[name="New Assessment"]
+  - do:
       - scroll role=checkbox[name=/^PC2 Variable Control/]
       - click role=checkbox[name=/^PC2 Variable Control/]
       - click role=checkbox[name=/^PC3 Data Recording/]
@@ -127,9 +130,10 @@ scenes:
 1. Choose **Assignments**, then **New Assessment**.
 2. Type an **Assignment Title**, here Density Lab. Then choose a **Category**, here **Labs & Investigations**.
 3. Beside **Scoring**, choose how the work is scored, here **Competencies**. The others are **Rubric**, **Points** and **Complete/Incomplete**.
-4. Open **Choose Competencies**. Tick what the work shows, here **Variable Control** and **Data Recording**, then choose **Done**.
-5. Choose **Create Assessment**. It is added at the end of the list, ready to score.
-6. To find it, type its name in **Search…**, at the top of the list
+4. Under **Competencies**, below Scoring, open **Choose Competencies**.
+5. Scroll to what the work shows and tick it, here **Variable Control** and **Data Recording**, then choose **Done**.
+6. Choose **Create Assessment**. The list opens at the top, and the new assessment is at the very end of it.
+7. To find it, type its name in **Search…**. It is ready to score.
 
 The line at the foot of the form says what the assessment counts toward. If the class has categories, one must be chosen. Without a competency it counts toward no proficiency.
 
@@ -144,7 +148,7 @@ For a rubric, see [Build and Grade With a Rubric](build-and-grade-with-a-rubric)
 
 ## Keep It From Students for Now
 
-**Save as Draft**, in place of Create Assessment, saves it for the teacher only. It is marked **Draft** in the list, and **Assign** beside it gives it to students.
+**Save as Draft**, in place of Create Assessment, saves it for the teacher only. It is marked **Draft** in the list, and **Assign** gives it to students. Assign shows when the pointer is on its row.
 
 ## Give Students a Handout
 

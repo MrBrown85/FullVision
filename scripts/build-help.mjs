@@ -284,17 +284,24 @@ export function readArticle(file) {
 }
 
 /* ── Keyboard Shortcuts from the app's own list ─────────────
-   The in-app shortcut sheet and the help page read one list,
-   KEYBOARD_SHORTCUTS in shared/constants.ts ([{context, action, keys}], keys
-   as in aria-keyshortcuts). An article with `generated: keyboard-shortcuts`
-   starts with it, followed by its own Markdown. */
+   The app's Keyboard Shortcuts box and the help page read one list, SHORTCUTS
+   in features/help/model/shortcuts.ts. An article with `generated:
+   keyboard-shortcuts` starts with it, followed by its own Markdown. (The old
+   computer app's list was KEYBOARD_SHORTCUTS in shared/constants.ts.) */
 
-export function readShortcuts(file = join(ROOT, 'shared', 'constants.ts')) {
-  const m = readFileSync(file, 'utf-8').match(/const KEYBOARD_SHORTCUTS = (\[[\s\S]*?\]);/);
+export function readShortcuts(file = join(ROOT, 'features', 'help', 'model', 'shortcuts.ts')) {
+  const m = readFileSync(file, 'utf-8').match(/const SHORTCUTS\b[^=]*= (\[[\s\S]*?\n\]);/);
   const list = m ? new Function('return ' + m[1])() : [];
-  if (!list.length) throw new Error(`${file}: no KEYBOARD_SHORTCUTS to list`);
-  return list;
+  if (!list.length) throw new Error(`${file}: no KEYBOARD_SHORTCUTS or SHORTCUTS to list`);
+  return list.flatMap(({ where, shortcuts }) =>
+    shortcuts.map(({ action, ways }) => ({ context: where, action, keys: ways })),
+  );
 }
+
+const waysName = ways =>
+  ways
+    .map(way => way.replace('Mod', 'Ctrl'))
+    .reduce((said, way, i) => said + (i < ways.length - 1 ? ', ' : ' or ') + way);
 
 function keyName(keys) {
   // "Meta+Enter Control+Enter" → the Control one; the page says ⌘ stands in for Ctrl.
@@ -313,7 +320,11 @@ export function shortcutsMarkdown(list) {
     groups.get(s.context).push(s);
   }
   return [...groups]
-    .map(([context, rows]) => `## ${context}\n\n` + rows.map(r => `- ${r.action}: ${keyName(r.keys)}`).join('\n'))
+    .map(
+      ([context, rows]) =>
+        `## ${context}\n\n` +
+        rows.map(r => `- ${r.action}: ${Array.isArray(r.keys) ? waysName(r.keys) : keyName(r.keys)}`).join('\n'),
+    )
     .join('\n\n');
 }
 

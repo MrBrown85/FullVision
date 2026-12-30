@@ -109,7 +109,7 @@ walk:
       - fill role=textbox[name="Preferred name, Liam Chen"] | Li
       - press Enter
     ring: role=textbox[name="Preferred name, Liam Chen"]
-    alt: The student table, with Li typed in the Preferred box of Liam Chen's row, and the box ringed.
+    alt: The student table, with Li typed in the Preferred box in Liam Chen's row and the box ringed.
     crop: role=region[name="Humanities 8"]
     done:
       see: input[aria-label="Preferred name, Liam Chen"][value="Li"]
