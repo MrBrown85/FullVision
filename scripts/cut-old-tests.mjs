@@ -109,7 +109,9 @@ function cutEmptyGroups(code) {
     if (spans.some(([start, end]) => start <= node.start && node.end <= end)) return;
     if (isLoop && round.filter(({ type }) => type === 'CallExpression').some(one => calledFirst(one) !== 'describe'))
       return;
-    if (isLoop && round.some(({ type }) => type === 'FunctionDeclaration')) return;
+    // One in a helper, however it is written, makes no tests.
+    if (isLoop && round.some(({ type }, at) => FUNCTIONS.test(type) && round[at - 1]?.type !== 'CallExpression'))
+      return;
     let isUsed = false;
     walk(node.body ?? node.expression, inner => {
       if (inner.type === 'CallExpression' && TEST.has(calledFirst(inner.callee))) isUsed = true;
