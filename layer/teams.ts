@@ -1,6 +1,8 @@
 // Groups on a piece of work: the teacher's, and those students made with a code. Students' own are never written into the
 // teacher's (`fv.team`, database/functions/group.sql has the same rules), so read a piece's groups here, not from its fields.
+import { notesApart } from './alone.ts';
 import { markKey } from './change.ts';
+import type { MarkEdit } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { AssessmentId, ClassId, StudentId, TeamId } from './ids.ts';
@@ -36,6 +38,10 @@ export interface Teams {
   answer(classId: ClassId, id: TeamId, said: 'ok' | 'no'): string | null;
   /** The teacher's groups, and then students' own of two or more. */
   on(classId: ClassId, work: AssessmentId): readonly Grouped[];
+  /** Those in a group students made themselves, with someone else in it. */
+  byStudents(classId: ClassId, work: AssessmentId): readonly StudentId[];
+  /** Whether students' own groups can come or change without the teacher: they may make them, or have. */
+  mayMake(classId: ClassId, work: AssessmentId): boolean;
   /** Whether something was given back on a student's work, or is waiting to be: Change Groups leaves them where they are. */
   isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean;
   /** Change Groups. A student whose marking has begun stays with those they were with: `stayed`. A group of students' own
@@ -147,6 +153,13 @@ class OpenTeams implements Teams {
     return piece ? groupsOn(piece, this.#madeOn(classId, work), this.#isOnRoster(classId)) : [];
   }
 
+  byStudents = (classId: ClassId, work: AssessmentId): readonly StudentId[] =>
+    this.#standing(classId, work).flatMap(({ members }) => (members.length > 1 ? members : []));
+
+  mayMake = (classId: ClassId, work: AssessmentId): boolean =>
+    (this.#needs.things.read(classId, 'assessment', work)?.selfGroups ?? 'no') !== 'no' ||
+    this.#madeOn(classId, work).length > 0;
+
   answer(classId: ClassId, id: TeamId, said: 'ok' | 'no'): string | null {
     const team = this.list(classId).find(each => each.id === id);
     return team ? this.#needs.changes.add(classId, editsOf('team', id, { answer: { said, of: team.askedAt } })) : null;
@@ -166,6 +179,7 @@ class OpenTeams implements Teams {
     // Those who handed in as one still do.
     const isTogether = taken.some(({ members }) => members.length > 1);
     const change = this.#needs.changes.add(classId, [
+      ...this.#toldApart(classId, work),
       ...editsOf('assessment', work, {
         way: theirs.length ? 'group' : 'alone',
         groups: theirs,
@@ -174,6 +188,17 @@ class OpenTeams implements Teams {
       ...taken.flatMap(({ team }) => editsOf('team', team.id, { answer: { said: 'changed', of: team.askedAt } })),
     ]);
     return { change, stayed };
+  }
+
+  /** Whose words are whose in the groups students made, noted before the teacher's take their place. */
+  #toldApart(classId: ClassId, work: AssessmentId): readonly MarkEdit[] {
+    const { changes, things } = this.#needs;
+    const { eachStudent = [] } = things.read(classId, 'assessment', work) ?? {};
+    return this.#standing(classId, work).flatMap(({ members }) =>
+      notesApart({ groups: [members], byStudents: members, eachStudent }, work, student =>
+        changes.read(classId, markKey({ student, work })),
+      ),
+    );
   }
 
   isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean {

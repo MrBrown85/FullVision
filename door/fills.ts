@@ -15,12 +15,14 @@ import { gradedPiece } from './movesGrade.ts';
 import { layer } from './parts.ts';
 import { isLocked, keepPress } from './pressed.ts';
 import { markOn } from './separate.ts';
+import { holdsGrades } from './standing.ts';
 
 export type { EveryonePlan, Filled } from '../data-api/fills.ts';
 
 const NOTHING: Filled = { count: 0, change: null };
 
-/** Gives them all at once, and keeps the way back. A Return after it ends its undo: the students have what was filled. */
+/** Gives them all at once, and keeps the way back. A Return after it ends its undo: the students have what was filled. In a
+    class that gives each grade as it is saved there is no Return, and the students follow. */
 function filled(
   classId: ClassId,
   assessmentId: AssessmentId,
@@ -32,7 +34,7 @@ function filled(
   const gave = given();
   const { change } = layer().marks.give(classId, gives);
   if (!change) return NOTHING;
-  const press = { classId, cell: null, holds: () => isSame(given(), gave) };
+  const press = { classId, cell: null, holds: () => !holdsGrades(classId) || isSame(given(), gave) };
   return { count: gives.length, change: keepPress(press, [change]) };
 }
 

@@ -56,7 +56,7 @@ export interface ThingEdit extends Held {
 export type Edit = MarkEdit | ThingEdit;
 
 /** One part a change touched, with what the teacher saw there before and after it. Undo goes back by it. */
-interface Touched {
+export interface Touched {
   readonly edit: Edit;
   readonly was: Json;
 }

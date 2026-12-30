@@ -64,6 +64,8 @@ function reading(changes: Changes, changed: () => void): Changes {
     refused: classId => (isOpen(classId) ? changes.refused(classId) : []),
     letGo: (classId, ids) => changes.letGo(classId, ids),
     stands: id => changes.stands(id),
+    did: ids => changes.did(ids),
+    isWrittenOver: ids => changes.isWrittenOver(ids),
     undo(id) {
       const back = changes.undo(id);
       changed();
@@ -109,6 +111,10 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const work = openAssessments({ changes, things, rubrics, teams, newId, today });
   const isOnRoster = (classId: ClassId, student: Parameters<typeof things.read<'student'>>[2]) =>
     things.read(classId, 'student', student) !== null;
+  const holdsGrades = (classId: ClassId): boolean => {
+    const its = things.read(classId, 'class', classId);
+    return Boolean(its?.studentPage) && its?.returns === 'on_return';
+  };
   const files = openFiles({ changes, store, door });
   return {
     teacher,
@@ -122,7 +128,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     noSchool: openNoSchool({ things }),
     students: openStudents({ changes, things, newId }),
     stickers: openStickers({ things, newId }),
-    marks: openMarks({ changes, workOf: work.workOf, isOnRoster }),
+    marks: openMarks({ changes, workOf: work.workOf, isOnRoster, holdsGrades }),
     files,
     handouts: openHandouts({ changes, things, files, newId }),
     handins: openHandins({ changes, things, files, teams, newId }),

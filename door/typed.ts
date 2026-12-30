@@ -2,12 +2,14 @@
 import type { RowCell } from '../data-api/typed.ts';
 import { canGoOn, canUndo, dropChange, lastChange } from '../data-api/undo.ts';
 import { signOn } from '../layer/grades/scale.ts';
+import type { Whose } from '../layer/limits.ts';
 import { readAssessment } from './assessments.ts';
+import { gradedWith, isWithGroup } from './groups.ts';
 import type { ChangeId, RowId } from './ids.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { giveTo, readMark, refusal, rowAt, setComment, setComplete, setPoints, setStatus } from './marks.ts';
 import { changesOf, clear, isLocked, keepPress } from './pressed.ts';
-import { markOn } from './separate.ts';
+import { markOn, rowsSeparate } from './separate.ts';
 
 export type { RowCell } from '../data-api/typed.ts';
 
@@ -29,13 +31,20 @@ export function typeStatus(cell: Cell, status: Status | null): Saved {
 /** The comment last saved. `box`: which. `changes`: each save of it since it was begun. */
 let typing: { readonly change: ChangeId; readonly box: string; readonly changes: readonly string[] } | null = null;
 
-/** A comment is saved each time typing rests. Those saves are one step to undo while nothing else is saved between, and
-    the Grader has not been opened between. */
-function typeWords(cell: RowCell, which: string, write: () => Saved): Saved {
+/** Whom a comment typed here is for: words for one student, and then for their group, are not one step to undo. */
+const audienceOf = (cell: RowCell, whose?: Whose): readonly string[] => [
+  ...gradedWith(cell),
+  whose ?? (isWithGroup(cell) && !isLocked(cell) ? 'group' : 'student'),
+  ...rowsSeparate(cell),
+];
+
+/** A comment is saved each time typing rests. Those saves are one step to undo while they are for the same students,
+    nothing else is saved between, and the Grader has not been opened between. */
+function typeWords(cell: RowCell, which: string, write: () => Saved, whose?: Whose): Saved {
   const { classId, studentId, assessmentId, rowId } = cell;
   // Missing and Excused work takes an Overall Comment, but no comment on a row.
   if (rowId !== null && !refusal(cell) && isLocked(cell)) return { saved: false, why: 'locked' };
-  const box = [classId, studentId, assessmentId, rowId ?? '', which].join('|');
+  const box = [classId, studentId, assessmentId, rowId ?? '', which, ...audienceOf(cell, whose)].join('|');
   const last = lastChange(classId);
   const isOn = last !== null && typing?.change === last && typing.box === box && canGoOn(last) && canUndo(last);
   const { saved, changes } = changesOf(write);
@@ -49,6 +58,16 @@ function typeWords(cell: RowCell, which: string, write: () => Saved): Saved {
 /** The Overall Comment. */
 export const typeComment = (cell: Cell, comment: string): Saved =>
   typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment));
+
+/** The Overall Comment, from the box of whoever is graded together: a group's is for the group. */
+export function typeInBox(cell: Cell, comment: string): Saved {
+  const whose = isWithGroup(cell) ? 'group' : undefined;
+  return typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment, whose), whose);
+}
+
+/** The line for this student alone, beside their group's Overall Comment. */
+export const typeOwnLine = (cell: Cell, comment: string): Saved =>
+  typeWords({ ...cell, rowId: null }, 'own', () => setComment(cell, comment, 'student'), 'student');
 
 /** The Note for the Report. */
 export const typeNote = (cell: Cell, write: () => Saved): Saved => typeWords({ ...cell, rowId: null }, 'report', write);

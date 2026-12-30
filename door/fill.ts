@@ -2,6 +2,7 @@
 import type { BlankStatus } from '../data-api/blanks.ts';
 import type { RowKind } from '../data-api/rowMarks.ts';
 import { forget } from '../data-api/undo.ts';
+import type { Back } from '../layer/back.ts';
 import { orNull } from '../layer/reads.ts';
 import type { Cell as Place } from '../layer/work.ts';
 import { may } from './access.ts';
@@ -12,7 +13,7 @@ import type { ClassId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { readMark } from './marks.ts';
 import { layer } from './parts.ts';
-import { keepPress, stand, turnBack } from './pressed.ts';
+import { keepPress } from './pressed.ts';
 import { markOn } from './separate.ts';
 
 /** What a teacher or student would lose sight of under a status. A score that shows is a grade, below, and one that doesn't,
@@ -49,8 +50,8 @@ export function takesStatus(cell: Cell, status: BlankStatus | null): boolean {
   return readGivenTo(classId, assessmentId).includes(studentId) && !(status === 'missing' && isToWrite(cell));
 }
 
-/** The last marking under each name since the app opened: the change that made it. */
-const last = new Map<string, readonly string[]>();
+/** The way back from the last marking under each name since the app opened. */
+const last = new Map<string, Back>();
 
 type Status = 'missing' | 'excused' | 'late' | null;
 /** One cell of a marking, with the status before and after. It is kept on this device too, so the menu still offers to take
@@ -93,7 +94,7 @@ export function fill(classId: ClassId, key: string, cells: readonly Cell[], stat
   const before = cells.map(cell => ({ cell, was: statusOn(cell), now: status }));
   const { change, refused } = layer().marks.give(classId, gives);
   if (!change) return 0;
-  last.set(key, [change]);
+  last.set(key, layer().marks.backFrom(classId, [change], null));
   keepFilled(key, before);
   keepPress({ classId, cell: null, key }, [change]);
   return cells.length - refused.length;
@@ -102,18 +103,16 @@ export function fill(classId: ClassId, key: string, cells: readonly Cell[], stat
 /** Whether the last marking under this name is still to be taken back. */
 export const isFilled = (key: string): boolean => {
   const made = last.get(key);
-  return made ? stand(made) : filled(key).length > 0;
+  return made ? made.stands() : filled(key).length > 0;
 };
 
 /** Takes it back, except where a cell has changed since. */
 export function unfill(classId: ClassId, key: string): void {
   if (!may(classId, 'edit')) return;
-  const made = last.get(key);
-  if (made) turnBack(made);
-  else {
-    const gives = filled(key).map(({ cell, was }) => ({ ...placeOf(cell), part: 'status' as const, put: was }));
-    if (gives.length) layer().marks.give(classId, gives);
-  }
+  last.get(key)?.turn();
+  // From before the page was opened again: given back as by hand, so whoever is back has what their group has now.
+  const gives = filled(key).map(({ cell, was }) => ({ ...placeOf(cell), part: 'status' as const, put: was }));
+  if (gives.length) layer().marks.give(classId, gives);
   last.delete(key);
   keepFilled(key, []);
   forget(key);

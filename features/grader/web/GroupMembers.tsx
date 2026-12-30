@@ -4,9 +4,10 @@ import { ActionMenu } from '../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { Segments } from '../../../ui/Segments.tsx';
 import { isRepeatPress } from '../../../ui/isRepeatPress.ts';
-import { statusPicked } from '../model/act.ts';
+import { ownLineLeft, statusPicked } from '../model/act.ts';
 import type { GraderGroup, GroupMember } from '../model/group.ts';
 import { LABELS } from '../model/labels.ts';
+import { CommentBox } from './CommentBox.tsx';
 import css from './GroupMembers.module.css';
 import type { Grading } from './useGrader.ts';
 
@@ -43,7 +44,7 @@ export function GroupMembers(props: Props) {
 }
 
 function Member({ grading, cell, member }: Props & { readonly member: GroupMember }) {
-  const { studentId, name, isSeparate, same, grade, status, statusName, changes } = member;
+  const { studentId, name, isSeparate, same, grade, status, statusName, changes, line } = member;
   return (
     <div className={css['member']}>
       {isSeparate ? (
@@ -76,6 +77,7 @@ function Member({ grading, cell, member }: Props & { readonly member: GroupMembe
         }
       />
       <Own grading={grading} member={member} />
+      {line && <OwnLine grading={grading} cell={{ ...cell, studentId }} line={line} />}
       {changes.length > 0 && (
         <div className={css['changes']}>
           {changes.map(line => (
@@ -84,6 +86,19 @@ function Member({ grading, cell, member }: Props & { readonly member: GroupMembe
         </div>
       )}
     </div>
+  );
+}
+
+/** What is said to one student alone, beside the group's Overall Comment at the foot. */
+function OwnLine(props: Pick<Props, 'grading' | 'cell'> & { readonly line: NonNullable<GroupMember['line']> }) {
+  const { grading, cell, line } = props;
+  const { label, spoken, placeholder, text, savesAfter } = line;
+  const box = grading.typed.boxOf(`only ${cell.studentId}`, text, typed => ownLineLeft(cell, typed), savesAfter);
+  return (
+    <label className={css['only']}>
+      {label}
+      <CommentBox box={box} aria-label={spoken} placeholder={placeholder} />
+    </label>
   );
 }
 
