@@ -33,6 +33,9 @@ const show = (screen: ReactNode) =>
 /** Nothing is read before it is open, and the sign-in page opens nothing. */
 async function start(): Promise<void> {
   if (location.pathname !== SIGN_IN_PAGE) {
+    // An address from before October 27 2026, still in bookmarks: /teacher/app.html#/gradebook?course=x.
+    const page = /^#(\/\w.*)$/.exec(location.hash)?.[1];
+    if (page) router.history.replace(page);
     show(<Opening />);
     await openSignedIn();
   }
