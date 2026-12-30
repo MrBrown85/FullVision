@@ -1,0 +1,22 @@
+{
+  "proofs": {
+    "a printed copy from the database shows the report, and nothing in it loads or runs": {
+      "commit": "cee055bec",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "fault": {
+        "find": "    keepReport(made.content);\n",
+        "replace": ""
+      },
+      "line": 21,
+      "reason": "the test stayed green",
+      "result": "not proved",
+      "runner": "playwright",
+      "source": "ui/RawHtml.tsx",
+      "sourceHash": "ab794916af678397",
+      "testHash": "1dee7a4650431f1c",
+      "why": "A kept report can tell another site who opened it, or run what was put in it."
+    }
+  },
+  "test": "e2e-saves/kept-copy.spec.js"
+}

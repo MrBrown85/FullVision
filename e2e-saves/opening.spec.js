@@ -1,5 +1,6 @@
 // What is on screen while a class is on its way, or doesn't come: never another class's students under its name, and never
 // that a class or a teacher has nothing when the server didn't say so. The new layer only.
+import { cell, chooseCell } from '../e2e/new-grader.js';
 import { answerPage, expect, signInAs, test as base } from './saves.js';
 import { SECOND_CLASS, secondTeacher } from './second-teacher.js';
 import { openUsualNext } from './usual-class.js';
@@ -56,7 +57,7 @@ async function hold(page, ids) {
 
 for (const [how, isLost] of [
   ['comes late', false],
-  ['is lost', true],
+  ['is lost once', true],
 ])
   test(`of two classes picked quickly the last is shown, and only its students: the first ${how}`, async ({
     desk: page,
@@ -78,12 +79,31 @@ for (const [how, isLost] of [
     await expect.poll(() => loads.held[two].length).toBeGreaterThan(0);
     await page.waitForTimeout(700);
     expect(await page.locator('body').innerText()).not.toContain('Zane');
+    await loads.let(one);
     await loads.let(two);
     await expect(students(page)).toHaveText([/Young/]);
     await expect(picker(page)).toHaveValue(two);
     await page.waitForTimeout(700);
     await expect(students(page)).toHaveText([/Young/]);
   });
+
+// S13 in live-faults.md: one class that never gets an answer keeps every other from being sent. test.fail once seen.
+test('a class whose answer is lost each time holds up no mark in another', async ({ desk: page, database }) => {
+  const lost = await classOf(database, 'Always Lost', 'Yew');
+  const holds = { enrollment_id: await database.student('Dev'), assessment_id: await database.work('Points Quiz') };
+  const stored = async () => (await database.rows('score', holds))[0]?.value ?? null;
+  const fresh = (await stored()) === 18 ? 19 : 18;
+  const loads = await hold(page, [lost]);
+  await loads.let(lost, true);
+  await page.goto('/gradebook');
+  await picker(page).selectOption(lost);
+  await page.waitForTimeout(1500);
+  await picker(page).selectOption(database.course);
+  await chooseCell(await cell(page, 'Dev Elm', 'Points Quiz'));
+  await page.keyboard.type(String(fresh));
+  await page.keyboard.press('Enter');
+  await expect.poll(stored, { timeout: 20_000 }).toBe(fresh);
+});
 
 for (const [why, isPlane, says] of [
   ['the server can’t read', false, 'This Class Didn’t Load'],
