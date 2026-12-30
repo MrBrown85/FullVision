@@ -67,6 +67,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { buildSync } from 'esbuild';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
@@ -92,11 +93,22 @@ function withImports(text, rel, module) {
   return out;
 }
 
+// What works a grade out comes from layer/, whose files put nothing on the page's window: they run here in one, as built.
+const ENGINE = 'shared/student-grades.ts';
+let engine = '';
+function engineCode() {
+  const contents = "export { gradesOnPage } from './layer/student-page/student-grades.ts';";
+  const stdin = { contents, resolveDir: ROOT, loader: 'ts' };
+  engine ||= buildSync({ stdin, bundle: true, write: false, format: 'iife', globalName: 'engine' }).outputFiles[0].text;
+  return engine + '\nconst { gradesOnPage } = engine;\n';
+}
+
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
-function asScript(file) {
+export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
+  if (relative(ROOT, file) === ENGINE) return '(function () {' + engineCode() + text + '\n})();';
   return module ? '{' + text + '\n}' : text;
 }
 

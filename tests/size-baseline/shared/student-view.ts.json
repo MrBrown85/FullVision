@@ -1,13 +1,9 @@
 {
-  "lines": 1833,
+  "lines": 1165,
   "functions": {
-    "build": 171,
-    "build > forEach callback 3": 90,
-    "learning": 57,
-    "learning > readAsOfTerm callback 1": 55,
-    "reply": 123,
-    "revisionView": 58,
-    "rubricReply": 53,
+    "build": 162,
+    "build > forEach callback 3": 82,
+    "revisionView": 57,
     "rubricView": 62
   }
 }

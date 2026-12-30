@@ -472,7 +472,7 @@ export const StudentViewToday = (function () {
       level: nearestScoreLevel(Number(value)).level,
       text: has ? (letter ? formatLevel(cid, value) : levelWord(cid, value)) : '',
       code: has && !letter ? levelCode(value) : '',
-      step: next ? (next.top ? 4 : ['', 'Emerging', 'Developing', 'Proficient'].indexOf(next.key || '')) : 0,
+      step: next?.top ? 4 : ([1, 2, 3].find(level => next && scoreLevelText(level, 0) === next.key) ?? 0),
       on: (sec.tags || [])
         .flatMap((t: FvTag) => tagMarksByAssessment(cid, sid, t.id))
         .filter((e: FvScoreEntry) => Number(e.score) > 0)

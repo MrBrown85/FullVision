@@ -974,13 +974,12 @@ export const StudentView = (function () {
      a competency's bank entry (CommentBank.bankEntry, for the first of the skill's competencies from the BC bank).
      { top: true } at Extending ("You've Reached the Top Step"); { top: false, text } below it; null with nothing
      returned on it, or when the bank has no step for it. */
-  const STEP_FROM: Record<number, string> = { 1: 'Emerging', 2: 'Developing', 3: 'Proficient' };
   function nextStepFrom(level: number, bankId: string | null) {
     if (!level) return null;
-    if (!STEP_FROM[level]) return { top: true, text: '' };
+    if (level >= 4) return { top: true, text: '' };
     const bank = typeof CommentBank !== 'undefined' && CommentBank && CommentBank.bankEntry;
     const entry = bank && bankId ? CommentBank.bankEntry(bankId) : null;
-    const step = entry && entry.steps ? sentence((entry.steps as Record<string, string>)[STEP_FROM[level]]) : '';
+    const step = entry && entry.steps ? sentence((entry.steps as Record<string, string>)[levelName(level)]) : '';
     return step ? { top: false, text: step } : null;
   }
 
@@ -1091,7 +1090,9 @@ export const StudentView = (function () {
       .flatMap((category: { id: string; name?: string; weight?: number | null }): SvLearning['categories'] => {
         const its = given.categories.find(each => each.id === category.id);
         if (!its) return [];
-        return [{ ...its, name: str(category.name), weight: num(category.weight) }];
+        return [
+          { id: its.id, name: str(category.name), weight: num(category.weight), text: its.text, level: its.level },
+        ];
       });
     return {
       mode: given.mode,

@@ -26,7 +26,6 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
-import { appSource } from './helpers/app-source.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -37,7 +36,7 @@ import { makeHandler as makeRealHandler } from '../supabase/functions/student-su
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 import { FAKE_KEY } from './helpers/card-key-fake.js';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
-import { openStudentPage } from './helpers/student-page-context.js';
+import { asScript, openStudentPage } from './helpers/student-page-context.js';
 import { packedMath } from './helpers/student-math.js';
 
 // The stand-in database is handed the tokens the test sent; one sent as itself fails (2026112401).
@@ -534,9 +533,8 @@ function phone() {
     })(Date, Date.parse(${JSON.stringify(NOW)}));`,
     page.ctx,
   );
-  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts'].forEach(f =>
-    // In a block: the page may have run these already, and a module's const cannot be declared twice.
-    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
+  ['shared/constants.ts', 'shared/student-view.ts', 'shared/student-grades.ts'].forEach(f =>
+    vm.runInContext(asScript(resolve(ROOT, f)), page.ctx, { filename: f }),
   );
   return {
     page,

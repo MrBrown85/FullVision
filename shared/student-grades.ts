@@ -9,7 +9,10 @@ StudentView.gradeWith(reply => {
   const { result, learning } = gradesOnPage(reply as unknown as Reply);
   const steps = learning && [...learning.steps];
   return {
-    result: (aid, instead) => ({ ...result(aid, (instead ?? undefined) as Reply | undefined), word: '' }),
+    result: (aid, instead) => {
+      const { kind, text, ...rest } = result(aid, (instead ?? undefined) as Parameters<typeof result>[1]);
+      return { kind, text, word: '', ...rest };
+    },
     learning: learning && { ...learning, steps: steps as SvLearning['steps'] },
   };
 });

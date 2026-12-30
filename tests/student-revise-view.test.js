@@ -17,14 +17,13 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
-import { appSource } from './helpers/app-source.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
-import { openStudentPage } from './helpers/student-page-context.js';
+import { asScript, openStudentPage } from './helpers/student-page-context.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(ROOT, file), 'utf-8');
@@ -138,9 +137,8 @@ let side = null;
 function studentSide() {
   if (side) return side;
   const page = openStudentPage();
-  ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts', 's/page-view.ts'].forEach(f =>
-    // In a block: the page may have run these already, and a module's const cannot be declared twice.
-    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
+  ['shared/constants.ts', 'shared/student-view.ts', 'shared/student-grades.ts', 's/page-view.ts'].forEach(f =>
+    vm.runInContext(asScript(resolve(ROOT, f)), page.ctx, { filename: f }),
   );
   side = page;
   return side;
@@ -293,8 +291,8 @@ describe('the loop in Preview as Student, and the same HTML on the student’s d
     // The piece reads its own returned grade again after Before and After was worked out.
     expect(
       page.run(
-        'clearProfCache(); var _p = StudentData.page(); _p.course.id + "|" + assessmentCellValue(_p.course.id, _p.student.id, _p.assessments[0]).text',
+        'StudentView.fromPage(__reply, StudentData.page()).work.find(p => p.id === StudentData.page().assessments[0].id).result.text',
       ),
-    ).toMatch(/\|3\.0 · 75%$/);
+    ).toBe('Proficient · 75%');
   });
 });
