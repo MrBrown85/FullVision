@@ -106,6 +106,33 @@ import os
     #expect(drafts.read(me.enrollment, begun) == ["q": .text("Cells")])
   }
 
+  /// The phone's first unlock comes while the app is starting. Its settings, read just before, look empty from then on.
+  @Test func anUnlockWhileTheAppStartsKeepsTheSignInAndTheWork() async throws {
+    let (me, begun) = try await used()
+    let phone = OSAllocatedUnfairLock(
+      initialState: (isLocked: true, item: try JSONEncoder().encode(me) as Data?))
+    let calls = KeychainCalls(
+      find: { _ in
+        phone.withLock { $0.isLocked ? (errSecInteractionNotAllowed, nil) : (errSecSuccess, $0.item) }
+      }, add: { _ in errSecDuplicateItem }, change: { _, _ in errSecSuccess },
+      delete: { _ in
+        phone.withLock { $0.item = nil }
+        return errSecSuccess
+      })
+    let settings = UnlockedOnceRead(phone: phone)
+    let session = Session(
+      live: server,
+      store: Keychain<SignedIn>(service: "test", folder: Self.folder(), settings: settings, calls: calls),
+      outbox: outbox, drafts: drafts, quizWaiting: quizWaiting, device: settings, shelf: shelf, lastPages: pages,
+      outside: Outside(folder: widgets), takes: takes)
+    phone.withLock { $0.isLocked = false }
+    await session.resume()
+    #expect(phone.withLock { $0.item } != nil)
+    #expect(session.page?.enrollment == me.enrollment)
+    #expect(drafts.read(me.enrollment, begun) == ["q": .text("Cells")])
+    #expect(!outbox.isEmpty)
+  }
+
   @Test func thePageOpensOnceThePhoneIsUnlocked() async throws {
     let (me, begun) = try await used()
     store.isLocked = true
@@ -309,5 +336,20 @@ extension LockedPhoneTests {
     again.signOut()
     #expect(store.kept == nil)
     #expect(kept.filter(\.value).isEmpty)
+  }
+}
+
+/// The settings of a phone that is unlocked for the first time as they are read: they look empty.
+private final class UnlockedOnceRead: UserDefaults {
+  private let phone: OSAllocatedUnfairLock<(isLocked: Bool, item: Data?)>
+
+  init(phone: OSAllocatedUnfairLock<(isLocked: Bool, item: Data?)>) {
+    self.phone = phone
+    super.init(suiteName: UUID().uuidString)!
+  }
+
+  override func bool(forKey name: String) -> Bool {
+    phone.withLock { $0.isLocked = false }
+    return false
   }
 }

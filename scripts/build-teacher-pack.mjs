@@ -34,6 +34,7 @@ export async function packTeacherPack() {
   const packed = await pack([
     'scripts/teacher-pack/window.mjs',
     'scripts/teacher-pack/files.mjs',
+    'scripts/teacher-pack/waiting.mjs',
     'scripts/teacher-pack/host.mjs',
     // The door and the page rules, which the web, the Mac and the iPad ask too (docs/data-api.md), and all they ask for.
     'scripts/teacher-pack/door.mjs',
@@ -44,6 +45,19 @@ export async function packTeacherPack() {
   ]);
   const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
   return { ...packed, text: packed.text + mark, sources: [...packed.sources, BANK] };
+}
+
+/** The pack as the app has it, on the new data layer. The Mac app's is on today's (build-door-pack.mjs), and so is
+ * `packTeacherPack`, for the tests that hold one layer to the other. */
+export async function packForPhone() {
+  const asked = process.env.FV_LAYER;
+  process.env.FV_LAYER = 'new';
+  try {
+    return await packTeacherPack();
+  } finally {
+    if (asked === undefined) delete process.env.FV_LAYER;
+    else process.env.FV_LAYER = asked;
+  }
 }
 
 /** `files`, run in that order, as one file's text, with the styles they use, the fingerprint and the source files behind it. */
@@ -88,7 +102,7 @@ export async function pack(files) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { text, fingerprint, sources } = await packTeacherPack();
+  const { text, fingerprint, sources } = await packForPhone();
   if (process.argv.includes('--fingerprint')) {
     console.log(fingerprint);
   } else {
