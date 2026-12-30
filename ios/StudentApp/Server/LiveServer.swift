@@ -43,7 +43,9 @@ struct LiveServer: StudentServer {
   }
 
   func page(_ signedIn: SignedIn) async throws(Refusal) -> PageReply {
-    try await ask("page", PageRequest(session: signedIn.token, enrollment_id: signedIn.enrollment, shape: ._2))
+    try await ask(
+      "page", PageRequest(session: signedIn.token, enrollment_id: signedIn.enrollment, shape: ._2),
+      reading: Resource.known(in:))
   }
 
   func seen(_ ids: [String], _ signedIn: SignedIn) async throws(Refusal) {
@@ -271,7 +273,10 @@ struct LiveServer: StudentServer {
   }
 
   /// Every answer is pinned to Canada, and a refusal comes with status 200, as a good reply does.
-  func ask<Reply: Decodable>(_ route: String, _ body: some Encodable) async throws(Refusal) -> Reply {
+  /// `reading`: what a good reply is read from, where the answer may hold what this copy of the app does not know.
+  func ask<Reply: Decodable>(
+    _ route: String, _ body: some Encodable, reading: (Data) -> Data = { $0 }
+  ) async throws(Refusal) -> Reply {
     do {
       var request = URLRequest(
         url: base.appending(path: route).appending(queryItems: [
@@ -283,7 +288,7 @@ struct LiveServer: StudentServer {
       let (data, _) = try await urls.data(for: request)
       let answer = try JSONDecoder().decode(Verdict.self, from: data)
       guard answer.ok else { throw answer.refusal }
-      return try JSONDecoder().decode(Reply.self, from: data)
+      return try JSONDecoder().decode(Reply.self, from: reading(data))
     } catch {
       throw error as? Refusal ?? Refusal()
     }

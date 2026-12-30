@@ -186,11 +186,11 @@ struct QuestionSection: View {
       }
       if hasOther { row("Other", isOn: picked.other != nil, one: question.takesOne) { pickOther(picked.other == nil) } }
     }
-    if hasOther, let other = picked.other {
+    if hasOther, picked.other != nil {
       box(
         "Your other answer",
         Binding {
-          other
+          picked.other ?? ""
         } set: {
           answering.set(.choice(picked.choices, other: $0), for: question)
         }, most: 60, oneLine: true)
