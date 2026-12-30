@@ -299,6 +299,9 @@ if (left.trim()) throw new Error(`The type check still fails:\n${left}`);
 
 /* ── 5. Tidy ────────────────────────────────────────────────────── */
 
+// Only the pixel match used these two.
+execFileSync('npm', ['uninstall', 'pixelmatch', 'pngjs', '--package-lock-only', '--ignore-scripts', '--offline', '--no-audit', '--no-fund'], { stdio: 'ignore' }); // prettier-ignore
+
 // This script, what it reads and the one before it have done their work.
 for (const file of files())
   if (/^scripts\/(?:delete-old-app[\w-]*|cut-old-tests|move-out-of-teacher)\.mjs$/.test(file)) fs.rmSync(file);
