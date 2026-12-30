@@ -19,7 +19,8 @@
  *   --music   add the soft backing track (music.mjs); the file is then fullvision-trailer-music.mp4
  *
  * The video goes to test-results/trailer/ (fullvision-trailer.mp4 and .jpg),
- * or to TRAILER_OUT. It is not part of the help site.
+ * or to TRAILER_OUT. The help home page plays it, with the music, from
+ * help/video/fullvision-trailer.mp4: copy it there.
  */
 
 import { mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
@@ -53,6 +54,10 @@ const PHONE = { width: 390, height: 844 };
 // The app's own labels, set in bold in the captions.
 const LABELS = ['Dashboard', 'Gradebook', 'Observations', 'Write Comments', 'Generate Comment', 'Print Reports'];
 
+// Fatima Hassan's score on the lab the grader opens. The Gradebook draws only the columns near the ones on screen, so
+// the setup scrolls to it in steps.
+const LAB_CELL = 'role=gridcell[name=/^Fatima Hassan, KMT & States/]';
+
 const SHOTS = [
   {
     id: 'dashboard',
@@ -66,9 +71,9 @@ const SHOTS = [
       {
         say: 'Open a class, and the Dashboard shows where it stands: the class average, what is left to grade, and what is missing.',
         steps: [
-          'point .dash-glance-avg @average',
-          'point .dash-glance-tograde @grade',
-          'point .dash-glance-missing @missing',
+          'point role=link[name=/^Class Average/] @average',
+          'point role=link[name=/start grading$/] @grade',
+          'point role=link[name=/missing or late/] @missing',
         ],
       },
     ],
@@ -76,32 +81,32 @@ const SHOTS = [
   {
     id: 'grading',
     card: { title: 'Grades the BC Way' },
-    demo: '/dashboard?manage=grading',
+    demo: '/class-settings?manage=grading',
     scenes: [
       {
         say: 'Grades use the BC proficiency scale: Emerging, Developing, Proficient and Extending. For grades 10 to 12, a class can show a letter grade and percent, or both.',
         speak:
           'Grades use the B.C. proficiency scale: Emerging, Developing, Proficient and Extending. For grades ten to twelve, a class can show a letter grade and percent, or both.',
         steps: [
-          'point .cm-gs-card >> nth=0 @Extending',
-          'point .cm-gs-card >> nth=1 @percent',
-          'click .cm-gs-card >> nth=2 @both',
+          'point role=group[name="Grading System"] >> label:has(input) >> nth=0 @Extending',
+          'point role=group[name="Grading System"] >> label:has(input) >> nth=1 @percent',
+          'click role=group[name="Grading System"] >> label:has(input) >> nth=2 @both',
         ],
       },
     ],
   },
   {
     id: 'competencies',
-    demo: '/dashboard?manage=competencies',
+    demo: '/class-settings?manage=competencies',
     scenes: [
       {
-        say: "Each class's competencies come from the BC curriculum, in the Ministry's own words, with ‘I can…’ statements for students.",
+        say: "Each class's competencies come from the BC curriculum, in the Ministry's own words, with I Can statements for students.",
         speak:
           "Each class's competencies come from the B.C. curriculum, in the Ministry's own words, with eye can statements for students.",
         steps: [
-          'point .cm-comp-side-card >> nth=0 @curriculum',
-          'point #cm-std-QP1 @words',
-          'click #cm-std-QP1 .cm-std-count @statements',
+          'point role=region[name="BC Curriculum Link"] @curriculum',
+          'point role=button[name=/^QP1 Sustained/] @words',
+          'click role=button[name=/^QP1 Sustained/] @statements',
         ],
       },
     ],
@@ -113,28 +118,30 @@ const SHOTS = [
     // The rubric dragged wide first, so its checklists sit in a grid, one cell for each level;
     // the grader keeps the width on the device.
     setup: [
-      'scroll .gb-scores-cell[data-sid="st8"][data-aid="sci8a4"]',
-      'click .gb-scores-cell[data-sid="st8"][data-aid="sci8a4"]',
+      'scroll role=gridcell[name=/^Fatima Hassan, Energy Transfer/]',
+      'scroll role=gridcell[name=/^Fatima Hassan, Climate Change/]',
+      `scroll ${LAB_CELL}`,
+      `click ${LAB_CELL}`,
       'wait 1200',
-      'drag .grader-handle | -70,0',
+      'drag role=separator[name="Rubric Width"] | -70,0',
       'wait 600',
-      'click .grader-done',
+      'click role=button[name="Done"]',
       'wait 600',
-      'scroll .gb-scores-cell[data-sid="st8"][data-aid="sci8a4"]',
+      `scroll ${LAB_CELL}`,
     ],
     scenes: [
-      { say: 'The Gradebook shows every score, coloured by level.', steps: ['point #gb-data @level'] },
+      { say: 'The Gradebook shows every score, coloured by level.', steps: ['point role=grid @level'] },
       {
         say: 'Open any score to mark the work beside its rubric.',
         // The scroll moves nothing: it pulls the camera back to the whole grader as it opens.
-        steps: ['click .gb-scores-cell[data-sid="st8"][data-aid="sci8a4"] @score', 'scroll #grader-title @work'],
+        steps: [`click ${LAB_CELL} @score`, 'scroll role=dialog >> role=heading >> nth=0 @work'],
       },
       {
         say: 'Tick what the student showed, pin a comment to their words, and the grade follows.',
         steps: [
           'click role=checkbox[name="Explains why the design is fair"] @showed',
-          'point #grader-overlay .wc-card >> nth=0 @words',
-          'point .grader-foot-line @follows',
+          'point role=dialog >> role=button[name=/^Comment 1:/] @words',
+          'point role=dialog >> role=contentinfo @follows',
         ],
       },
     ],
@@ -143,14 +150,14 @@ const SHOTS = [
     id: 'observations',
     card: { title: 'Know Every Student' },
     demo: '/observations',
-    setup: ['click role=button[name="Select students"]', 'click .obsc-menu >> text="Mateo Cruz"', 'press Escape'],
+    setup: ['click text=/^\\+ Student$/', 'click role=option[name="Mateo Cruz"]', 'press Escape'],
     scenes: [
       {
         say: 'Observations are quick dated notes: a strength, growth, or a concern.',
         steps: [
-          'fill #capture-input | Explained his graph to the whole class. @notes',
+          'fill [placeholder="What did you notice?"] | Explained his graph to the whole class. @notes',
           'click role=button[name="Strength"] @strength',
-          'click #capture-add-btn @concern',
+          'click role=button[name="Add observation"] @concern',
         ],
       },
     ],
@@ -161,7 +168,10 @@ const SHOTS = [
     scenes: [
       {
         say: "Each student's page gathers their grades, their goals, and what they say about their own learning.",
-        steps: ['point .lp2-goals @goals', 'point #lp-about-h + * @learning'],
+        steps: [
+          'point section:has(> header > h3:text-is("Goals")) >> role=article >> nth=0 @goals',
+          'point figure:has-text("What am I good at as a learner?") @learning',
+        ],
       },
     ],
   },
@@ -169,21 +179,31 @@ const SHOTS = [
     id: 'comments',
     card: { title: 'Reports in Your Words' },
     demo: '/reports',
+    // Cece's comment emptied first, so the button reads Generate Comment; the wait lets the Undo message go.
+    setup: [
+      'click role=textbox[name=/^Teacher comment/i]',
+      'fill role=textbox[name=/^Teacher comment/i] | ',
+      'click role=heading[name="Cece Adeyemi"]',
+      'wait 11000',
+    ],
     scenes: [
       {
         say: 'At report time, Write Comments shows one student at a time.',
         steps: [
-          'click .qn-hs-stop[data-habit="completes"][data-value="4"] @time',
-          'click .qn-hs-stop[data-habit="ready"][data-value="3"]',
+          'click role=slider[name="Completes Work"] >> span >> nth=3 @time',
+          'click role=slider[name=/^Comes Ready/] >> span >> nth=2',
         ],
       },
       {
         say: "Generate Comment drafts a comment from written sentences, using only what the student's record supports.",
-        steps: ['click #tq-generate @Comment', 'point #tq-comment-card @supports'],
+        steps: [
+          'click role=button[name="Generate Comment"] @Comment',
+          'point role=region[name="Teacher Comment"] @supports',
+        ],
       },
       {
         say: 'No AI writes it, and you approve every word.',
-        steps: ['click #tq-approve-next @approve'],
+        steps: ['click role=button[name=/^Approve and Next/] @approve'],
       },
     ],
   },
@@ -195,10 +215,10 @@ const SHOTS = [
       {
         say: 'Print Reports builds each report from parts. Pick a setup, switch parts on or off, and print the whole class at once.',
         steps: [
-          'click .one-setup-btn @Pick',
-          'click .one-setup-item >> text="Report Card" @setup',
-          'click .one-sw[aria-label="Proficiency Legend"] @off',
-          'point #tb-print-btn @once',
+          'click role=button[name=/^Setup/] @Pick',
+          'click role=menuitem[name="Report Card"] @setup',
+          'click role=switch[name="Proficiency Legend"] >> xpath=../.. @off',
+          'point main >> role=button[name="Print Reports"] @once',
         ],
       },
     ],
@@ -223,7 +243,7 @@ const SHOTS = [
         steps: [
           'click role=button[name="Continue"] @account',
           'fill role=textbox[name="Student Number"] | 1234567 @gets',
-          'click role=button[name=/Yes, That/] @card',
+          'click role=button[name=/^Yes/] @card',
         ],
       },
       {
@@ -388,7 +408,14 @@ function assemble() {
 
   const mp4 = join(WORK, 'video.mp4');
   const png = join(WORK, 'poster.png');
-  remotion(WORK, 'render', mp4, ['--codec=h264', '--crf=' + (process.env.HELP_VIDEO_CRF || '18')], 'Trailer');
+  // Smaller than the help videos (crf 26 in build.mjs), as it runs twice as long: under 12 MB, and small text still reads.
+  remotion(
+    WORK,
+    'render',
+    mp4,
+    ['--codec=h264', '--crf=' + (process.env.HELP_VIDEO_CRF || '30'), '--x264-preset=slow', '--audio-bitrate=128k'],
+    'Trailer',
+  );
   remotion(WORK, 'still', png, ['--frame=60'], 'Trailer');
   mkdirSync(OUT, { recursive: true });
   const name = withMusic ? 'fullvision-trailer-music' : 'fullvision-trailer';
