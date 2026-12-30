@@ -47,11 +47,19 @@ struct SharedWork: ViewModifier {
   }
 
   private func pickUp() async {
-    guard teacher.phase == .open, using == nil,
-      let shared = shelf.waiting().first(where: { waiting in teacher.classes.contains { $0.id == waiting.course } })
-    else { return }
-    await teacher.switchClass(shared.course)
+    guard using == nil, let shared = await teacher.openShared(), using == nil else { return }
     using = shared.id
     open = Opened(id: shared.id, assessment: shared.assessment, files: shelf.files(shared))
+  }
+}
+
+extension Teacher {
+  /// The oldest share waiting for one of the classes, with that class open for it.
+  func openShared() async -> SharedShelf.Shared? {
+    guard phase == .open,
+      let shared = shelf.waiting().first(where: { waiting in classes.contains { $0.id == waiting.course } })
+    else { return nil }
+    await switchClass(shared.course)
+    return shared
   }
 }

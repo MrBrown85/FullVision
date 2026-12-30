@@ -10,8 +10,15 @@ import Testing
 final class EndedSignInTests {
   private final class Keeper: SessionKeeper, @unchecked Sendable {
     var kept: KeptSession = .nothing
+    /// The classes on the phone at the moment the sign-in is taken away.
+    var left: String?
+    var store: Store?
+    var classes = ""
     func look() -> KeptSession { kept }
-    func write(_ session: TeacherSession?) { kept = session.map { .found($0) } ?? .nothing }
+    func write(_ session: TeacherSession?) {
+      if session == nil, left == nil { left = store?.rows(in: classes) }
+      kept = session.map { .found($0) } ?? .nothing
+    }
   }
 
   private static let teacher = "aaaaaaaa-0000-4000-8000-00000000000a"
@@ -98,6 +105,16 @@ final class EndedSignInTests {
     #expect(isAllHere)
   }
 
+  /// iOS can stop the app at any moment. With nobody signed in, nothing would clear the classes at the next start.
+  @Test func theClassesGoBeforeTheSignInDoes() async throws {
+    let classes = "fullvision \(Self.teacher) classes"
+    #expect(store.write(rows: #"[{"space":"\#(classes)","key":"k9","value":"3"}]"#) == "")
+    (keeper.store, keeper.classes) = (store, classes)
+    _ = try await ended()
+    #expect(keeper.left == "[]")
+    #expect(isAllHere)
+  }
+
   @Test func theSameTeacherBackAgainHasItSentOnce() async throws {
     let app = try await ended()
     try await signIn(Self.teacher, on: app)
@@ -137,6 +154,31 @@ final class EndedSignInTests {
     #expect(shelf.waiting().isEmpty)
   }
 
+  /// The sign-in ends as the class they were shared to opens. Add Work stays shut: closing it is what takes them away.
+  @Test func filesSharedStayWhenTheSignInEndsAsTheirClassOpens() async throws {
+    Wire.server.set(.init(classes: ["k1", "k2"]))
+    let app = app()
+    await app.openOnce()
+    try #require(app.phase == .open && Set(app.classes.map(\.id)) == ["k1", "k2"])
+    let closed = try #require(["k1", "k2"].first { $0 != app.classID })
+    try share(closed, of: Self.teacher)
+    Wire.server.set(.init(ended: [Self.teacher], classes: ["k1", "k2"]))
+    #expect(await app.openShared() == nil)
+    try #require(await until { app.phase == .signIn }, "Sign In never came up")
+    #expect(shelf.waiting().map(\.course) == [closed])
+  }
+
+  /// And with nothing in the way, the class opens for them.
+  @Test func filesSharedOpenTheirClass() async throws {
+    Wire.server.set(.init(classes: ["k1", "k2"]))
+    let app = app()
+    await app.openOnce()
+    let closed = try #require(["k1", "k2"].first { $0 != app.classID })
+    try share(closed, of: Self.teacher)
+    #expect(await app.openShared()?.course == closed)
+    #expect(app.classID == closed)
+  }
+
   /// A comment half typed is saved to the classes it was typed in, before they close.
   @Test func whatIsStillInABoxIsSavedFirst() async throws {
     let app = app()
@@ -152,10 +194,12 @@ final class EndedSignInTests {
     #expect(keptIn == "1")
   }
 
-  /// FullVision's server, as far as this asks it: it has no class, takes every change, and knows who asks by their token.
+  /// FullVision's server, as far as this asks it: it has the classes it is given, takes every change, and knows who asks
+  /// by their token.
   private final class Wire: URLProtocol, @unchecked Sendable {
     struct Server: Sendable {
       var ended: Set<String> = []
+      var classes: [String] = []
       /// Who sent each, and its id.
       var changes: [String] = []
       var uploads: [String] = []
@@ -193,7 +237,7 @@ final class EndedSignInTests {
         return (200, "{}")
       }
       switch request.url!.lastPathComponent {
-      case "my_classes": return (200, "[]")
+      case "my_classes": return (200, "[\(server.classes.map(course).joined(separator: ","))]")
       case "files_arrived":
         let ids = asks["p_files"] as? [String] ?? []
         return (200, "[\(ids.map { "\"\($0)\"" }.joined(separator: ","))]")
@@ -202,9 +246,16 @@ final class EndedSignInTests {
         server.changes += ids.map { "\(who) \($0)" }
         Self.server.set(server)
         let done = ids.map { #"{"id":"\#($0)","is":"done","passedOver":[]}"# }.joined(separator: ",")
-        return (200, #"{"number":1,"whole":true,"outcomes":[\#(done)],"things":[],"marks":[],"returns":[]}"#)
+        let things = (asks["p_class"] as? String).flatMap { server.classes.contains($0) ? course($0) : nil } ?? ""
+        return (
+          200, #"{"number":1,"whole":true,"outcomes":[\#(done)],"things":[\#(things)],"marks":[],"returns":[]}"#
+        )
       default: return (200, "null")
       }
+    }
+
+    private func course(_ id: String) -> String {
+      #"{"thing":"class","id":"\#(id)","role":"owner","number":1,"fields":{"here":true,"name":"Class \#(id)"}}"#
     }
 
     /// The body, which URLSession hands over as a stream.
