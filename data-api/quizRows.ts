@@ -1,15 +1,17 @@
 // Every student's answer to one question of a quiz, with the same answers folded into one row. What makes two answers the
 // same, which are right and what a row says are today's card's (teacher/quiz-card-groups.ts). Nothing here saves.
 import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import './layer.ts';
-import { quizByLevel, quizResult, quizSpelled } from '../shared/calc.ts';
+import { isByLevel, resultTogether } from '../layer/grades/quiz.ts';
+import { spelled } from '../layer/grades/quiz-key.ts';
 import { quizBlankIds, quizBlanksForm } from '../shared/quiz-blanks.ts';
 import { quizMatchForm } from '../shared/quiz-match.ts';
 import { quizNumberRead, quizNumberUnit } from '../shared/quiz-number.ts';
 import { quizOrderForm } from '../shared/quiz-order.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
-import { reviewOf, wordsOf } from './quizMarks.ts';
+import { askedOf } from './quizAsked.ts';
+import { RESULTS, reviewOf, wordsOf } from './quizMarks.ts';
 import { plainMark } from './quizModel.ts';
 
 /** One student's answer, on the try that is read first. */
@@ -91,9 +93,9 @@ function entriesFor(question: Fields, student: Fields): readonly Entry[] {
 
 /** What two answers must share to be one row. A Text answer's accents count: "été" and "ete" are two. */
 function keyOf(question: Fields, answer: Fields | null): string {
-  const { kind, body, choices, key } = question;
+  const { kind, body, choices } = question;
   const said = answer?.['answer'] ?? null;
-  const rules = fieldsOf(fieldsOf(key)['rules']);
+  const word = (typed: unknown): string => spelled(textOf(typed), askedOf(question));
   if (said === null || (typeof said === 'string' && !quizAnswerText(said))) return 'none';
   if (Array.isArray(said) && !said.length) return 'none';
   switch (kind) {
@@ -104,9 +106,9 @@ function keyOf(question: Fields, answer: Fields | null): string {
     case 'number':
       return numberKey(body, said);
     case 'short':
-      return `s:${quizSpelled(textOf(said), rules)}`;
+      return `s:${word(said)}`;
     case 'blanks':
-      return `b:${JSON.stringify(quizBlankIds(body).map((id: string) => quizSpelled(textOf(fieldsOf(said)[id]), rules)))}`;
+      return `b:${JSON.stringify(quizBlankIds(body).map((id: string) => word(fieldsOf(said)[id])))}`;
     case 'match':
       return `m:${JSON.stringify(quizMatchForm({ body, choices }, said))}`;
     case 'order':
@@ -265,7 +267,7 @@ export function layoutOf(model: Fields, question: Fields): Layout {
     some.map(entry => rowOf(question, `one:${entry.attemptId}`, [entry], { form: null }));
   // On a try that isn't the one to read first. One to assess may be what the best try waits on.
   const later = alone(all.filter(({ otherTry }) => otherTry));
-  if (quizByLevel(question)) return { entries, rows: [], once: alone(all) };
+  if (isByLevel(askedOf(question))) return { entries, rows: [], once: alone(all) };
   const buckets = bucketsOf(question, entries);
   const bySize = (a: Row, b: Row) => b.who.length - a.who.length;
   if (question['kind'] === 'text') {
@@ -283,8 +285,11 @@ export function layoutOf(model: Fields, question: Fields): Layout {
 }
 
 /** How a row reads: what its answers share, or what the key says of it. */
-export const rowResult = (row: Row, worth: number): string =>
-  row.isOut ? 'out' : row.plain || textOf(quizResult(row.points, worth));
+export function rowResult(question: Fields, { isOut, plain, points, who }: Row): string {
+  if (isOut) return 'out';
+  const results = who.flatMap(entry => (isOutEntry(entry) ? [] : (oneOf(resultOf(entry), RESULTS) ?? [])));
+  return plain || resultTogether(askedOf(question), points, results);
+}
 
 /** A row by its id, among those folded into others too. */
 export const rowWith = ({ rows, once }: Layout, id: string): Row | undefined =>

@@ -62,6 +62,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import type { QzAnswers, QzBack, QzModel, QzOpen, QzPending, QzQuestion, SaveStatus } from './quiz-model.ts';
 import type { StudentAppSession } from './app.ts';
 import type { QzDemoStore } from './quiz-changed-demo.ts';
+import { mayWipe } from './kept-sign-in.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -1168,11 +1169,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     click: onClick,
     input: onInput,
     share: function (state: AssignmentsUiState) {
-      // A new state is a sign-out (StudentPage.reset): the last student's answers go with it.
+      // A new state: the last student's answers go with it once they are signed out (another address keeps them).
       if (S && state !== S) {
-        savers.forEach(function (s) {
-          s.stop();
-        });
+        savers.forEach(s => s.stop());
         if (Q && Q.saver) Q.saver.stop();
         Q = null;
         known = {};
@@ -1180,7 +1179,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         list = null;
         forgetBack();
         demoWipe();
-        M.wipeKept();
+        M.wipeKept(mayWipe(S));
       }
       S = state;
     },
