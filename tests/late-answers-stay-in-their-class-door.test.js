@@ -1,7 +1,7 @@
 /**
  * Who can see what: what the server sends late is never under the wrong name. The teacher has gone on to another class, or
- * another quiz, by the time the answer comes. On the new layer the live site runs on. The browser tests that held it run on
- * the old layer alone (e2e/new-quizzes.spec.js and e2e/new-bulletins.spec.js, "late").
+ * another quiz or student, by the time the answer comes. On the new layer the live site runs on. The browser tests that held it run on
+ * the old layer alone (e2e/new-quizzes.spec.js and e2e/new-bulletins.spec.js, "late"; e2e/new-grader-work-signed-in.spec.js, "after ›").
  */
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -25,6 +25,10 @@ beforeAll(async () => {
     ...(await import('../data-api/assessments.ts')),
     ...(await import('../features/bulletins/web/useBulletins.ts')),
     ...(await import('../features/quizzes/web/useQuiz.ts')),
+    ...(await import('../features/grader/web/pictures.ts')),
+    ...(await import('../features/grader/web/pane/Sheet.tsx')),
+    ...(await import('../features/student/web/usePicture.ts')),
+    ...(await import('../door/workPictures.ts')),
   };
 });
 beforeEach(() => {
@@ -136,4 +140,83 @@ it('a quiz’s answers that come late are not under the next quiz, nor under one
   // They were only late: the quiz's own page has them.
   look(app.useQuiz, science.id, 'tides');
   await isUp('Said on tides');
+});
+
+/** A photo a student handed in on the Plate Lab. */
+const photo = student => [
+  ['handin', `in-${student}`, { student, work: 'lab', isByStudent: true }],
+  [
+    'file',
+    `photo-${student}`,
+    {
+      ...{ handin: `in-${student}`, kind: 'page', type: 'image/jpeg', bytes: 9, smallBytes: 3, width: 3, height: 4 },
+      ...{ isByStudent: true, arrivedAt: SENT },
+    },
+  ],
+];
+const LAB = ['assessment', 'lab', { title: 'Plate Lab', assigned: '2026-11-01', takes: ['photo'], scoring: 'levels' }];
+const cellOf = (classId, studentId) => ({ classId, studentId, assessmentId: 'lab' });
+
+/** A class where Ash and Bo each have a photo in, and Ash's can be held back. A picture's address says whose it is. */
+async function openPhotos(n) {
+  const things = [LAB, ...studentNamed('ash', 'Ash', 'Lake'), ...studentNamed('bo', 'Bo', 'Ray'), ...photo('ash'), ...photo('bo')]; // prettier-ignore
+  const { server, started } = await startLive([{ id: `photos-${n}`, fields: { ...FIELDS, sendWork: true }, things }]);
+  await started;
+  const whose = new WeakMap();
+  let land;
+  const held = new Promise(done => (land = done));
+  server.get = async name => {
+    if (name.includes('photo-ash')) await held;
+    const picture = new Blob(['a picture']);
+    whose.set(picture, name);
+    return picture;
+  };
+  vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: blob => `blob:${whose.get(blob)}`, revokeObjectURL: () => {} })); // prettier-ignore
+  return { classId: `photos-${n}`, land };
+}
+const srcs = () => [...document.querySelectorAll('img')].map(img => img.getAttribute('src'));
+
+it('in the Grader, a picture that comes after the next student is opened is not under their name', async () => {
+  const { classId, land } = await openPhotos(1);
+  const pictures = app.makePictures();
+  const place = document.body.appendChild(document.createElement('div'));
+  root = app.createRoot(place);
+  const show = student =>
+    root.render(
+      app.createElement(app.Sheet, {
+        ...{ cell: cellOf(classId, student), page: { id: `photo-${student}`, name: 'Page 1 of 1' }, pictures },
+        ...{ size: { sheet: {}, page: {} }, turn: 0, tile: null, onShape: () => undefined },
+      }),
+    );
+  show('ash');
+  await vi.waitFor(() => expect(document.querySelectorAll('figure')).toHaveLength(1));
+  show('bo');
+  await vi.waitFor(() => expect(srcs()).toEqual([`blob:${classId}/photo-bo`]));
+  land();
+  await vi.waitFor(() => expect(pictures.read(cellOf(classId, 'ash'), 'photo-ash', 'page').state).toBe('here'));
+  expect(srcs()).toEqual([`blob:${classId}/photo-bo`]);
+  // It was only late.
+  show('ash');
+  await vi.waitFor(() => expect(srcs()).toEqual([`blob:${classId}/photo-ash`]));
+});
+
+it('nor on a student’s page, nor on the phone', async () => {
+  const { classId, land } = await openPhotos(2);
+  look(app.usePicture, cellOf(classId, 'ash'), 'photo-ash', 'page');
+  await vi.waitFor(() => expect(shown).toBeUndefined());
+  const phone = app.holdPictures();
+  const img = document.body.appendChild(document.createElement('img'));
+  img.setAttribute('data-work-pic', '');
+  img.setAttribute('data-work-which', 'page');
+  const showOnPhone = student =>
+    phone.show(document, classId, () => ({ cell: cellOf(classId, student), pageId: `photo-${student}` }));
+  showOnPhone('ash');
+
+  look(app.usePicture, cellOf(classId, 'bo'), 'photo-bo', 'page');
+  showOnPhone('bo');
+  await vi.waitFor(() => expect([shown, ...srcs()]).toEqual(Array(2).fill(`blob:${classId}/photo-bo`)));
+  land();
+  await app.askForPicture(cellOf(classId, 'ash'), 'photo-ash', 'page').asked;
+  await new Promise(done => setTimeout(done, 20));
+  expect([shown, ...srcs()]).toEqual(Array(2).fill(`blob:${classId}/photo-bo`));
 });
