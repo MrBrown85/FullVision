@@ -72,7 +72,11 @@ function reading(changes: Changes, changed: () => void): Changes {
       return back;
     },
     send: about => changes.send(about),
-    hasFailed: classId => changes.hasFailed(classId),
+    isOnServer: (classId, key) => changes.isOnServer(classId, key),
+    owe: (about, isNow) => changes.owe(about, isNow),
+    isOwed: classId => changes.isOwed(classId),
+    sendNext: () => changes.sendNext(),
+    late: changes.late,
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };

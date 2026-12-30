@@ -3,6 +3,7 @@
 import type { ClassId } from './ids.ts';
 import { isSame, partKey, placeKey, wasAnswered } from './change.ts';
 import type { Answer, Change, Edit, Json, MarkState, Refusal, Server, Touched } from './change.ts';
+import { Late } from './late.ts';
 import type { KeptClass, Store } from './store.ts';
 import { isClearOf, layMark, mergeNews, touchedBy } from './view.ts';
 
@@ -60,10 +61,17 @@ export interface Changes {
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
   undo(id: string): string | null;
   /** Sends what waits, for every class, and takes in what is new: in every class open here, or only in those `about`.
-      Rejects when the server gave no answer. */
+      Rejects when any class got no good answer. */
   send(about?: readonly ClassId[]): Promise<void>;
-  /** Whether the server gave no good answer the last time it was asked about this class. */
-  hasFailed(classId: ClassId): boolean;
+  /** Whether the server is known to have this, and not only this device. */
+  isOnServer(classId: ClassId, key: string): boolean;
+  /** These classes' news is wanted. `isNow`: also of one whose next try isn't due yet. */
+  owe(about: readonly ClassId[], isNow?: boolean): void;
+  /** Whether it has something to send, or its news was wanted and hasn't come since. */
+  isOwed(classId: ClassId): boolean;
+  /** Asks the server about the next class that is owed. False when there is none, or no answer to anything. */
+  sendNext(): Promise<boolean>;
+  readonly late: Late<ClassId>;
   saving(): Saving;
   onNews(hear: (news: News) => void): () => void;
 }
@@ -91,13 +99,17 @@ class OneList implements Changes {
   readonly #keys = new WeakMap<KeptClass, readonly string[]>();
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
-  readonly #failed = new Set<ClassId>();
+  readonly #owed = new Set<ClassId>();
+  readonly late: Late<ClassId>;
+  /** The classes are being gone through. `isSilent`: the last one asked about gave no answer. */
+  #round: { isSilent: boolean } | null = null;
   #hasProblem = false;
   #isDeviceFull = false;
   #keeping: Promise<unknown> = Promise.resolve();
 
   constructor(needs: Needs) {
     this.#needs = needs;
+    this.late = new Late(needs.now);
     needs.store.onOtherTab(classId => {
       this.#reload(classId).catch(() => (this.#hasProblem = true));
     });
@@ -192,26 +204,65 @@ class OneList implements Changes {
   }
 
   async send(about: readonly ClassId[] = this.opened()): Promise<void> {
-    await this.#keeping;
-    const { store } = this.#needs;
-    const faults: unknown[] = [];
-    await store.asOnlySender(async () => {
-      for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
-        try {
-          while (await this.#exchange(classId));
-          this.#failed.delete(classId);
-        } catch (failure) {
-          this.#failed.add(classId);
-          // A class the server can't do keeps none of the others back.
-          if (!wasAnswered(failure)) throw failure;
-          faults.push(failure);
-        }
-      }
-    });
-    if (faults.length) throw faults[0];
+    this.owe(about, true);
+    while (await this.sendNext());
+    const faults = this.late.troubles().map(({ failure }) => failure);
+    if (faults.length) throw faults.find(wasAnswered) ?? faults[0];
   }
 
-  hasFailed = (classId: ClassId): boolean => this.#failed.has(classId);
+  isOnServer = (classId: ClassId, key: string): boolean =>
+    Object.keys(this.#classes.get(classId)?.kept.marks[key]?.parts ?? {}).length > 0;
+
+  owe(about: readonly ClassId[], isNow = false): void {
+    for (const classId of about) {
+      this.#owed.add(classId);
+      if (isNow) this.late.hurry(classId);
+    }
+  }
+
+  isOwed = (classId: ClassId): boolean => this.#owed.has(classId);
+
+  async sendNext(): Promise<boolean> {
+    await this.#keeping;
+    const { store } = this.#needs;
+    if (!this.#round) this.owe(await store.classesWaiting());
+    const round = (this.#round ??= { isSilent: false });
+    // The turn is given up after each class: another tab's marks don't wait for all of this one's.
+    const isMore = await store.asOnlySender(async () => {
+      const classId = this.#nextUp();
+      return classId !== undefined && this.#ask(classId, round);
+    });
+    if (!isMore) this.#round = null;
+    return isMore;
+  }
+
+  /** What is to be sent goes before what is only asked for, and before a class that failed the last time. */
+  #nextUp(): ClassId | undefined {
+    const all = [...this.#owed].filter(this.late.isDue);
+    const isFirst = (id: ClassId): boolean => !this.late.has(id) && Boolean(this.#classes.get(id)?.kept.waiting.length);
+    return all.find(isFirst) ?? this.late.inOrder(all)[0];
+  }
+
+  /** False after two running with no answer: that is no internet, or no server, and the rest would get none either. */
+  async #ask(classId: ClassId, round: { isSilent: boolean }): Promise<boolean> {
+    const begun = this.#needs.now();
+    this.#owed.delete(classId);
+    try {
+      if (await this.#exchange(classId)) this.#owed.add(classId);
+      this.late.came(classId);
+      round.isSilent = false;
+    } catch (failure) {
+      this.#owed.add(classId);
+      this.late.failed(classId, failure, begun);
+      const wasSilent = round.isSilent;
+      round.isSilent = !wasAnswered(failure);
+      if (wasSilent && round.isSilent) {
+        this.late.together();
+        return false;
+      }
+    }
+    return true;
+  }
 
   saving(): Saving {
     const all = [...this.#classes.values()];
@@ -245,6 +296,7 @@ class OneList implements Changes {
     this.#made.set(change.id, change);
     open.kept = { ...open.kept, waiting: [...open.kept.waiting, change] };
     this.#unkept.add(change.id);
+    this.#owed.add(change.classId);
     // Asked now, not once the one before it is kept: the app may close before that.
     const kept = this.#needs.store
       .add(change)
@@ -254,8 +306,6 @@ class OneList implements Changes {
     this.#tell(change.classId, [...new Set(shownKeys(change))]);
     return change.id;
   }
-
-  #unkeptClasses = (): readonly ClassId[] => this.opened().filter(classId => this.#unkeptIn(classId).length);
 
   #unkeptIn = (classId: ClassId): readonly Change[] =>
     (this.#classes.get(classId)?.kept.waiting ?? []).filter(change => this.#unkept.has(change.id));
