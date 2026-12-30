@@ -13,7 +13,16 @@ export function usePage() {
   for (const name of names) globalThis[name] = dom[name];
   for (const does of ['focus', 'blur', 'select', 'scrollIntoView']) dom.HTMLElement.prototype[does] ??= () => undefined;
   dom.HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, top: 0, left: 0, right: 0, bottom: 0, width: 0, height: 0 }); // prettier-ignore
-  // linkedom's has no words to start with, which React gives it.
+  // An input with no type is for text.
+  Object.defineProperty(dom.HTMLInputElement.prototype, 'type', {
+    get() {
+      return this.getAttribute('type') ?? 'text';
+    },
+    set(kind) {
+      this.setAttribute('type', kind);
+    },
+  });
+  // linkedom's textarea has no words to start with, which React gives it.
   Object.defineProperty(dom.HTMLTextAreaElement.prototype, 'defaultValue', {
     get() {
       return this.textContent;
