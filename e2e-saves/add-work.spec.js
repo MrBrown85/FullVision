@@ -343,7 +343,7 @@ test('photos turned down and added again are in once, though the page closes bef
     ['teacher', 620],
   ];
   await expect.poll(async () => (await workOf(page, place, 'Zora')).work[0]?.pages, { timeout: 45_000 }).toEqual(pages);
-  await saved(page);
+  await expect(page.getByRole('button', { name: 'All changes saved' })).toBeAttached();
   await expect(own).toContainText('3 Photos');
   // Offered again, they would go in again.
   await expect(own.locator('[data-placed]')).toHaveCount(0);

@@ -17,6 +17,23 @@
       "testHash": "f03e64963249665f",
       "why": "A student’s pages of the scan are in back to front."
     },
+    "more pages for work that is turned down come back with it, and are in once": {
+      "commit": "3e55b07f8",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failure": "expect(locator).toHaveCount(expected) failed; Locator:  locator('#m-addwork').locator('.m-addwork-taken'); Expected: 3; Received: 2",
+      "fault": {
+        "find": ": change.handsIn;",
+        "replace": ": null;"
+      },
+      "line": 180,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "layer/handins.ts",
+      "sourceHash": "2f188a75d5d45e9b",
+      "testHash": "fe95e78d678c44bb",
+      "why": "The second set of photos stays on the phone with no screen that shows it."
+    },
     "more pages go on the end of what a student sent meanwhile, and Replace Them takes only what the teacher was shown": {
       "commit": "9f42a6811",
       "config": "playwright.saves.config.js",
@@ -103,6 +120,24 @@
       "testHash": "f03e64963249665f",
       "why": "Refused photos are let go as if they were in."
     },
+    "photos turned down a second time, at once, are still on the phone and are in once when they are saved again": {
+      "commit": "3e55b07f8",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toHaveCount(expected) failed; Locator:  locator('.m-scard').filter({ has: locator('.m-sc-name').filter({ hasText: 'Nora Pike' }) }).locator('.m-scard-tograde-row').filter({ hasText: 'Not added.' }); Expected: 1; Received: 0",
+      "fault": {
+        "find": "  if (kept.length) return sent;",
+        "replace": ""
+      },
+      "line": 87,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/sendWork.ts",
+      "sourceHash": "fd6fcb8a343b70cd",
+      "testHash": "fe95e78d678c44bb",
+      "why": "Photos turned down twice are gone from the phone."
+    },
     "photos turned down after the teacher has gone on are on their student’s card, stay through Skip, Cancel and a reload, and go in once as more pages": {
       "commit": "1a73508d7",
       "config": "playwright.saves.config.js",
@@ -121,22 +156,56 @@
       "testHash": "cd2e26f1746b1658",
       "why": "Photos the server turned down are on the teacher's phone with no screen to reach them."
     },
-    "photos turned down take the place of what came in first, once the teacher says Replace Them": {
-      "commit": "1a73508d7",
+    "photos turned down and added again are in once, though the app closes before the answer comes": {
+      "commit": "3e55b07f8",
       "config": "playwright.saves.config.js",
       "date": "2026-12-30",
       "failure": "expect(locator).toHaveClass(expected) failed; Locator: locator('.tb-sync-dot').first(); Expected pattern: /idle/; Received string:  \"tb-sync-dot error\"",
       "fault": {
-        "find": "    await keptAreIn(state.kept);",
-        "replace": ""
+        "find": "?? '', state.kept)",
+        "replace": "?? '')"
       },
-      "line": 321,
+      "line": 318,
       "result": "proved",
       "runner": "playwright",
       "source": "teacher-mobile/add-work.ts",
-      "sourceHash": "0e60df2dc6f0279a",
-      "testHash": "cd2e26f1746b1658",
-      "why": "Photos already added are offered again, and the dot stays red."
+      "sourceHash": "8b7bd000535bbcab",
+      "testHash": "fe95e78d678c44bb",
+      "why": "The photos are in, and are offered again: the same pages go in twice."
+    },
+    "photos turned down and added again are in once, though the app closes before they reach the server": {
+      "commit": "3e55b07f8",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 8; + Received  + 0; -         Array [; -           \"teacher\",; -           610,; -         ],; -         Array [; -           \"teacher\",; -           620,; -         ],; - Timeout 25000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "work.objectStore('waiting').add(change);",
+        "replace": "work.objectStore('waiting')[inPlaceOf ? 'count' : 'add'](change);"
+      },
+      "line": 123,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "layer/browser-store.ts",
+      "sourceHash": "55b3c4282372c48a",
+      "testHash": "fe95e78d678c44bb",
+      "why": "The photos kept before are gone, and the new ones are not on the phone: they are lost."
+    },
+    "photos turned down take the place of what came in first, once the teacher says Replace Them": {
+      "commit": "3e55b07f8",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 5; -       \"by\": \"teacher\",; +       \"by\": \"student\",; +         Array [; +           \"student\",; +           null,; +         ],; - Timeout 25000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "what === 'replace') save(what);",
+        "replace": "what === 'replace') save('add');"
+      },
+      "line": 365,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/add-work.ts",
+      "sourceHash": "8b7bd000535bbcab",
+      "testHash": "fe95e78d678c44bb",
+      "why": "The photos go in beside the work the teacher said to replace."
     },
     "photos turned down with nothing in are back in the camera, and in once when they are saved again": {
       "commit": "1a73508d7",
