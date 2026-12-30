@@ -1,8 +1,8 @@
 {
-  "lines": 2200,
+  "lines": 2196,
   "functions": {
     "onClick": 57,
-    "refused": 77,
+    "refused": 72,
     "resume": 106,
     "shrink": 59,
     "startReal": 52,

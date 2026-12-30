@@ -46,7 +46,9 @@
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and the send it belongs to must still be the one showing. */
 import { esc } from '../shared/html.ts';
+import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
+import { clockTime, fmtDay, sentWhen } from './send-when.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -272,6 +274,11 @@ export interface StudentSendState {
       return '';
     }
   }
+  function letGoOfWork() {
+    window.SendNote.clear();
+    window.WritingDrafts?.clear();
+    letGo();
+  }
   function letGo() {
     pageState.urls.forEach(function (u) {
       try {
@@ -281,24 +288,6 @@ export interface StudentSendState {
       }
     });
     pageState.urls = [];
-  }
-  var DAY: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-  function fmtDay(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions) {
-    if (!iso) return '';
-    var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || DAY);
-  }
-  // A clock time, "11:40" (no a.m. or p.m.: the Not Handed In screen's "Finish by" line).
-  function clockTime(ms: number) {
-    var t = new Date(ms);
-    var h = t.getHours() % 12 || 12;
-    return h + ':' + String(t.getMinutes()).padStart(2, '0');
-  }
-  // "Friday, Dec 4 · 12:11 p.m." (the Handed In board's; "a.m." and "p.m." as the cards write them).
-  function sentWhen(ms: number) {
-    var t = new Date(ms);
-    var day = t.toLocaleDateString('en-CA', { weekday: 'long' }) + ', ' + fmtDay(t.toISOString(), DAY);
-    return day + ' · ' + clockTime(ms) + ' ' + (t.getHours() < 12 ? 'a.m.' : 'p.m.');
   }
   function plural(n: number, one: string, many: string) {
     return n === 1 ? one : many;
@@ -393,6 +382,8 @@ export interface StudentSendState {
     if (send) window.SendNote.keep(send);
     pageState.S.send = null;
     pageState.S.screen = 'assignments';
+    (StudentPage as StudentPageFull).checkSession?.(); // ended while they worked: the list is not theirs to see
+    if (pageState.S.screen !== 'assignments') return;
     // Work just sent has moved to My Learning: the keyboard goes to the segments; otherwise to the card.
     StudentPage.paint(
       id && onScreen(id) ? '[data-piece="' + String(id).replace(/["\\]/g, '') + '"] .sp-piece-title' : '.sp-segment-on',
@@ -723,6 +714,10 @@ export interface StudentSendState {
     if (!pageState.S || pageState.S.demo || !pageState.S.page) return Promise.resolve();
     pageState.realSeen = true;
     var student = pageState.S.page.student.id;
+    // Work left here when a sign-in ended by itself (s/held-work.ts): its own student's again, or nobody's.
+    const held = heldWorkOf(student);
+    if (held === 'mine') window.Writing?.signedInAgain();
+    if (held === 'another') letGoOfWork();
     return askRoute('work', {}).then(function (res) {
       if (!pageState.S || !pageState.S.page || pageState.S.page.student.id !== student) return;
       // Whether the class has Reflect on Feedback on (Batch E, E1): s/feedback.js asks `feedback` then too.
@@ -1359,6 +1354,13 @@ export interface StudentSendState {
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
   var NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
   var NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
+  // The sign-in has ended, not the work: it is back on Check and Hand In, to go in under the student's next one.
+  function signInEnded(send: StudentSendJob, e: string) {
+    delete pageState.running[send.student + ':' + send.id];
+    Object.assign(send, { busy: false, step: 'check', kept: false });
+    if (!current(send)) window.SendNote.keep(send);
+    (StudentPage as StudentPageFull).sessionRefused?.({ ok: false, error: e });
+  }
   function refused(send: StudentSendJob, res: StudentRouteReply) {
     var e = (res && res.ok === false && typeof res.error === 'string' && res.error) || 'network';
     if (e === 'other_student') {
@@ -1367,12 +1369,7 @@ export interface StudentSendState {
       delete pageState.running[send.student + ':' + send.id];
       return;
     }
-    if (has(SESSION_OVER, e)) {
-      send.busy = false;
-      if (typeof (StudentPage as StudentPageFull).sessionRefused === 'function')
-        (StudentPage as StudentPageFull).sessionRefused({ ok: false, error: e });
-      return;
-    }
+    if (has(SESSION_OVER, e)) return signInEnded(send, e);
     if (e === 'expired') return expire(send);
     if (e === 'work_closed') {
       forget(send);
@@ -2164,10 +2161,9 @@ export interface StudentSendState {
       // kept for them (ruling 138, "Yes, wipe them"), never another's (s/kept-sign-in.ts).
       if (state !== pageState.S) {
         pageState.running = {};
-        window.SendNote.clear();
         pageState.thumbs = {};
         pageState.thumbsAsked = {};
-        letGo();
+        if (!workHeld()) letGoOfWork();
         if (pageState.realSeen) wipeDevice(mayWipe(pageState.S));
       }
       pageState.S = state;

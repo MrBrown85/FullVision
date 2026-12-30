@@ -346,3 +346,139 @@ test('Cece’s sign-in runs out of time with her writing: her words stay', async
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page.getByRole('textbox', { name: 'Your writing' })).toHaveText('Saved words.');
 });
+
+/* The server has ended her sign-in, and she works on: what isn't in yet stays in this tab, for her alone (G40). */
+const typeCard = async (page, code, number, name) => {
+  await page.locator('#sp-code').fill(code);
+  await page.locator('#sp-code').press('Enter');
+  await expect(page.getByRole('heading', { name: `Is this you, ${name}?` })).toBeVisible();
+  await page.getByLabel('Student Number').fill(number);
+  await page.getByRole('button', { name: 'Yes' }).click();
+  await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
+};
+const token = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)).t, KEY);
+const handIn = page => page.getByRole('button', { name: 'Hand In', exact: true });
+const back = page => page.getByRole('button', { name: 'Back', exact: true }).click();
+
+/* Hand In pressed with a note and a photo, once the server has ended the sign-in. */
+async function refusedWithWork(page) {
+  const fn = school();
+  const posts = await serve(page, fn);
+  await signIn(page);
+  await openWork(page);
+  await SCREENS['Check and Hand In'](page);
+  fn.state.sessions = {};
+  await handIn(page).click();
+  await expect(page.getByRole('alert')).toHaveText(SIGNED_OUT);
+  return { fn, posts };
+}
+const hersIsThere = async page => {
+  await expect(page.locator('#sp-send-note')).toHaveValue('My note.');
+  await expect(page.locator('.sp-send-page')).toHaveCount(1);
+  const seen = () => page.locator('.sp-send-page-img').evaluate(img => img.complete && img.naturalWidth > 0);
+  await expect.poll(seen).toBe(true);
+};
+
+test('Hand In after the server ended the sign-in: the note and photo stay, and go in once she signs in there', async ({
+  page,
+}) => {
+  const { fn, posts } = await refusedWithWork(page);
+  await hersIsThere(page);
+  expect(await holds(page)).toBe('');
+  await back(page);
+  await closed(page);
+  expect(await page.locator('body').innerText()).not.toMatch(HERS);
+  await typeCard(page, 'P3R8-WDK4', '0123456', 'Cece');
+  await openWork(page);
+  await hersIsThere(page);
+  posts.length = 0;
+  await handIn(page).click();
+  const start = () => posts.find(p => p.body.route === 'send-start')?.body;
+  await expect.poll(start).toMatchObject({ enrollment_id: CECE, note: 'My note.', session: await token(page) });
+  await expect.poll(() => [...fn.world.subs.values()].map(s => s.enrollment)).toEqual([CECE]);
+});
+
+test('Omar signs in there instead: he sees none of it, none of it goes in as his, and it is gone after', async ({
+  page,
+}) => {
+  const { fn, posts } = await refusedWithWork(page);
+  await back(page);
+  posts.length = 0;
+  await typeCard(page, 'ABCD-EFGH', '7654321', 'Omar');
+  await openWork(page);
+  await expect(page.locator('#sp-send-note')).toHaveValue('');
+  await expect(page.locator('.sp-send-page')).toHaveCount(0);
+  await addPhoto(page);
+  await handIn(page).click();
+  const start = () => posts.find(p => p.body.route === 'send-start')?.body;
+  await expect.poll(start).toMatchObject({ enrollment_id: OMAR, note: null });
+  expect(start().pages).toHaveLength(1);
+  expect([...fn.world.subs.values()].map(s => s.enrollment)).toEqual([OMAR]);
+  // No storage here, so his photo stays on the device.
+  await expect(page.getByRole('heading', { name: 'Page 1 Not Handed In' })).toBeVisible();
+  await back(page);
+  await logOut(page);
+  await page.getByRole('button', { name: 'Scan Card' }).click();
+  await typeCard(page, 'P3R8-WDK4', '0123456', 'Cece');
+  await openWork(page);
+  await expect(page.locator('#sp-send-note')).toHaveValue('');
+});
+
+/* Her words, typed on after the server ended the sign-in. Its answers to a save, by who is still signed in. */
+async function refusedWithWords(page, later = () => null) {
+  const state = {};
+  const refuse = body => {
+    if (body.route !== 'writing-save') return null;
+    if (!Object.keys(state.fn.state.sessions).length) return { status: 200, json: { ok: false, error: 'signed_out' } };
+    return later(body);
+  };
+  const two = await twoTabs(page, { answer: refuse });
+  state.fn = two.fn;
+  await openWork(page);
+  await SCREENS['Write in FullVision'](page);
+  const saves = () => two.posts.filter(p => p.body.route === 'writing-save');
+  const words = p => p && JSON.stringify(p.body.body).replace(/\W+/g, ' ');
+  await expect.poll(() => words(saves().pop())).toContain('Saved words');
+  two.fn.state.sessions = {};
+  await page.keyboard.type(' Last words.');
+  await expect(page.locator('.sp-wr-msg')).toHaveText(SIGNED_OUT);
+  await expect(page.getByRole('textbox', { name: 'Your writing' })).toHaveText('Saved words. Last words.');
+  const savedUnder = t => () => saves().some(p => p.body.session === t && /Saved words Last words/.test(words(p)));
+  return { ...two, savedUnder };
+}
+
+test('her words stay in the editor, and are saved once she signs in on another tab', async ({ page }) => {
+  const { other, savedUnder } = await refusedWithWords(page);
+  await signIn(other);
+  await expect.poll(savedUnder(await token(other))).toBe(true);
+  await expect(page.locator('.sp-wr-status')).toHaveText('Saved');
+});
+
+test('her words wait for her in that tab: saved once she signs in there, and ready to hand in', async ({ page }) => {
+  const { savedUnder } = await refusedWithWords(page);
+  await back(page);
+  await expect(page.locator('.sp-wr-card')).toContainText('Last words.');
+  await back(page);
+  await closed(page);
+  await typeCard(page, 'P3R8-WDK4', '0123456', 'Cece');
+  await expect.poll(savedUnder(await token(page))).toBe(true);
+  await openWork(page);
+  await expect(page.locator('.sp-wr-card')).toContainText('Last words.');
+  await expect(handIn(page)).toBeEnabled();
+});
+
+test('her words, and others saved since on another device: she is asked which to keep', async ({ page }) => {
+  const theirs = { v: 1, blocks: [{ t: 'p', c: [{ x: 'From my phone.' }] }] };
+  let again = false;
+  await refusedWithWords(page, () =>
+    again ? { status: 200, json: { ok: false, error: 'changed', draft: { body: theirs, rev: 9 } } } : null,
+  );
+  again = true;
+  await back(page);
+  await back(page);
+  await typeCard(page, 'P3R8-WDK4', '0123456', 'Cece');
+  await openWork(page);
+  await page.getByRole('button', { name: 'Edit Your Writing' }).click();
+  await expect(page.getByRole('button', { name: 'Keep This Version' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Your writing' })).toContainText('Last words.');
+});

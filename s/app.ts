@@ -49,6 +49,8 @@
 import { StudentDemoLearning } from './demo-learning.ts';
 import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
+import { cardWord, pageWord } from './card-words.ts';
+import { holdWork } from './held-work.ts';
 import { dropAnySignIn, dropSignIn, endsAt, goesOn, heardItEnd, over, readStored } from './kept-sign-in.ts';
 
 export type StudentAppDemo = {
@@ -1109,30 +1111,14 @@ export interface StudentAppState {
     return StudentPage.call(Object.assign({ route: route }, body));
   }
 
-  /* A refusal's words. A card that won't open says why (Colin, Nov 9). A
-     call that never arrived, or an answer this page has no words for, says
-     to check the internet and try again. */
-  var CARD_WORDS: Record<string, string> = {
-    not_found: 'card_not_found',
-    closed: 'card_closed',
-    card_locked: 'card_locked',
-    card_expired: 'card_expired',
-    reprint: 'card_reprint',
-    card_stopped: 'card_stopped',
-    locked: 'locked',
-    signed_out: 'signed_out',
-  };
   function has(map: object, key: unknown) {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
   function cardMessage(res: StudentRouteReply) {
-    var e = res && !res.ok ? res.error : '';
-    return MESSAGES[has(CARD_WORDS, e) ? CARD_WORDS[e as string] : 'card_network'];
+    return MESSAGES[cardWord(res && !res.ok ? res.error : '') || 'card_network'];
   }
   // Whether the function itself refused (true), or the call never arrived.
-  function refusedByFunction(res: StudentRouteReply) {
-    return !!(res && !res.ok && has(CARD_WORDS, res.error));
-  }
+  const refusedByFunction = (res: StudentRouteReply) => !!(res && !res.ok && cardWord(res.error));
 
   function setTitle() {
     if (typeof document !== 'undefined') document.title = TITLE + ' — FullVision';
@@ -1271,6 +1257,7 @@ export interface StudentAppState {
     var hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
+    holdWork(done || pageState.S.demo ? null : pageState.session);
     forget(!done);
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
@@ -1328,10 +1315,13 @@ export interface StudentAppState {
     if (!pageState.session || pageState.S.demo || !(working || showing())) return;
     if (pageState.session.kept) {
       var stored = readStored();
-      if (working) pageState.session = goesOn(pageState.session, stored, clock(now));
-      // Done in another tab, or another student signed in there.
+      const next = working && goesOn(pageState.session, stored, clock(now));
+      if (next) {
+        pageState.session = next;
+        window.Writing?.signedInAgain();
+      }
+      // Done in another tab, or another student signed in there. The last few seconds' words go first, if they can.
       if (stored ? stored.token !== pageState.session.token : !(working && pageState.session.ended)) {
-        // The words of the last few seconds go first: taken if the server still knows the sign-in.
         window.Writing?.lastWords();
         return leave(MESSAGES.signed_out);
       }
@@ -1339,6 +1329,19 @@ export interface StudentAppState {
     }
     if (over(pageState.session, clock(now))) return working ? undefined : leave(MESSAGES.signed_out);
     return arm(now);
+  }
+
+  // The server has ended the sign-in of a student at work: the page says so and stays, unless they signed out elsewhere.
+  function staysOnWork(e: unknown) {
+    var words = e === 'signed_out' ? 'signed_out' : pageWord(e);
+    if (!words || !pageState.session || !has(WORK_SCREENS, pageState.S.screen)) return false;
+    checkSession();
+    if (!pageState.session) return true;
+    dropSignIn(pageState.session, true);
+    pageState.session.ended = true;
+    if (pageState.S.send) pageState.S.send.message = MESSAGES[words];
+    if (pageState.S.screen === 'send') paint('#sp-send-title');
+    return true;
   }
 
   function stopClocks() {
@@ -1443,7 +1446,7 @@ export interface StudentAppState {
           assessment_ids: ids,
         };
         return ask('seen', body).then(function (res) {
-          if (res && res.error === 'signed_out' && pageState.S.page === page) leave(MESSAGES.signed_out);
+          if (res && res.error === 'signed_out' && pageState.S.page === page) pageRefused(res);
         });
       },
     });
@@ -2084,19 +2087,14 @@ export interface StudentAppState {
   /* `page` would not open. A session that has ended goes back to the card's first screen; a card or class that can
      no longer open says why, and the session is dropped; a call that never arrived keeps the session and offers
      Try Again. */
-  var PAGE_WORDS: Record<string, string> = {
-    not_found: 'card_gone',
-    card_stopped: 'card_stopped',
-    card_expired: 'card_expired',
-    closed: 'card_closed',
-  };
   function pageRefused(res: StudentRouteReply) {
     var e = res && !res.ok ? res.error : '';
+    if (staysOnWork(e)) return;
     if (e === 'signed_out') {
       leave(MESSAGES.signed_out);
       return;
     }
-    var words = has(PAGE_WORDS, e) ? PAGE_WORDS[e as string] : '';
+    var words = pageWord(e);
     if (words && pageState.session) {
       endOnServer(pageState.session.token);
       forget(true);
@@ -2553,6 +2551,7 @@ export interface StudentAppState {
   (StudentPage as StudentPageFull).repaintPage = repaintPage;
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
+  (StudentPage as StudentPageFull).checkSession = checkSession;
   (StudentPage as StudentPageFull).reread = { forms: loadForms, formsAt: () => pageState.formsAt };
   // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {

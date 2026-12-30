@@ -35,11 +35,11 @@ export function endsAt(s: StudentAppSession): number | null {
   return isFinite(t) ? t : null;
 }
 
-/** Whether a session's end, one a server gave it, has come. Nothing on the device ends a session with none: only Sign
+/** Whether a session is over: it is known to have ended, or its end, one a server gave it, has come. Nothing on the device ends a session with none: only Sign
     Out, another card recognised, or the server refusing it. The one place that decides it. */
 export function over(s: StudentAppSession, now = Date.now()): boolean {
   const end = endsAt(s);
-  return end != null && end <= now;
+  return !!s.ended || (end != null && end <= now);
 }
 
 /** Signed out of `mine`: the device forgets it. A newer sign-in, another tab's, stays. `ended`: nobody signed out, it
@@ -65,10 +65,16 @@ export function heardItEnd(e: StorageEvent | undefined, mine: StudentAppSession 
   return !!mine && e?.key === SESSION_KEY && e.newValue === endedMark(mine);
 }
 
-/** The sign-in a student's open work goes on under: `mine`, or their own new one when `mine` ended by itself and they
-    have signed in again, on another tab. */
-export function goesOn(mine: StudentAppSession, there: StudentAppSession | null, now: number): StudentAppSession {
-  return there && there.enrollment === mine.enrollment && (mine.ended || over(mine, now)) ? there : mine;
+/** Whether the end of `mine` is not a sign-out: nobody has taken it off the device, or it is known to have ended. */
+export function endedByItself(mine: StudentAppSession | null): boolean {
+  const there = readStored();
+  return !!mine && (there ? there.token === mine.token : !!mine.ended || !mine.kept);
+}
+
+/** The new sign-in a student's open work goes on under, when `mine` ended by itself and they have signed in again on
+    another tab; else null. */
+export function goesOn(mine: StudentAppSession, there: StudentAppSession | null, now: number) {
+  return there && there.token !== mine.token && there.enrollment === mine.enrollment && over(mine, now) ? there : null;
 }
 
 /** Any sign-in the device keeps, forgotten: a card has been recognised here. */
