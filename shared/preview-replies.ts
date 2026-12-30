@@ -1,8 +1,8 @@
 // @ts-check
 /* preview-replies.ts: Preview as a Student from the replies a student's phone gets (door/previewReplies.ts writes them from
    the new data layer). They are read and drawn by the code the phone runs, so the two can't differ. */
-import './calc.ts';
 import './preview-page.ts'; // the page's own files, in the order they need
+import './student-grades.ts';
 import { givePreviewSource } from './preview-source.ts';
 import type { PreviewSource, PvBack, PvHandout, PvOpened } from './preview-source.ts';
 import { StudentView } from './student-view.ts';

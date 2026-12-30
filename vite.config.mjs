@@ -30,7 +30,7 @@ const STYLES = '<!--fv-styles-->';
    <html> also gets data-fv-grade-files: the built file each of the two grade files it fetches after sign-in is in,
    by the path s/app.ts imports it by (GRADE_FILES), so the page can warm them on Is This You? and ask for one again
    at a fresh address. */
-const GRADE_FILES = ['../shared/constants.ts', '../shared/calc.ts'];
+const GRADE_FILES = ['../shared/constants.ts', '../shared/student-grades.ts'];
 const pages = {
   name: 'fv-pages',
   transformIndexHtml: {

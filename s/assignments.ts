@@ -27,17 +27,17 @@
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  // calc.js and constants.js are both in: a result can be worked out and worded.
+  // A result can be worked out, and a rubric's levels named.
   function gradesAreIn() {
     return (
-      typeof assessmentCellValue === 'function' &&
-      typeof levelWord === 'function' &&
+      typeof StudentView !== 'undefined' &&
+      StudentView.canGrade() &&
       typeof formatPoints === 'function' &&
       typeof scoreLevelText === 'function'
     );
   }
 
-  /* The reply with no grade in it, for when calc.js or constants.js did not
+  /* The reply with no grade in it, for when they did not
      arrive: what came back still shows as back, with no result. */
   function withoutGrades(reply: SvReplyPage): SvReplyPage {
     return Object.assign({}, reply, {

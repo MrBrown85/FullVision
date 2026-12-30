@@ -233,8 +233,37 @@ interface SvScoring {
   tags?: string[];
 }
 
-/** Asks for one piece's cell, or the cell of its first version when given that grade. */
-type SvCellOf = (aid: string, firstGrade?: SvGrade | null) => CalcCell | null;
+/** What one returned piece came to, or would have with `instead` as its grade: the one from before, or a first version's. */
+type SvResultOf = (aid: string, instead?: SvGrade | null) => SvResult;
+
+/** One competency of a student's, worked out and worded, and their mark on each piece of work about it. */
+interface SvCompetencyGiven {
+  id: string;
+  /** Out of 4, to put them in order by. 0: none yet. */
+  value: number;
+  level: number;
+  text: string;
+  code: string;
+  /** The level its Next Step is from. 0: none yet. */
+  step: number;
+  on: ReadonlyArray<{ work: string; value: number; level: number; text: string; code: string }>;
+}
+
+interface SvLearningGiven {
+  mode: string;
+  overall: SvLearning['overall'];
+  trend: SvLearning['trend'];
+  categories: ReadonlyArray<{ id: string; text: string; level: number }>;
+  competencies: readonly SvCompetencyGiven[];
+  steps: SvLearning['steps'];
+}
+
+/** A student's grades: layer/student-page/student-grades.ts's, or the old data layer's (shared/student-view-today.ts). */
+interface SvGrades {
+  result: SvResultOf;
+  /** Null: their page doesn't show it. */
+  learning: SvLearningGiven | null;
+}
 
 /** A rubric row while student-view.js is still filling it in: its boxes and descriptors are set first. */
 type SvRowBuilt = SvRow & { checks: SvCheck[]; descriptors: string[] };

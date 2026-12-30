@@ -5,10 +5,9 @@ import type { Held, Json, MarkState } from '../change.ts';
 import { GRADING_FIELDS as READ } from '../grading-fields.ts';
 import type { AssessmentId, CategoryId, CompetencyId, CourseId, CriterionId, FolderId, StudentId } from '../ids.ts';
 import { amount, idOf, idsOf, isFields, isOnUnlessOff, number, oneOf, text, whole } from '../reads.ts';
-import { dayAt, madeFirst, settingsOf } from '../grades/for-class.ts';
 import type { GradedClass, Piece, Row } from '../grades/graded-class.ts';
 import type { Kept } from '../grades/grades.ts';
-import { totalLess } from '../grades/quiz.ts';
+import { dayAt, madeFirst, settingsOf, totalLess } from '../grades/set-up.ts';
 
 type Fields = Readonly<Record<string, Json>>;
 type Put = Json | undefined;
