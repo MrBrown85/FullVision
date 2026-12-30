@@ -33,11 +33,12 @@ const answerOf = ({ answer, tolerance, why, rules }) => ({
 /** @param {(name: string, none?: unknown) => any} ours @param {(kind: string, id: string, fields: object) => void} thing */
 export function quizzesInto(ours, thing) {
   const keys = ours('quiz-keys');
-  for (const [work, { quiz, questions }] of Object.entries(ours('quizzes').quizzes ?? {})) {
+  for (const [work, { quiz, questions, passages }] of Object.entries(ours('quizzes').quizzes ?? {})) {
     if (!quiz) continue;
     thing('assessment', work, {
       quiz: Object.fromEntries(SETTINGS.map(([name, own]) => [own, quiz[name] ?? null])),
     });
+    for (const { id, title, text } of passages ?? []) thing('passage', id, { work, title, words: text });
     (questions ?? []).forEach((question, position) =>
       thing('question', question.id, {
         work,
@@ -64,6 +65,7 @@ export function patchQuizzes(at, now, was) {
               questions: of(whole, 'question')
                 .filter(({ fields: { work } }) => work === id)
                 .sort((one, other) => one.fields.position - other.fields.position),
+              passages: of(whole, 'passage').filter(({ fields: { work } }) => work === id),
             },
           ]),
       ),
@@ -93,6 +95,13 @@ export function patchQuizzes(at, now, was) {
         ...Object.fromEntries(QUESTION.map(([name, field]) => [name, fields[field] ?? null])),
         multiple: fields.isMultiple === true,
       })),
+      ...((own.passages.length || before?.passages) && {
+        passages: own.passages.map(({ id: passage, fields: { title, words } }) => ({
+          id: passage,
+          title,
+          text: words,
+        })),
+      }),
     };
   }
   if (!isChanged) return;

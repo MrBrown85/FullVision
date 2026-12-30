@@ -267,16 +267,18 @@ export const fullToo = () => {
 const isAbout = (what, arg) =>
   TODAYS.test(String(what)) || (arg !== undefined && /"gb-/.test(JSON.stringify(arg) ?? ''));
 
-/** What the old app worked out for itself, the moments it wrote things at, and where it kept a picture. A hand-in comes in here
+/** What the old app worked out for itself (from a quiz's answers too), the moments it wrote things at, and where it kept a picture. A hand-in comes in here
     at the moment it is planted, whenever the test says it was sent: one that looks for that day fails by itself. */
 const ITS_OWN =
-  /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|uses|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|_\w+)$/;
+  /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|uses|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|quizAssessing|quizDroppedPoints|_\w+)$/;
 /** Kept by the old app and read by none of the new one's pages: what was rated on a report before its habits, a kind of work before
-    its categories, and a student's email. When a student joined is the server's own to say. */
+    its categories, and a student's email. When a student joined is the server's own to say, and a follow-up's day is
+    when it was added. A competency that is a section by itself has the section's name. */
 const RETIRED =
-  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family)$/;
+  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family|quizzes-.+\.seeded|learningmap-.+\.([^.]+)\.tags\.\1\.name|quick-obs-.+\.followUps\.[^.]+\.date)$/;
 /** A copy of the whole of Science 8 to stand beside it comes without its students' work and what is said to its families. */
-const LEFT_BEHIND = /^gb-(?:bulletins|student-|quiz-tries|questionnaires|grade-returns)/;
+const LEFT_BEHIND =
+  /^gb-(?:bulletins|student-|quiz-(?:tries|written|extras|pictures)|questionnaires|responses|teams|core-self|grade-returns)/;
 const isNone = put =>
   put === undefined ||
   put === null ||
@@ -297,18 +299,36 @@ const UNSAID = {
 function lost(before, wanted, got, points, path = []) {
   const name = path.join('.');
   if (JSON.stringify(before) === JSON.stringify(wanted) || ITS_OWN.test(path.at(-1)) || RETIRED.test(name)) return [];
+  // A list with no order said is in its own.
+  if (path.at(-1) === 'displayOrder' && wanted === undefined) return [];
+  // A note says which work it is about by the work's id. One with only a title comes without it.
+  if (path.at(-1) === 'assignmentContext' && wanted && !wanted.assessmentId) return [];
   if (typeof wanted === 'object' && wanted !== null && typeof got === 'object' && got !== null) {
     // A score goes by what it is on: its id is the old app's own. One in points is on the whole of the work.
     const nameOf = each =>
       each?.assessmentId && each.tagId !== undefined
         ? `${each.assessmentId}/${points.has(each.assessmentId) ? 'whole' : each.tagId}`
         : each?.id;
-    const byId = list =>
-      Array.isArray(list) && list.every(nameOf) ? Object.fromEntries(list.map(each => [nameOf(each), each])) : list;
+    // A level of 0 is a row with none, there only for the comment on the whole of the work. Where another row of that work has a
+    // level the comment is on that one too, and else it goes by the work: today's layer keeps it under no row.
+    const hasNone = each =>
+      each?.tagId !== undefined &&
+      !points.has(each.assessmentId) &&
+      !(each.score || each.critNote || each.critBeyond || each.reportNote);
+    const byId = list => {
+      if (!Array.isArray(list) || !list.every(nameOf)) return list;
+      const rated = new Set(list.filter(each => !hasNone(each)).map(({ assessmentId }) => assessmentId));
+      return Object.fromEntries(
+        list
+          .filter(each => !hasNone(each) || (each.note && !rated.has(each.assessmentId)))
+          .map(each => [hasNone(each) ? `${each.assessmentId}/comment` : nameOf(each), each]),
+      );
+    };
     const [had, put, is] = [before, wanted, got].map(byId);
     const all = new Set([...(typeof had === 'object' && had ? Object.keys(had) : []), ...Object.keys(put)]);
     return [...all].flatMap(key =>
-      key === 'tagId' && points.has(wanted.assessmentId)
+      (key === 'tagId' && (points.has(wanted.assessmentId) || hasNone(wanted))) ||
+      (key === 'maxPoints' && wanted.scoreMode === 'complete')
         ? []
         : lost(had?.[key], put[key], is[key], points, [...path, key]),
     );
@@ -327,7 +347,18 @@ const notCarried = (before, after, kept) =>
           ? works.filter(({ scoreMode }) => /points|complete/.test(scoreMode)).map(({ id }) => id)
           : [],
       );
-      return lost(...[before, after, kept].map(all => fieldsIn(all[name], null)), points, [name]);
+      const [had, wanted, got] = [before, after, kept].map(all => fieldsIn(all[name], null));
+      // A piece of work names only competencies its class has.
+      if (name.startsWith('gb-assessments-')) {
+        const map = fieldsIn(after[name.replace('gb-assessments-', 'gb-learningmap-')], null);
+        const known = new Set(
+          (map?.sections ?? []).flatMap(({ id, tags }) => [id, ...(tags ?? []).map(tag => tag.id)]),
+        );
+        for (const all of [had, wanted, got])
+          for (const each of Array.isArray(all) ? all : [])
+            if (each?.tagIds) each.tagIds = each.tagIds.filter(id => known.has(id));
+      }
+      return lost(had, wanted, got, points, [name]);
     });
 
 /** In the page: the old app's functions that tests call, on what is written there. They stand in its place only while the test's

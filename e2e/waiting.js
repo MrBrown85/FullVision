@@ -6,7 +6,6 @@
 //          store   it looks in, or fills, a place only the old app kept things
 //          fault   the live app is wrong here, and it is being put right
 //          slow    it passes only on a faster machine
-//          unsorted  not looked into yet
 //   about  grade, save or access. Left out for anything else.
 //   match  for those three, what guards the same on the live layer: 'file: words from its title', or 'none: what is missing'
 /** @type {Record<string, Record<string, readonly [why: string, about?: 'grade' | 'save' | 'access', match?: string]>>} */

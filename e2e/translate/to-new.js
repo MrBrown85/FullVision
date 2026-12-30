@@ -115,6 +115,11 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
     cardsWorkUntil: config.cards_work_until,
     keepPhotos: config.keep_photos_until,
   });
+  // A backup has only when a note was written. One written up later says the day it was noticed too.
+  for (const { id, date } of Object.values(file.observations ?? {}).flat()) {
+    const day = all.get(`observation/${id}/day`);
+    if (day && date) day.put = date;
+  }
   for (const each of students)
     thing('student', each.id, {
       showOverall: each.show_overall_grade ?? null,

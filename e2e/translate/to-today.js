@@ -157,7 +157,7 @@ function patchFollowUps(at, now, was) {
           id,
           kind,
           text: words ?? '',
-          ...(madeAt && { created: madeAt }),
+          ...(madeAt && { created: madeAt, date: madeAt.slice(0, 10) }),
         }));
     }
   at.write('quick-obs', by);
@@ -339,6 +339,7 @@ function patchThings(at, cls, now, was) {
           id: box,
           level: b.level,
           label: b.label,
+          displayOrder: b.position,
         })),
       }));
       list('rubrics', id, {
@@ -367,6 +368,13 @@ function apartOn(piece, student, parts) {
   else delete piece.gradedSeparately;
   if (rows.length || Object.keys(rest).length) piece.apart = { ...rest, ...(rows.length && { [student]: rows }) };
   else delete piece.apart;
+}
+
+/** The day a student writes a quiz they missed. */
+function laterOn(piece, student, day) {
+  const later = { ...without(piece.quizLater ?? {}, student), ...(day && { [student]: day }) };
+  if (Object.keys(later).length) piece.quizLater = later;
+  else delete piece.quizLater;
 }
 
 function patchMarks(at, now, was) {
@@ -401,6 +409,7 @@ function patchMarks(at, now, was) {
     else delete readings[`${student}:${work}`];
     const piece = works.find(each => each.id === work);
     if (piece) apartOn(piece, student, parts);
+    if (piece) laterOn(piece, student, parts.find(({ part }) => part === 'writeOn')?.put);
     scores[student] = [
       ...(scores[student] ?? []).filter(each => each.assessmentId !== work),
       ...scoresOf(

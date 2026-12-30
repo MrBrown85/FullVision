@@ -14,11 +14,12 @@ function writeMap(at, now) {
   const map = at.read('learningmap', { _flatVersion: 2, _customized: true, _version: 1 });
   const found = (list, id) => (list ?? []).find(each => each.id === id);
   const named = (kind, list, more = () => ({})) =>
-    inPlace(of(now, kind)).map(({ id, fields }) => ({
+    inPlace(of(now, kind)).map(({ id, fields }, position) => ({
       ...found(list, id),
       id,
       name: fields.name,
       color: fields.colour,
+      ...(kind === 'folder' && { sortOrder: position, displayOrder: position }),
       ...more(fields),
     }));
   at.write('learningmap', {

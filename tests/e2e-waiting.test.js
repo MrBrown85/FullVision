@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { WAITING } from '../e2e/waiting.js';
 
-const REASONS = ['fake', 'store', 'fault', 'slow', 'unsorted'];
+const REASONS = ['fake', 'store', 'fault', 'slow'];
 const all = Object.entries(WAITING).flatMap(([file, titles]) =>
   Object.entries(titles).map(([title, said]) => ({ name: `${file} › ${title}`, said })),
 );
