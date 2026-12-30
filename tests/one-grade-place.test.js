@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { grown, placeProblems, readList, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
+import { grown, placeProblems, readList, seenIn, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
 
 const said = edits => placeProblems(whatIsLeft(undefined, edits), readList()).join('\n');
 /** A live file with a line more at its end. */
@@ -244,7 +244,7 @@ describe('the list only gets shorter', () => {
     'a.ts': { calc: ['formatLevel', 'levelCode'] },
     'b.ts': { calc: ['formatShare'], sums: ['points / total'] },
   };
-  const all = { isThere: () => true, isNew: () => false, had: () => false };
+  const all = { isThere: () => true, isNew: () => false };
   it.each([
     ['one name out and another in', { ...before, 'a.ts': { calc: ['formatLevel', 'getOverallProficiency'] } }],
     [
@@ -260,12 +260,25 @@ describe('the list only gets shorter', () => {
     expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, all)).toEqual([]);
     expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, all)).toEqual([]);
     const moved = { 'a.ts': before['a.ts'], 'c.ts': before['b.ts'] };
-    // One it has only now learned to see was there before.
-    const seen = { ...before, 'a.ts': { ...before['a.ts'], sums: ['level / 4'] } };
-    expect(grown(before, seen, { ...all, had: (file, sum) => file === 'a.ts' && sum === 'level / 4' })).toEqual([]);
-    expect(grown(before, seen, all)).toHaveLength(1);
     const isThere = file => file !== 'b.ts';
     expect(grown(before, moved, { ...all, isThere, isNew: file => file === 'c.ts' })).toEqual([]);
     expect(grown(before, moved, { ...all, isThere })).toHaveLength(1); // c.ts was there all along
+  });
+  it('a sum the check has only now learned to see is not a new one; the same sum again, or one a comment spoke of, is', () => {
+    const file = 'door/categoryShare.ts';
+    const text = readFileSync(file, 'utf8');
+    const sum = 'export const quarter = (level: number) => level / 4;';
+    /** The list from before, which has nothing of it, and what is found with the file as it was and as it is. */
+    const more = (was, is) => {
+      const list = whatIsLeft(undefined, { [file]: text }).left;
+      return grown(
+        seenIn({ [file]: `${text}\n${was}\n` }, list),
+        whatIsLeft(undefined, { [file]: `${text}\n${is}\n` }).left,
+        all,
+      );
+    };
+    expect(more(sum, sum)).toEqual([]);
+    expect(more(sum, `${sum}\n${sum.replace('quarter', 'again')}`)).not.toEqual([]);
+    expect(more('// It was level / 4 once.', sum)).toHaveLength(1);
   });
 });

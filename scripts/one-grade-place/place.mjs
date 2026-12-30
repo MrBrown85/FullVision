@@ -241,11 +241,9 @@ const count = list =>
   Object.values(list).reduce((all, left) => all + KINDS.flatMap(kind => left[kind] ?? []).length, 0);
 
 /** What a list has more of than it had: a name taken in a file that didn't take it, or more sums in all. A file that is no
-    longer there may have passed its names on to a new one, which it became. A sum that was in its file already is one the
-    check has only now learned to see. @param {List} before @param {List} now
-    @param {{ isThere: (file: string) => boolean, isNew: (file: string) => boolean, had: (file: string, sum: string) => boolean }} files
-    @returns {string[]} */
-export function grown(before, now, { isThere, isNew, had: hadIt }) {
+    longer there may have passed its names on to a new one, which it became. @param {List} before @param {List} now
+    @param {{ isThere: (file: string) => boolean, isNew: (file: string) => boolean }} files @returns {string[]} */
+export function grown(before, now, { isThere, isNew }) {
   const passed = Object.entries(before).flatMap(([file, had]) =>
     isThere(file) ? [] : [...(had.calc ?? []), ...(had.insides ?? [])],
   );
@@ -253,12 +251,17 @@ export function grown(before, now, { isThere, isNew, had: hadIt }) {
     ([file, kind, each]) =>
       kind !== 'sums' && !(before[file]?.[kind] && each === WHOLE.loads) && !(isNew(file) && passed.includes(each)),
   );
-  const sums = (/** @type {List} */ list) =>
-    beyond(list, list === now ? before : now).filter(([, kind]) => kind === 'sums');
-  const more = sums(now).filter(([file, , each]) => !hadIt(file, each));
-  return [...names, ...(more.length > sums(before).length ? more : [])].map(
-    ([file, kind, each]) => `${file} ${SAID[kind](each)}`,
-  );
+  const sums = (/** @type {List} */ list) => Object.values(list).flatMap(had => had.sums ?? []).length;
+  const more = sums(now) > sums(before) ? beyond(now, before).filter(([, kind]) => kind === 'sums') : [];
+  return [...names, ...more].map(([file, kind, each]) => `${file} ${SAID[kind](each)}`);
+}
+
+/** A list from before with the sums this check finds in those files as they were: one it has only now learned to see is not
+    a new one. @param {Record<string, string>} were @param {List} before @returns {List} */
+export function seenIn(were, before) {
+  const { left } = whatIsLeft(ROOT, were);
+  const seen = Object.keys(were).map(file => [file, { ...before[file], sums: left[file]?.sums ?? [] }]);
+  return { ...before, ...Object.fromEntries(seen) };
 }
 
 const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
@@ -272,13 +275,21 @@ async function save(list) {
   writeFileSync(resolve(ROOT, LIST), await format(JSON.stringify(list), { ...as, parser: 'json' }));
 }
 const isInRepo = (/** @type {string} */ file) => existsSync(resolve(ROOT, file));
-/** @param {string} commit */
-const since = commit => ({
-  isThere: isInRepo,
-  isNew: (/** @type {string} */ file) => !git('ls-tree', '--name-only', commit, file).trim(),
-  had: (/** @type {string} */ file, /** @type {string} */ sum) =>
-    !!git('ls-tree', '--name-only', commit, file).trim() && tidy(git('show', `${commit}:${file}`)).includes(sum),
-});
+/** What `now` has more of than `before` had, at that commit. @param {string} commit @param {List} before @param {List} now */
+function moreSince(commit, before, now) {
+  const isNew = (/** @type {string} */ file) => !git('ls-tree', '--name-only', commit, file).trim();
+  const files = beyond(now, before).flatMap(([file, kind]) => (kind === 'sums' && !isNew(file) ? [file] : []));
+  const were = Object.fromEntries(files.map(file => [file, git('show', `${commit}:${file}`)]));
+  return grown(seenIn(were, before), now, { isThere: isInRepo, isNew });
+}
+/** Where this branch left main, which its pull request is compared with. */
+function leftMain() {
+  try {
+    return git('merge-base', 'HEAD', 'origin/main').trim();
+  } catch {
+    return 'HEAD';
+  }
+}
 /** @param {string[]} problems */
 function stopFor(problems) {
   if (!problems.length) return;
@@ -293,11 +304,11 @@ if (import.meta.main) {
     console.log(
       `Grade math outside layer/grades/: ${count(list)}${before ? `, from ${count(before)}` : ', the first list'}`,
     );
-    stopFor(before ? grown(before, list, since(asked)) : []);
+    stopFor(before ? moreSince(asked, before, list) : []);
   } else {
     const now = whatIsLeft();
     if (asked) {
-      stopFor(isInRepo(LIST) ? grown(readList(), now.left, since('HEAD')) : []);
+      stopFor(isInRepo(LIST) ? moreSince(leftMain(), readList(), now.left) : []);
       await save(now.left);
     }
     stopFor(placeProblems(now, readList()));
