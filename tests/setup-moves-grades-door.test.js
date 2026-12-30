@@ -18,10 +18,10 @@ beforeAll(async () => {
   };
 });
 
-const NAMES = { ana: 'Ana Abel', ben: 'Ben Byrne', cam: 'Cam Cole' };
+const NAMES = { ana: 'Ana Abel', bea: 'Bea Boyd', ben: 'Ben Byrne', cam: 'Cam Cole' };
 const FALL = { number: 1, name: 'Fall', starts: '2026-09-08', ends: '2026-10-30' };
-/** Ana has 31 and 24 out of 40 on a quiz in the fall and a lab after it, Ben 32 on both, and Cam nothing. */
-const SCORES = { ana: [31, 24], ben: [32, 32], cam: [] };
+/** Each one's scores out of 40 on a quiz in the fall and a lab after it. Ben's are the same, and Cam has none. */
+const SCORES = { ana: [31, 24], bea: [33, 26], ben: [32, 32], cam: [] };
 const classOf = (id, fields, [quizzes, labs]) => ({
   id,
   fields: { name: id, gradingStyle: 'letter', terms: [FALL], ...fields },
@@ -63,10 +63,12 @@ const whoIn = moves => moves.map(({ name, term }) => [name, term]);
 it('a new grade level names each student whose grade it changes, and no one else', async () => {
   const parts = await openOnDoor(classOf('sci', { grade: '9' }, [70, 30]));
   const asked = app.movesOfGradeLevel('sci', ' 10 ');
-  // Grade 10 shows a whole %: Ana's 72.25% and 77.5% change, Ben's 80% doesn't.
+  // Grade 10 shows a whole %. Ben's 80% is one already.
   expect(whoIn(asked)).toEqual([
     ['Ana Abel', null],
+    ['Bea Boyd', null],
     ['Ana Abel', 1],
+    ['Bea Boyd', 1],
   ]);
   expect(asked).toEqual(await changedBy(parts, 'sci', () => app.saveClassDetail('sci', 'grade', ' 10 ')));
 });
@@ -80,14 +82,32 @@ it.each([
   expect(await changedBy(parts, 'sci', () => app.saveClassDetail('sci', 'grade', '11'))).toEqual([]);
 });
 
+/** The usual scale, with Proficient from this percent. */
+const scaleWith = proficient => ({
+  boundaries: [86, proficient, 50, 0].map((min, at) => ({ min, proficiency: 4 - at })),
+  percents: { 1: 25, 2: 50, 3: 75, 4: 100 },
+  labels: null,
+});
 const copyOf = parts => app.copyOf(app.planCopy('from', 'to', parts));
 
-it('a copied setup names each student whose grade it changes, and no one else', async () => {
-  const parts = await openOnDoor(classOf('from', {}, [40, 60]), classOf('to', {}, [60, 40]));
-  const copy = copyOf(['categories', 'calcMethod']);
+/** Ana and Bea did less well on the lab than on the quiz. In the fall there is only the quiz. */
+const BOTH = [
+  ['Ana Abel', null],
+  ['Bea Boyd', null],
+];
+
+it.each([
+  ['the weights', 'categories', {}, [40, 60]],
+  ['the calculation method', 'calcMethod', { method: 'highest' }, [60, 40]],
+  // Both labs, 60% and 65%, become Proficient.
+  ['the grading scale', 'gradingScale', { scale: scaleWith(55) }, [60, 40]],
+])('copying %s names each student whose grade it changes, and no one else', async (_what, part, fields, weights) => {
+  const style = { gradingStyle: 'both' };
+  const parts = await openOnDoor(classOf('from', { ...style, ...fields }, weights), classOf('to', style, [60, 40]));
+  const copy = copyOf(['categories', 'calcMethod', 'gradingScale']);
+  expect(copy.parts).toEqual([part]);
   const asked = app.movesOfCopy(copy);
-  // Ana's lab is the weaker. In the fall there is only the quiz.
-  expect(whoIn(asked)).toEqual([['Ana Abel', null]]);
+  expect(whoIn(asked)).toEqual(BOTH);
   expect(asked).toEqual(await changedBy(parts, 'to', () => app.copySetup(copy)));
 });
 
@@ -105,7 +125,7 @@ it('a new grading system copied with new weights: names those the weights change
   const [both, style] = [copyOf(['gradingSystem', 'categories']), copyOf(['gradingSystem'])];
   expect(app.movesOfCopy(style)).toEqual([]);
   const asked = app.movesOfCopy(both);
-  expect(whoIn(asked)).toEqual([['Ana Abel', null]]);
+  expect(whoIn(asked)).toEqual(BOTH);
   const shown = await changedBy(parts, 'to', () => app.copySetup(style));
   expect(whoIn(shown)).toContainEqual(['Ben Byrne', null]); // shown another way, the grade the same
   expect(asked).toEqual(await changedBy(parts, 'to', () => app.copySetup(both)));
