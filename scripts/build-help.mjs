@@ -35,6 +35,7 @@ export const SECTIONS = [
   'Reporting',
   'Student Page and Student Voice',
   'Phone App',
+  'For Students',
   'Privacy and Your Data',
   'Reference',
 ];
