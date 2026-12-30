@@ -70,7 +70,9 @@ begin
     perform fv_move.markups(p_class);
     perform fv_move.under_way(p_class);
     perform fv_move.reports(p_class);
-    perform fv_move.agree(_teacher, true), fv_move.agree(p_class, true);
+    -- Their own things may have been in use here since another of their classes moved.
+    if not exists (select 1 from fv_move.agreed where class_id = _teacher) then perform fv_move.agree(_teacher, true); end if;
+    perform fv_move.agree(p_class, true);
 end;
 $$;
 

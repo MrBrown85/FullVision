@@ -8,6 +8,9 @@ create table if not exists fv_move.watch (
     trouble  text            -- why the last go failed; null: it did not
 );
 alter table fv_move.watch add column if not exists kept_at timestamptz;   -- when both sides were last made the same
+-- With the clock stopped (295-late-alone.sql): since when what is known by another id is kept, how far the rest had come, and when
+-- something was last found.
+alter table fv_move.watch add column if not exists known_at timestamptz, add column if not exists seen_more jsonb, add column if not exists found_at timestamptz;
 
 -- How far today's side of a class has come: a save from a device moves this. The class's own two times, and what is saved
 -- without moving either: bulletins, work handed in, what is written on it, handouts, forms, questions asked, and a Return.

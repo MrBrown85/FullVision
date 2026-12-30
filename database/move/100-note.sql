@@ -109,6 +109,8 @@ language sql set search_path = '' as $$
               from public.bulletin_file f where f.bulletin_id = b.id and f.status = 'ready'),
            b.pinned, b.pinned_until, b.assessment_id, b.reactions_on, b.edited_at, b.posted_at, fv_move.turn(p_class)
       from public.bulletin b where b.course_id = p_class and b.posted_at is not null
+       -- One with a file still to be copied would show without it.
+       and b.id <> all (array(select w.id from fv_move.waits(p_class) w where w.thing = 'bulletin'))
         on conflict do nothing;
     insert into fv.reminder (id, class_id, bulletin_id, student_id, created_at, number)
     -- One made on the new side is known by when it was made.

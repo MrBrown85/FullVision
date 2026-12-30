@@ -129,6 +129,39 @@ language sql stable set search_path = '' as $$
             or f.small_path is not null and not exists (select 1 from fv_move.stored s where (s.bucket, s.path) = (f.bucket, f.small_path)))
 $$;
 
+-- The same as things to look for: work handed in, a page added to work already here, a handout, a quiz's picture, or a bulletin.
+-- What the new side has, or had and deleted, waits for nothing.
+create or replace function fv_move.waits(p_class uuid) returns table (thing text, id uuid, part text, files bigint)
+language sql stable set search_path = '' as $$
+    select x.thing, x.id, x.part, count(distinct f.id) from fv_move.waiting(p_class) w
+      join fv_move.files(p_class) f on coalesce(f.part_of, f.id) = w.whole and f.handin_id is not distinct from w.handin_id
+     cross join lateral (select case when f.bulletin_id is not null then 'bulletin' when f.handin_id is not null and not exists (select 1 from fv.handin h where h.id = f.handin_id)
+                                     then 'handin' else 'file' end) k (thing)
+     cross join lateral (select k.thing, case k.thing when 'bulletin' then f.bulletin_id when 'handin' then f.handin_id else w.whole end,
+                                case when k.thing = 'bulletin' and exists (select 1 from fv.bulletin b where b.id = f.bulletin_id) then 'files' else '' end) x (thing, id, part)
+     where not exists (select 1 from fv.file n where n.id = f.id)
+       and not exists (select 1 from fv_move.known n where n.class_id = p_class and n.thing = 'file' and n.id = f.id)
+     group by 1, 2, 3
+$$;
+
+-- Which hand-in of a student's this is for a piece. With the clock stopped (295-late-alone.sql) it may meet another here by the
+-- same number. If that one was on both sides and today's has it no more, a teacher put this in its place there: it is the next
+-- one here, and the one it replaced stays. If that one is new here, none: this is left where it is, and noted.
+create or replace function fv_move.version_here(s public.submission) returns smallint
+language plpgsql stable set search_path = '' as $$
+declare
+    _here uuid;
+begin
+    if coalesce(current_setting('fv_move.is_alone', true), '') <> 'on' then return s.version; end if;
+    select h.id into _here from fv.handin h where h.id <> s.id and h.gone_at is null
+       and (h.student_id, h.assessment_id, h.version) = (s.enrollment_id, s.assessment_id, s.version);
+    if _here is null then return s.version; end if;
+    if exists (select 1 from public.submission t where t.id = _here and t.state = 'sent')
+       or not exists (select 1 from fv_move.agreed a where (a.class_id, a.thing, a.id) = (s.course_id, 'handin', _here)) then return null; end if;
+    return (select max(h.version) + 1 from fv.handin h where (h.student_id, h.assessment_id) = (s.enrollment_id, s.assessment_id));
+end;
+$$;
+
 -- Work handed in. One on its way isn't moved: the page starts it again.
 create or replace function fv_move.handins(p_class uuid) returns void
 language plpgsql set search_path = '' as $$
@@ -140,7 +173,7 @@ begin
 
     insert into fv.handin (id, class_id, student_id, assessment_id, version, on_paper, by_student, is_late, note, followed_plan,
                            link, writing, recording, transcript, request_id, created_at, number)
-    select s.id, s.course_id, s.enrollment_id, s.assessment_id, s.version, s.on_paper, s.sent_by = 'student' and not s.on_paper, s.is_late,
+    select s.id, s.course_id, s.enrollment_id, s.assessment_id, fv_move.version_here(s), s.on_paper, s.sent_by = 'student' and not s.on_paper, s.is_late,
            s.note, s.followed_plan,
            case when l.submission_id is not null then jsonb_build_object('url', l.url, 'by', l.sent_by, 'at', l.added_at, 'request', l.request_id) end,
            w.body,
@@ -153,6 +186,7 @@ begin
       left join public.submission_recording r on r.submission_id = s.id
       left join public.recording_transcript t on t.submission_id = s.id
      where s.course_id = p_class and s.state = 'sent' and s.id <> all (_handins)
+       and not exists (select 1 from fv.handin h where h.id = s.id) and fv_move.version_here(s) is not null
         on conflict (id) do nothing;
 
     insert into fv.file (id, class_id, handin_id, assessment_id, bulletin_id, part_of, kind, position, rotation, title, url, type, bytes,
@@ -166,6 +200,7 @@ begin
      where coalesce(f.part_of, f.id) <> all (_files)
        and (f.bulletin_id is null or exists (select 1 from fv.bulletin b where b.id = f.bulletin_id))
        and (f.handin_id is null or exists (select 1 from fv.handin h where h.id = f.handin_id))
+       and not exists (select 1 from fv_move.known n where n.class_id = p_class and n.thing = 'file' and n.id = f.id)
         on conflict do nothing;
 end;
 $$;
@@ -200,6 +235,7 @@ language sql set search_path = '' as $$
            k.given || jsonb_build_object('place', place), case when k.given is not null then given_at end,
            case when k.put is null then coalesce(working_at, given_at) end, fv_move.turn(p_class)
       from mark k join page using (home)
+     where not exists (select 1 from fv_move.known n where n.class_id = p_class and n.thing = 'markup' and n.id = fv_move.slot('markup', home::text, key))
     union all
     -- A comment at a moment is seen as soon as the grade is the student's, so it is given when that is.
     select coalesce(fv_move.markup_here(s.id, c.m->>'id'), fv_move.slot('markup', s.id::text, c.m->>'id')), p_class, s.id, null, p.put, case when g.is_given then p.put end,
@@ -213,6 +249,7 @@ language sql set search_path = '' as $$
                or exists (select 1 from public.grade_return x where x.enrollment_id = s.enrollment_id and x.assessment_id = s.assessment_id
                              and x.returned_at is not null) as is_given) g
      where s.course_id = p_class and s.state = 'sent' and exists (select 1 from fv.handin h where h.id = s.id)
+       and not exists (select 1 from fv_move.known n where n.class_id = p_class and n.thing = 'markup' and n.id = fv_move.slot('markup', s.id::text, c.m->>'id'))
         on conflict do nothing;
 $$;
 
@@ -221,6 +258,8 @@ create or replace function fv_move.under_way(p_class uuid) returns void
 language sql set search_path = '' as $$
     insert into fv.draft (student_id, assessment_id, class_id, body, chars, rev, saved_at)
     select enrollment_id, assessment_id, course_id, body, chars, rev, saved_at from public.writing_draft where course_id = p_class
+       -- One there when both sides were last the same, and not here now, was handed in.
+       and saved_at > fv_move.same_at(p_class)
         on conflict do nothing;
 
     insert into fv.recording_part (id, class_id, student_id, assessment_id, request_id, position, name, ms, keep, peaks, speakers, type,
@@ -234,7 +273,7 @@ language sql set search_path = '' as $$
 
     insert into fv.take (id, class_id, student_id, assessment_id, type, device, lengths, named, named_at, started_at)
     select id, course_id, enrollment_id, assessment_id, mime, device_hash, piece_ms, links_to, links_at, started_at
-      from public.recording_take where course_id = p_class and device_hash is not null
+      from public.recording_take where course_id = p_class and device_hash is not null and started_at > fv_move.same_at(p_class)
         on conflict do nothing;
 
     insert into fv.team (id, class_id, assessment_id, code, started_by, members, needs_ok, asked_at, answer, created_at, gone_at, number)

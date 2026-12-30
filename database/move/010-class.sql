@@ -14,6 +14,24 @@ create table if not exists fv_move.forgotten (
     primary key (thing, id)
 );
 
+-- What today's side has under an id the new side no longer knows it by, for a class whose clock has stopped: a pen mark, a sound
+-- or a document that was on both sides when they were last the same. Not on the new side now, it was deleted there, and is not
+-- brought back (295-late-alone.sql).
+create table if not exists fv_move.known (
+    class_id uuid not null references fv.class (id) on delete cascade,
+    thing    text not null,
+    id       uuid not null,
+    primary key (class_id, thing, id)
+);
+
+-- When both sides of a class were last made the same; before that, never (fv_move.watch, 290-keep.sql).
+create or replace function fv_move.same_at(p_class uuid) returns timestamptz
+language plpgsql stable set search_path = '' as $$
+begin
+    return coalesce((select w.kept_at from fv_move.watch w where w.class_id = p_class), '-infinity');
+end;
+$$;
+
 -- The id of what there is one of for these, as a device works it out (layer/slot.ts).
 create or replace function fv_move.slot(variadic p text[]) returns uuid
 language sql stable set search_path = '' as $$ select fv.slot_id(to_jsonb(p)) $$;

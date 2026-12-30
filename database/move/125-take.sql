@@ -44,6 +44,7 @@ begin
     begin
         set local lock_timeout = '500ms';
         set local session_replication_role = replica;   -- a statement, not set_config: see fv_move.back
+        delete from fv_move.known k where k.class_id = p_class;
         delete from fv.person p where exists (select 1 from fv.student s where s.person_id = p.id and s.class_id = p_class);
         for _thing in select distinct f.thing from fv.field f where f.thing not in ('preference', 'person', 'class') loop
             execute format('delete from fv.%I where class_id = $1', _thing) using p_class;
@@ -103,6 +104,15 @@ begin
 end;
 $$;
 
+-- Whether this was edited on the new side since both sides were last the same. Of deleting or putting back: ever.
+create or replace function fv_move.edited_here(p_thing text, p_id uuid, p_field text) returns boolean
+language plpgsql stable set search_path = '' as $$
+begin
+    return exists (select 1 from fv.field_line l join fv.change c on c.id = l.change_id left join fv_move.watch w on w.class_id = c.class_id
+                    where l.id = p_id and l.thing = p_thing and l.field = p_field and not c.outcome ? 'moved' and (p_field = 'here' or c.number > coalesce(w.sent, 0)));
+end;
+$$;
+
 -- Lands what was changed on today's side. Answers with how many fields.
 create or replace function fv_move.take(p_class uuid) returns integer
 language plpgsql set search_path = '' as $$
@@ -112,6 +122,8 @@ declare
     _saved  timestamptz := (select greatest(c.gradebook_updated_at, c.student_records_updated_at) from public.course_sync_cursor c where c.course_id = p_class);
     _at     record;
     _count  integer := 0;
+    -- The clock starts again after it had stopped: what was edited here meanwhile stands (295-late-alone.sql).
+    _alone  boolean := exists (select 1 from fv_move.watch w where w.class_id = p_class and w.known_at >= w.kept_at);
 begin
     for _at in
         with said as materialized (select * from fv_move.said(p_class)),
@@ -125,7 +137,8 @@ begin
              where (s.id is not null or f.field = 'here' and a.id is not null) and x.put is distinct from f.put
                -- With nothing agreed on yet, what was changed on the new side stands.
                and case when a.id is not null then fv_move.print(x.put) is distinct from a.prints->f.field
-                        else not exists (select 1 from fv.field_line l where (l.thing, l.id, l.field) = (n.thing, n.id, f.field) and l.change_id is not null) end),
+                        else not exists (select 1 from fv.field_line l where (l.thing, l.id, l.field) = (n.thing, n.id, f.field) and l.change_id is not null) end
+               and not (_alone and fv_move.edited_here(n.thing, n.id, f.field))),
         dated as (
             select c.*, case when w.at > _kept then w.at when _saved > _kept then _saved else now() end as at
               from changed c join (select thing, id, fv_move.saved_at(thing, id) as at from changed group by 1, 2) w using (thing, id))

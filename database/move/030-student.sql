@@ -32,10 +32,12 @@ language sql set search_path = '' as $$
       from student_submit.device_session d join student_submit.device_session_enrollment p on p.session_id = d.id
       join public.enrollment e on e.id = p.enrollment_id
      where e.course_id = p_class and (d.expires_at is null or d.expires_at > now())
+       -- One there when both sides were last the same, and not here now, was logged out of here.
+       and p.added_at > fv_move.same_at(p_class)
         on conflict do nothing;
     insert into fv.student_session_place (session_id, student_id, card_id, added_at)
     select p.session_id, p.enrollment_id, p.card_id, p.added_at
       from student_submit.device_session_enrollment p join public.enrollment e on e.id = p.enrollment_id
-      join fv.student_session d on d.id = p.session_id where e.course_id = p_class
+      join fv.student_session d on d.id = p.session_id where e.course_id = p_class and p.added_at > fv_move.same_at(p_class)
         on conflict do nothing;
 $$;
