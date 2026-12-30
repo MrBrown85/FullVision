@@ -204,6 +204,8 @@ test('on the phone, the same teacher signing in twice in one page is back the se
   await phone.context().route('**/auth/v1/**', slowly);
   await open(phone, APP);
   await expect(phone.locator('#m-form-signin')).toBeVisible();
+  const isStored = () => Object.keys(localStorage).some(name => name.endsWith('-auth-token'));
+  await expect.poll(() => phone.evaluate(isStored)).toBe(false);
   await phone.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // back from another app
   await expect.poll(() => isCounting(phone)).toBe(true);
   await phone.context().unroute('**/auth/v1/**', slowly);
