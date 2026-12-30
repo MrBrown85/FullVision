@@ -32,11 +32,21 @@ export const turnBack = (changes: readonly string[]): readonly string[] =>
 /** Whether some of what the last of them did is as it left it. */
 export const stand = (changes: readonly string[]): boolean => layer().changes.stands(changes.at(-1) ?? '');
 
+/** The cell of a press, or that of the first in the group whose mark these changes did change. */
+function changedOn(cell: RowCell | null, changes: readonly string[]): RowCell | null {
+  const students = layer()
+    .changes.did(changes)
+    .flatMap(({ edit }) => ('student' in edit ? [edit.student] : []));
+  const [first] = students;
+  return cell && first && !students.includes(cell.studentId) ? { ...cell, studentId: first } : cell;
+}
+
 /** Keeps the changes one press made, oldest first. */
 export function keepPress(press: Press, changes: readonly string[]): ChangeId {
   const { classId, cell, isScore, key, isApart, holds = () => true } = press;
   const at = cell && { student: cell.studentId, work: cell.assessmentId };
   const back = layer().marks.backFrom(classId, changes, at);
+  let shownOn = cell;
   return remember({
     classId,
     cell,
@@ -44,11 +54,16 @@ export function keepPress(press: Press, changes: readonly string[]): ChangeId {
     ...(isApart && { isApart }),
     stands: () => may(classId, 'edit') && back.stands() && holds(),
     isHeld: () => Boolean(isScore && cell && isLocked(cell)),
+    shownOn: () => shownOn,
     takeBack() {
-      const again = layer().marks.backFrom(classId, back.turn(), at);
+      const turned = back.turn();
+      const again = layer().marks.backFrom(classId, turned, at);
+      shownOn = changedOn(cell, turned);
       return () => {
         if (!may(classId, 'edit') || !again.stands() || !holds()) return false;
-        keepPress(press, again.turn());
+        const done = again.turn();
+        keepPress(press, done);
+        shownOn = changedOn(cell, done);
         return true;
       };
     },

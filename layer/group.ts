@@ -1,7 +1,7 @@
 // Pair and group work is graded once: what is given to one member reaches everyone still graded with the group
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
-import { asGroups, isAlone, isWords, lineLeft, saying, wordsIn, wordsOn } from './alone.ts';
+import { asGroups, isAlone, isNotedGroups, isWords, lineLeft, saying, wordsIn, wordsOn } from './alone.ts';
 import type { Words } from './alone.ts';
 import { isAlike, isSame, partKey } from './change.ts';
 import type { Held, MarkEdit, MarkState } from './change.ts';
@@ -94,6 +94,21 @@ export class GroupPress {
     }
   }
 
+  /** Grade Separately: the whole work, or one row. The student keeps what they have, and it is noted which words of it were
+      the group's, for when they go back. */
+  leave(row: Omit<Held, 'part' | 'put'>): void {
+    const { student } = this.#cell;
+    const isIn = this.#isLinked();
+    const words = this.#wordsOf(row.criterion ?? row.competency);
+    this.#edit(student, { ...row, part: 'separate', put: true });
+    if (!isIn) return;
+    for (const held of words) {
+      const mark = this.#read();
+      const now = wordsOn(mark.parts, partKey(held));
+      for (const each of saying(mark, held, now, true)) this.#edit(student, each);
+    }
+  }
+
   /** Back to Group Grade: the whole work, or one row. Where the group has no grade yet, the student has none either: one of
       their own left there would set them apart again at the group's next level. A line that was theirs in the group stays
       while it stands in their comment, and what else they were told on their own goes. */
@@ -127,8 +142,7 @@ export class GroupPress {
 
   /** Changes one side of what is written there, and leaves the other. */
   #say(student: StudentId, at: Held, words: Partial<Words>): void {
-    const mark = this.#read(student);
-    for (const held of saying(mark, at, { ...wordsOn(mark.parts, partKey(at)), ...words })) this.#edit(student, held);
+    this.#press.say({ ...this.#cell, student }, at, words);
   }
 
   /** Whoever has a line of their own takes the group's words again from the rest, who agree on them: another device, or an
@@ -164,9 +178,11 @@ export class GroupPress {
     const { student } = this.#cell;
     for (const held of this.#wordsOf(only)) {
       const key = partKey(held);
-      const { groups, own } = wordsOn(this.#read().parts, key);
-      const isTheirs = this.#peers().some(peer => wordsOn(this.#read(peer).parts, key).groups === groups);
-      this.#say(student, held, own !== null || isTheirs ? {} : { groups: null, own: groups });
+      const { parts } = this.#read();
+      const { groups, own } = wordsOn(parts, key);
+      const isGroups =
+        isNotedGroups(parts, key) || this.#peers().some(peer => wordsOn(this.#read(peer).parts, key).groups === groups);
+      this.#say(student, held, own !== null || isGroups ? {} : { groups: null, own: groups });
     }
   }
 
@@ -178,7 +194,7 @@ export class GroupPress {
 
   /** The group's words go beside the student's own. */
   #putOn(student: StudentId, held: Held, isGroups = true): void {
-    if (isGroups && isWords(held)) this.#say(student, held, { groups: wordsIn(held.put) });
+    if (isGroups) this.#press.share({ ...this.#cell, student }, held);
     else this.#edit(student, held);
   }
 

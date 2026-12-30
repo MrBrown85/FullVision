@@ -4,7 +4,7 @@
  * its own, which would take back the press before it.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, openOnServer, studentNamed, useDoor } from './helpers/class-on-door.js';
 
 const [ID, LAB, QUIZ] = ['pairs', 'lab', 'quiz'];
 const api = {};
@@ -28,10 +28,10 @@ beforeAll(async () => {
 
 const cell = (studentId, assessmentId = LAB) => ({ classId: ID, studentId, assessmentId });
 const [ANA, BEN] = [cell('ana'), cell('ben')];
-const open = () =>
-  openOnDoor({
+const open = (returns = 'on_return', opened = openOnDoor) =>
+  opened({
     id: ID,
-    fields: { name: 'Science 8', grade: '8', gradingStyle: 'both', studentPage: true, returns: 'on_return' },
+    fields: { name: 'Science 8', grade: '8', gradingStyle: 'both', studentPage: true, returns },
     things: [
       ...studentNamed('ana', 'Ana', 'Birch'),
       ...studentNamed('ben', 'Ben', 'Cedar'),
@@ -130,4 +130,68 @@ it('Back to Group Grade that changes nothing offers no Undo', async () => {
     api.undo.undoChange(change);
     expect(points()).toEqual([3, 7, null]);
   }
+});
+
+it.each([
+  ['the one it was typed on', 'ana', 'ben'],
+  ['the other', 'ben', 'ana'],
+])('Undo says whose mark changed, for the page to show, after %s is graded separately', async (_, apart, shown) => {
+  await open();
+  twice();
+  api.groupRows.gradeSeparately(cell(apart));
+  expect(undo().cell).toEqual({ ...cell(shown), rowId: null });
+  expect(api.undo.redoLast(ID).cell).toEqual({ ...cell(shown), rowId: null });
+});
+
+it('a cleared level, Set To and one row back with the group that change nothing offer no Undo', async () => {
+  await openOnDoor({
+    id: ID,
+    fields: { name: 'Science 8', grade: '8', gradingStyle: 'both', studentPage: true },
+    things: [
+      ['competency', 'plan', { name: 'Planning', code: 'P1', heading: 'Planning' }],
+      ...studentNamed('ana', 'Ana', 'Birch'),
+      ...studentNamed('ben', 'Ben', 'Cedar'),
+      [
+        'assessment',
+        LAB,
+        {
+          title: 'Lab',
+          scoring: 'levels',
+          assigned: '2026-10-05',
+          competencies: ['plan'],
+          way: 'pair',
+          groups: [['ana', 'ben']],
+        },
+      ],
+    ],
+  });
+  api.typed.typeRowLevel(ANA, 'plan', 3);
+  const last = api.undo.lastChange(ID);
+  const levelsNow = () => [ANA, BEN].map(at => api.marks.readMark(at).levels.plan?.level ?? null);
+  api.fills.setEveryone(ID, LAB, { level: 3, plusMinus: 0 });
+  api.groupRows.backToGroupOnRow(ANA, 'plan');
+  expect([api.undo.lastChange(ID), levelsNow()]).toEqual([last, [3, 3]]);
+  api.typed.typeRowLevel(ANA, 'plan', null);
+  const cleared = api.undo.lastChange(ID);
+  api.typed.typeRowLevel(BEN, 'plan', null);
+  api.typed.clearScore(ANA);
+  api.groupRows.backToGroupOnRow(BEN, 'plan');
+  expect([api.undo.lastChange(ID), levelsNow()]).toEqual([cleared, [null, null]]);
+  undo();
+  expect(levelsNow()).toEqual([3, 3]);
+});
+
+it.each([
+  ['gives grades as they are saved', null],
+  ['gives them once they are returned', 'on_return'],
+])('Set Unmarked in a class that %s: Undo and Redo still work once the server has answered', async (_, returns) => {
+  const parts = await open(returns, openOnServer);
+  const send = () => parts.changes.send([ID]);
+  api.fills.fillUnmarked(ID, LAB);
+  await send();
+  expect(undo()).not.toBeNull();
+  expect(points()).toEqual([null, null, null]);
+  await send();
+  expect(api.undo.redoLast(ID)).not.toBeNull();
+  expect(points()).toEqual([20, 20, 20]);
 });

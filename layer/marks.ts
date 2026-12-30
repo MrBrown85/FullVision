@@ -87,8 +87,8 @@ class OpenMarks implements Marks {
   }
 
   separate(classId: ClassId, cell: Cell, isApart: boolean, row: Row = {}): Given {
-    return this.#press(classId, [cell], { isScore: false, box: null }, (_cell, { group, press }) => {
-      if (isApart) press.put({ ...cell, ...row, part: 'separate', put: true });
+    return this.#press(classId, [cell], { isScore: false, box: null }, (_cell, { group }) => {
+      if (isApart) group.leave(row);
       else group.rejoin(row);
       return null;
     });

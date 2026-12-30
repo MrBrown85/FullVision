@@ -726,3 +726,28 @@ test('a line kept on a row stands under the group’s comment there too', async 
     ...Array(3).fill('Plan together.'),
   ]);
 });
+
+test('Undo never gives one who is back what was another’s own: from while they were on their own, or on a row each has', async () => {
+  // Ben, on his own, had a comment and a level; the group had none. Cal was Missing, and is back.
+  const work = await groupWork({ eachStudent: ['results'] });
+  const { room, team, marks, cell, level, comment, status, all } = work;
+  const [ada, ben, cal] = team;
+  status(cal, 'missing');
+  marks.separate(room.id, cell(ben), true);
+  level(ben, 'method', 1);
+  comment(ben, 'Call home, Ben.');
+  const back = marks.separate(room.id, cell(ben), false).change;
+  const undoBack = marks.backFrom(room.id, [back], cell(ben));
+  status(cal, null);
+  undoBack.turn();
+  assert.deepEqual(await all('comment'), [null, 'Call home, Ben.', null, null]);
+  assert.deepEqual(await all('level', 'method'), [null, 1, null, null]);
+  // Each student's own row.
+  status(cal, 'missing');
+  level(ada, 'results', 4);
+  const cleared = level(ada, 'results', null).change;
+  const undoClear = marks.backFrom(room.id, [cleared], cell(ada));
+  status(cal, null);
+  undoClear.turn();
+  assert.deepEqual(await all('level', 'results'), [4, null, null, null]);
+});

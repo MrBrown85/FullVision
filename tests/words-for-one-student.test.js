@@ -645,3 +645,52 @@ it.each([
     expect(herLine()).toEqual(['', '']);
   },
 );
+
+it('hers from before they were a pair, emptied and undone, never reaches him, back from Missing since', async () => {
+  await open(LEVELS);
+  marks.setStatus(BEN, 'missing');
+  typed.typeComment(ANA, 'See me, Ana.');
+  typed.typeStatus(ANA, 'late');
+  typed.typeComment(ANA, '');
+  const emptied = undo.lastChange(ID);
+  inPairs();
+  marks.setStatus(BEN, null);
+  undo.undoChange(emptied);
+  expect(comments()).toEqual(['See me, Ana.', '']);
+});
+
+it('Redo of Back to Group Grade gives the pair’s words and hers as they were, each still their own', async () => {
+  await pair();
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  groupRows.gradeSeparately(ANA);
+  graderAct.commentLeft(ANA, 'See me, Ana.');
+  groupRows.backToGroup(ANA);
+  graderAct.ownLineLeft(ANA, 'Bring your plan.');
+  groupRows.gradeSeparately(ANA);
+  groupRows.backToGroup(ANA);
+  undo.undoLast(ID);
+  undo.redoLast(ID);
+  expect([comments(), herLine()]).toEqual([
+    [both('Good pair work.', 'Bring your plan.'), 'Good pair work.'],
+    ['Bring your plan.', ''],
+  ]);
+  graderAct.commentLeft(BEN, 'Better.');
+  expect(comments()).toEqual([both('Better.', 'Bring your plan.'), 'Better.']);
+});
+
+it('a comment typed while she is graded separately and undone: the pair’s words are still the pair’s once she is back', async () => {
+  await pair();
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  groupRows.gradeSeparately(ANA);
+  marks.setStatus(BEN, 'missing');
+  graderAct.commentLeft(ANA, 'See me, Ana.');
+  undo.undoLast(ID);
+  groupRows.backToGroup(ANA);
+  undo.undoLast(ID);
+  groupRows.backToGroup(ANA);
+  marks.setStatus(BEN, null);
+  expect([comments(), herLine()]).toEqual([
+    ['Good pair work.', 'Good pair work.'],
+    ['', ''],
+  ]);
+});

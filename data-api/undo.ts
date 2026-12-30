@@ -7,7 +7,7 @@ import type { RowCell } from './typed.ts';
 
 /** What was taken back. */
 export interface Undone {
-  /** Where, when it was one cell. */
+  /** Where a mark changed, when it was one cell. */
   readonly cell: RowCell | null;
 }
 
@@ -19,6 +19,8 @@ interface Change extends Undone {
   readonly isHeld?: () => boolean;
   /** Answers with the way to do it again, which says whether it did. */
   readonly takeBack: () => () => boolean;
+  /** Where it changed a mark, just taken back or done again: not on a student who is graded separately since. */
+  readonly shownOn?: () => RowCell | null;
   /** Names what a menu can also take back by itself (forget). */
   readonly key?: string;
   /** Not a change to scores: only its own message takes it back, never ⌘Z on a page of scores. */
@@ -67,6 +69,8 @@ export function forget(key: string): void {
   done.splice(0, done.length, ...done.filter(({ change }) => change.key !== key));
 }
 
+const shown = (change: Change): Undone => ({ cell: change.shownOn ? change.shownOn() : change.cell });
+
 function undoAt(at: number): Undone | null {
   const last = done[at];
   if (!last || last.change.isHeld?.()) return null;
@@ -74,7 +78,7 @@ function undoAt(at: number): Undone | null {
   if (!last.change.stands()) return null;
   const again = last.change.takeBack();
   if (!last.change.isApart) undone.push({ at: last.at, change: last.change, again });
-  return { cell: last.change.cell };
+  return shown(last.change);
 }
 
 /** The place of this class's last change made after `since`, or -1. */
@@ -123,5 +127,5 @@ export function redoSince(classId: ClassId, since: number): Undone | null {
   const others = undone.filter(each => each !== last);
   const isDone = last.again();
   undone = others; // doing it again is remembered, which is no new change
-  return isDone ? { cell: last.change.cell } : null;
+  return isDone ? shown(last.change) : null;
 }

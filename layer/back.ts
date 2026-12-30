@@ -1,10 +1,10 @@
 // What Undo puts back of a press on marks, when other things have happened since
 // (docs/decisions/2026-12-29-undo-after-something-changed.md). Where withdrawing the press leaves each mark as it should be
 // now, it is withdrawn, and a newer mark from another device stays. Otherwise the marks are given, as any others are.
-import { isWords, saying, wordsOn } from './alone.ts';
+import { isWords, notesBack, wordKeys, wordsOn } from './alone.ts';
 import type { Words } from './alone.ts';
 import { isAlike, isSame, markKey, partKey } from './change.ts';
-import type { Edit, Held, Json, MarkEdit, MarkState } from './change.ts';
+import type { Edit, Json, MarkEdit, MarkState } from './change.ts';
 import type { Changes } from './changes.ts';
 import { GroupPress, isApartOn, isShared, rowIn } from './group.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -41,6 +41,9 @@ interface Put {
 }
 /** The same, with whose words they were and are, where it changed some: the group's, the student's own, or both. */
 interface Did extends Put {
+  /** What was there was the group's, and so was what the press left: only with both does it go back to anyone else. */
+  readonly wasGroups: boolean;
+  readonly isGroups: boolean;
   readonly words?: { readonly was: Words; readonly left: Words; readonly moved: readonly (keyof Words)[] };
 }
 
@@ -55,6 +58,8 @@ class MarksBack implements Back {
   readonly #puts: readonly Put[];
   /** Everyone's marks on the work it touched, as it left them. */
   readonly #left: ReadonlyMap<string, MarkState>;
+  /** The marks it changed, as they were before, and which of the words there were the group's. */
+  readonly #then = new Map<string, { readonly mark: MarkState; readonly groups: readonly string[] }>();
 
   constructor(needs: BackNeeds, made: Made, puts: readonly Put[]) {
     this.#needs = needs;
@@ -62,17 +67,27 @@ class MarksBack implements Back {
     this.#puts = puts;
     const cells = puts.flatMap(({ left }) => [left, ...this.#mates(left)]);
     this.#left = new Map(cells.map(cell => [markKey(cell), this.#now(cell)]));
-    const others = puts.filter(({ left }) => !isWords(left) && left.part !== 'wrote');
-    this.#did = [...others, ...[...this.#left.keys()].flatMap(key => this.#wordsDid(this.#cellAt(key)))];
+    this.#did = [...this.#left.keys()].flatMap(key => this.#didTo(this.#cellAt(key)));
   }
 
-  /** What the press did to the student's comments, by whose words they are. */
-  #wordsDid(cell: Cell): readonly Did[] {
+  /** What the press did to one mark: the comments last, by whose words they are. */
+  #didTo(cell: Cell): readonly Did[] {
     const now = this.#now(cell);
     const mine = this.#puts.filter(({ left }) => markKey(left) === markKey(cell));
     const before = new Press(() => now);
     for (const { left, was } of mine) before.put({ ...left, put: was });
     const then = before.read(cell);
+    const groups = wordKeys(then, now).filter(key => this.#isInOn(then, cell, rowOf(key)));
+    if (mine.length) this.#then.set(markKey(cell), { mark: then, groups });
+    const others = mine.filter(({ left }) => !isWords(left) && left.part !== 'wrote');
+    const all = [...others, ...this.#wordsDid(cell, then, now)];
+    return all.map(each => {
+      const wasGroups = this.#isIn(then, each.left);
+      return { ...each, wasGroups, isGroups: wasGroups && this.#isIn(now, each.left) };
+    });
+  }
+
+  #wordsDid(cell: Cell, then: MarkState, now: MarkState): readonly Omit<Did, 'wasGroups' | 'isGroups'>[] {
     const texts = new Map([...Object.entries(then.parts), ...Object.entries(now.parts)]);
     return [...texts].flatMap(([key, held]) => {
       if (!isWords(held)) return [];
@@ -133,19 +148,29 @@ class MarksBack implements Back {
       for (const student of this.#joined(did)) this.#putBack(press, did, student);
     }
     for (const cell of freed) this.#group(press, cell)?.comeBack(back.some(did => isTheirs(did) && isOf(did, cell)));
+    if (back.length) this.#noteBack(press);
     return press;
   }
 
-  /** As it was. Of a comment only what the press changed: the group's words, or the student's own. */
-  #putBack(press: Press, { left, was, words }: Did, student: StudentId): void {
+  /** Whose the words are, where they are as they were. */
+  #noteBack(press: Press): void {
+    for (const [at, { mark: then, groups }] of this.#then) {
+      const cell = this.#cellAt(at);
+      const [goal, now, left] = [press.read(cell), this.#now(cell), this.#before(cell)];
+      const keys = wordKeys(goal, then).filter(key => this.#isInOn(goal, cell, rowOf(key)) === groups.includes(key));
+      for (const held of notesBack(goal, { was: then, left, now }, keys)) press.put({ ...held, ...cell });
+    }
+  }
+
+  /** As it was. Of a comment only what the press changed: the group's words, or the student's own. What was written while
+      they were on their own is their own, though they are with a group since. */
+  #putBack(press: Press, { left, was, words, wasGroups }: Did, student: StudentId): void {
     const at = { student, work: left.work };
-    if (!words) return press.put({ ...left, put: was, student });
-    const mark = press.read(at);
-    const sides = words.moved.filter(side => side === 'groups' || student === left.student);
-    const back = Object.fromEntries(sides.map(side => [side, words.was[side]]));
-    const held: Held = left;
-    for (const each of saying(mark, held, { ...wordsOn(mark.parts, partKey(held)), ...back }))
-      press.put({ ...each, ...at });
+    if (student !== left.student) return press.share(at, { ...left, put: words ? words.was.groups : was });
+    if (!words) return press.put({ ...left, put: was });
+    if (!wasGroups && words.moved.includes('groups') && this.#isIn(press.read(at), left))
+      return press.say(at, left, { groups: null, own: words.was.groups ?? words.was.own });
+    press.say(at, left, Object.fromEntries(words.moved.map(side => [side, words.was[side]])));
   }
 
   #press = (): Press => new Press(key => this.#needs.changes.read(this.#made.classId, key));
@@ -186,6 +211,18 @@ class MarksBack implements Back {
     return isApartOn(mark, work ? rowIn(work, held) : '');
   }
 
+  /** Whether this part is the group's on this student's mark, as the work is set up now. */
+  #isIn(mark: MarkState, held: MarkEdit): boolean {
+    const work = this.#workOf(held);
+    return work !== null && isShared(held) && this.#isInOn(mark, held, rowIn(work, held));
+  }
+
+  #isInOn(mark: MarkState, cell: Cell, row: string): boolean {
+    const work = this.#workOf(cell);
+    if (!work?.groups.some(group => group.includes(cell.student))) return false;
+    return !work.eachStudent.includes(row) && !isApartOn(mark, row);
+  }
+
   /** The student is graded separately since, and keeps the grade they had (Colin, Dec 29, 2026). */
   #isKept = ({ left }: Did): boolean =>
     isShared(left) && !this.#isApart(this.#before(left), left) && this.#isApart(this.#now(left), left);
@@ -195,8 +232,8 @@ class MarksBack implements Back {
     left.part === 'status' && isWithheld(this.#now(left)) && was !== 'missing' && was !== 'excused';
 
   /** Those who had no part in the group's grade, and have it since. */
-  #joined({ left, words }: Did): readonly StudentId[] {
-    if (!isShared(left) || (words && !words.moved.includes('groups'))) return [];
+  #joined({ left, words, isGroups }: Did): readonly StudentId[] {
+    if (!isGroups || !this.#isIn(this.#now(left), left) || (words && !words.moved.includes('groups'))) return [];
     const shares = (mark: MarkState): boolean => !isWithheld(mark) && !this.#isApart(mark, left);
     return this.#mates(left)
       .filter(mate => !shares(this.#before(mate)) && shares(this.#now(mate)))
@@ -211,6 +248,8 @@ class MarksBack implements Back {
   }
 }
 
+/** The row that words under this key are on, or - for the whole work. */
+const rowOf = (key: string): string => key.split('/')[1] || '-';
 const isOf = ({ left }: Did, { student, work }: Cell): boolean => left.student === student && left.work === work;
 
 /** The way back from what these changes, of one press, did. Asked for as the press ends: it goes by what is there then. */

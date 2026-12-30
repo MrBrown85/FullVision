@@ -34,24 +34,57 @@ const joined = ({ groups, own }: Words): string | null =>
 export function wordsOn(parts: Parts, key: string): Words {
   const [text, note] = [wordsIn(parts[key]?.put), notesOn(parts)[key]];
   const [groups, own] = [wordsIn(fieldIn(note, 'from')), wordsIn(fieldIn(note, 'put'))];
-  if (text === null || own === null) return { groups: text, own: null };
+  if (text === null || (own === null && groups === null)) return { groups: text, own: null };
   if (text === joined({ groups, own })) return { groups, own };
   if (groups !== null && text.startsWith(groups + GAP)) return { groups, own: text.slice((groups + GAP).length) };
   if (text === own) return { groups: null, own };
-  return text.endsWith(GAP + own) ? { groups: text.slice(0, -(GAP + own).length), own } : { groups: text, own: null };
+  return own !== null && text.endsWith(GAP + own)
+    ? { groups: text.slice(0, -(GAP + own).length), own }
+    : { groups: text, own: null };
 }
 
 /** Whether some of what is under this key is for the student alone. */
 export const isAlone = (parts: Parts, key: string): boolean => isOfWords(key) && wordsOn(parts, key).own !== null;
 
-/** What puts these words at `at`, with the note on whose they are. */
-export function saying({ parts }: MarkState, at: Held, words: Words): readonly Held[] {
+/** Whether the note says that what is there of the group's is the group's, as when the student was last graded with them. */
+export function isNotedGroups(parts: Parts, key: string): boolean {
+  const from = wordsIn(fieldIn(notesOn(parts)[key], 'from'));
+  return from !== null && wordsOn(parts, key).groups === from;
+}
+
+/** What puts these words at `at`, with the note on whose they are. `isLeaving`: noted too where all of them are the group's,
+    for a student who is graded separately from here on. */
+export function saying({ parts }: MarkState, at: Held, words: Words, isLeaving = false): readonly Held[] {
   const key = partKey(at);
   const { [key]: _was, ...rest } = notesOn(parts);
-  const notes = words.own === null ? rest : { ...rest, [key]: { put: words.own, from: words.groups } };
+  const isNoted = words.own !== null || (isLeaving && words.groups !== null);
+  const notes = isNoted ? { ...rest, [key]: { put: words.own, from: words.groups } } : rest;
   const text: Held = { ...at, put: joined(words) };
   const note: Held = { part: 'wrote', put: Object.keys(notes).length ? notes : null };
   return [...(isSame(parts[key]?.put, text.put) ? [] : [text]), ...(isSame(notesOn(parts), notes) ? [] : [note])];
+}
+
+/** Which of these marks' texts, and notes on them, there are. */
+export const wordKeys = (...marks: readonly MarkState[]): readonly string[] => [
+  ...new Set(marks.flatMap(({ parts }) => [...Object.keys(parts), ...Object.keys(notesOn(parts))]).filter(isOfWords)),
+];
+
+/** The note as it `was`, for those of `keys` that Undo has put back as they were: with the words alone, whose they are
+    would be lost. What has been noted anew since the press (`left`) stays. */
+export function notesBack(
+  goal: MarkState,
+  { was, left, now }: { readonly was: MarkState; readonly left: MarkState; readonly now: MarkState },
+  keys: readonly string[],
+): readonly Held[] {
+  const [before, made, is] = [notesOn(was.parts), notesOn(left.parts), notesOn(now.parts)];
+  const next = { ...notesOn(goal.parts) };
+  for (const key of keys) {
+    if (!isSame(goal.parts[key]?.put, was.parts[key]?.put) || !isSame(made[key], is[key])) continue;
+    delete next[key];
+    if (before[key] !== undefined) next[key] = before[key];
+  }
+  if (isSame(notesOn(goal.parts), next)) return [];
+  return [{ part: 'wrote', put: Object.keys(next).length ? next : null }];
 }
 
 /** The mark as its group's, without what is for the student alone. */
