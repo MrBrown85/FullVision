@@ -1,8 +1,8 @@
 name: New app nightly
 
 # The new web app's browser tests (e2e/new-*.spec.js) in WebKit and Firefox, Safari's and Firefox's engines, and the
-# grades of 5,000 made-up classes, the live site's against shared/calc.ts. A pull request runs the same browser tests in
-# Chromium and the grades of far fewer classes.
+# grades of 5,000 made-up classes, the live site's against shared/calc.ts, and every Help page's steps played in Demo
+# Mode. A pull request runs the same browser tests in Chromium and the grades of far fewer classes.
 #
 # Nightly at 08:00 UTC and by hand (Actions › New app nightly › Run workflow). It never gates a merge. A failure opens
 # or updates one issue labelled new-app-nightly-failing; a pass closes it.
@@ -165,8 +165,45 @@ jobs:
       - name: Say which passed
         run: node scripts/waiting-passes.mjs waiting.json
 
+  # Every Help page's steps, played in Demo Mode (scripts/help-walk.mjs; docs/help-authoring.md): a button renamed or
+  # moved since a page was written names the page, and the step, that is now wrong. No pictures are taken.
+  help:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Build the site the pages are played in
+        env:
+          FV_SITE: new
+          SUPABASE_URL: https://e2e-test.supabase.co
+          SUPABASE_KEY: k
+        run: bash scripts/build.sh dist-help
+
+      - name: Play every Help page
+        run: node scripts/help-walk.mjs --all --check
+
   report:
-    needs: [browsers, odd-classes]
+    needs: [browsers, odd-classes, help]
     if: always() && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     timeout-minutes: 5
