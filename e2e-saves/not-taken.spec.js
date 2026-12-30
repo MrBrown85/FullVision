@@ -73,9 +73,12 @@ test('a mark given since on another device stands, and is on screen once the old
   saves,
 }) => {
   const read = await readerOf(database);
+  await page.clock.install();
+  await page.reload();
   saves.onSave = turnDown(gives(11));
   await type(page, 'Ben Cedar', 11);
   await expect(dot(page, PROBLEM)).toBeVisible();
+  await page.clock.fastForward('01:00'); // how long a save takes to arrive is never that
   const place = { p_enrollment_id: await database.student('Ben'), p_assessment_id: await database.work('Points Quiz') };
   await database.call('upsert_score', { ...place, p_value: 14 });
   await type(page, 'Cleo Dale', 12); // made after the other device's

@@ -82,7 +82,9 @@ test('in at last, it doesn’t come back over a comment typed on another device 
   const app = await appFor(mine);
   const [older, newer] = [randomUUID(), randomUUID()];
   turnDown(app, holds(older));
+  app.clock.behind = 60_000; // typed a minute ago: how long a save takes to arrive is never that
   app.give(words(mine, mine.ada, 'comment', older));
+  app.clock.behind = 0;
   await assert.rejects(app.send());
   const phone = await appFor(mine);
   phone.give(words(mine, mine.ada, 'comment', newer));
