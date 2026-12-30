@@ -102,7 +102,7 @@ export interface GraderWorkSide {
   /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
   readonly versions: readonly WorkVersion[];
   readonly isFirst: boolean;
-  /** In place of the pages. */
+  /** Over the pages and the writing, where there are some. */
   readonly recording: Recording | null;
   /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
   readonly markUp: MarkUpShown | null;
@@ -193,7 +193,7 @@ function chipOf(work: StudentWork, status: Mark['status'], whose: Whose): HandIn
   const { recording } = whose;
   if (!recording) return work.sent ? chipIn(work.sent, whose) : chipOut(work, status, whose);
   const words = work.sent ? chipIn(work.sent, whose).words : joined([LABELS.handedIn, recording.day], ' ');
-  return { words, line: joined([recordingLine(recording), words], ' · ') };
+  return { words, line: joined([recordingLine(recording), work.sent?.what ?? '', words], ' · ') };
 }
 
 function lateOf({ sent, daysLate: days }: StudentWork, chip: HandInChip | null, status: Mark['status']): string {
@@ -280,6 +280,10 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
     samePhotos: sameOf(whose),
   };
 }
+
+/** Whether a recording or a link has something handed in with it. */
+export const isWithWork = ({ pages, writings, files, links }: GraderWorkSide): boolean =>
+  pages.length + writings.length + files.length + links.length > 0;
 
 /** A page of someone's work: enough to open its picture. */
 export interface NearPage {

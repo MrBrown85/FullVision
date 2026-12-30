@@ -250,10 +250,10 @@ export function partAdded(parts: readonly RecordingPart[], seen: readonly SoundP
   return { id: part.id, words: `${name} was added after you started grading.`, play: `Play ${name}` };
 }
 
-/** "Recording · 0:22 · 2 Parts", or "Link". */
+/** "Recording · 0:22 · 2 Parts", "Link", or both. */
 export function recordingLine({ parts, link, length }: Recording): string {
-  if (link) return LABELS.sentLink;
-  return joined([LABELS.recording, length, `${parts.length} ${parts.length === 1 ? 'Part' : 'Parts'}`]);
+  const count = `${parts.length} ${parts.length === 1 ? 'Part' : 'Parts'}`;
+  return joined([...(parts.length ? [LABELS.recording, length, count] : []), link ? LABELS.sentLink : '']);
 }
 
 /** Under a group's rubric: "Fatima and Sam haven’t recorded a part." '' once everyone has. */

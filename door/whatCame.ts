@@ -28,10 +28,11 @@ export function originalOf(sent: Pick<Sent, 'files'>): (typeof KeptFile.KINDS)[k
   return kind && KeptFile.KINDS[kind];
 }
 
-/** With pages or writing beside it, a document is only what they were made from. */
+/** With writing beside it, a document is only what that was made from. Pages are never made from one of these: they are the
+    teacher's, added to it. */
 export const keptIn = (parts: readonly Sent[]): readonly KeptWorkFile[] =>
   parts.flatMap(one => {
-    const original = pagesIn(one).length || one.writing ? null : originalOf(one);
+    const original = one.writing ? null : originalOf(one);
     return original ? [{ id: one.id, ...original }] : [];
   });
 
