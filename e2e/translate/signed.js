@@ -80,8 +80,9 @@ const asTheApp = kept =>
 const NOT_THEIRS = { data: null, error: { message: 'not your class', code: '42501' } };
 
 export class SignedIn {
-  /** The teacher, whose id is also their own place's. */
+  /** The first to sign in, whose id is also their own place's. A second on the same device has the test's classes too. */
   who = null;
+  #teachers = new Set();
   kept = null;
   first = null;
   /** Demo Mode's own server, as this test's log has made it. */
@@ -94,7 +95,7 @@ export class SignedIn {
     now: () => Date.now(),
     classIds: () => [...this.#rooms.keys()],
     classOf: id => this.#rooms.get(id),
-    isOwn: id => id === this.who,
+    isOwn: id => this.#teachers.has(id),
   });
 
   constructor(reader, refusal, note = () => {}) {
@@ -159,6 +160,7 @@ export class SignedIn {
   /** @returns {Promise<{ data: unknown, error: { message: string, code?: string } | null }>} */
   async ask(name, asks, kept, who) {
     this.who ??= who;
+    if (who) this.#teachers.add(who);
     this.begun ??= this.#begin(kept);
     await this.begun;
     const { p_class: classId } = asks;
