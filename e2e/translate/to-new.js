@@ -238,27 +238,32 @@ const startersIn = kept =>
   );
 
 /** The changes that make the first into the second, a class at a time. */
-/** A new note, or follow-up, that says when it was written goes apart, at its own time, once what it is about is there. What
-    quotes it, and a follow-up with no time, comes after. */
-function notesApart(edits, kept) {
+/** The changes that make it, a list for each time it is sent. New notes and follow-ups that say when they were written go
+    apart, each at its own time, once what they are about is there. What quotes them, and a follow-up with no time, comes after. */
+function inTurn(edits, kept) {
   const at = new Map();
-  for (const { id, created, followUps } of Object.values(kept ?? {}).flat()) {
-    at.set(`observation/${id}`, Date.parse(created));
-    for (const each of followUps ?? []) at.set(`followup/${each.id}`, Date.parse(each.created));
+  const timeOf = ({ created, created_at: madeAt }) => Date.parse(created ?? madeAt);
+  // The list has the newest first, two of one moment too.
+  for (const note of Object.values(kept ?? {}).flatMap(own => own.toReversed())) {
+    at.set(`observation/${note.id}`, timeOf(note));
+    for (const each of note.followUps ?? []) at.set(`followup/${each.id}`, Math.max(timeOf(each), timeOf(note)));
   }
   const keyOf = ({ thing, id }) => `${thing}/${id}`;
   const isNew = new Set(edits.filter(({ thing, part, put }) => thing && part === 'here' && put === true).map(keyOf));
   const isApart = edit => isNew.has(keyOf(edit)) && at.get(keyOf(edit)) > 0;
-  const isFollowUp = part => part.edits[0].thing === 'followup';
-  const notes = [...Map.groupBy(edits.filter(isApart), keyOf)]
-    .map(([key, own]) => ({ edits: own, madeAt: at.get(key) }))
-    .sort((one, other) => isFollowUp(one) - isFollowUp(other) || one.madeAt - other.madeAt);
-  if (!notes.length) return [{ edits }];
+  const own = Map.groupBy(edits.filter(isApart), keyOf);
+  const notes = [...at]
+    .filter(([key]) => own.has(key))
+    .map(([key, madeAt]) => ({ edits: own.get(key), madeAt }))
+    .sort((one, other) => one.madeAt - other.madeAt); // one device's changes are each later than the last
+  if (!notes.length) return [[{ edits }]];
   const rest = Map.groupBy(
     edits.filter(edit => !isApart(edit)),
     ({ thing }) => /^(report|followup)$/.test(thing),
   );
-  return [{ edits: rest.get(false) ?? [] }, ...notes, { edits: rest.get(true) ?? [] }];
+  return [[{ edits: rest.get(false) ?? [] }], notes, [{ edits: rest.get(true) ?? [] }]].filter(
+    ([{ edits: some }]) => some.length,
+  );
 }
 
 export function changesFrom(was, now, planRestore, isDemo = true, ownPlace = DEMO) {
@@ -270,7 +275,7 @@ export function changesFrom(was, now, planRestore, isDemo = true, ownPlace = DEM
     const [before, after] = [was, now].map(kept => newFrom(kept, cls, planRestore, isDemo));
     if (before.size && !after.size)
       return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], took: [], returned: [] };
-    const notes = fieldsIn(now[`gb-quick-obs-${cls}`], {});
+    const notes = fieldsIn(now[`gb-quick-obs-${cls}`], fieldsIn(now[`gb-observations-${cls}`], {}));
     const same = key => JSON.stringify(before.get(key)?.put) === JSON.stringify(after.get(key)?.put);
     const put = [...after]
       .filter(([key, { put: is }]) => !same(key) && !(is === null && !before.has(key)))
@@ -325,5 +330,5 @@ export function changesFrom(was, now, planRestore, isDemo = true, ownPlace = DEM
   }
   return byClass
     .filter(({ edits: own, took }) => own.length || took?.length)
-    .map(({ notes, ...each }) => ({ ...each, parts: notesApart(each.edits, notes) }));
+    .map(({ notes, edits: own, ...each }) => ({ ...each, sent: own.length ? inTurn(own, notes) : [] }));
 }

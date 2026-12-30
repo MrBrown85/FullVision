@@ -260,7 +260,9 @@ function patchThings(at, cls, now, was) {
     else if (thing === 'assessment') {
       const way = 'way' in news ? { collaboration: WAYS[news.way] } : {};
       const groups =
-        'groups' in news || 'way' in news ? { [fields.way === 'pair' ? 'pairs' : 'groups']: fields.groups } : {};
+        'groups' in news || 'way' in news
+          ? { pairs: [], groups: [], [fields.way === 'pair' ? 'pairs' : 'groups']: fields.groups }
+          : {};
       list('assessments', id, isGone ? null : { ...written(news, WORK), ...way, ...groups });
     } else if (thing === 'rubric' || thing === 'criterion' || thing === 'checkbox')
       at.touched.add(
@@ -319,7 +321,13 @@ function patchThings(at, cls, now, was) {
         ['posted_at', 'postedAt'],
         ['edited_at', 'editedAt'],
       ]);
-      at.write('bulletins', { ...all, bulletins: isGone ? rest : [...rest, { id, files: [], ...own, ...next }] });
+      const [seen, reactions] = [all.seen, all.reactions].map(by => by && (isGone ? without(by, id) : by));
+      at.write('bulletins', {
+        ...all,
+        ...(seen && { seen }),
+        ...(reactions && { reactions }),
+        bulletins: isGone ? rest : [...rest, { id, files: [], ...own, ...next }],
+      });
     }
   }
   patchFollowUps(at, now, was);

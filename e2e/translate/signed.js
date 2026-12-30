@@ -99,7 +99,7 @@ export class SignedIn {
     const classes = Object.keys(fieldsIn(kept['gb-courses'], {}));
     for (const id of classes) this.#rooms.set(id, {});
     const planRestore = await this.#reader();
-    for (const { classId, parts, took, returned } of changesFrom(
+    for (const { classId, sent, took, returned } of changesFrom(
       { 'gb-courses': '{"none":{"name":"None"}}' },
       kept,
       planRestore,
@@ -107,16 +107,17 @@ export class SignedIn {
       TEACHER.id,
     )) {
       if (classId === 'none') continue;
-      for (const { edits, madeAt } of parts) if (edits.length) await this.#land(classId, edits, madeAt);
+      for (const changes of sent) await this.#land(classId, changes);
       this.play({ classId, took });
-      if (returned.length) await this.#land(classId, returned);
+      if (returned.length) await this.#land(classId, [{ edits: returned }]);
     }
     this.first = await this.all();
   }
 
-  async #land(classId, edits, madeAt) {
-    const { outcomes } = await this.play({ classId, sent: sentAs(edits, madeAt) });
-    if (outcomes[0].is !== 'done') throw await this.#refusal(this, classId, edits, outcomes[0].why);
+  async #land(classId, changes) {
+    const { outcomes } = await this.play({ classId, sent: sentAs(changes) });
+    const bad = outcomes.findIndex(({ is }) => is !== 'done');
+    if (bad >= 0) throw await this.#refusal(this, classId, changes[bad].edits, outcomes[bad].why);
   }
 
   async ask(name, asks, kept) {

@@ -212,10 +212,6 @@ test.describe('in Demo Mode', () => {
 
   test('draws what goes with a note, and the reports that quote it (F7 F8)', async ({ page }) => {
     const competency = await page.evaluate(() => {
-      const { id } = JSON.parse(localStorage.getItem('gb-students-sci8'))[0];
-      const ratings = JSON.parse(localStorage.getItem('gb-term-ratings-sci8')) ?? {};
-      ratings[id] = { ...ratings[id], 'term-1': { ...ratings[id]?.['term-1'], mentionObs: ['made0'] } };
-      localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(ratings));
       const line = getSections('sci8')[0].tags[0];
       return { id: line.id, name: line.label };
     });
@@ -225,6 +221,14 @@ test.describe('in Demo Mode', () => {
       { text: 'With it all', created, ...about, assignmentContext: { assessmentId: 'sci8q1', assessmentTitle: '' } },
       { text: 'Bare', created },
     ]);
+    // A report quotes a note that is there.
+    await page.evaluate(() => {
+      const { id } = JSON.parse(localStorage.getItem('gb-students-sci8'))[0];
+      const ratings = JSON.parse(localStorage.getItem('gb-term-ratings-sci8')) ?? {};
+      ratings[id] = { ...ratings[id], 'term-1': { ...ratings[id]?.['term-1'], mentionObs: ['made0'] } };
+      localStorage.setItem('gb-term-ratings-sci8', JSON.stringify(ratings));
+    });
+    await page.reload();
     const full = card(page, 'With it all');
     for (const words of ['Small group', 'Cell Structure Quiz', competency.name, 'Respect', 'Quoted in Report 1'])
       await expect(full.getByText(words, { exact: true })).toBeVisible();

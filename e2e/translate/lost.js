@@ -39,15 +39,17 @@ const UNSAID = {
 };
 /** What a test changed, taking away counted, that isn't so once it was planted. This can't carry it, and the test would run
     on something other than it asked for. */
-function lost(before, wanted, got, points, silent, path = []) {
+function lost(before, wanted, got, { points, silent, now }, path = []) {
   const name = path.join('.');
   const excused = () => {
     if (!ONLY_NAMES.test(path.at(-1)) && !isNone(wanted) && JSON.stringify(wanted) !== JSON.stringify(got))
       silent.add(name.replace(/(?<=\.)[^.]+(?=\.)/g, '*'));
     return [];
   };
-  // When a note was written: to the second, and no further back than a change can wait (layer/demo/server.ts, OLDEST).
-  const age = Date.now() - Date.parse(wanted);
+  // When a note was written: to the second, and no further back than a change can wait (layer/demo/server.ts, OLDEST). One from
+  // later than the page's own clock is from now.
+  const age = now - Date.parse(wanted);
+  if (/^gb-quick-obs-.+\.created$/.test(name) && before !== wanted && age <= 0) return excused();
   if (/^gb-quick-obs-.+\.created$/.test(name) && before !== wanted && age > 0 && age < 170 * 86_400_000)
     return Math.abs(Date.parse(got) - Date.parse(wanted)) < 2000 ? [] : [`${name}: ${wanted} is ${got}`];
   if (JSON.stringify(before) === JSON.stringify(wanted)) return [];
@@ -83,13 +85,14 @@ function lost(before, wanted, got, points, silent, path = []) {
       (key === 'tagId' && (points.has(wanted.assessmentId) || hasNone(wanted))) ||
       (key === 'maxPoints' && wanted.scoreMode === 'complete')
         ? []
-        : lost(had?.[key], put[key], is[key], points, silent, [...path, key]),
+        : lost(had?.[key], put[key], is[key], { points, silent, now }, [...path, key]),
     );
   }
   const [asked, there] = [wanted, got].map(put => JSON.stringify(isNone(put) ? (UNSAID[path.at(-1)] ?? null) : put));
   return asked === there ? [] : [`${name}: ${asked.slice(0, 80)} is ${there.slice(0, 80)}`];
 }
-export const notCarried = (before, after, kept, silent = new Set()) =>
+/** @param {number} now the page's clock */
+export const notCarried = (before, after, kept, silent = new Set(), now = Date.now()) =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(name => before[name] !== after[name] && !NOT_A_CLASS.test(name) && name !== 'gb-config')
     .filter(name => {
@@ -120,5 +123,5 @@ export const notCarried = (before, after, kept, silent = new Set()) =>
               each.tagIds = each.tagIds.filter(id => known.has(id));
             }
       }
-      return lost(had, wanted, got, points, silent, [name]);
+      return lost(had, wanted, got, { points, silent, now }, [name]);
     });

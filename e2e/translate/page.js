@@ -206,17 +206,19 @@ export async function refusal(at, classId, edits, why) {
 }
 
 async function plant(evaluate, at, was, now, moment, room) {
-  for (const { classId, parts, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
-    const all = [...parts.map(part => ['edits', part.edits, part.madeAt]), ['took', took], ['returned', returned]];
-    for (const [what, those, madeAt] of all) {
-      if (!those.length) continue;
-      const about = { classId, at: moment };
-      const entry = what === 'took' ? { ...about, took: those } : { ...about, sent: sentAs(those, madeAt, moment) };
-      const [{ is, why, passedOver }] = (await at.play(entry))?.outcomes ?? [{ is: 'done' }];
-      if (is !== 'done') throw await refusal(at, classId, those, why);
+  for (const { classId, sent, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
+    const entries = [
+      ...sent.map(changes => ({ sent: sentAs(changes, moment) })),
+      ...(took.length ? [{ took }] : []),
+      ...(returned.length ? [{ sent: sentAs([{ edits: returned }], moment) }] : []),
+    ].map(each => ({ classId, at: moment, ...each }));
+    for (const entry of entries) {
+      const outcomes = (await at.play(entry))?.outcomes ?? [];
+      const bad = outcomes.findIndex(({ is }) => is !== 'done');
+      if (bad >= 0) throw await refusal(at, classId, entry.sent.changes[bad].edits, outcomes[bad].why);
       // A class that holds no grades has nothing to return: what is planted in it is given as it lands.
-      const dropped = passedOver?.filter(({ part }) => part !== 'return');
-      if (dropped?.length)
+      const dropped = outcomes.flatMap(({ passedOver }) => passedOver ?? []).filter(({ part }) => part !== 'return');
+      if (dropped.length)
         throw new Error(`translator: passed over in ${classId}: ${JSON.stringify(dropped).slice(0, 600)}`);
       if (moment === undefined) continue; // signed in: the server has it now
       room.planted += 1;
@@ -405,7 +407,7 @@ export function between(page, signed, isOurs, note = () => {}) {
     if (log && !landed) return said; // the test left Demo Mode
     const then = log ? await asToday(landed, signed.planted, signed.room) : await signedToday(signed, signed.planted);
     const silent = new Set();
-    const missing = notCarried(before, after, then.kept, silent);
+    const missing = notCarried(before, after, then.kept, silent, log?.now);
     for (const each of silent) note(each);
     if (missing.length)
       throw new Error(
