@@ -1,0 +1,53 @@
+{
+  "proofs": {
+    "a copied setup names each student whose grade it changes, and no one else": {
+      "commit": "dfaa5403f",
+      "date": "2026-12-30",
+      "failure": "expected [] to deeply equal [ [ 'Ana Abel', null ] ]",
+      "fault": {
+        "find": "  gradeMoves(\n    copy.to,",
+        "replace": "  [] ?? gradeMoves(\n    copy.to,"
+      },
+      "line": 78,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/copySetup.ts",
+      "sourceHash": "3c748b88e5433542",
+      "testHash": "2fd30b67458bb658",
+      "why": "A copied setup changes grades without the teacher being asked"
+    },
+    "a new grade level names each student whose grade it changes, and no one else": {
+      "commit": "dfaa5403f",
+      "date": "2026-12-30",
+      "failure": "expected [] to deeply equal [ [ 'Ana Abel', null ], …(1) ]",
+      "fault": {
+        "find": "gradeMoves(classId, classEdits(classId, { grade: typed.trim() || null }))",
+        "replace": "[]"
+      },
+      "line": 77,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/classDetails.ts",
+      "sourceHash": "e6af7da8ca540aad",
+      "testHash": "2fd30b67458bb658",
+      "why": "A new grade level changes grades without the teacher being asked"
+    },
+    "a new grading system copied with new weights: names those the weights change, and not everyone": {
+      "commit": "dfaa5403f",
+      "date": "2026-12-30",
+      "failure": "expected [ { studentId: 'ana', …(4) }, …(3) ] to deeply equal []",
+      "fault": {
+        "find": "editsFor(copy, part => !isStyle(part)),\n    editsFor(copy, isStyle),",
+        "replace": "editsFor(copy, () => true),"
+      },
+      "line": 80,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/copySetup.ts",
+      "sourceHash": "3c748b88e5433542",
+      "testHash": "2fd30b67458bb658",
+      "why": "Every student is named as changing, so the ones whose grade moves are not seen"
+    }
+  },
+  "test": "tests/setup-moves-grades-door.test.js"
+}
