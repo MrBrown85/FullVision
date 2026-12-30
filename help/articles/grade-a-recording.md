@@ -2,7 +2,7 @@
 title: Grade a Recording
 kind: job
 section: Assignments
-order: 6.5
+order: 6
 summary: A recording is spoken work that a student hands in. It is played and graded on one screen, beside the rubric.
 checked: 2026-12-29
 pages:
@@ -117,29 +117,31 @@ walk:
 1. Choose **Assignments**.
 2. Scroll to the assessment, here **Plate Boundaries Explainer**, and select it.
 3. Choose **Grade Submissions**. The button also shows an estimated time. The recordings still to be graded open one at a time.
-4. Choose **Play**. The time over the length limit, if any, is shown beside the clock.
+4. Choose **Play**. Any time over the length limit shows beside the clock.
 5. Select a level for each criterion, here **Proficient** for **Research Quality**, **Critical Analysis** and **Presentation**.
 6. Choose the arrow beside the name, **Next Student**, for the next recording.
 7. Choose **Done** to close the screen.
 
 The grade saves as **Draft**. **Return**, at the foot of the grading screen, sends it to the student.
 
-A level chosen while the recording plays is marked at that time under **Comments on the Recording**. Words can be typed there, or the mark deleted.
+A level chosen while the recording plays is marked at that time under **Comments on the Recording**. Words can be typed there, or the marker deleted.
 
 ## Change the Speed
 
-1. Choose **Grade Submissions** on **Plate Boundaries Explainer** again, then **1.5×** or **2×**. **Skip Silence** and **Voice Boost** are beside them.
+1. On **Plate Boundaries Explainer**, choose **Grade Submissions**, then **1.5×** or **2×**. **Skip Silence** and **Voice Boost** are beside them.
 
 ## Comment at a Point in the Recording
 
-1. Choose **Comment** at the time it belongs to. The button shows the time.
+1. At the right point in the recording, choose **Comment**. The button shows the time.
 2. Choose a criterion, or **No Criterion**.
-3. Type the **Comment** in the new box, which reads "Your comment at" and the time. Here: Clear example of a boundary.
+3. Type the **Comment**, here "Clear example of a boundary." The new box reads "Your comment at" and the time.
 
 ## Read the Transcript
 
-1. Select **Transcript**. **None Sent** means the student sent no transcript; **Make a Transcript Here** is under it.
+1. Choose **Transcript**. **None Sent** means the student sent no transcript. **Make a Transcript Here** is under it.
 
 ## Listen to the Recordings Still to Grade
 
-1. Choose **Done**, then **Listen to All** on **Plate Boundaries Explainer**. Only recordings still to be graded play, one after another, and **Next** skips ahead. Graded ones are left out: after the steps above, only Tyler Rowe's plays.
+1. Choose **Done**, then **Listen to All** on **Plate Boundaries Explainer**. The recordings still to be graded play one after another. **Next** skips ahead.
+
+After the steps above, only Tyler Rowe's recording is left to play.

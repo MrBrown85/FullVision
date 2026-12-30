@@ -132,7 +132,7 @@ scenes:
 3. Beside **Scoring**, choose how the work is scored, here **Competencies**. The others are **Rubric**, **Points** and **Complete/Incomplete**.
 4. Under **Competencies**, below Scoring, open **Choose Competencies**.
 5. Scroll to what the work shows and tick it, here **Variable Control** and **Data Recording**, then choose **Done**.
-6. Choose **Create Assessment**. The list opens at the top, and the new assessment is at the very end of it.
+6. Choose **Create Assessment**. The new assessment is added at the end of the list.
 7. To find it, type its name in **Search…**. It is ready to score.
 
 The line at the foot of the form says what the assessment counts toward. If the class has categories, one must be chosen. Without a competency it counts toward no proficiency.
@@ -143,13 +143,13 @@ For a rubric, see [Build and Grade With a Rubric](build-and-grade-with-a-rubric)
 
 ## Leave Out Some Students
 
-1. On the **New Assessment** form, under **Students**, open the button that gives the number of students.
+1. On the **New Assessment** form, under **Students**, choose the button that gives the number of students.
 2. In **Choose Students**, select each name to leave out, here Cece Adeyemi. Then choose **Done**.
 
-## Keep It From Students for Now
+## Save a Draft
 
-**Save as Draft**, in place of Create Assessment, saves it for the teacher only. It is marked **Draft** in the list, and **Assign** gives it to students. Assign shows when the pointer is on its row.
+**Save as Draft**, in place of Create Assessment, saves the assessment for the teacher only. It is marked **Draft** in the list. To give it to students, point to its row, then choose **Assign**.
 
 ## Give Students a Handout
 
-Under **Handouts and Links**, **+ Add a File** takes a PDF of up to 20 pages, and **+ Add a Link** takes a web address. Students see them on their page.
+Under **Handouts and Links**, **+ Add a File** takes a PDF of up to 20 pages, and **+ Add a Link** takes a web address. Students see them on the Student Page.

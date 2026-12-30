@@ -2,7 +2,7 @@
 title: Print Sticker Sheets
 kind: job
 section: Student Page and Student Voice
-order: 1.2
+order: 2
 summary: A sticker sheet gives each student 80 small stickers with a code. A student sticks one on each paper, and a scanned pile is then sorted by student.
 checked: 2026-12-29
 pages:
@@ -79,7 +79,7 @@ walk:
 
 For ordinary paper, choose **Plain Paper** in step 3. It adds lines to cut along.
 
-Sticker sheets print even if the student page is off. The code on a sticker does not open the student page: that takes a [student card](turn-on-the-student-page-and-print-cards).
+Sticker sheets print even if the Student Page is off. The code on a sticker does not open the Student Page: that takes a [student card](turn-on-the-student-page-and-print-cards).
 
 One sheet works for every assessment in the class, since the sticker names only the student and the class. The assessment is chosen when the scan is added: see [Add Work Done on Paper](add-work-done-on-paper). In **Split a Scan…**, a page with a readable sticker is named By Sticker. Any other page is named by typing.
 
@@ -90,6 +90,6 @@ One sheet works for every assessment in the class, since the sticker names only 
 
 ## Replace Lost Stickers
 
-1. If **Pick Students** is chosen from the section above, choose **All Students** again. Under the picture, choose the arrow at the right, **Next Sheet**, until the student's sheet shows, here Noor Al-Rashid. Choose **New Code for**, which ends with the student's name.
+1. If the list at the top reads **Pick Students**, choose **All Students**. Under the picture, choose the right arrow, **Next Sheet**, until the student's sheet shows, here Noor Al-Rashid. Then choose **New Code for** Noor.
 2. Choose **Make New Code**. The student's old stickers stop working at once.
-3. Under the picture, choose the button that reads **Print** and the student's name, here Noor's Sheet. The Print button at the foot prints the whole list.
+3. Under the picture, choose **Print** Noor's Sheet. The Print button at the foot of the window prints the whole list.

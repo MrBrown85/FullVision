@@ -2,7 +2,7 @@
 title: Grade Group Work Two Ways
 kind: job
 section: Assignments
-order: 6
+order: 5
 summary: On pair or group work, each criterion of a rubric is graded once for the group or once for each student. One assessment can use both ways.
 checked: 2026-12-29
 pages:
@@ -92,11 +92,11 @@ walk:
       crop: role=dialog
 ---
 
-1. On **Assignments**, open **Light Refraction Lab**, then its ⋯ menu, and choose **Edit Assessment**.
+1. Choose **Assignments**, then select **Light Refraction Lab**. Open its ⋯ menu and choose **Edit Assessment**.
 2. Tick **Grade Individually** under **Data & Analysis**, the criterion each student is graded on alone.
 3. Choose **Save Changes**.
-4. Choose **Grade Submissions**. It opens on Group 4 here: choose the **Previous** arrow to reach Group 1.
-5. Choose **Proficient** once for the group on **Scientific Inquiry** and **Communication**. Under **Data & Analysis**, choose **Proficient** for Aiden Singh and **Developing** for Olivia Tam.
+4. Choose **Grade Submissions**. It opens on Group 4 here. Choose the **Previous** arrow to reach Group 1.
+5. Select **Proficient** once for the group on **Scientific Inquiry** and **Communication**. Under **Data & Analysis**, select **Proficient** for Aiden Singh and **Developing** for Olivia Tam.
 
 Scores save as they are entered.
 
@@ -105,8 +105,8 @@ Scores save as they are entered.
 ## Grade One Student Apart on One Criterion
 
 1. Open the ⋯ menu beside **Communication** and choose the line for **Olivia Tam**.
-2. On Olivia Tam's own line, choose **Developing**.
+2. On Olivia Tam's own line, select **Developing**.
 
-The student keeps the group's level until it is changed. To put the student back, open the ⋯ menu at the end of that line and choose **Back to Group Grade** on Communication. If the level would change, a message names the change: choose **Back to Group Grade** again.
+The student keeps the group's level until it is changed. To put the student back, open the ⋯ menu at the end of that line and choose **Back to Group Grade** on Communication. If the level would change, a message says how. Choose **Back to Group Grade** again.
 
 **Grade Separately**, in the ⋯ menu beside a student under **Students in This Group**, takes that student out of the group's grade on the whole assessment.

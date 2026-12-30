@@ -2,7 +2,7 @@
 title: Use the Assignments Calendar
 kind: job
 section: Assignments
-order: 5
+order: 9
 summary: The Assignments calendar shows a class's assessments as bars on a month, from the date assigned to the due date. Dates and Late Work can be changed there.
 checked: 2026-12-29
 pages:
@@ -77,15 +77,17 @@ walk:
       alt: December 28 shaded and labelled No School.
 ---
 
-1. On the Dashboard, choose **Assignments**.
+1. Choose **Assignments**.
 2. Choose **Calendar** at the top.
-3. To hide pieces without a due date, scroll to the foot and choose **No Due Date**.
+3. To hide assessments without a due date, scroll to the foot and choose **No Due Date**.
 4. Select a bar, here **Light Refraction Lab**.
 5. Type a new date under **Due**, here January 5, then press Enter.
 
-A bar runs from the date assigned to the due date. The striped part after it is **Late Work**. Dragging a bar moves all of its dates, and dragging the handle at its due date changes that date alone. A dashed line under a selected bar shows all of its late work. While a bar is selected, **Undo** is the arrow button beside **Today**. **Today** returns to this month. The calendar shows nothing about students.
+A bar runs from the date assigned to the due date. The striped part after it is **Late Work**. A dashed line under a selected bar shows all of its late work. The calendar shows nothing about students.
 
-## Move a Piece by a Week
+Dragging a bar moves all of its dates, and dragging the handle at its due date changes that date alone. While a bar is selected, **Undo** is the arrow button beside **Today**. **Today** returns to this month.
+
+## Move an Assessment by a Week
 
 1. With the bar of **Light Refraction Lab** selected, open its ⋯ menu and choose **1 Week Later**.
 
@@ -95,6 +97,6 @@ A bar runs from the date assigned to the due date. The striped part after it is 
 
 Due dates on that day move to the next school day. **School Is On This Day**, in the same menu, moves them back. The menu also has **New Assessment on This Day**.
 
-## Hide Pieces
+## Hide Assessments
 
-**Hide From Calendar**, in a bar's menu, hides one piece. A module's name at the foot hides or shows its bars. To bring a hidden piece back, choose the **Hidden** button at the foot (here 1 Hidden), then the piece or **Show All**.
+**Hide From Calendar**, in a bar's menu, hides one assessment. A module's name at the foot hides or shows its bars. To show it again, choose the **Hidden** button at the foot, here 1 Hidden, then the assessment or **Show All**.

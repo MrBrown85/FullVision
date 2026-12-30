@@ -54,12 +54,12 @@ FullVision on a computer is a new app at the same address. Classes, students, gr
 
 ## Dec 29, 2026: Help, Remade
 
-Help is rewritten for the new app. Every step has a picture, and ten jobs have a short video. Thirteen pages are new:
+Help is rewritten for the new app. Every step has a picture, and ten jobs have a short video. Seventeen pages are new:
 
 - Assignments: [Work Through the Inbox](work-through-the-inbox), [Return Grades](return-grades), [Grade a Recording](grade-a-recording), [Add Work Done on Paper](add-work-done-on-paper) and [Choose Question Types](choose-question-types)
 - Student Page: [Turn On the Student Page and Print Cards](turn-on-the-student-page-and-print-cards), [Collect Student Work](collect-student-work), [Let Students Make Groups](let-students-make-groups) and [Set Up a Reflection](set-up-a-reflection)
 - Gradebook: [View Class Results](view-class-results) and [View One Student's Record](view-one-student-record)
-- Classes: [Copy a Class's Setup](copy-a-class-setup) and [Back Up a Class](back-up-a-class)
+- Classes: [Read the Dashboard](read-the-dashboard), [Choose a Class's Competencies](choose-a-class-competencies), [Change a Class's Details](change-a-class-details), [Withdraw a Student](withdraw-a-student), [Copy a Class's Setup](copy-a-class-setup) and [Back Up a Class](back-up-a-class)
 
 [Write Comments](write-comments) is one page in place of two.
 

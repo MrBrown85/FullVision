@@ -82,7 +82,7 @@ walk:
     crop: main
     done:
       see: role=dialog
-      alt: A preview of the student page for Cece Adeyemi, shown as a phone shows it.
+      alt: A preview of the Student Page for Cece Adeyemi, shown as a phone shows it.
   - fresh: true
     do:
       - click role=link[name=/^Cece Adeyemi PRF/]
@@ -99,9 +99,9 @@ walk:
 
 **Since the Start** compares the first four weeks with the last four. Levels compare the student to the competency, not to classmates.
 
-The record’s **Overview** tab shows grades, feedback and missing work only: no notes, observations, designations or other students.
+The record's **Overview** tab shows grades, feedback and missing work only: no notes, observations, designations or other students.
 
-In the **Gradebook**, selecting a name and then **Open Student Page** opens the same record. Despite its name, it is the teacher’s record, not the student’s own page.
+In the **Gradebook**, selecting a name and then **Open Student Page** opens the same record. Despite its name, it is the teacher's record, not the Student Page.
 
 ## Check Grades and Work
 
@@ -115,7 +115,7 @@ In the **Gradebook**, selecting a name and then **Open Student Page** opens the 
 
 ## See What the Student Sees
 
-1. Choose **View as Student**. A preview of the student's page opens, shown as on a phone or a Chromebook.
+1. Choose **View as Student**. A preview of the Student Page opens, shown as on a phone or a Chromebook.
 
 ## Write the Report Comment
 

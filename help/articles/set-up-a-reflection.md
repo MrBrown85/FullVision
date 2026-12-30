@@ -94,17 +94,17 @@ walk:
 
 Students see a reflection only while it is **On**.
 
-1. Choose **Class Settings** on the Dashboard.
-2. Choose **Reflect**.
+1. On the Dashboard, choose **Class Settings**.
+2. Choose the **Reflect** tab.
 3. Choose **New Reflection**.
 4. Type a name in **Title**, here Lab Week Reflection.
-5. Type the question in the first **Question** box, here: What went well in the lab?
+5. Type the question in the first **Question** box, here "What went well in the lab?"
 6. Beside the **Question** box, in the list that reads **Choice**, choose a kind, here **Text**.
 7. Choose **Save and Turn On**.
 
 **Add a Question** adds another: **Choice**, **Text**, **Rating**, **Date**, **Ranking**, **Likert** or **Heading**. **Preview as a Student** shows the reflection before it is saved. **Save, Keep Off** saves it without showing it to students.
 
-The list also holds ready-made reflections such as **About Me**. Choose **On** to show one, or **Off** to take it away from students. A reflection that has been answered cannot be deleted. **Set a Closing Date** ends it on a chosen day.
+The list of reflections also has ready-made ones, such as **About Me**. Choose **On** to show one, or **Off** to take it away from students. A reflection that has been answered cannot be deleted. **Set a Closing Date** ends it on a chosen day.
 
 ## See the Answers
 

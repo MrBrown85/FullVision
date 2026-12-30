@@ -2,7 +2,7 @@
 title: Let a Student Write a Quiz Later
 kind: job
 section: Assignments
-order: 4.2
+order: 14
 summary: Writes Later gives one student their own day to write a quiz, such as a student who was away. The quiz opens to that student on the day.
 checked: 2026-12-29
 pages:
@@ -68,21 +68,21 @@ walk:
 
 1. Choose **Assignments**.
 2. Scroll to the quiz, here **Plant Growth Quick Check**, and select it.
-3. Choose **Grade Submissions**. Writes Later is on the screen this opens, not under the quiz on the Assignments page.
+3. Choose **Grade Submissions**. The quiz opens on a screen of its own, which has Writes Later.
 4. Select a student who reads **Not Sent**, here Hannah Berg.
 5. Choose **Writes Later**.
 
-The day starts at tomorrow. To change it, pick a day beside **On**. A day before today is not accepted. Choosing **Writes Later** again takes the day off.
+The day starts as tomorrow. To change it, pick a day beside **On**. A day before today is not accepted. Choosing **Writes Later** again takes the day off.
 
-Until the day, the quiz sits under **Coming Up** on that student's page and cannot be started. Ethan Dubois already has a day in Demo Mode. To see his page, select him in the class list on the Dashboard, choose View as Student, then Coming Up.
+Until the day, the quiz is under **Coming Up** on the student's own Student Page and cannot be started. In Demo Mode, Ethan Dubois already has a day. To see his Student Page, select him on the Dashboard, choose View as Student, then Coming Up.
 
 A student has a day or a status, not both. **Missing** or **Excused** takes the day off.
 
 ## Release the Right Answers
 
-While a student with a day has not written the quiz, the right answers are held back from the rest of the class. Once the quiz is returned ([Grade a Quiz](grade-a-quiz)), View as Student in the quiz's ⋯ menu shows a classmate's copy: the grade and the student's own answers, with a note that the right answers come after everyone has written it.
+While a student with a day has not written the quiz, the right answers are held back from the rest of the class. Once the quiz is returned (see [Grade a Quiz](grade-a-quiz)), View as Student in its ⋯ menu shows a classmate's copy. It has the grade and the student's own answers, with a note that the right answers come after everyone has written the quiz.
 
 1. To release the answers sooner, before or after returning the quiz, choose **Answers Wait for** at the top of the quiz.
-2. Choose **Excuse** Hannah to excuse her from the quiz, or **Mark** Hannah **Missing**.
+2. Choose **Excuse** Hannah or **Mark** Hannah **Missing**.
 
 The same list can take a student's day off and leave no status. The answers wait until no student with a day is left.

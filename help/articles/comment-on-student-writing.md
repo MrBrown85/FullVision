@@ -2,8 +2,8 @@
 title: Comment on Student Writing
 kind: job
 section: Student Page and Student Voice
-order: 2
-summary: Writing a student hands in on the student page opens beside its rubric. Each comment is pinned to the words it is about.
+order: 4
+summary: Writing a student hands in on the Student Page opens beside its rubric. Each comment is pinned to the words it is about.
 checked: 2026-12-29
 pages:
   - /assignments
@@ -92,7 +92,7 @@ done:
 5. Select a sentence, here "It stayed at 0 °C until it all melted" in Ines Larsen's writing. It is lit and numbered.
 6. Type the comment in the card beside the writing, here "Say how many minutes this took." Then choose **Comment**. The grade is now a **Draft**.
 
-To comment on a few words, drag over them first. A Comment button appears above them.
+To comment on a few words instead, drag over them. A Comment button appears above them.
 
 A selected comment also has **Add to Bank**, which keeps its words to use again, unless the bank has them already.
 
@@ -100,7 +100,7 @@ Students hand in writing on any assessment with **Text Editor** ticked: see [Col
 
 ## Change a Comment
 
-1. At the foot of the comment on Ines Larsen's writing, choose the pencil. The bin deletes the comment instead. If neither shows, select the comment first.
+1. At the foot of the comment on Ines Larsen's writing, choose the pencil. If it does not show, select the comment first. The bin deletes the comment.
 2. Type the change, or choose **From the Bank** to use a kept comment.
 3. Type a few words in **Search comments…**, here "full sentence", and select the comment. It replaces the words in the card. Then choose **Comment**.
 

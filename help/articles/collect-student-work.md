@@ -2,8 +2,8 @@
 title: Collect Student Work
 kind: job
 section: Student Page and Student Voice
-order: 1.1
-summary: An assessment can take work from students on the student page, as photos, files, writing, recordings or links. The work then appears for the teacher in the Inbox and on the assessment.
+order: 3
+summary: An assessment can take work from students on the Student Page, as photos, files, writing, recordings or links. The work then appears for the teacher in the Inbox and on the assessment.
 checked: 2026-12-29
 pages:
   - /assignments
@@ -84,7 +84,7 @@ walk:
     crop: main
     done:
       see: role=dialog >> role=article[name="Density Lab"] >> role=button[name="Hand In Work"]
-      alt: Density Lab on Cece Adeyemi's student page, with a Hand In Work button under it.
+      alt: Density Lab on Cece Adeyemi's Student Page, with a Hand In Work button under it.
   - do:
       - press Escape
       - wait 800
@@ -92,7 +92,7 @@ walk:
       - click main >> role=button[name="Light Refraction Lab"]
       - scroll main >> role=button[name="Light Refraction Lab"]
       - click role=button[name=/^More for Light Refraction Lab/]
-    alt: Light Refraction Lab open, with the three dots at its top right ringed.
+    alt: Light Refraction Lab open, with the ⋯ button at its top right ringed.
     crop: main
   - do:
       - hover role=menuitem[name="Work Wall"]
@@ -114,9 +114,9 @@ done:
 1. Choose **Assignments**, then **New Assessment**.
 2. Type an **Assignment Title**, here Density Lab, and choose a **Category**, here **Labs & Investigations**. Beside **Scoring**, choose how it is scored, here **Complete/Incomplete**.
 3. At the foot of the form, under **Do Students Send You Their Work?**, choose **Yes**.
-4. Under **What Can They Send?**, tick each kind of work to take. **Photos**, **Files** and **Text Editor** start ticked. Here, **Recording** is added.
+4. Under **What Can They Send?**, tick each kind of work to take, here **Recording**. **Photos**, **Files** and **Text Editor** start ticked.
 5. Choose **Create Assessment**.
-6. To check it, type its title in **Search…** at the top of the page, not the box above the students' names. Select it to open it. In the ⋯ menu at its top right, choose **View as Student**. The student page has a Hand In Work button.
+6. To check it, type its title in **Search…** at the top of the page, then select it. In its ⋯ menu, choose **View as Student**. The Student Page has a Hand In Work button.
 
 The question in step 3 shows only if **Send Work** is on for the class: see [Turn On the Student Page and Print Cards](turn-on-the-student-page-and-print-cards).
 
@@ -126,9 +126,11 @@ For more about the form, see [Create Your First Assessment](create-your-first-as
 
 Handed-in work appears in the Inbox on the Dashboard: see [Work Through the Inbox](work-through-the-inbox). To see one assessment's work from the whole class at once:
 
-1. Close the preview. In the same **Search…** box, type the title, here **Light Refraction Lab**. Select it, then open the ⋯ menu at its top right.
-2. Choose **Work Wall**. The first page from each student is shown, and Not In for a student with none. No work sent marks a group member whose group handed in through someone else.
+1. If the preview is open, close it. In the same **Search…** box, type the title, here **Light Refraction Lab**. Select it, then open its ⋯ menu.
+2. Choose **Work Wall**. It shows the first page from each student, or Not In for a student with none.
 3. To show only what is waiting, choose **To Grade**.
+
+On group work, No work sent marks a member whose group handed in through someone else.
 
 ## Set Late Work and a Close Date
 

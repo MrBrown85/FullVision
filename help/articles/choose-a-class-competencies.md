@@ -2,7 +2,7 @@
 title: Choose a Class's Competencies
 kind: job
 section: Class Settings
-order: 6
+order: 2
 summary: A class assesses the curricular competencies listed on the Competencies tab in Class Settings, each with its I Can statements, grouped in folders.
 checked: 2026-12-29
 pages:
@@ -159,7 +159,7 @@ walk:
 
 This page changes what the class assesses. For how scores become a grade, see [Set Up Grading](set-up-grading).
 
-## Take a Competency Out
+## Remove a Competency
 
 1. On the Dashboard, choose **Class Settings**.
 2. Select the class, here **Science 8**, then the **Competencies** tab.
@@ -167,12 +167,12 @@ This page changes what the class assesses. For how scores become a grade, see [S
 4. Choose **Remove from Class…**.
 5. Read the message, then choose **Remove**.
 
-The message says that the scores are kept. If grades would change, it also says how many students’ grades and gives one example.
+The message says that the scores are kept. If grades would change, it also says how many students' grades and gives one example.
 
-## Put It Back
+## Add a Competency Back
 
 1. Choose **Re-link Curriculum**.
-2. With the class’s course ticked, here **Science 8**, choose **Next**.
+2. With the class's course ticked, here **Science 8**, choose **Next**.
 3. Check that **Unit Conversions** is ticked to **Add Back**, then choose **Apply Changes**.
 
 It returns at the end of its folder.
@@ -182,14 +182,14 @@ It returns at the end of its folder.
 1. Select the competency, here **Unit Conversions**, to open it.
 2. Type a statement in **Add a statement, then press Enter**.
 
-A printed report shows a competency’s first statement. A competency with no statement prints nothing on a report.
+A printed report shows a competency's first statement. A competency with no statement prints nothing on a report.
 
 ## Add a Competency of the Class's Own
 
 1. Choose **Add Competency**. It opens at the foot of the list, in no folder.
 2. Type its name in the box that reads **New Competency**, here Lab Notebook.
 
-The smaller box beside the name holds its code, which can be changed. Once the name is typed, the code is the same as the name.
+The smaller box beside the name holds its code. Once the name is typed, the code matches it, and can then be changed.
 
 ## Make a Folder
 

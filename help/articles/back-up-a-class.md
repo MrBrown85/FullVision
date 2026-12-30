@@ -43,7 +43,7 @@ done:
 ---
 
 1. Choose **Class Settings**. With more than one class, select the class in the list.
-2. Choose the ⋯ button (**Class Actions**) beside **Open Gradebook**.
+2. Open the ⋯ menu, **Class Actions**, beside **Open Gradebook**.
 3. Choose **Download Class Backup**. The browser saves a file ending in .json. Keep it somewhere safe.
 
 ## What the File Holds
@@ -54,6 +54,6 @@ A backup holds the class's students, competencies, assessments, scores, comments
 
 1. In **Class Settings**, choose **Restore from Backup** at the foot of the class list.
 
-Under **Backup File**, choose the saved file. The window then shows how many students and assessments it holds and when it was saved. Check the **Class Name**, then choose **Restore**. The backup becomes a new class. Other classes are not changed.
+Under **Backup File**, choose the saved file. The window then shows how many students and assessments the file holds, and when it was saved. Check the **Class Name**, then choose **Restore**. The backup becomes a new class. Other classes are not changed.
 
 Demo Mode cannot restore a backup.

@@ -2,7 +2,7 @@
 title: Let Students Fix Their Quiz Answers
 kind: job
 section: Assignments
-order: 4.3
+order: 15
 summary: With Corrections on, a student corrects the answers marked Not Right on a returned quiz and can say what went wrong. A correct answer can earn back half or all of the points missed.
 checked: 2026-12-29
 pages:
@@ -106,33 +106,33 @@ walk:
 3. Open the ⋯ menu of **Plant Growth Quick Check** and choose **Edit Assessment**.
 4. In **Quiz Settings**, choose **Corrections**.
 5. Turn on **Allow Corrections**.
-6. Choose **Points Back**: **None**, **Half** or **All**, here All. It starts at Half.
+6. Under **Points Back**, choose **None**, **Half** or **All**, here All. It starts as Half.
 7. Choose **Save Changes**.
 
-After **Save Changes** the list of assessments returns with no message. To check, open **Edit Assessment** again: the Corrections row reads On, with the points back.
+**Save Changes** goes back to the list of assessments, with no message. To check the setting, open **Edit Assessment** again: the Corrections row reads On, with the points back.
 
 A student can correct only what shows as wrong. Turning on Corrections turns on **Right and Wrong** under Shown on Return, and turning Right and Wrong off turns Corrections off.
 
 ## See What the Student Sees
 
-Demo Mode has a returned quiz with Corrections on. On the Dashboard, select Jas Gill in the class list, choose View as Student, then My Learning, Light and Growth Review and View Quiz.
+Demo Mode has a returned quiz with Corrections on. On the Dashboard, select Jas Gill and choose View as Student. Then choose My Learning, Light and Growth Review and View Quiz.
 
-The page says how many answers to correct and what a correct answer earns back. Each answer marked **Not Right** has a Correction and a What Went Wrong box, and an answer marked Partly Right has neither. No right answers are shown. The preview sends nothing, so Submit Corrections cannot be chosen.
+The Student Page says how many answers to correct and what a correct answer earns back. Each answer marked **Not Right** has a Correction and a What Went Wrong box, and an answer marked Partly Right has neither. No right answers are shown. The preview sends nothing, so Submit Corrections cannot be chosen.
 
 ## See the Corrections
 
-The teacher's screens call a correction a fix: the two words mean the same thing. The same Demo Mode quiz has three students' fixes already sent.
+The teacher's screens call a correction a fix: the two words mean the same thing. In Demo Mode, three students have already sent fixes on the same quiz.
 
 1. Choose **Assignments**.
 2. Select the quiz, here **Light and Growth Review**.
-3. Under the quiz's name, select the blue label that ends in **Sent Fixes**.
+3. Under the quiz's name, select the blue line that ends in **Sent Fixes**.
 4. Select a student, here Marcus Lee.
 
 Under an answer, **Fixed To** gives the new answer and **What Went Wrong** gives what the student wrote. **Half Back** shows the points earned back. **Fix Not Right** means the new answer is also wrong.
 
 ## End Corrections for the Whole Class
 
-1. With the returned quiz open, choose **Show Answers to Everyone**.
+1. With the returned quiz open, here **Light and Growth Review**, choose **Show Answers to Everyone**.
 2. In the message, choose **Show Answers**.
 
 After this no student can send fixes. Students see the right answers as the quiz shows them, and fixes already sent still count.

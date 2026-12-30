@@ -6,7 +6,7 @@ order: 1
 summary: Reporting terms divide the school year into report periods. Each term ends on a report date, and a report shows the year to date as of that date.
 checked: 2026-12-30
 pages:
-  - /dashboard
+  - /class-settings
 demo: /dashboard
 labels:
   - Class Settings
@@ -45,7 +45,7 @@ walk:
     crop: role=tabpanel[name="Reporting Terms"]
   - do:
       - click role=button[name="Change"]
-    alt: The question Change the Terms, saying how many students' grades would change, with Change ringed.
+    alt: The message Change the Terms, saying how many students' grades would change, with Change ringed.
     done:
       see: strong:text-is("Term 3")
       alt: The Reporting Terms tab with the three terms saved.
@@ -67,7 +67,7 @@ walk:
     crop: role=tabpanel[name="Reporting Terms"]
   - do:
       - click role=button[name="Change"]
-    alt: The question Change the Terms, saying how many students' grades would change, with Change ringed.
+    alt: The message Change the Terms, saying how many students' grades would change, with Change ringed.
     done:
       see: role=tabpanel[name="Reporting Terms"] >> strong:text-is("Term 4")
       alt: The Reporting Terms tab with the school's four terms saved.
@@ -92,7 +92,7 @@ walk:
 
 The message counts students whose grade on a report changes because the report now ends on another date. No score changes.
 
-In a class with letter grades, a grade under 50% reads IE until the last day of the last term, then F. Check that date before saving.
+In a class with letter grades, a grade under 50% shows IE (Insufficient Evidence) until the last day of the last term, then F. Check that date before saving.
 
 A class has up to six terms. **+ Add Term** adds one.
 
@@ -105,11 +105,11 @@ A class has up to six terms. **+ Add Term** adds one.
 
 In a class with no terms, the button reads **Use This School’s Dates**. If the school is not in the list, make the dates with **Create New**.
 
-Reporting then lists the reports by the school's names for them, not by the term names.
+Reporting then lists each report under the school's name for it, not the term's name.
 
 ## Change a Term Later
 
 1. Open the **Reporting Terms** tab and choose **Edit Dates**.
 2. Change the name or date, then choose **Save Terms**.
 
-Report comments stay with their report. The first term's comments stay with the first term when its dates change.
+Comments stay with their report: the first term's stay with the first term when its dates change.

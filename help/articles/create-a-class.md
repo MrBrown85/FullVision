@@ -110,7 +110,7 @@ The new class opens on its **Students** tab, ready for a class list.
 
 ## Courses
 
-Humanities 8 is **English Language Arts 8** and **Social Studies 8** together. Ticking two or more courses makes one combined class. Each of the two counts for half of the overall. Grades 10 to 12 have a **Find a course** box.
+Humanities 8 is **English Language Arts 8** and **Social Studies 8** together, and each counts for half of the overall. Ticking two or more courses makes one combined class. Grades 10 to 12 have a **Find a course** box.
 
 ## What Is Already Set
 

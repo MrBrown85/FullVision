@@ -149,13 +149,13 @@ This is for a class set to **Letter** or **Both** in step 3 above. A Proficiency
 3. Change the other weights until the **Total** is 100%, here Quizzes & Checks from 25 to 15. Then choose **Save**.
 4. If grades would change, a message says how many. Choose **Save** again.
 
-**Edit** opens **Points and Proficiency**, above, at the same time. Either **Save** saves both, and either **Cancel** leaves both as they were.
+**Edit** also opens **Points and Proficiency**, above. Either **Save** saves both, and either **Cancel** leaves both as they were.
 
 Once a class has categories, work with no category, or in one weighted 0%, is left out of the grade and of each competency's level.
 
 ## Good to Know
 
 - A change to grading applies to the whole year, including terms that have ended. Report cards already printed, and marks already copied to MyEducation BC, stay as they were.
-- On the **Competencies** tab, **Counts as One** makes a folder count once in the overall. Turned off, each competency in it counts on its own.
+- On the **Competencies** tab, **Counts as One** makes a folder count once in the overall. With it off, each competency in the folder counts on its own.
 - **Points and Proficiency** sets the percent each level counts as, and where each level starts on a points score.
-- **Copy Grading Setup…** brings in the settings of another class, or sends these to one.
+- **Copy Grading Setup…** brings in the settings of another class, or sends these to one. See [Copy a Class's Setup](copy-a-class-setup).

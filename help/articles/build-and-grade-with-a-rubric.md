@@ -2,7 +2,7 @@
 title: Build and Grade With a Rubric
 kind: job
 section: Assignments
-order: 2
+order: 4
 summary: A rubric describes each level of the work, one row for each criterion. A criterion linked to a competency scores that competency.
 checked: 2026-12-29
 pages:
@@ -195,7 +195,7 @@ scenes:
       - click role=region[name="Noor Al-Rashid"] >> role=group[name="Bank"] >> role=button >> nth=1 @beside
 ---
 
-1. On **Assignments**, choose **New Assessment**.
+1. Choose **Assignments**, then **New Assessment**.
 2. Type an **Assignment Title**, here Density Lab. Choose a **Module**, here **Cells & Body Systems**, and a **Category**, here **Labs & Investigations**.
 3. Beside **Scoring**, choose **Rubric**. In **Name This Rubric**, type a name, here Density Lab Rubric.
 4. Choose **+ From Competency** and select one, here **Data Recording**. Its wording fills the four levels. Repeat for each criterion.
@@ -206,9 +206,9 @@ Any wording can be typed over. For a criterion that is not a competency, choose 
 
 ## Score With the Rubric
 
-Every assessment with a rubric is scored the same way. The one here comes with Demo Mode and has three criteria.
+Every assessment with a rubric is scored this way. The one here is from Demo Mode.
 
-1. Select the assessment, here **Plate Boundaries Explainer**, further down the list under Ungrouped Assignments.
+1. Select the assessment, here **Plate Boundaries Explainer**, under Ungrouped Assignments.
 2. Select a level for each criterion. Here, Cece Adeyemi is **Proficient** in **Research Quality**, **Critical Analysis** and **Presentation**.
 3. To explain a level, choose **Comment** under the criterion, here **Research Quality**, and type.
 
@@ -228,6 +228,6 @@ Every assessment with a rubric is scored the same way. The one here comes with D
 1. On **Assignments**, open the ⋯ menu, **More**, beside **New Assessment**. Choose **Rubrics**.
 2. Select a rubric, here **Experimental Design Rubric**, then choose **Use in New Assessment**.
 
-The new assessment still needs its title and category. Then choose **Create Assessment**.
+The new assessment still needs a title and a category. Add them, then choose **Create Assessment**.
 
-To change a saved rubric, choose **Edit Rubric** there.
+To change a saved rubric, select it in the same list, then choose **Edit Rubric**.

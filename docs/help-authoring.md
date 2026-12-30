@@ -74,7 +74,7 @@ done: # the finished screen at the end: `see` must be on it
 
 Sections, in nav order: Getting Started, Class Settings, Assignments, Gradebook, Observations, Reports, Student Page and Student Voice, Phone App, Privacy and Your Data, and Reference (Glossary, What's New and the other standing pages, listed under the line at the foot of the nav).
 
-Keyboard Shortcuts (`generated: keyboard-shortcuts`) is drawn from `KEYBOARD_SHORTCUTS` in `shared/constants.js`; a shortcut with an `aria-keyshortcuts` goes there, not in the article.
+Keyboard Shortcuts (`generated: keyboard-shortcuts`) is drawn from the new app's own list, `SHORTCUTS` in `features/help/model/shortcuts.ts`, the one its Keyboard Shortcuts window shows; a new shortcut goes there, not in the article.
 
 The summary opens the article. Search Help matches the title, summary, labels, headings and keywords.
 

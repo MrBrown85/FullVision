@@ -68,7 +68,7 @@ done:
   crop: role=region[name="Humanities 8"]
 ---
 
-Labels in _italics_ are MyEd's. Labels in bold are FullVision's. Only the columns on the MyEd screen go into the file, so a field set is made once, then used for every class. The last part, Add the File to a Class, follows [Create a Class](create-a-class).
+Labels in _italics_ are MyEd's. Labels in bold are FullVision's. Only the columns on the MyEd screen go into the file, so a field set is made once, then used for every class.
 
 ## Make a FullVision Field Set in MyEd, Once
 
@@ -98,12 +98,10 @@ The class here is new and has no students: **Humanities 8**, made as in [Create 
 3. Under **Add Your Students**, choose **Choose File** and select the file from the Downloads folder.
 4. Check the list, then choose **Add**. The button gives the number of students.
 
-The pictures show a sample spreadsheet, roster-template.csv, so the columns left out differ from those of a MyEd list.
+The file does not need to be opened in Excel first. MyEd's column names are read as they are. Primary email, Grade and Homeroom are left out: FullVision does not keep them. The pictures show a sample spreadsheet, roster-template.csv, which has other columns left out.
 
-The file does not need to be opened in Excel first. MyEd's column names are read as they are. Primary email, Grade and Homeroom are left out: FullVision does not keep them.
+With a MyEd list, Gender suggests pronouns, in a column headed **Pronouns From Gender**: M he/him, F she/her, X they/them. Gender is a legal record, not a student's pronouns. Check each suggestion, and change any that is wrong, before adding the students. A suggestion never replaces pronouns already in FullVision, and Gender itself is not kept.
 
-With a MyEd list, Gender suggests pronouns, in a column headed **Pronouns From Gender**: M he/him, F she/her, X they/them. Gender is a legal record, not a student's pronouns, so each suggestion should be checked, and changed where wrong, before the students are added. A suggestion never replaces pronouns already in FullVision, and Gender itself is not kept.
-
-In a class that already has students, choose **Import Roster**, then **Choose File**. Check **What This File Will Change**, then choose **Save Changes**. Students already there are matched by student number, then by name, so no one is added twice.
+In a class that already has students, choose **Import Roster**, then **Choose File**. Check **What This File Will Change**, then choose **Save Changes**. For how students are matched, see [Add Your Students](add-your-students).
 
 Designations that are missing from the file may be hidden from the teacher's roster by the district. The school office or learning support team can supply them, to be typed into the student table.

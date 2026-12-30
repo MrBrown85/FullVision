@@ -2,7 +2,7 @@
 title: Withdraw a Student
 kind: job
 section: Class Settings
-order: 8
+order: 4
 summary: A student who leaves a class is withdrawn on the Students tab in Class Settings. Their scores are kept, and they can be re-enrolled.
 checked: 2026-12-29
 pages:
@@ -81,7 +81,7 @@ The student leaves the roster, the Gradebook and reports. Their scores, observat
 1. Under Withdrawn, choose **Delete Permanently…** beside the name.
 2. Read the message, then choose **Cancel** to keep the student.
 
-**Delete Permanently** deletes the student’s scores, observations, goals, reflections, reports and photos of their work in this class. It cannot be undone. To keep a copy, choose **Download Records** first: a CSV file of their scores and observations, without the photos.
+**Delete Permanently** deletes the student's scores, observations, goals, reflections, reports and photos of their work in this class. It cannot be undone. To keep a copy, choose **Download Records** first: a CSV file of their scores and observations, without the photos.
 
 ## Re-enrol a Student
 

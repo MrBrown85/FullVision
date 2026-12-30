@@ -109,10 +109,10 @@ The phone app has four tabs at the foot of the screen: **Students**, **Observe**
 
 ## Write an Observation
 
-1. Tap **+ Observe** on the card, here **Cece Adeyemi**, then **Write Your Own…**.
+1. Tap **+ Observe** on the student's card, here **Cece Adeyemi**, then **Write Your Own…**.
 2. Tap **Strength**, **Growth**, **Concern** or **Note**, type under **What did you notice?**, then tap **Add**.
 
-A **Concern** or a **Note** is marked **Private**. After a **Concern**, a sheet offers to flag the student: tap **Flag** Cece or **Not Now**.
+A **Concern** or a **Note** is marked **Private**. After a **Concern**, the app offers to flag the student: tap **Flag** Cece or **Not Now**.
 
 ## Grade and Return Work
 
@@ -120,7 +120,7 @@ A **Concern** or a **Note** is marked **Private**. After a **Concern**, a sheet 
 2. Below the recording, tap a level on each criterion, here **PRF** (Proficient) for Amara Osei on **Research Quality**, **Critical Analysis** and **Presentation**.
 3. Tap **Return and Next**. The student's work is returned and the next one opens.
 
-The ⋯ at the top right marks the student **Missing**, **Excused** or **Late**. A quiz is graded on a computer.
+The ⋯ menu at the top right marks the student **Missing**, **Excused** or **Late**. A quiz is graded on a computer.
 
 ## Post a Bulletin
 
@@ -131,4 +131,4 @@ The ⋯ at the top right marks the student **Missing**, **Excused** or **Late**.
 
 ## Use the Computer Layout Instead
 
-The ⋯ at the top right of the **Students** tab holds **Switch to Desktop**.
+The ⋯ menu at the top right of the **Students** tab has **Switch to Desktop**.

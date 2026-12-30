@@ -8,6 +8,7 @@ checked: 2026-12-29
 pages:
   - /assignments
   - /dashboard
+  - /assignments/new
 demo: /dashboard
 keywords:
   - work together
@@ -114,18 +115,18 @@ walk:
       alt: One group left to answer.
 ---
 
-This is for a class with **Send Work** on, under **Class Settings**, Student Page.
+The class needs **Send Work** on, under Student Page in **Class Settings**: see [Turn On the Student Page and Print Cards](turn-on-the-student-page-and-print-cards).
 
 1. Choose **Assignments**.
 2. Choose **New Assessment**.
 3. Type the **Assignment Title**, here Plate Boundary Skit, and choose a **Category**, here Projects & Communication.
 4. Choose **Group**. For pairs, choose **Pair**.
 5. Under **Do Students Send You Their Work?**, choose **Yes**.
-6. Scroll back up to Students. Under Group, turn on **Students Make Their Own Groups**. The switch appears only after Yes is chosen.
-7. Under Scoring, choose how the work is scored, here **Complete/Incomplete**.
+6. Scroll back up to Students. Under Group, turn on **Students Make Their Own Groups**. It appears only after Yes is chosen.
+7. Beside Scoring, choose how it is scored, here **Complete/Incomplete**.
 8. Choose **Create Assessment**.
 
-With pairs, the switch reads **Students Make Their Own Pairs**. **With My Permission** is on at first, so the groups wait for an answer. **How Many in a Group?** limits the size of a group. The **Group Students** box can be left alone.
+With pairs, the switch reads **Students Make Their Own Pairs**. **With My Permission** is on at first, so the groups wait for an answer. **How Many in a Group?** limits the size of a group. The **Group Students** box can be left as it is.
 
 ## Answer the Groups That Ask
 

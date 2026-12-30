@@ -2,7 +2,7 @@
 title: Work Through the Inbox
 kind: job
 section: Assignments
-order: 1.1
+order: 2
 summary: The Inbox on the Dashboard holds handed-in work to grade and questions from students. Work is graded and returned there, one student after another.
 checked: 2026-12-29
 pages:
@@ -96,13 +96,13 @@ done:
   crop: role=region[name="Inbox"]
 ---
 
-1. In the **Inbox** on the Dashboard, select a stack of work, here **Light Refraction Lab** with the number 4. The number is how many are waiting. The card that reads Asking to Work Together is a request for groups, not work.
+1. In the **Inbox** on the Dashboard, select a stack of work, here **Light Refraction Lab** with the number 4. The number is how many are waiting.
 2. Select the work, here from Ines Larsen. It opens beside the rubric.
 3. Select a level for each criterion, here **Proficient** for **Scientific Inquiry**, **Data & Analysis** and **Communication**. Scroll the rubric to reach them all.
 4. Choose **Return & Next**. The student sees the grade, and the next work opens.
 5. To stop, choose **Done**. The number **To Grade** goes down as work is graded.
 
-**Start Grading** opens the first stack at once.
+**Start Grading** opens the first stack at once. A card that reads Asking to Work Together is a request for groups, not work.
 
 ## Answer a Question
 
@@ -112,9 +112,9 @@ done:
 ## See Who Has Not Handed In
 
 1. If a student's work is open, choose **Done**. In the **Inbox**, choose **Roll Call**.
-2. Choose **Not In**. The button gives the number of students, and their names stay dark.
+2. Choose **Not In**. The button gives the number of students. Their names stay dark while the rest fade.
 3. If the work came in on paper, select the student, here Cece Adeyemi, and choose **Handed In on Paper**.
 
 ## See All the Work
 
-The Inbox shows the first few assessments. The rest are on the Assignments page: **Submitted**, **To Grade**, **To Return** and **Not In** at the top each shorten the list.
+The Inbox shows the first few assessments. The rest are on the Assignments page, where **Submitted**, **To Grade**, **To Return** and **Not In** at the top each narrow the list.

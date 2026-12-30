@@ -2,7 +2,7 @@
 title: Print Grades
 kind: job
 section: Gradebook
-order: 3
+order: 5
 summary: Print Grades prints a class grade sheet laid out like a paper record book, with a row for each student and a column for each assessment. The same window prints a blank gradebook or a blank attendance sheet.
 checked: 2026-12-29
 pages:
@@ -50,7 +50,7 @@ walk:
   - do:
       - click role=button[name="More"]
       - click role=menuitem[name="Print Grades"]
-    alt: The three dots menu open in the Gradebook, with Print Grades ringed.
+    alt: The ⋯ menu open in the Gradebook, with Print Grades ringed.
     crop: main
     done:
       see: role=dialog[name="Print Grades"]
@@ -102,10 +102,10 @@ done:
 ---
 
 1. Choose **Gradebook**.
-2. Open **More**, the three dots at the right, and choose **Print Grades**.
-3. To print only part of the record, make the choices under the next heading first. Then choose **Print**, which shows the number of pages. The browser's print window opens.
+2. Open **More**, the ⋯ button at the right, and choose **Print Grades**.
+3. To print only part of the record, make the choices under the next heading first. Then choose **Print**, which gives the number of pages.
 
-The sheet holds grades unless the choices are changed. The picture at the left shows each page as it prints.
+The browser's print window opens. The sheet holds grades unless a blank one is chosen. The picture at the left of the Print Grades window shows each page as it will print.
 
 ## Choose What Goes on the Sheet
 
@@ -122,9 +122,11 @@ While a filter is on in the Gradebook, **Assessments** also offers **Shown in th
 
 ## Print a Blank Sheet
 
-1. Beside **Sheet**, choose **Blank Gradebook** for empty score boxes, or **Blank Attendance** for a column each school day.
+1. Beside **Sheet**, choose **Blank Gradebook**, with empty score boxes, or **Blank Attendance**, with a column for each school day.
 
 ## Print Rubrics for One Assessment
 
 1. In the **Gradebook**, in the **Class Average** row, select the average under the assessment, here **Mid-Year Lab Skills Check**.
-2. Choose **Print Rubrics**. A sheet for each student is ready to print. The window opens over the Assignments page; choose **Gradebook** afterwards to return.
+2. Choose **Print Rubrics**. A sheet for each student is ready to print.
+
+The Print Rubrics window opens over the Assignments page. To go back afterwards, choose **Gradebook**.

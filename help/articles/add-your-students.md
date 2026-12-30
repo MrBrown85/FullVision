@@ -150,7 +150,7 @@ scenes:
       - point role=region[name="Import Roster"] @change
 ---
 
-This page follows [Create a Class](create-a-class), which makes the class used here, Humanities 8. A new class opens on its Students tab, so start at step 3 there.
+This page follows [Create a Class](create-a-class), which makes the class used here, Humanities 8. A new class opens on its Students tab, so its steps start at step 3.
 
 [Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find the file. Any spreadsheet saved as CSV works too. To try the steps without one, use the file from **Download Template**: it holds five sample students.
 
@@ -161,7 +161,9 @@ This page follows [Create a Class](create-a-class), which makes the class used h
 
 The file is not uploaded. It is read on the computer, and only the students added are saved.
 
-A student whose birthday in the file is not a real date is still added, with that box blank. **Show Them** lists who. **Undo This Import** takes the added students out again.
+A student whose birthday in the file is not a real date is still added, with that box blank. **Show Them** lists these students.
+
+**Undo This Import** takes the added students out again.
 
 ## Add One Student
 
@@ -176,7 +178,7 @@ A student whose birthday in the file is not a real date is still added, with tha
 
 Students are matched by student number, then by name, so no one is added twice. Check any name change: a student whose number is in the file takes the name in the file, and keeps the scores.
 
-Anyone under **In Your Class, Not in This File** stays unless ticked. A student who is withdrawn keeps their scores and can be enrolled again.
+Anyone under **In Your Class, Not in This File** stays unless ticked. A student who is withdrawn keeps their scores and can be re-enrolled: see [Withdraw a Student](withdraw-a-student).
 
 ## Edit a Student's Details
 
@@ -184,6 +186,6 @@ Anyone under **In Your Class, Not in This File** stays unless ticked. A student 
 
 ## When the File Is Not From MyEducation BC
 
-**Download Template** gives a spreadsheet with every column FullVision keeps. Replace its five sample students with the class. For other files, **Check How Your File Was Read** may open first: above each column is what it was read as, and it can be changed there.
+**Download Template** gives a spreadsheet with every column FullVision keeps. Replace its sample students with the class. For other files, **Check How Your File Was Read** may open first: above each column is what it was read as, and it can be changed there.
 
 A Gender column suggests pronouns, under **Pronouns From Gender**. Gender is not kept, and pronouns already entered stay as they are.

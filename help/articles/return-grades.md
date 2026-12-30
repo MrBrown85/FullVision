@@ -2,7 +2,7 @@
 title: Return Grades
 kind: job
 section: Assignments
-order: 1.2
+order: 3
 summary: A grade stays a Draft, seen only by the teacher, until it is returned. Returning it shows the student the grade and its comments.
 checked: 2026-12-29
 pages:
@@ -97,11 +97,11 @@ done:
 2. Choose **To Return**. The number counts grades not yet returned.
 3. Select the assessment, here **Light Refraction Lab**.
 4. At the top right, choose **Return** 2 **Graded**. The number is how many are waiting.
-5. A box names the students. Choose **Return** 2 **Graded** again.
+5. A message names the students. Choose **Return** 2 **Graded** again.
 
-The list goes back to the top. Further down, the assessment now reads 2 Returned.
+The assessment now reads 2 Returned. The list goes back to the top, so scroll down to see it.
 
-The student sees the grade and comments under My Learning on the student page. Before the return, the same line reads Waiting for Feedback. To check, select the student on the Dashboard, choose **View as Student**, then My Learning.
+The student sees the grade and comments under My Learning on the Student Page. Before the return, the same line reads Waiting for Feedback. To check, select the student on the Dashboard, choose **View as Student**, then My Learning.
 
 A comment with no level is a draft too, and is returned with the rest. In Demo Mode, the two drafts on Light Refraction Lab are comments only.
 
@@ -110,14 +110,14 @@ A comment with no level is a draft too, and is returned with the rest. In Demo M
 1. In the same assessment, **Light Refraction Lab**, score the work. Here, Ines Larsen is **Proficient** in **Scientific Inquiry**, **Data & Analysis** and **Communication**. **Draft** appears beside the name.
 2. Choose **Return** beside the comment box. For a few seconds, **Undo** stops it. Then the name reads **Returned** and the date.
 
-If **To Return** was chosen before, the list can narrow to it again while scoring. The assessment stays open.
+If **To Return** was chosen earlier, the list can narrow again during scoring. The assessment stays open.
 
 If a returned score is changed, it is a **Draft** again. The student still sees the grade returned before, until the new one is returned.
 
 ## Take Back a Grade
 
-1. Beside the name of a student with a returned grade, here Ines Larsen from the section above, choose the tray button, **See the Work**.
+1. Beside a student with a returned grade, here Ines Larsen, choose the tray button, **See the Work**.
 2. Beside the grade, choose **Returned**.
-3. Choose **Take Back**. The grade is a **Draft** again, and the student no longer sees it. **Undo** is offered for a few seconds first.
+3. Choose **Take Back**. For a few seconds, **Undo** stops it. Then the grade is a **Draft** again, and the student no longer sees it.
 
 To take back every returned grade on an assessment, open its ⋯ menu and choose **Take Back Returned Work…**.

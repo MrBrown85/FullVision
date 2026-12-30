@@ -1,12 +1,13 @@
 ---
 title: Make a Quiz
 section: Assignments
-order: 3
+order: 10
 summary: A quiz is an assessment that students answer on their Student Page. The questions are written on the assessment's own form.
 checked: 2026-12-29
 pages:
   - /assignments
   - /quizzes
+  - /assignments/new
 keywords:
   - quiz
   - test
@@ -194,7 +195,7 @@ A class has quizzes once its Student Page is on: [Turn On the Student Page and P
 
 1. Choose **Assignments**.
 2. Select **More Ways to Add**, the arrow beside **+ New Assessment**, then choose **New Quiz**.
-3. The form opens at its first question. Scroll to the top. The **Assignment Title** already reads Quiz: replace it, here with Plant Patterns Quiz. Then choose a **Category**, here **Quizzes & Checks**.
+3. The form opens at its first question. Scroll up. Replace Quiz in **Assignment Title** with a title, here Plant Patterns Quiz. Then choose a **Category**, here **Quizzes & Checks**.
 4. Choose + **Choose Competencies**. Tick what the quiz assesses, here **Data Patterns**, then choose **Done**.
 5. The first question is a **Choice** question. Type the **Question** and its choices. Then select the circle beside the right answer, here **More hours of light, taller plants**.
 6. Open the menu that reads **No Competency** and choose **Data Patterns**. Set the **Points**, then choose **Done**.
@@ -207,19 +208,19 @@ A competency needs three questions before the quiz suggests a level for it. **Ev
 
 ## Change the Settings
 
-1. Point to the quiz, here the one that reads **No Answers Yet**, to show the ⋯ at its right. Open it and choose **Edit Assessment**.
+1. Point to the quiz, here the one that reads **No Answers Yet**. Open the ⋯ menu that appears at its right and choose **Edit Assessment**.
 2. Scroll to **Quiz Settings**. Select a line, here **Tries**, then a choice, here **Two**.
 3. Choose **Save Changes**.
 
 - **Tries:** One, Two or Unlimited. With more than one, the best or the latest try counts.
 - **Question Order:** questions and choices are shuffled unless this is changed.
 - **Shown on Return:** what students see once the quiz is returned. The grade always shows. Right and wrong, and the right answers, can be turned off.
-- **Corrections:** off at first. Students can be allowed to fix wrong answers.
+- **Corrections:** off at first. Students can be allowed to correct wrong answers: see [Let Students Fix Their Quiz Answers](let-students-fix-quiz-answers).
 - **After Due Date:** the quiz closes on its due date unless this is changed.
 
 ## See It as Students Do
 
-1. Point to the quiz that reads **No Answers Yet**, open the ⋯ at its right and choose **Edit Assessment**. Scroll to the questions and choose **Preview as a Student**.
+1. Point to the quiz that reads **No Answers Yet**, open its ⋯ menu and choose **Edit Assessment**. Scroll to the questions and choose **Preview as a Student**.
 
 **Back to Questions** closes the preview.
 

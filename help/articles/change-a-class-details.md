@@ -2,7 +2,7 @@
 title: Change a Class's Details
 kind: job
 section: Class Settings
-order: 7
+order: 3
 summary: A class's name, block, description and late work policy are on the Details tab in Class Settings. A class can also be archived, and an archived class deleted.
 checked: 2026-12-29
 pages:
@@ -87,18 +87,20 @@ The **Late Work Policy** is shown on printed reports that have a **Score Distrib
 
 ## Archive a Class
 
-1. Open the ⋯ menu beside **Open Gradebook** on **Science 8**, then choose **Archive Class**. It asks nothing first.
+1. Open the ⋯ menu beside **Open Gradebook** on **Science 8**, then choose **Archive Class**. It is archived at once, with no message first.
 
 The class moves under **Archived** at the foot of the list of classes. It stays open until another class is chosen.
 
 ## Delete a Class
 
-1. **Delete Class** is offered only for an archived class. On **Science 8**, open the ⋯ menu, then choose **Delete Class**.
+**Delete Class** is offered only for an archived class.
+
+1. On **Science 8**, open the ⋯ menu, then choose **Delete Class**.
 2. Read the message, then choose **Cancel** to keep the class.
 
 Choosing **Delete Class** there deletes the class with all its students, assessments, scores and photos of student work. It disappears at once and is erased for good after 30 days. Deleted photos cannot come back.
 
-## Bring a Class Back
+## Unarchive a Class
 
 1. On **Science 8**, open the ⋯ menu, then choose **Unarchive Class**.
 

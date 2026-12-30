@@ -81,15 +81,15 @@ done:
 
 The new class has the competencies, categories and grading settings of the first one, with its **Late Work Policy** and **Description**. It has no students, assessments or rubrics.
 
-**Reporting Terms** are not copied, and the **Student Page** is off in the new class. Reflections written for the first class are not copied.
+**Reporting Terms**, and reflections written for the first class, are not copied. The **Student Page** is off in the new class.
 
 With **None** chosen as the block, the new class is named Science 8 (Copy).
 
-## Copy the Reporting Terms Across
+## Copy the Reporting Terms
 
 1. Select the first class, **Science 8** Block A. On the **Grading** tab, choose **Copy Grading Setup…**.
 2. Switch on the new class, listed as Block B · **Science 8**.
 3. Under **What to Copy**, switch on **Reporting Terms**.
 4. Choose **Review Changes**, check the list, then choose **Copy Setup**.
 
-The same steps copy a setup into any class that already exists. **What to Copy** lists each part, and **Reporting Terms** starts off. Grades in that class then follow the new setup. Scores are not changed.
+The same steps copy a setup into any class that already exists. **What to Copy** lists each part, and **Reporting Terms** starts switched off. Grades in that class then follow the new setup. Scores are not changed.

@@ -223,7 +223,7 @@ No work has come yet. FullVision works this out. It is not a mark and counts for
 
 ### Observation
 
-A teacher's dated note about a student. A Concern or a Note is private: never printed or sent home. See [Record Observations](record-observations).
+A teacher's dated record about one or more students. A Concern or a Note is private: never printed or sent home. See [Record Observations](record-observations).
 
 ### Overall
 

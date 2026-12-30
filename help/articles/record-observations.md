@@ -3,7 +3,7 @@ title: Record Observations
 kind: job
 section: Observations
 order: 1
-summary: An observation is a short dated note about one or more students, marked as a strength, growth, concern or note. It can carry tags and be linked to an assessment or a competency.
+summary: An observation is a short dated record about one or more students, marked as a strength, growth, concern or note. It can carry tags and be linked to an assessment or a competency.
 checked: 2026-12-29
 pages:
   - /observations
@@ -57,7 +57,7 @@ walk:
     crop: role=region[name="Add Observation"]
   - do:
       - fill [placeholder="What did you notice?"] | Mateo explained the control variable to a partner.
-    alt: The empty note box, ringed.
+    alt: The empty box under What did you notice, ringed.
     crop: role=region[name="Add Observation"]
   - do:
       - click text="+ Add Tag"
@@ -67,7 +67,7 @@ walk:
     crop: main
   - do:
       - click text="Add"
-    alt: The finished note with its student, type and tag, and Add ringed.
+    alt: The finished observation with its student, type and tag, and Add ringed.
     crop: role=region[name="Add Observation"]
     done:
       see: role=heading[name="Today"]
@@ -125,11 +125,11 @@ done:
 5. For a tag, choose **+ Add Tag**, then the tag, here **Collaboration**.
 6. Choose **Add**.
 
-A **Concern** or a **Note** is marked **Private**: never printed or sent home. Its text stays covered on screen, which others may see, until **Show** is chosen.
+A **Concern** or a **Note** is marked **Private**: never printed or sent home. Its text stays covered until **Show** is chosen, because others may see the screen.
 
 After a concern, the app offers to flag the student. The flag shows beside the name in the student list.
 
-The bin, shown while the pointer is on a card, deletes the observation, and the message that follows offers **Undo**. One with follow-ups asks first, because they are deleted with it.
+To delete an observation, hold the pointer on it and choose the bin. The message that follows offers **Undo**. If the observation has follow-ups, a message asks first, because they are deleted too.
 
 ## Start From a Sentence Starter
 
@@ -137,7 +137,9 @@ The bin, shown while the pointer is on a card, deletes the observation, and the 
 
 ## Link an Assessment
 
-1. Choose a student and type the note, as above. Choose + **Link**, **+ Assessment**, then the assessment, here **Plant Growth Quick Check** (scroll or search the list). Finish with **Add**. **+ Competency** links a competency the same way.
+1. Choose a student and type the observation, as above. Choose + **Link**, **+ Assessment**, then the assessment, here **Plant Growth Quick Check** (scroll or search the list). Finish with **Add**.
+
+**+ Competency** links a competency the same way.
 
 ## Follow Up
 
@@ -153,7 +155,7 @@ Follow-ups never print on a report.
 1. Choose **Not Observed in 3+ Weeks**, above the student list.
 2. Choose a student, here Amara Osei, to start an observation about them.
 
-The observations also narrow to that student; the × on the name beside the search box shows them all again. Choose **Not Observed in 3+ Weeks** again for the whole student list.
+The observations also narrow to that student. To show them all again, choose the × on the name beside the search box. For the whole student list, choose **Not Observed in 3+ Weeks** again.
 
 ## Filter the List
 

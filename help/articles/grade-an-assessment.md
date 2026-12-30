@@ -32,7 +32,7 @@ labels:
   - Incomplete
 next:
   - build-and-grade-with-a-rubric
-  - read-the-gradebook
+  - return-grades
 walk:
   - do:
       - click role=link[name="Assignments"]

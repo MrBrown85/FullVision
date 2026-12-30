@@ -2,7 +2,7 @@
 title: Edit Many Assessments at Once
 kind: job
 section: Assignments
-order: 4
+order: 8
 summary: Bulk Edit lists a class's assessments as rows, so dates, late work, modules, categories and factors can be changed for many at once, with Undo.
 checked: 2026-12-29
 pages:
@@ -66,27 +66,27 @@ walk:
     alt: The one closed assessment listed, with Reopen It, Marked Late ringed.
     done:
       see: text=Reopened 1 assessment, Marked Late.
-      alt: An empty list of closed pieces and a message that one assessment was reopened.
+      alt: An empty list of closed assessments and a message that one assessment was reopened.
 ---
 
-1. On the Dashboard, choose **Assignments**.
+1. Choose **Assignments**.
 2. Choose **Bulk Edit** at the top.
 3. Tick the rows to change, here **Light Refraction Lab** and **Plate Boundaries Explainer**.
 4. Choose **Dates…**, then **All Dates 1 Week Later**.
 
-The list is in date order, so the changed rows can move, here to the top.
+This moves the date assigned, the due date and the last day for late work together. Students see an assessment from its date assigned. **Set Due Date**, in the same menu, gives every ticked row one due date. The list is in date order, so changed rows can move, here to the top.
 
-This moves the date assigned, the due date and the last day for late work together. Students see an assessment from its date assigned. **Set Due Date**, in the same menu, gives every ticked row one due date.
+**Undo** puts a change back. A change made in one row saves at once.
 
-**Undo** puts a change back. A change typed or chosen in one row saves at once. The bar above the ticked rows also sets the category, module, factor and what students send.
+The bar above the ticked rows also sets the category, module, factor and what students send.
 
 ## Set Late Work
 
 1. With the rows still ticked, choose **Late Work…**, then what students may send after the due date, here **Until End of Term**.
 
-## Reopen Closed Pieces
+## Reopen Closed Assessments
 
-1. Tick **Closed** to list only the pieces students cannot send to today.
+1. Tick **Closed** to list only the assessments students cannot send to today.
 2. Choose **Reopen It, Marked Late**.
 
-With several closed pieces the button gives the number, such as **Reopen These** 2, Marked Late, and reopens them all.
+With several closed assessments, the button gives the number, such as **Reopen These** 2, Marked Late, and reopens them all.

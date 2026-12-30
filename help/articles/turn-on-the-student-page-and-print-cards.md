@@ -3,7 +3,7 @@ title: Turn On the Student Page and Print Cards
 kind: job
 section: Student Page and Student Voice
 order: 1
-summary: The student page is where students see their assignments and returned grades, and hand in work. It is turned on for one class at a time, and each student signs in with a printed card.
+summary: The Student Page is where students see their assignments and returned grades, and hand in work. It is turned on for one class at a time, and each student signs in with a printed card.
 checked: 2026-12-29
 pages:
   - /dashboard
@@ -69,7 +69,7 @@ walk:
     crop: role=region[name="Science 8"]
     done:
       see: role=dialog[name="Previewing as Cece Adeyemi"]
-      alt: Cece Adeyemi's student page on a phone, with five assignments to do.
+      alt: Cece Adeyemi's Student Page on a phone, with five assignments to do.
   - do:
       - press Escape
       - scroll role=button[name="Liam Chen"]
@@ -138,12 +138,12 @@ scenes:
 
 1. On the Dashboard, choose **Class Settings**.
 2. Choose the **Student Page** tab.
-3. Check that the **Student Page** switch is on. A switch that is on is blue. If it is grey, select it.
-4. Check the switch beside each thing students can do: **Send Work**, **Reflect on Feedback** and **Show Overall Grade**. Blue is on. The line under each says what it does.
+3. Check that the **Student Page** switch is on, which shows as blue. If it is grey, select it.
+4. Check the switches under it for what students can do: **Send Work**, **Reflect on Feedback** and **Show Overall Grade**. The line under each says what it does.
 5. Under Students, choose **Make and Print**. The button gives the number of cards, and the browser's print window opens.
 6. To see what a student sees, choose a name under **Preview as Student**, here Cece Adeyemi, then **Open Preview**. Nothing is sent.
 
-In Demo Mode all four switches are already on. In a class that has not used the student page, they start off.
+In Demo Mode all four switches are already on. In a class that has not used the Student Page, they start off.
 
 Each card has a code to scan with a phone, and the same code to type at fullvision.ca/s. No email address is used. At sign-in the student confirms with a birthday or student number.
 
@@ -151,11 +151,11 @@ Each card has a code to scan with a phone, and the same code to type at fullvisi
 
 ## Choose When Students See Grades
 
-Under **Return Grades**, **When I Return Them** keeps each grade a draft until the teacher returns it: see [Return Grades](return-grades). **As Soon As I Save** shows each grade once it is saved. If grades are waiting as drafts, choosing it returns them all, and so does turning the student page off. A message asks first.
+Under **Return Grades**, **When I Return Them** keeps each grade a draft until the teacher returns it: see [Return Grades](return-grades). **As Soon As I Save** shows each grade once it is saved. If grades are waiting as drafts, choosing it returns them all, and so does turning the Student Page off. A message asks first.
 
 ## Hide One Student's Overall Grade
 
-1. Close the preview. In the list under Students, select the name, here Liam Chen.
+1. If the preview is open, close it. In the list under Students, select the name, here Liam Chen.
 2. Under **Overall Grade**, choose **Hide**. The student still sees the result of each piece of work.
 
 In the same panel, **Paused** stops one student's card from opening the page. Nothing the student handed in is lost.

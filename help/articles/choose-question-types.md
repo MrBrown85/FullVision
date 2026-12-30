@@ -1,11 +1,12 @@
 ---
 title: Choose Question Types
 section: Assignments
-order: 4
+order: 11
 summary: A quiz can mix eight types of question, and a passage with questions under it. Each type has its own way of setting the right answer.
 checked: 2026-12-29
 pages:
   - /assignments
+  - /assignments/new
 keywords:
   - quiz
   - multiple choice
@@ -215,7 +216,7 @@ done:
   crop: role=group[name=/^Question/]
 ---
 
-Each type is added while a quiz is being made. [Make a Quiz](make-a-quiz) covers the rest of the form. The types can be tried in one new quiz, in the order below: **Cancel**, then **Discard**, closes it without saving.
+Each type is added while a quiz is being made. For the rest of the form, see [Make a Quiz](make-a-quiz). All the types can be tried in one new quiz, in the order below. To close it without saving, choose **Cancel**, then **Discard**.
 
 1. Choose **Assignments**. Select **More Ways to Add**, the arrow beside **+ New Assessment**, then choose **New Quiz**.
 2. Scroll up and choose + **Choose Competencies**. Tick what the quiz assesses, here **Data Patterns**, then choose **Done**.
@@ -249,7 +250,7 @@ The first question is open. The other types are under **Add Question**, below it
 
 1. Under **Add Question**, choose **Text**. Type the **Question**. Under **Assessed By**, keep **Points** or choose **Level**.
 
-The teacher scores every Text answer. With Level, each of the four **Descriptors** can be changed. Level is offered when the assessment is scored by competencies, and the question needs a competency: a menu that reads **No Competency** must be changed. **Long Answer** gives students a bigger box.
+The teacher scores every Text answer. Level is offered when the assessment is scored by competencies. With Level, the question needs a competency, chosen in the menu that reads **No Competency**, and each of the four **Descriptors** can be changed. **Long Answer** gives students a bigger box.
 
 ## Fill in the Blanks
 

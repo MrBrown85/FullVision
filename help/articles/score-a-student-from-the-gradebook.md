@@ -46,10 +46,10 @@ walk:
       - click role=group[name="Research Quality"] >> role=button[name="Proficient"]
       - click role=group[name="Critical Analysis"] >> role=button[name="Proficient"]
       - click role=group[name="Presentation"] >> role=button[name="Proficient"]
-    alt: The grader for Cece Adeyemi, with Proficient chosen on two parts of the rubric and ringed on the third.
+    alt: The grader for Cece Adeyemi, with Proficient chosen on two criteria and ringed on the third.
   - do:
       - click role=button[name="Done"]
-    alt: The grader with a level chosen on each part, and Done ringed at the top right.
+    alt: The grader with a level chosen on each criterion, and Done ringed at the top right.
     done:
       see: body:not(:has([role=dialog])) [aria-label^='Cece Adeyemi, Plate Boundaries Explainer'][aria-label$='Draft, not returned yet']
       alt: The Gradebook, with 3.0 in Cece Adeyemi's cell inside a dashed outline.
@@ -81,25 +81,29 @@ walk:
       alt: The Gradebook, with the Missing mark in Cece Adeyemi's cell.
 ---
 
-1. On the Dashboard, choose **Gradebook**.
+1. Choose **Gradebook**.
 2. Select the cell where the student's row meets the assessment, here **Cece Adeyemi** on **Plate Boundaries Explainer**.
-3. Choose a level, here **Proficient**, for **Research Quality**, **Critical Analysis** and **Presentation**.
+3. Select a level for each criterion, here **Proficient** for **Research Quality**, **Critical Analysis** and **Presentation**.
 4. Choose **Done**.
 
 The dashed outline means **Draft**: graded, not returned. See [Return Grades](return-grades).
 
-The − and + on a chosen level add a minus or a plus. **Comment**, **Note for the Report** and **Overall Comment** are in the same grader. On points work a **Score** box takes the place of the levels. Points above the total, up to twice the total, are extra credit. A higher number is not saved.
+The − and + on a chosen level add a minus or a plus. **Comment**, **Note for the Report** and **Overall Comment** are in the same grader.
+
+On a points assessment, a **Score** box takes the place of the levels. Points above the total, up to twice the total, are extra credit. A higher number is not saved.
 
 ## Type a Score Into a Cell
 
 1. In the **Gradebook**, select a cell, here Cece Adeyemi on **Mid-Year Lab Skills Check**. In the grader that opens, choose **Done**. The cell stays selected for typing.
 2. Type a level from 1 to 4, here 2 for Cece Adeyemi, then press Enter.
 
-Enter saves and moves to the next student. Esc cancels. On work with points, type the points. A level typed on work with several competencies goes to each of them. A rubric cell cannot be typed into.
+Enter saves and moves to the next student. Esc cancels. On a points assessment, type the points. A level typed on an assessment with several competencies goes to each of them. A rubric cell cannot be typed into.
 
 ## Mark Missing, Excused or Late
 
 1. In the **Gradebook**, open the cell for Cece Adeyemi on **Plate Boundaries Explainer**. Choose **Missing**, **Excused** or **Late**.
 2. Choose **Done**.
 
-Right-clicking a cell also offers **Mark Missing**, **Excuse** and **Mark Late**. A score already entered is kept. **Undo Missing** in the same menu brings it back. **Late** shows as L beside a score. On a cell with no score the Gradebook shows no L, though the mark is kept.
+Right-clicking a cell also offers **Mark Missing**, **Excuse** and **Mark Late**. A score already entered is kept. **Undo Missing** in the same menu brings it back.
+
+**Late** shows as L beside a score. A cell with no score shows no L, though the mark is kept.

@@ -2,7 +2,7 @@
 title: See How the Class Did on Each Question
 kind: job
 section: Assignments
-order: 4.1
+order: 13
 summary: Results by Question lists every question of a quiz, with how many students were right, partly right and not right, and the wrong answer picked most.
 checked: 2026-12-29
 pages:
@@ -80,7 +80,7 @@ walk:
 3. Open the ⋯ menu of **Plant Growth Quick Check**.
 4. Choose **Class Results**, then scroll the results panel down to **Results by Question**.
 
-For this quiz no grades are confirmed yet, so the averages at the top of the panel show dashes. The questions below already count the answers sent. Opening the results changes no grade.
+This quiz has no confirmed grades yet, so the averages at the top of the panel show dashes. The questions below them already count the answers sent. Opening the results changes no grade.
 
 ## Read a Row
 

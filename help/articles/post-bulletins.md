@@ -2,7 +2,7 @@
 title: Post Bulletins
 kind: job
 section: Student Page and Student Voice
-order: 1
+order: 7
 summary: Bulletins is a one-way feed of announcements and reminders for a class. Students read them on their Student Page, and the teacher sees who has seen each one.
 checked: 2026-12-29
 pages:
@@ -118,17 +118,15 @@ walk:
     crop: main
     done:
       see: text=/Previewing as/
-      alt: A preview of the student page on a phone, showing the class's bulletins.
+      alt: A preview of the Student Page on a phone, showing the class's bulletins.
 ---
-
-## Post a Bulletin
 
 1. Choose **Bulletins** in the bar at the top.
 2. Select the **Write to** box, here for Block A.
-3. Choose **Announcement** or **Reminder**, then type the message in the box that reads **Write to** Block A. Here: Bring safety goggles on Thursday.
+3. Choose **Announcement** or **Reminder**, then type the message in the **Write to** box, here "Bring safety goggles on Thursday."
 4. Choose **Post**.
 
-Students read bulletins on their page. Only the teacher writes them. **Open Bulletins →** on the Dashboard also opens the page. Until the Student Page is on, the page says so, with a link to **Class Settings**.
+Students read bulletins on the Student Page. Only the teacher writes them. **Open Bulletins →** on the Dashboard also opens the Bulletins page. Until the Student Page is on, the Bulletins page says so, with a link to **Class Settings**.
 
 ## Add a Link or a File
 
@@ -137,27 +135,27 @@ Students read bulletins on their page. Only the teacher writes them. **Open Bull
 
 ## Set Up a Reminder
 
-1. If a bulletin is already open, choose **Cancel**. Select the **Write to** box and choose **Reminder**.
+1. If a bulletin is open, choose **Cancel**. Select the **Write to** box and choose **Reminder**.
 2. Set **Stays Pinned Until** to keep it at the top until that day.
 3. To tie it to a piece of work, choose the assessment under **Linked To**, here Plate Boundaries Explainer.
 
 ## Let Students React
 
-1. Turn on **Let Students React** to let students answer with an emoji. It is off for a new bulletin.
+1. Turn on **Let Students React** so that students can answer with an emoji. It is off for a new bulletin.
 
 ## See Who Has Seen It
 
-1. Choose **Cancel** to close an open bulletin, then select a **Seen by** line, here on the Cell Theory announcement.
+1. If a bulletin is open, choose **Cancel**. Select a **Seen by** line, here on the Cell Theory announcement.
 2. **Remind All** puts the bulletin back at the top of the page for those who have not seen it.
 
-The list also names who reacted and with what.
+The list also names who reacted, and how.
 
 ## Edit, Pin or Delete
 
 1. Open the ⋯ menu on a bulletin, here the **Reminder** under Pinned.
 2. Choose **Edit**, **Unpin** or **Delete**. A bulletin that is not pinned offers Pin instead. A reminder also has Share.
 
-**Edit** opens the bulletin again; **Save** keeps the changes. **Delete** asks first. Students no longer see the bulletin, the record of who has seen it is deleted, and its files cannot come back.
+**Edit** opens the bulletin again; **Save** keeps the changes. **Delete** asks first. After that, students no longer see the bulletin, the record of who has seen it is deleted, and its files cannot come back.
 
 ## See What Students See
 

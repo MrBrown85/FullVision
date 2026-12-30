@@ -21,4 +21,4 @@ next:
 3. Write the comments. Rate work habits, enter attendance, and approve a comment for each student. See [Write Comments](write-comments).
 4. Print. Read a few reports on screen before printing the class. See [Print Report Cards](print-report-cards).
 
-**Before You Print**, in the print box, names what is still missing, such as attendance. It does not say which comments are not approved.
+**Before You Print**, in the window that opens before printing, names what is missing, such as attendance. It does not say which comments are not approved.

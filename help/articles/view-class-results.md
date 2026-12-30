@@ -122,11 +122,11 @@ Every figure is for the whole class, even while the grid is searched or filtered
 
 ## See Who Has No Comment
 
-1. Under **Feedback Written**, choose Show the 26 **Without Comments**. Their names are listed there; the same link, now reading Hide, closes the list.
+1. Under **Feedback Written**, choose Show the 26 **Without Comments**. Their names are listed. The same link, now reading Hide, closes the list.
 
 ## Read a Points Assessment
 
-1. In the **Gradebook**, in the **Class Average** row, select the average under **Mid-Year Comprehensive Exam**. The top gives the **Class Average** in points and percent, the **Median**, the **Lowest** and the **Highest**.
+1. In the **Class Average** row of the **Gradebook**, select the average under **Mid-Year Comprehensive Exam**. The top gives the **Class Average** in points and percent, the **Median**, the **Lowest** and the **Highest**.
 2. In **Score Spread**, select a bar, here the **9** at 64–71, to list those students.
 
 A **Complete**/**Incomplete** assessment, such as **Growth Journal Check-In**, shows a ring instead, and lists who is **Unmarked**.

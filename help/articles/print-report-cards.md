@@ -64,7 +64,7 @@ walk:
       - 'select role=combobox[name="Which Students"] | All Students · 27'
       - wait 2000
       - click role=button[name=/^Print \d+ Pages/]
-    alt: The Print Reports box with All Students chosen, and the Print button ringed.
+    alt: The Print Reports window with All Students chosen, and the Print button ringed.
   - do:
       - click role=button[name="Print Without Them"]
       - wait 1500
@@ -107,7 +107,7 @@ walk:
       - click role=heading[name="Cece Adeyemi"]
       - scroll role=group[name=/^Save your changes/]
       - click role=group[name=/^Save your changes/] >> role=button[name="Save"]
-    alt: The question Save your changes to Cece's comment, with Save ringed.
+    alt: The message Save your changes to Cece's comment, with Save ringed.
     crop: main
 video: print-report-cards.mp4
 length: 0:53
@@ -145,12 +145,12 @@ scenes:
 2. Open the **Print Reports** tab. Check the report in the list beside it, here **Term 2**.
 3. Open **Setup** and choose **Report Card**. The pages at the right show what prints.
 4. Choose **Print Reports** at the top right.
-5. **Which Students** starts on one student. Choose **All Students** for the whole class. Then choose **Print**, which gives the number of pages.
+5. Under **Which Students**, choose **All Students**, or leave it on one student. Then choose **Print**, which gives the number of pages.
 6. If some grades are not returned, choose **Print Without Them** to leave them out. **Return Them, Then Print** also shows them to the students.
 
 The browser's print window opens, and **Saved as Printed** shows on the page. The list that reads **Live** opens each printed copy as it went home.
 
-**Before You Print**, in the print box, names what is missing, such as attendance. A comment prints whether or not it is approved.
+**Before You Print**, in the same window as **Which Students**, names what is missing, such as attendance. A comment prints whether or not it is approved.
 
 ## Choose What Prints
 
@@ -162,11 +162,11 @@ The browser's print window opens, and **Saved as Printed** shows on the page. Th
 
 1. Under **Changes Apply To**, choose the student's name, here **Cece**.
 2. Turn the part off, here **Attendance**.
-3. Choose **Class** again. The switch shows on, because the class still has the part. **Off for** Cece, under its name, shows the change is kept.
+3. Choose **Class** again. The switch is on again, because the class still has the part. **Off for** Cece shows under the part's name.
 
 ## Correct a Comment on the Page
 
-1. Select the comment under **Teacher Comment** and type. The report here is for Cece Adeyemi.
+1. Select the comment under **Teacher Comment**, here on Cece Adeyemi's report, and type.
 2. Select another part of the page, then choose **Save**. The comment changes in Reporting too.
 
-Reports can't be printed until the change is saved or discarded.
+Reports cannot be printed until the change is saved or discarded.

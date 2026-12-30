@@ -36,8 +36,8 @@ labels:
   - Mark Missing
   - Undo
 next:
-  - print-grades
-  - grade-an-assessment
+  - view-class-results
+  - score-a-student-from-the-gradebook
 walk:
   - do:
       - click role=link[name="Gradebook"]
@@ -111,22 +111,22 @@ walk:
 1. Choose **Gradebook**.
 2. Read across a row: a student's name, then the **Overall** grade so far this year. Here, Cece Adeyemi is at 3.1 Proficient.
 3. Read the title over a column: the assessment and its date. Points work also shows its total, as on **Measuring Growth Points Check**.
-4. Read the cell where a row and a column meet, here Cece Adeyemi on Science Fair Proposal. It shows a level from 1.0 to 4.0, or points earned. A dash means no score yet.
+4. Read the cell where a row and a column meet, here Cece Adeyemi on Science Fair Proposal. It shows a level from 1.0 to 4.0, or points earned.
 5. Check the key under the grid for colours and marks, such as **Draft: graded, not returned**.
 6. Read the **Class Average** row at the foot. It averages each column.
 
-In a cell, ✓ is **Complete** and ✗ is **Incomplete**. An S beside a score means a group member was **Graded Separately**.
+In a cell, a dash means no score yet, ✓ is **Complete** and ✗ is **Incomplete**. An S beside a score means a group member was **Graded Separately**.
 
 A **Letter** class shows a letter grade and % in place of the level. Under 50% shows IE (Insufficient Evidence) until the course ends, then F. In a proficiency class, Missing adds nothing to the level. In a class graded by letter and percent, it counts as zero. **Excused** work is not counted.
 
 ## Look at One Student
 
 1. In the **Gradebook**, hold the pointer on a name, here Cece Adeyemi. A card shows the course grade, here **Proficient** (3.1), and the grade in each category.
-2. Select the name, Cece Adeyemi, for a menu, with **Open Student Page**, **Show Only This Student** and **Add Observation**.
+2. Select the name, here Cece Adeyemi. The menu has **Open Student Page**, **Show Only This Student** and **Add Observation**.
 
 In a **Letter** class, the card also shows **If Handed In**: what each missing piece would add to the %.
 
-The same menu’s **Mark Missing** marks the student’s blank cells, all at once or for one category. **Undo** on the message that follows puts them back.
+**Mark Missing**, in the menu, marks the student's blank cells, all at once or for one category. **Undo** on the message that follows puts them back.
 
 ## See How the Class Did
 

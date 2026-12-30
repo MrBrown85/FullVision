@@ -2,7 +2,7 @@
 title: Add Work Done on Paper
 kind: job
 section: Assignments
-order: 1.3
+order: 7
 summary: Photos and scans of paper work are added to an assessment for the whole class at once. Each file goes to the student named in its file name.
 checked: 2026-12-29
 pages:
@@ -80,10 +80,10 @@ done:
 6. If a student's work stays on paper, choose **On Paper** beside the name, here Noor Al-Rashid.
 7. Choose **Add Work for** 2 **Students**. The number is how many are ready. Nothing is added before this.
 
-The result counts files and paper apart: here, work added for 1 student, and 1 set to Handed in on paper. Everyone else is listed under Still Not In.
+The message counts files and paper separately: here, work added for 1 student, and 1 set to Handed in on paper. Everyone else is listed under Still Not In.
 
-A file named for a student goes to that student without asking. A file with no name in it waits at the left: choose **Choose a Student**.
+A file named for a student goes to that student without asking. A file with no name in it waits at the left. Open **Choose a Student** beside it and select the name.
 
 To add files for one student only, choose **Drop here, or click to choose** beside the name.
 
-One PDF of the whole class is cut apart with **Split a Scan…**: set the pages for each student, then type a name on each piece.
+One PDF of the whole class is divided with **Split a Scan…**: set the pages for each student, then type a name on each piece.
