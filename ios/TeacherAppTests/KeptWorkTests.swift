@@ -174,6 +174,7 @@ final class KeptWorkTests {
         switch url.lastPathComponent {
         case "token": server.isOver ? ended : (200, KeptWorkTests.answer(3600))
         case "my_classes": (200, "[]")
+        case "me": (200, "null")
         default: (503, "{}")
         }
       let dates = DateFormatter()

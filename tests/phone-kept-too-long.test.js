@@ -31,12 +31,12 @@ const HERE = [true, true];
 const GONE = [false, false];
 
 beforeEach(() => {
-  host = fakeHost({ my_classes: () => [] });
+  host = fakeHost({ me: () => null, my_classes: () => [] });
   host.storage = new Map();
   // Every save is told to come back later, so nothing goes by being sent.
   const { request } = host;
   host.request = (json, done, file) =>
-    json.includes('my_classes') ? request(json, done, file) : setTimeout(() => done(503, '{}'), 0);
+    json.includes('/rpc/exchange') ? setTimeout(() => done(503, '{}'), 0) : request(json, done, file);
   leaves(TEACHER, 'first');
 });
 
