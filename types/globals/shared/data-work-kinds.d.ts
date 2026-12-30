@@ -5,7 +5,3 @@ declare var workKindsNone: typeof import('../../../shared/data-work-kinds.ts').w
 declare var workKindsInto: typeof import('../../../shared/data-work-kinds.ts').workKindsInto;
 declare var workKindsEntries: typeof import('../../../shared/data-work-kinds.ts').workKindsEntries;
 declare var WorkKinds: typeof import('../../../shared/data-work-kinds.ts').WorkKinds;
-
-// shared/data-work-kinds.ts: the five kinds of work a piece takes (Photos, Files, Text Editor, Recording, Link), read
-// from its Student Work answers as the server's public._work_takes reads its row.
-type WorkKindsAnswer = { photos: boolean; files: boolean; writing: boolean; recording: boolean; link: boolean };

@@ -62,7 +62,7 @@ node scripts/build-student-math.mjs
 npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqjhbleyyaztmlh --no-verify-jwt --use-api --yes
 ```
 
-`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site and open it. (The card test in `e2e-real/` opens the old computer app, so it doesn't show this.)
+`supabase/config.toml` holds each function's sign-in check (`verify_jwt`), which the deploy reads: on for `teacher-cards`, off for the other two. Deploy `teacher-cards` with the same command less `--no-verify-jwt`, then make a card on the live site and open it.
 
 Then `functions download` the live function and `cmp` each file with the commit (the packed math with the one just built).
 

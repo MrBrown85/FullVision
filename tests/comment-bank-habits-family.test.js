@@ -18,7 +18,6 @@
 import './setup.js';
 import { describe, expect, it } from 'vitest';
 
-const RQ = ReportQuestionnaire;
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
 const SHE = { subj: 'she', obj: 'her', poss: 'her', refl: 'herself' };
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
@@ -264,19 +263,6 @@ describe('the approved shapes (Colin, Nov 4)', () => {
 });
 
 describe('Browse Sentences and Other Wording for the habits part', () => {
-  it('offer none of the banned words for these students', () => {
-    PROFILES.forEach(profile =>
-      FAMILIES.forEach(family => {
-        const ctx = CommentBank.context(facts({ family, habits: rated(profile) }), {});
-        const rows = RQ.browseList('habits', ctx, { fits: true }).rows;
-        rows.forEach(r => expect(BANNED_WORDS(r.text), profile + ' ' + r.id + ': ' + r.text).toBe(false));
-        CommentBank.parts(ctx, '', { more: { habits: true } })[0].rows.forEach(r =>
-          expect(BANNED_WORDS(r.text), r.id + ': ' + r.text).toBe(false),
-        );
-      }),
-    );
-  });
-
   it('the old Work Habits frames are gone from the bank and Browse', () => {
     ['hs01', 'hs02', 'hs04', 'hs12', 'hs14', 'hs27', 'hs32', 'hs36'].forEach(id =>
       expect(

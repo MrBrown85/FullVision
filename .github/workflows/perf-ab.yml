@@ -15,7 +15,6 @@ name: Speed, same machine
 on:
   pull_request:
     paths:
-      - 'teacher/*.html'
       - 'teacher-mobile/index.html'
       - 's/index.html'
       - 'login.html'
@@ -30,11 +29,9 @@ on:
       - '.github/workflows/perf-ab.yml'
       # Any app file: the first step times it only if an import or export line changed.
       - 'shared/**/*.js'
-      - 'teacher/**/*.js'
       - 'teacher-mobile/**/*.js'
       - 's/**/*.js'
       - 'shared/**/*.ts'
-      - 'teacher/**/*.ts'
       - 'teacher-mobile/**/*.ts'
       - 's/**/*.ts'
   workflow_dispatch:

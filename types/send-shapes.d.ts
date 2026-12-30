@@ -121,13 +121,6 @@ interface StudentShrunkPage {
   blurry?: boolean;
 }
 
-/** shared/photo-shrink.ts's answer for one file. */
-interface StudentShrinkReply {
-  ok?: boolean;
-  pages: StudentShrunkPage[];
-  kind?: string;
-}
-
 /** The shrinking a send uses: PhotoShrink.prepare, or a test's own. */
 type StudentPrepareFn = (file: File, opts?: PsOpts | null) => Promise<PsDone | PsRefusal>;
 

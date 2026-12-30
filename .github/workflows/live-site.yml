@@ -13,12 +13,10 @@ name: Live site
 # service worker, so /sw.js carries its first 12 characters. A deploy that never
 # appears fails the run. Nightly and by hand there is nothing to wait for; it checks whatever is live now.
 #
-# Never gates a merge and never touches production's code. It uses the shared live test account, so it shares a
-# concurrency group with the nightly run (live-student.yml) and must not run while someone runs e2e-real locally;
-# one run at a time everywhere.
+# Never gates a merge and never touches production's code. It uses the live test account, so one run at a time.
 #
 # Needs four repository secrets: SUPABASE_URL, SUPABASE_KEY, TEST_USER_EMAIL, TEST_USER_PASSWORD (the throwaway
-# test account of e2e-real/README.md). With any missing it says so and skips. A failure opens or updates one issue
+# test account of e2e-live/README.md). With any missing it says so and skips. A failure opens or updates one issue
 # labelled live-site-failing, naming the commit and each failing test; a pass closes it.
 on:
   push:
@@ -32,7 +30,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: live-student
+  group: live-site
   cancel-in-progress: false
 
 jobs:
@@ -56,7 +54,7 @@ jobs:
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
-            msg="Skipped: the repository secrets$missing are not set (Settings › Secrets and variables › Actions). See e2e-real/README.md."
+            msg="Skipped: the repository secrets$missing are not set (Settings › Secrets and variables › Actions). See e2e-live/README.md."
             echo "::warning::$msg"
             echo "$msg" >> "$GITHUB_STEP_SUMMARY"
             echo "ready=false" >> "$GITHUB_OUTPUT"

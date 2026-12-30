@@ -31,13 +31,7 @@ import * as acorn from 'acorn';
 import { codeOf } from '../source-code.mjs';
 import { BRIDGES, describeModule, placeStatements, ranAtLoad } from './module-map.mjs';
 
-const LISTS = [
-  'teacher/entry.js',
-  'teacher-mobile/entry.js',
-  'data-api/layer.ts',
-  'scripts/eval/app.mjs',
-  'scripts/lint-ratchet.mjs',
-];
+const LISTS = ['teacher-mobile/entry.js', 'data-api/layer.ts', 'scripts/eval/app.mjs', 'scripts/lint-ratchet.mjs'];
 const BRIDGE_NOTE = '// The bridge: the classic files read these as globals until each imports them.';
 const SETTER_NOTE =
   '// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on\n' +

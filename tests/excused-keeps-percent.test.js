@@ -4,8 +4,9 @@
  */
 import './setup.js';
 import { afterEach, expect, it } from 'vitest';
-import { graderGrade } from '../teacher/held-score.ts';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
+import { noteChoice } from '../data-api/changes.ts';
+import { gradeOf } from '../features/grader/model/grade.ts';
 
 const CID = 'excused-percent';
 const KID = 's1';
@@ -19,11 +20,17 @@ const score = (tagId, value) => ({ assessmentId: LAB, tagId, score: value, date:
 
 /** The grade as the Grader says it, and as the student's own page does. */
 function shown() {
-  const piece = getAssessments(CID).find(a => a.id === LAB);
+  noteChoice();
+  const cell = { classId: CID, studentId: KID, assessmentId: LAB };
+  const isExcused = getAssignmentStatus(CID, KID, LAB) === 'EXC';
   const page = StudentView.fromCache(CID, KID);
   expect(page.ready).toBe(true);
   const row = page.view.work.find(p => p.id === LAB);
-  return { teacher: graderGrade(CID, piece, KID).text, student: row.result.text, kind: row.kind };
+  return {
+    teacher: gradeOf(cell, { status: isExcused ? 'excused' : null }).words,
+    student: row.result.text,
+    kind: row.kind,
+  };
 }
 
 afterEach(() => clearClass(CID));

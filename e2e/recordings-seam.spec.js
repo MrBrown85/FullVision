@@ -17,26 +17,6 @@ for (const flag of ['off', 'on']) {
       return errors;
     }
 
-    test('the desktop opens and holds the sample recording', async ({ page }) => {
-      const errors = await watch(page);
-      await page.goto('/login.html?demo=1');
-      await page.goto('/teacher/app.html');
-      await expect(page.locator('#app-loading, .app-loading')).toBeHidden({ timeout: 15000 });
-      const got = await page.evaluate(() => {
-        const rec = RecordingData.of('sci8', 'sci8a5', 'st9');
-        return {
-          parts: rec.parts.length,
-          ms: RecordingModel.total(rec.parts),
-          link: !!RecordingData.of('sci8', 'sci8a5', 'st4').link,
-          comments: RecordingData.comments('sci8', 'sci8a5', 'st9').length,
-          settings: RecordingData.settings('sci8', 'sci8a5').takesRecording,
-          other: RecordingData.settings('sci8', 'sci8a1').takesRecording,
-        };
-      });
-      expect(got).toEqual({ parts: 2, ms: 22228, link: true, comments: 2, settings: true, other: false });
-      expect(errors).toEqual([]);
-    });
-
     test('the phone opens', async ({ page }) => {
       const errors = await watch(page);
       await page.setViewportSize({ width: 390, height: 844 });

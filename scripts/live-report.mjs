@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// What a live run tells GitHub, shared by .github/workflows/live-site.yml and live-student.yml: one issue under a
+// What a live run tells GitHub (.github/workflows/live-site.yml): one issue under a
 // label, opened or updated when a run fails (naming each failing test with its first error line), closed when one
-// passes. Both workflows call it, so the two never drift.
+// passes.
 //
 //   node scripts/live-report.mjs failure|success --label L --title T --what "what failed" [--reports a.json b.json]
 //

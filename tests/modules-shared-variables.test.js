@@ -1,7 +1,7 @@
 /**
  * SHARED_VARIABLES (scripts/modules/rules.mjs): a top-level variable another file sets, or that its own file
  * sets again while another file reads it, becomes a getter and setter on window when the file becomes a module. The
- * shape is shared/calc.ts's caches, which clearProfCache empties and teacher/calc-scale.ts swaps out and back.
+ * shape is shared/calc.ts's caches, which clearProfCache empties and teacher-mobile/calc-scale.ts swaps out and back.
  *
  * Three parts: the converter writes the bridge and proves it; the proof refuses a copy, a wrong getter or an import
  * of a shared name; and the same swaps, clears and sets leave the same cache state through the bridge as through
@@ -39,11 +39,12 @@ const readerJs = p => `// @ts-check\nwindow.Reader = { n: () => Object.keys(${p}
 
 const fixture = p =>
   memRepo({
-    'teacher/app.html': page(['shared/cache.js', 'teacher/swap.js', 'teacher/reader.js']),
+    'teacher-mobile/index.html': page(['shared/cache.js', 'teacher-mobile/swap.js', 'teacher-mobile/reader.js']),
     'shared/cache.js': cacheJs(p),
-    'teacher/swap.js': swapJs(p),
-    'teacher/reader.js': readerJs(p),
-    'tests/setup.js': "// setup\nload('shared/cache.js');\nload('teacher/swap.js');\nload('teacher/reader.js');\n",
+    'teacher-mobile/swap.js': swapJs(p),
+    'teacher-mobile/reader.js': readerJs(p),
+    'tests/setup.js':
+      "// setup\nload('shared/cache.js');\nload('teacher-mobile/swap.js');\nload('teacher-mobile/reader.js');\n",
   });
 
 const proof = (repo, edits, rels) => {
@@ -67,7 +68,7 @@ describe('SHARED_VARIABLES: a variable another file sets', () => {
         '  _aHits: { get: () => _aHits, set: value => (_aHits = value) },\n' +
         '  _aRows: { get: () => _aRows, set: value => (_aRows = value) },\n});',
     );
-    expect(r.plans[0].notes.join('\n')).toContain('_aHits is set again by teacher/swap.js');
+    expect(r.plans[0].notes.join('\n')).toContain('_aHits is set again by teacher-mobile/swap.js');
   });
 
   it('is declared with the module types and proves', () => {
@@ -78,20 +79,20 @@ describe('SHARED_VARIABLES: a variable another file sets', () => {
   });
 
   it('is read and set as a global, never imported, by a file that becomes a module beside it', () => {
-    const both = convert(repo, ['shared/cache.js', 'teacher/swap.js']);
+    const both = convert(repo, ['shared/cache.js', 'teacher-mobile/swap.js']);
     expect(both.ok).toBe(true);
-    const swap = both.plans.find(p => p.rel === 'teacher/swap.js');
+    const swap = both.plans.find(p => p.rel === 'teacher-mobile/swap.js');
     expect(swap.imports.size).toBe(0);
     expect(swap.late.filter(l => l.shared).map(l => l.name)).toEqual(['_aHits', '_aRows']);
-    expect(both.edits.get('teacher/swap.js')).not.toMatch(/^import /m);
-    expect(proof(repo, both.edits, ['shared/cache.js', 'teacher/swap.js'])).toBe('PROVED');
+    expect(both.edits.get('teacher-mobile/swap.js')).not.toMatch(/^import /m);
+    expect(proof(repo, both.edits, ['shared/cache.js', 'teacher-mobile/swap.js'])).toBe('PROVED');
   });
 
   it('also covers a variable only its own file sets again, which another file reads', () => {
     const only = memRepo({
-      'teacher/app.html': page(['shared/cache.js', 'teacher/reader.js']),
+      'teacher-mobile/index.html': page(['shared/cache.js', 'teacher-mobile/reader.js']),
       'shared/cache.js': cacheJs('_b'),
-      'teacher/reader.js': readerJs('_b'),
+      'teacher-mobile/reader.js': readerJs('_b'),
     });
     const rr = convert(only, ['shared/cache.js']);
     expect(rr.ok).toBe(true);
@@ -104,9 +105,9 @@ describe('SHARED_VARIABLES: a variable another file sets', () => {
 
   it('still refuses a name that is not a top-level var or let, saying why', () => {
     const fnSet = memRepo({
-      'teacher/app.html': page(['shared/cache.js', 'teacher/swap.js']),
+      'teacher-mobile/index.html': page(['shared/cache.js', 'teacher-mobile/swap.js']),
       'shared/cache.js': cacheJs('_c'),
-      'teacher/swap.js': '// @ts-check\n_cClear = function () {};\n',
+      'teacher-mobile/swap.js': '// @ts-check\n_cClear = function () {};\n',
     });
     const rr = convert(fnSet, ['shared/cache.js']);
     expect(rr.ok).toBe(false);
@@ -119,11 +120,11 @@ describe('SHARED_VARIABLES: a variable another file sets', () => {
 
 describe('the proof catches a SHARED_VARIABLES bridge that goes wrong', () => {
   const repo = fixture('_d');
-  const made = convert(repo, ['shared/cache.js', 'teacher/swap.js']).edits;
+  const made = convert(repo, ['shared/cache.js', 'teacher-mobile/swap.js']).edits;
   const prove = (file, f) => {
     const edits = new Map(made);
     edits.set(file, f(made.get(file)));
-    return proof(repo, edits, ['shared/cache.js', 'teacher/swap.js']);
+    return proof(repo, edits, ['shared/cache.js', 'teacher-mobile/swap.js']);
   };
 
   it('passes as made', () => expect(prove('shared/cache.js', t => t)).toBe('PROVED'));
@@ -132,10 +133,10 @@ describe('the proof catches a SHARED_VARIABLES bridge that goes wrong', () => {
       prove('shared/cache.js', t =>
         t.replace(/Object\.defineProperties\(window, \{[\s\S]*?\n\}\);/, 'Object.assign(window, { _dHits, _dRows });'),
       ),
-    ).toMatch(/_dHits is set again by teacher\/swap.js: a copy on window would go stale/));
+    ).toMatch(/_dHits is set again by teacher-mobile\/swap.js: a copy on window would go stale/));
   it('one name left off the getter and setter', () =>
     expect(prove('shared/cache.js', t => t.replace(/\n {2}_dRows: \{ get[^\n]*/, ''))).toMatch(
-      /_dRows is set again by teacher\/swap.js/,
+      /_dRows is set again by teacher-mobile\/swap.js/,
     ));
   it('a getter that reads another variable', () =>
     expect(prove('shared/cache.js', t => t.replace('get: () => _dHits', 'get: () => _dRows'))).toMatch(
@@ -147,11 +148,11 @@ describe('the proof catches a SHARED_VARIABLES bridge that goes wrong', () => {
     ).toMatch(/is neither the old statement/));
   it('a module that imports a shared name', () =>
     expect(
-      prove('teacher/swap.js', t =>
+      prove('teacher-mobile/swap.js', t =>
         t.replace('/* Swap. */\n', "/* Swap. */\nimport { _dHits } from '../shared/cache.js';\n"),
       ),
     ).toMatch(
-      /NOT PROVED teacher\/swap.js: imports _dHits, which shared\/cache.js shares through a getter and setter/,
+      /NOT PROVED teacher-mobile\/swap.js: imports _dHits, which shared\/cache.js shares through a getter and setter/,
     ));
 });
 
@@ -195,7 +196,7 @@ async function runConverted(p, rels) {
   expect(r.ok).toBe(true);
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-shared-vars-'));
   try {
-    for (const rel of ['shared/cache.js', 'teacher/swap.js', 'teacher/reader.js']) {
+    for (const rel of ['shared/cache.js', 'teacher-mobile/swap.js', 'teacher-mobile/reader.js']) {
       const text = r.edits.get(rel) ?? fixture(p).read(rel);
       fs.mkdirSync(path.join(dir, path.dirname(rel)), { recursive: true });
       fs.writeFileSync(path.join(dir, rel), text);
@@ -220,7 +221,7 @@ describe('a cache swap through the getter and setter leaves the same state as th
 
   it('with both files modules', async () => {
     const before = runClassic('_f');
-    expect(await runConverted('_f', ['shared/cache.js', 'teacher/swap.js'])).toEqual(before);
+    expect(await runConverted('_f', ['shared/cache.js', 'teacher-mobile/swap.js'])).toEqual(before);
   });
 
   it('and a plain copy on window, the shape SHARED_VARIABLES replaces, would not', async () => {

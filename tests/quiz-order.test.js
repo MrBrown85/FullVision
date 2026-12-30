@@ -73,16 +73,6 @@ describe('the items and key, as save_quiz checks them', () => {
   });
 });
 
-describe('an order in words', () => {
-  it('place by place; the key reads the same way', () => {
-    expect(quizOrderWords(Q, [B, A, D, C])).toBe('1. Charge laid; 2. Arrest; 3. Sentencing; 4. Trial');
-    expect(quizOrderWords(Q, KEY.answer)).toBe('1. Arrest; 2. Charge laid; 3. Trial; 4. Sentencing');
-    expect(QuizResults.parts.answerText({ ...Q, key: KEY }, { answer: [B, A, D, C] })).toBe(
-      '1. Charge laid; 2. Arrest; 3. Sentencing; 4. Trial',
-    );
-  });
-});
-
 describe('quizOrderRight: the right order’s neighbouring pairs an answer keeps', () => {
   it('a pair counts wherever it stands; only the right order has every one', () => {
     expect(quizOrderRight(Q, [A, B, C, D], KEY)).toEqual({ right: 3, of: 3, ids: [A, B, C] });
@@ -242,24 +232,6 @@ describe('Demo Mode’s sample quiz with Ordering', () => {
     clearProfCache();
   });
 
-  it('is made with the switch on; Partial Credit earns a share for each step kept, All or Nothing only the order', () => {
-    const quiz = QuizData.get('sci8', AID);
-    expect(quiz.questions.map(x => x.kind)).toEqual(['order', 'order', 'choice']);
-    expect(quiz.questions.map(x => quizKeyProblem(x))).toEqual([null, null, null]);
-    const m = QuizResults.model('sci8', AID);
-    const [see, waves] = quiz.questions.map(x => x.id);
-    const got = first => {
-      const s = m.students.find(x => x.first === first).sug.counted.questions;
-      return [s[see].earned, s[waves].earned];
-    };
-    expect(got('Cece')).toEqual([2, 1]);
-    expect(got('Noor')).toEqual([0.5, 1]);
-    expect(got('Sam')).toEqual([0.5, 0]);
-    expect(got('Liam')).toEqual([1, 0]);
-    expect(got('Mateo')).toEqual([0, 0]);
-    expect(got('Priya')).toEqual([2, 1]);
-  });
-
   it('each try carries its items in the order its seed draws, never saved in the right order', () => {
     const quiz = QuizData.get('sci8', AID);
     const tries = getQuizTries('sci8', AID).students.flatMap(s => s.tries || []);
@@ -270,33 +242,5 @@ describe('Demo Mode’s sample quiz with Ordering', () => {
         expect(t.question_order.choices[q.id]).toEqual(quizItemOrder(ids, [], t.question_order.seed));
       }
     }
-  });
-
-  it('By Question folds the same order into one row and reads it place by place', () => {
-    const m = QuizResults.model('sci8', AID);
-    const q = m.questions[0];
-    const rows = QuizCardGroups.layout(m, q).rows;
-    const right = rows.find(r => r.right);
-    expect(right.who.map(x => x.s.first).sort()).toEqual(['Cece', 'Priya']);
-    expect(right.text).toBe(
-      '1. Light reflects off the object; 2. Light enters the cornea; 3. The lens focuses the light; ' +
-        '4. The retina detects the light; 5. The optic nerve carries the signal to the brain',
-    );
-    const swapped = rows.find(r => r.who && r.who.length === 2 && !r.right);
-    expect(swapped.who.map(x => x.s.first).sort()).toEqual(['Noor', 'Sam']);
-    const ids = q.choices.map(c => c.id);
-    expect(QuizCardGroups.formOf(q, { answer: ids.slice().reverse() })).toEqual(ids.slice().reverse());
-    expect(QuizCardGroups.formOf(q, { answer: ids.slice(1) })).toBeNull();
-  });
-
-  it('Class Results names the wrong neighbour placed most', () => {
-    const rows = ClassResultsQuiz.stats(QuizResults.model('sci8', AID));
-    expect(rows.map(r => [r.right, r.partly, r.wrong])).toEqual([
-      [2, 3, 1],
-      [3, 0, 3],
-      [4, 0, 2],
-    ]);
-    // Noor and Sam put the lens before the cornea, and Mateo, who has the order backwards, does too.
-    expect(rows[0].top).toEqual({ text: 'The lens focuses the light → Light enters the cornea', count: 3 });
   });
 });

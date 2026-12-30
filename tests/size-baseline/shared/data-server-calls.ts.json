@@ -1,6 +1,6 @@
 {
   "functions": {
-    "_callRpcWithAuthGuard": 80,
+    "_callRpcWithAuthGuard": 73,
     "_writeRpc": 52
   }
 }

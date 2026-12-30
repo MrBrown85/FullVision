@@ -9,6 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkKept } from '../shared/work-kept.ts';
 import { parseHTML } from 'linkedom';
 import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
+import { noteChoice } from '../data-api/changes.ts';
+import { readWall } from '../features/work-wall/model/wall.ts';
 
 describe('work-thumbs', () => {
   /**
@@ -704,16 +706,7 @@ describe('work-wall-groups', () => {
   const S = NAMES.map((_, i) => U(101 + i));
   const [AIDEN, OLIVIA, INES, MARCUS, SOFIA] = S;
 
-  let doc;
-  let stubDocument;
   let wasDemo;
-  let realPA;
-
-  const text = el => el.textContent.replace(/\s+/g, ' ').trim();
-  const $ = sel => doc.querySelector(sel);
-  const $$ = sel => [...doc.querySelectorAll(sel)];
-  const click = el => el.dispatchEvent(new doc.defaultView.Event('click', { bubbles: true }));
-  const pill = f => $('.ww-pill[data-filter="' + f + '"]');
 
   function sub(sid, n) {
     return {
@@ -760,80 +753,65 @@ describe('work-wall-groups', () => {
       submissions: [sub(sender, 1), sub(INES, 2), sub(MARCUS, 3), sub(SOFIA, 4)],
     });
     clearProfCache();
+    noteChoice(); // the wall is read again
   }
 
   beforeEach(() => {
     localStorage.clear();
     wasDemo = window.isDemoMode;
     window.isDemoMode = () => true;
-    stubDocument = globalThis.document;
-    doc = parseHTML('<!DOCTYPE html><html><body><div id="main"></div></body></html>').document;
-    globalThis.document = doc;
-    globalThis.requestAnimationFrame = fn => fn();
-    realPA = window.PageAssignments;
-    window.PageAssignments = { openGrader: () => {}, graderOpen: () => false };
   });
   afterEach(() => {
-    WorkWall.close(true);
-    window.PageAssignments = realPA;
-    globalThis.document = stubDocument;
     clearClass(CID);
     localStorage.clear();
     window.isDemoMode = wasDemo;
   });
 
   describe('the Work Wall on a pair', () => {
+    const wall = (show = 'all') => readWall(CID, PIECE, 'name', show, '');
+    const count = name => wall().chips.find(chip => chip.name === name).count;
+    const cards = show => wall(show).groups.flatMap(group => group.cards);
+    const shown = show => cards(show).map(card => card.studentId);
+
     it("To Grade and Not In are GraderWork's: the pair counts once", () => {
       seed();
       const c = GraderWork.workCounts(CID, PIECE);
       expect([c.tograde, c.groups, c.notin]).toEqual([4, 1, 2]);
-      WorkWall.open(CID, PIECE);
-      expect(text(pill('tograde'))).toBe('To Grade ' + c.tograde);
-      expect(text(pill('notin'))).toBe('Not In ' + c.notin);
+      expect([count('To Grade'), count('Not In')]).toEqual([4, 2]);
       // All still has a card per student.
-      expect(text(pill('all'))).toBe('All 7');
-      expect($$('.ww-card').length).toBe(7);
+      expect(count('All')).toBe(7);
+      expect(cards('all').length).toBe(7);
     });
 
     it('the To Grade filter shows a card per piece of work: the pair once, by the one who sent', () => {
       seed();
-      WorkWall.open(CID, PIECE);
-      click(pill('tograde'));
-      const shown = $$('.ww-card').map(el => el.getAttribute('data-sid'));
-      expect(shown.length).toBe(GraderWork.workCounts(CID, PIECE).tograde);
-      expect(shown).toContain(AIDEN);
-      expect(shown).not.toContain(OLIVIA);
-      expect(shown).toEqual(expect.arrayContaining([INES, MARCUS, SOFIA]));
+      expect(shown('toGrade').length).toBe(GraderWork.workCounts(CID, PIECE).tograde);
+      expect(shown('toGrade')).toContain(AIDEN);
+      expect(shown('toGrade')).not.toContain(OLIVIA);
+      expect(shown('toGrade')).toEqual(expect.arrayContaining([INES, MARCUS, SOFIA]));
     });
 
     it('the card that stands for the pair is the one with the work, whoever is first by name', () => {
       seed({ sender: OLIVIA });
-      WorkWall.open(CID, PIECE);
-      click(pill('tograde'));
-      const shown = $$('.ww-card').map(el => el.getAttribute('data-sid'));
-      expect(shown).toContain(OLIVIA);
-      expect(shown).not.toContain(AIDEN);
-      expect($('.ww-card[data-sid="' + OLIVIA + '"] img')).not.toBeNull();
+      expect(shown('toGrade')).toContain(OLIVIA);
+      expect(shown('toGrade')).not.toContain(AIDEN);
+      expect(cards('toGrade').find(card => card.studentId === OLIVIA).handedIn.pages).toHaveLength(1);
     });
 
     it('a member graded separately is their own piece again, on the wall as in GraderWork', () => {
       seed();
       Grader.gradeSeparately(CID, PIECE, OLIVIA);
-      const c = GraderWork.workCounts(CID, PIECE);
-      expect(c.tograde).toBe(5);
-      WorkWall.open(CID, PIECE);
-      expect(text(pill('tograde'))).toBe('To Grade 5');
-      click(pill('tograde'));
-      expect($$('.ww-card').length).toBe(5);
+      expect(GraderWork.workCounts(CID, PIECE).tograde).toBe(5);
+      expect(count('To Grade')).toBe(5);
+      expect(cards('toGrade').length).toBe(5);
     });
 
     it('on Each Student nothing is merged: Olivia sent nothing and is Not In', () => {
       seed({ groupWork: 'each' });
       const c = GraderWork.workCounts(CID, PIECE);
-      WorkWall.open(CID, PIECE);
-      expect(text(pill('tograde'))).toBe('To Grade ' + c.tograde);
-      expect(text(pill('notin'))).toBe('Not In ' + c.notin);
+      expect([count('To Grade'), count('Not In')]).toEqual([c.tograde, c.notin]);
       expect(c.ids.notin).toContain(OLIVIA);
+      expect(shown('notIn')).toContain(OLIVIA);
     });
   });
 });

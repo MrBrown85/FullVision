@@ -15,9 +15,6 @@ interface GraderWorkCounts {
   ids: Record<string, string[]>;
 }
 
-/** The counts the grader's Show menu reads: students per state. */
-type GraderShowCounts = Pick<GraderWorkCounts, 'tograde' | 'toreturn' | 'returned' | 'notin' | 'all'>;
-
 /** What GraderWork.classWorkCounts says of a class's work (shared/grader.ts). */
 interface GraderClassWorkCounts {
   tograde: number;

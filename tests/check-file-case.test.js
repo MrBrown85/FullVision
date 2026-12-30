@@ -17,7 +17,7 @@ describe('file name case check', () => {
   it('reads src, href and relative imports, and skips outside addresses', () => {
     const html =
       '<script src="/shared/a.js?v=2"></script><link href="https://x.y/z.css"><a href="#top"><img src="../b.png">';
-    expect(referencesIn(html, 'teacher/app.html', true)).toEqual(['shared/a.js', 'b.png']);
+    expect(referencesIn(html, 's/index.html', true)).toEqual(['shared/a.js', 'b.png']);
     const js = "import x from './Calc.js'; const m = await import('../shared/m.js'); import y from 'vitest';";
     expect(referencesIn(js, 'shared/q.js', false)).toEqual(['shared/Calc.js', 'shared/m.js']);
   });
@@ -33,11 +33,11 @@ describe('file name case check', () => {
   it('reports a page tag and an import with the wrong case, and passes a right one', () => {
     const bad = tree({
       'shared/calc.ts': '',
-      'teacher/app.html': '<script src="/shared/Calc.ts"></script>',
+      's/index.html': '<script src="/shared/Calc.ts"></script>',
       'shared/use.ts': "import a from './Calc.ts';",
     });
     expect(caseProblems(bad)).toHaveLength(2);
-    const good = tree({ 'shared/calc.ts': '', 'teacher/app.html': '<script src="/shared/calc.ts"></script>' });
+    const good = tree({ 'shared/calc.ts': '', 's/index.html': '<script src="/shared/calc.ts"></script>' });
     expect(caseProblems(good)).toEqual([]);
   });
 
