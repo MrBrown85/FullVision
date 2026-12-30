@@ -390,6 +390,53 @@ it.each(['upsert_tag_score', 'submit_support_report'])(
   },
 );
 
+it('counts a mark just made and one from before while a class hangs, and sends each once when that teacher is back', async () => {
+  await usedBefore(ctx => {
+    goOffline(ctx);
+    mark(ctx, 3);
+  });
+  host.online = true;
+  const { request } = host;
+  const landed = [];
+  let [isDown, isHung] = [true, false];
+  host.request = (json, done, file) => {
+    const { path, body } = JSON.parse(json);
+    if (isDown && path.endsWith('/upsert_tag_score')) return setTimeout(() => done(503, '{}'), 0);
+    if (path.endsWith('/exchange') && body.p_class === 'sci8') {
+      if (isHung) return setTimeout(() => done(0, ''), 400); // the app gives up on it, after 30 seconds (Network.swift)
+      landed.push(...body.p_changes.map(({ id }) => id));
+    }
+    return request(json, done, file);
+  };
+  const ctx = await open();
+  await expect.poll(() => host.requests.some(({ body }) => body?.p_class === 'sci8'), { timeout: 4000 }).toBe(true);
+  await settle(200);
+  expect(saving(ctx)).toMatchObject({ state: 'saving' });
+  isHung = true;
+  const at = { classId: 'sci8', studentId: 'st2', assessmentId: 'sci8a1' };
+  const [row, { level }] = Object.entries(ctx.FullVisionDoor.readMark(at).levels)[0];
+  ctx.FullVisionDoor.setLevel(at, row, { level: level === 1 ? 2 : 1, plusMinus: 0 });
+  // On the very next line, so the mark has not begun to go.
+  expect(String(await ctx.FullVisionDoor.signOut(false))).toMatch(/^2 changes haven’t reached the server yet/);
+
+  // They leave it, and the sign-in ends. The next teacher's app sends neither.
+  [isDown, isHung] = [false, false];
+  close();
+  const firstAgain = anotherSignsIn();
+  host.requests.length = 0;
+  const theirs = await open();
+  await settle(500);
+  expect(saving(theirs)).toEqual(SAVED);
+  expect([landed, sent('upsert_tag_score')]).toEqual([[], []]);
+
+  firstAgain();
+  const again = await open();
+  await expect.poll(() => saving(again), { timeout: 4000 }).toEqual(SAVED);
+  await settle(300);
+  expect(landed).toHaveLength(1);
+  expect(sent('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
+});
+
 it('keeps what one teacher left apart from the next one’s, and sends it when they are back', async () => {
   await usedBefore(markAndPage);
   host.online = true;
