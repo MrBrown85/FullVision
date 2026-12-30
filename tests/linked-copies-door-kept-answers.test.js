@@ -57,9 +57,6 @@ const SINCE = {
 const gradesOf = (name, when, style) =>
   SINCE[name]?.[when] ? withPercents(...SINCE[name][when])[style] : kept.cases[name].grades[when][style];
 
-/** Off its rubric, the lab no longer counts and no Undo is offered: found on Dec 29, 2026 (O14), and not held here. */
-const NO_UNDO_YET = 'off its rubric';
-
 let copies, door;
 beforeAll(async () => {
   useDoor();
@@ -123,7 +120,6 @@ describe.each(['proficiency', 'letter', 'both'])('in a %s class', style => {
     );
     expect(sent.filter(({ thing }) => thing)).toHaveLength(changed.length);
 
-    if (name === NO_UNDO_YET) return;
     if (gradesThere().join() !== start.grades.join()) expect(undo).not.toBeNull();
     undo?.();
     expect(gradesThere()).toEqual(start.grades);
