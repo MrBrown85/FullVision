@@ -4,6 +4,7 @@ import { readMark } from '../../../data-api/marks.ts';
 import type { QuizStudent } from '../../../data-api/quizzes.ts';
 import { typeComment } from '../../../data-api/typed.ts';
 import { useDoor, useUnsaved } from '../../../data-api/useDoor.ts';
+import { useAsItGoes } from '../../../ui/useAsItGoes.ts';
 import { LABELS } from '../model/labels.ts';
 import css from './OverallComment.module.css';
 import type { Grading } from './useGrading.ts';
@@ -28,15 +29,7 @@ function useTyped(cell: Cell, act: Grading['act']) {
     const timer = setTimeout(() => saveNow(), REST);
     return () => clearTimeout(timer);
   }, [typed]);
-  useEffect(() => {
-    const gone = () => saveNow();
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
-    window.addEventListener('pagehide', gone, { capture: true });
-    return () => {
-      window.removeEventListener('pagehide', gone, { capture: true });
-      gone();
-    };
-  }, []);
+  useAsItGoes(save);
   const leave = () => {
     save();
     setTyped(null);

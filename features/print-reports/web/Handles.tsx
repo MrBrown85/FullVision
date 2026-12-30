@@ -1,5 +1,6 @@
 import type { ClipboardEvent, FocusEvent, KeyboardEvent } from 'react';
 import { useRef, useState } from 'react';
+import { useAsItGoes } from '../../../ui/useAsItGoes.ts';
 import { LABELS } from '../model/labels.ts';
 import type { PartKey, WordedKey } from '../model/partList.ts';
 import type { RowRef } from '../model/setup.ts';
@@ -9,7 +10,6 @@ import css from './Handles.module.css';
 import type { OnPage } from './onPage.ts';
 import { useOnPage } from './onPage.ts';
 import parts from './Parts.module.css';
-import { useAsItGoes } from './useAsItGoes.ts';
 
 /** − at the left of a row that can be left off. */
 export function TakeOff({ part, row }: { readonly part: PartKey; readonly row: RowRef }) {
