@@ -76,9 +76,11 @@ export function commentsOf(
 /** On a group's row, a line for each member graded with it. On a student's own, one they already have. */
 export function aloneOf(reading: Reading, studentId: StudentId, rowId: RowId, stands: Stands): readonly AloneLine[] {
   const { classId, assessmentId, marking, byCompetency, students } = reading;
-  if (byCompetency || marking.kind === 'competencies') return [];
+  const isCompetency = marking.kind === 'competencies';
+  // A competency's row takes no new one. What was a member's own there before the group's is still theirs to change.
+  if (byCompetency || (isCompetency && stands.as !== 'group')) return [];
   const isEarlier = isSwapped(reading, stands);
-  const mayAdd = stands.as === 'group' && marking.kind !== 'singlePoint';
+  const mayAdd = stands.as === 'group' && marking.kind !== 'singlePoint' && !isCompetency;
   const isOpen = (id: StudentId) => !readMark({ classId, studentId: id, assessmentId }).locked;
   const who = stands.as === 'group' ? stands.members.filter(isOpen) : [studentId];
   return who.flatMap(id => {

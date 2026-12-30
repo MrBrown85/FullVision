@@ -2,9 +2,9 @@
 /* grade-card-typed.ts — what is typed on a grading card, and its save: points and comments. */
 
 import { readPoints, scoreTyped } from '../data-api/grading.ts';
-import { giveRowComment } from '../data-api/marking.ts';
+import { giveRowComment, readBoxes } from '../data-api/marking.ts';
 import { readMark } from '../data-api/marks.ts';
-import { typeComment, typePoints } from '../data-api/typed.ts';
+import { typeInBox, typePoints } from '../data-api/typed.ts';
 import { POINTS_EXTRA_CREDIT_FACTOR, formatPoints, pointsPctHtml } from '../shared/constants.ts';
 import { _critComment, MCritOwn } from './crit-own.ts';
 import { _fitCritComment } from './grade-card.ts';
@@ -124,8 +124,8 @@ export function _saveOverallComment(cid: string, el: HTMLTextAreaElement) {
   delete Grading._commentTimers[key];
   var cell = cellOf(cid, el.dataset.sid as string, el.dataset.aid as string);
   var text = el.value.trim();
-  if (text === readMark(cell).comment) return;
-  typeComment(cell, text);
+  if (text === readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment) return;
+  typeInBox(cell, text);
   _syncReturnBar();
 }
 // + and − step within the same limit as typing: 0 up to the bonus cap.

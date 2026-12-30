@@ -55,6 +55,8 @@ const open = fields =>
       ...studentNamed('ana', 'Ana', 'Birch'),
       ...studentNamed('ben', 'Ben', 'Cedar'),
       ...studentNamed('cal', 'Cal', 'Dogwood'),
+      ['rubric', 'talks', { name: 'Talks', style: 'standard' }],
+      ['criterion', 'crit', { rubric: 'talks', name: 'Plan It', competencies: ['plan'] }],
       ['assessment', LAB, { title: 'Lab', scoring: 'levels', assigned: '2026-10-05', ...fields }],
     ],
   });
@@ -501,4 +503,75 @@ it('Mark Blank Cells: a pair with only its comment is blank but for the one with
   expect([ANA, BEN].map(blanks.kindOf)).toEqual(['blank', 'blank']);
   type(ANA, 'See me, Ana.');
   expect([ANA, BEN].map(blanks.kindOf)).toEqual([null, 'blank']);
+});
+
+/* On a row, in Assignments: the line for one student holds what was hers there before the row was the pair's. */
+const rowLines = row => {
+  const { line } = block.readBlock(ID, LAB, 'ana', '').rows.find(({ rowId }) => rowId === row);
+  return line.alone.map(({ first, comment }) => [first, comment.text]);
+};
+const partsOn = (at, row) =>
+  Object.fromEntries(
+    Object.values(parts.changes.read(ID, `${at.studentId}/${LAB}`).parts)
+      .filter(({ criterion, competency }) => (criterion ?? competency) === row)
+      .map(({ part, put }) => [part, put]),
+  );
+
+it('hers on a rubric’s row is on her line there, and changed there leaves the pair’s comment', async () => {
+  parts = await open({ rubric: 'talks' });
+  marking.giveRowComment(ANA, 'crit', 'comment', 'Ana, plan first.');
+  inPairs();
+  blockAct.rowCommentLeft(ANA, 'crit', 'comment', 'Plan together.');
+  expect(rowLines('crit')).toEqual([
+    ['Ana Only:', 'Ana, plan first.'],
+    ['Ben Only:', ''],
+  ]);
+  blockAct.rowCommentLeft(ANA, 'crit', 'own', 'Ana, plan aloud.');
+  expect([partsOn(ANA, 'crit'), partsOn(BEN, 'crit')]).toEqual([
+    { line: 'Plan together.', own: 'Ana, plan aloud.' },
+    { line: 'Plan together.' },
+  ]);
+  undo.undoLast(ID);
+  expect(rowLines('crit')[0]).toEqual(['Ana Only:', 'Ana, plan first.']);
+  expect(partsOn(ANA, 'crit').line).toBe(both('Plan together.', 'Ana, plan first.'));
+});
+
+it('hers on a competency is on her line there too, to change or take off', async () => {
+  parts = await open(LEVELS);
+  marking.giveRowComment(ANA, 'plan', 'comment', 'Ana, plan first.');
+  inPairs();
+  blockAct.rowCommentLeft(ANA, 'plan', 'comment', 'Plan together.');
+  expect(rowLines('plan')).toEqual([['Ana Only:', 'Ana, plan first.']]);
+  blockAct.rowCommentLeft(ANA, 'plan', 'own', 'Ana, plan aloud.');
+  expect(lines()).toEqual([both('Plan together.', 'Ana, plan aloud.'), 'Plan together.']);
+  blockAct.rowCommentLeft(ANA, 'plan', 'own', '');
+  expect([lines(), rowLines('plan')]).toEqual([['Plan together.', 'Plan together.'], []]);
+});
+
+it('scored on a rubric in the same save as it is made a pair’s, or after, what is hers on a row doesn’t reach him', async () => {
+  for (const isAtOnce of [true, false]) {
+    parts = await open(LEVELS);
+    typed.typeRowLevel(ANA, 'plan', 3);
+    marking.giveRowComment(ANA, 'plan', 'comment', 'Ana, plan first.');
+    const onRubric = { scoring: 'rubric', rubricId: 'talks' };
+    if (isAtOnce) save({ ...onRubric, together: { way: 'pair', pairs: [['ana', 'ben']] } });
+    else {
+      inPairs();
+      save(onRubric);
+    }
+    typed.typeRowLevel(ANA, 'crit', 2);
+    expect(partsOn(ANA, 'crit')).toMatchObject({ level: { level: 2 }, line: 'Ana, plan first.' });
+    expect(partsOn(BEN, 'crit')).toEqual({ level: { level: 2, sign: 0 } });
+  }
+});
+
+it('a row graded for each student, given back to the pair, gives him her level, and not what is hers alone', async () => {
+  const each = await import('../data-api/eachStudent.ts');
+  parts = await open(LEVELS);
+  typed.typeRowLevel(ANA, 'ask', 3);
+  marking.giveRowComment(ANA, 'ask', 'comment', 'Ana, ask more.');
+  inPairs();
+  for (const isEach of [true, false]) each.setEachRows(ID, LAB, [{ rowId: 'ask', isEach }]);
+  expect(levels('ask')).toEqual([3, 3]);
+  expect(partsOn(BEN, 'ask')).toEqual({ level: { level: 3, sign: 0 } });
 });
