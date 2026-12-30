@@ -139,7 +139,7 @@ jobs:
         run: node scripts/waiting-shrinks.mjs HEAD^1
 
       # Only layer/grades/ works out a grade. What still does elsewhere is listed in tests/one-grade-place.json, which
-      # tests/one-grade-place.test.js holds to the code; this fails when the list is longer than it was.
+      # tests/one-grade-place.test.js holds to the code; this fails when the list has a name or a sum more.
       - name: Check that no more grade math is outside its one place
         run: node scripts/one-grade-place/place.mjs HEAD^1
 

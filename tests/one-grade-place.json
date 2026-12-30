@@ -320,7 +320,8 @@
       "studentMarkText",
       "tagMarksByAssessment",
       "withReturnedOnly"
-    ]
+    ],
+    "sums": ["Number(cell.value) / max"]
   },
   "teacher-mobile/components.ts": { "calc": ["levelCode", "roundLevel"] },
   "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] },
