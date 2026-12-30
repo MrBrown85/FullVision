@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { madeUpPage } from './student-photo.js';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot, logOut } from './student-card-fake.js';
 
 /* Write Your Work, the student's editor (W4; s/writing.ts, s/writing-edit.ts, s/send-writing.ts), in Demo Mode with
@@ -159,6 +160,42 @@ for (const [where, device] of [
     });
   });
 }
+
+test.describe('Replace', () => {
+  test.use(PHONE);
+
+  test('opens with the writing handed in, and a photo alone goes beside it, not in its place', async ({ page }) => {
+    const { posts, errors } = await demo(page);
+    await checkAndSend(page, false);
+    await editor(page);
+    await page.keyboard.type('Beans lean to the light');
+    await page.getByRole('button', { name: 'Back' }).click();
+    const card = page.getByRole('region', { name: 'Writing' });
+    const handIn = async () => {
+      await page.getByRole('button', { name: 'Hand In' }).click();
+      await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
+      await page.getByRole('button', { name: 'Back to Assignments' }).click();
+      await page.getByRole('button', { name: /^My Learning/ }).click();
+      await page.locator('.sp-ml-work .sp-ml-row', { hasText: 'Science Fair Proposal' }).click();
+    };
+    const replace = async () => {
+      await page.getByRole('button', { name: 'Replace Photos' }).click();
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Replace Photos' }).click();
+      await expect(card).toContainText('Beans lean to the light');
+    };
+    await handIn();
+    await replace();
+    const { file } = await madeUpPage(page);
+    await page.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
+    await expect(page.getByRole('button', { name: 'Hand In' })).toBeEnabled();
+    await handIn();
+    await replace();
+    await card.getByRole('button', { name: 'Edit Your Writing' }).click();
+    await expect(page.getByRole('textbox', { name: 'Your writing' })).toHaveText('Beans lean to the light');
+    expect(posts).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+});
 
 test.describe('the editor', () => {
   test.use(CHROMEBOOK);

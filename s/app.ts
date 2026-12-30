@@ -2342,10 +2342,10 @@ export interface StudentAppState {
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
     // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
-    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
+    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js). #demo-card-fix: the
+    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.js).
     var m =
-      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
+      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|fix|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
       );
     if (!m) return false;
@@ -2364,12 +2364,12 @@ export interface StudentAppState {
     };
     pageState.adding = null;
     pageState.S.demo = true;
-    pageState.S.demoSend = !kind || kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    pageState.S.demoSend = ['', 'send', 'reflect', 'group', 'revise', 'fix'].includes(kind);
     // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
     pageState.S.demoGroup = kind === 'group';
-    pageState.S.demoReflect = kind === 'reflect';
+    Object.assign(pageState.S, { demoReflect: kind === 'reflect', demoFix: kind === 'fix' });
     pageState.S.demoRevise = kind === 'revise';
     pageState.S.demoRevisions = null;
     pageState.S.typed = prettyCode(DEMO.code);
