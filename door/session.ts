@@ -64,8 +64,13 @@ const SILENT_AFTER = 30_000;
 let hearSilence = (): void => undefined;
 export const onSilence = (hear: () => void): void => void (hearSilence = hear);
 
+/** The check of the sign-in, as FullVision opens. Nothing is asked of the server before it has ended. */
+let checked: Promise<unknown> = Promise.resolve();
+export const askAfter = (check: Promise<unknown>): void => void (checked = check);
+
 async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
+  await checked;
   const send = async () => {
     const silence = setTimeout(hearSilence, SILENT_AFTER);
     const answer = await Promise.resolve(session.client()?.rpc(name, asks)).finally(() => clearTimeout(silence));
@@ -149,6 +154,7 @@ export const files: FileDoor = {
   },
   async get(name) {
     if (standIn) return standIn.get(name);
+    await checked;
     const { data, error } = await bucket().download(name);
     if (!data) throw error ?? new Error('The file did not come.');
     return data;

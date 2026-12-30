@@ -42,6 +42,12 @@ export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,
   /** Resolves once the server has checked the session. Nobody is signed in: the browser goes to the sign-in page. */
   check: (): Promise<void> => requireAuth(),
+  /** Whether the server has just turned this page's sign-in down. Asked once. */
+  wasTurnedAway(): boolean {
+    const is = sessionStorage.getItem('fv-turned-away') === '1';
+    sessionStorage.removeItem('fv-turned-away');
+    return is;
+  },
   renew: (): Promise<boolean> => renewSession(),
   signIn: (email: string, password: string): Promise<SessionAnswer> => signIn(email, password),
   signUp: (email: string, password: string, name: string): Promise<SessionAnswer> => signUp(email, password, name),

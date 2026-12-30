@@ -1,5 +1,6 @@
-// Starting FullVision and opening a class. What this device has is on screen at once, and can be marked at once: the server
-// is asked for the rest behind it, and what was done meanwhile is not lost.
+// Starting FullVision and opening a class. What this device has is on screen at once, locked until the server has said the
+// sign-in is good or can't be reached (docs/DECISIONS.md, "Start-up draws the saved class list first"). Then it can be
+// marked at once: the server is asked for the rest behind it, and what was done meanwhile is not lost.
 import '../data-api/layer.ts';
 import { browserStore } from '../layer/browser-store.ts';
 import { openClassList } from '../layer/class-list.ts';
@@ -10,7 +11,7 @@ import { may } from './access.ts';
 import { noteChoice, tellElsewhere, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
-import { files, savedTeacher, server, standFor } from './session.ts';
+import { askAfter, files, savedTeacher, server, standFor } from './session.ts';
 import { hasListCome, readLine, sendNow, sendSoon, startSending, stopSending } from './sending.ts';
 
 /** The class last open, kept with the account and so the same on every device. */
@@ -37,8 +38,8 @@ const placeOf = (teacher: TeacherId): ClassId => teacher as string as ClassId;
 
 let stopTelling = (): void => undefined;
 
-async function openLayer(teacher: TeacherId): Promise<void> {
-  const store = await browserStore(teacher);
+async function openLayer(teacher: TeacherId, checked: Promise<unknown> | null): Promise<void> {
+  const store = await browserStore(teacher, checked);
   const parts = putTogether({ teacher, server, store, door: files, changed: sendSoon });
   await parts.changes.open(placeOf(teacher));
   // The sync dot and Sign Out say what waits from the start, in the classes not shown too.
@@ -57,18 +58,29 @@ async function openLayer(teacher: TeacherId): Promise<void> {
   stopTelling = () => stops.forEach(stop => stop());
 }
 
+let isChecking = false;
+
+/** Locks the page until the check has ended. One that fails ends in the sign-in page, and never here: what was done
+    meanwhile was written nowhere, so it goes with this page. */
+async function lockedFor(signInCheck: Promise<unknown>): Promise<void> {
+  isChecking = true;
+  await signInCheck.catch(reportError);
+  isChecking = false;
+  noteChoice();
+}
+
 /** The teacher's classes, and the one last open, ready to read. With `signInCheck`, the classes saved on this device open
-    at once, and nothing is sent until the check passes. */
+    at once, and nothing is taken, written or sent until it has ended. */
 export async function openFullVision(signInCheck?: Promise<unknown>): Promise<ClassId | null> {
   if (inDemoMode()) standFor(await (await import('./demo.ts')).openStandIn());
-  const checked = Promise.resolve(signInCheck);
+  const checked = signInCheck ? lockedFor(signInCheck) : null;
+  if (checked) askAfter(checked);
   if (!savedTeacher()) await checked; // which goes to the sign-in page
   const teacher = savedTeacher();
   if (!teacher) throw new Error('Nobody is signed in.');
-  await openLayer(teacher.id);
-  const begun = checked.then(startSending);
+  await openLayer(teacher.id, checked);
+  const begun = Promise.resolve(checked).then(startSending);
   if (!layer().classes.read().length) await begun.then(() => sendNow());
-  else begun.catch(reportError);
   const first = openClassId();
   if (first) {
     // One that can't come is said on its page. The teacher's other classes can still be opened.
@@ -176,8 +188,8 @@ export async function openDemo(): Promise<ClassId | null> {
   return openFullVision();
 }
 
-/** Whether the page must take no changes: only while a class with nothing here is on its way. */
-export const isLocked = (): boolean => isArriving();
+/** Whether the page must take no changes: a class with nothing here is on its way, or the sign-in isn't checked yet. */
+export const isLocked = (): boolean => isArriving() || isChecking;
 
 /** Whether any class picked is still on its way. */
 export const isSwitching = (): boolean => isArriving();

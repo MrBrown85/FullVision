@@ -385,6 +385,11 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     wipe();
     window.addEventListener('pagehide', wipe);
     try {
+      sessionStorage.setItem('fv-turned-away', '1'); // for Sign In: the saved sign-in may still look good to this device
+    } catch (e) {
+      /* it goes by the saved sign-in alone */
+    }
+    try {
       document.documentElement.style.visibility = 'hidden';
     } catch (e) {
       /* no page to hide */
@@ -635,6 +640,7 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
         }
         const session = saved && saved.data.session;
         const expected = (session && session.user && session.user.id) || null;
+        let isRenewed = false;
         for (let attempt = 0; ; attempt++) {
           let passing = null;
           try {
@@ -644,6 +650,14 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
             if (!error && data && data.user) {
               if (expected && data.user.id !== expected) return _leaveSignedOut(true);
               return;
+            }
+            // Run out by the server's clock and not by this device's, which is slow: a new token, once. (Not "revoked",
+            // which says nothing of time.)
+            if (error && !isRenewed && /expired/i.test(error.message || '')) {
+              const renewed = await _within(window.renewSession(), _authCheckMs());
+              isRenewed = renewed === true;
+              if (typeof renewed === 'object') throw new Error('The renewal timed out');
+              if (isRenewed) continue;
             }
             // The session is gone (expired or revoked), not just unreachable.
             if (!error || !_isPassingAuthError(error)) return _leaveSignedOut();

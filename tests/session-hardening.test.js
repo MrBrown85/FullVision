@@ -24,7 +24,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 //   • hostname is NOT localhost (so _isDevMode = false)
 //   • __ENV has real-looking creds (so _hasSupabaseConfig = true)
 //   • supabase.createClient returns a stub whose auth.getUser() we control
-function loadSupabaseProd({ getUserResult, getSessionResult }) {
+function loadSupabaseProd({ getUserResult, getSessionResult, refreshSession }) {
   globalThis.window = globalThis;
   globalThis.localStorage = {
     _store: {},
@@ -82,6 +82,7 @@ function loadSupabaseProd({ getUserResult, getSessionResult }) {
         auth: {
           getUser: getUserSpy,
           getSession: getSessionSpy,
+          refreshSession,
           onAuthStateChange() {
             return { data: { subscription: { unsubscribe() {} } } };
           },
@@ -260,6 +261,61 @@ describe('requireAuth — server-side session validation', () => {
         if (had) Object.defineProperty(navigator, 'onLine', had);
         else delete navigator.onLine;
       }
+    });
+  });
+
+  // This computer's clock is an hour slow, or more: it thinks the token good, and the server says it has run out. Guards
+  // who can see what, and the saved classes: a teacher rightly signed in was sent to Sign In, their classes gone.
+  describe('a token the server calls expired', () => {
+    const SAYS = 'invalid JWT: unable to parse or verify signature, token is expired by 1h2m0s';
+    const EXPIRED = {
+      data: { user: null },
+      error: { name: 'AuthApiError', code: 'bad_jwt', status: 403, message: SAYS },
+    };
+    const open = async renewal => {
+      const refreshSession = vi.fn(renewal);
+      const { getUserSpy } = loadSupabaseProd({ getUserResult: EXPIRED, refreshSession });
+      localStorage.setItem('gb-courses', '{}');
+      let settled = false;
+      window.requireAuth().then(() => (settled = true));
+      await vi.waitFor(() => expect(settled || window.location.href !== '').toBe(true), 4000);
+      return { getUserSpy, refreshSession, settled, isKept: localStorage.getItem('gb-courses') !== null };
+    };
+    const session = { access_token: 'new', user: { id: 'u1' } };
+
+    it('is renewed once and asked about again: the teacher stays, their classes too', async () => {
+      const { refreshSession, settled, isKept } = await open(async () => {
+        globalThis._supabase.auth.getUser.mockResolvedValue({ data: { user: { id: 'u1' } }, error: null });
+        return { data: { session }, error: null };
+      });
+      expect({ settled, isKept, at: window.location.href }).toEqual({ settled: true, isKept: true, at: '' });
+      expect(refreshSession).toHaveBeenCalledTimes(1);
+    });
+
+    it('that is renewed and still turned down is a sign-out, and so is one the server won’t renew', async () => {
+      const ended = { name: 'AuthApiError', code: 'refresh_token_not_found', status: 400, message: 'Not Found' };
+      for (const answer of [
+        { data: { session }, error: null },
+        { data: { session: null }, error: ended },
+      ]) {
+        const { refreshSession, settled, isKept } = await open(async () => answer);
+        expect({ settled, isKept, at: window.location.href }).toEqual({
+          settled: false,
+          isKept: false,
+          at: '/login.html',
+        });
+        expect(refreshSession).toHaveBeenCalledTimes(1);
+        delete globalThis._supabase;
+      }
+    });
+
+    it('that can’t be renewed, the internet being gone, says nothing of the sign-in', async () => {
+      const lost = { name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' };
+      const { settled, isKept } = await open(async () => {
+        globalThis._supabase.auth.getUser.mockRejectedValue(new Error('Failed to fetch'));
+        return { data: { session: null }, error: lost };
+      });
+      expect({ settled, isKept, at: window.location.href }).toEqual({ settled: true, isKept: true, at: '' });
     });
   });
 

@@ -17,6 +17,8 @@ async function isNobodyIn(): Promise<boolean> {
 }
 
 async function forgetIfNobody(): Promise<void> {
+  // Nor is it anyone the server won't have: left here, their sign-in would go straight back in, and round again.
+  if (session.wasTurnedAway()) await session.client()?.auth.signOut({ scope: 'local' });
   if (await isNobodyIn().catch(() => false)) await forgetClasses().catch(() => undefined); // the page opens all the same
 }
 
