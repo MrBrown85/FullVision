@@ -151,12 +151,16 @@ test('on the phone, Sign Out asks before it deletes photos that were turned down
   });
   await page.goto(app);
   await page.locator('.m-tab-item[data-tab="students"]').click();
-  await page.locator('[data-action="m-settings"]:visible').first().click();
-  await page.locator('[data-action="m-sign-out"]').click();
+  const pressSignOut = async () => {
+    await page.locator('[data-action="m-settings"]:visible').first().click();
+    await page.locator('[data-action="m-sign-out"]').click();
+  };
+  await pressSignOut();
   await expect.poll(() => asked, SLOW).toEqual([`${LOSES} Sign out anyway?`]);
   expect(await keptHere(page)).toBe(1);
   answer = 'accept';
-  await page.locator('[data-action="m-sign-out"]').click();
+  await expect(page.locator('[data-action="m-sign-out"]')).toHaveCount(0);
+  await pressSignOut();
   await expect(page).toHaveURL(/login/);
   expect(await keptHere(page)).toBe(0);
   await signOut(page, info);
