@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
 import { movedTo, sampleOf } from '../layer/demo/sample.ts';
 import { demoServer } from '../layer/demo/server.ts';
-import { packForPhone, packTeacherPack } from '../scripts/build-teacher-pack.mjs';
+import { packForPhone } from '../scripts/build-teacher-pack.mjs';
 import { syntheticClass } from './eval-fixture.js';
-import { openApp, runPack, serverWith, settle, TEACHER } from './helpers/teacher-pack.js';
+import { runPack, serverWith, settle, TEACHER } from './helpers/teacher-pack.js';
 
 const NOT_SAVED = { state: 'problem', words: "Some changes couldn't be saved" };
 const SAVED = { state: 'saved', words: 'All changes saved' };
@@ -19,14 +19,17 @@ const FILE = 'cccccccc-0000-4000-8000-000000000001';
 const bundle = syntheticClass();
 const classId = bundle.gradebook.course.id;
 
-let packs;
-beforeAll(async () => {
-  packs = [await packTeacherPack(), await packForPhone()];
-}, 60000);
-const before = () => packs[0]; // on today's layer
-const updated = () => packs[1];
+/** What the app of Dec 29 2026, the last on the old tables, left on a phone: `storage` in every case, and each of `left` with it. */
+const KEPT = JSON.parse(readFileSync('tests/fixtures/phone-dec-29.json', 'utf8'));
+const { cell } = KEPT;
 
-let host, storage, cell;
+let pack;
+beforeAll(async () => {
+  pack = await packForPhone();
+}, 60000);
+const updated = () => pack;
+
+let host, storage;
 let close = () => undefined;
 
 /** Both databases behind one address, as they are. */
@@ -76,44 +79,17 @@ function lockTodays() {
   };
 }
 
-/** The app as it was: `then` with a class open, and the app closed. */
-async function usedBefore(then) {
-  const { ctx, close: closeIt } = await runPack({ host, storage, pack: before });
-  ctx.FullVisionTeacher.setOnline(true);
-  await openApp(ctx, classId);
-  const work = ctx.getAssessments(classId).find(each => !each.rubricId && !ctx.isPointsScored(each));
-  cell = { sid: ctx.getStudents(classId)[0].id, aid: work.id, tid: work.tagIds[0] };
-  await then(ctx);
-  await settle(50);
-  closeIt();
-}
-/** `then` was refused, and the app closed before it tried it once more. */
-const refusedBefore = (then, names, after = () => undefined) =>
-  usedBefore(async ctx => {
-    then(ctx);
-    const refused = () => ctx.v2Queue.deadLetter().map(({ endpoint }) => endpoint);
-    await expect.poll(refused, { timeout: 8000 }).toEqual(expect.arrayContaining(names));
-    after(ctx);
-  });
-const mark = (ctx, level) =>
-  ctx.upsertScore(classId, cell.sid, cell.aid, cell.tid, level, '2026-12-19', 'summative', '');
-function goOffline(ctx) {
-  host.online = false;
-  ctx.FullVisionTeacher.setOnline(false);
+/** The phone as the app before left it, closed: by one of the names in the kept file. */
+function before(name) {
+  const left = KEPT.left[name];
+  for (const [key, text] of Object.entries({ ...KEPT.storage, ...left.storage })) storage.set(key, text);
+  host.files.fill(left.files);
+  host.requests.push(...left.asked);
 }
 
 beforeEach(() => {
   [host, storage] = [bothDatabases(), new Map()];
 });
-const fileFor = (ctx, words) =>
-  ctx.FullVisionTeacher.file(host.files.put(Buffer.from(words).toString('base64'), 'image/jpeg'), words.length, '');
-/** With no internet, a mark of 3 and a page of work. */
-const markAndPage = async ctx => {
-  goOffline(ctx);
-  mark(ctx, 3);
-  const [blob, thumb] = ['the page', 'small'].map(words => fileFor(ctx, words));
-  ctx.addStudentWorkPages(classId, cell.sid, cell.aid, [{ blob, thumb, hash: '1'.repeat(64), width: 10, height: 10 }]);
-};
 afterEach(() => close());
 
 /** The updated app opened, the one before it closed. */
@@ -143,7 +119,7 @@ const kept = name =>
 const sent = name => host.requests.filter(({ path }) => path.endsWith('/rpc/' + name)).map(({ body }) => body);
 
 it('sends the mark and the page once, and says all is saved only then', async () => {
-  await usedBefore(markAndPage);
+  before('a mark and a page');
   // The first opening needs the internet: this phone has nothing of the new database's yet.
   host.online = true;
   let answer = () => undefined;
@@ -169,8 +145,7 @@ it('sends the mark and the page once, and says all is saved only then', async ()
 });
 
 it('goes on saying they are not saved, and keeps them, where today’s tables take nothing any more', async () => {
-  await usedBefore(markAndPage);
-  host.online = true;
+  before('a mark and a page');
   lockTodays();
   // Today's outbox tries twice, once each time it is opened, then lets go.
   for (let time = 0; time < 3; time++) {
@@ -190,13 +165,7 @@ it('goes on saying they are not saved, and keeps them, where today’s tables ta
 
 it('goes on saying so for what was already refused before the update, a new observation too', async () => {
   lockTodays();
-  await refusedBefore(
-    ctx => {
-      mark(ctx, 3);
-      ctx.addQuickOb(classId, cell.sid, 'Led the lab', [], 'strength', 'whole-class');
-    },
-    ['upsert_tag_score', 'create_observation'],
-  );
+  before('a refused mark and observation');
   let ctx;
   for (let time = 0; time < 3; time++) {
     ctx = await open();
@@ -209,17 +178,7 @@ it('goes on saying so for what was already refused before the update, a new obse
 });
 
 it('does not go on about a refused mark once a newer one in its place is saved', async () => {
-  const { request } = host;
-  lockTodays();
-  await refusedBefore(
-    ctx => mark(ctx, 2),
-    ['upsert_tag_score'],
-    ctx => {
-      goOffline(ctx);
-      mark(ctx, 3);
-    },
-  );
-  [host.online, host.request] = [true, request];
+  before('a newer mark over a refused one');
   host.requests.length = 0;
   const ctx = await open();
   await expect.poll(() => sent('upsert_tag_score').map(({ p_value }) => p_value), { timeout: 4000 }).toEqual([3]);
@@ -228,51 +187,25 @@ it('does not go on about a refused mark once a newer one in its place is saved',
 });
 
 it('goes on saying so for a refused mark when the same work’s other competency is saved', async () => {
-  let work;
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    work = ctx.getAssessments(classId).find(each => !each.rubricId && !ctx.isPointsScored(each) && each.tagIds[1]);
-    [2, 3].forEach((level, i) =>
-      ctx.upsertScore(classId, cell.sid, work.id, work.tagIds[i], level, '2026-12-19', 'summative', ''),
-    );
-  });
-  host.online = true;
-  refuse(({ path, body }) => path.endsWith('/upsert_tag_score') && body.p_tag_id === work.tagIds[0]);
+  before('marks on two competencies');
+  const [first] = bundle.gradebook.assessments.find(each => each.tag_ids[1]).tag_ids; // given a 2, and the other a 3
+  refuse(({ path, body }) => path.endsWith('/upsert_tag_score') && body.p_tag_id === first);
   for (let time = 0; time < 2; time++) {
     const ctx = await open();
     await expect.poll(() => sent('upsert_tag_score').length, { timeout: 4000 }).toBe(2 + time);
     await settle(200);
     expect(saving(ctx)).toEqual(NOT_SAVED);
-    expect(kept('upsert_tag_score')).toMatchObject([{ p_tag_id: work.tagIds[0], p_value: 2 }]);
+    expect(kept('upsert_tag_score')).toMatchObject([{ p_tag_id: first, p_value: 2 }]);
   }
 });
 
 // The next one names the same student or class, and is another thing.
 it.each([
-  [
-    'observation when the student’s next one',
-    'create_observation',
-    (ctx, words) => ctx.addQuickOb(classId, cell.sid, words, [], 'strength', 'whole-class'),
-  ],
-  [
-    'bulletin when the class’s next one',
-    'post_bulletin',
-    (ctx, words) =>
-      ctx._writeRpc('post_bulletin', {
-        p_course_id: classId,
-        p_bulletin: { body: words },
-        p_files: null,
-        p_idempotency_key: randomUUID(),
-      }),
-  ],
-])('goes on saying so for a refused %s is saved', async (_, endpoint, write) => {
+  ['observation when the student’s next one', 'create_observation', 'two observations'],
+  ['bulletin when the class’s next one', 'post_bulletin', 'two bulletins'],
+])('goes on saying so for a refused %s is saved', async (_, endpoint, left) => {
   refuse(({ path, body }) => path.endsWith(`/${endpoint}`) && JSON.stringify(body).includes('Led the lab'));
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    write(ctx, 'Led the lab');
-    write(ctx, 'Cleaned up');
-  });
-  host.online = true;
+  before(left);
   const ctx = await open();
   await expect.poll(() => JSON.stringify(sent(endpoint))).toContain('Cleaned up');
   await settle(500);
@@ -283,24 +216,7 @@ it.each([
 
 it('keeps a refused comment that a newer level for the same work left alone', async () => {
   refuse(({ body }) => body?.p_comment === 'Show your working');
-  const save = (ctx, p_value, p_comment) =>
-    ctx._writeRpc('upsert_tag_score', {
-      p_enrollment_id: cell.sid,
-      p_assessment_id: cell.aid,
-      p_tag_id: cell.tid,
-      p_value,
-      p_modifier: 0,
-      p_comment,
-    });
-  await refusedBefore(
-    ctx => save(ctx, 2, 'Show your working'),
-    ['upsert_tag_score'],
-    ctx => {
-      goOffline(ctx);
-      save(ctx, 3, null);
-    },
-  );
-  host.online = true;
+  before('a level over a refused comment');
   const ctx = await open();
   await expect.poll(() => sent('upsert_tag_score').some(each => each.p_value === 3)).toBe(true);
   await settle(500);
@@ -309,24 +225,10 @@ it('keeps a refused comment that a newer level for the same work left alone', as
 });
 
 it.each([
-  ['level once it is cleared', 'upsert_tag_score', { p_value: 2, p_modifier: 0, p_comment: null }, { p_value: null }],
-  ['status once it is taken off', 'set_score_status', { p_status: 'LATE' }, { p_status: null }],
-])('does not go on about a refused %s', async (_, endpoint, first, after) => {
-  let isLocked = true;
-  refuse(({ path }) => isLocked && path.endsWith('/' + endpoint));
-  const save = (ctx, sets) => {
-    const tag = endpoint === 'upsert_tag_score' ? { p_tag_id: cell.tid } : {};
-    ctx._writeRpc(endpoint, { p_enrollment_id: cell.sid, p_assessment_id: cell.aid, ...tag, ...sets });
-  };
-  await refusedBefore(
-    ctx => save(ctx, first),
-    [endpoint],
-    ctx => {
-      goOffline(ctx);
-      save(ctx, { ...first, ...after });
-    },
-  );
-  [isLocked, host.online] = [false, true];
+  ['level once it is cleared', 'upsert_tag_score', 'a clear over a refused level', { p_value: null }],
+  ['status once it is taken off', 'set_score_status', 'a refused status taken off', { p_status: null }],
+])('does not go on about a refused %s', async (_, endpoint, left, after) => {
+  before(left);
   const ctx = await open();
   await expect.poll(() => sent(endpoint).at(-1), { timeout: 4000 }).toMatchObject(after);
   await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
@@ -334,19 +236,9 @@ it.each([
 });
 
 /** Its own total of 25 refused with an 18, then `after` with nothing said of the total, which leaves it as it was. */
-async function afterItsOwnTotal(after) {
-  const save = (ctx, sets) =>
-    ctx._writeRpc('upsert_score', { p_enrollment_id: cell.sid, p_assessment_id: cell.aid, ...sets });
+async function afterItsOwnTotal(after, left) {
   refuse(({ path, body }) => path.endsWith('/upsert_score') && body.p_out_of === 25);
-  await refusedBefore(
-    ctx => save(ctx, { p_value: 18, p_out_of: 25 }),
-    ['upsert_score'],
-    ctx => {
-      goOffline(ctx);
-      save(ctx, after);
-    },
-  );
-  host.online = true;
+  before(left);
   const ctx = await open();
   await expect.poll(() => sent('upsert_score').at(-1), { timeout: 4000 }).toMatchObject(after);
   await settle(500);
@@ -354,23 +246,19 @@ async function afterItsOwnTotal(after) {
 }
 
 it('goes on saying so for a refused score’s own total when the next score leaves it alone', async () => {
-  const ctx = await afterItsOwnTotal({ p_value: 20 });
+  const ctx = await afterItsOwnTotal({ p_value: 20 }, 'a score over a refused one with its own total');
   expect(saving(ctx)).toEqual(NOT_SAVED);
   expect(kept('upsert_score')).toMatchObject([{ p_value: 18, p_out_of: 25 }]);
 });
 
 it('does not go on about a refused score’s own total once the score is cleared', async () => {
-  const ctx = await afterItsOwnTotal({ p_value: null });
+  const ctx = await afterItsOwnTotal({ p_value: null }, 'a clear over a refused score with its own total');
   expect(saving(ctx)).toEqual(SAVED);
   expect(kept('upsert_score')).toEqual([]);
 });
 
 it('opens on a phone that is full, still says the mark waits, and sends it', async () => {
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    mark(ctx, 3);
-  });
-  host.online = true;
+  before('a mark');
   const { request } = host;
   host.request = (json, done, file) =>
     JSON.parse(json).path.endsWith('/upsert_tag_score')
@@ -393,11 +281,7 @@ it('opens on a phone that is full, still says the mark waits, and sends it', asy
 it.each(['upsert_tag_score', 'submit_support_report'])(
   'never says all is saved, nor signs out without a word, while only the %s waits',
   async endpoint => {
-    await usedBefore(ctx => {
-      goOffline(ctx);
-      mark(ctx, 3);
-    });
-    host.online = true;
+    before('a mark');
     const { request } = host;
     host.request = (json, done, file) =>
       JSON.parse(json).path.endsWith('/' + endpoint)
@@ -423,11 +307,7 @@ it.each(['upsert_tag_score', 'submit_support_report'])(
 );
 
 it('counts a mark just made and one from before while a class hangs, and sends each once when that teacher is back', async () => {
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    mark(ctx, 3);
-  });
-  host.online = true;
+  before('a mark');
   const { request } = host;
   const landed = [];
   let [isDown, isHung] = [true, false];
@@ -470,8 +350,7 @@ it('counts a mark just made and one from before while a class hangs, and sends e
 });
 
 it('keeps what one teacher left apart from the next one’s, and sends it when they are back', async () => {
-  await usedBefore(markAndPage);
-  host.online = true;
+  before('a mark and a page');
   const firstAgain = anotherSignsIn();
   const theirs = await open();
   await settle(1000);
@@ -495,8 +374,7 @@ it('keeps what one teacher left apart from the next one’s, and sends it when t
 });
 
 it('sends what one teacher left when the next one’s sign-in ended with no sign-out', async () => {
-  await usedBefore(markAndPage);
-  host.online = true;
+  before('a mark and a page');
   const firstAgain = anotherSignsIn();
   await open();
   await settle(500);
@@ -510,15 +388,8 @@ it('sends what one teacher left when the next one’s sign-in ended with no sign
 });
 
 it('puts one teacher’s bulletin and handout back too, with no internet', async () => {
-  await usedBefore(async ctx => {
-    goOffline(ctx);
-    const page = () => ({ blob: fileFor(ctx, 'a page'), thumb: fileFor(ctx, 'small'), width: 10, height: 10 });
-    await ctx._bltQueuedPost(classId, { body: 'Lab today' }, [{ kind: 'photo', title: 'Lab', pages: [page()] }]);
-    const resource = ctx._resLocalId();
-    const pages = await ctx.PhotoQueue.addHandout({ course: classId, assessment: cell.aid, resource }, [page()]);
-    expect(pages).toMatchObject({ ok: true });
-    ctx._handoutStart(classId, cell.aid, resource, 'Lab', pages);
-  });
+  before('a bulletin and a handout');
+  host.online = false;
   const theirs = [`gb-bulletins-pending-${classId}`, 'gb-handout-uploads'].map(name => [name, storage.get(name)]);
   for (const [name, text] of theirs) expect(text, name).toContain('Lab');
   const firstAgain = anotherSignsIn();
@@ -534,8 +405,8 @@ it('puts one teacher’s bulletin and handout back too, with no internet', async
 });
 
 it('does not open for the next teacher on a full phone that has no room to put the first one’s work aside', async () => {
-  await usedBefore(markAndPage);
-  [host.online, host.rows.isFull] = [true, true];
+  before('a mark and a page');
+  host.rows.isFull = true;
   const firstAgain = anotherSignsIn();
   await expect(open()).rejects.toMatchObject({ name: 'QuotaExceededError' });
 
@@ -554,11 +425,7 @@ it('does not open for the next teacher on a full phone that has no room to put t
 });
 
 it('sends what waited when the phone says it is online only as it opens', async () => {
-  await usedBefore(ctx => {
-    goOffline(ctx);
-    mark(ctx, 3);
-  });
-  host.online = true;
+  before('a mark');
   const { ctx, close: closeIt } = await runPack({ host, storage, pack: updated });
   close = closeIt;
   ctx.crypto.randomUUID = () => randomUUID();

@@ -36,3 +36,7 @@ ios/
 
 # Demo Mode's class on the new data layer, a thing to a line
 door/sampleClass.json
+
+# What a device held in Dec 2026, a thing to a line (e2e/device-dec-28.spec.js, tests/phone-update.test.js)
+tests/fixtures/device-dec-28*.json
+tests/fixtures/phone-dec-29.json
