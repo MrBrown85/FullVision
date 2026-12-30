@@ -62,11 +62,10 @@
  *   shared/data.js calls rewrite() to put in the server id and clear
  *   blocked_on; the held entries then go. A reload keeps it (it is in the entry).
  *
- * Owner: the signed-in user's id when the entry was queued. The queue lives
- *   in localStorage, so on a shared computer it can outlast a sign-out. An
- *   entry is only ever sent under its owner's session; one owned by someone
- *   else is discarded. Entries queued before owners existed have none and are
- *   sent under whoever is signed in.
+ * Owner: the signed-in user's id when the entry was queued, or the last one's when the sign-in had gone by then. An
+ *   entry is only ever sent under its owner's session. Someone else's is put aside (outbox-aside.ts) until its owner
+ *   signs in again. null: nothing says whose it is, so it waits there too. Entries queued before owners existed have
+ *   no owner at all and are sent under whoever is signed in.
  *
  * Retry policy: network errors, timeouts and 5xx retry with backoff
  *   1s / 5s / 30s / 60s for as long as it takes; after SLOW_AFTER attempts
@@ -100,6 +99,7 @@
  */
 import { _isSessionExpiredRpcError } from './auth-check.ts';
 import { ChangeAge } from './change-age.ts';
+import { lastTeacher, sortedFor } from './outbox-aside.ts';
 export const v2Queue = (function () {
   'use strict';
 
@@ -152,6 +152,7 @@ export const v2Queue = (function () {
     return false;
   };
   var _signedOut = false; // paused until resume(): the session expired
+  let _madeSince = false; // a save was made here after the sign-in went
   let _tooOld = false; // until this page is reloaded (Too old, above)
   let _appLevel = 0;
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
@@ -524,29 +525,33 @@ export const v2Queue = (function () {
     return null;
   }
   const currentOwner = (): string | null => savedUser()?.id || null;
-
-  function _isForeign(entry: QueueEntry | null | undefined, owner: string | null): boolean {
-    return !!(entry && entry.owner && owner && entry.owner !== owner);
+  /* A save made after the sign-in went waits, unsent: no answer comes to say so, and data-created.ts tells the teacher. */
+  const _whoseSince = () => ((_madeSince = !!lastTeacher()), lastTeacher());
+  function _ownerOrOver(): string | null {
+    const owner = currentOwner();
+    if (owner || !_madeSince || !navigator.onLine || _isPaused()) return owner;
+    [_madeSince, _signedOut] = [false, true];
+    _notify('paused:auth');
+    return null;
   }
 
-  /* Drop queued and dead-lettered entries that belong to another user. */
-  function _discardForeign(owner: string | null): number {
-    if (!owner) return 0;
-    var q = _readQueue();
-    var keep = q.entries.filter(function (e) {
-      return !_isForeign(e, owner);
-    });
-    var d = _readDead();
-    var keepDead = d.filter(function (e) {
-      return !_isForeign(e, owner);
-    });
-    var dropped = q.entries.length - keep.length + (d.length - keepDead.length);
-    if (keep.length !== q.entries.length) {
-      q.entries = keep;
-      _writeQueue(q);
-    }
-    if (keepDead.length !== d.length) _writeDead(keepDead);
-    return dropped;
+  const _isForeign = (entry: QueueEntry, owner: string | null): boolean =>
+    !!owner && entry.owner !== undefined && entry.owner !== owner;
+
+  /* Another's go aside, this one's come back (outbox-aside.ts), but one on its way out, or `atLoad` a failed one, stays. */
+  function _sortOwners(atLoad?: boolean): void {
+    const now = currentOwner();
+    if (!now || _released) return; // a page that is going away leaves it to the next
+    const q = _readQueue();
+    const stays = (e: QueueEntry, isFailed: boolean) => !_isForeign(e, now) || (isFailed ? !!atLoad : _isInFlight(e));
+    const sorted = sortedFor(now, q.entries, _readDead(), stays);
+    if (!sorted) return;
+    try {
+      q.entries = sorted.entries;
+      _writeQueue(q, (_lost, error) => error || sorted.stored());
+      _writeDead(sorted.dead);
+      _notify('update');
+    } catch (e) {} // no room: they stay where they are
   }
 
   /* The store did not apply a write. Another tab changed its entry first: the copy holds the store's, and the pump looks
@@ -627,8 +632,8 @@ export const v2Queue = (function () {
 
   /* Throws when the store could not save it (storage full, or over its ~5 MB cap). Returns the writes another tab got
      to first, which the store did not apply; on IndexedDB that is known later, and `done` gets it then. */
-  function _writeQueue(q: QueueFile, done?: (lost: OutboxLost[]) => void): OutboxLost[] {
-    const answer = _mirror.save('q', q.entries, q.last_flush_at, done && (a => done(a.lost)));
+  function _writeQueue(q: QueueFile, done?: (lost: OutboxLost[], error: unknown) => void): OutboxLost[] {
+    const answer = _mirror.save('q', q.entries, q.last_flush_at, done && (a => done(a.lost, a.error)));
     if (answer.error) throw answer.error;
     _unsaved = {}; // q came from _readQueue, which applied them
     return answer.lost;
@@ -970,7 +975,7 @@ export const v2Queue = (function () {
       id: (opts && opts.id) || _uuid4(),
       created_at: new Date().toISOString(),
       made_at: ChangeAge.madeAt(opts), // when the change was made, where that is earlier (shared/change-age.js)
-      owner: currentOwner(),
+      owner: currentOwner() || _whoseSince(),
       tab: _tabId,
       key: (opts && opts.key) || _entryKey(endpoint, payload),
       endpoint: endpoint,
@@ -1326,10 +1331,10 @@ export const v2Queue = (function () {
      no earlier entry names its assessment; an entry behind a column write
      waits for it. A tab that isn't the owner asks the owner instead. */
   function _pump(force: boolean, dueBy?: number): void {
+    var owner = _ownerOrOver();
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false; // replaced while asleep
     if (!_owner) return _askOwner(force);
     if (_signedOut || _tooOld || _isPaused() || !navigator.onLine) return;
-    var owner = currentOwner();
     var now = Math.max(Date.now(), dueBy || 0);
     var busyKeys: Record<string, boolean> = {};
     var touched: Record<string, boolean> = {}; // assessment → an earlier entry names it
@@ -1436,6 +1441,7 @@ export const v2Queue = (function () {
      settled. Returns this flush's { processed, succeeded, deadLettered }. */
   async function flush(): Promise<QueueFlushResult> {
     if (!_loaded) await _ready;
+    _sortOwners();
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false;
     if (_holding) return { processed: 0, succeeded: 0, deadLettered: 0, note: 'paused' };
     if (!_owner) return _delegateFlush();
@@ -1446,8 +1452,6 @@ export const v2Queue = (function () {
     _flushing = true;
     _notify('flush:start');
     try {
-      var owner = currentOwner();
-      if (_discardForeign(owner) > 0) _notify('discard:foreign');
       _dropHeldBy(function (e) {
         return e.held !== _tabId && !(Date.now() - Date.parse(e.created_at) < HOLD_STALE_MS);
       });
@@ -1682,8 +1686,7 @@ export const v2Queue = (function () {
      more, at the end of the queue, without what a newer queued write also
      sets. One left with nothing to set is out of date, and one that adds a
      row or waited on a create that failed has nothing to retry against;
-     those are dropped and reported. Another teacher's stay for
-     _discardForeign. */
+     those are dropped and reported; another teacher's stay. */
   function _retryDeadOnLoad() {
     var owner = currentOwner();
     if (!owner) return;
@@ -1821,6 +1824,7 @@ export const v2Queue = (function () {
       LOCK_NAME = 'fv-outbox-v2';
       LEASE_KEY = 'fv-outbox-v2-owner';
     }
+    _sortOwners(true);
     _retryDeadOnLoad();
     _readDead().forEach(function (e) {
       if (e && e.until_reload) _discardedBefore[e.id] = true;

@@ -17,6 +17,7 @@
 import { FV_APP_LEVEL, appFetch } from './app-level.ts';
 import { _isPassingAuthError, _renewIfExpired, _renewSession, _within } from './auth-check.ts';
 import type { Within } from './auth-check.ts';
+import { isAside } from './outbox-aside.ts';
 
 (function () {
   'use strict';
@@ -415,17 +416,16 @@ import type { Within } from './auth-check.ts';
     const keysToRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      // gb- and gb_ prefixes (data layer uses dashes, some UI prefs use underscores)
-      // sb- prefix (Supabase auth tokens)
-      // td- prefix (cross-portal prefs like td-mobile-pref)
-      // fv- prefix (offline write queue + dead letters, and the outbox's notes, which hold student data)
+      // gb- and gb_ (data layer uses dashes, some UI prefs underscores), sb- (Supabase auth tokens), td- (td-mobile-pref)
+      // fv- prefix (offline write queue + dead letters, and the outbox's notes, which hold student data), but not isAside:
+      // what another teacher has yet to send from this device
       if (!key) continue;
       if (
         key.startsWith('gb-') ||
         key.startsWith('gb_') ||
         key.startsWith('sb-') ||
         key.startsWith('td-') ||
-        key.startsWith('fv-')
+        (key.startsWith('fv-') && !isAside(key))
       )
         keysToRemove.push(key);
     }

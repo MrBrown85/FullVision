@@ -136,6 +136,9 @@ export function _onOutboxEvent(evt: QueueEvent) {
   // The phone has no other listener on the queue; keep its dot current.
   _updateSyncIndicator();
   var meta = evt && evt.meta;
+  // Not from a save's own answer, whose sender has said so.
+  if (evt && evt.kind === 'paused:auth' && !meta && typeof showSessionExpiredToast === 'function')
+    showSessionExpiredToast();
   if (!meta) return;
   if (evt.kind === 'coalesce') {
     // The replaced write was diffed against the older baseline row; keep it.

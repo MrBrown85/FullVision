@@ -579,7 +579,7 @@ Three rules to keep. Only what changed is sent, so a rating made on one device d
 - **Not by age:** own sentences and Paper. The last to arrive wins.
 - **Every save but Paper carries a key,** so one sent twice is written once.
 - **The server refuses:** an approved IE with no deadline, an own sentence over 400 characters, and more than 64 KB of what a comment was built from.
-- **What an unsent save does.** It is tried for good, at 1, 5, 30 and then every 60 seconds. One the server refuses as not valid goes once more at the next load, then is dropped; only the sync dot says so. With 500 waiting, a new one isn't queued: a later load sends a comment or habits the account has no record of, never attendance. Another teacher signing in on the device discards them.
+- **What an unsent save does.** It is tried for good, at 1, 5, 30 and then every 60 seconds. One the server refuses as not valid goes once more at the next load, then is dropped; only the sync dot says so. With 500 waiting, a new one isn't queued: a later load sends a comment or habits the account has no record of, never attendance. When another teacher signs in on the device they wait there, unseen and unsent, until their own teacher signs in again (`shared/outbox-aside.ts`).
 
 `list_course_responses` reads the students' own answers, once, when Reporting first opens a class.
 

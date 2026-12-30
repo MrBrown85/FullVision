@@ -191,6 +191,7 @@ const ONLY_HERE = [
   'fv-idmap-v1', // local ids and the server ids they became
   'fv-sync-queue-v1', // the outbox, when IndexedDB is off
   'fv-sync-dead-letter-v1', // its refused saves
+  'fv-outbox-aside-', // another teacher's, until they sign in here again (outbox-aside.ts)
   'fv-oq-j:', // its notes
   // Demo Mode and a class with no server: the only place these are kept.
   'gb-student-cards-',
@@ -300,6 +301,7 @@ const VIEW = [
   'fv-perf',
   'fv-sync-owner-v1', // which tab sends the outbox
   'fv-outbox-v2-owner',
+  'fv-outbox-teacher', // who signed in here last (outbox-aside.ts)
   'fv-photo-queue-owner-v1',
   'fv-reflect-preview', // a questionnaire handed to its preview tab
   'fv-take-device',
