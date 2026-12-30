@@ -1,7 +1,6 @@
 // A recording in the new Grader: played, commented on at a moment, and sent as a link. Demo Mode's short samples.
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { writesWords } from './made-up-words.js';
 import { NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { card, grader, level, nameShown, openGradebook, openGrader, step } from './new-grader.js';
@@ -95,22 +94,10 @@ test('a link opens in a tab of its own, and takes a comment at a time typed in (
   await expect.poll(() => kept(page, 'Chen')).toEqual([[134_000, 'Louder here.']]);
 });
 
-/** In place of the worker that writes the words out: the model isn't in a test. */
-const WORDS = `self.onmessage = async ({ data: { type, id } }) => {
-  if (type === 'prepare') self.postMessage({ type: 'ready' });
-  await new Promise(done => setTimeout(done, 700));
-  if (type === 'segment') self.postMessage({ type: 'chunks', id, chunks: [
-    { s: 0, e: 3, text: 'Plates move slowly.' },
-    { s: 4, e: 7, text: 'They meet at boundaries.' },
-  ] });
-};`;
-
 test('a transcript made here is kept for the student it was begun for, for the teacher alone, and takes a comment (K2 K3 K7 K9 K12)', async ({
   page,
 }) => {
-  const model = readFileSync(resolve(__dirname, '../scripts/transcribe-model.json'), 'utf8');
-  await page.route('**/shared/transcribe-worker.js', to => to.fulfill({ contentType: 'text/javascript', body: WORDS }));
-  await page.route('**/models/transcribe/**', to => to.fulfill({ contentType: 'application/json', body: model }));
+  await writesWords(page);
   const made = () =>
     page.evaluate(() => {
       const { items } = JSON.parse(localStorage.getItem('gb-student-recordings-sci8'));

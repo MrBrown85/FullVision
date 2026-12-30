@@ -7,6 +7,8 @@ export const [WHO, PIECE] = ['Priya Kaur', 'Plate Tectonics Presentation'];
 export const LINK = 'https://example.com/plates-talk';
 /** A first try's, once there is another. */
 export const FIRST_LINK = 'https://example.com/first-talk';
+/** What the teacher's own transcript of the recording says, and of a first try's. */
+export const [SAID, FIRST_SAID] = ['The plates moved apart.', 'The plates slid past.'];
 const [STUDENT, WORK] = ['st9', 'sci8a5'];
 const SOUNDS = ['demo-rec-sci8a5-st9-1', 'demo-rec-sci8a5-st9-2'];
 
@@ -19,10 +21,12 @@ const PARTS = {
   link: ({ of, isFirst }) => ({
     fields: { link: { ...of('demo-rec-sci8a5-st4').link, url: isFirst ? FIRST_LINK : LINK, by: STUDENT } },
   }),
-  recording: ({ of, isFirst, isTwice }) => ({
-    fields: { recording: of('demo-rec-sci8a5-st9').recording },
-    files: isTwice ? [SOUNDS[isFirst ? 0 : 1]] : SOUNDS,
-  }),
+  recording: ({ of, isFirst, isTwice }) => {
+    const files = isTwice ? [SOUNDS[isFirst ? 0 : 1]] : SOUNDS;
+    const lines = [{ at: 0, part: of(files[0]).audio.part, text: isFirst ? FIRST_SAID : SAID }];
+    const { recording } = of('demo-rec-sci8a5-st9');
+    return { fields: { recording, transcript: { lang: 'en', lines } }, files };
+  },
 };
 
 /** One hand-in, with its files. */

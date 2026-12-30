@@ -1,6 +1,7 @@
 // What a student handed in together, in the Grader: the teacher sees every part of it, whichever two or three they are.
 import { expect, test } from '@playwright/test';
-import { FIRST_LINK, handInTogether, LINK, PIECE, WHO } from './handed-in-together.js';
+import { FIRST_LINK, FIRST_SAID, handInTogether, LINK, PIECE, SAID, WHO } from './handed-in-together.js';
+import { writesWords } from './made-up-words.js';
 import { NO_WORKER, ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { grader, openGradebook, openGrader } from './new-grader.js';
@@ -60,6 +61,14 @@ for (const kinds of ON_LIVE_LAYER ? TOGETHER : [])
     );
   });
 
+const transcript = page => side(page).getByRole('region', { name: 'Transcript' });
+async function openTranscript(page) {
+  const toggle = transcript(page).getByRole('button', { name: 'Transcript', exact: true });
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+}
+/** First, or New, over the work. */
+const showTry = (page, name) => grader(page).getByRole('button', { name }).first().click();
+
 /** A first try, and the one sent once it came back. */
 const TWICE = [
   [['photos'], ['photos', 'recording']],
@@ -81,18 +90,19 @@ for (const [first, second] of ON_LIVE_LAYER ? TWICE : [])
     page,
   }) => {
     await open(page, first, second);
-    const shows = async (kinds, link, part) => {
+    const shows = async (kinds, link, part, words) => {
       for (const kind of Object.keys(SHOWN)) await expect(SHOWN[kind](page)).toHaveCount(kinds.includes(kind) ? 1 : 0);
       if (kinds.includes('link')) await expect(SHOWN.link(page)).toHaveAttribute('href', link);
-      if (kinds.includes('recording'))
-        await expect(side(page).getByRole('group', { name: 'Parts' })).toContainText(part);
+      if (!kinds.includes('recording')) return;
+      await expect(side(page).getByRole('group', { name: 'Parts' })).toContainText(part);
+      await openTranscript(page);
+      await expect(transcript(page)).toContainText(words);
     };
-    const press = name => grader(page).getByRole('button', { name }).first().click();
-    await shows(second, LINK, 'The Boundaries');
-    await press(/^First ·/);
-    await shows(first, FIRST_LINK, 'What Plates Are');
-    await press(/^New ·/);
-    await shows(second, LINK, 'The Boundaries');
+    await shows(second, LINK, 'The Boundaries', SAID);
+    await showTry(page, /^First ·/);
+    await shows(first, FIRST_LINK, 'What Plates Are', FIRST_SAID);
+    await showTry(page, /^New ·/);
+    await shows(second, LINK, 'The Boundaries', SAID);
   });
 
 if (ON_LIVE_LAYER)
@@ -120,4 +130,26 @@ if (ON_LIVE_LAYER)
     await expect(SHOWN.recording(page)).toHaveCount(1);
     await page.keyboard.press(' ');
     await expect(side(page).getByRole('button', { name: 'Pause', exact: true })).toHaveCount(1);
+  });
+
+if (ON_LIVE_LAYER)
+  test('a transcript made of the first try’s recording is kept with it, and the second’s stays as it was', async ({
+    page,
+  }) => {
+    await writesWords(page);
+    await open(page, ['photos', 'recording'], ['photos', 'recording']);
+    await showTry(page, /^First ·/);
+    await openTranscript(page);
+    await expect(transcript(page)).toContainText(FIRST_SAID);
+    await transcript(page).getByRole('button', { name: 'Make It Again' }).click();
+    await expect(transcript(page)).toContainText('Plates move slowly.');
+    await expect(transcript(page).getByRole('alert')).toHaveCount(0);
+    // Read back from where it is kept.
+    await openGradebook(page);
+    await openGrader(page, WHO, PIECE);
+    await openTranscript(page);
+    await expect(transcript(page)).toContainText(SAID);
+    await showTry(page, /^First ·/);
+    await expect(transcript(page)).toContainText('Plates move slowly.');
+    await expect(transcript(page)).not.toContainText(FIRST_SAID);
   });
