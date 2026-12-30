@@ -10,8 +10,7 @@ struct SharedWork: ViewModifier {
   @State private var open: Opened?
   /// The share on screen, until its sheet has closed.
   @State private var using: String?
-  // Tests hand over a shelf of their own, by path (TeacherAppUITests).
-  private let shelf = SharedShelf(folder: ProcessInfo.processInfo.environment["FV_SHELF"].map { URL(filePath: $0) })
+  private var shelf: SharedShelf { teacher.shelf }
 
   struct Opened: Identifiable {
     let id: String, assessment: String
@@ -22,10 +21,7 @@ struct SharedWork: ViewModifier {
     content
       .task(id: "\(teacher.classID ?? "") \(teacher.version) \(teacher.phase == .open)") { await list() }
       .onChange(of: scene) { if scene == .active { Task { await pickUp() } } }
-      .onChange(of: teacher.phase) {
-        if teacher.phase == .open { Task { await pickUp() } }
-        if teacher.phase == .signIn { shelf.forget() }
-      }
+      .onChange(of: teacher.phase) { if teacher.phase == .open { Task { await pickUp() } } }
       .sheet(item: $open) {
         if let using { shelf.drop(using) }
         using = nil
@@ -41,7 +37,8 @@ struct SharedWork: ViewModifier {
     guard let offers = try? await teacher.door.rules.readPhoneOffers(classId) else { return }
     let offered = offers.map { SharedShelf.Assessment(id: $0.id.rawValue, title: $0.title, line: $0.line) }
     shelf.set(
-      SharedShelf.Course(id: teacher.current(course), name: teacher.className, assessments: offered),
+      SharedShelf.Course(
+        id: teacher.current(course), name: teacher.className, assessments: offered, teacher: teacher.userID),
       among: teacher.classes.map(\.id))
   }
 

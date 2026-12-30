@@ -39,6 +39,10 @@ final class Teacher {
   /// The one way in to the teacher's classes (docs/data-api.md). The screens still asking `engine` themselves are crossing to it.
   var door: Door { Door(engine) }
   @ObservationIgnored let store: Store
+  /// What the share sheet hands over, and is told of the classes.
+  @ObservationIgnored let shelf: SharedShelf
+  /// How each screen with something typed saves it. Asked before the app leaves the teacher's classes by itself.
+  @ObservationIgnored var saveTyped: [String: @MainActor () async -> Void] = [:]
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
   /// The app is opening, or a sign-in is about to open it, so the loading screen shown meanwhile must not open it too.
@@ -52,15 +56,23 @@ final class Teacher {
   static let didNotOpen = "FullVision couldn't open. Close the app and open it again."
 
   var isDemo: Bool { account.state == .demo }
+  /// Who is signed in. Nil in Demo Mode, and with nobody.
+  var userID: String? { if case .signedIn(let session) = account.state { session.userID } else { nil } }
   /// The class on screen, for the door.
   var openClass: Door.ClassId? { classID.map(Door.ClassId.init(rawValue:)) }
   /// Words begun in Observe and not sent. Signing out drops them.
   var unsent = ""
   var className: String { classes.first { $0.id == classID }?.name ?? "" }
 
-  init(account: Account, store: Store, resources: Bundle = .main) {
+  /// `shelf`: tests hand over one of their own, by path (TeacherAppUITests).
+  init(
+    account: Account, store: Store, resources: Bundle = .main,
+    shelf: SharedShelf = SharedShelf(
+      folder: ProcessInfo.processInfo.environment["FV_SHELF"].map { URL(filePath: $0) })
+  ) {
     self.account = account
     self.store = store
+    self.shelf = shelf
     self.resources = resources
     engine = makeEngine()
     phase = account.state == .signedOut ? .signIn : .opening
