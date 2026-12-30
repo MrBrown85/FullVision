@@ -47,8 +47,10 @@ final class Teacher {
   @ObservationIgnored private var watching: Task<Void, Never>?
   /// The app is opening, or a sign-in is about to open it, so the loading screen shown meanwhile must not open it too.
   @ObservationIgnored private var isStarting = false
-  /// The classes the server closed, until the last of them is saved. Nobody else is let in before that.
+  /// The data layer of a sign-in the server ended, until it has stopped. Nobody else is let in before that.
   @ObservationIgnored var closing: Task<Void, Never>?
+  /// The server ended the sign-in and the classes are closing, so that loading screen must not open them either.
+  @ObservationIgnored private var isEnding = false
   /// The picker's list as it was last read.
   @ObservationIgnored private var listed: [Door.ClassChoice] = []
   @ObservationIgnored private let connection = NWPathMonitor()
@@ -115,7 +117,7 @@ final class Teacher {
 
   /// Opens the app once, when it first shows.
   func openOnce() async {
-    guard phase == .opening, classID == nil, !isStarting else { return }
+    guard phase == .opening, classID == nil, !isStarting, !isEnding else { return }
     await open()
   }
 
@@ -160,6 +162,33 @@ final class Teacher {
       return
     }
     await open()
+  }
+
+  /// The server ended the sign-in, so Sign In comes up, as on the phone page. The classes go from this phone. What waits to
+  /// be sent stays, with what was still in a box, for this teacher's next sign-in and nobody else's.
+  func signInEnded() async {
+    guard !isEnding, let teacher = userID, let left = engine else { return }
+    isEnding = true
+    defer { isEnding = false }
+    for save in saveTyped.values { await save() }
+    // Signed out meanwhile, or the server took them back.
+    guard engine === left, userID == teacher, account.hasEnded else { return }
+    phase = .opening  // so nothing more is typed
+    _ = try? await left.call("dispatchEvent(new Event('pagehide'))")
+    // Before the sign-in goes: the app stopped here finds it ended again the next time, and does the rest.
+    try? await door.forgetClasses()
+    guard engine === left, userID == teacher else { return }
+    let isOver = account.hasEnded
+    if isOver {
+      shelf.hideCourses()
+      account.signOutHere()
+    }
+    reset()
+    closing = Task {
+      await left.stop()
+      if isOver { await IconCount.clear() }
+    }
+    if !isOver { await open() }  // taken back at the last moment
   }
 
   func startDemo() async {

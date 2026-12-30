@@ -22,9 +22,8 @@ struct SharedWork: ViewModifier {
       .task(id: "\(teacher.classID ?? "") \(teacher.version) \(teacher.phase == .open)") { await list() }
       .onChange(of: scene) { if scene == .active { Task { await pickUp() } } }
       .onChange(of: teacher.phase) {
-        if teacher.phase == .open { Task { await pickUp() } }
         // Closed by the app and not by the teacher, so it stays on the shelf.
-        if teacher.phase == .signIn { (using, open) = (nil, nil) }
+        if teacher.phase == .open { Task { await pickUp() } } else { (using, open) = (nil, nil) }
       }
       .sheet(item: $open) {
         if let using { shelf.drop(using) }
@@ -54,12 +53,14 @@ struct SharedWork: ViewModifier {
 }
 
 extension Teacher {
-  /// The oldest share waiting for one of the classes, with that class open for it.
+  /// The oldest share waiting for one of the classes, once that class is open for it. Nil when it did not open, or the
+  /// sign-in ended meanwhile: the share waits.
   func openShared() async -> SharedShelf.Shared? {
     guard phase == .open,
       let shared = shelf.waiting().first(where: { waiting in classes.contains { $0.id == waiting.course } })
     else { return nil }
+    let mine = userID
     await switchClass(shared.course)
-    return shared
+    return phase == .open && userID == mine && classID == shared.course ? shared : nil
   }
 }
