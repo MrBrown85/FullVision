@@ -2,6 +2,7 @@
 // docs/plans/audio-submissions-plan.md and student_submit's rec_ functions in migrations/.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
@@ -10,6 +11,8 @@ import { addClass, addStudent, addTeacher, change, deleteStudent, deviceFor, fie
 import { workApp } from './work-app.mjs';
 
 const BORN = { birthday: '2011-02-03' };
+const sample = name => new Uint8Array(readFileSync(new URL(`../../assets/sample-work/${name}`, import.meta.url)));
+const [PAGE, SMALL] = [sample('cell-lab-cece-1.jpg'), sample('cell-lab-cece-1-thumb.jpg')];
 const [LAPTOP, PHONE] = ['a-students-laptop', 'a-students-phone'];
 let stop = () => {};
 let mine, laptop, device, lab, cal, ada, ben, carl;
@@ -121,6 +124,54 @@ test('a link sent in place of a recording is the group’s work, once, and a new
   // Ben’s phone never heard the first answer, and asks again: it is in.
   assert.equal((await link(ben, bens)).ok, true);
   assert.deepEqual(await inNow(), [[newer, mine.ben]]);
+});
+
+test('Replace Photos takes the photos’ place only: the recording and the link handed in beside them stay in', async () => {
+  await laptop.send([change(fields('assessment', mine.lab, { takes: ['photos', 'recording', 'link'] }))]);
+  const photo = { width: 800, height: 1000, bytes: PAGE.length, thumb_bytes: SMALL.length, from: 'photo' };
+  const sendPhoto = async route => {
+    const started = await ada(route, { ...lab, request_id: randomUUID(), pages: [photo] });
+    const [{ upload_url: whole, thumb_upload_url: small }] = started.files;
+    await putFile(whole, PAGE);
+    await putFile(small, SMALL);
+    const files = started.files.map(each => each.file_id);
+    const done = await ada('send-finish', { submission_id: started.submission_id, files });
+    assert.equal(done.ok, true, JSON.stringify(done));
+    return files[0];
+  };
+  const [adas, bens] = [sound(), sound()];
+  await sendPhoto('send-start');
+  await record(ada, adas, 'Intro');
+  await record(ben, bens, 'Outro');
+  const request = randomUUID();
+  await sendIt(ada, request);
+  const url = `https://example.test/${randomUUID()}`;
+  assert.equal((await ada('rec-link', { ...lab, url, request_id: randomUUID() })).ok, true);
+  const [first] = await inFor();
+  const heard = handin =>
+    handin.files.filter(each => each.audio).map(each => [each.id, each.audio.name, each.position]);
+  const forBen = async () => {
+    const { parts, link } = await ben('rec', lab);
+    return [parts.length, link?.url];
+  };
+  assert.deepEqual([heard(first).length, await forBen()], [2, [2, url]]);
+
+  const second = await sendPhoto('replace');
+  const [now, ...more] = await inFor();
+  assert.deepEqual([now.recording, now.link, heard(now), more], [first.recording, first.link, heard(first), []]);
+  assert.deepEqual(
+    now.files.filter(each => !each.audio).map(each => each.id),
+    [second],
+  );
+  assert.deepEqual(await forBen(), [2, url]);
+  // It is the same one still: sent again it is answered as it was, and the group can take it back, but not the photo.
+  assert.deepEqual([(await sendIt(ada, request)).replayed, (await inFor()).length], [true, 1]);
+  assert.equal((await ben('rec-unsend', lab)).unsent, true);
+  const [left] = await inFor();
+  assert.deepEqual(
+    [left.recording ?? null, left.link ?? null, left.files.map(each => each.id)],
+    [null, null, [second]],
+  );
 });
 
 test('a recording is heard by its group and their teacher, and what the teacher says of it only once it is returned', async () => {
