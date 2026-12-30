@@ -1,15 +1,22 @@
 import type { ReactNode, RefObject } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { ToKeep } from '../../../data-api/reportCopies.ts';
 import { keepCopy, markOfPages, readCopies, readPrinted } from '../../../data-api/reportCopies.ts';
-import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
-import { draftsLeftOut, isUpToDate, returnDrafts } from '../../../data-api/reportPrint.ts';
+import type { DraftsLeftOut, Unconfirmed } from '../../../data-api/reportPrint.ts';
+import {
+  draftsLeftOut,
+  isAnyRefused,
+  isUpToDate,
+  readUnconfirmedIn,
+  returnDrafts,
+} from '../../../data-api/reportPrint.ts';
 import { readClassSetup, saveClassSetup } from '../../../data-api/reportSetup.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
+import { useWaiting } from '../../../ui/useWaiting.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
 import type { PrintWho, ToPrint, Who } from '../model/printing.ts';
 import { changedSince, fileName, printed } from '../model/printing.ts';
@@ -33,6 +40,10 @@ export interface Printing {
   readonly from: PrintWho;
   /** Those the choice prints. */
   readonly students: readonly ToPrint[];
+  /** Those on the paper: while a print is under way, whom it was pressed for. */
+  readonly onPaper: readonly ToPrint[];
+  /** A print is under way. */
+  readonly isWaiting: boolean;
   /** The pages are not all laid out yet, so nothing can print. */
   readonly isCounting: boolean;
   readonly setName: (name: 'preferred' | 'first') => void;
@@ -50,18 +61,6 @@ export interface Printing {
 }
 
 const STALE = { title: LABELS.printReports, message: WORDS.printAnyway, yes: LABELS.print };
-
-/** Leaving the page closes the box, and nothing prints after it. */
-function useIsOpen(): () => boolean {
-  const isOpen = useRef(false);
-  useEffect(() => {
-    isOpen.current = true;
-    return () => {
-      isOpen.current = false;
-    };
-  }, []);
-  return () => isOpen.current;
-}
 
 /** Each student's pages in the Print box, as a copy keeps them. */
 const pagesOf = (paper: HTMLElement | null): ReadonlyMap<string, string> =>
@@ -141,6 +140,49 @@ async function printThese(page: PrintReportsPage, students: readonly ToPrint[], 
   return keepCopy(pages.copy);
 }
 
+/** One press of Print: whose reports, and the Returns on them that the server has yet to answer for. */
+interface Press {
+  readonly students: readonly ToPrint[];
+  readonly returned: readonly Unconfirmed[];
+}
+
+/** Prints what was pressed, once the class is up to date. When it can't be, a Return waits, and the teacher is asked. */
+function usePress(page: PrintReportsPage, paper: RefObject<HTMLDivElement | null>, who: Who) {
+  const { classId } = page;
+  const [hasFailed, setHasFailed] = useState(false);
+  const [pressed, setPressed] = useState<readonly ToPrint[] | null>(null);
+  const { box: question, ask } = useQuestion();
+  const { isWaiting, begin, end } = useWaiting();
+  const stop = useEffectEvent(end);
+  // It was for the choice as it was: another ends it. Pressed again, it is for this one.
+  const choice = JSON.stringify([who, page.paper, page.setup]);
+  useEffect(() => stop, [choice]);
+  /** Null when nothing printed: not wanted any more, or refused since. */
+  const print = async ({ students, returned }: Press): Promise<string | null> => {
+    const isWanted = begin();
+    setPressed(students);
+    try {
+      const isSure = (await isUpToDate(classId)) || (isWanted() && (await ask(STALE)));
+      if (!isSure || !isWanted()) return null;
+      // The pages would be without the grades the teacher chose to return.
+      const isRefused = isAnyRefused(classId, returned);
+      setHasFailed(isRefused);
+      return isRefused ? null : await printThese(page, students, paper);
+    } finally {
+      if (isWanted()) end();
+    }
+  };
+  return { hasFailed, setHasFailed, question, isWaiting, print, onPaper: isWaiting ? pressed : null };
+}
+
+/** Puts the class's setup back as it was when the box was opened. */
+function useSetupBefore(classId: ClassId): () => void {
+  const [before] = useState(() => readClassSetup(classId).saved);
+  return () => {
+    if (JSON.stringify(readClassSetup(classId).saved) !== JSON.stringify(before)) saveClassSetup(classId, before);
+  };
+}
+
 export function usePrinting(
   page: PrintReportsPage,
   onPrinted: (printed: Printed) => void,
@@ -153,41 +195,42 @@ export function usePrinting(
   const [opened] = useState(page.view === 'one' ? page.shown : null);
   const whose = useWho(page, paper, { before, last }, opened);
   const { who, students } = whose;
-  const [setupBefore] = useState(() => readClassSetup(classId).saved);
-  const [asked, setAsked] = useState<DraftsLeftOut | null>(null);
-  const [hasFailed, setHasFailed] = useState(false);
-  const { box: question, ask } = useQuestion();
-  const isOpen = useIsOpen();
-  const printNow = async () => {
-    const isSure = (await isUpToDate(classId)) || (isOpen() && (await ask(STALE)));
-    const copyId = isSure && isOpen() ? await printThese(page, students, paper) : null;
-    if (copyId !== null) onPrinted({ copyId, students: students.map(({ id }) => id), who });
+  const putSetupBack = useSetupBefore(classId);
+  const [asked, setAsked] = useState<(Press & { readonly drafts: DraftsLeftOut }) | null>(null);
+  const { setHasFailed, print, ...press } = usePress(page, paper, who);
+  const unconfirmed = (of: readonly ToPrint[]) => readUnconfirmedIn(classId, report, idsOf(of));
+  const printNow = (now: Press): void => {
+    const done = (copyId: string | null) =>
+      copyId !== null && onPrinted({ copyId, students: idsOf(now.students), who });
+    print(now).then(done).catch(reportError);
   };
   return {
     ...whose,
+    ...press,
+    onPaper: press.onPaper ?? students,
     isCounting: !page.isWhole,
     setName: name => saveClassSetup(classId, choose(page.setup, 'header', 'name', name)),
     paper,
     print: () => {
+      if (press.isWaiting) return;
       setHasFailed(false);
-      const ids = students.map(({ id }) => id);
-      const drafts = draftsLeftOut(classId, report, ids);
-      if (drafts) setAsked(drafts);
-      else printNow().catch(reportError);
+      const drafts = draftsLeftOut(classId, report, idsOf(students));
+      const now = { students, returned: unconfirmed(students) };
+      if (drafts) setAsked({ ...now, drafts });
+      else printNow(now);
     },
-    asked,
+    asked: asked?.drafts ?? null,
     answer: answer => {
       setAsked(null);
       if (answer === 'cancel' || !asked) return;
-      if (answer === 'return' && !returnDrafts(classId, asked)) setHasFailed(true);
-      else printNow().catch(reportError);
+      if (answer === 'return' && !returnDrafts(classId, asked.drafts)) return setHasFailed(true);
+      // Those on their way when Print was pressed too: one refused while the question was up is a draft again.
+      printNow({ ...asked, returned: [...asked.returned, ...unconfirmed(asked.students)] });
     },
-    hasFailed,
-    question,
     close: () => {
-      if (JSON.stringify(readClassSetup(classId).saved) !== JSON.stringify(setupBefore))
-        saveClassSetup(classId, setupBefore);
+      putSetupBack();
       onClose();
     },
   };
 }
+const idsOf = (students: readonly ToPrint[]): readonly StudentId[] => students.map(({ id }) => id);

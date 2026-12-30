@@ -193,8 +193,16 @@ describe('the files a report is made from', () => {
       const file = `${name}.ts`;
       return !MADE_FROM.test(file) && readdirSync('door').includes(file) && READS.test(codeIn(`door/${file}`));
     });
-    // Whether the class has a Student Page, the school's name for a heading, and the students by last name.
-    expect(reading.sort()).toEqual(['classAssignments', 'printGrades', 'students']);
+    // Whether the class has a Student Page, the school's name for a heading, and the students by last name. And of `returns`,
+    // which students' grades are drafts, or have a Return on its way: names and yes or no, never a grade.
+    expect(reading.sort()).toEqual(['classAssignments', 'printGrades', 'returns', 'students']);
+    const ofReturns = pages
+      .filter(path => /\.tsx?$/.test(path))
+      .flatMap(path => [
+        ...codeIn(path).matchAll(/^import (?!type)\{([^}]*)\} from '(?:\.\.\/)+data-api\/returns\.ts'/gm),
+      ])
+      .flatMap(([, names]) => names.split(',').map(name => name.trim()));
+    expect([...new Set(ofReturns)].sort()).toEqual(['hasDraft', 'isReturnOnItsWay', 'readUnconfirmed']);
     const orders = pages
       .filter(path => /\.tsx?$/.test(path))
       .flatMap(path => [...codeIn(path).matchAll(/readStudents\(([^)]*)\)/g)]);

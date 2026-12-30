@@ -134,6 +134,10 @@ jobs:
       - name: Check the debt counts did not rise
         run: node scripts/debt-counts.mjs --compare HEAD^1
 
+      # The new app's browser tests left out of its run on the live data layer (e2e/waiting.js).
+      - name: Check that no more browser tests wait
+        run: node scripts/waiting-shrinks.mjs HEAD^1
+
       # ESLint's no-undef and no-unused-vars, warnings everywhere except the
       # covered files above (eslint.config.mjs). It reports and never fails the job.
       - name: Lint (warnings only)
@@ -290,12 +294,18 @@ jobs:
 
   # The new database and data layer (database/README.md, layer/README.md): marks land once, the newest stands, and nobody
   # reads another class's. It makes its own PostgreSQL 17 from database/ and is given no database address and no secrets.
-  # The same tests then run on Demo Mode's server, which needs no database.
+  # The same tests then run on Demo Mode's server, which needs no database: 4 seconds, so on one machine.
+  # Two machines since Dec 30, 2026: one took 10 minutes or more of its 15, and a slow one ran out with every test passed.
+  # Node deals out whole files by turns, so each is on exactly one (SHARD, in package.json).
   new-database:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     concurrency:
-      group: new-database-${{ github.event_name == 'push' && github.sha || github.ref }}
+      group: new-database-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Check out repository
@@ -329,17 +339,19 @@ jobs:
           sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
 
-      - name: Run the tests on the new database
+      - name: Run the tests on the new database (shard ${{ matrix.shard }} of 2)
         env:
           PG_BIN: /usr/lib/postgresql/17/bin
+          SHARD: ${{ matrix.shard }}/2
         run: npm run test:database
 
       - name: Run them on Demo Mode's server
+        if: matrix.shard == 2
         run: npm run test:demo-server
 
   # The required check. Branch protection asks for a job of this name, so it
   # stays: it passes only when every unit shard, the other checks, the
-  # security rule tests and the new database's tests passed.
+  # security rule tests and both of the new database's shards passed.
   test-and-format:
     runs-on: ubuntu-latest
     needs: [unit, checks, db-rules, new-database]
@@ -477,7 +489,13 @@ jobs:
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
     # so a shard costs no money, and setting one up takes under half a minute.
+    # On a pull request the sixteen are eleven here and five in e2e-live, since Dec 30, 2026: the new app's
+    # tests run on the live data layer alone there, and those that wait for it (e2e/waiting.js) here with all
+    # the rest. After a merge both run whole. tests/e2e-every-test-runs.test.js holds that no test is left
+    # out by both, and scripts/skipped-tests.mjs that none skips itself unsaid.
     timeout-minutes: 30
+    env:
+      FV_NOT_LIVE: ${{ github.event_name == 'pull_request' && '1' || '' }}
     # Every merge to main gets its own full run (Dec 10, 2026, Colin: "every
     # merge to main gets its own full result"), so a red main points at one
     # merge. Each push to main has its own groups (keyed by commit, here and
@@ -499,7 +517,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
 
     steps:
       - name: Check out repository
@@ -573,7 +591,7 @@ jobs:
       - name: Run Playwright
         env:
           PLAYWRIGHT_BLOB_OUTPUT_NAME: report-${{ matrix.shard }}.zip
-        run: npx playwright test --reporter=list,blob $(cat shard-locations.txt)
+        run: npx playwright test --reporter=list,blob,./scripts/skipped-tests.mjs $(cat shard-locations.txt)
 
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
@@ -693,22 +711,90 @@ jobs:
           path: blob-report/
           retention-days: 1
 
+  # The new web app's specs on the data layer fullvision.ca runs on (FV_LAYER=new; docs/testing.md). On a pull request they
+  # run here alone; after a merge the shards above run them too, on the layer it replaced. e2e/waiting.js names those left
+  # out here, which the shards above always run.
+  e2e-live:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FV_LAYER: new
+    concurrency:
+      group: e2e-live-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # The image has what Chromium needs (the e2e job says more). On a cache hit this downloads nothing.
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Pick this shard's tests
+        run: |
+          set -euo pipefail
+          npx playwright test --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
+          got=$(npx playwright test --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
+          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
+          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
+            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
+            exit 1
+          fi
+
+      - name: Run Playwright on the live data layer
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: live-report-${{ matrix.shard }}.zip
+        run: npx playwright test --reporter=list,blob,./scripts/skipped-tests.mjs $(cat shard-locations.txt)
+
+      - name: Upload this shard's results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
   # The browser tests' one result, the check a pull request needs before it
   # merges (with test-and-format): every shard passed.
   browser-tests:
     runs-on: ubuntu-latest
-    needs: [changes, e2e, e2e-webkit]
+    needs: [changes, e2e, e2e-webkit, e2e-live]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every browser shard passed
         run: |
-          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}"
+          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}, e2e-live: ${{ needs.e2e-live.result }}"
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.browser }}" = false ]; then
             test "${{ needs.e2e.result }}" = skipped
+            test "${{ needs.e2e-live.result }}" = skipped
           else
             test "${{ needs.e2e.result }}" = success
+            test "${{ needs.e2e-live.result }}" = success
           fi
           # The student page in WebKit runs on main and by hand, never on a pull request
           # (the changes job's webkit output), and fails this job there as a Chromium shard does.
@@ -781,8 +867,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Merges the shards into one report, writes the failing and flaky specs
-  # to the run's summary, and keeps one GitHub issue open while main's browser
+  # Merges the shards of each browser run into a report, writes the failing and
+  # flaky specs to the run's summary (scripts/browser-report.mjs), and keeps one GitHub issue open while main's browser
   # tests fail: opened (or commented on) by a failing run, closed by the next
   # passing one. Skipped when the shards were cancelled by a newer commit.
   # Main's runs now overlap (one per merge, see e2e), so an older run can
@@ -791,8 +877,12 @@ jobs:
   # finishing in the same few seconds can still cross; the next run puts the
   # issue right.
   e2e-report:
-    needs: e2e
-    if: always() && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
+    needs: [e2e, e2e-webkit, e2e-live]
+    # On a pull request WebKit's is skipped, which is neither.
+    if: always() && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure'))
+    env:
+      # Red while any of them is. One cut off says nothing, so it neither opens the issue nor closes it.
+      RESULT: ${{ contains(needs.*.result, 'failure') && 'red' || contains(needs.*.result, 'cancelled') && 'cut off' || 'green' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -820,73 +910,29 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: blob-report-*
-          path: all-blob-reports
+          path: chromium-blobs
           merge-multiple: true
 
-      - name: Merge into one report
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
-        run: npx playwright merge-reports --reporter=html,json ./all-blob-reports
+      - name: Download the student page's in WebKit
+        uses: actions/download-artifact@v4
+        with:
+          pattern: webkit-blob-report-*
+          path: webkit-blobs
+          merge-multiple: true
+
+      - name: Download those on the live data layer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: live-blob-report-*
+          path: live-blobs
+          merge-multiple: true
 
       - name: List failing and flaky specs
-        env:
-          E2E_RESULT: ${{ needs.e2e.result }}
-        run: |
-          node <<'EOF'
-          const fs = require('fs');
-          const rows = [];
-          let stats = null;
-          try {
-            const report = JSON.parse(fs.readFileSync('results.json', 'utf8'));
-            stats = report.stats;
-            const cell = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-            const walk = (suite, path) => {
-              for (const spec of suite.specs || []) {
-                for (const test of spec.tests || []) {
-                  if (test.status !== 'unexpected' && test.status !== 'flaky') continue;
-                  const failed = (test.results || []).find((r) => r.error);
-                  const error = failed ? failed.error.message || '' : '';
-                  rows.push({
-                    status: test.status === 'flaky' ? 'Flaky' : 'Failed',
-                    spec: cell(`${spec.file}:${spec.line}`),
-                    test: cell([...path, spec.title].join(' › ')),
-                    error: cell(error.split('\n')[0]).slice(0, 160),
-                  });
-                }
-              }
-              for (const child of suite.suites || []) walk(child, [...path, child.title]);
-            };
-            for (const file of report.suites || []) walk(file, []);
-          } catch (err) {
-            console.log(`No merged results: ${err.message}`);
-          }
-          rows.sort((a, b) => a.status.localeCompare(b.status) || a.spec.localeCompare(b.spec));
-          const failed = rows.filter((r) => r.status === 'Failed');
-          let table = '| Result | Spec | Test | Error |\n| --- | --- | --- | --- |\n';
-          table += rows.map((r) => `| ${r.status} | \`${r.spec}\` | ${r.test} | ${r.error} |`).join('\n') + '\n';
-          let summary = '## Browser tests\n\n';
-          if (stats) {
-            summary += `${stats.expected} passed, ${stats.unexpected} failed, ${stats.flaky} flaky, ${stats.skipped} skipped in ${Math.round(stats.duration / 60000)} min (all shards).\n\n`;
-          }
-          if (rows.length) summary += table;
-          else if (process.env.E2E_RESULT === 'failure') summary += 'No failing spec was recorded: a shard failed outside the tests. Open the shard logs.\n';
-          else summary += 'Every spec passed.\n';
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-          console.log(summary);
-          // The issue lists only the specs that failed twice.
-          let body = '';
-          if (failed.length) {
-            body = '| Spec | Test | Error |\n| --- | --- | --- |\n';
-            body += failed.map((r) => `| \`${r.spec}\` | ${r.test} | ${r.error} |`).join('\n') + '\n';
-          } else {
-            body = 'No failing spec was recorded: a shard failed outside the tests. Open the shard logs.\n';
-          }
-          fs.writeFileSync('failing-specs.md', body);
-          EOF
+        run: node scripts/browser-report.mjs "$RESULT" Chromium=chromium-blobs WebKit=webkit-blobs 'Live data layer=live-blobs'
 
       - name: Upload the report on failure
         id: report
-        if: needs.e2e.result == 'failure'
+        if: env.RESULT == 'red'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -907,7 +953,7 @@ jobs:
           echo "Newer finished pushes to main: $newer"
 
       - name: Open or update the failing-tests issue
-        if: needs.e2e.result == 'failure' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
+        if: env.RESULT == 'red' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -934,7 +980,7 @@ jobs:
           fi
 
       - name: Close the failing-tests issue
-        if: needs.e2e.result == 'success' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
+        if: env.RESULT == 'green' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

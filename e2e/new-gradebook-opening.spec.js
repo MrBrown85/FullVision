@@ -25,11 +25,13 @@ const CAL = pupil('cal', 'Cal', 'Chen');
 const DEE = pupil('dee', 'Dee', 'Dhillon');
 const essay = { id: 'essay', title: 'Essay', date: '2026-10-10', type: 'summative', tagIds: ['QAP', 'PI'] };
 const quiz = { id: 'quiz', title: 'Quiz', date: '2026-10-11', type: 'summative', scoreMode: 'points', maxPoints: 10 };
+/** A score, on the work's own day: the live layer keeps no other (layer/grades). */
+const DAYS = { essay: essay.date, quiz: quiz.date, later: '2026-11-20' };
 const mark = (assessmentId, score, tagId = assessmentId) => ({
   assessmentId,
   tagId,
   score,
-  date: '2026-10-10',
+  date: DAYS[assessmentId],
   type: 'summative',
 });
 
@@ -40,6 +42,11 @@ const COMPETENCIES = { ...TEST_LEARNING_MAP, _customized: true };
 async function openWith(page, made) {
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(page.getByRole('complementary').getByRole('listitem')).toHaveCount(27);
+  await putIn(page, made);
+}
+
+/** These classes in place of those in Demo Mode now. */
+async function putIn(page, made) {
   await page.evaluate(list => {
     const courses = list.map(({ id, name, style = 'proficiency' }) => [id, { id, name, gradingSystem: style }]);
     localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(courses)));
@@ -88,7 +95,7 @@ test('shows the year so far, with no term to pick and none carried over (A3)', a
     { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-31' },
     { ordinal: 2, label: 'Term 2', starts_on: '2026-11-01', ends_on: '2027-01-31' },
   ];
-  const later = { ...quiz, id: 'later', title: 'Later Quiz', date: '2026-11-20' };
+  const later = { ...quiz, id: 'later', title: 'Later Quiz', date: DAYS.later };
   const parts = {
     students: [AVA],
     assessments: [quiz, later],
@@ -185,7 +192,8 @@ test('leaves a draft out until it is assigned (A4)', async ({ page }) => {
   await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz' })).not.toHaveCount(0);
   await expect(page.getByRole('columnheader').filter({ hasText: 'Essay' })).toHaveCount(0);
 
-  await openWith(page, [{ id: 'eng', name: 'English 9', parts: { ...parts, assessments: [quiz, essay] } }]);
+  // Not from the link again: on the live layer that keeps what was done in Demo Mode, and Reset Demo Data is what clears it.
+  await putIn(page, [{ id: 'eng', name: 'English 9', parts: { ...parts, assessments: [quiz, essay] } }]);
   await expect(title(page, 'Essay')).toHaveCount(1);
 });
 
@@ -501,6 +509,8 @@ test('a class that didn’t load says so in the approved words, on a card clear 
     'This Class Didn’t Load',
     'Check your internet connection, then try again. Nothing you saved is lost.',
   ]);
+  // The page of the class being left says it too, for a moment, while main is still inert: measured there it can be gone.
+  await expect(page.locator('main[inert]')).toHaveCount(0);
   const card = await failure(page).locator('..').boundingBox();
   expect(card.x).toBeGreaterThanOrEqual(12);
   expect(card.x + card.width).toBeLessThanOrEqual(400 - 12);

@@ -14,12 +14,13 @@ import {
   readPrintableRubric,
   readPrintedWork,
 } from '../../../data-api/printable.ts';
+import { readUnconfirmed } from '../../../data-api/returns.ts';
 import type { PrintedStudent } from '../../../data-api/rubricPrints.ts';
 import { markPrinted, readDraftsLeftOut, readPrints, returnLeftOut } from '../../../data-api/rubricPrints.ts';
 import type { Sheet } from '../../../data-api/rubricSheets.ts';
 import { readBlankRubric, readBlankSheet, readSheets } from '../../../data-api/rubricSheets.ts';
 import type { TalkButton } from '../../../data-api/talk.ts';
-import { startTalk } from '../../../data-api/talk.ts';
+import { startTalk, yesOrCancel } from '../../../data-api/talk.ts';
 import type { Part, PrintAsked, RubricChoices } from '../model/choices.ts';
 import {
   anyPrinted,
@@ -47,6 +48,7 @@ import {
   printedWords,
   standWords,
 } from '../model/words.ts';
+import { confirmReturns } from './confirmReturns.ts';
 import { SheetPaper } from './RubricSheet.tsx';
 
 const PARTS = ['description', 'overall', 'feedback', 'criterionComments', 'codes', 'checks', 'nextSteps'] as const;
@@ -294,23 +296,32 @@ const DRAFT_ANSWERS: readonly TalkButton[] = [
   { id: 'return', name: LABELS.returnFirst, look: 'plain' },
 ];
 
-/** In a class that holds grades, Print asks first about any draft it would leave out. Ends with "print", "failed" when they
- * couldn't be returned, or ''. */
+/** In a class that holds grades, Print asks first about any draft it would leave out, and waits for the server where a
+ * Return of one it would print is still on its way. Ends with "print", "failed" when they
+ * couldn't be returned, or ''. With no answer from the server it asks before it prints. */
 export const rubricPrintAsked = (classId: ClassId, wanted: RubricWanted): string =>
   startTalk(async talk => {
     const choices = choicesOf(wanted);
     const { assessmentId, isBlank } = choices;
+    if (!assessmentId || isBlank) return 'print';
     const ids = mayBePrinted(choices, studentsOf(classId, assessmentId));
-    const drafts = assessmentId && !isBlank ? readDraftsLeftOut(classId, assessmentId, ids) : null;
-    if (!drafts || !assessmentId) return 'print';
-    const { button } = await talk.ask({
-      title: draftsTitle(drafts),
-      message: `${readPrintable(classId, assessmentId)?.title ?? ''}\n${drafts.who}\n${LABELS.whyDrafts}`,
-      parts: [],
-      buttons: DRAFT_ANSWERS,
+    const drafts = readDraftsLeftOut(classId, assessmentId, ids);
+    const before = readUnconfirmed(classId, assessmentId, ids);
+    if (drafts) {
+      const { button } = await talk.ask({
+        title: draftsTitle(drafts),
+        message: `${readPrintable(classId, assessmentId)?.title ?? ''}\n${drafts.who}\n${LABELS.whyDrafts}`,
+        parts: [],
+        buttons: DRAFT_ANSWERS,
+      });
+      if (button !== 'return' && button !== 'without') return '';
+      if (button === 'return' && !returnLeftOut(classId, assessmentId, drafts)) return 'failed';
+    }
+    const returned = [...before, ...readUnconfirmed(classId, assessmentId, ids)];
+    return confirmReturns(classId, assessmentId, { students: ids, returned }, async () => {
+      const stale = await talk.ask(yesOrCancel(LABELS.printRubrics, LABELS.printAnyway, LABELS.print));
+      return stale.button === 'yes';
     });
-    if (button === 'cancel') return '';
-    return button === 'without' || returnLeftOut(classId, assessmentId, drafts) ? 'print' : 'failed';
   });
 
 interface RubricMarked {

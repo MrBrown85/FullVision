@@ -1,6 +1,7 @@
 // Return, Take Back, Show and a comment on each row in the rebuilt Grader, in Demo Mode, whose class holds each grade until it
 // is returned. Each test names the lines of docs/plans/grader-parity.md it holds.
 import { expect, test } from '@playwright/test';
+import { ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   CHECKLISTS,
@@ -67,7 +68,12 @@ test('a changed grade waits, and Return & Next gives it and opens the next stude
   const blue = await done.evaluate(each => getComputedStyle(each).backgroundColor);
   await expect(foot(page)).toContainText('Returned');
   await draft(page);
-  await expect(foot(page)).toContainText('Hannah still sees the grade you returned.');
+  // The live layer knows the day it was returned.
+  await expect(foot(page)).toContainText(
+    ON_LIVE_LAYER
+      ? /Hannah still sees the grade you returned [A-Z][a-z]{2} \d{1,2}\./
+      : 'Hannah still sees the grade you returned.',
+  );
   await expect(done).not.toHaveCSS('background-color', blue);
   await expect(returnNext(page)).toHaveCSS('background-color', blue);
   await returnNext(page).click();

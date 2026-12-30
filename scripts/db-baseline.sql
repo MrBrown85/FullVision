@@ -26,7 +26,7 @@ set search_path = pg_catalog;
 
 -- The new database's own functions in public, on the live one since Dec 28 2026. They come from database/, not from here
 -- (database/README.md, "Beside today's database"), until the switch.
-\set new_database 'array[''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''move_files_back'', ''move_files_came'', ''move_files_left'', ''move_read'', ''my_classes'', ''printed_pages'', ''starter_uses'', ''unlock_cards'']'
+\set new_database 'array[''bulletin_readers'', ''cards_were_printed'', ''class_cards'', ''exchange'', ''files_arrived'', ''may_put_file'', ''may_read_file'', ''me'', ''move_files_back'', ''move_files_came'', ''move_files_left'', ''move_read'', ''my_classes'', ''photos_going'', ''printed_pages'', ''starter_uses'', ''unlock_cards'']'
 
 -- Things this baseline does not rebuild, or that a reader should know are
 -- there. Information only: nothing loads this part.

@@ -5,44 +5,46 @@ import Testing
 @testable import TeacherApp
 @testable import TeacherKit
 
-/// The Students tab against the engine's own answers, for every student of the Demo Mode class in each grading style,
+/// The Students tab against the door's own answers, for every student of the Demo Mode class in each grading style,
 /// and the changes it makes (Return, Follow Up, Delete) kept in the data layer.
 @MainActor
 @Suite(.serialized, .noInternet)
 struct StudentsTests {
-  /// What the engine's own functions answer for one student, asked apart from the page rules and with nothing
-  /// worked out here: the same grade-math and phone-page functions, called by name.
+  /// What the door answers for one student, asked apart from the phone's page rules.
   struct Truth: Decodable {
     let word: String
     let pills: [String]
     let levels: [String: Int]
     let work: [String: String]
-    let sections: [String: String]
-    let points: [String: [Double]]
   }
 
-  static let truth = """
-    (() => Object.fromEntries(getStudents('sci8').map(s => {
-      const cid = 'sci8', badges = studentGradeBadges(cid, s.id);
-      const points = (a, c) => {
-        const most = c.outOf || pieceTotal(a) || 100;
-        return `${formatPoints(c.value)}/${formatPoints(most)} · ${formatPointsPercent(c.value, most)}`;
-      };
-      const cells = getAssignedAssessments(cid).map(a => [a, assessmentCellValue(cid, s.id, a)]);
-      const sections = getSections(cid);
-      return [s.id, {
-        word: courseGradeMode(cid) === 'letter'
-          ? studentGradeSummary(cid, s.id).text || '' : levelWord(cid, getOverallProficiency(cid, s.id)),
-        pills: [badges.prof, badges.letter].filter(Boolean).map(b => b.text),
-        levels: Object.fromEntries(cells.map(([a, c]) => [a.id, c.level || 0])),
-        work: Object.fromEntries(cells.map(([a, c]) => [a.id, c.kind === 'points' ? points(a, c) : c.text])),
-        sections: Object.fromEntries(
-          sections.map(x => [x.id, formatLevel(cid, getSectionProficiency(cid, s.id, x.id))])),
-        points: Object.fromEntries(sections.map(x => [x.id, x.tags.flatMap(t => getTagScores(cid, s.id, t.id))
-          .filter(e => e.score > 0).map(e => Number(e.score))])),
-      }];
-    })))()
+  static func truth(_ style: Door.GradingStyle) -> String {
     """
+    (() => {
+      const door = FullVisionDoor, cid = 'sci8';
+      const names = '\(style.rawValue)' === 'letter' ? null : ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
+      const works = door.readAssessments(cid);
+      const totals = Object.fromEntries(works.map(({ id, outOf }) => [id, outOf]));
+      const work = works.map(({ id }) => id);
+      return Object.fromEntries(door.readStudents(cid, 'lastName').map(({ id }) => {
+        const { grades } = door.readOverall(cid, id);
+        const cells = work.map(one => [one, door.readCellShown(cid, id, one)]);
+        // The profile says points in full, "65/80 · 81%", where the cell says "65".
+        const inFull = (one, { kind, text, outOf }) => {
+          if (kind !== 'points') return text;
+          const most = outOf ?? totals[one] ?? 100;
+          return `${formatPoints(+text)}/${formatPoints(most)} · ${formatPointsPercent(+text, most)}`;
+        };
+        return [id, {
+          word: names ? names[grades[0]?.level ?? 0] : door.readGrade(cid, id).text,
+          pills: grades.map(({ text }) => text),
+          levels: Object.fromEntries(cells.map(([one, { level }]) => [one, level])),
+          work: Object.fromEntries(cells.map(([one, cell]) => [one, inFull(one, cell)])),
+        }];
+      }));
+    })()
+    """
+  }
 
   func openDemo() async throws -> Teacher {
     let account = Account.nobody()
@@ -57,18 +59,19 @@ struct StudentsTests {
   @Test func classesThatArriveLaterOpenOne() async throws {
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let teacher = Teacher(account: .nobody(), store: store)
-    try await teacher.engine.start()
     #expect(teacher.classID == nil)
-    _ = try await teacher.engine.call("FullVisionTeacher.startDemo()")
+    try await teacher.engine.beginDemo()
     await teacher.read()
     #expect(teacher.classID == "sci8")
   }
 
   @Test(arguments: ["proficiency", "letter", "both"])
-  func everyStudentShowsTheEnginesAnswers(style: String) async throws {
+  func everyStudentShowsTheDoorsAnswers(style: String) async throws {
     let teacher = try await openDemo()
-    _ = try await teacher.engine.call("(updateCourse('sci8', { gradingSystem: '\(style)' }), clearProfCache())")
-    let truth = try #require(try await teacher.engine.value([String: Truth].self, Self.truth))
+    let science = Door.ClassId(rawValue: "sci8")
+    let grading = try #require(Door.GradingStyle(rawValue: style))
+    try await teacher.door.saveGradingStyle(science, style: grading)
+    let truth = try #require(try await teacher.engine.value([String: Truth].self, Self.truth(grading)))
     let model = StudentsModel()
     await model.read(teacher)
     let cards = try #require(model.list?.cards)
@@ -86,12 +89,19 @@ struct StudentsTests {
       let profile = try #require(await model.profile(teacher, card.id)?.student, "\(card.name)")
       #expect(!profile.work.isEmpty)
       for row in profile.work { #expect(row.score == want.work[row.id.rawValue], "\(card.name) \(row.title)") }
-      for section in profile.folders.flatMap(\.competencies) {
-        #expect(section.text == want.sections[section.id.rawValue], "\(card.name) \(section.name)")
-        // The sparkline draws the newest five of the section's own scores, unrounded.
-        let all = try #require(want.points[section.id.rawValue])
-        #expect(section.scores.count == min(5, all.count), "\(card.name) \(section.name)")
-        #expect(section.scores.allSatisfy { all.contains($0.value) }, "\(card.name) \(section.name)")
+      // The Mac's page says each competency by rules of its own.
+      let shown = profile.folders.flatMap(\.competencies)
+      #expect(!shown.isEmpty)
+      let mac = try await teacher.door.rules.readCompetenciesOpen(
+        science, studentId: card.id, sort: .map, open: shown.map(\.id), uncovered: [], isWhole: true)
+      for section in shown {
+        let same = try #require(mac.tab.groups.flatMap(\.rows).first { $0.id == section.id }, "\(section.name)")
+        // The Mac's badge says the level's name too: "2.5 Proficient".
+        let badge = [section.text, same.word].filter { !$0.isEmpty }.joined(separator: " ")
+        #expect(badge == same.badge.text, "\(card.name) \(section.name)")
+        // The sparkline draws the newest five of the section's own scores.
+        let all = mac.inside.first { $0.id == section.id }?.evidence.filter { !$0.isNote }.map(\.score) ?? []
+        #expect(section.scores.map(\.score) == all.prefix(5).reversed(), "\(card.name) \(section.name)")
       }
     }
     teacher.account.signOutHere()

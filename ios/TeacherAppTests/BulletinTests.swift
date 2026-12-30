@@ -38,20 +38,19 @@ struct BulletinTests {
     let address = try await Door(again).bulletinPicture(
       BulletinServer.classId, bulletinId: shown.id, fileId: #require(shown.files.first?.id), page: 0)
     #expect(address.flatMap { Door(again).picture($0) } == photo.jpeg)
-    #expect(server.count("post_bulletin") == 0)
+    #expect(server.posted.withLock { $0.isEmpty })
 
     server.online.withLock { $0 = true }
     _ = try await again.call("FullVisionTeacher.setOnline(true)")
-    for _ in 0..<200 where server.count("finish_bulletin_file") == 0 {
+    for _ in 0..<200 where server.count("files_arrived") == 0 {
       try await Task.sleep(for: .milliseconds(100))
     }
     // Opened once more: nothing goes a second time.
     let last = try await opened(store, server, online: true)
     try await Task.sleep(for: .seconds(2))
-    _ = last
-    #expect(server.count("post_bulletin") == 1)
-    #expect(server.count("finish_bulletin_file") == 1)
-    #expect(server.uploads.withLock { $0 } == [photo.jpeg])
+    #expect(server.posted.withLock { $0 } == ["Lab goggles tomorrow"])
+    #expect(server.uploads.withLock { $0 }.filter { $0 == photo.jpeg }.count == 1)
+    #expect(try await Door(last).rules.readPhoneBulletins(BulletinServer.classId).bulletins.map(\.problem) == [""])
   }
 
   /// An edit of a bulletin deleted from another device meanwhile is not sent, and says so rather than failing.
@@ -63,7 +62,7 @@ struct BulletinTests {
     let answer = try await Door(engine).rules.phoneBulletinChanged(
       BulletinServer.classId, id: Door.BulletinId(rawValue: "gone"), words: draft.asWords, added: [], removed: [])
     #expect(!answer.isDone && !answer.why.isEmpty)
-    #expect(server.count("edit_bulletin") == 0)
+    #expect(server.changes.withLock { $0 } == 0)
   }
 
   /// One half written is in the box when the app is opened again, with its photo, and signing out takes it.
@@ -93,8 +92,7 @@ struct BulletinTests {
     let engine = Engine(store: store, host: server)
     try await engine.start()
     _ = try await engine.call("FullVisionTeacher.setOnline(\(online))")
-    _ = try await engine.call("FullVisionTeacher.open('\(BulletinServer.course)')")
-    _ = try await engine.call("refreshBulletins('\(BulletinServer.course)', { force: true })")
+    #expect(try await Door(engine).openSignedIn() == BulletinServer.classId)
     return engine
   }
 
@@ -106,15 +104,27 @@ struct BulletinTests {
   }
 }
 
-/// A signed-in teacher's server with one class, keeping the calls made and the photos sent up.
+/// A signed-in teacher's server with one class, which takes every change (database/functions/exchange.sql) and keeps the
+/// photos sent up.
 private final class BulletinServer: EngineHost {
   static let course = "11111111-1111-4111-8111-111111111111"
   static let classId = Door.ClassId(rawValue: course)
-  private static let bulletin = "22222222-2222-4222-8222-222222222222"
-  private static let file = "33333333-3333-4333-8333-333333333333"
+  private static let teacher = "aaaaaaaa-0000-4000-8000-00000000000a"
+  private static var history: [String: Any] {
+    [
+      "thing": "class", "id": course, "role": "owner", "madeAt": "2026-09-01T16:00:00Z",
+      "fields": ["name": "History 12"],
+    ]
+  }
 
   let online = OSAllocatedUnfairLock(initialState: true)
   let uploads = OSAllocatedUnfairLock(initialState: [Data]())
+  /// The words of each bulletin that came, a second time too.
+  let posted = OSAllocatedUnfairLock(initialState: [String]())
+  /// How many changes came.
+  let changes = OSAllocatedUnfairLock(initialState: 0)
+  /// The class and what is in it.
+  private let things = OSAllocatedUnfairLock(uncheckedState: [course: history])
   private let calls = OSAllocatedUnfairLock(initialState: [String]())
 
   func count(_ name: String) -> Int { calls.withLock { all in all.count { $0.hasSuffix("/rpc/" + name) } } }
@@ -125,32 +135,63 @@ private final class BulletinServer: EngineHost {
     let path = request?["path"] as? String ?? ""
     calls.withLock { $0.append(path) }
     if let file { uploads.withLock { $0.append(file) } }
-    let key = (request?["body"] as? [String: Any])?["p_idempotency_key"] as? String ?? ""
-    return (200, answer(path.split(separator: "/").last.map(String.init) ?? "", key: key))
+    let answer = answer(
+      path.split(separator: "/").last.map(String.init) ?? "", request?["body"] as? [String: Any] ?? [:])
+    let text = (try? JSONSerialization.data(withJSONObject: answer, options: .fragmentsAllowed)) ?? Data()
+    return (200, String(bytes: text, encoding: .utf8) ?? "")
   }
 
   func sessionJSON() -> String? {
-    #"{"access_token":"token","user":{"id":"aaaaaaaa-0000-4000-8000-00000000000a","email":"t@example.ca"}}"#
+    #"{"access_token":"token","user":{"id":"\#(Self.teacher)","email":"t@example.ca"}}"#
   }
   func refresh() async -> String? { sessionJSON() }
   func signOut() {}
 
-  private func answer(_ name: String, key: String) -> String {
-    let course = #"{"id":"\#(Self.course)","name":"History 12","grade_level":"12","grading_system":"letter"}"#
-    let posted = { (visible: Bool) in
-      let when = visible ? #""2026-12-19T12:00:00Z""# : "null"
-      return #"{"id":"\#(Self.bulletin)","kind":"announcement","body":"Lab goggles tomorrow","visible":\#(visible),"#
-        + #""posted_at":\#(when),"idempotency_key":"\#(key)","files":[{"id":"\#(Self.file)","kind":"photo","#
-        + #""position":1,"page_count":1,"paths":["\#(Self.course)/\#(Self.file)/1.jpg"]}]}"#
-    }
+  private func answer(_ name: String, _ body: [String: Any]) -> Any {
     switch name {
-    case "list_teacher_courses": return "[\(course)]"
-    case "get_class_bundle":
-      return #"{"bundle_schema":2,"version":1,"gradebook":{"course":\#(course),"students":[],"assessments":[]}}"#
-    case "list_bulletins": return #"{"bulletins":[]}"#
-    case "post_bulletin": return #"{"bulletin":\#(posted(false))}"#
-    case "finish_bulletin_file": return #"{"status":"ready","bulletin":\#(posted(true))}"#
-    default: return "{}"
+    case "my_classes": [Self.history]
+    case "exchange": exchange(body)
+    case "files_arrived": arrived(body["p_files"] as? [String] ?? [])
+    default: [String: Any]()
+    }
+  }
+
+  private func exchange(_ body: [String: Any]) -> [String: Any] {
+    let sent = body["p_changes"] as? [[String: Any]] ?? []
+    let edits = sent.flatMap { $0["edits"] as? [[String: Any]] ?? [] }
+    let words = edits.filter { $0["thing"] as? String == "bulletin" && $0["part"] as? String == "words" }
+    let (said, count) = (words.compactMap { $0["put"] as? String }, sent.count)
+    posted.withLock { $0 += said }
+    let number = changes.withLock {
+      $0 += count
+      return $0
+    }
+    // The teacher's own place, which holds no class, is asked the same way.
+    let rows = body["p_class"] as? String == Self.course ? kept(edits) : []
+    return [
+      "number": 1 + number, "whole": true,
+      "outcomes": sent.map { ["id": $0["id"] ?? "", "is": "done", "passedOver": [Any]()] },
+      "things": rows, "marks": [Any](), "returns": [Any](),
+    ]
+  }
+
+  private func arrived(_ files: [String]) -> [String] {
+    _ = kept(files.map { ["thing": "file", "id": $0, "part": "arrivedAt", "put": "2026-12-19T12:00:00Z"] })
+    return files
+  }
+
+  /// Everything in the class, once these are made.
+  private func kept(_ edits: [[String: Any]]) -> [[String: Any]] {
+    things.withLockUnchecked { all in
+      for edit in edits {
+        guard let id = edit["id"] as? String, let part = edit["part"] as? String else { continue }
+        var row = all[id] ?? ["thing": edit["thing"] ?? "", "id": id, "madeAt": "2026-12-19T12:00:00Z"]
+        var fields = row["fields"] as? [String: Any] ?? ["postedAt": "2026-12-19T12:00:00Z"]
+        fields[part] = edit["put"]
+        row["fields"] = fields
+        all[id] = row
+      }
+      return Array(all.values)
     }
   }
 }

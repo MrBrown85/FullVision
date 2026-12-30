@@ -36,7 +36,7 @@ export function PrintBox(props: {
   readonly onWrite: (id: StudentId) => void;
 }) {
   const { page, printing, onWrite } = props;
-  const { students, isCounting, close, print } = printing;
+  const { students, isCounting, isWaiting, close, print } = printing;
   const filled = students.flatMap(({ id }) => page.filled.get(id) ?? []);
   const pages = filled.reduce((sum, { sides }) => sum + sides.length, 0);
   const line = `${sheetsLine(filled.map(({ fit }) => fit.sheets))} · 2-sided, flip on long edge`;
@@ -60,7 +60,7 @@ export function PrintBox(props: {
             <button type="button" className={css['cancel']} onClick={close}>
               {LABELS.cancel}
             </button>
-            <button type="button" className={css['print']} disabled={isCounting || !pages} onClick={print}>
+            <button type="button" className={css['print']} disabled={isCounting || isWaiting || !pages} onClick={print}>
               {printWords(isCounting ? 0 : pages, page.paper === 'legal')}
             </button>
           </footer>
@@ -80,7 +80,7 @@ export const Paper = ({
   printing,
 }: {
   readonly page: PrintReportsPage;
-  readonly printing: Pick<Printing, 'paper' | 'students'>;
+  readonly printing: Pick<Printing, 'paper' | 'onPaper'>;
 }) => (
   <div className={css['paper']} ref={printing.paper} data-paper-reports>
     {page.inOrder.map(({ id }) => {
@@ -90,7 +90,7 @@ export const Paper = ({
           <div
             key={id}
             data-student={id}
-            data-prints={printing.students.some(student => student.id === id) || undefined}
+            data-prints={printing.onPaper.some(student => student.id === id) || undefined}
           >
             {of.sides.map((_, at) => (
               <Side key={at} {...of} at={at} size={page.paper} />
