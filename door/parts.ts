@@ -61,6 +61,7 @@ function reading(changes: Changes, changed: () => void): Changes {
       return id;
     },
     isWaiting: (classId, id) => isOpen(classId) && changes.isWaiting(classId, id),
+    waitingOn: (classId, key) => (isOpen(classId) ? changes.waitingOn(classId, key) : []),
     refused: classId => (isOpen(classId) ? changes.refused(classId) : []),
     letGo: (classId, ids) => changes.letGo(classId, ids),
     stands: id => changes.stands(id),
@@ -72,7 +73,11 @@ function reading(changes: Changes, changed: () => void): Changes {
       return back;
     },
     send: about => changes.send(about),
-    hasFailed: classId => changes.hasFailed(classId),
+    isOnServer: (classId, key) => changes.isOnServer(classId, key),
+    owe: (about, isNow) => changes.owe(about, isNow),
+    isOwed: classId => changes.isOwed(classId),
+    sendNext: () => changes.sendNext(),
+    late: changes.late,
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };

@@ -10,7 +10,7 @@ import { MOST_PAGES, readWorkIn } from './addWork.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isOffline, isSignedOut } from './saving.ts';
-import { sendNow } from './sending.ts';
+import { filesSent, isInStep } from './sending.ts';
 
 export type { HowAdded, Sent, WhyNotAdded } from '../data-api/sendWork.ts';
 
@@ -23,10 +23,7 @@ const workIn = ({ classId, studentId, assessmentId }: Cell) => readWorkIn(classI
 /** Sends what waits in the class, and hears what is new. False when the server can't be asked, or gave no answer. */
 async function ask(classId: ClassId): Promise<boolean> {
   if (isOffline() || isSignedOut()) return false;
-  return sendNow(classId).then(
-    () => true,
-    () => false,
-  );
+  return isInStep(classId);
 }
 
 /** What is in has to be what the teacher chose to replace. The device's own copy may be old, so the server is asked. */
@@ -76,7 +73,7 @@ export async function sendPages(cell: Cell, pages: readonly WorkPage[], how: How
   const added = await handins.add(classId, at, pages.map(fileOf), way).catch(() => null);
   if (!added) return refused('storage_full');
   if (added.why) return refused(whyNow(cell, added.why), added.room);
-  await ask(classId);
+  if (await ask(classId)) await filesSent();
   const sent = readUpload(cell, added.change, []);
   if (sent.state !== 'refused') return sent;
   // The page still has them, and says why. Only what is refused later is kept (keptWork.ts).

@@ -8,7 +8,7 @@ import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, PageId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepAt, putsAt, spotOf } from './pinned.ts';
-import { sendNow } from './sending.ts';
+import { isInStep } from './sending.ts';
 import { holdsGrades } from './standing.ts';
 
 export type { Ink, InkLine, PageMark, PageNote, PagePoint } from '../data-api/markShapes.ts';
@@ -35,11 +35,7 @@ export const readWhoSees = kept((classId: ClassId, assessmentId: AssessmentId): 
 });
 
 /** The marks as the server has them now: another device may have made some. Answers whether it was asked and said. */
-export const loadMarks = (_classId: ClassId, _assessmentId: AssessmentId): Promise<boolean> =>
-  sendNow().then(
-    () => true,
-    () => false,
-  );
+export const loadMarks = (classId: ClassId, _assessmentId: AssessmentId): Promise<boolean> => isInStep(classId);
 
 /** Opens a page to be marked. Each save is kept on this device at once, and sent in its turn. Marks made on another device
     meanwhile stay beside these, and are shown the next time the page is read. */

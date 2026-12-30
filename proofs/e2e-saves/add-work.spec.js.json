@@ -1,5 +1,22 @@
 {
   "proofs": {
+    "a photo is stored without the place it was taken": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -   false,; +   true,",
+      "fault": {
+        "find": "return [await _pageOf(picture, surface, true)];",
+        "replace": "return [{ ...(await _pageOf(picture, surface, true)), blob: file }];"
+      },
+      "line": 781,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "shared/photo-shrink.ts",
+      "sourceHash": "9e1c84cd2675d068",
+      "testHash": "083fe85a6500faf1",
+      "why": "A photo of a student’s work is stored with the place it was taken."
+    },
     "a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)": {
       "commit": "9f42a6811",
       "config": "playwright.saves.config.js",
