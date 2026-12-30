@@ -284,7 +284,7 @@ import { isAside } from './outbox-aside.ts';
       const keys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (!key) continue;
+        if (!key || key === 'gb-owner') continue; // whose the saves still here are (outbox-aside.ts)
         if (key.startsWith('gb-') || key.startsWith('gb_') || (andSession === true && key.startsWith('sb-'))) {
           keys.push(key);
         }

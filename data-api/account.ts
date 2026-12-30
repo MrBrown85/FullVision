@@ -120,5 +120,5 @@ async function ask(name: string, asks: object): Promise<unknown> {
     teacher's next sign-in. The Mac's; the browser's session check does the same (shared/supabase.ts). */
 export function forgetClasses(): void {
   ClassCopies.clear();
-  _removeLocalKeys(key => key.startsWith('gb-') || key.startsWith('gb_'));
+  _removeLocalKeys(key => key !== 'gb-owner' && (key.startsWith('gb-') || key.startsWith('gb_')));
 }
