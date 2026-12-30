@@ -2,6 +2,7 @@
 // how the scores stand. Missing counts as 0, and Excused is left out.
 import type { Ledger } from '../data-api/ledger.ts';
 import { mean, median } from '../layer/grades/numbers.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { percentText, pointsText } from '../layer/grades/words.ts';
 import { readAssessment } from './assessments.ts';
 import { readGivenTo } from './blocks.ts';
@@ -17,7 +18,7 @@ function figuresOf(points: readonly number[], total: number): Ledger['figures'] 
   if (average === null || middle === null) return null;
   const outOf = (value: number): string => `${pointsText(value)} / ${pointsText(total)}`;
   return {
-    average: percentText((average / total) * 100),
+    average: percentText(pointsPercent(average, total)),
     median: outOf(middle),
     lowest: outOf(Math.min(...points)),
     highest: outOf(Math.max(...points)),

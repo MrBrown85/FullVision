@@ -1,6 +1,6 @@
 // What a fact in a box is made of, and the ones that stand for a skill. Every level is worded by the door.
 import type { Competency } from '../../../data-api/commentEngine.ts';
-import { levelText } from '../../../data-api/commentFacts.ts';
+import { levelBar, levelText } from '../../../data-api/commentFacts.ts';
 import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { ClassLineKind } from './classLines.ts';
 import type { Desk } from './desk.ts';
@@ -72,7 +72,6 @@ export function linesFor(
   return keys.map((_, i) => mine.filter(line => placeOf(line) === i));
 }
 
-const barOf = (level: number): number => Math.max(0, Math.min(1, level / 4));
 const pieces = ({ scores: { length } }: Competency): string => `${length} ${length === 1 ? 'piece' : 'pieces'}`;
 
 /** Against the student's level at the end of the last report. Under 0.05 of a level is no change. */
@@ -92,7 +91,7 @@ export function skillFact(sheet: Sheet, skill: Competency, box: 'strength' | 'ne
     id: `comp:${skill.id}`,
     name: skill.name,
     chips: [...(change ? [{ text: change, look: 'up' } as const] : []), { text: pieces(skill), look: 'plain' }],
-    bar: barOf(skill.level),
+    bar: levelBar(skill.level),
     value: levelText(desk.place.classId, skill.level),
     say: lines.length ? null : { box, fact: `comp:${skill.id}` },
     lines,
