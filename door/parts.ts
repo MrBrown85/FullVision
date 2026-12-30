@@ -71,6 +71,7 @@ function reading(changes: Changes, changed: () => void): Changes {
     },
     send: about => changes.send(about),
     hasFailed: classId => changes.hasFailed(classId),
+    isOut: () => changes.isOut(),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };

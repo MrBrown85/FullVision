@@ -6,6 +6,7 @@ import type { ClassId } from './ids.ts';
 import { tellElsewhere } from './changes.ts';
 import { layer } from './parts.ts';
 import { meet, onSilence, Refused, savedTeacher } from './session.ts';
+import { CutOff } from './timeLimit.ts';
 
 /** Long enough for one press's changes to go together. */
 const SOON = 50;
@@ -63,7 +64,7 @@ function setLine(now: Line): void {
 
 function lineAfter(failure: unknown): Line {
   if (failure instanceof Refused) return 'signed out';
-  failingSince ??= Date.now();
+  failingSince ??= Date.now() - (failure instanceof CutOff ? failure.took : 0);
   // What was sent is at fault. It is tried again, in its place, and what the teacher did after it waits behind it.
   if (isOwnFault(failure)) return 'trouble';
   if (Date.now() - failingSince < SAID_AFTER) return 'no answer';
@@ -106,8 +107,8 @@ async function sendAll(): Promise<void> {
       await layer()
         .files.send(about === 'every class' ? undefined : (about ?? []))
         .catch((failure: unknown) => {
-          // One class the server can't do: the list, and the rest of what was asked, still come.
-          if (!wasAnswered(failure)) throw failure;
+          // One class got no good answer: the list, and the rest of what was asked, still come.
+          if (failure instanceof Refused || layer().changes.isOut()) throw failure;
           faults.push(failure);
         });
       if (isListDue) await readList();

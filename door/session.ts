@@ -11,6 +11,8 @@ import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
 
+import { inTime } from './timeLimit.ts';
+
 export { session };
 
 /** What answers in the server's place in Demo Mode (demo.ts). */
@@ -68,12 +70,15 @@ export const onSilence = (hear: () => void): void => void (hearSilence = hear);
 let checked: Promise<unknown> = Promise.resolve();
 export const askAfter = (check: Promise<unknown>): void => void (checked = check);
 
-async function ask(name: string, asks: object): Promise<unknown> {
+async function ask(name: string, asks: object, cut?: AbortSignal): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
   await checked;
   const send = async () => {
     const silence = setTimeout(hearSilence, SILENT_AFTER);
-    const answer = await Promise.resolve(session.client()?.rpc(name, asks)).finally(() => clearTimeout(silence));
+    const asked = session.client()?.rpc(name, asks);
+    const answer = await Promise.resolve(cut ? (asked?.abortSignal?.(cut) ?? asked) : asked).finally(() =>
+      clearTimeout(silence),
+    );
     if (!answer) throw new Error('There is no server to ask.');
     const { error, status = 0 } = answer;
     return { ...answer, status, hasEnded: Boolean(error) && _isSessionExpiredRpcError(error, status) };
@@ -89,16 +94,18 @@ async function ask(name: string, asks: object): Promise<unknown> {
 }
 
 export const server: Server = {
-  exchange: async ({ device, classId, since, changes }) =>
+  exchange: async ({ device, classId, since, changes }) => {
+    const asks = { p_device: device, p_class: classId, p_since: since, p_changes: changes };
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
-    (await ask('exchange', { p_device: device, p_class: classId, p_since: since, p_changes: changes })) as Answer,
+    return (await inTime(classId, cut => ask('exchange', asks, cut))) as Answer;
+  },
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
-  classes: async () => (await ask('my_classes', {})) as readonly ClassRow[],
+  classes: async () => (await inTime('my_classes', cut => ask('my_classes', {}, cut))) as readonly ClassRow[],
 };
 
 /** At every sign-in: a new teacher's row, and the place that holds what is their own. */
 export async function meet(name: string): Promise<void> {
-  await ask('me', { p_name: name });
+  await inTime('me', cut => ask('me', { p_name: name }, cut));
 }
 
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>

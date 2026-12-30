@@ -55,10 +55,12 @@ export interface Changes {
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
   undo(id: string): string | null;
   /** Sends what waits, for every class, and takes in what is new: in every class open here, or only in those `about`.
-      Rejects when the server gave no answer. */
+      Rejects when any class got no good answer. */
   send(about?: readonly ClassId[]): Promise<void>;
-  /** Whether the server gave no good answer the last time it was asked about this class. */
+  /** Whether the last `send` that was to ask about this class got no good answer for it. */
   hasFailed(classId: ClassId): boolean;
+  /** Whether the last `send` ended for want of any answer: there is no internet, or no server. */
+  isOut(): boolean;
   saving(): Saving;
   onNews(hear: (news: News) => void): () => void;
 }
@@ -85,6 +87,7 @@ class OneList implements Changes {
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
   readonly #unkept = new Set<string>();
   readonly #failed = new Set<ClassId>();
+  #isOut = false;
   #hasProblem = false;
   #isDeviceFull = false;
   #keeping: Promise<unknown> = Promise.resolve();
@@ -168,21 +171,38 @@ class OneList implements Changes {
     await this.#keeping;
     const { store } = this.#needs;
     const faults: unknown[] = [];
+    this.#isOut = false;
     await store.asOnlySender(async () => {
-      for (const classId of new Set([...about, ...this.#unkeptClasses(), ...(await store.classesWaiting())])) {
+      const waiting = [...this.#unkeptClasses(), ...(await store.classesWaiting())];
+      const turns = this.#inTurn(waiting, about);
+      for (const classId of turns) this.#failed.add(classId); // until it answers
+      let [isHeard, isSilent] = [false, false];
+      for (const classId of turns) {
         try {
           while (await this.#exchange(classId));
           this.#failed.delete(classId);
+          [isHeard, isSilent] = [true, false];
         } catch (failure) {
-          this.#failed.add(classId);
-          // A class the server can't do keeps none of the others back.
-          if (!wasAnswered(failure)) throw failure;
+          // One class's trouble keeps none of the others back. No answer for two running is no internet.
           faults.push(failure);
+          const isStill = isSilent;
+          isSilent = !wasAnswered(failure);
+          isHeard ||= !isSilent;
+          if (isStill && isSilent) break;
         }
       }
+      this.#isOut = isSilent && !isHeard;
     });
-    if (faults.length) throw faults[0];
+    if (faults.length) throw faults.find(wasAnswered) ?? faults[0];
   }
+
+  /** What is to be sent goes before what is only asked for, and a class that failed the last time goes last. */
+  #inTurn(waiting: readonly ClassId[], about: readonly ClassId[]): readonly ClassId[] {
+    const all = [...new Set([...waiting, ...about])];
+    return [...all.filter(id => !this.hasFailed(id)), ...all.filter(this.hasFailed)];
+  }
+
+  isOut = (): boolean => this.#isOut;
 
   hasFailed = (classId: ClassId): boolean => this.#failed.has(classId);
 

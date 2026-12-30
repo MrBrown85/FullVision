@@ -1,6 +1,5 @@
 // Files on their way up. A file is kept on this device first, then the change that names it is made, and then it goes up on
 // its own. This device's copy goes only when the server says it has the file whole.
-import { wasAnswered } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { ClassId, FileId } from './ids.ts';
@@ -93,7 +92,7 @@ class OpenFiles implements Files {
     const { changes } = this.#needs;
     const faults: unknown[] = [];
     await changes.send(about).catch((failure: unknown) => {
-      if (!wasAnswered(failure)) throw failure;
+      if (changes.isOut()) throw failure;
       faults.push(failure);
     });
     const ready = (await this.waiting()).filter(file => !file.isHeld);
