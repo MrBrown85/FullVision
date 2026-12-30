@@ -1,7 +1,8 @@
 name: Live site
 
 # After a release, fullvision.ca itself (e2e-live/): the sign-in page's policy, a teacher signing in, a mark saving
-# and surviving a reload with its audit row, the phone app, and the student page answered by the live function.
+# and surviving a reload with its audit row, the phone app, a photo a student hands in, and the student page answered
+# by the live function.
 # Nothing else looks at the deployed site: the browser tests on a pull request run a build of ours against a fake
 # server, so they cannot notice that the released site, or its database, stopped working (Dec 10 2026: students
 # could not hand in for a morning and every fake-server test passed).
