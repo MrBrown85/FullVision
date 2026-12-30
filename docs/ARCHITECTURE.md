@@ -191,7 +191,7 @@ Those named `data-*` belong to the old data layer, below.
 - The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/comment-today.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`).
 - Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
 - Adding work on the phone: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
-- Styles more than one page links: `shared/styles.css` (every page but the student's), `shared/obs-capture.css`, `shared/work-wall.css`, `shared/writing-work.css`, `shared/team.css`.
+- Styles: `shared/styles.css` (the phone, sign-in, Privacy and the health page); `shared/obs-capture.css`, `shared/work-wall.css` and `shared/writing-work.css` (the phone).
 
 ### Static data
 

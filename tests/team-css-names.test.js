@@ -1,7 +1,7 @@
 /**
- * The teacher's Work Together styles (shared/team.css) and the student page's (s/team.css) share no class name.
- * They never load on one page today, but the teacher's app loads student files for Preview as Student, and a shared
- * name would restyle one with the other's rules. The teacher's classes that once matched are now tt-*.
+ * The teacher's Work Together styles (teacher-mobile/team.css) and the student page's (s/team.css) share no class name.
+ * They never load on one page today, but the teacher's phone loads student files for Bulletins, and a shared
+ * name would restyle one with the other's rules.
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -17,7 +17,7 @@ const classes = file => {
 describe('team.css class names', () => {
   it('the teacher’s and the student’s share none', () => {
     const student = classes('s/team.css');
-    const shared = [...classes('shared/team.css')].filter(n => student.has(n));
+    const shared = [...classes('teacher-mobile/team.css')].filter(n => student.has(n));
     expect(shared).toEqual([]);
   });
 });
