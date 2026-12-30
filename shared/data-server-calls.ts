@@ -32,6 +32,8 @@ export interface RpcCallOptions {
   viaOutbox?: boolean;
   versionAsked?: boolean;
   entryId?: string;
+  /** Whose save it is. */
+  owner?: string | null;
   key?: string;
   retryKey?: string;
   retryId?: string;
@@ -55,7 +57,15 @@ function _goneClassAnswer(sb: FvSupabase, name: string, params: object | null | 
 }
 
 /* One request. A class deleted while it was out has its answer dropped. */
-async function _askServer<N extends RpcName>(sb: FvSupabase, name: N, params: RpcCallArgs<N>): Promise<RpcResult<N>> {
+async function _askServer<N extends RpcName>(
+  sb: FvSupabase,
+  name: N,
+  params: RpcCallArgs<N>,
+  owner?: string | null,
+): Promise<RpcResult<N>> {
+  // A save on its way when another teacher signed in, in another tab: it waits for its own, as with nobody signed in.
+  const now = owner && window.v2Queue?.savedUser()?.id;
+  if (now && now !== owner) return { data: null, error: { message: 'Auth session missing!' } as RpcError };
   const gone = _goneClassAnswer(sb, name, params);
   if (gone) return gone;
   try {
@@ -120,7 +130,7 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
   }
   // old-app-only: end
 
-  const execRpc = () => _askServer(sb as FvSupabase, name, params);
+  const execRpc = () => _askServer(sb as FvSupabase, name, params, options.owner);
   var res = await execRpc();
   if (hold) await hold;
   if (res && res.error && _isSessionExpiredRpcError(res.error, res.status)) {

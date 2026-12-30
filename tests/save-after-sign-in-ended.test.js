@@ -165,6 +165,20 @@ describe.each(CASES)('a sign-in that ended, as said by "%s", saves kept in %s', 
     expect(page.stats()).toMatchObject({ queued: AFTER.length, signedOut: true });
   });
 
+  it('one on its way as another teacher signs in in another tab is not sent again as theirs', async () => {
+    localStorage.removeItem(SESSION);
+    globalThis.refreshSupabaseSession = async () => {
+      signedInAs(BO); // the renewal finds the sign-in of the other tab
+      return { session: {} };
+    };
+    save(AFTER);
+    await flush();
+    expect(landed).toEqual([]);
+    await signIn(ANA);
+    expect(landed).toHaveLength(AFTER.length);
+    expect(landed).toEqual(inAnyOrder(by(ANA, AFTER)));
+  });
+
   it('a new student and the score behind them wait together, and the score goes in on the student the server made', async () => {
     const [local, made] = ['s-new', id(9)];
     answer = ENDED[words];

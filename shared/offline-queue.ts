@@ -63,7 +63,7 @@
  *   blocked_on; the held entries then go. A reload keeps it (it is in the entry).
  *
  * Owner: the signed-in user's id when the entry was queued, or the last one's when the sign-in had gone by then. It is only
- *   ever sent under its owner's session. Someone else's waits aside (outbox-aside.ts) until its owner signs in again, and so
+ *   ever sent under its owner's session, or tried under none for the server to say so. Someone else's waits aside (outbox-aside.ts) until its owner signs in again, and so
  *   does one with null. One from before owners existed has no owner at all, and goes under whoever is signed in.
  *
  * Retry policy: network errors, timeouts and 5xx retry with backoff
@@ -152,7 +152,6 @@ export const v2Queue = (function () {
   };
   var _signedOut = false; // paused until resume(): the session expired
   const { lastTeacher, sortedFor } = outboxOwners();
-  let _madeSince = false; // a save was made here after the sign-in went
   let _tooOld = false; // until this page is reloaded (Too old, above)
   let _appLevel = 0;
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
@@ -525,16 +524,11 @@ export const v2Queue = (function () {
     return null;
   }
   const currentOwner = (): string | null => savedUser()?.id || null;
-  /* A save made after the sign-in went waits, unsent: no answer comes to say so, and data-created.ts tells the teacher. */
-  const _whoseSince = () => ((_madeSince = !!lastTeacher()), lastTeacher());
-  function _ownerOrOver(): string | null {
-    const owner = currentOwner();
-    if (owner || !_madeSince || !navigator.onLine || _isPaused()) return owner;
-    [_madeSince, _signedOut] = [false, true];
-    _notify('paused:auth');
-    return null;
-  }
 
+  const _madeBy = (): Pick<QueueEntry, 'owner' | 'no_sign_in'> => {
+    const owner = currentOwner();
+    return owner ? { owner } : { owner: lastTeacher(), no_sign_in: true };
+  };
   const _isForeign = (entry: QueueEntry, owner: string | null): boolean =>
     !!owner && entry.owner !== undefined && entry.owner !== owner;
 
@@ -975,7 +969,7 @@ export const v2Queue = (function () {
       id: (opts && opts.id) || _uuid4(),
       created_at: new Date().toISOString(),
       made_at: ChangeAge.madeAt(opts), // when the change was made, where that is earlier (shared/change-age.js)
-      owner: currentOwner() || _whoseSince(),
+      ..._madeBy(),
       tab: _tabId,
       key: (opts && opts.key) || _entryKey(endpoint, payload),
       endpoint: endpoint,
@@ -1104,6 +1098,7 @@ export const v2Queue = (function () {
       // And what the entry itself says of the write: its guard, and how many
       // attempts came before this one.
       var options = _sendOptions[entry.id];
+      if (entry.owner) options = { ...options, owner: entry.owner };
       if (entry.last_try || entry.guard || entry.attempts) {
         options = Object.assign({}, options, { attempts: entry.attempts || 0 });
         if (entry.last_try) options.lastTry = true;
@@ -1331,10 +1326,10 @@ export const v2Queue = (function () {
      no earlier entry names its assessment; an entry behind a column write
      waits for it. A tab that isn't the owner asks the owner instead. */
   function _pump(force: boolean, dueBy?: number): void {
-    var owner = _ownerOrOver();
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false; // replaced while asleep
     if (!_owner) return _askOwner(force);
     if (_signedOut || _tooOld || _isPaused() || !navigator.onLine) return;
+    var owner = currentOwner();
     var now = Math.max(Date.now(), dueBy || 0);
     var busyKeys: Record<string, boolean> = {};
     var touched: Record<string, boolean> = {}; // assessment → an earlier entry names it
@@ -1392,8 +1387,8 @@ export const v2Queue = (function () {
       if (_inFlight[entry.id]) continue;
       if (_isBlocked(entry)) continue;
       if (_isForeign(entry, owner)) continue;
-      // An owned entry with nobody signed in waits for its owner.
-      if (entry.owner && !owner) continue;
+      // With nobody signed in it waits for its owner. One made then is tried, and the server says that the sign-in is over.
+      if (entry.owner && !owner && !entry.no_sign_in) continue;
       if (!force && entry.next_at && Date.parse(entry.next_at) > now) continue;
       if (Object.keys(_inFlight).length >= MAX_PARALLEL) break;
       _start(entry);
