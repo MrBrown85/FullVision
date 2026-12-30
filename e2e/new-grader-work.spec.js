@@ -3,6 +3,7 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { NO_WORKER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import {
   CECE,
@@ -20,10 +21,14 @@ import {
   step,
 } from './new-grader.js';
 
+test.use(NO_WORKER);
+
 const LAB = 'Cell Microscope Lab';
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const SAMPLES = readdirSync(resolve('assets/sample-work')).filter(name => /\d\.jpg$/.test(name));
-/** The sample pictures drawn, known by what is in them: where the page has one from is its own business. */
+/** The sample pictures drawn, known by what is in them: where the page has one from is its own business. Safari's engine
+    draws one picture a little differently from one time to the next (1 of 255 at most, and two pages are 4 apart), so a
+    picture is the sample nearest to it, where that is near and no other is close behind. */
 const addresses = page =>
   side(page)
     .getByRole('img')
@@ -32,18 +37,29 @@ const addresses = page =>
         const canvas = new OffscreenCanvas(24, 32);
         const pen = canvas.getContext('2d');
         pen.drawImage(picture, 0, 0, 24, 32);
-        return pen.getImageData(0, 0, 24, 32).data.join();
+        return pen.getImageData(0, 0, 24, 32).data;
       };
+      const apart = (one, two) => one.reduce((sum, value, at) => sum + Math.abs(value - two[at]), 0) / one.length;
       const known = (window.__samples ??= new Map());
-      for (const name of names.filter(each => ![...known.values()].includes(each))) {
+      for (const name of names.filter(each => !known.has(each))) {
         const picture = Object.assign(new Image(), { src: `/assets/sample-work/${name}` });
         const isThere = await picture.decode().then(
           () => true,
           () => false,
         );
-        if (isThere) known.set(look(picture), name);
+        if (isThere) known.set(name, look(picture));
       }
-      return all.map(each => `/assets/sample-work/${each.naturalWidth ? known.get(look(each)) : 'not drawn yet'}`);
+      const nameOf = picture => {
+        if (!picture.naturalWidth) return 'not drawn yet';
+        const drawn = look(picture);
+        const [first, second] = [...known]
+          .map(([name, sample]) => ({ name, off: apart(sample, drawn) }))
+          .sort((one, two) => one.off - two.off);
+        return first.off < 2 && first.off * 2 < second.off
+          ? first.name
+          : `none of them: ${first.off} from ${first.name}`;
+      };
+      return all.map(each => `/assets/sample-work/${nameOf(each)}`);
     }, SAMPLES);
 
 /** Turns the students' page and Send Work on, and gives Hannah, who comes after Noor, a piece of the sample writing. */
