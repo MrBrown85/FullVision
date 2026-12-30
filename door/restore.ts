@@ -9,6 +9,7 @@ import type { Edit, Json } from '../layer/change.ts';
 import { editsFromRows } from '../layer/from-rows.ts';
 import type { Row, Rows } from '../layer/from-rows.ts';
 import { withLeftOut } from '../layer/old-file.ts';
+import { withUsualIds } from '../layer/usual-ids.ts';
 import { REFLECT_NOT_IN_BACKUP } from './backup.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
@@ -93,7 +94,8 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
   const own = ownFile(text);
   if (own) {
     const id = toClassId(newId());
-    return { id, edits: editsFromFile(own, { classId: id, name, newId, isKnown: person => known.has(person) }) };
+    const isKnown = (person: string): boolean => known.has(person);
+    return { id, edits: editsFromFile(withUsualIds(own, newId, isKnown), { classId: id, name, newId, isKnown }) };
   }
   const { parseBackup, planRestore } = await rules();
   const file: unknown = parseBackup(text);
