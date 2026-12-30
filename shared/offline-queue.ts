@@ -62,10 +62,9 @@
  *   shared/data.js calls rewrite() to put in the server id and clear
  *   blocked_on; the held entries then go. A reload keeps it (it is in the entry).
  *
- * Owner: the signed-in user's id when the entry was queued, or the last one's when the sign-in had gone by then. An
- *   entry is only ever sent under its owner's session. Someone else's is put aside (outbox-aside.ts) until its owner
- *   signs in again. null: nothing says whose it is, so it waits there too. Entries queued before owners existed have
- *   no owner at all and are sent under whoever is signed in.
+ * Owner: the signed-in user's id when the entry was queued, or the last one's when the sign-in had gone by then. It is only
+ *   ever sent under its owner's session. Someone else's waits aside (outbox-aside.ts) until its owner signs in again, and so
+ *   does one with null. One from before owners existed has no owner at all, and goes under whoever is signed in.
  *
  * Retry policy: network errors, timeouts and 5xx retry with backoff
  *   1s / 5s / 30s / 60s for as long as it takes; after SLOW_AFTER attempts
@@ -99,7 +98,7 @@
  */
 import { _isSessionExpiredRpcError } from './auth-check.ts';
 import { ChangeAge } from './change-age.ts';
-import { lastTeacher, sortedFor } from './outbox-aside.ts';
+import { outboxOwners } from './outbox-aside.ts';
 export const v2Queue = (function () {
   'use strict';
 
@@ -152,6 +151,7 @@ export const v2Queue = (function () {
     return false;
   };
   var _signedOut = false; // paused until resume(): the session expired
+  const { lastTeacher, sortedFor } = outboxOwners();
   let _madeSince = false; // a save was made here after the sign-in went
   let _tooOld = false; // until this page is reloaded (Too old, above)
   let _appLevel = 0;

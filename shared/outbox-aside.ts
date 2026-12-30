@@ -24,25 +24,28 @@ function _kept<T>(key: string, none: T): T {
   }
 }
 
-/** Before the app reads this device's classes, they are the last teacher's (data-landing.ts): for saves made before LAST. */
-const hadClasses = teacherIn('gb-owner');
-
-function teacherIn(key: string): string | null {
+function noted(): string | null {
   try {
-    const id = localStorage.getItem(key) || '';
-    return /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ? id : null;
+    return localStorage.getItem(LAST);
   } catch (e) {
-    return null; // no storage: nothing says
+    return null;
+  }
+}
+function note(teacher: string): void {
+  if (noted() === teacher) return;
+  try {
+    localStorage.setItem(LAST, teacher);
+  } catch (e) {
+    /* no room: this page still knows */
   }
 }
 
-export const lastTeacher = (): string | null => teacherIn(LAST) || hadClasses;
-function signedInHere(teacher: string): void {
-  try {
-    if (localStorage.getItem(LAST) !== teacher) localStorage.setItem(LAST, teacher);
-  } catch (e) {
-    /* no room */
-  }
+/** An app from before gave a save no owner once the sign-in had gone. It is whose the last one before it from the same page
+    was. Nothing else on the device is sure, so any other waits for good rather than go in as the wrong teacher. */
+function madeBy(entry: QueueEntry, all: QueueEntry[]): string | null {
+  const { tab, created_at: at } = entry;
+  const before = all.filter(each => each.owner && tab && each.tab === tab && each.created_at <= at);
+  return before.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]?.owner || null;
 }
 
 /** Sign Out takes this device's data with it, but not what another teacher has yet to send. */
@@ -85,7 +88,6 @@ function putAside(teacher: string | null, entries: QueueEntry[], dead: QueueEntr
   try {
     localStorage.setItem(key, JSON.stringify(now));
     keepIds(all);
-    for (const { id } of [...entries, ...dead]) cameBack.delete(id);
     return true;
   } catch (e) {
     return false;
@@ -105,10 +107,6 @@ function broughtBack(teacher: string): Aside | null {
 }
 const letGo = (teacher: string): void => localStorage.removeItem(ASIDE + teacher);
 
-/** Back in the outbox since this page loaded. When the device could not store that, they are still aside as well, and this
-    page has them already. */
-const cameBack = new Set<string>();
-
 interface Sorted {
   readonly entries: QueueEntry[];
   readonly dead: QueueEntry[];
@@ -116,38 +114,52 @@ interface Sorted {
   readonly stored: () => void;
 }
 
-/** What the outbox is to hold now that this teacher is signed in: another's put aside, unless it `stays` for now, and this
-    one's back, ahead of what was made since. One with no owner is its own tab's teacher's, else the last teacher's here.
-    Null when nothing changes. */
-export function sortedFor(
-  teacher: string,
-  entries: QueueEntry[],
-  dead: QueueEntry[],
-  stays: (entry: QueueEntry, isFailed: boolean) => boolean,
-): Sorted | null {
-  const all = [...entries, ...dead];
-  const unnamed = all.filter(({ owner }) => owner === null);
-  for (const each of unnamed)
-    each.owner = all.find(({ owner, tab }) => owner && tab && tab === each.tab)?.owner || lastTeacher();
-  signedInHere(teacher);
+/** One page's. */
+export function outboxOwners() {
+  let last: string | null = null;
+  /** Back in the outbox since this page loaded. When the device could not store that, they are still aside as well, and this
+      page has them already. */
+  const cameBack = new Set<string>();
 
-  const [waits, failed] = [entries.filter(e => !stays(e, false)), dead.filter(e => !stays(e, true))];
-  const gone = new Set<string>();
-  for (const whose of new Set([...waits, ...failed].map(({ owner }) => owner))) {
-    const own = [waits, failed].map(some => some.filter(({ owner }) => owner === whose));
-    if (putAside(whose, own[0], own[1])) own.flat().forEach(({ id }) => gone.add(id));
+  /** What the outbox is to hold now that this teacher is signed in: another's put aside, unless it `stays` for now, and this
+      one's back, ahead of what was made since. Null when nothing changes. */
+  function sortedFor(
+    teacher: string,
+    entries: QueueEntry[],
+    dead: QueueEntry[],
+    stays: (entry: QueueEntry, isFailed: boolean) => boolean,
+  ): Sorted | null {
+    last = teacher;
+    note(teacher);
+    const all = [...entries, ...dead];
+    const unnamed = all.filter(({ owner }) => owner === null);
+    for (const each of unnamed) each.owner = madeBy(each, all);
+
+    const [waits, failed] = [entries.filter(e => !stays(e, false)), dead.filter(e => !stays(e, true))];
+    const gone = new Set<string>();
+    for (const whose of new Set([...waits, ...failed].map(({ owner }) => owner))) {
+      const own = [waits, failed].map(some => some.filter(({ owner }) => owner === whose));
+      if (!putAside(whose, own[0], own[1])) continue;
+      for (const { id } of own.flat()) {
+        gone.add(id);
+        cameBack.delete(id);
+      }
+    }
+
+    const back = broughtBack(teacher);
+    if (!back && !gone.size && !unnamed.length) return null;
+    const isNew = ({ id }: QueueEntry) => !cameBack.has(id) && !all.some(each => each.id === id);
+    const isLeft = ({ id }: QueueEntry) => !gone.has(id);
+    const own = (back?.entries || []).filter(isNew).map(entry => ({ ...entry, sent_at: undefined }));
+    const ownDead = (back?.dead || []).filter(isNew);
+    for (const { id } of [...own, ...ownDead]) cameBack.add(id);
+    return {
+      entries: [...own, ...entries.filter(isLeft)],
+      dead: [...ownDead, ...dead.filter(isLeft)],
+      stored: () => back && letGo(teacher),
+    };
   }
 
-  const back = broughtBack(teacher);
-  if (!back && !gone.size && !unnamed.length) return null;
-  const isNew = ({ id }: QueueEntry) => !cameBack.has(id) && !all.some(each => each.id === id);
-  const isLeft = ({ id }: QueueEntry) => !gone.has(id);
-  const own = (back?.entries || []).filter(isNew).map(entry => ({ ...entry, sent_at: undefined }));
-  const ownDead = (back?.dead || []).filter(isNew);
-  for (const { id } of [...own, ...ownDead]) cameBack.add(id);
-  return {
-    entries: [...own, ...entries.filter(isLeft)],
-    dead: [...ownDead, ...dead.filter(isLeft)],
-    stored: () => back && letGo(teacher),
-  };
+  /** The last teacher signed in, as this page knew, else as this device does. */
+  return { lastTeacher: () => last || noted(), sortedFor };
 }

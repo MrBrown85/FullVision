@@ -198,6 +198,48 @@ describe.each(CASES)('a sign-in that ended, as said by "%s", saves kept in %s', 
     ]);
   });
 
+  it('what she makes is hers after a reload without a sign-in, and when the device no longer says who was here', async () => {
+    localStorage.removeItem(SESSION);
+    await open();
+    save(AFTER);
+    localStorage.removeItem('fv-outbox-teacher'); // as Sign Out in another tab does
+    const [, [name, params]] = AFTER;
+    await signIn(BO);
+    localStorage.removeItem('fv-outbox-teacher');
+    localStorage.removeItem(SESSION);
+    page.enqueue(name, params);
+    await flush();
+    await signIn(ANA);
+    expect(landed).toHaveLength(AFTER.length);
+    expect(landed).toEqual(inAnyOrder(by(ANA, AFTER)));
+    await signIn(BO);
+    expect(landed.slice(AFTER.length)).toEqual(by(BO, [[name, params]]));
+  });
+
+  it('hers go in once when two tabs take them back at the same moment', async () => {
+    await anaGoesOn();
+    await signIn(BO);
+    localStorage.removeItem(SESSION);
+    await open();
+    const first = page;
+    delete window.v2Queue; // a second tab, not a reload: the first stays
+    page = null;
+    await open();
+    signedInAs(ANA);
+    fake?.pause(); // neither has stored what it took back when the other takes it
+    const both = [first, page].map(tab => tab.resume());
+    expect([first, page].map(tab => tab.stats().queued)).toEqual(Array(2).fill(BEFORE.length + AFTER.length));
+    fake?.resume();
+    await Promise.all(both);
+    await settled();
+    await Promise.all([first.flush(), flush()]);
+    first.release();
+    await signIn(ANA);
+    expect(landed).toHaveLength(BEFORE.length + AFTER.length);
+    expect(landed).toEqual(inAnyOrder(by(ANA, [...BEFORE, ...AFTER])));
+    expect(seen()).toEqual(NOTHING);
+  });
+
   it('the next teacher’s Sign Out leaves hers on the device', async () => {
     await anaGoesOn();
     await signIn(BO);
@@ -218,8 +260,10 @@ describe.each(CASES)('a sign-in that ended, as said by "%s", saves kept in %s', 
 
 describe('a save kept by an app from before, with nobody’s name', () => {
   const nameless = { id: id(7), owner: null, key: null, endpoint: 'create_course', payload: { p_name: 'Science 9' } };
-  const keep = more =>
-    localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries: [{ ...nameless, attempts: 0 }, ...more] }));
+  const keep = (more, fields = {}) => {
+    const entries = [{ ...nameless, ...fields }, ...more].map(each => ({ ...each, attempts: 0 }));
+    localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries }));
+  };
 
   beforeEach(() => {
     for (const name of NAMES) real[name] = globalThis[name];
@@ -236,12 +280,10 @@ describe('a save kept by an app from before, with nobody’s name', () => {
     Object.assign(globalThis, real);
   });
 
-  it('goes in as the teacher whose other saves its page made, and as nobody else', async () => {
-    const other = { id: id(8), owner: ANA, tab: 't1', key: 'x', endpoint: 'update_student', payload: { p_id: id(3) } };
-    keep([{ ...other, attempts: 0 }]);
-    const kept = JSON.parse(localStorage.getItem('fv-sync-queue-v1'));
-    kept.entries[0].tab = 't1';
-    localStorage.setItem('fv-sync-queue-v1', JSON.stringify(kept));
+  it('goes in as the teacher whose save its page made before it, and as nobody else', async () => {
+    const other = { id: id(8), owner: ANA, key: 'x', endpoint: 'update_student', payload: { p_id: id(3) } };
+    const [tab, before, then] = ['t1', '2026-12-20T09:00:00Z', '2026-12-20T09:05:00Z'];
+    keep([{ ...other, tab, created_at: before }], { tab, created_at: then });
     await signIn(BO);
     expect(landed).toEqual([]);
     await signIn(ANA);
@@ -249,12 +291,26 @@ describe('a save kept by an app from before, with nobody’s name', () => {
     expect(landed).toHaveLength(2);
   });
 
-  it('is sent as nobody’s, and stays on the device, when nothing says whose it is', async () => {
-    keep([]);
+  it.each([
+    ['nothing says whose it is', () => keep([])],
+    [
+      'the device has the next teacher’s classes, which may have come after it',
+      () => (keep([]), localStorage.setItem('gb-owner', BO)),
+    ],
+    [
+      'its page made the next teacher’s save after it',
+      () => {
+        const own = { id: id(8), owner: BO, tab: 't1', key: 'x', endpoint: 'noop', payload: {} };
+        keep([{ ...own, created_at: '2026-12-20T09:05:00Z' }], { tab: 't1', created_at: '2026-12-20T09:00:00Z' });
+      },
+    ],
+  ])('is sent as nobody’s, and stays on the device, when %s', async (_why, kept) => {
+    kept();
     await signIn(BO);
+    expect(landed.filter(([, name]) => name === nameless.endpoint)).toEqual([]);
     await signOut();
     await signIn(ANA);
-    expect(landed).toEqual([]);
+    expect(landed.filter(([, name]) => name === nameless.endpoint)).toEqual([]);
     expect(seen()).toEqual(NOTHING);
     expect(JSON.stringify(localStorage._store ?? { ...localStorage })).toContain('Science 9');
   });
