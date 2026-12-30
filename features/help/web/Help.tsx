@@ -4,6 +4,7 @@ import { CloseButton } from '../../../ui/CloseButton.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { SidePanel } from '../../../ui/SidePanel.tsx';
 import type { Article } from '../model/articles.ts';
+import { articleAt } from '../model/articles.ts';
 import css from './Help.module.css';
 import type { Page } from './Listing.tsx';
 import { Listing } from './Listing.tsx';
@@ -75,7 +76,7 @@ function Panel({ at, shown, inside, onShow, page, opener, todayAt, onReport, onG
   const id = useId();
   const { articles, hasFailed } = useArticles();
   const [search, setSearch] = useState('');
-  const open = articles.find(({ slug }) => slug === shown);
+  const open = articleAt(articles, shown);
   const close = () => {
     onShow(null);
     opener?.focus({ preventScroll: true });

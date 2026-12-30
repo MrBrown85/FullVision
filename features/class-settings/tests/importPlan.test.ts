@@ -63,3 +63,115 @@ it('keeps two students of one name apart by their numbers, so neither takes the 
   // The same student listed again, with no number, is not another.
   expect(wantedOf(plan('Student Number,Name\n12,Kit Marsh\n,Kit Marsh\n')).added).toEqual([]);
 });
+
+/** Ash has Elm’s number on file, and Elm has `elm`. */
+const mixed = (elm: string, file: string, ticks = new Map<string, boolean>()) =>
+  planImport(
+    readColumns(rowsIn(`First Name,Last Name,Student Number,Date of Birth\n${file}`)),
+    new Map(),
+    { roster: [row('Ash', 'Lake', '222'), row('Elm', 'Ray', elm)], withdrawn: [] },
+    ticks,
+    new Map(),
+  );
+const RIGHT = 'Ash,Lake,111,2012-03-03\nElm,Ray,222,2012-04-04\n';
+
+it.each([
+  ['their numbers are the wrong way round', '111'],
+  ['one has the other’s number, and the other has none', ''],
+])('puts no student’s grades under a classmate’s name by itself, where %s', (_, elm) => {
+  expect(wantedOf(mixed(elm, RIGHT))).toEqual({ added: [], changed: [], returned: [], withdrawn: [] });
+});
+
+it('adds nobody a second time while their row waits, under a longer name too', () => {
+  const file = 'Ashley,Lake,111,2012-03-03\nElmer,Ray,222,2012-04-04\n';
+  expect(wantedOf(mixed('', file))).toEqual({ added: [], changed: [], returned: [], withdrawn: [] });
+});
+
+it('renames to a classmate’s name once the teacher ticks it, with all the file has for them', () => {
+  expect(wantedOf(mixed('', RIGHT, new Map([['renamed-Ash', true]])))).toMatchObject({
+    added: [{ firstName: 'Ash', number: '111' }],
+    changed: [{ id: 'Ash', details: { firstName: 'Elm', lastName: 'Ray', born: '2012-04-04' } }],
+  });
+});
+
+it('still renames by itself where the name is nobody else’s, though the file lists the student twice', () => {
+  const file = 'Student Number,Name\n12,Kitty Marsh\n12,Kitty Marsh\n';
+  expect(wantedOf(plan(file)).changed).toMatchObject([{ id: 'Kit', details: { firstName: 'Kitty' } }]);
+});
+
+it('takes no name another row of the file has, though the class doesn’t', () => {
+  expect(wantedOf(plan('Student Number,Name\n12,Priya Kaur\n70,Priya Kaur\n'))).toMatchObject({
+    added: [{ firstName: 'Priya', number: '70' }],
+    changed: [],
+  });
+});
+
+it('keeps a student’s name where the file has it on another row, though the new one is nobody’s yet', () => {
+  // Kit has Priya's number on file, and Priya is new.
+  expect(wantedOf(plan('Student Number,Name\n12,Priya Kaur\n70,Kit Marsh\n'))).toMatchObject({
+    added: [],
+    changed: [],
+  });
+});
+
+it('renames one of two students with one name, where the other’s row is theirs', () => {
+  const two = [row('Kit', 'Marsh', '12'), { ...row('Kit', 'Marsh', '21'), id: toStudentId('Kit 2'), key: 'Kit 2' }];
+  const list = readColumns(rowsIn('Student Number,Name\n12,Kit Marsh\n21,Christopher Marsh\n'));
+  const read = planImport(list, new Map(), { roster: two, withdrawn: [] }, new Map(), new Map());
+  expect(wantedOf(read).changed).toMatchObject([{ id: 'Kit 2', details: { firstName: 'Christopher' } }]);
+});
+
+/** Who the file renames by itself: "Ash is Elm Ray". */
+function renames(students: readonly StudentRow[], file: string, gone: readonly string[] = []): readonly string[] {
+  const list = readColumns(rowsIn(`First Name,Last Name,Student Number,Preferred Name\n${file}`));
+  const withdrawn = gone.map(name => ({ id: toStudentId(name), name, number: '111', when: '2026-10-20' }));
+  const read = planImport(list, new Map(), { roster: students, withdrawn }, new Map(), new Map());
+  return wantedOf(read).changed.flatMap(({ id, details: { firstName, lastName } }) =>
+    firstName ? [`${id} is ${firstName} ${lastName}`] : [],
+  );
+}
+const [ash, elm] = [row('Ash', 'Lake', '222'), row('Elm', 'Ray', '111')];
+const [bill, tom] = [row('Bill', 'Lee', '222'), row('Tom', 'Lee', '111')];
+
+it.each([
+  ['a withdrawn student has the name', renames([ash], 'Elm,Ray,222\n', ['Elm Ray'])],
+  ['a withdrawn student has the last name', renames([bill], 'Thomas,Lee,222\n', ['Tom Lee'])],
+  ['the file has longer names than the class', renames([ash, elm], 'Ashley,Lake,111\nElmer,Ray,222\n')],
+  ['two classmates have one last name', renames([bill, tom], 'William,Lee,111\nThomas,Lee,222\n')],
+  ['a classmate with the last name isn’t in the file', renames([bill, tom], 'Thomas,Lee,222\n')],
+  ['a withdrawn student has their number', renames([bill], 'William,Lee,111\nThomas,Lee,222\n', ['Tom Lee'])],
+  [
+    'one first name starts another',
+    renames([row('Jo', 'Lee', '222'), row('John', 'Lee', '111')], 'Joanna,Lee,111\nJohnathan,Lee,222\n'),
+  ],
+  [
+    'a first name starts two in the file',
+    renames([row('Al', 'Singh', '222'), row('Jas', 'Singh', '111')], 'Alan,Singh,111\nAlisha,Singh,222\n'),
+  ],
+  [
+    'the class has only the start of a last name',
+    renames([row('Emma', 'C', '222'), row('Emma', 'Ch', '111')], 'Emma,Cole,111\nEmma,Chen,222\n'),
+  ],
+  ['the class has only a last name', renames([row('Lee', '', '222'), tom], 'William,Lee,111\nThomas,Lee,222\n')],
+  [
+    'the class has only what they are called',
+    renames(
+      [{ ...row('Bill', 'Lee', '222'), firstName: '', preferred: 'Bill' }, tom],
+      'William,Lee,111\nThomas,Lee,222\n',
+    ),
+  ],
+  ['a new student has the last name', renames([bill], 'William,Lee,111\nThomas,Lee,222\n')],
+])('gives no student somebody else’s name by itself, where %s', (_, found) => {
+  expect(found).toEqual([]);
+});
+
+it('gives a student a longer name, a new last name or a legal first name by itself', () => {
+  expect(renames([ash, elm], 'Ashley,Lake,222\nElm,Stone,111\n')).toEqual(['Ash is Ashley Lake', 'Elm is Elm Stone']);
+  expect(renames([bill, tom], 'William,Lee,222\nTom,Lee,111\n')).toEqual(['Bill is William Lee']);
+  // What they are called says who they are.
+  const legal = 'William,Lee,222,Bill\nThomas,Lee,111,Tom\n';
+  expect(renames([bill, tom], legal)).toEqual(['Bill is William Lee', 'Tom is Thomas Lee']);
+  expect(renames([{ ...row('William', 'Lee', '222'), preferred: 'Bill' }, tom], 'Bill,Lee,222\n')).toEqual([
+    'William is Bill Lee',
+  ]);
+});

@@ -9,6 +9,7 @@ import {
   readReturned,
   readReturnState,
   readToReturn,
+  returnGrade,
   returnGrades,
   returnWords,
   takeBackGrades,
@@ -64,6 +65,14 @@ export const blockReturned = (
   return told && { ...told, isReturn: true };
 };
 
+/** Asked before the Return of one quiz grade with an answer still to assess, here and on the phone. */
+export const askUnassessed = (called: string): CardReturnQuestion => ({
+  title: 'Return This Grade Now?',
+  message: `${called} has an answer still to assess.`,
+  yes: LABELS.returnOne,
+  isDanger: false,
+});
+
 /** Under each card while one student is picked. */
 export interface OneReturn {
   readonly mark: string;
@@ -72,7 +81,7 @@ export interface OneReturn {
   /** "Maya still sees the grade you returned Nov 3." '' for nothing. */
   readonly stillSees: string;
   readonly canReturn: boolean;
-  /** Asked first where someone else's draft goes with it. */
+  /** Asked first where an answer is still to assess, or someone else's draft goes with it. */
   readonly question: CardReturnQuestion | null;
 }
 
@@ -83,21 +92,22 @@ export const readOneReturn = kept(
     const isDraft = state.stands === 'draft';
     const name = readStudents(classId, 'lastName').find(({ id }) => id === studentId)?.shortName ?? '';
     const onDay = (words: string) => [words, state.day].filter(Boolean).join(' ');
-    const asks = isDraft && (readToReturn(classId, assessmentId, [studentId])?.students.length ?? 0) > 1;
+    const isShared = isDraft && (readToReturn(classId, assessmentId, [studentId])?.students.length ?? 0) > 1;
+    const askShared = () => (isShared ? (askFor(classId, assessmentId, [studentId])?.question ?? null) : null);
     return {
       mark: isDraft ? LABELS.draft : '',
       words: isDraft ? LABELS.notReturned : onDay(LABELS.returned),
       stillSees: isDraft && state.isGiven ? `${onDay(`${name} still sees the grade you returned`)}.` : '',
       canReturn: isDraft,
-      question: asks ? (askFor(classId, assessmentId, [studentId])?.question ?? null) : null,
+      question: isDraft && state.isUnassessed ? askUnassessed(name) : askShared(),
     };
   },
 );
 
-/** At once. A block's Return still waiting goes too. */
+/** At once, with an answer still to assess too: the teacher has been asked. A block's Return still waiting goes too. */
 export function oneReturned(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): void {
   returnNow();
-  returnGrades(classId, assessmentId, [studentId]);
+  returnGrade({ classId, assessmentId, studentId });
 }
 
 /** Take Back Returned Work…, from a card's menu. Null when nobody has a grade to take back. */

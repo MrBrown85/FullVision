@@ -8,6 +8,8 @@ export type Part =
 /** As scripts/new-app-help.mjs builds them. */
 export interface Article {
   readonly slug: string;
+  /** Slugs it had, or articles it took in. */
+  readonly aliases?: readonly string[];
   readonly title: string;
   readonly section: string;
   readonly summary: string;
@@ -17,6 +19,10 @@ export interface Article {
   readonly video: string | null;
   readonly parts: readonly Part[];
 }
+
+/** An article by its slug, or one it had: a tab left open on Help keeps the old one. */
+export const articleAt = (articles: readonly Article[], at: string): Article | undefined =>
+  articles.find(({ slug, aliases }) => slug === at || aliases?.includes(at));
 
 const FIRST = 'Getting Started';
 

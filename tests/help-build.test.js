@@ -35,7 +35,16 @@ describe('help site build', () => {
   it('writes index.json in the shape the Help panel reads', () => {
     expect(index.length).toBe(readArticles().length);
     for (const e of index) {
-      expect(Object.keys(e).sort()).toEqual(['demo', 'pages', 'section', 'slug', 'summary', 'title', 'video']);
+      expect(Object.keys(e).sort()).toEqual([
+        'aliases',
+        'demo',
+        'pages',
+        'section',
+        'slug',
+        'summary',
+        'title',
+        'video',
+      ]);
       expect(Array.isArray(e.pages)).toBe(true);
       expect(e.title).toBeTruthy();
       expect(e.summary).toBeTruthy();

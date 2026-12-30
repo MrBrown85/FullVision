@@ -354,3 +354,38 @@ test('the + on a student’s work takes files and a link as that student’s wor
   await page.reload();
   expect(await sent()).toEqual(both);
 });
+
+test('a chosen + is as plain with the pointer on it as without', async ({ page }) => {
+  await opener(page, RUBRIC).click();
+  const bar = card(page, RUBRIC)
+    .locator('section')
+    .first()
+    .getByRole('group')
+    .filter({ hasText: 'Proficient' })
+    .first();
+  const pick = bar.getByRole('button', { name: /Proficient$/ }).first();
+  if ((await pick.getAttribute('aria-pressed')) !== 'true') await pick.click();
+  const plus = bar.getByRole('button', { name: 'High Proficient' });
+  if ((await plus.getAttribute('aria-pressed')) !== 'true') await plus.click();
+  await expect(plus).toHaveAttribute('aria-pressed', 'true');
+  const colours = () => plus.evaluate(each => [getComputedStyle(each).backgroundColor, getComputedStyle(each).color]);
+  await page.mouse.move(0, 0);
+  const without = await colours();
+  await plus.hover();
+  expect(await colours()).toEqual(without);
+});
+
+test('on Complete/Incomplete work, each heading starts where its column does', async ({ page }) => {
+  const title = 'Lab Safety Contract';
+  await opener(page, title).click();
+  const row = card(page, title).locator('[data-row]').first();
+  const headings = row.locator('xpath=preceding-sibling::*[@aria-hidden="true"]');
+  const starts = parts => parts.evaluateAll(all => all.map(each => Math.round(each.getBoundingClientRect().left)));
+  for (const width of [1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(headings).toBeVisible();
+    const under = await starts(row.locator('> *'));
+    expect(under).toHaveLength(4);
+    expect(await starts(headings.locator('> *'))).toEqual(under);
+  }
+});
