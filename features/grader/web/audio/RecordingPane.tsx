@@ -86,7 +86,7 @@ export function RecordingPane(props: RecordingPaneProps) {
   );
 }
 
-/** The same, under the pages, the writing or a file handed in with it (pane/StudentWork.tsx). */
+/** The same, over the pages, the writing or a file handed in with it (pane/StudentWork.tsx). */
 export function RecordingBeside(props: SoundProps) {
   const { session } = props;
   const whole = useRef<HTMLDivElement>(null);

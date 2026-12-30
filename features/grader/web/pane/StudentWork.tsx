@@ -84,15 +84,15 @@ export function StudentWork(props: StudentWorkProps) {
             <Versions {...props} />
           </div>
         )}
-        {at.room && at.count > 0 && (
-          <Pages {...{ cell, work, pictures, look, at, marking, picker, tell }} room={at.room} />
-        )}
-        <Under cell={cell} work={work} tell={tell} />
         {sound && (
           <div className={css['sound']} data-own-press>
             {sound}
           </div>
         )}
+        {at.room && at.count > 0 && (
+          <Pages {...{ cell, work, pictures, look, at, marking, picker, tell }} room={at.room} />
+        )}
+        <Under cell={cell} work={work} tell={tell} />
       </section>
     </div>
   );

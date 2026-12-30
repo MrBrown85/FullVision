@@ -10,13 +10,13 @@ test.use(NO_WORKER);
 
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 
-/** Each kind in the Grader, from the top down: the pages and the writing, then the recording, then the link. */
+/** Each kind in the Grader, from the top down: the recording, then the link, then the pages and the writing. */
 const SHOWN = {
+  recording: page => side(page).getByRole('button', { name: 'Play', exact: true }),
+  link: page => side(page).getByRole('link', { name: 'Open in a New Tab' }),
   writing: page => side(page).getByText('Heating and Cooling Curves of Water'),
   photos: page => side(page).getByRole('img', { name: 'Page 1 of 2', exact: true }),
   file: page => side(page).getByRole('button', { name: 'Download the Word File' }),
-  recording: page => side(page).getByRole('button', { name: 'Play', exact: true }),
-  link: page => side(page).getByRole('link', { name: 'Open in a New Tab' }),
 };
 const isDrawn = picture => expect.poll(() => picture.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
 
@@ -113,8 +113,12 @@ if (ON_LIVE_LAYER)
     await grader(page).getByRole('button', { name: 'Mark Up' }).click();
     await grader(page).getByRole('button', { name: 'Pen', exact: true }).click();
     await grader(page).locator('[data-keys="card"]').first().focus();
-    const box = await side(page).boundingBox();
-    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    // The pointer goes on a page, where the pen would draw.
+    await SHOWN.photos(page).evaluate(picture => picture.scrollIntoView({ block: 'start' }));
+    const [pane, photo] = [await side(page).boundingBox(), await SHOWN.photos(page).boundingBox()];
+    const [x, y] = [photo.x + photo.width / 2, pane.y + pane.height / 2];
+    expect(y).toBeGreaterThan(photo.y);
+    expect(y).toBeLessThan(photo.y + photo.height);
     const top = () => side(page).evaluate(pane => pane.scrollTop);
     const before = await top();
     await page.keyboard.down(' ');

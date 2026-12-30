@@ -85,7 +85,7 @@ function Criteria(props: Props & { readonly onLeave: () => void }) {
   const { session, rows, asking, onPick, onClose, onLeave } = props;
   const menu = useRef<HTMLDivElement>(null);
   const isAsked = asking !== null;
-  // Its key works with the recording scrolled away, under the pages.
+  // Its key works with the recording scrolled away, over the pages.
   useEffect(() => {
     if (isAsked) menu.current?.firstElementChild?.scrollIntoView({ block: 'nearest' });
   }, [isAsked]);
