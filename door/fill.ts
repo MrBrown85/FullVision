@@ -7,23 +7,32 @@ import type { Cell as Place } from '../layer/work.ts';
 import { may } from './access.ts';
 import { readGivenTo } from './blocks.ts';
 import { noteChoice } from './changes.ts';
+import { holdsOnlyGroups } from './groupRows.ts';
 import type { ClassId } from './ids.ts';
 import type { Cell } from './marks.ts';
+import { readMark } from './marks.ts';
 import { layer } from './parts.ts';
 import { keepPress, stand, turnBack } from './pressed.ts';
-import { isSeparate, markOn } from './separate.ts';
-import { gradedWith } from './groups.ts';
+import { markOn } from './separate.ts';
 
 /** What a teacher or student would lose sight of under a status. */
 const SAYS = new Set(['score', 'level', 'line', 'beyond', 'own', 'tick', 'comment', 'reading']);
 
-/** What a cell holds. One who only has their group's grade is blank: a status sets that aside. */
+/** The grade the cell shows, a group's as much as the student's own. */
+const isGraded = (cell: Cell): boolean => {
+  const { levels, points, complete } = readMark(cell);
+  return Object.keys(levels).length > 0 || points !== null || complete !== null;
+};
+
+/** What a cell holds. Blank is no grade, no status and no comment, but a comment written to the whole group is not the
+    student's own: they are still blank, as in shared/data-quiz-later.ts. */
 export function kindOf(cell: Cell): RowKind | null {
   const { parts } = markOn(cell);
   const status = parts['status/']?.put;
   if (status === 'missing' || status === 'excused' || status === 'late') return status;
-  const isBlank = !Object.values(parts).some(({ part }) => SAYS.has(part));
-  return isBlank || (gradedWith(cell).length > 1 && !isSeparate(cell)) ? 'blank' : null;
+  if (isGraded(cell)) return null;
+  const says = Object.values(parts).some(({ part }) => SAYS.has(part));
+  return says && !holdsOnlyGroups(cell) ? null : 'blank';
 }
 
 /** A student who is to write it on a day that hasn't passed is never Missing. */

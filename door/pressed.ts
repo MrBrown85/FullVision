@@ -55,7 +55,8 @@ export function keepPress(press: Press, changes: readonly string[]): ChangeId {
 }
 
 const WHY = { locked: 'locked', 'not here': 'not found', 'not possible': 'not a possible mark' } as const;
-let made: string[] = [];
+/** What the press being put together has made. Null between presses: a save with no Undo of its own is nobody's. */
+let made: string[] | null = null;
 
 /** Gives one student's marks on one piece. */
 export function give(cell: Cell, gives: readonly Give[]): Saved {
@@ -79,13 +80,17 @@ export function separate(cell: Cell, isApart: boolean, row: Row = {}): Saved {
 type Row = { readonly criterion?: string; readonly competency?: string };
 
 function saidOf(change: string | null, why: keyof typeof WHY | undefined): Saved {
-  if (change) made.push(change);
+  if (change) made?.push(change);
   return why ? { saved: false, why: WHY[why] } : { saved: true };
 }
 
 /** Saves, and answers with the changes it made that a teacher can see. */
 export function changesOf(write: () => Saved): { readonly saved: Saved; readonly changes: readonly string[] } {
-  made = [];
-  const saved = write();
-  return { saved, changes: made };
+  const changes: string[] = [];
+  made = changes;
+  try {
+    return { saved: write(), changes };
+  } finally {
+    made = null;
+  }
 }

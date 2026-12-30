@@ -21,12 +21,15 @@ language sql set search_path = '' as $$
         on conflict do nothing;
 
     insert into fv.printed (id, class_id, student_id, report, copy_id, paper, sheets, hash, printed_at, pages, number)
-    select fv_move.slot('printed', i.id::text, s.enrollment_id::text), i.course_id, s.enrollment_id, i.term, i.id, i.paper, s.sheets,
+    -- One printed on the new side is known by its copy, or by when it was printed.
+    select coalesce((select p.id from fv.printed p where p.copy_id = i.id and p.student_id = s.enrollment_id),
+                    fv_move.slot('printed', i.id::text, s.enrollment_id::text)), i.course_id, s.enrollment_id, i.term, i.id, i.paper, s.sheets,
            coalesce(nullif(s.hash, ''), md5(s.html)), i.issued_at, s.html, fv_move.turn(p_class)
       from public.report_issue i join public.report_issue_student s on s.issue_id = i.id where i.course_id = p_class
         on conflict do nothing;
     insert into fv.printed (id, class_id, student_id, assessment_id, hash, printed_at, number)
-    select fv_move.slot('printed', a.id::text, p.enrollment_id::text), a.course_id, p.enrollment_id, a.id, p.content_hash, p.printed_at, fv_move.turn(p_class)
+    select coalesce((select h.id from fv.printed h where (h.assessment_id, h.student_id, h.printed_at) = (a.id, p.enrollment_id, p.printed_at) limit 1),
+                    fv_move.slot('printed', a.id::text, p.enrollment_id::text)), a.course_id, p.enrollment_id, a.id, p.content_hash, p.printed_at, fv_move.turn(p_class)
       from public.rubric_print p join public.assessment a on a.id = p.assessment_id where a.course_id = p_class
         on conflict do nothing;
 $$;

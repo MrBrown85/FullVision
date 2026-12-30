@@ -111,7 +111,9 @@ language sql set search_path = '' as $$
       from public.bulletin b where b.course_id = p_class and b.posted_at is not null
         on conflict do nothing;
     insert into fv.reminder (id, class_id, bulletin_id, student_id, created_at, number)
-    select fv_move.slot('reminder', b.id::text, x.student::text), p_class, b.id, x.student, x.at, fv_move.turn(p_class)
+    -- One made on the new side is known by when it was made.
+    select coalesce((select m.id from fv.reminder m where m.bulletin_id = b.id and m.student_id is not distinct from x.student and m.created_at = x.at limit 1),
+                    fv_move.slot('reminder', b.id::text, x.student::text)), p_class, b.id, x.student, x.at, fv_move.turn(p_class)
       from fv.bulletin b cross join lateral (
            select enrollment_id as student, reminded_at as at from public.bulletin_reminder where bulletin_id = b.id
            union all select null, shown_again_at from public.bulletin where id = b.id and shown_again_at is not null) x

@@ -8,6 +8,13 @@ declare
     _c     record;
     _wrong text;
 begin
+    -- While today's database is there, an account is closed and kept after all on that side (README.md, "Accounts").
+    if to_regclass('public.teacher') is not null then
+        update fv.teacher n set gone_at = t.deleted_at from public.teacher t where t.id = n.id and t.deleted_at is distinct from n.gone_at;
+    end if;
+    -- One whose sign-in was deleted is closed from the night after.
+    update fv.teacher t set gone_at = now() where t.gone_at is null and not exists (select 1 from auth.users u where u.id = t.id);
+    commit;
     delete from fv.card_guess where at < now() - interval '1 day';
     delete from fv.card_use where at < now() - interval '1 day';
     commit;
@@ -20,10 +27,22 @@ begin
         end;
         commit;
     end loop;
-    delete from fv.teacher t where t.gone_at < now() - interval '30 days'
+    delete from fv.teacher t where fv.account_is_over(t.id)
        and not exists (select 1 from fv.class_adult a where a.teacher_id = t.id and a.role = 'owner');
     commit;
     if _wrong is not null then raise exception 'not cleared out: %', _wrong; end if;
+end;
+$$;
+
+-- Closed 30 days ago. While today's database is there, only once the account has gone from it, which its own nightly job does half an
+-- hour before this one: until then its teacher can still say Keep My Account there, and nothing of theirs may have gone.
+create function fv.account_is_over(p_teacher uuid) returns boolean
+language plpgsql stable set search_path = '' as $$
+begin
+    if to_regclass('public.teacher') is not null then
+        if exists (select 1 from public.teacher where id = p_teacher) then return false; end if;
+    end if;
+    return coalesce((select gone_at < now() - interval '30 days' from fv.teacher where id = p_teacher), false);
 end;
 $$;
 
@@ -32,8 +51,7 @@ create function fv.class_is_over(p_class uuid) returns boolean
 language sql stable set search_path = '' as $$
     select coalesce(c.gone_at < now() - interval '30 days', false)
         or not exists (select 1 from fv.class_adult a join fv.teacher t on t.id = a.teacher_id
-                        where a.class_id = c.id and a.role = 'owner'
-                          and (t.gone_at is null or t.gone_at >= now() - interval '30 days'))
+                        where a.class_id = c.id and a.role = 'owner' and not fv.account_is_over(t.id))
       from fv.class c where c.id = p_class
 $$;
 
