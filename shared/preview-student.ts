@@ -868,6 +868,7 @@ export const PreviewStudent = (function () {
         scrollRoot: screen as HTMLElement,
       });
       StudentBulletinsView.fitTabs(screen);
+      if (screen.querySelector('.sp-bulletin-tab')) StudentBulletinsView.fitPin(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
       var ui = _open.ui || {};
       if (ui.bulletinFile && !screen.querySelector('.sp-bulletin-viewer-img')) {
