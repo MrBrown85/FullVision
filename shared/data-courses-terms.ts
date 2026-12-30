@@ -322,15 +322,6 @@ export function normalizeTermOrdinals(terms: B20TermInput[] | null | undefined):
   return rows;
 }
 
-/* ── Which part of the year a class runs ────────────────────────
-   Full year, Semester 1 or Semester 2. Not stored: it is read off the
-   terms the class carries, split at the day Semester 2 starts. */
-export var TERM_SPANS = [
-  { value: 'full', label: 'Full Year' },
-  { value: 's1', label: 'Semester 1' },
-  { value: 's2', label: 'Semester 2' },
-];
-
 /** The day Semester 2 starts for a set of terms: the school's Semester 2 term
  * start when they are a school's preset terms, else Feb 1 of their school year.
  **/
@@ -529,16 +520,11 @@ export function recordLoadTiming(name: string, cid: string, ms: number): B20Load
   return entry;
 }
 
-/* The classes a class menu lists: every class that isn't archived, plus the
-   open one even if it is, so the menu always names the class on screen.
-   Archived copies used to appear beside the real class under the same name,
-   and picking one opened an empty class. */
 /* ── Blocks ─────────────────────────────────────────────────────
    A class can name its block: one of a school's lettered blocks ("A"–"E"),
    an X block, or a short label for anything else ("Lunch club"). Two
    sections of one course then read differently in every class picker.
    Stored on the course row (migrations/20261020_course_block.sql). */
-export var COURSE_BLOCK_CHOICES = ['A', 'B', 'C', 'D', 'E', 'X'];
 export var COURSE_BLOCK_MAX = 24;
 
 /** Trimmed block text, letters/digits of one or two characters upper-cased.
@@ -626,7 +612,6 @@ Object.assign(window, {
   deleteCourseData,
   REPORTING_TERMS_MAX,
   reportingTermsError,
-  TERM_SPANS,
   semesterTwoStart,
   termsInSpan,
   termSpanOf,
@@ -635,7 +620,6 @@ Object.assign(window, {
   noteClassOpened,
   noteClassOpenedSoon,
   recordLoadTiming,
-  COURSE_BLOCK_CHOICES,
   COURSE_BLOCK_MAX,
   normalizeCourseBlock,
   courseBlockLabel,

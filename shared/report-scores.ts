@@ -317,13 +317,8 @@ export const ReportScores = (function () {
     }
   }
 
-  // html-safe: fixed markup; the words are Class Settings' own loading line
-  var WAITING_HTML =
-    '<div class="empty-state report-waiting" role="status"><div class="empty-state-text">Loading this class\u2026</div></div>';
-
   var api = {
     ready: ready,
-    WAITING_HTML: WAITING_HTML,
     reportScoreSet: reportScoreSet,
     withReportScores: withReportScores,
     scoped: scoped,

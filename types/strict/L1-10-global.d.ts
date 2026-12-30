@@ -13,11 +13,6 @@ interface AwsModel {
 }
 
 interface AwsModel {
-  setStickers(
-    map: Record<number, import('./L0-05.js').ScanSticker>,
-    inside: Record<number, string>,
-    read: Record<number, boolean>,
-  ): void;
   useSticker(at: number): boolean;
 }
 

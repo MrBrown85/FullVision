@@ -9,7 +9,6 @@ declare var REPORTING_TERMS_MAX: typeof import('../../../shared/data-courses-ter
 declare var getReportingTerms: typeof import('../../../shared/data-courses-terms.ts').getReportingTerms;
 declare var reportingTermsError: typeof import('../../../shared/data-courses-terms.ts').reportingTermsError;
 declare var normalizeTermOrdinals: typeof import('../../../shared/data-courses-terms.ts').normalizeTermOrdinals;
-declare var TERM_SPANS: typeof import('../../../shared/data-courses-terms.ts').TERM_SPANS;
 declare var semesterTwoStart: typeof import('../../../shared/data-courses-terms.ts').semesterTwoStart;
 declare var termsInSpan: typeof import('../../../shared/data-courses-terms.ts').termsInSpan;
 declare var termSpanOf: typeof import('../../../shared/data-courses-terms.ts').termSpanOf;
@@ -21,7 +20,6 @@ declare var _classOpenedHere: typeof import('../../../shared/data-courses-terms.
 declare var noteClassOpened: typeof import('../../../shared/data-courses-terms.ts').noteClassOpened;
 declare var noteClassOpenedSoon: typeof import('../../../shared/data-courses-terms.ts').noteClassOpenedSoon;
 declare var recordLoadTiming: typeof import('../../../shared/data-courses-terms.ts').recordLoadTiming;
-declare var COURSE_BLOCK_CHOICES: typeof import('../../../shared/data-courses-terms.ts').COURSE_BLOCK_CHOICES;
 declare var COURSE_BLOCK_MAX: typeof import('../../../shared/data-courses-terms.ts').COURSE_BLOCK_MAX;
 declare var normalizeCourseBlock: typeof import('../../../shared/data-courses-terms.ts').normalizeCourseBlock;
 declare var courseBlockLabel: typeof import('../../../shared/data-courses-terms.ts').courseBlockLabel;

@@ -17,15 +17,6 @@ export function getAssessments(cid: string) {
   }
 }
 
-/* Drafts (Colin, Nov 16 2026): a piece saved as a Draft is seen only on
-   the Assignments page until the teacher assigns it. It takes no grades, so
-   nothing counts it, and every other screen lists getAssignedAssessments:
-   the gradebook, the phone, reports, Preview as Student. Students never get
-   it (the student page's functions leave out is_draft rows). */
-export function isDraftAssessment(a: FvAssessment | null | undefined) {
-  return !!(a && a.isDraft);
-}
-
 /* The class's work without its Drafts. The class's own list when it has no
    Draft (so nothing kept against that list is lost), and the same filtered
    list while its Drafts stay the same. Read only: never save what this
@@ -615,7 +606,6 @@ export function _cleanOrphanedScores(cid: string, validArr: FvAssessment[]) {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  isDraftAssessment,
   _assessmentInClass,
   _rubricWorkSig,
   _assessmentFieldsAgree,

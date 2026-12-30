@@ -21,7 +21,6 @@ declare var _learningMapSignatures: typeof import('../../../shared/data-learning
 declare var getCompetencyGroups: typeof import('../../../shared/data-learning-map.ts').getCompetencyGroups;
 declare var saveCompetencyGroups: typeof import('../../../shared/data-learning-map.ts').saveCompetencyGroups;
 declare var getCompetencyGroupById: typeof import('../../../shared/data-learning-map.ts').getCompetencyGroupById;
-declare var setSectionGroup: typeof import('../../../shared/data-learning-map.ts').setSectionGroup;
 declare var getGroupedSections: typeof import('../../../shared/data-learning-map.ts').getGroupedSections;
 declare var getSections: typeof import('../../../shared/data-learning-map.ts').getSections;
 declare var getSubjects: typeof import('../../../shared/data-learning-map.ts').getSubjects;

@@ -126,21 +126,6 @@ export const RecUi = (function () {
   }
 
   /**
-   * The bars of a sound level, five tall.
-   * @param bars 0-1 each
-   *
-   */
-  function levelBars(bars: number[], id: string) {
-    return (
-      '<span class="sp-rec-level" aria-hidden="true"' +
-      (id ? ' id="' + id + '"' : '') +
-      '>' +
-      bars.map(b => '<i style="height:' + Math.round(6 + b * 14) + 'px"></i>').join('') +
-      '</span>'
-    );
-  }
-
-  /**
    * Peaks (0-100) as `n` bars; each bar is the loudest in its slice.
    **/
   function bars(peaks: number[], n: number, height: number): string {
@@ -214,7 +199,6 @@ export const RecUi = (function () {
     play: play,
     btn: btn,
     nav: nav,
-    levelBars: levelBars,
     bars: bars,
     day: day,
     who: who,

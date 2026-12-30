@@ -48,7 +48,6 @@ declare var assessmentTypeOf: typeof import('../../../shared/constants.ts').asse
 declare var assessmentTypeLabel: typeof import('../../../shared/constants.ts').assessmentTypeLabel;
 declare var isAddedAssessmentType: typeof import('../../../shared/constants.ts').isAddedAssessmentType;
 declare var addedAssessmentTypes: typeof import('../../../shared/constants.ts').addedAssessmentTypes;
-declare var CATEGORY_REQUIRED_HINT: typeof import('../../../shared/constants.ts').CATEGORY_REQUIRED_HINT;
 declare var NEEDS_CATEGORY_LABEL: typeof import('../../../shared/constants.ts').NEEDS_CATEGORY_LABEL;
 declare var NEEDS_CATEGORY_TIP: typeof import('../../../shared/constants.ts').NEEDS_CATEGORY_TIP;
 declare var PROF_COLORS: typeof import('../../../shared/constants.ts').PROF_COLORS;
@@ -63,7 +62,6 @@ declare var BC_LETTER_BAND_PERCENTS: typeof import('../../../shared/constants.ts
 declare var SUBJECT_COLOURS: typeof import('../../../shared/constants.ts').SUBJECT_COLOURS;
 declare var _AVATAR_COLORS: typeof import('../../../shared/constants.ts')._AVATAR_COLORS;
 declare var CONFIDENCE_LABELS: typeof import('../../../shared/constants.ts').CONFIDENCE_LABELS;
-declare var CONFIDENCE_COLORS: typeof import('../../../shared/constants.ts').CONFIDENCE_COLORS;
 declare var LEARNING_DIMS: typeof import('../../../shared/constants.ts').LEARNING_DIMS;
 declare var RELATIONAL_DIMS: typeof import('../../../shared/constants.ts').RELATIONAL_DIMS;
 declare var OBS_LABELS: typeof import('../../../shared/constants.ts').OBS_LABELS;
@@ -72,16 +70,13 @@ declare var REFLECTION_OBS_CONTEXT: typeof import('../../../shared/constants.ts'
 declare var isReflectionObservation: typeof import('../../../shared/constants.ts').isReflectionObservation;
 declare var isPrivateObservation: typeof import('../../../shared/constants.ts').isPrivateObservation;
 declare var obsPrivateLabelHtml: typeof import('../../../shared/constants.ts').obsPrivateLabelHtml;
-declare var OBS_CONTEXTS: typeof import('../../../shared/constants.ts').OBS_CONTEXTS;
 declare var OBS_FOLLOW_UP_KINDS: typeof import('../../../shared/constants.ts').OBS_FOLLOW_UP_KINDS;
 declare var OBS_STARTER_SUGGESTIONS: typeof import('../../../shared/constants.ts').OBS_STARTER_SUGGESTIONS;
 declare var obsTagColor: typeof import('../../../shared/constants.ts').obsTagColor;
 declare var WIDGET_REGISTRY: typeof import('../../../shared/constants.ts').WIDGET_REGISTRY;
 declare var WIDGET_KEYS: typeof import('../../../shared/constants.ts').WIDGET_KEYS;
-declare var TB_SIDEBAR_SVG: typeof import('../../../shared/constants.ts').TB_SIDEBAR_SVG;
 declare var _LINE_SVG: typeof import('../../../shared/constants.ts')._LINE_SVG;
 declare var LINE_ICONS: typeof import('../../../shared/constants.ts').LINE_ICONS;
-declare var TB_PAGES: typeof import('../../../shared/constants.ts').TB_PAGES;
 declare var FV_IDEMPOTENT_RPCS: typeof import('../../../shared/constants.ts').FV_IDEMPOTENT_RPCS;
 declare var FV_CACHE_FIRST: typeof import('../../../shared/constants.ts').FV_CACHE_FIRST;
 declare var KEYBOARD_SHORTCUTS: typeof import('../../../shared/constants.ts').KEYBOARD_SHORTCUTS;

@@ -26,16 +26,8 @@ declare var _warnWriteRefused: typeof import('../../../shared/data-utilities.ts'
 declare var _plural: typeof import('../../../shared/data-utilities.ts')._plural;
 declare var _norm: typeof import('../../../shared/data-utilities.ts')._norm;
 declare var _demo: typeof import('../../../shared/data-utilities.ts')._demo;
-declare var _reduced: typeof import('../../../shared/data-utilities.ts')._reduced;
-declare var _revoke: typeof import('../../../shared/data-utilities.ts')._revoke;
 declare var _read: typeof import('../../../shared/data-utilities.ts')._read;
 declare var _had: typeof import('../../../shared/data-utilities.ts')._had;
-declare var _gw: typeof import('../../../shared/data-utilities.ts')._gw;
 declare var _dayNum: typeof import('../../../shared/data-utilities.ts')._dayNum;
-declare var _className: typeof import('../../../shared/data-utilities.ts')._className;
 declare var _piece: typeof import('../../../shared/data-utilities.ts')._piece;
-declare var obDay: typeof import('../../../shared/data-utilities.ts').obDay;
 declare var _el: typeof import('../../../shared/data-utilities.ts')._el;
-declare var _assessmentCount: typeof import('../../../shared/data-utilities.ts')._assessmentCount;
-declare var _make: typeof import('../../../shared/data-utilities.ts')._make;
-declare var _isDateStr: typeof import('../../../shared/data-utilities.ts')._isDateStr;
