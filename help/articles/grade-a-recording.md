@@ -112,6 +112,36 @@ walk:
     done:
       see: role=button[name="Next"]
       alt: A small player at the foot of the screen, giving the student's name and a Next button.
+video: grade-a-recording.mp4
+length: 1:01
+scenes:
+  - say: 'A recording is spoken work that a student hands in. To grade one, choose Assignments.'
+    steps:
+      - click role=link[name="Assignments"] @Assignments
+  - say: 'Select the assessment, here Plate Boundaries Explainer. Then choose Grade Submissions.'
+    steps:
+      - scroll main >> role=button[name="Plate Boundaries Explainer"] @Select
+      - click main >> role=button[name="Plate Boundaries Explainer"] @Explainer
+      - click role=article[name="Plate Boundaries Explainer"] >> role=button[name=/^Grade Submissions/] @Submissions
+  - say: 'The recordings still to be graded open one at a time, beside the rubric. Choose Play to listen.'
+    steps:
+      - click role=dialog >> role=button[name="Play"] @Play
+  - say: 'Select a level for each criterion. Here it is Proficient for Research Quality, Critical Analysis and Presentation.'
+    steps:
+      - click role=dialog >> role=group[name="Research Quality"] >> role=button[name="Proficient"] @Proficient
+      - click role=dialog >> role=group[name="Critical Analysis"] >> role=button[name="Proficient"] @Quality
+      - scroll role=dialog >> role=group[name="Presentation"] @Analysis
+      - click role=dialog >> role=group[name="Presentation"] >> role=button[name="Proficient"] @Presentation
+  - say: 'Each level chosen while the recording plays is marked at that time, under Comments on the Recording.'
+    steps:
+      - point role=dialog >> text="Comments on the Recording" @time
+  - say: 'The grade saves as a draft. Return & Next, at the foot of the screen, sends it to the student.'
+    steps:
+      - point role=dialog >> role=button[name=/^Return/] @Return
+  - say: 'The arrow beside the name, Next Student, opens the next recording. When the grading is finished, choose Done to close the screen.'
+    steps:
+      - point role=dialog >> role=button[name="Next Student"] @beside
+      - point role=dialog >> role=button[name="Done"] @finished
 ---
 
 1. Choose **Assignments**.

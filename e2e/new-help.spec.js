@@ -102,7 +102,7 @@ test('a video opens large over the page (G5)', async ({ page }) => {
   for (const close of closers) {
     await poster.click();
     const video = viewer.locator('video');
-    await expect(video).toHaveAttribute('src', '/help/video/create-a-class.mp4');
+    await expect(video).toHaveAttribute('src', /\/create-a-class\.[0-9a-f]{8}\.mp4$/);
     expect(await video.boundingBox()).toMatchObject({ width: 1280, height: 720 });
     // A frame after a press in it, the panel looks for a lost focus. No hand closes the video before that.
     await page.evaluate(() => new Promise(requestAnimationFrame));

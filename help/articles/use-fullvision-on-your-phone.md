@@ -96,6 +96,32 @@ walk:
 done:
   see: text=Bring your lab notebook on Friday.
   alt: The new bulletin in the class's list.
+scenes:
+  - say: 'Sign in on a phone, and FullVision opens laid out for it. The four tabs are at the foot of the screen.'
+    steps:
+      - point role=tablist @tabs
+  - say: 'On the Students tab, each student has a card. To record something you noticed, tap Observe on the card.'
+    steps:
+      - point .m-scard:has-text("Cece Adeyemi") @student
+      - click .m-scard:has-text("Cece Adeyemi") >> role=button[name="+ Observe"] @Observe
+  - say: 'Tap a line, here Asked a great question in class. It is added at once. Undo takes it back.'
+    steps:
+      - click role=button[name=/Asked a great question in class$/] @class
+      - point text=Observation added @added
+  - say: 'To grade work, tap Grade, then the assessment.'
+    steps:
+      - click role=tab[name="Grade"]
+      - click text=Plate Boundaries Explainer @assessment
+  - say: 'Below the recording, tap a level for each criterion. P R F is Proficient. Scroll down to reach them all.'
+    steps:
+      - scroll .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Research Quality$/] @recording
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Research Quality$/] >> text="PRF" @level
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Critical Analysis$/] >> text="PRF" @Proficient
+      - scroll .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/] @Scroll
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/] >> text="PRF" @all
+  - say: 'Then tap Return and Next. The student can see the grade, and the next one opens.'
+    steps:
+      - click role=button[name="Return and Next"]
 ---
 
 The phone app has four tabs at the foot of the screen: **Students**, **Observe**, **Grade** and **Bulletins**.

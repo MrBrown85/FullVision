@@ -45,7 +45,7 @@ next:
 walk:
   - do:
       - click role=link[name="Observations"]
-    alt: The Dashboard, with Observations ringed in the bar at the top.
+    alt: The Observations page, with Observations ringed in the bar at the top.
   - do:
       - click text=/^\+ Student$/
       - click role=option[name="Mateo Cruz"]
@@ -116,6 +116,42 @@ walk:
 done:
   see: 'role=button[name="Remove Filter: Concern"]'
   alt: Concern ticked in the filter panel, with a Concern chip beside the search box.
+video: record-observations.mp4
+length: 0:57
+scenes:
+  - say: 'An observation is a short dated record about a student. They are kept under Observations, in the bar at the top.'
+    steps:
+      - point role=link[name="Observations"] @under
+  - say: 'Choose Student, then select a name. Here it is Mateo.'
+    steps:
+      - click text=/^\+ Student$/ @Student
+      - click role=option[name="Mateo Cruz"] @name
+  - say: 'Next, choose a type. This one is a Strength. A Concern or a Note is private: it is never printed or sent home.'
+    steps:
+      - click role=button[name="Strength"]
+      - point role=region[name="Add Observation"] >> role=button[name="Concern"] @Concern
+      - point role=region[name="Add Observation"] >> role=button[name="Note"] @Note
+      - wait 1 @printed
+  - say: 'Type what happened in the box. A sentence is enough.'
+    steps:
+      - fill [placeholder="What did you notice?"] | Mateo explained the control variable to a partner. @Type
+  - say: 'For a tag, choose + Add Tag, then pick one from the list. Here it is Collaboration.'
+    speak: 'For a tag, choose Add Tag, then pick one from the list. Here it is Collaboration.'
+    steps:
+      - click text="+ Add Tag" @Tag
+      - scroll role=option[name="Collaboration"] @pick
+      - click role=option[name="Collaboration"]
+  - say: 'Then choose Add. The observation goes to the top of the list, under Today.'
+    steps:
+      - click text="Add" @Add
+      - point role=article[name="Mateo Cruz"] @observation
+  - say: 'If something comes of it later, Follow Up records what happened.'
+    steps:
+      - point role=article[name="Mateo Cruz"] >> role=button[name=/Follow Up$/] @later
+  - say: 'To find students who have been missed, look above the student list, at Not Observed in 3+ Weeks.'
+    speak: 'To find students who have been missed, look above the student list, at Not Observed in three plus weeks.'
+    steps:
+      - point role=button[name=/^Not Observed in 3\+ Weeks/] @above
 ---
 
 1. Choose **Observations**.

@@ -162,7 +162,7 @@ function Card({ opacity, rise, kicker, title, foot }) {
         opacity,
       }}
     >
-      <div style={{ transform: `translateY(${rise}px)`, textAlign: 'center' }}>
+      <div style={{ transform: `translateY(${rise}px)`, textAlign: 'center', padding: '0 60px' }}>
         <div style={{ fontSize: 26, fontWeight: 600, color: BLUE, marginBottom: 16 }}>{kicker}</div>
         <div style={{ fontSize: 60, fontWeight: 700, color: INK, maxWidth: 1100, lineHeight: 1.15 }}>{title}</div>
         {foot && <div style={{ fontSize: 24, color: '#6e6e73', marginTop: 26 }}>{foot}</div>}
@@ -177,7 +177,9 @@ export function Tutorial({ title, next, labels = [], screen, seconds, audio, ste
   const t = useCurrentFrame() / FPS;
   const W = screen.width;
   const H = screen.height;
-  const left = (STAGE.width - W) / 2;
+  // A window taller or wider than the stage's own 1440 by 900 is drawn smaller, so it and the captions still fit.
+  const fit = Math.min(1, 1440 / W, 900 / H);
+  const left = (STAGE.width - W * fit) / 2;
   const cam = cameraAt(t, cameraPlan(steps, screen));
   const frame = frames.length ? frames[lastAt(frames, t)].file : null;
   const pos = cursorAt(t, cursor);
@@ -225,8 +227,8 @@ export function Tutorial({ title, next, labels = [], screen, seconds, audio, ste
           position: 'absolute',
           left,
           top: TOP,
-          width: W,
-          height: H,
+          width: W * fit,
+          height: H * fit,
           borderRadius: 14,
           overflow: 'hidden',
           background: '#fff',
@@ -240,7 +242,7 @@ export function Tutorial({ title, next, labels = [], screen, seconds, audio, ste
             width: W,
             height: H,
             transformOrigin: '0 0',
-            transform: `translate(${W / 2 - cam.cx * cam.s}px, ${H / 2 - cam.cy * cam.s}px) scale(${cam.s})`,
+            transform: `scale(${fit}) translate(${W / 2 - cam.cx * cam.s}px, ${H / 2 - cam.cy * cam.s}px) scale(${cam.s})`,
           }}
         >
           {frame && <Img src={staticFile(frame)} style={{ position: 'absolute', width: W, height: H }} />}
@@ -297,7 +299,7 @@ export function Tutorial({ title, next, labels = [], screen, seconds, audio, ste
           position: 'absolute',
           left: 160,
           right: 160,
-          top: TOP + H + 14,
+          top: TOP + H * fit + 14,
           bottom: 0,
           display: 'flex',
           alignItems: 'center',

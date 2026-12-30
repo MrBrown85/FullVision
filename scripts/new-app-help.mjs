@@ -1,11 +1,12 @@
 // The help articles for the new web app's Help panel (features/help/), from the same Markdown and the same build as the
 // help site. They come as names and words, not HTML: React draws them, and only the tags it knows
 // (features/help/web/Article.tsx). They are a part of the app that loads when Help is first opened, so they open with no
-// internet too. The pictures and videos are copied beside the app, since its policy allows no other site's.
+// internet too. The pictures and the videos' posters are copied beside the app; a video itself plays from the videos'
+// own site, the one other site the app's policy lets a video come from.
 import { cpSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseHTML } from 'linkedom';
-import { articleBody, indexEntries, readArticles } from './build-help.mjs';
+import { articleBody, indexEntries, readArticles, videoAddress } from './build-help.mjs';
 
 const NAME = 'virtual:help-articles';
 const TEXT = 3;
@@ -28,6 +29,7 @@ function articles() {
   const bySlug = Object.fromEntries(all.map(article => [article.slug, article]));
   return indexEntries(all).map((entry, i) => ({
     ...entry,
+    videoAt: entry.video && videoAddress(entry.video),
     parts: partsIn(articleBody(all[i], bySlug, { fragment: true })),
   }));
 }
