@@ -136,6 +136,45 @@ jobs:
           FC_RUNS: '5000'
         run: npx vitest run tests/gradebook-odd-classes.test.js
 
+  # The browser tests left out of the live data layer's run (e2e/waiting.js). Most fail, so this says only which passed, as a
+  # notice on the run, and the issue below never waits for it.
+  waiting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      FV_LAYER: new
+      FV_WAITING: '1'
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Run the tests that wait
+        continue-on-error: true
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: waiting.json
+        run: npx playwright test --retries=0 --reporter=list,json
+
+      - name: Say which passed
+        run: node scripts/waiting-passes.mjs waiting.json
+
   report:
     needs: [browsers, odd-classes]
     if: always() && !contains(needs.*.result, 'cancelled')

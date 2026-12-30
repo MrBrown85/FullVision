@@ -851,8 +851,8 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Merges the shards into one report, writes the failing and flaky specs
-  # to the run's summary, and keeps one GitHub issue open while main's browser
+  # Merges the shards of each browser run into a report, writes the failing and
+  # flaky specs to the run's summary (scripts/browser-report.mjs), and keeps one GitHub issue open while main's browser
   # tests fail: opened (or commented on) by a failing run, closed by the next
   # passing one. Skipped when the shards were cancelled by a newer commit.
   # Main's runs now overlap (one per merge, see e2e), so an older run can
@@ -861,8 +861,12 @@ jobs:
   # finishing in the same few seconds can still cross; the next run puts the
   # issue right.
   e2e-report:
-    needs: e2e
-    if: always() && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
+    needs: [e2e, e2e-webkit, e2e-live]
+    # On a pull request the last two are skipped, which is neither.
+    if: always() && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure'))
+    env:
+      # Red while any of them is. One cut off says nothing, so it neither opens the issue nor closes it.
+      RESULT: ${{ contains(needs.*.result, 'failure') && 'red' || contains(needs.*.result, 'cancelled') && 'cut off' || 'green' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -890,73 +894,29 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           pattern: blob-report-*
-          path: all-blob-reports
+          path: chromium-blobs
           merge-multiple: true
 
-      - name: Merge into one report
-        env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
-        run: npx playwright merge-reports --reporter=html,json ./all-blob-reports
+      - name: Download the student page's in WebKit
+        uses: actions/download-artifact@v4
+        with:
+          pattern: webkit-blob-report-*
+          path: webkit-blobs
+          merge-multiple: true
+
+      - name: Download those on the live data layer
+        uses: actions/download-artifact@v4
+        with:
+          pattern: live-blob-report-*
+          path: live-blobs
+          merge-multiple: true
 
       - name: List failing and flaky specs
-        env:
-          E2E_RESULT: ${{ needs.e2e.result }}
-        run: |
-          node <<'EOF'
-          const fs = require('fs');
-          const rows = [];
-          let stats = null;
-          try {
-            const report = JSON.parse(fs.readFileSync('results.json', 'utf8'));
-            stats = report.stats;
-            const cell = (s) => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-            const walk = (suite, path) => {
-              for (const spec of suite.specs || []) {
-                for (const test of spec.tests || []) {
-                  if (test.status !== 'unexpected' && test.status !== 'flaky') continue;
-                  const failed = (test.results || []).find((r) => r.error);
-                  const error = failed ? failed.error.message || '' : '';
-                  rows.push({
-                    status: test.status === 'flaky' ? 'Flaky' : 'Failed',
-                    spec: cell(`${spec.file}:${spec.line}`),
-                    test: cell([...path, spec.title].join(' › ')),
-                    error: cell(error.split('\n')[0]).slice(0, 160),
-                  });
-                }
-              }
-              for (const child of suite.suites || []) walk(child, [...path, child.title]);
-            };
-            for (const file of report.suites || []) walk(file, []);
-          } catch (err) {
-            console.log(`No merged results: ${err.message}`);
-          }
-          rows.sort((a, b) => a.status.localeCompare(b.status) || a.spec.localeCompare(b.spec));
-          const failed = rows.filter((r) => r.status === 'Failed');
-          let table = '| Result | Spec | Test | Error |\n| --- | --- | --- | --- |\n';
-          table += rows.map((r) => `| ${r.status} | \`${r.spec}\` | ${r.test} | ${r.error} |`).join('\n') + '\n';
-          let summary = '## Browser tests\n\n';
-          if (stats) {
-            summary += `${stats.expected} passed, ${stats.unexpected} failed, ${stats.flaky} flaky, ${stats.skipped} skipped in ${Math.round(stats.duration / 60000)} min (all shards).\n\n`;
-          }
-          if (rows.length) summary += table;
-          else if (process.env.E2E_RESULT === 'failure') summary += 'No failing spec was recorded: a shard failed outside the tests. Open the shard logs.\n';
-          else summary += 'Every spec passed.\n';
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-          console.log(summary);
-          // The issue lists only the specs that failed twice.
-          let body = '';
-          if (failed.length) {
-            body = '| Spec | Test | Error |\n| --- | --- | --- |\n';
-            body += failed.map((r) => `| \`${r.spec}\` | ${r.test} | ${r.error} |`).join('\n') + '\n';
-          } else {
-            body = 'No failing spec was recorded: a shard failed outside the tests. Open the shard logs.\n';
-          }
-          fs.writeFileSync('failing-specs.md', body);
-          EOF
+        run: node scripts/browser-report.mjs "$RESULT" Chromium=chromium-blobs WebKit=webkit-blobs 'Live data layer=live-blobs'
 
       - name: Upload the report on failure
         id: report
-        if: needs.e2e.result == 'failure'
+        if: env.RESULT == 'red'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
@@ -977,7 +937,7 @@ jobs:
           echo "Newer finished pushes to main: $newer"
 
       - name: Open or update the failing-tests issue
-        if: needs.e2e.result == 'failure' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
+        if: env.RESULT == 'red' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -1004,7 +964,7 @@ jobs:
           fi
 
       - name: Close the failing-tests issue
-        if: needs.e2e.result == 'success' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
+        if: env.RESULT == 'green' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
