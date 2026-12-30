@@ -118,7 +118,20 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
     'scripts/lint-guarded-globals.mjs',
     ['missing from teacher/app.html and teacher-mobile/index.html?', 'missing from teacher-mobile/index.html?'],
   ],
-  ['features/dashboard/model/rollCall.ts', ['export function rollName(', 'function rollName(']],
+  /* A refused save is still told from an ended sign-in; only the old app's Sign In Again over unsent words goes. */
+  [
+    'tests/session-ended-or-refused.test.js',
+    [/^    real\.prompt = .*\n/m, ''],
+    [/^    window\.UI\.queueSessionExpiredRetry = vi\.fn\(\);\n/m, ''],
+    [/^    clearLongFormAuthContext\(\);\n/m, ''],
+    [/^    window\.UI\.queueSessionExpiredRetry = real\.prompt;\n    delete real\.prompt;\n/m, ''],
+    [/^ +setLongFormAuthContext\(.*\n/gm, ''],
+    [/^ +expect\(window\.UI\.queueSessionExpiredRetry\).*\n/gm, ''],
+    [
+      'the other was sent twice, asked the teacher to sign in for nothing, and beside an open report or observation held back\n * every save after it.',
+      'the other was sent twice and asked the teacher to sign in for nothing.',
+    ],
+  ],
 
   /* What the unit tests load first */
   ['tests/setup.js', ["// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.\nObject.assign(globalThis, await loadModule('teacher/held-score.ts'));\n// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.\nObject.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));\n", ''], ["import { desktopTestFiles } from './helpers/entry-files.js';", "import { SHARED_TEST_FILES } from './helpers/entry-files.js';"], ["of desktopTestFiles()) {", 'of SHARED_TEST_FILES) {'], ["  // Demo Mode's class, where it always came: right after line-icons-more.js.\n  if (file === 'shared/line-icons-more.ts') seedClass();\n", "  // Demo Mode's class, where it always came: right after the first typed-score file.\n  if (file === 'shared/points-typed.ts') seedClass();\n"], [/\/\/ Page module stubs \(required by teacher\/router\.ts\)\n[\s\S]*?\n\}\);\n\n/, ''], ['// Boot dependency stubs (required by teacher/router.ts boot())', '// What starts a page, which no unit test does'], ["// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing", "// A file that sets a timer as it loads sets none here"], [/\/\/ Write Comments' boxes start closed[\s\S]*?\n\};\n\n/, ''], ['  wcOpenAll();\n', ''], [/\/\/ The desktop's files, in the order teacher\/app\.html runs them[\s\S]*?with no line here\.\n/, '// The files the pages share, in the order a page runs them (tests/helpers/entry-files.js, SHARED_TEST_FILES).\n']], // prettier-ignore

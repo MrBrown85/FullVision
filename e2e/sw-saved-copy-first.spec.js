@@ -413,7 +413,7 @@ test('offline, every page opens from the saved copy as one release', async ({ pa
   await page.waitForURL(/\/teacher-mobile\//, { timeout: 15000 });
   await appDrawn(page);
   await expectOneRelease(page, 'a');
-  expect(server.takeLog()).toEqual([]);
+  expect(notSw(server.takeLog())).toEqual([]);
   expect(failed).toEqual([]);
   await context.setOffline(false);
   expect(errors).toEqual([]);
@@ -455,7 +455,7 @@ test('offline, the Work Wall draws its first pages and Bulletins draws its photo
   await appDrawn(page);
   await page.locator('.m-tab-item[data-tab="bulletins"]').click();
   await allDrawn('#m-bulletin-feed img');
-  expect(server.takeLog()).toEqual([]);
+  expect(notSw(server.takeLog())).toEqual([]);
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });

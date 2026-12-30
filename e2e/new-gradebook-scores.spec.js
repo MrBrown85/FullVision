@@ -245,8 +245,10 @@ test('a benchmark’s column is as wide as the old app’s, whichever levels are
     await withReadings(page, readings);
     widths[longest] = await drawnWidth(await column(page, 'Reading Check'));
   }
-  // The old app's, on Dec 29, 2026. One wide width: the column does not move by a pixel when its lowest level changes.
-  expect(widths).toEqual({ Intensive: 58, Strategic: 58, Above: 48, None: 48 });
+  // The old app's, on Dec 29, 2026, where a Mac's letters are narrower than Linux's. One wide width: the column does not
+  // move by a pixel when its lowest level changes.
+  const wide = process.platform === 'darwin' ? 58 : 61;
+  expect(widths).toEqual({ Intensive: wide, Strategic: wide, Above: 48, None: 48 });
 });
 
 test.describe('with the page’s own fonts late', () => {
