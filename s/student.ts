@@ -93,6 +93,7 @@ export interface StudentPageState {
   demoGroup: boolean;
   demoReflections: Record<string, FbReflection> | null;
   demoRevise: boolean;
+  demoFix?: boolean;
   demoRevisions: Record<string, FbDemoRevision> | null;
   compare: boolean;
   reflect: RflState | null;
@@ -224,8 +225,7 @@ export var StudentPage = (function () {
       demoReflect: false,
       demoGroup: false, // #demo-card-group: a piece sent as One per Group (s/feedback.js, S12-F1)
       demoReflections: null,
-      // Revisions (S11-F2): #demo-card-revise, and what the sample has asked and been sent (s/feedback.js).
-      demoRevise: false,
+      demoRevise: false, // Revisions (S11-F2): #demo-card-revise, and what it has asked and been sent (s/feedback.js)
       demoRevisions: null,
       compare: false, // Compare Versions is open on the piece Your Feedback names
       reflect: null,
@@ -624,12 +624,8 @@ export var StudentPage = (function () {
       return {};
     }
   }
-  function cardDraftId() {
-    return S.cardForm!.student + ':' + S.cardForm!.id;
-  }
-  function draftKey() {
-    return 'fv-s-draft-' + S.code;
-  }
+  const cardDraftId = () => S.cardForm!.student + ':' + S.cardForm!.id;
+  const draftKey = () => 'fv-s-draft-' + S.code;
   /* While a student types, the draft is kept once they pause (DRAFT_PAUSE_MS), not on every key:
      each keep turns every answer into text. Any other keep, a clear, and the page being hidden or
      closed keep or drop it at once. */
@@ -1115,6 +1111,7 @@ export var StudentPage = (function () {
 
   /* A clean state, handed to every screen file. */
   function reset() {
+    if (S && !S.demo) (api as StudentPageFull).quizLetGo?.(); // a sign-out; an address changed isn't one (start)
     newTurn();
     S = freshState();
     share();
@@ -1224,6 +1221,9 @@ export var StudentPage = (function () {
   }
 
   function start(el: HTMLElement, hash: string) {
+    // Another address in the same tab: what was typed a moment ago is kept or sent first.
+    draftNow();
+    window.Writing?.lastWords();
     newTurn();
     root = el;
     S = freshState();

@@ -62,6 +62,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import type { QzAnswers, QzBack, QzModel, QzOpen, QzPending, QzQuestion, SaveStatus } from './quiz-model.ts';
 import type { StudentAppSession } from './app.ts';
 import type { QzDemoStore } from './quiz-changed-demo.ts';
+import { mayWipe } from './kept-sign-in.ts';
 import { StudentQuizBlanks } from './quiz-blanks.ts';
 import { StudentQuizChanged } from './quiz-changed.ts';
 import { StudentQuizChangedDemo } from './quiz-changed-demo.ts';
@@ -257,18 +258,14 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       can_answer: !sent && !st.closed,
       can_try_again: sent && left > 0 && !st.closed,
       questions: last.order.map(function (id, i) {
-        var q = DEMO_QUESTIONS.filter(function (x) {
-          return x.id === id;
-        })[0];
+        var q = DEMO_QUESTIONS.find(x => x.id === id)!;
         return Object.assign({}, q, { number: i + 1 });
       }),
       answers: JSON.parse(JSON.stringify(last.answers)),
     });
   }
 
-  /**
-   * What the three routes would answer, from this tab's memory.
-   **/
+  /** What the three routes would answer, from this tab's memory. */
   function demoAsk(route: string, body: StudentRouteBody) {
     if (route === 'quiz-picture') return StudentQuizPicture.demo(body);
     var st = demoLoad();
@@ -282,6 +279,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   function demoLoad() {
     if (demoStore) return demoStore;
     demoStore = { attempts: [] };
+    if (S?.demoFix) return demoFixes(demoStore);
     try {
       var kept = JSON.parse(localStorage.getItem(DEMO_KEY) || 'null');
       if (kept && Array.isArray(kept.attempts)) demoStore = kept;
@@ -292,7 +290,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   }
   function demoKeep() {
     try {
-      if (demoStore && demoStore.attempts.length) localStorage.setItem(DEMO_KEY, JSON.stringify(demoStore));
+      // Fix Quiz Answers' own sample starts over each time it is opened, and leaves the usual one as it was.
+      if (demoStore && demoStore.attempts.length && !S?.demoFix)
+        localStorage.setItem(DEMO_KEY, JSON.stringify(demoStore));
     } catch (e) {
       /* storage blocked: the page keeps it for now */
     }
@@ -308,6 +308,13 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
       else last.answers[qid] = v;
     });
     demoKeep();
+  }
+  /** #demo-card-fix: a try submitted and returned, with answers to fix. */
+  function demoFixes(st: QzDemoStore) {
+    demoStep(st, 'quiz', {});
+    demoStep(st, 'quiz-send', {});
+    demoReturn({ corrections: 'half' });
+    return st;
   }
   function demoWipe() {
     demoStore = null;
@@ -374,9 +381,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. */
   function demoMarked(out: string) {
     const qs = JSON.parse(JSON.stringify(DEMO_TRY.questions));
-    const gone = DEMO_QUESTIONS.filter(function (x) {
-      return x.id === out;
-    })[0];
+    const gone = DEMO_QUESTIONS.find(x => x.id === out);
     if (gone) qs[out || ''] = { earned: 0, result: 'out' };
     return { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible - (gone ? gone.points : 0), questions: qs };
   }
@@ -424,9 +429,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     if (r.add_total) out.total = { earned: r.marked.earned, possible: r.marked.possible };
     if (r.shows === 'grade') return out;
     out.questions = tried.order.map(function (id, i) {
-      var q = DEMO_QUESTIONS.filter(function (x) {
-        return x.id === id;
-      })[0];
+      var q = DEMO_QUESTIONS.find(x => x.id === id)!;
       var mark = r!.marked.questions[id];
       var item: StudentQuizRawQuestion = {
         id: q.id,
@@ -564,9 +567,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     return items;
   }
 
-  /**
-   * @param mine the session being opened (s/app.js)
-   **/
+  /** @param mine the session being opened (s/app.js) */
   SP.quizzesWith = function (mine: StudentAppSession, pageAsked: Promise<StudentRouteReply>) {
     if (!on() || !mine || !mine.enrollment) return pageAsked;
     var student = String(mine.enrollment);
@@ -1168,11 +1169,9 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     click: onClick,
     input: onInput,
     share: function (state: AssignmentsUiState) {
-      // A new state is a sign-out (StudentPage.reset): the last student's answers go with it.
+      // A new state: the last student's answers go with it once they are signed out (another address keeps them).
       if (S && state !== S) {
-        savers.forEach(function (s) {
-          s.stop();
-        });
+        savers.forEach(s => s.stop());
         if (Q && Q.saver) Q.saver.stop();
         Q = null;
         known = {};
@@ -1180,7 +1179,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
         list = null;
         forgetBack();
         demoWipe();
-        M.wipeKept();
+        M.wipeKept(mayWipe(S));
       }
       S = state;
     },
