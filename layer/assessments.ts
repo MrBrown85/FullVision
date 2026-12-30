@@ -1,6 +1,7 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
 // answers what the marks need to know of each piece.
-import { partKey } from './change.ts';
+import { noteAllOwn, notesApart, notesCarried, notesFor } from './alone.ts';
+import { isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
@@ -11,7 +12,7 @@ import type { Rubrics } from './rubrics.ts';
 import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
-import { madeAt } from './view.ts';
+import { layEdit, madeAt } from './view.ts';
 import type { Work } from './work.ts';
 import { newestFirst } from './when.ts';
 
@@ -58,7 +59,11 @@ export interface Assessments {
   deleteForGood(classId: ClassId, id: AssessmentId): string | null;
   /** For marks (`work.ts`). Null: it is not in the class. */
   readonly workOf: (classId: ClassId, id: AssessmentId) => Work | null;
+  /** The same of a piece as it was, or as it would be. */
+  readonly workAs: (classId: ClassId, piece: Told) => Work;
 }
+
+type Told = Pick<Assessment, 'id' | 'scoring' | 'outOf' | 'rubric' | 'competencies' | 'eachStudent'>;
 
 interface NewWork extends Puts {
   /** From a form, which has given it one so that saving twice makes one. */
@@ -71,7 +76,7 @@ interface Needs {
   readonly changes: Changes;
   readonly things: Things;
   readonly rubrics: Rubrics;
-  readonly teams: Pick<Teams, 'on'>;
+  readonly teams: Pick<Teams, 'on' | 'byStudents' | 'mayMake'>;
   readonly newId: () => string;
   /** The day it is where the class is, as YYYY-MM-DD. */
   readonly today: (classId: ClassId) => string;
@@ -143,10 +148,12 @@ class OpenAssessments implements Assessments {
     if (!before || isBlank(puts.title)) return null;
     const after = { ...before, ...puts };
     const isUndated = puts.assigned !== undefined && !puts.assigned;
+    const carried = this.#carried(classId, before, after);
     return this.#needs.changes.add(classId, [
       ...editsOf('assessment', id, { ...puts, ...(isUndated && { assigned: this.#needs.today(classId) }) }),
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
-      ...this.#carried(classId, before, after),
+      ...carried,
+      ...this.#kept(classId, before, after, carried),
     ]);
   }
 
@@ -194,10 +201,15 @@ class OpenAssessments implements Assessments {
 
   workOf = (classId: ClassId, id: AssessmentId): Work | null => {
     const work = this.read(classId, id);
-    if (!work) return null;
+    return work && this.workAs(classId, work);
+  };
+
+  workAs = (classId: ClassId, work: Told): Work => {
     const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);
     const rows = rubric ? rubric.rows.map(({ origin }) => origin) : work.competencies;
     const boxes = rubric ? rubric.rows.flatMap(row => row.boxes.map(box => [box.origin, row.origin] as const)) : [];
+    const { teams } = this.#needs;
+    const groups = teams.on(classId, work.id).map(({ members }) => members);
     const scored = rubric ? [...rubric.competencies, ...rubric.rows.flatMap(row => row.competencies)] : [];
     return {
       scoring: work.scoring,
@@ -206,7 +218,9 @@ class OpenAssessments implements Assessments {
       rows: work.scoring === 'levels' ? rows : [],
       besides: rubric?.rows.length ? work.competencies.filter(id => !scored.includes(id)) : [],
       boxes: Object.fromEntries(boxes),
-      groups: this.#needs.teams.on(classId, id).map(({ members }) => members),
+      groups,
+      byStudents: teams.byStudents(classId, work.id),
+      mayGroup: teams.mayMake(classId, work.id) || groups.some(({ length }) => length < 2),
       eachStudent: work.eachStudent,
     };
   };
@@ -230,23 +244,69 @@ class OpenAssessments implements Assessments {
       .filter(key => key.endsWith(`/${id}`) && key !== `assessment/${id}`)
       .map(key => ({ key, parts: this.#needs.changes.read(classId, key).parts }));
 
+  /** What was written for a student while they worked alone, noted as theirs when they are put in a group: with what the
+      same save `carried` under another row. */
+  #kept(
+    classId: ClassId,
+    { id, way, groups, selfGroups }: Assessment,
+    after: Assessment,
+    carried: readonly MarkEdit[],
+  ): readonly Edit[] {
+    const opens = selfGroups === 'no' && after.selfGroups !== 'no' ? this.#ownOnly(classId, id) : [];
+    if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return opens;
+    const { things, changes, teams } = this.#needs;
+    const was = teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
+    const work = this.workOf(classId, id);
+    const markOf = (student: StudentId) => changes.read(classId, markKey({ student, work: id }));
+    const told = work ? notesApart(work, id, markOf) : [];
+    const kept = after.groups.flatMap(group => {
+      const here = group.filter(student => things.read(classId, 'student', student));
+      const marks = here.map(student => {
+        const own = carried.filter(edit => edit.student === student);
+        return { student, ...own.reduce(layEdit, markOf(student)) };
+      });
+      return notesFor(id, marks, ({ student }) => !was.includes(student));
+    });
+    return [...opens, ...told, ...kept];
+  }
+
+  /** From here on students can make groups by themselves: what each who works alone was told is theirs. */
+  #ownOnly(classId: ClassId, id: AssessmentId): readonly MarkEdit[] {
+    const inGroup = this.#needs.teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
+    return this.#marksOn(classId, id).flatMap(({ key, parts }) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
+      const student = key.split('/')[0] as StudentId;
+      const note = inGroup.includes(student) ? null : noteAllOwn({ parts, returned: {} });
+      return note ? [{ ...note, student, work: id }] : [];
+    });
+  }
+
   /** What each student has under one thing, put under another as well where they have nothing. It stays where it was, for
       when the work is changed back. */
-  #carried(classId: ClassId, before: Assessment, after: Assessment): readonly Edit[] {
+  #carried(classId: ClassId, before: Assessment, after: Assessment): readonly MarkEdit[] {
     const moves = this.#moves(classId, before, after);
     if (!moves.length) return [];
     return this.#marksOn(classId, before.id).flatMap(({ key, parts }) => {
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
       const student = key.split('/')[0] as StudentId;
       const put = (part: OnRow, about: Row): Json => parts[partKey({ part, ...about })]?.put ?? null;
-      return moves.flatMap(({ from, to, takes }) => {
+      const moved = moves.flatMap(({ from, to, takes }) => {
         const own = from.find(about => put('level', about) !== null);
         if (!own || put('level', to) !== null) return [];
-        return takes.flatMap((part): readonly MarkEdit[] => {
+        return takes.flatMap(part => {
           const has = put(part, own);
-          return has === null ? [] : [{ student, work: before.id, part, ...to, put: has }];
+          return has === null ? [] : [{ part, own, to, has }];
         });
       });
+      const notes = notesCarried(
+        parts,
+        moved.map(({ part, own, to }) => [partKey({ part, ...own }), partKey({ part, ...to })]),
+      );
+      return [...moved.map(({ part, to, has }) => ({ part, ...to, put: has })), ...notes].map((held): MarkEdit => ({
+        ...held,
+        student,
+        work: before.id,
+      }));
     });
   }
 

@@ -42,7 +42,7 @@ struct GraderBody: View {
       ForEach(shown.reflections) { ReflectionCard(said: $0, grader: grader, focus: focus) }
       if !shown.separateFrom.isEmpty { SeparateFrom(words: shown.separateFrom, grader: grader) }
       if shown.notHere.isEmpty { grading } else { GraderNote(words: shown.notHere) }
-      if let group = shown.group { GroupMembers(group: group, grader: grader) }
+      if let group = shown.group { GroupMembers(group: group, grader: grader, focus: focus) }
       if let note = shown.reportNote { ReportNoteLine(note: note, grader: grader, focus: focus).id(shown.cell) }
       // Under the cards, so it moves none of them as it comes and goes.
       if !shown.workFailed.isEmpty { WorkSaid(words: shown.workFailed, again: grader.work.tryAgain) }

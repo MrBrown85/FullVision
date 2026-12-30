@@ -1,11 +1,12 @@
 // Students in This Group, under the cards: each one's own status and grade, grading one of them separately, and going back to
 // the group's grade.
 import type { GroupOf } from '../../../data-api/groupRows.ts';
+import { readAssessment } from '../../../data-api/assessments.ts';
 import { backToGroup, gradeSeparately, readGroupOf, readGroupSource } from '../../../data-api/groupRows.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { Marking } from '../../../data-api/marking.ts';
-import { readMarking } from '../../../data-api/marking.ts';
+import { readBoxes, readMarking } from '../../../data-api/marking.ts';
 import type { Cell, Level, Mark, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import type { Recording } from '../../../data-api/recordings.ts';
@@ -14,16 +15,36 @@ import type { RowsApart } from '../../../data-api/rowsApart.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
+import { SAVES_AFTER } from './act.ts';
 import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
 import { LABELS } from './labels.ts';
 import { notRecorded } from './recording.ts';
 import type { GraderQuestion } from './returning.ts';
 
-export const GROUP_DOOR = { ...GRADE_DOOR, readRecording, readGroupOf, readMark, readMarking, readRowsApart };
+export const GROUP_DOOR = {
+  ...GRADE_DOOR,
+  readAssessment,
+  readBoxes,
+  readRecording,
+  readGroupOf,
+  readMark,
+  readMarking,
+  readRowsApart,
+};
 type GroupReads = typeof GROUP_DOOR;
+
+/** The line for one student alone, beside the group's Overall Comment. It saves as that does (ownLineLeft). */
+interface OwnLine {
+  /** "Leo Only:". */
+  readonly label: string;
+  readonly spoken: string;
+  readonly placeholder: string;
+  readonly text: string;
+  readonly savesAfter: number;
+}
 
 export interface GroupMember {
   readonly studentId: StudentId;
@@ -37,6 +58,8 @@ export interface GroupMember {
   readonly grade: GraderGrade | null;
   /** "Roles: Emerging · changed for Leo", for each row that differs from the group's. */
   readonly changes: readonly string[];
+  /** Null for one graded separately, whose Overall Comment is their own, and on a reading benchmark, which has none. */
+  readonly line: OwnLine | null;
 }
 
 export interface GraderGroup {
@@ -77,6 +100,14 @@ function changesOf(marking: Marking | null, theirs: Mark, groups: Mark, name: st
   });
 }
 
+const lineFor = ({ name, shortName }: Student, text: string): OwnLine => ({
+  label: `${shortName} Only:`,
+  spoken: `${name} Only`,
+  placeholder: `Only on ${shortName}’s sheet and page`,
+  text,
+  savesAfter: SAVES_AFTER,
+});
+
 /** Null for a student on their own. */
 export function groupOf(
   cell: Cell,
@@ -91,11 +122,13 @@ export function groupOf(
   const recording = door.readRecording(classId, unit.studentId, assessmentId);
   const isSplit = door.readRowsApart(classId, assessmentId) !== null;
   const groups = door.readMark(cell);
+  const takesComment = door.readAssessment(classId, assessmentId)?.scoring !== 'dibels';
   const members = group.members.flatMap(id => {
     const student = students.find(each => each.id === id);
     if (!student) return [];
     const mark = door.readMark({ ...cell, studentId: id });
     const isSeparate = group.separate.includes(id);
+    const { own } = door.readBoxes(classId, id, assessmentId);
     return {
       studentId: id,
       name: student.name,
@@ -105,6 +138,7 @@ export function groupOf(
       same: isSeparate || isSplit ? '' : LABELS.sameAsGroup,
       grade: isSeparate || isSplit ? gradeOf({ ...cell, studentId: id }, mark, door) : null,
       changes: isSeparate ? changesOf(marking, mark, groups, student.shortName) : [],
+      line: own === null || !takesComment ? null : lineFor(student, own),
     };
   });
   const linked = members.filter(({ isSeparate }) => !isSeparate).map(({ studentId }) => studentId);
@@ -159,9 +193,13 @@ export function backQuestion(cell: Cell, door: GroupActs = ACTS): GraderQuestion
 
 /** Back to Group Grade, once agreed. Its message has an Undo. */
 export function rejoined(cell: Cell, door: GroupActs = ACTS): GraderTold | null {
-  if (!door.backToGroup(cell)) return null;
+  const { did, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.backToGroup(cell),
+  );
+  if (!did) return null;
   const name = door.readStudents(cell.classId, 'lastName').find(({ id }) => id === cell.studentId)?.name;
-  return { words: `${name ?? ''} ${LABELS.backToGroup}`, lasts: 5000, change: door.lastChange(cell.classId) };
+  return { words: `${name ?? ''} ${LABELS.backToGroup}`, lasts: 5000, change };
 }
 
 /** Grade Separately: the student keeps the group's grade as their own. */

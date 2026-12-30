@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { toChangeId } from '../../../data-api/ids.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import { rowBackQuestion, rowRejoined, rowSeparated } from '../model/rowBack.ts';
@@ -19,7 +19,7 @@ const door = (isDone = true) => ({
   backToGroupOnRow: () => isDone,
   gradeRowSeparately: () => isDone,
   readRowSource: (): StudentId | null => ana.id,
-  lastChange: () => toChangeId('change-3'),
+  lastChange: vi.fn(() => toChangeId('change-3')).mockReturnValueOnce(toChangeId('change-2')),
 });
 
 it('asks before Back to Group Grade on a row, naming each thing that changes, and not when nothing does (P25)', () => {

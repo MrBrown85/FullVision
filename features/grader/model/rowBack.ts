@@ -3,12 +3,12 @@ import { backToGroupOnRow, gradeRowSeparately, readRowSource } from '../../../da
 import type { RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Marking, MarkingRow } from '../../../data-api/marking.ts';
 import type { Cell } from '../../../data-api/marks.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import { told } from './act.ts';
 import { cardOf } from './cards.ts';
 import { LABELS } from './labels.ts';
-import { MEMBERS_DOOR } from './members.ts';
+import { boxesOn, MEMBERS_DOOR } from './members.ts';
 import type { GraderQuestion } from './returning.ts';
 
 const nameOf = ({ classId, studentId }: Cell, door: Pick<MemberActs, 'readStudents'>): string =>
@@ -29,7 +29,7 @@ export function rowSeparated(cell: Cell, rowId: RowId, door: MemberActs = ACTS):
 /** What one student has on a row, in words to compare. */
 function heldBy(cell: Cell, row: MarkingRow, marking: Marking, door: MemberActs) {
   const mark = door.readMark(cell);
-  const marked = door.readMarked(cell.classId, cell.studentId, cell.assessmentId);
+  const marked = boxesOn(cell, door);
   const { levels } = cardOf(row, marking, mark, marked, '');
   const ticks = levels.flatMap(({ checks }) => checks.filter(check => check.isTicked).map(check => check.id));
   const says = marked.comments[row.id];
@@ -96,8 +96,11 @@ export function rowBackQuestion(
 /** Back to Group Grade on one row, once agreed. Its message has an Undo. */
 export function rowRejoined(cell: Cell, rowId: RowId, door: MemberActs = ACTS): GraderTold | null {
   const name = nameOf(cell, door);
-  if (!door.backToGroupOnRow(cell, rowId))
-    return told(`${name} could not go back to the group’s grade. Close the grader and try again.`);
+  const { did, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.backToGroupOnRow(cell, rowId),
+  );
+  if (!did) return told(`${name} could not go back to the group’s grade. Close the grader and try again.`);
   const words = `${name} ${LABELS.backToGroup} on ${rowNamed(cell, rowId, door)}`;
-  return { words, lasts: 5000, change: door.lastChange(cell.classId) };
+  return { words, lasts: 5000, change };
 }

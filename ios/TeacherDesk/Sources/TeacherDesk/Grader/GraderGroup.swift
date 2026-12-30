@@ -60,6 +60,7 @@ extension Grader {
 struct GroupMembers: View {
   let group: Rules.GraderGroup
   let grader: Grader
+  let focus: FocusState<Grader.Focus?>.Binding
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space3) {
@@ -72,7 +73,7 @@ struct GroupMembers: View {
       }
       ForEach(group.members, id: \.studentId) { member in
         if member.studentId != group.members.first?.studentId { Divider() }
-        MemberRow(member: member, grader: grader)
+        MemberRow(member: member, grader: grader, focus: focus)
       }
       if !group.changeOne.isEmpty {
         HouseMenu(Labels.changeOne) {
@@ -92,6 +93,7 @@ struct GroupMembers: View {
 private struct MemberRow: View {
   let member: Rules.GroupMember
   let grader: Grader
+  let focus: FocusState<Grader.Focus?>.Binding
 
   var body: some View {
     VStack(alignment: .leading, spacing: Look.space1) {
@@ -112,6 +114,15 @@ private struct MemberRow: View {
       }
       ForEach(member.changes, id: \.self) {
         Text($0).font(.system(size: Look.textSm)).foregroundStyle(Look.text2)
+      }
+      if let line = member.line {
+        HStack(alignment: .firstTextBaseline, spacing: Look.space2) {
+          Text(line.label).font(.system(size: Look.textSm, weight: .semibold)).foregroundStyle(Look.text2)
+            .accessibilityHidden(true)
+          CommentBox(
+            grader: grader, focus: focus, box: .only(member.studentId), placeholder: line.placeholder,
+            spoken: line.spoken)
+        }
       }
     }
     .accessibilityElement(children: .contain)
