@@ -1,9 +1,8 @@
 // The signed-in tests answer for today's server in the page (e2e/helpers.js, mockAuth). This is the new one beside it: the calls
 // the new layer makes come here, to the server Demo Mode runs on, holding the classes the test left in localStorage.
-import { randomUUID } from 'node:crypto';
 import { demoServer } from '../../layer/demo/server.ts';
 import { changesFrom } from './to-new.js';
-import { fieldsIn } from './small.js';
+import { fieldsIn, sentAs } from './small.js';
 
 const OWN = 'demo';
 const CALLS = [
@@ -36,6 +35,9 @@ export const goPast = ({ calls, oldApp }) => {
           : failing && asks.p_class in JSON.parse(kept['gb-courses'] ?? '{}'))
       )
         return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+      // A save that got no answer, as today's stand-in has it.
+      if (window.__e2eFailWrites && asks?.p_changes?.length)
+        return Promise.resolve({ data: null, error: { message: 'simulated 504 timeout', code: '504' }, status: 504 });
       return window.__newServer(name, asks ?? {}, kept).then(
         data => ({ data, error: null }),
         error => ({ data: null, error: { message: error.message } }),
@@ -92,26 +94,22 @@ export class SignedIn {
     const classes = Object.keys(fieldsIn(kept['gb-courses'], {}));
     for (const id of classes) this.#rooms.set(id, {});
     const planRestore = await this.#reader();
-    for (const { classId, edits, took, returned } of changesFrom(
+    for (const { classId, parts, took, returned } of changesFrom(
       { 'gb-courses': '{"none":{"name":"None"}}' },
       kept,
       planRestore,
       false,
     )) {
       if (classId === 'none') continue;
-      for (const those of [edits, null, returned]) {
-        if (!those) this.play({ classId, took });
-        else if (those.length) await this.#land(classId, those);
-      }
+      for (const { edits, madeAt } of parts) if (edits.length) await this.#land(classId, edits, madeAt);
+      this.play({ classId, took });
+      if (returned.length) await this.#land(classId, returned);
     }
     this.first = await this.all();
   }
 
-  async #land(classId, edits) {
-    const { outcomes } = await this.play({
-      classId,
-      sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits }] },
-    });
+  async #land(classId, edits, madeAt) {
+    const { outcomes } = await this.play({ classId, sent: sentAs(edits, madeAt) });
     if (outcomes[0].is !== 'done') throw await this.#refusal(this, classId, edits, outcomes[0].why);
   }
 

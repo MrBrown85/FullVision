@@ -13,13 +13,13 @@ import { demoServer } from '../../layer/demo/server.ts';
 import { copyOf } from '../../layer/view.ts';
 import { partKey } from '../../layer/change.ts';
 import { changesFrom } from './to-new.js';
-import { fieldsIn } from './small.js';
+import { fieldsIn, sentAs } from './small.js';
 import { todayFrom } from './to-today.js';
 
 const OWN = 'demo';
 const sample = JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8'));
 const OLD_NAMES =
-  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision)/;
+  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus)/;
 const TODAYS = new RegExp(`gb-|localStorage|${OLD_NAMES.source}`);
 /** What the page keeps for itself under these names, in either layer. */
 const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/;
@@ -207,14 +207,12 @@ export async function refusal(at, classId, edits, why) {
 }
 
 async function plant(evaluate, at, was, now, moment, room) {
-  for (const { classId, edits, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
-    for (const [what, those] of Object.entries({ edits, took, returned })) {
+  for (const { classId, parts, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
+    const all = [...parts.map(part => ['edits', part.edits, part.madeAt]), ['took', took], ['returned', returned]];
+    for (const [what, those, madeAt] of all) {
       if (!those.length) continue;
       const about = { classId, at: moment };
-      const entry =
-        what === 'took'
-          ? { ...about, took: those }
-          : { ...about, sent: { device: 'a-test', changes: [{ id: randomUUID(), age: 0, edits: those }] } };
+      const entry = what === 'took' ? { ...about, took: those } : { ...about, sent: sentAs(those, madeAt, moment) };
       const [{ is, why, passedOver }] = (await at.play(entry))?.outcomes ?? [{ is: 'done' }];
       if (is !== 'done') throw await refusal(at, classId, those, why);
       // A class that holds no grades has nothing to return: what is planted in it is given as it lands.
@@ -298,6 +296,10 @@ const UNSAID = {
     on something other than it asked for. */
 function lost(before, wanted, got, points, path = []) {
   const name = path.join('.');
+  // When a note was written: to the second, and no further back than a change can wait (layer/demo/server.ts, OLDEST).
+  const age = Date.now() - Date.parse(wanted);
+  if (/^gb-quick-obs-.+\.created$/.test(name) && before !== wanted && age > 0 && age < 170 * 86_400_000)
+    return Math.abs(Date.parse(got) - Date.parse(wanted)) < 2000 ? [] : [`${name}: ${wanted} is ${got}`];
   if (JSON.stringify(before) === JSON.stringify(wanted) || ITS_OWN.test(path.at(-1)) || RETIRED.test(name)) return [];
   // A list with no order said is in its own.
   if (path.at(-1) === 'displayOrder' && wanted === undefined) return [];
@@ -339,7 +341,10 @@ function lost(before, wanted, got, points, path = []) {
 const notCarried = (before, after, kept) =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(name => before[name] !== after[name] && !NOT_A_CLASS.test(name) && name !== 'gb-config')
-    .filter(name => !(LEFT_BEHIND.test(name) && after[name] === after[name.replace(/-[^-]+$/, '-sci8')]))
+    .filter(name => {
+      const its = name.replace(/-[^-]+$/, '-sci8');
+      return !(name !== its && LEFT_BEHIND.test(name) && after[name] === after[its]);
+    })
     .flatMap(name => {
       const works = fieldsIn(after[name.replace(/^gb-scores-/, 'gb-assessments-')], []);
       const points = new Set(
@@ -411,6 +416,12 @@ const withOldNames = (run, science) => {
     },
     _classReflections: cid =>
       Object.values(read(`student-feedback-${cid}`, {}).reflections ?? {}).flatMap(by => Object.values(by)),
+    setAssignmentStatus: (cid, student, work, status) => {
+      const all = read(`statuses-${cid}`, {});
+      if (status) all[`${student}:${work}`] = status;
+      else delete all[`${student}:${work}`];
+      write(`statuses-${cid}`, all);
+    },
     getScoreReportNote: (cid, student, work) =>
       read(`scores-${cid}`, {})[student]?.find(each => each.assessmentId === work && each.reportNote)?.reportNote ?? '',
   });
@@ -472,7 +483,9 @@ async function tell(evaluate) {
 export function between(page, signed, isOurs) {
   const evaluate = page.evaluate.bind(page);
   page.evaluate = async (what, arg) => {
-    if (!isOurs(page) || !isAbout(what, arg)) return evaluate(what, arg);
+    // Signed out, the page holds no class, and a test looks at what was left behind.
+    const isSignedOut = page.url().endsWith('/login.html');
+    if (!isOurs(page) || isSignedOut || !isAbout(what, arg)) return evaluate(what, arg);
     const log = await lookIn(evaluate, signed.room).catch(() => null);
     if (!log && !signed.begun) return evaluate(what, arg);
     // Once a test has put its own there, what the app does is laid over that: `signed` is one for every page of a test.

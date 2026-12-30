@@ -236,6 +236,28 @@ const startersIn = kept =>
   );
 
 /** The changes that make the first into the second, a class at a time. */
+/** A new note, or follow-up, that says when it was written goes apart, at its own time, once what it is about is there. What
+    quotes it comes after. */
+function notesApart(edits, kept) {
+  const at = new Map();
+  for (const { id, created, followUps } of Object.values(kept ?? {}).flat()) {
+    at.set(`observation/${id}`, Date.parse(created));
+    for (const each of followUps ?? []) at.set(`followup/${each.id}`, Date.parse(each.created));
+  }
+  const keyOf = ({ thing, id }) => `${thing}/${id}`;
+  const isNew = new Set(edits.filter(({ thing, part, put }) => thing && part === 'here' && put === true).map(keyOf));
+  const isApart = edit => isNew.has(keyOf(edit)) && at.get(keyOf(edit)) > 0;
+  const notes = [...Map.groupBy(edits.filter(isApart), keyOf)]
+    .map(([key, own]) => ({ edits: own, madeAt: at.get(key) }))
+    .sort((one, other) => one.madeAt - other.madeAt);
+  if (!notes.length) return [{ edits }];
+  const rest = Map.groupBy(
+    edits.filter(edit => !isApart(edit)),
+    ({ thing }) => thing === 'report',
+  );
+  return [{ edits: rest.get(false) ?? [] }, ...notes, { edits: rest.get(true) ?? [] }];
+}
+
 export function changesFrom(was, now, planRestore, isDemo = true) {
   const names = new Set([
     ...(isDemo ? ['sci8'] : []),
@@ -245,6 +267,7 @@ export function changesFrom(was, now, planRestore, isDemo = true) {
     const [before, after] = [was, now].map(kept => newFrom(kept, cls, planRestore, isDemo));
     if (before.size && !after.size)
       return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], took: [], returned: [] };
+    const notes = fieldsIn(now[`gb-quick-obs-${cls}`], {});
     const same = key => JSON.stringify(before.get(key)?.put) === JSON.stringify(after.get(key)?.put);
     const put = [...after]
       .filter(([key, { put: is }]) => !same(key) && !(is === null && !before.has(key)))
@@ -273,6 +296,7 @@ export function changesFrom(was, now, planRestore, isDemo = true) {
       edits: all.filter(edit => !isStudents(edit)),
       took: tookOf(all.filter(isStudents), after),
       returned,
+      notes,
     };
   });
   const starters = [was, now].map(kept => startersIn(kept));
@@ -296,5 +320,7 @@ export function changesFrom(was, now, planRestore, isDemo = true) {
       returned: [],
     });
   }
-  return byClass.filter(({ edits, took }) => edits.length || took?.length);
+  return byClass
+    .filter(({ edits: own, took }) => own.length || took?.length)
+    .map(({ notes, ...each }) => ({ ...each, parts: notesApart(each.edits, notes) }));
 }
