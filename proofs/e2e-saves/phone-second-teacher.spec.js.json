@@ -79,6 +79,22 @@
       "sourceHash": "dfccbd7e0d3ebc04",
       "testHash": "90f0381cf3e13d77",
       "why": "What they did since they came back would go by the days before it."
+    },
+    "on the phone, the same teacher signing in twice in one page is back the second time too": {
+      "commit": "6aa7c90bd",
+      "date": "2026-12-30",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: false; Received: true",
+      "fault": {
+        "find": "if (teacher) isHereNow(teacher.id);",
+        "replace": "if (teacher && teacher.id !== sendsFor) isHereNow(teacher.id);"
+      },
+      "line": 29,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/todaysWaiting.ts",
+      "sourceHash": "7fae50cfe961070b",
+      "testHash": "8b3aadef766a6504",
+      "why": "Their days away would run on though they had signed in again, and work done since go early."
     }
   },
   "test": "e2e-saves/phone-second-teacher.spec.js"
