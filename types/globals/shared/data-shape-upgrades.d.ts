@@ -1,5 +1,3 @@
-// What shared/data-shape-upgrades.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var migrateStudent: typeof import('../../../shared/data-shape-upgrades.ts').migrateStudent;
 declare var migrateAllStudents: typeof import('../../../shared/data-shape-upgrades.ts').migrateAllStudents;
 declare var sortStudents: typeof import('../../../shared/data-shape-upgrades.ts').sortStudents;

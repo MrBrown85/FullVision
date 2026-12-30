@@ -1,5 +1,3 @@
-// What shared/data-observations.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _observationsPayloadToBlob: typeof import('../../../shared/data-observations.ts')._observationsPayloadToBlob;
 declare var _hydrateObservations: typeof import('../../../shared/data-observations.ts')._hydrateObservations;
 declare var getQuickObs: typeof import('../../../shared/data-observations.ts').getQuickObs;

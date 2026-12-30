@@ -2,7 +2,7 @@
    (docs/plans/es-modules-plan.md, "The Bridge", rule 4). A classic script comes back as it is. A module comes back
    with its import statements and export words taken out, one blank line left for each line removed so line numbers
    hold. That is safe while every import is also a global, which the bridge keeps true. The getter-and-setter bridge
-   (scripts/modules/rules.mjs, SHARED_VARIABLES: `Object.defineProperties(window, { X: { get, set } })`) is
+   (`Object.defineProperties(window, { X: { get, set } })`) is
    blanked too: run as a classic script, the file's `var X` is the global already, which is what the getter and
    setter stand in for, and defining them over that var would throw. */
 import { readFileSync } from 'node:fs';

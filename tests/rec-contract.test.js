@@ -237,7 +237,7 @@ describe('RecordingData (teacher), a live half through the seam', () => {
     const refresh = vi.fn(() => Promise.resolve({ changed: true }));
     window.RecordingDataLive = { refresh };
     // Set, not spyOn: _invalidateAndRerender is a getter and setter on window (shared/data.ts's module bridge), and
-    // only the setter reaches the module's own calls and any file that imports it (rules.mjs, TEST_SEAMS).
+    // only the setter reaches the module's own calls and any file that imports it.
     const real = _invalidateAndRerender;
     const redraw = vi.fn();
     globalThis._invalidateAndRerender = redraw;

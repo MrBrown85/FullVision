@@ -1,5 +1,3 @@
-// What shared/data-report-notes.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _withOwnLine: typeof import('../../../shared/data-report-notes.ts')._withOwnLine;
 declare var _rubricCriterionNoteFor: typeof import('../../../shared/data-report-notes.ts')._rubricCriterionNoteFor;
 declare var _rubricCriterionCommentFor: typeof import('../../../shared/data-report-notes.ts')._rubricCriterionCommentFor;

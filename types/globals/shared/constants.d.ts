@@ -1,5 +1,3 @@
-// What shared/constants.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var PRONOUNS_OPTIONS: typeof import('../../../shared/constants.ts').PRONOUNS_OPTIONS;
 declare var BC_DESIGNATIONS: typeof import('../../../shared/constants.ts').BC_DESIGNATIONS;
 declare var SUPPORT_FLAGS: typeof import('../../../shared/constants.ts').SUPPORT_FLAGS;

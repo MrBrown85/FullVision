@@ -1,14 +1,12 @@
 # Writing Course-Set Wording for One Batch
 
-You are writing report-card comment wording for FullVision, a BC gradebook. Comments go to students and families. Colin (the owner, a Surrey BC secondary teacher) approved the sample in `docs/course-sets/approved-sample.md` and said: "write them all. Remember, Canadian spelling." Read that sample first: it is the quality bar and the format.
+You are writing report-card comment wording for FullVision, a BC gradebook. Comments go to students and families. Colin (the owner, a Surrey BC secondary teacher) approved a sample of three groups and said: "write them all. Remember, Canadian spelling." Read those groups first: they are the quality bar and the format (`ss-sig` in `data/course-sets/ss-1.json`, `adst-competing-factors` in `adst-1.json`, `ela-information-use` in `ela-1.json`).
 
 Colin's standing direction: **each set of courses gets its own wording**. Generate should get "more granular and longer, better comments and options". Never make wording plainer or more general so that it fits more courses.
 
 ## Your Input
 
 `batches/<batch>.json`: each skill group in your batch with its current `phrase` and `next_steps`, its `grades`, and `competencies`: each distinct Ministry wording (`raw`), its I Can statements (`ican`) and its `courses`. Competency ids: `data/bc-curriculum-ican.json` (id → `cluster` = group). Courses and grades: `curriculum_by_course.json`. Findings from a fit audit for your groups (useful hints, re-check them yourself): `audit/<batch>.json`.
-
-Three groups are already written in `sample-sets.json` (`adst-competing-factors`, `ss-sig`, `ela-information-use`). If one is in your batch, copy it in and only vary its next-step openings (see below).
 
 ## What to Write
 

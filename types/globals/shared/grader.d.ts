@@ -1,5 +1,3 @@
-// What shared/grader.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var Grader: typeof import('../../../shared/grader.ts').Grader;
 
 /** What GraderWork.workCounts says of one piece's work (shared/grader.ts). */

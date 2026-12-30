@@ -1,5 +1,3 @@
-// What shared/data-server-rows.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _gradeRowsLook: typeof import('../../../shared/data-server-rows.ts')._gradeRowsLook;
 declare var _loadServerGradeReturns: typeof import('../../../shared/data-server-rows.ts')._loadServerGradeReturns;
 declare var _refreshGradeReturnsSoon: typeof import('../../../shared/data-server-rows.ts')._refreshGradeReturnsSoon;

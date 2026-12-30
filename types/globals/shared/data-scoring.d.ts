@@ -1,5 +1,3 @@
-// What shared/data-scoring.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getAssignmentStatuses: typeof import('../../../shared/data-scoring.ts').getAssignmentStatuses;
 declare var saveAssignmentStatuses: typeof import('../../../shared/data-scoring.ts').saveAssignmentStatuses;
 declare var getAssignmentStatus: typeof import('../../../shared/data-scoring.ts').getAssignmentStatus;

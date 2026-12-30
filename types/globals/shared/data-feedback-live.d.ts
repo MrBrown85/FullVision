@@ -1,5 +1,3 @@
-// What shared/data-feedback-live.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _MARKUP_SAVE_WAIT_MS: typeof import('../../../shared/data-feedback-live.ts')._MARKUP_SAVE_WAIT_MS;
 declare var _fbCourseRow: typeof import('../../../shared/data-feedback-live.ts')._fbCourseRow;
 declare var _fbCourseHere: typeof import('../../../shared/data-feedback-live.ts')._fbCourseHere;

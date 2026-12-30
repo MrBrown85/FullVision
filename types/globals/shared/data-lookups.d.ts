@@ -1,5 +1,3 @@
-// What shared/data-lookups.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _assessmentById: typeof import('../../../shared/data-lookups.ts')._assessmentById;
 declare var _rubricForAssessment: typeof import('../../../shared/data-lookups.ts')._rubricForAssessment;
 declare var _rubricCriterionById: typeof import('../../../shared/data-lookups.ts')._rubricCriterionById;

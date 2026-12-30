@@ -1,15 +1,13 @@
 /**
- * The wiring between a page file and the pieces cut from it (scripts/split/cut.mjs).
+ * The wiring between a page file and the pieces cut from it.
  *
  * A piece is a closure of its own. It cannot see the page's variables, so the
  * page hands it what it uses through one configure(h) call, and the piece
  * keeps a copy of each name. A copy is right only while the original never
  * changes: if the page later assigns a handed name again, the piece goes on
- * using the old value and nothing fails. The tool refuses to cut a piece that
- * would be in that position; this test holds the same line for every edit
- * made afterwards.
+ * using the old value and nothing fails. This test refuses such a piece.
  *
- * For every piece (a file whose configure(h) is the tool's shape):
+ * For every piece (a file with a configure(h)):
  *   - the piece assigns a handed name only inside configure;
  *   - every name it takes is handed to it, and nothing else is handed;
  *   - a handed name is a function, or a variable given its value once, at

@@ -1,5 +1,3 @@
-// What shared/data-withdrawn.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _withdrawnRecordFields: typeof import('../../../shared/data-withdrawn.ts')._withdrawnRecordFields;
 declare var getWithdrawnStudents: typeof import('../../../shared/data-withdrawn.ts').getWithdrawnStudents;
 declare var _saveWithdrawn: typeof import('../../../shared/data-withdrawn.ts')._saveWithdrawn;

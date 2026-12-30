@@ -38,7 +38,7 @@ import { isGeneratedList } from './modules/entry-list.mjs';
 export const FILE_LIMIT = 400;
 export const FUNCTION_LIMIT = 50;
 /* New files that hold moved code may be this much longer, in all, than what
-   left the listed files: scripts/split/cut.mjs writes wiring, and each new file
+   left the listed files: a cut needs wiring, and each new file
    has a header. Class Settings' split (PR 1844) came to 1.17. */
 export const MOVED_ALLOWANCE = 1.25;
 export const BASELINE_DIR = 'tests/size-baseline';

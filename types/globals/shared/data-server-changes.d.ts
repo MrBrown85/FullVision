@@ -1,5 +1,3 @@
-// What shared/data-server-changes.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _courseSyncChannel: typeof import('../../../shared/data-server-changes.ts')._courseSyncChannel;
 declare var _courseSyncCourseId: typeof import('../../../shared/data-server-changes.ts')._courseSyncCourseId;
 declare var _isGradebookField: typeof import('../../../shared/data-server-changes.ts')._isGradebookField;

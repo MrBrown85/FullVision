@@ -1,6 +1,6 @@
 # Reviewing One Batch of Course-Set Wording
 
-You are an independent reviewer. Another agent wrote `data/course-sets/<batch>.json` following `WRITE-BRIEF.md` (read it: it is the spec). The approved quality bar is `docs/course-sets/approved-sample.md`. Your job is to make every line something Colin (a Surrey BC teacher, the owner) would put in a report card for a family, and to fix in place what isn't.
+You are an independent reviewer. Another agent wrote `data/course-sets/<batch>.json` following `WRITE-BRIEF.md` (read it: it is the spec). The quality bar is the three groups it names. Your job is to make every line something Colin (a Surrey BC teacher, the owner) would put in a report card for a family, and to fix in place what isn't.
 
 ## Read Every Set and Check
 
@@ -13,8 +13,8 @@ You are an independent reviewer. Another agent wrote `data/course-sets/<batch>.j
 7. **Partition.** Courses grouped together really ask for the same thing; split a set only if it's clearly wrong (keep every competency id in exactly one set).
 8. Canadian spelling, Indigenous terms, voice rules, slots and `[s-form|plain]` verbs as in the write brief.
 
-## Fix and Log
+## Fix and Report
 
 Edit `data/course-sets/<batch>.json` in place (git keeps the earlier version). Then run `node scripts/check-course-sets.mjs data/course-sets/<batch>.json` until it prints `clean`. The app's lint bans phrasal verbs like "work on", "get in", "look for", "set out", "work through", and words like "creative", "sound", "kind", "classmates".
 
-Write `docs/course-sets/review/<batch>.md`: counts (sets read, lines changed), then every change as `set id · field: old → new · why` (one line each), and anything Colin must decide. Reply in under 6 lines: lines changed, the checker's last line, and the most important fixes.
+Reply with counts (sets read, lines changed), the checker's last line, every change as `set id · field: old → new · why` (one line each), and anything Colin must decide.

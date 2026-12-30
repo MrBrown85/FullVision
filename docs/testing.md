@@ -38,15 +38,13 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Other proofs
 
-- **A batch of files becoming modules** (`scripts/modules/convert.mjs --prove` passes): on the Mac run only the browser specs for what the files serve, plus `loading-on-demand` and `smoke`; WebKit only for a student-page file. A batch the speed check finds slower on every page is split, and the slow part waits as a draft.
-- **"TypeScript:"** title (renaming files to `.ts`): run `node scripts/types/prove-ts.mjs`.
 - **"Comments only"** title: run `node scripts/prove-comments-only.mjs origin/main`.
 
 ### A new file must be registered
 
 - New code builds HTML with `` html`…` `` and `setHtml`, never `esc()` and `innerHTML` (`docs/screens.md`). A file moved over comes off the baseline with `node scripts/html-template-guard.mjs --update`.
 - A new app file is `.ts`, imported by its full name (`./x.ts`). A file that must stay `.js` starts with `// @ts-check`.
-- A new file is an import line in its page's entry, in run order (`docs/ARCHITECTURE.md`, whose shared list follows the desktop's run order). One among the first files, up to `shared/supabase.ts`, also goes in `entry-early.js` (`node scripts/modules/entry.mjs <the page>`). Only the browser specs catch a file that needs another's promise as it loads: the unit tests wait between files.
+- A new file is an import line in its page's entry, in run order. One among the first files, up to `shared/supabase.ts`, also goes in `entry-early.js` (`node scripts/modules/entry.mjs <the page>`). Only the browser specs catch a file that needs another's promise as it loads: the unit tests wait between files.
 - On a merge conflict in a page or its entry, take theirs whole, run `node scripts/modules/entry.mjs <the page>`, and put back your branch's imports.
 - Only a file no page loads by tag or import (on demand, a picture, a font) goes in `sw.js`'s list; the build precaches the rest.
 - A new `Grader` action is listed in `tests/grader.test.js`, `tests/grade-return-data.test.js` and `scripts/differential/writers.mjs`.

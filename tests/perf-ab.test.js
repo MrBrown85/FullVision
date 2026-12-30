@@ -25,7 +25,7 @@ import {
 } from '../scripts/perf-ab.mjs';
 
 describe('wanted', () => {
-  it('times a pull request that changes a page, the build, the converter or this check', () => {
+  it('times a pull request that changes a page, the build, the entry generator or this check', () => {
     for (const f of [
       'teacher/app.html',
       'teacher-mobile/index.html',
@@ -34,7 +34,7 @@ describe('wanted', () => {
       'scripts/build-vite.sh',
       'vite.config.mjs',
       'scripts/sw-precache.mjs',
-      'scripts/modules/convert.mjs',
+      'scripts/modules/entry.mjs',
       '.github/workflows/perf-ab.yml',
       'e2e-perf/speed.spec.js',
     ])

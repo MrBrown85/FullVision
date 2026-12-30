@@ -1,5 +1,3 @@
-// What shared/data.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getSyncDotState: typeof import('../../../shared/data-sync-status.ts').getSyncDotState;
 declare var _rerenderDeferred: typeof import('../../../shared/data.ts')._rerenderDeferred;
 declare var _invalidateAndRerender: typeof import('../../../shared/data.ts')._invalidateAndRerender;

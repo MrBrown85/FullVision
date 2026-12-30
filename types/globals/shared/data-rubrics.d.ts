@@ -1,5 +1,3 @@
-// What shared/data-rubrics.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getRubrics: typeof import('../../../shared/data-rubrics.ts').getRubrics;
 declare var _rubricSaveQueue: typeof import('../../../shared/data-rubrics.ts')._rubricSaveQueue;
 declare var _rubricName: typeof import('../../../shared/data-rubrics.ts')._rubricName;

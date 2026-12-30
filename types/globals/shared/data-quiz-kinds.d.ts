@@ -1,5 +1,3 @@
-// What shared/data-quiz-kinds.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var QUIZ_SHORT_MAX: typeof import('../../../shared/data-quiz-kinds.ts').QUIZ_SHORT_MAX;
 declare var QUIZ_SHORT_ANSWERS_MAX: typeof import('../../../shared/data-quiz-kinds.ts').QUIZ_SHORT_ANSWERS_MAX;
 declare var QUIZ_BLANKS_MAX: typeof import('../../../shared/data-quiz-kinds.ts').QUIZ_BLANKS_MAX;

@@ -16,27 +16,24 @@
 //   - an app file holds it as a string, whole or before a dot ('PageStudent.switchStudent'): the keys the app's
 //     `window[name]` lookups are handed (the router's page table, Class Manager's getters, the sidebar's click path;
 //     --dry lists the lookups). None builds a key from parts (Dec 15 2026); one that did would need a rule here;
-//   - it is behind a getter and setter (rules.mjs SHARED_VARIABLES), or its declaration is not the converter's line.
+//   - it is behind a getter and setter, or its declaration is not the one line `declare var X: typeof import('…').X;`.
 // --prove REF: since REF each changed app file is the same program less bridge lines; nothing reads a name that came
 // off; every page runs the same files in the same order; a second run changes nothing; and the site built at REF and
 // now (npm run build:e2e) differs only in those files and sw.js's fingerprints of them.
 //
 // --load-time (--dry only for now): each bare read of another module's name made as a file loads (entry-checks.mjs
 // loadTimeUse, `called`) gets its real import; the bridge stays. It refuses a name behind a getter and setter or
-// that a test sets (TEST_SEAMS), one the file asks for first, an import that would add a file to a page, and one that
+// that a test sets (readers.mjs), one the file asks for first, an import that would add a file to a page, and one that
 // would close an import cycle; and reports each page's run order before and after.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { sameNode } from '../split/plain.mjs';
+import { codeOf } from '../source-code.mjs';
 import { bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, isAssignBridge } from './repo.mjs';
-import { overlay, sharedOf, study, windowName } from './repo.mjs';
-import { importAt, lineEnd, lineStart, splice } from './convert.mjs';
+import { guardedBridgeOf, overlay, sharedBridgeNames, sharedOf, study, windowName } from './repo.mjs';
 import { declaredNames } from './declarations.mjs';
-import { isBridge } from './prove.mjs';
-import { guardedBridgeOf } from './rules.mjs';
 import { testSets } from './readers.mjs';
 import { cycles, loadTimeUse, runOrder } from './entry-checks.mjs';
 
@@ -49,6 +46,65 @@ const glob = g => {
   return new RegExp('^' + re.replace(/(^|[^.])\*/g, '$1[^/]*') + '$');
 };
 const modulesOf = S => [...S.files.values()].filter(f => f.module);
+
+/** Splices: [{ at, end, text, rank }], applied in order of position, then rank. */
+function splice(src, edits) {
+  let out = '';
+  let cursor = 0;
+  for (const e of [...edits].sort((a, b) => a.at - b.at || (a.rank ?? 1) - (b.rank ?? 1))) {
+    if (e.at < cursor) throw new Error('two edits overlap');
+    out += src.slice(cursor, e.at) + e.text;
+    cursor = e.end ?? e.at;
+  }
+  return out + src.slice(cursor);
+}
+
+const lineStart = (src, pos) => src.lastIndexOf('\n', pos - 1) + 1;
+const lineEnd = (src, pos) => (src.indexOf('\n', pos) < 0 ? src.length : src.indexOf('\n', pos));
+
+/** Where the import lines go: before the first statement, or before the doc comment right above it. */
+function importAt(info) {
+  const first = info.ast.body.find(st => !st.directive);
+  const doc = info.comments.find(
+    c =>
+      c.type === 'Block' &&
+      c.value.startsWith('*') &&
+      c.end <= first.start &&
+      !info.src.slice(c.end, first.start).trim(),
+  );
+  return lineStart(info.src, doc ? doc.start : first.start);
+}
+
+/* A bridge line at the top level: a list, a getter and setter, or `window.X = X`. */
+function isBridge(st) {
+  const e = st.type === 'ExpressionStatement' && st.expression;
+  if (!e) return false;
+  if (isAssignBridge(e) || sharedBridgeNames(e)) return true;
+  const name = e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
+  return !!name && e.right.type === 'Identifier' && e.right.name === name;
+}
+
+const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent']);
+
+/** The same program text: positions, comments and a literal's spelling aside. */
+export function sameNode(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') {
+    return typeof a === 'number' && typeof b === 'number' ? Object.is(a, b) : a === b;
+  }
+  if (a instanceof RegExp || b instanceof RegExp) return String(a) === String(b);
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameNode(x, b[i]));
+  }
+  if (a.type !== b.type) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (POSITION.has(k)) continue;
+    if (a.type === 'Literal' && k === 'raw') continue;
+    if (!sameNode(a[k], b[k])) return false;
+  }
+  return true;
+}
 
 /** (name, its file) → why the name's bridge must stay, or '' when nothing reads it as a global. */
 export function readers(S, repo) {
@@ -122,7 +178,7 @@ export function planUnread(repo, { only = [], not = [] } = {}) {
     const dir = f.rel.split('/')[0];
     if (!inScope(f.rel)) left[dir] = (left[dir] || 0) + names.length;
     if (!inScope(f.rel) || !names.length) continue;
-    /* The declaration: the converter's own line goes; a name declared any other way keeps its bridge. */
+    /* The declaration: that one line goes; a name declared any other way keeps its bridge. */
     const dts = repo.read(dtsOf(f.rel)) || '';
     const line = n => new RegExp(`^declare var ${n}: typeof import\\('[^']+'\\)\\.${n};\\n`, 'm');
     const text = names.reduce((t, n) => t.replace(line(n.replace(/\$/g, '\\$')), ''), dts);
@@ -138,12 +194,18 @@ export function planUnread(repo, { only = [], not = [] } = {}) {
   return { edits, off, held, left, sites };
 }
 
-/* Each page (and each on-demand list): the modules it runs, in order. */
+/* A repo's files as a parser reads them, their types blanked. */
+const codeIn = repo => rel => {
+  const text = repo.read(rel);
+  return text === null ? null : codeOf(rel, text);
+};
+
+/* Each page: the modules it runs, in order. */
 const pageOrders = (S, read) =>
   S.pages.map(p => [
     p.rel,
     runOrder(
-      p.tags.filter(t => t.attrs.type === 'module' && t.path).map(t => t.path),
+      p.tags.filter(t => t.attrs.type === 'module' && t.path && isAppFile(t.path)).map(t => t.path),
       read,
     ),
   ]);
@@ -169,7 +231,7 @@ export function proveUnread(oldRepo, newRepo, opts) {
     if (why(n, rel)) problems.push(`${n} (${rel}) came off its bridge and is ${why(n, rel)}`);
     if (declaredNames(newRepo.read(dtsOf(rel)) || '').has(n)) problems.push(`${dtsOf(rel)} still declares ${n}`);
   }
-  const orders = S => JSON.stringify(pageOrders(S, rel => S.repo.read(rel)));
+  const orders = S => JSON.stringify(pageOrders(S, codeIn(S.repo)));
   if (orders(So) !== orders(Sn)) problems.push('a page runs its files in another order');
   const again = planUnread(newRepo, opts).edits.size;
   if (again) problems.push(`running --unread again would change ${again} files`);
@@ -217,10 +279,10 @@ export function planLoadTime(repo) {
   const S = study(repo);
   const seams = testSets(repo);
   const owners = new Map(modulesOf(S).flatMap(f => [...bridgeOf(f)].map(n => [n, f])));
-  const before = pageOrders(S, rel => repo.read(rel));
+  const before = pageOrders(S, codeIn(repo));
   const [pairs, refused] = [[], []];
   for (const f of modulesOf(S))
-    for (const name of loadTimeUse(f.src, { called: true }).reads) {
+    for (const name of loadTimeUse(codeOf(f.rel, f.src), { called: true }).reads) {
       const owner = owners.get(name);
       if (!owner || owner === f || f.top.has(name)) continue;
       const lacks = before.find(([, order]) => order.includes(f.rel) && !order.includes(owner.rel));
@@ -242,13 +304,13 @@ export function planLoadTime(repo) {
           pairs.filter(p => p.file === f.rel),
         ),
       );
-    const then = overlay(repo, edits);
-    const loops = cycles([...edits.keys()], rel => then.read(rel));
+    const then = codeIn(overlay(repo, edits));
+    const loops = cycles([...edits.keys()], then);
     const bad = pairs.filter(p => loops.some(part => part.includes(p.file) && part.includes(p.owner)));
     for (const p of bad)
       refused.push({ ...pairs.splice(pairs.indexOf(p), 1)[0], why: 'the import would close a cycle' });
     if (bad.length) continue;
-    const pages = pageOrders(S, rel => then.read(rel)).map(([rel, now], i) => {
+    const pages = pageOrders(S, then).map(([rel, now], i) => {
       const at = new Map(before[i][1].map((r, k) => [r, k]));
       const moved = now.filter((r, k) => at.has(r) && now.slice(k + 1).some(x => at.get(x) < at.get(r)));
       return { rel, files: at.size, moved, gained: now.filter(r => !at.has(r)) };

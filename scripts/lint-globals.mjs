@@ -144,7 +144,7 @@ export function definedIn(ast) {
       }
     },
     // A module's bridge for plain functions, Object.assign(window, { esc, icon16 }), and its getter-and-setter bridge,
-    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md; scripts/modules/rules.mjs).
+    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md).
     CallExpression(n) {
       const [target, obj] = n.arguments;
       if (

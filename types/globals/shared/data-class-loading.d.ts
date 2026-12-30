@@ -1,5 +1,3 @@
-// What shared/data-class-loading.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _classLoads: typeof import('../../../shared/data-class-loading.ts')._classLoads;
 declare var isClassLoaded: typeof import('../../../shared/data-class-loading.ts').isClassLoaded;
 declare var loadClass: typeof import('../../../shared/data-class-loading.ts').loadClass;

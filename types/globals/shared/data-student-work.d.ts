@@ -1,5 +1,3 @@
-// What shared/data-student-work.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var STUDENT_WORK_MAX_PAGES: typeof import('../../../shared/data-student-work.ts').STUDENT_WORK_MAX_PAGES;
 declare var _STUDENT_WORK_DEFAULTS: typeof import('../../../shared/data-student-work.ts')._STUDENT_WORK_DEFAULTS;
 declare var _studentWork: typeof import('../../../shared/data-student-work.ts')._studentWork;
