@@ -9,7 +9,6 @@ export type ResRow = import('../types/strict/L3-25').ResRow;
 export type ResStore = import('../types/strict/L3-25').ResStore;
 export type ResUploadRec = import('../types/strict/L3-25').ResUploadRec;
 export type ResBatch = import('../types/strict/L3-25').ResBatch;
-export type ResQueuedPage = import('../types/strict/L3-25').ResQueuedPage;
 export type ResOut = import('../types/strict/L3-25').ResOut;
 export type ServerRes = import('../types/strict/L3-25').ServerRes;
 export type ResCaches = import('../types/strict/L3-25').ResCaches;

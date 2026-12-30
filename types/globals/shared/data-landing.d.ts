@@ -1,12 +1,1 @@
-declare var _attemptInitialBootstrap: typeof import('../../../shared/data-landing.ts')._attemptInitialBootstrap;
-declare var _bootstrapWithRetry: typeof import('../../../shared/data-landing.ts')._bootstrapWithRetry;
-declare var _enterDegradedMode: typeof import('../../../shared/data-landing.ts')._enterDegradedMode;
-declare var retrySupabaseRecovery: typeof import('../../../shared/data-landing.ts').retrySupabaseRecovery;
-declare var _exitDegradedMode: typeof import('../../../shared/data-landing.ts')._exitDegradedMode;
-declare var _migrateAssignmentStatusFormat: typeof import('../../../shared/data-landing.ts')._migrateAssignmentStatusFormat;
-declare var _scopeLocalDataToTeacher: typeof import('../../../shared/data-landing.ts')._scopeLocalDataToTeacher;
-declare var _purgeUnlistedCourseData: typeof import('../../../shared/data-landing.ts')._purgeUnlistedCourseData;
-declare var _removeLocalKeys: typeof import('../../../shared/data-landing.ts')._removeLocalKeys;
-declare var _takeBootstrap: typeof import('../../../shared/data-landing.ts')._takeBootstrap;
 declare var _signInWait: typeof import('../../../shared/data-landing.ts')._signInWait;
-declare var initAllCourses: typeof import('../../../shared/data-landing.ts').initAllCourses;

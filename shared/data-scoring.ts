@@ -734,10 +734,8 @@ export function _syncGroupStatuses(
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  _setCompletionMarkOne,
   _setPointsScoreOne,
   getCollabGroupOf,
-  collabGroupLabel,
   isLinkedGroupMember,
   _onRoster,
   _linkedGroupPeers,

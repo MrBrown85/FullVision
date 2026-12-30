@@ -22,7 +22,6 @@ export const WritingWork = (function () {
   'use strict';
   /** A submission whose writing is read (its id may be a number from the grader). */
   type WorkSub = Omit<FvWorkSubmission, 'id'> & { id?: string | number };
-  var BASE_PX = 16;
   var loaded: Record<string, import('../types/strict/L0-04').WrittenWork> = {}; // submission id → { body } | { failed: true }, held while the class is open
   var asked: Record<string, Promise<import('../types/strict/L0-04').WrittenWork | null>> = {}; // submission id → the promise of its writing
 
@@ -66,41 +65,6 @@ export const WritingWork = (function () {
       })
       .filter(Boolean);
     return { title: lines[0] || '', rest: lines.slice(1, 1 + more) };
-  }
-
-  /** A small white sheet of its first lines, where a photo's thumbnail would be; '' with no writing.
-     @param label (what a screen reader says: whose writing) */
-  function thumbHtml(sub: FvWorkSubmission | undefined | null, label: string) {
-    if (!has(sub)) return '';
-    var f = firstLines(sub, 6);
-    return (
-      '<span class="wr-thumb" role="img" aria-label="' +
-      esc(label) +
-      '"><span class="wr-thumb-title">' +
-      esc(f.title) +
-      '</span>' +
-      f.rest
-        .map(function (l) {
-          return '<span class="wr-thumb-line">' + esc(l) + '</span>';
-        })
-        .join('') +
-      '</span>'
-    );
-  }
-
-  /**
-   * The See the Work glance's first page: its first lines on a sheet `w` × `h` px.
-   **/
-  function glanceHtml(sub: FvWorkSubmission, w: number, h: number) {
-    return (
-      '<span class="ww-glance-writing" style="width:' +
-      Math.round(w) +
-      'px;height:' +
-      Math.round(h) +
-      'px">' +
-      thumbHtml(sub, '') +
-      '</span>'
-    );
   }
 
   /** Whose writing `one` is, "Ana Avila’s Writing", where a group sent two or more; else ''.*/
@@ -246,12 +210,6 @@ export const WritingWork = (function () {
     page.parentNode!.insertBefore(b, page);
   }
 
-  /** The words' size at a zoom (1 is 100%): a reading size, 16 px at 100%. Writing reflows to its sheet rather
-      than shrinking with it, so it stays readable beside the comment column (W6, the council's reading).*/
-  function fontPx(z: number) {
-    return BASE_PX * z;
-  }
-
   /** The class closed or the teacher signed out: nothing of the writing is kept. */
   function forget() {
     loaded = {};
@@ -262,14 +220,11 @@ export const WritingWork = (function () {
     has: has,
     words: words,
     firstLines: firstLines,
-    thumbHtml: thumbHtml,
-    glanceHtml: glanceHtml,
     whose: whose,
     sheetHtml: sheetHtml,
     pages: pages,
     load: load,
     fill: fill,
-    fontPx: fontPx,
     forget: forget,
   };
 })();

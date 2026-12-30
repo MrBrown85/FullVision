@@ -1,8 +1,6 @@
 declare var _idRekeys: typeof import('../../../shared/data-pending-ids.ts')._idRekeys;
 declare var _applyIdRekeysToScores: typeof import('../../../shared/data-pending-ids.ts')._applyIdRekeysToScores;
 declare var _applyIdRekeysToStatuses: typeof import('../../../shared/data-pending-ids.ts')._applyIdRekeysToStatuses;
-declare var _idmapRaw: typeof import('../../../shared/data-pending-ids.ts')._idmapRaw;
-declare var _idmapCache: typeof import('../../../shared/data-pending-ids.ts')._idmapCache;
 declare var _idmap: typeof import('../../../shared/data-pending-ids.ts')._idmap;
 declare var _writeIdmap: typeof import('../../../shared/data-pending-ids.ts')._writeIdmap;
 declare var _newEntryId: typeof import('../../../shared/data-pending-ids.ts')._newEntryId;
@@ -15,5 +13,3 @@ declare var _isPendingLocalId: typeof import('../../../shared/data-pending-ids.t
 declare var _isSendableId: typeof import('../../../shared/data-pending-ids.ts')._isSendableId;
 declare var _blockedLocalIds: typeof import('../../../shared/data-pending-ids.ts')._blockedLocalIds;
 declare var _resolveKnownId: typeof import('../../../shared/data-pending-ids.ts')._resolveKnownId;
-declare var _applyKnownRekeys: typeof import('../../../shared/data-pending-ids.ts')._applyKnownRekeys;
-declare var hasPendingLocalCid: typeof import('../../../shared/data-pending-ids.ts').hasPendingLocalCid;

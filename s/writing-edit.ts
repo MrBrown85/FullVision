@@ -23,8 +23,6 @@ export interface WritingPoint {
 /** A point as the DOM has it: a node and an offset in it. */
 type DomPoint = [Node, number];
 
-/** The part of a `Text` the page reads. */
-type TextNode = Text;
 export const WritingEdit = (function () {
   'use strict';
   var M = window.WritingModel;

@@ -539,36 +539,3 @@ export function openStudentPage(opts = {}) {
     },
   });
 }
-
-/**
- * A `page` reply written with each grade as the score tables' rows
- * ({ score, tag_scores, rubric_scores }, what get_assessment_detail gives a
- * teacher) as the server sends it: each grade a copy, { v, value, modifier,
- * comment, tags, criteria, checks } (migrations/2026110902_grade_return.sql,
- * 3). Everything else in the reply is left as written.
- */
-export function asServerSends(reply) {
-  const level = (r, criterion) =>
-    Object.assign(
-      { value: r.value, modifier: r.modifier || 0, comment: r.comment || null },
-      criterion ? { beyond: r.beyond || null } : {},
-    );
-  const copy = rows => {
-    if (!rows) return rows;
-    const score = rows.score || {};
-    return {
-      v: 1,
-      value: score.value == null ? null : score.value,
-      modifier: score.value == null ? 0 : score.modifier || 0,
-      comment: score.comment || null,
-      tags: Object.fromEntries((rows.tag_scores || []).map(r => [r.tag_id, level(r, false)])),
-      criteria: Object.fromEntries((rows.rubric_scores || []).map(r => [r.criterion_id, level(r, true)])),
-      checks: [],
-    };
-  };
-  return Object.assign({}, reply, {
-    assessments: (reply.assessments || []).map(a =>
-      'grade' in a ? Object.assign({}, a, { grade: copy(a.grade) }) : a,
-    ),
-  });
-}

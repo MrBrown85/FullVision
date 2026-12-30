@@ -2,7 +2,6 @@
 // the bridge (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Written from the module's returned object, which
 // `window.v2Queue = v2Queue` at the end of that file checks against it. (`typeof import(...).v2Queue` is circular:
 // the module reads window.v2Queue itself.)
-declare var v2Queue: Window['v2Queue'];
 interface V2QueueApi {
   configure(opts?: QueueConfig): void;
   push<N extends string>(

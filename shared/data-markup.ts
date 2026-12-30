@@ -381,7 +381,6 @@ export function saveDemoMarkup(cid: string, pages: Record<string, import('../typ
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  MARKUP_NOTE_MAX,
   _studentFeedback,
   _studentFeedbackStored,
   _studentFeedbackDraft,

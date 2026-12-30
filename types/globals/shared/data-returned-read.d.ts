@@ -8,7 +8,6 @@ declare var START_HOLDING_WAIT_MS: typeof import('../../../shared/data-returned-
 declare var RETURN_SETTINGS_ASK_MS: typeof import('../../../shared/data-returned-read.ts').RETURN_SETTINGS_ASK_MS;
 declare var _gradeReturnsRefresh: typeof import('../../../shared/data-returned-read.ts')._gradeReturnsRefresh;
 declare var _returnedHere: typeof import('../../../shared/data-returned-read.ts')._returnedHere;
-declare var RETURNED_NOT_LOADED: typeof import('../../../shared/data-returned-read.ts').RETURNED_NOT_LOADED;
 declare var _groupWriteDepth: typeof import('../../../shared/data-returned-read.ts')._groupWriteDepth;
 declare var _firstVersionScope: typeof import('../../../shared/data-returned-read.ts')._firstVersionScope;
 declare var _studentsTodayScope: typeof import('../../../shared/data-returned-read.ts')._studentsTodayScope;

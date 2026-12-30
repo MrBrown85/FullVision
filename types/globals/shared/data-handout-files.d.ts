@@ -1,5 +1,4 @@
 declare var _resIsFileKind: typeof import('../../../shared/data-handout-files.ts')._resIsFileKind;
-declare var addAssessmentHandoutFile: typeof import('../../../shared/data-handout-files.ts').addAssessmentHandoutFile;
 declare var _handoutFileStartCall: typeof import('../../../shared/data-handout-files.ts')._handoutFileStartCall;
 declare var _handoutFilePaths: typeof import('../../../shared/data-handout-files.ts')._handoutFilePaths;
 declare var _handoutFileKindOf: typeof import('../../../shared/data-handout-files.ts')._handoutFileKindOf;
@@ -15,5 +14,4 @@ declare var _handoutOriginalNext: typeof import('../../../shared/data-handout-fi
 declare var _handoutOriginalWatch: typeof import('../../../shared/data-handout-files.ts')._handoutOriginalWatch;
 declare var _handoutOriginalEvent: typeof import('../../../shared/data-handout-files.ts')._handoutOriginalEvent;
 declare var _handoutOriginalCommit: typeof import('../../../shared/data-handout-files.ts')._handoutOriginalCommit;
-declare var openAssessmentHandoutOriginal: typeof import('../../../shared/data-handout-files.ts').openAssessmentHandoutOriginal;
 declare var openAssessmentHandoutPage: typeof import('../../../shared/data-handout-files.ts').openAssessmentHandoutPage;

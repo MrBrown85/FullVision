@@ -1,10 +1,8 @@
 declare var QUIZ_POINTS_MAX: typeof import('../../../shared/data-quizzes.ts').QUIZ_POINTS_MAX;
 declare var QUIZ_NUMBER_MAX: typeof import('../../../shared/data-quizzes.ts').QUIZ_NUMBER_MAX;
 declare var _QUIZ_V4: typeof import('../../../shared/data-quizzes.ts')._QUIZ_V4;
-declare var _quizProbe: typeof import('../../../shared/data-quizzes.ts')._quizProbe;
 declare var _quizHeld: typeof import('../../../shared/data-quizzes.ts')._quizHeld;
 declare var _quizChain: typeof import('../../../shared/data-quizzes.ts')._quizChain;
-declare var quizDefaults: typeof import('../../../shared/data-quizzes.ts').quizDefaults;
 declare var _quizOnDevice: typeof import('../../../shared/data-quizzes.ts')._quizOnDevice;
 declare var quizzesOffered: typeof import('../../../shared/data-quizzes.ts').quizzesOffered;
 declare var probeQuizzes: typeof import('../../../shared/data-quizzes.ts').probeQuizzes;
@@ -13,18 +11,11 @@ declare var quizTrim: typeof import('../../../shared/data-quizzes.ts').quizTrim;
 declare var _quizText: typeof import('../../../shared/data-quizzes.ts')._quizText;
 declare var _quizBool: typeof import('../../../shared/data-quizzes.ts')._quizBool;
 declare var _quizSorted: typeof import('../../../shared/data-quizzes.ts')._quizSorted;
-declare var quizPayloadProblem: typeof import('../../../shared/data-quizzes.ts').quizPayloadProblem;
 declare var _quizDemoKey: typeof import('../../../shared/data-quizzes.ts')._quizDemoKey;
 declare var _quizDemoLoad: typeof import('../../../shared/data-quizzes.ts')._quizDemoLoad;
-declare var _quizDemoReply: typeof import('../../../shared/data-quizzes.ts')._quizDemoReply;
-declare var _quizDemoSave: typeof import('../../../shared/data-quizzes.ts')._quizDemoSave;
-declare var saveDemoQuizSeed: typeof import('../../../shared/data-quizzes.ts').saveDemoQuizSeed;
-declare var _quizUnsentFind: typeof import('../../../shared/data-quizzes.ts')._quizUnsentFind;
 declare var getQuiz: typeof import('../../../shared/data-quizzes.ts').getQuiz;
 declare var loadQuiz: typeof import('../../../shared/data-quizzes.ts').loadQuiz;
-declare var saveQuiz: typeof import('../../../shared/data-quizzes.ts').saveQuiz;
 declare var forgetQuiz: typeof import('../../../shared/data-quizzes.ts').forgetQuiz;
-declare var copyQuiz: typeof import('../../../shared/data-quizzes.ts').copyQuiz;
 
 /** What shared/data-quizzes.ts puts on window.QuizData for the quiz files to read. */
 interface QuizDataApi {

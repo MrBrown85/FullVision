@@ -1,9 +1,6 @@
 declare var _bltDemoLoad: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoLoad;
-declare var _bltDemoSave: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoSave;
-declare var saveDemoBulletinsSeed: typeof import('../../../shared/data-bulletins-demo.ts').saveDemoBulletinsSeed;
 declare var _bltDemoGroups: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoGroups;
 declare var _bltDemoRead: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoRead;
-declare var _bltDataUrl: typeof import('../../../shared/data-bulletins-demo.ts')._bltDataUrl;
 declare var _bltDemoPost: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoPost;
 declare var _bltDemoEdit: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoEdit;
 declare var _bltDemoDelete: typeof import('../../../shared/data-bulletins-demo.ts')._bltDemoDelete;

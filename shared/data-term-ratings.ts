@@ -400,20 +400,6 @@ export function saveViewPref(key: string, value: unknown) {
   saveDashboardPrefs({ view: view }, { view: picked });
 }
 
-export function clearCardWidgetConfig() {
-  try {
-    localStorage.removeItem('m-card-widgets');
-  } catch (e) {
-    /* storage error */
-  }
-  var cfg = Object.assign({}, getConfig() || {}, { cardWidgetConfig: null });
-  _cache.config = cfg;
-  _safeLSSet('gb-config', JSON.stringify(cfg));
-  if (_writesEnabled() && window.v2 && window.v2.saveTeacherPreferences) {
-    window.v2.saveTeacherPreferences({ card_widget_config: null });
-  }
-}
-
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   saveTermRatings,

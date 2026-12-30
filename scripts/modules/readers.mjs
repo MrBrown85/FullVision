@@ -95,7 +95,7 @@ export function testSets(repo) {
     if (worksOut) for (const k of named) note(k, rel);
     info.set(rel, { setsByName, named, ast });
   }
-  /* A helper that works out the names it sets (tests/helpers/pin-writer-calls.js: `globalThis[name] = …` for each
+  /* A helper that works out the names it sets (`globalThis[name] = …` for each
      name it is handed, and for the names it reads from another test's text) sets every name-like string of each test
      that imports it, and of each test file it reads by a literal path. */
   const helpers = [...info].filter(([k, v]) => v.setsByName && k.startsWith('tests/helpers/')).map(([k]) => k);

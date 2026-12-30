@@ -6,7 +6,6 @@ declare var loadQuizTries: typeof import('../../../shared/data-quiz-tries.ts').l
 declare var _qtWrite: typeof import('../../../shared/data-quiz-tries.ts')._qtWrite;
 declare var _qtFindTry: typeof import('../../../shared/data-quiz-tries.ts')._qtFindTry;
 declare var _qtDemoChange: typeof import('../../../shared/data-quiz-tries.ts')._qtDemoChange;
-declare var saveDemoQuizTriesSeed: typeof import('../../../shared/data-quiz-tries.ts').saveDemoQuizTriesSeed;
 
 // Set on window by shared/data-quiz-tries.ts; read by name in files not type-checked yet.
 declare var QuizTries: {

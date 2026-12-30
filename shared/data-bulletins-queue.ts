@@ -867,7 +867,6 @@ Object.assign(window, {
   _bltQueuedDrop,
   bulletinTakeBackState,
   getBulletinWaitingPicture,
-  releaseBulletinWaitingPictures,
   resumeBulletinUploads,
 });
 

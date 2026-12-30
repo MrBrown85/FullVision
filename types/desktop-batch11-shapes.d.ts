@@ -3,28 +3,6 @@
 // those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
 // FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
 
-/** A page of staged work: the thumbnail is what the screen draws. */
-interface AwcPage {
-  thumb?: Blob;
-}
-
-/** One file's pages, as a student's row holds them (shared/add-work-stage.ts). */
-interface AwcPiece {
-  id: string;
-  from?: string;
-  pages: AwcPage[];
-}
-
-/** A student's row in the staging model. */
-interface AwcRow {
-  sid: string;
-  pieces: AwcPiece[];
-  onPaper?: boolean;
-  had: string;
-  choice?: string | null;
-  note?: string;
-}
-
 /** A student's work already in, as the page reads it. */
 interface AwcSubmission {
   on_paper?: boolean;
@@ -32,59 +10,6 @@ interface AwcSubmission {
   links?: unknown[];
   sent_at?: string;
   created_at?: string;
-}
-
-/** What placing or moving a piece answers. */
-type AwcPlaced =
-  | { ok: true; piece: AwcPiece; moved?: undefined; reason?: undefined }
-  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
-
-/** What moving pieces answers. */
-type AwcMoved =
-  | { ok: true; moved: AwcPiece[]; piece?: undefined; reason?: undefined }
-  | { ok: false; reason: string; piece?: undefined; moved?: undefined };
-
-/** A class and assessment as a target takes them. */
-interface AwcClassRead {
-  cid: string;
-  aid: string;
-  a: FvAssessment | null;
-  name: string;
-  list: FvStudent[];
-  subs: Record<string, AwcSubmission | null>;
-}
-
-/** A class and assessment the page lists, with its own staging model. */
-interface AwcTarget extends AwcClassRead {
-  key?: string;
-  home?: boolean;
-  /** One class's own staging: what the whole set (AwcStage) asks of it. */
-  stage: Pick<
-    AwcStage,
-    'rows' | 'row' | 'choices' | 'place' | 'move' | 'takeOff' | 'choose' | 'setOnPaper' | 'note' | 'counts'
-  > &
-    import('./strict/L0-05').StageRunTarget;
-}
-
-/** The staging model and the set of targets (shared/add-work-stage.ts, add-work-targets.js). */
-interface AwcStage {
-  rows(): AwcRow[];
-  row(sid: string): AwcRow | null | undefined;
-  choices(sid: string): string[];
-  place(sid: string, given: { from?: string; pages: AwcPage[] }): AwcPlaced;
-  move(from: string, to: string, pid: string): AwcMoved;
-  takeOff(sid: string, pid: string): AwcPiece[];
-  choose(sid: string, choice: string): void;
-  setOnPaper(sid: string, on: boolean): void;
-  note(sid: string, text: string): void;
-  counts(): { ready: number; files: number; paper: number };
-  buttonLabel(): string;
-  footerText(): string;
-  targets(): AwcTarget[];
-  main(): AwcTarget;
-  classes(): AwcTarget[];
-  home(sid: string): AwcTarget | null;
-  subs(): Record<string, AwcSubmission | null>;
 }
 
 /** A choice of a part's option. */

@@ -42,9 +42,6 @@ export function freshGenerate() {
   });
 }
 
-/* Which of the five surfaces a part belongs to: the part's name starts with it. */
-export const SURFACES = ['progress', 'quick', 'questionnaire', 'printGrades', 'export'];
-
 let _exportLoaded = false;
 function loadExport() {
   if (_exportLoaded || typeof ExportAll !== 'undefined') return;
@@ -241,9 +238,4 @@ export function surfaces(cid, only, opts) {
     setActiveTerm(cid, was ? was.ordinal : null);
   }
   return out;
-}
-
-/** Which surface a part of surfaces() belongs to. */
-export function surfaceOf(key) {
-  return key.split(' › ')[1];
 }

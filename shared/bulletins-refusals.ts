@@ -97,4 +97,4 @@ export function _bltMessage(error: { code?: unknown; message?: unknown } | null 
 export var BULLETIN_LOST = ''; // a lost post has no reason to give: the page says it was not posted
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _bltToday, BULLETIN_GENERAL, _BLT_REFUSALS, _bltMessage, BULLETIN_LOST });
+Object.assign(window, { _bltToday, BULLETIN_GENERAL, _bltMessage, BULLETIN_LOST });
