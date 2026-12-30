@@ -5,6 +5,7 @@
 import { noteChoice } from '../../door/changes.ts';
 import { layer, openFor, putTogether } from '../../door/parts.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
+import { fieldsFrom } from '../../layer/things.ts';
 
 const nobody = () => Promise.reject(new Error('There is no server here.'));
 
@@ -35,6 +36,7 @@ export function toldOf(held, piece) {
     way: piece.collaboration ?? 'alone', // Pair or Group by the same names
     groups: piece.groups ?? piece.pairs ?? [],
     eachStudent: (piece.eachStudent ?? []).map(id => (rubricId ? id : competencyOf(held, id))),
+    copyGroup: piece.copyGroup ?? null,
   };
 }
 
@@ -106,29 +108,42 @@ export function rowOf(held, piece, row) {
 
 function marksOf(held) {
   const pieces = new Map(held.assessments.map(piece => [piece.id, piece]));
-  return Object.entries(held.scores ?? {}).flatMap(([student, entries]) =>
+  const statuses = Object.entries(held.statuses ?? {}).map(([key, said]) => statusOn(...key.split(':'), said));
+  const scores = Object.entries(held.scores ?? {}).flatMap(([student, entries]) =>
     entries.map(({ assessmentId, tagId, score, mod }) =>
       markOn(held, pieces.get(assessmentId), student, tagId, [score, mod]),
     ),
   );
+  return [...scores, ...statuses];
 }
 
-export async function openOnDoor(row, held) {
+/** Classes of the same teacher, each as [row, held]. Answers with what each has waiting to be sent, oldest first. */
+export async function openAllOnDoor(classes) {
+  const store = memoryStore('kept');
   const parts = putTogether({
     teacher: 'teacher',
     server: { exchange: nobody, classes: nobody },
-    store: memoryStore('kept'),
+    store,
     door: { put: nobody, arrived: nobody, get: nobody },
-    changed: () => undefined,
+    changed: noteChoice,
   });
-  const own = { thing: 'class', id: row.id, role: 'owner', fields: { name: row.name } };
-  openFor({ ...parts, classes: { read: () => [own], refresh: nobody } });
-  await parts.changes.open(row.id);
-  parts.things.make(row.id, thingsOf(row, held));
-  const marks = marksOf(held);
-  if (marks.length) parts.changes.add(row.id, marks);
+  const own = classes.map(([{ id, name }]) => ({
+    ...fieldsFrom('class', field => ({ name })[field]),
+    id,
+    role: 'owner',
+  }));
+  openFor({ ...parts, classes: { read: () => own, refresh: nobody } });
+  for (const [row, held] of classes) {
+    await parts.changes.open(row.id);
+    parts.things.make(row.id, thingsOf(row, held));
+    const marks = marksOf(held);
+    if (marks.length) parts.changes.add(row.id, marks);
+  }
   noteChoice();
+  return async classId => (await store.glance(classId)).waiting;
 }
+
+export const openOnDoor = (row, held) => openAllOnDoor([[row, held]]);
 
 /** Marks given on the class that is open. */
 export function giveOnDoor(classId, edits) {

@@ -4,6 +4,7 @@ import { isSame, markKey, partKey } from './change.ts';
 import type { Held, Json, MarkEdit, MarkState } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { AssessmentId, ClassId, QuestionId, StudentId, TryId } from './ids.ts';
+import { scoreIn } from './grades/marked.ts';
 import { isWithheld } from './limits.ts';
 import { whole } from './reads.ts';
 import { editsOf } from './things.ts';
@@ -64,15 +65,27 @@ export interface Tries {
   confirm(classId: ClassId, work: AssessmentId, rows: readonly Confirming[], how: How): string | null;
 }
 
+/** What a score comes to on work scored as the one to confirm is: points above 0 are Complete, and a Complete is no points.
+    Null: no score. docs/decisions/2026-12-29-scores-when-the-scoring-changes.md */
+function readAs({ part, put: asked }: Confirmed, put: Json | undefined): Json {
+  if (part === 'level' || put === undefined || put === null) return put ?? null;
+  const scoring = fieldIn(asked, 'complete') === undefined ? 'points' : 'complete';
+  const { score, ownOutOf } = scoreIn({ scoring }, [{ part, put }]);
+  return score === null ? null : { score, ownOutOf };
+}
+
 /** What confirming a score would do to what is there. new: there is none. moved: Confirm wrote the one there, and the answers
-    have come to something else since. same: it is as it was confirmed. own: the teacher gave it by hand, and it stays. */
+    have come to something else since. same: it reads as it would confirmed again, so it isn't written over. own: the teacher
+    gave it by hand, and it stays. */
 export function confirmOf({ parts }: Pick<MarkState, 'parts'>, score: Confirmed): 'new' | 'moved' | 'same' | 'own' {
   const key = partKey(score);
   const now = parts[key]?.put ?? null;
-  if (now === null) return 'new';
+  const reads = (put: Json | undefined): Json => readAs(score, put);
+  if (now === null || reads(now) === null) return 'new';
   const wrote = fieldIn(parts['wrote/']?.put, key);
   if (!isSame(now, fieldIn(wrote, 'put'))) return 'own';
-  return isSame(fieldIn(wrote, 'from'), score.from ?? score.put) || isSame(now, score.put) ? 'same' : 'moved';
+  const isAsWritten = isSame(reads(fieldIn(wrote, 'from')), reads(score.from ?? score.put));
+  return isAsWritten || isSame(reads(now), reads(score.put)) ? 'same' : 'moved';
 }
 
 interface Needs {

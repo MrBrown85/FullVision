@@ -1,4 +1,5 @@
 // The order of the Gradebook's rows, and what its Student and Overall buttons do and say.
+import { byLastName } from '../../../data-api/nameOrder.ts';
 import type { Overall } from '../../../data-api/overall.ts';
 import type { Student } from '../../../data-api/students.ts';
 
@@ -47,8 +48,6 @@ export function overallTip(order: RowOrder): string {
   return 'Click to sort by Overall, lowest first.';
 }
 
-const byLast = (a: Student, b: Student): number =>
-  a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName);
 const byFirst = (a: Student, b: Student): number =>
   a.firstName.localeCompare(b.firstName) || a.lastName.localeCompare(b.lastName);
 
@@ -58,9 +57,9 @@ export function inOrder(
   order: RowOrder,
   overallOf: (student: Student) => Pick<Overall, 'sortsBy'>,
 ): readonly Student[] {
-  const rows = [...students].sort(byLast);
+  const rows = [...students].sort(byLastName);
   if (order === 'lastUp') return rows;
-  if (order === 'lastDown') return rows.sort((a, b) => byLast(b, a));
+  if (order === 'lastDown') return rows.sort((a, b) => byLastName(b, a));
   if (order === 'firstUp') return rows.sort(byFirst);
   if (order === 'firstDown') return rows.sort((a, b) => byFirst(b, a));
   const grades = new Map(rows.map(student => [student.id, overallOf(student).sortsBy ?? 0]));

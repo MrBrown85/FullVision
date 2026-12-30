@@ -10,6 +10,7 @@ import { quizFor } from '../layer/grades/for-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { markTry } from '../layer/grades/quiz.ts';
 import type { Quiz, Try, TryMark } from '../layer/grades/quiz.ts';
+import { scoreIn } from '../layer/grades/marked.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { percentText, pointsText } from '../layer/grades/words.ts';
 import type { TryId } from '../layer/ids.ts';
@@ -139,11 +140,9 @@ function levelHeld({ parts }: MarkState, competency: string) {
   const level = amount(fieldIn(put, 'level'));
   return level ? { level, mod: amount(fieldIn(put, 'sign')) ?? 0 } : null;
 }
-function scoreHeld({ parts }: MarkState) {
-  const put = parts['score/']?.put;
-  const complete = fieldIn(put, 'complete');
-  const value = typeof complete === 'boolean' ? Number(complete) : amount(fieldIn(put, 'points'));
-  return value === null ? null : { value, outOf: amount(fieldIn(put, 'outOf')) };
+function scoreHeld({ parts }: MarkState, { piece }: Quiz) {
+  const { score: value, ownOutOf: outOf } = scoreIn(piece, Object.values(parts));
+  return value === null ? null : { value, outOf };
 }
 
 function studentRow(classId: ClassId, assessmentId: AssessmentId, quiz: Quiz, moved: Moved | null, student: Student) {
@@ -173,7 +172,7 @@ function studentRow(classId: ClassId, assessmentId: AssessmentId, quiz: Quiz, mo
       const shown = moved?.[`${student.id}|${row.tagId}`] ?? suggested;
       return { ...row, held: levelHeld(mark, row.tagId), suggested, shown };
     }),
-    heldPoints: scoreHeld(mark),
+    heldPoints: scoreHeld(mark, quiz),
     confirmed: confirmed ? { attempt_id: fieldIn(confirmed, 'try'), marked: confirmed } : null,
     changedSince:
       confirmed !== undefined &&

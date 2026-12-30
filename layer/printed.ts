@@ -52,6 +52,9 @@ interface Needs {
   readonly newId: () => string;
 }
 
+/** The most sheets a copy counts for one student. A longer report is kept whole, and counts as this many. */
+const MOST_SHEETS = 20;
+
 const byLatest = (one: Pick<Row, 'printedAt'>, other: Pick<Row, 'printedAt'>): number =>
   Date.parse(other.printedAt) - Date.parse(one.printedAt);
 
@@ -97,7 +100,13 @@ class OpenPrinted implements Printed {
   keep(...[classId, { report, paper }, students]: Parameters<Printed['keep']>): ReturnType<Printed['keep']> {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a copy
     const id = this.#needs.newId() as CopyId;
-    const all = students.map(each => ({ ...each, report, paper, copy: id }));
+    const all = students.map(each => ({
+      ...each,
+      sheets: Math.min(each.sheets, MOST_SHEETS),
+      report,
+      paper,
+      copy: id,
+    }));
     return { id, change: this.#make(classId, all) };
   }
 

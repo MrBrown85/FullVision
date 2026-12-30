@@ -8,6 +8,7 @@ import { openClassList } from '../../layer/class-list.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { openThings } from '../../layer/things.ts';
 import { appFor } from './app.mjs';
+import { doorFile, openDoor } from './door-app.mjs';
 import { server } from './server.mjs';
 import {
   addTeacher,
@@ -202,4 +203,18 @@ test('a setting changed or a category deleted offline shows at once, Undo puts i
   assert.equal((await storedThing(mine, 'class')).studentPage, true);
   assert.equal((await storedThing(mine, 'competency', mine.competency)).name, 'Planning');
   assert.equal(things.list(mine.id, 'competency').length, 1);
+});
+
+test('a copy of an archived class is one in use, and the class it is of stays archived', async () => {
+  const { changes, things } = await openDoor(mine);
+  const [{ duplicateClass, setArchived }, sending] = [await doorFile('classActions'), await doorFile('sending')];
+  assert.equal(await setArchived(mine.id, true), true);
+  sending.startSending();
+  const { classId } = await duplicateClass(mine.id, '');
+  sending.stopSending();
+  await changes.send();
+  const copy = await storedThing({ ...mine, id: classId }, 'class', classId);
+  assert.deepEqual([copy.name, copy.isArchived ?? false], ['Science 8 (Copy)', false]);
+  assert.equal((await storedThing(mine, 'class')).isArchived, true);
+  assert.equal(things.list(classId, 'competency').length, 1);
 });

@@ -1,5 +1,6 @@
 // Import Roster: saving what a teacher ticked in a class list, and taking back the students it added.
 import type { RosterChange, RosterImport } from '../data-api/importRoster.ts';
+import { withFirstName } from '../layer/students.ts';
 import { isHere } from '../layer/things.ts';
 import { may } from './access.ts';
 import { readCards } from './cards.ts';
@@ -12,14 +13,18 @@ export type * from '../data-api/importRoster.ts';
 
 function saveChange(classId: ClassId, { id, details, codes }: RosterChange): void {
   const was = readStudentDetails(classId, id);
-  if (was) saveStudentDetails(classId, id, { ...was, ...details, codes: [...new Set([...was.codes, ...codes])] }, was);
+  if (!was) return;
+  // A list with no first name for them takes none away.
+  const now = { ...was, ...details, firstName: details.firstName?.trim() || was.firstName };
+  saveStudentDetails(classId, id, { ...now, codes: [...new Set([...was.codes, ...codes])] }, was);
 }
 
 /** The new students' ids, in the order they were given. Null when nothing was saved. */
 export function saveImport(classId: ClassId, wanted: RosterImport): readonly StudentId[] | null {
   if (!may(classId, 'manage')) return null;
   const { students } = layer();
-  const added = wanted.added.length ? students.add(classId, wanted.added.map(newRow)) : { ids: [] };
+  const rows = wanted.added.map(student => withFirstName(newRow(student)));
+  const added = rows.length ? students.add(classId, rows) : { ids: [] };
   if (!added) return null;
   for (const change of wanted.changed) saveChange(classId, change);
   if (wanted.returned.length) students.reEnrol(classId, wanted.returned);

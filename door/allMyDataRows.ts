@@ -85,7 +85,7 @@ function gridOf({ classId, name, students, work }: ClassIn, grades: Grades): Cla
   const pieces = work.flatMap(({ id }) => grades.of.work.find(piece => piece.id === id) ?? []);
   const categoryOf = (id: Piece['id']): string => {
     const own = layer().work.read(classId, id)?.category;
-    return (own && things.read(classId, 'category', own)?.name) || '';
+    return (own && things.read(classId, 'category', own)?.name) || 'No Category';
   };
   const row = (each: ClassIn['students'][number]) => {
     const cells = pieces.map(piece => cellText(grades, each.id, piece));

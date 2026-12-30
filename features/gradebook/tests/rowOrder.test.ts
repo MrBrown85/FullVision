@@ -23,6 +23,13 @@ it('orders by last name, then first, with É beside E', () => {
   expect(names('firstDown')).toEqual(['Zoe Adams', 'Bo Zed', 'Ann Élie', 'Al Adams']);
 });
 
+it('puts a student with one name by it among the last names', () => {
+  const mixed = [student('Okonkwo', ''), student('Cy', 'Tan'), student('Lee', 'Moss')];
+  const order = (by: RowOrder) => inOrder(mixed, by, () => ({ sortsBy: null })).map(({ firstName }) => firstName);
+  expect(order('lastUp')).toEqual(['Lee', 'Okonkwo', 'Cy']);
+  expect(order('lastDown')).toEqual(['Cy', 'Okonkwo', 'Lee']);
+});
+
 it('orders by Overall, no grade lowest, and ties by last name both ways', () => {
   expect(names('overallLow')).toEqual(['Bo Zed', 'Al Adams', 'Zoe Adams', 'Ann Élie']);
   expect(names('overallHigh')).toEqual(['Ann Élie', 'Al Adams', 'Zoe Adams', 'Bo Zed']);
