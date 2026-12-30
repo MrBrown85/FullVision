@@ -60,7 +60,7 @@ for (const [how, name, says] of [
     expect(await stored()).toBe(before);
 
     await bringBack();
-    await expect.poll(stored, { timeout: 50_000 }).toBe(fresh);
+    await expect.poll(stored, { timeout: 40_000 }).toBe(fresh);
     await expect(dot(page, 'All changes saved')).toBeAttached();
     await expect(student(page)).toBeVisible();
   });

@@ -93,10 +93,7 @@ test('a photo on a bulletin opens on another device, whole', async ({
   await expect(link).toHaveAttribute('href', /./);
   const opens = other.waitForEvent('popup');
   await link.click();
-  const width = (await opens)
-    .locator('img')
-    .evaluate(async at => (await at.decode().catch(() => null), at.naturalWidth));
-  expect(await width).toBe(320);
+  await expect((await opens).locator('img')).toHaveJSProperty('naturalWidth', 320);
   await signOut(other, info);
   await context.close();
 });
