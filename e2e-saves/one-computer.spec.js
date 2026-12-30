@@ -125,11 +125,14 @@ test('a mark left waiting as the sign-in ended is not the next teacher’s to se
   await letSignIn();
 
   const { length } = saves.sent;
+  const sentSince = () => JSON.stringify(saves.sent.slice(length));
   await signIn(page, email);
+  await page.waitForTimeout(3000); // for what should not be sent
+  expect(sentSince()).not.toContain(student);
   await seesNothing(page, database.course);
   await pressSignOut(page);
   await expect(page).toHaveURL(/login/);
-  expect(JSON.stringify(saves.sent.slice(length))).not.toContain(student);
+  expect(sentSince()).not.toContain(student);
   expect(await stored()).toBe(before);
 
   await signIn(page, TEACHER);
