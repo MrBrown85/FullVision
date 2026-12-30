@@ -2,10 +2,10 @@
 // chooser is open. It is, the first time each piece's screen opens: the page asks about groups, and draws again when it
 // hears (s/team.ts). The choice then went to a button no longer on the page, and nothing was said.
 import { expect, test } from '@playwright/test';
-import { WORK } from '../tests/helpers/fake-student-submit.js';
+import { OMAR, WORK, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { wav } from './audio-squeeze-helpers.js';
 import { openFair, PHOTO } from './send-screens.js';
-import { PHONE } from './student-card-fake.js';
+import { KEY, PHONE, SIGNED_OUT, TODAY } from './student-card-fake.js';
 
 test.use(PHONE);
 
@@ -115,22 +115,71 @@ async function hasNoPhoto(page) {
   await expect(handIn(page)).toBeDisabled();
 }
 
-test('a photo chosen as the sign-in ended goes to nobody, though the same work is open again', async ({ page }) => {
-  const { answers } = await openHeld(page, NO_GROUPS);
-  await (await choose(page, 'Choose File')).setFiles(PHOTO);
-  await hasOnePhoto(page);
-  const chooser = await choose(page, 'Add Page or File');
-  answers['send-start'] = { ok: false, error: 'signed_out' };
-  await handIn(page).click();
-  await page.locator('#sp-code').fill('P3R8-WDK4');
+const omar = sampleCard(TODAY, {
+  code: 'ABCDEFGH',
+  enrollment: OMAR,
+  first: 'Omar',
+  birthday: null,
+  number: '7654321',
+  page: { ...samplePage(TODAY), student: { enrollment_id: OMAR, first_name: 'Omar' } },
+});
+/** Signs in on the card's first screen, and opens the same work. */
+async function signInThere(page, code, number) {
+  await page.locator('#sp-code').fill(code);
   await page.locator('#sp-code').press('Enter');
-  await page.getByLabel('Student Number').fill('0123456');
+  await page.getByLabel('Student Number').fill(number);
   await page.getByRole('button', { name: 'Yes' }).click();
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   await page.getByRole('button', { name: 'Hand In Work' }).filter({ visible: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
+}
+/** Cece has one photo in and the chooser open for another. */
+async function choosingAnother(page, more) {
+  const { answers } = await openHeld(page, NO_GROUPS, TICKS, more);
+  await (await choose(page, 'Choose File')).setFiles(PHOTO);
+  await hasOnePhoto(page);
+  return { answers, chooser: await choose(page, 'Add Page or File') };
+}
+/** The server has ended her sign-in: Hand In says so, and her work stays (live-faults.md, G40). */
+async function refused(page, answers) {
+  answers['send-start'] = { ok: false, error: 'signed_out' };
+  await handIn(page).click();
+  await expect(page.getByRole('alert')).toHaveText(SIGNED_OUT);
+}
+
+const ENDS = {
+  'she signed out on another tab': async page => {
+    await page.evaluate(key => localStorage.removeItem(key), KEY);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  },
+  'the server ended her sign-in': async (page, answers) => {
+    await refused(page, answers);
+    await page.getByRole('button', { name: 'Back', exact: true }).click();
+  },
+};
+for (const [how, end] of Object.entries(ENDS))
+  test(`a photo chosen as ${how} never goes to the next student, with the same work open`, async ({ page }) => {
+    const { answers, chooser } = await choosingAnother(page, { cards: [sampleCard(TODAY), omar] });
+    await end(page, answers);
+    await signInThere(page, 'ABCD-EFGH', '7654321');
+    await chooser.setFiles(PHOTO);
+    await hasNoPhoto(page);
+  });
+
+test('a photo chosen as the server ended her sign-in is there for the same student, signed in again', async ({
+  page,
+}) => {
+  const { answers, chooser } = await choosingAnother(page);
+  await refused(page, answers);
   await chooser.setFiles(PHOTO);
-  await hasNoPhoto(page);
+  const anyway = page.getByRole('button', { name: 'Use It Anyway' });
+  await expect(anyway.or(pages(page).nth(1)).first()).toBeVisible();
+  if (await anyway.isVisible()) await anyway.click();
+  await expect(pages(page)).toHaveCount(2);
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
+  await signInThere(page, 'P3R8-WDK4', '0123456');
+  await expect(pages(page)).toHaveCount(2);
+  await expect(handIn(page)).toBeEnabled();
 });
 
 test('a photo chosen for one piece of work never lands on another', async ({ page }) => {

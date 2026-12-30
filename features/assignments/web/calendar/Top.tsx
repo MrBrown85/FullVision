@@ -5,6 +5,7 @@ import { useDoor } from '../../../../data-api/useDoor.ts';
 import { ChoiceMenu } from '../../../../ui/ChoiceMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../../ui/labels.ts';
+import { pointUnder } from '../../../../ui/pointUnder.ts';
 import { DayBox } from '../bulk/cells.tsx';
 import { monthName } from '../../model/calendar.ts';
 import { lateChosen } from '../../model/calendarAct.ts';
@@ -96,10 +97,7 @@ function Fields({ page, piece, onMenu }: Props & { readonly piece: CalendarPiece
         className={css['more']}
         aria-label={`More for ${title}`}
         aria-haspopup="menu"
-        onClick={({ currentTarget }) => {
-          const { left, bottom } = currentTarget.getBoundingClientRect();
-          onMenu({ on: 'bar', piece, at: { x: left, y: bottom + 4 } });
-        }}
+        onClick={({ currentTarget }) => onMenu({ on: 'bar', piece, at: pointUnder(currentTarget) })}
       >
         <Icon name="more" />
       </button>

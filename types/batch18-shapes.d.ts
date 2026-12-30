@@ -448,6 +448,7 @@ interface SBulletinsViewApi {
   linkOf: (url: string) => { href: string } | null;
   placeAsk: (box: Element, card: Element) => void;
   fitTabs: (root: Element | null) => void;
+  fitPin: (root: Element | null) => void;
   fitViewer: (root: Element | null) => void;
   attach: (root: Element, source: SBulletinSource) => void;
 }

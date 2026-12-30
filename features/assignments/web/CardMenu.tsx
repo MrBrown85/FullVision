@@ -12,6 +12,7 @@ import { hideChecklists } from '../../../data-api/checklists.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import { pointUnder } from '../../../ui/pointUnder.ts';
 import { openCard, pressByCompetency, UNGROUPED } from '../model/asked.ts';
 import { askEveryone, everyoneSet } from '../model/fill.ts';
 import type { MenuDoes, MenuLine } from '../model/menu.ts';
@@ -26,10 +27,6 @@ export function CardMenu({ id, title }: { readonly id: AssessmentId; readonly ti
   const button = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<Point | null>(null);
   const label = `More for ${title}`;
-  const open = () => {
-    const box = button.current?.getBoundingClientRect();
-    if (box) setAt({ x: box.left, y: box.bottom + 4 });
-  };
   return (
     <>
       <button
@@ -40,7 +37,7 @@ export function CardMenu({ id, title }: { readonly id: AssessmentId; readonly ti
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        onClick={open}
+        onClick={({ currentTarget }) => setAt(pointUnder(currentTarget))}
       >
         <Icon name="more" />
       </button>

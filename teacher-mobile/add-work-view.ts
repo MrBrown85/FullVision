@@ -109,6 +109,8 @@ export interface AddWorkConflictView {
   photos: number;
   /** "Oct 30, 8:41 pm". */
   when: string;
+  /** The pictures of photos that came back, to choose for: blob: addresses add-work.ts made. */
+  kept: readonly string[];
   busy: boolean;
   msg: string;
 }
@@ -120,8 +122,11 @@ const pageHtml = (first: string, i: number) =>
 /* A white sheet over the camera; only Add as More Pages is the blue
    button, Replace Them and Skip grey side by side (the board "Adding Work
    for a Student Who Already Sent Some"). */
-export function conflictHtml({ first, isOnPaper, photos, when, busy, msg }: AddWorkConflictView): SafeHtml {
+export function conflictHtml({ first, isOnPaper, photos, when, kept, busy, msg }: AddWorkConflictView): SafeHtml {
   const off = busy ? 'disabled' : '';
+  const stage = kept.length
+    ? html`<div class="m-addwork-stage"><div class="m-addwork-pages">${kept.map(takenHtml)}</div></div>`
+    : html`<div class="m-addwork-stage" aria-hidden="true"></div>`;
   const line = isOnPaper ? `${first} handed it in on paper` : `${first} already sent ${photosText(photos)}`;
   const shown = Array.from({ length: Math.min(photos, 6) }, (_, i) => pageHtml(first, i));
   const pages = shown.length ? html`<div class="m-addwork-conflict-pages">${shown}</div>` : '';
@@ -129,5 +134,5 @@ export function conflictHtml({ first, isOnPaper, photos, when, busy, msg }: AddW
     ? ''
     : html`<button type="button" class="m-addwork-choice" data-aw="add" ${off}>Add as More Pages</button>`;
   const more = html`<div class="m-addwork-conflict-more"><button type="button" class="m-addwork-choice m-addwork-replace" data-aw="replace" ${off}>Replace Them</button><button type="button" class="m-addwork-choice m-addwork-skip" data-aw="skip" ${off}>Skip ${first}</button></div>`;
-  return html`<div class="m-addwork-stage" aria-hidden="true"></div><div class="m-addwork-conflict" role="group" aria-labelledby="m-addwork-conflict-line"><div class="m-addwork-grabber" aria-hidden="true"></div><div class="m-addwork-conflict-line" id="m-addwork-conflict-line">${line}</div><div class="m-addwork-conflict-row">${pages}<div class="m-addwork-conflict-when">${when}</div></div>${messageHtml(msg)}<div class="m-addwork-conflict-acts">${add}${more}</div></div>`;
+  return html`${stage}<div class="m-addwork-conflict" role="group" aria-labelledby="m-addwork-conflict-line"><div class="m-addwork-grabber" aria-hidden="true"></div><div class="m-addwork-conflict-line" id="m-addwork-conflict-line">${line}</div><div class="m-addwork-conflict-row">${pages}<div class="m-addwork-conflict-when">${when}</div></div>${messageHtml(msg)}<div class="m-addwork-conflict-acts">${add}${more}</div></div>`;
 }
