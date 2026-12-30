@@ -14,7 +14,7 @@ import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '../..');
 const APP = /^(shared|teacher|teacher-mobile|s)\//;
-const WHERE = ['tests', 'e2e', 'e2e-real', 'scripts', 'types', 'netlify', 'help', 'supabase'];
+const WHERE = ['tests', 'e2e', 'scripts', 'types', 'netlify', 'help', 'supabase'];
 const FILES = [
   'CLAUDE.md',
   'docs/ARCHITECTURE.md',

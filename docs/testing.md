@@ -110,7 +110,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 - A test wrong only on Linux WebKit handles that in its setup and says why. A page bug in WebKit gets an issue labelled `webkit-student`; skip the test in WebKit only, naming the issue.
 - Only a real iPhone proves address-bar, safe-area and text-size behaviour.
-- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/student/` before its pull request opens (see "Live checks").
+- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs the student specs in `e2e-saves/` before its pull request opens (`npm run test:saves:new`): they use the real function on a throwaway database.
 
 ### Unit-test traps
 
@@ -179,13 +179,13 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 ## Live checks
 
-`live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. `live-student.yml` tests the app before the new one and runs only by hand. Neither gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
+`live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. It never gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
 
 `load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 
 `real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). Its two halves run side by side and each has its own issue: `live-app` (`npm run test:saves:new`) is the app fullvision.ca serves, and `old-app` (`npm run test:saves`) the one it replaced. Before a release, read `live-app`; a green `old-app` says nothing about it.
 
-The live ones and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
+It uses one live test account (`e2e-live/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*live"` answers nothing. Never start one at 10:30 UTC.
 
 ## Hooks
 
