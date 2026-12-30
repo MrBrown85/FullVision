@@ -2,7 +2,7 @@
 // nothing typed, it never puts the old words back over the newer; and words being typed stay, and are what is saved. Each
 // is read back from the database, with the time it was saved.
 import { ask, quoted } from './local-database.js';
-import { leavesNothing, ownClass } from './own-class.js';
+import { heard, leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
 import { IS_NEW } from './where.js';
 
@@ -26,18 +26,6 @@ const rowOf = (table, holds) => async () => {
   const where = Object.entries(holds).map(([column, value]) => `${column} = ${quoted(value)}`);
   return ask(`select to_jsonb(t) - 'number' from fv.${table} t where ${where.join(' and ')}`);
 };
-
-/** The page asks the server what is new in the class and has the whole answer: with it goes all the class had to send. */
-async function heard(page, classId, words = '') {
-  const isIt = async answer => {
-    if (!answer.url().endsWith('/rpc/exchange')) return false;
-    return answer.request().postDataJSON().p_class === classId && (await answer.text()).includes(words);
-  };
-  await page.context().setOffline(true);
-  const answer = page.waitForResponse(isIt);
-  await page.context().setOffline(false);
-  await answer;
-}
 
 /** Opens the box beside a competency, for its first words or to change them. */
 const opens = (add, edit) => async page => {

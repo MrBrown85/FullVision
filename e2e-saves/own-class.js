@@ -54,3 +54,15 @@ export async function hearOf(page, ...ids) {
   await page.goto('/gradebook');
   for (const id of ids) await page.locator(`option[value="${id}"]`).first().waitFor({ state: 'attached' });
 }
+
+/** The page asks the server what is new in the class and has the whole answer: with it goes all the class had to send. */
+export async function heard(page, classId, words = '') {
+  const isIt = async answer => {
+    if (!answer.url().endsWith('/rpc/exchange')) return false;
+    return answer.request().postDataJSON().p_class === classId && (await answer.text()).includes(words);
+  };
+  await page.context().setOffline(true);
+  const answer = page.waitForResponse(isIt);
+  await page.context().setOffline(false);
+  await answer;
+}

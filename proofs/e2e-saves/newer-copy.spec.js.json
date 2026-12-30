@@ -1,0 +1,39 @@
+{
+  "proofs": {
+    "a goal opened and saved with nothing typed leaves the other device’s newer one": {
+      "commit": "b08b86895",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"{\\\"id\\\": \\\"6edc63ee-5b9d-814e-8c84-3208032f6902\\\", \\\"goal\\\": {\\\"at\\\": \\\"2026-12-30T02:18:48.502Z\\\", \\\"words\\\": \\\"The newer words my9iah53\\\"}, \\\"said\\\": null, \\\"level\\\": null, \\\"gone_at\\\": null, \\\"class_id\\\": \\\"587bd1e2-640c-4267-8e68-",
+      "fault": {
+        "find": "if (typed === was) return onClose();",
+        "replace": ""
+      },
+      "line": 85,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/GoalWords.tsx",
+      "sourceHash": "b026211bf5ed41fb",
+      "testHash": "c512cd7887eb70bb",
+      "why": "A goal box opened and saved with nothing typed puts the old goal back over the one set on another device."
+    },
+    "a reflection opened and saved with nothing typed leaves the other device’s newer one": {
+      "commit": "b08b86895",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"{\\\"id\\\": \\\"81931058-a5c7-83cb-80da-c3a5b317b34c\\\", \\\"goal\\\": null, \\\"said\\\": {\\\"at\\\": \\\"2026-12-30T02:21:53.808Z\\\", \\\"words\\\": \\\"The newer words my9ieg92\\\", \\\"confidence\\\": null}, \\\"level\\\": null, \\\"gone_at\\\": null, \\\"class_id\\\": \\\"1d",
+      "fault": {
+        "find": "if (isChanged) saveReflection(",
+        "replace": "saveReflection("
+      },
+      "line": 161,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/GoalWords.tsx",
+      "sourceHash": "b026211bf5ed41fb",
+      "testHash": "c512cd7887eb70bb",
+      "why": "A reflection opened and saved with nothing typed puts the old words back over the newer ones from another device."
+    }
+  },
+  "test": "e2e-saves/newer-copy.spec.js"
+}
