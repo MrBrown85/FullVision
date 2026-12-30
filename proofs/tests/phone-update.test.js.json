@@ -33,19 +33,19 @@
       "why": "A mark that was never saved is forgotten, with a green dot, once another competency's is in"
     },
     "goes on saying so for a refused observation when the student’s next one is saved": {
-      "commit": "3ad17930f",
+      "commit": "bf1d886e4",
       "date": "2026-12-29",
+      "failure": "expected { state: 'saved', …(1) } to deeply equal { state: 'problem', …(1) }",
       "fault": {
-        "find": " || !TAKES_THE_PLACE.has(older.endpoint)",
-        "replace": ""
+        "find": "if (newer.endpoint !== older.endpoint || !TAKES_THE_PLACE.has(older.endpoint)) return false;",
+        "replace": "if (newer.endpoint === older.endpoint) return true;"
       },
       "line": 37,
-      "reason": "the test stayed green",
-      "result": "not proved",
+      "result": "proved",
       "runner": "vitest",
       "source": "layer/app/before.ts",
       "sourceHash": "4bbbc3141b64ec00",
-      "testHash": "2694a1e83c06778d",
+      "testHash": "94336d6578dfaa7f",
       "why": "An observation that was never saved is forgotten once the student's next one is in"
     },
     "goes on saying so for what was already refused before the update, a new observation too": {
@@ -65,7 +65,7 @@
       "why": "Sign Out takes a mark that was never saved without counting it"
     },
     "keeps a refused comment that a newer level for the same work left alone": {
-      "commit": "3ad17930f",
+      "commit": "bf1d886e4",
       "date": "2026-12-29",
       "failure": "expected { state: 'saved', …(1) } to deeply equal { state: 'problem', …(1) }",
       "fault": {
@@ -77,7 +77,7 @@
       "runner": "vitest",
       "source": "layer/app/before.ts",
       "sourceHash": "4bbbc3141b64ec00",
-      "testHash": "2694a1e83c06778d",
+      "testHash": "94336d6578dfaa7f",
       "why": "A comment that was never saved is forgotten once a level is saved without it"
     },
     "keeps what one teacher left apart from the next one’s, and sends it when they are back": {

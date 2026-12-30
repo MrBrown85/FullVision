@@ -260,14 +260,11 @@ it.each([
   ],
 ])('goes on saying so for a refused %s is saved', async (_, endpoint, write) => {
   refuse(({ path, body }) => path.endsWith(`/${endpoint}`) && JSON.stringify(body).includes('Led the lab'));
-  await refusedBefore(
-    ctx => write(ctx, 'Led the lab'),
-    [endpoint],
-    ctx => {
-      goOffline(ctx);
-      write(ctx, 'Cleaned up');
-    },
-  );
+  await usedBefore(ctx => {
+    goOffline(ctx);
+    write(ctx, 'Led the lab');
+    write(ctx, 'Cleaned up');
+  });
   host.online = true;
   const ctx = await open();
   await expect.poll(() => JSON.stringify(sent(endpoint))).toContain('Cleaned up');
