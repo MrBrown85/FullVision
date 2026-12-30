@@ -32,7 +32,8 @@ export const headersFor = ({ url, isTrial }) => ({
     // The page's parts set sizes and places on themselves as they draw.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
-    "media-src 'self' blob:",
+    // And a Help video, from the videos' own site (netlify/edge-functions/inject-env.js).
+    "media-src 'self' blob: https://fullvision-help-video.netlify.app",
     "font-src 'self'",
     `connect-src 'self' ${url} ${url.replace('https', 'wss')} ${REPORTS}`,
     "worker-src 'self'",

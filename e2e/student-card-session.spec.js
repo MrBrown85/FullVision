@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { OMAR, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import {
+  ENDED,
   TODAY,
   KEY,
   PHONE,
@@ -314,7 +315,7 @@ test.describe('the session’s end is checked before the list can be seen again'
     // On its own timer, at the end time: not on a slow sweep.
     expect(Date.now() - started).toBeLessThan(5000);
     await expect(page.locator(LIST)).toHaveCount(0);
-    expect((await stored(page)).local).toEqual({});
+    expect((await stored(page)).local).toEqual(ENDED);
   });
 
   /* A laptop that slept with the list open. The clock is four hours on;
@@ -331,7 +332,7 @@ test.describe('the session’s end is checked before the list can be seen again'
     await expect(page.getByRole('status')).toHaveText(SIGNED_OUT, { timeout: 4000 });
     await expect(page.locator(LIST)).toHaveCount(0);
     expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|8 \/ 10/);
-    expect((await stored(page)).local).toEqual({});
+    expect((await stored(page)).local).toEqual(ENDED);
     // A session past its end is already over on the server.
     await page.waitForTimeout(300);
     expect(posts.filter(p => p.body.route === 'done')).toHaveLength(0);
@@ -352,7 +353,7 @@ test.describe('the session’s end is checked before the list can be seen again'
     await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
     await expect(page.locator('html')).not.toHaveClass(/sp-away/);
     expect(await drewTheList(page)).toBe(false);
-    expect((await stored(page)).local).toEqual({});
+    expect((await stored(page)).local).toEqual(ENDED);
   });
 
   test('shown again while the session is live, the list is uncovered as it was', async ({ page }) => {

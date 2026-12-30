@@ -59,8 +59,15 @@ const fileOf = ({ blob, thumb, hash, width, height }: WorkPage) => ({
   height,
 });
 
-/** Sends pages for one student. `seen` is the work the teacher chose to replace, as `readWorkIn` had it. */
-export async function sendPages(cell: Cell, pages: readonly WorkPage[], how: HowAdded, seen: string): Promise<Sent> {
+/** Sends pages for one student. `seen` is the work the teacher chose to replace, as `readWorkIn` had it. `kept`: the
+ * refused uploads these pages were in (keptWork.ts), which they take the place of. */
+export async function sendPages(
+  cell: Cell,
+  pages: readonly WorkPage[],
+  how: HowAdded,
+  seen: string,
+  kept: readonly string[] = [],
+): Promise<Sent> {
   const { classId, studentId, assessmentId } = cell;
   if (!may(classId, 'edit')) return refused('not_saved');
   const why = how === 'replace' ? await whyNotReplace(cell, seen) : null;
@@ -70,12 +77,14 @@ export async function sendPages(cell: Cell, pages: readonly WorkPage[], how: How
   const now = how === 'replace' ? handins.latest(classId, at) : null;
   const way = now ? { replace: now.id } : how === 'add' ? 'add' : 'new';
   // It rejects when this device has no room.
-  const added = await handins.add(classId, at, pages.map(fileOf), way).catch(() => null);
+  const added = await handins.add(classId, at, pages.map(fileOf), way, kept).catch(() => null);
   if (!added) return refused('storage_full');
   if (added.why) return refused(whyNow(cell, added.why), added.room);
   if (await ask(classId)) await filesSent();
   const sent = readUpload(cell, added.change, []);
   if (sent.state !== 'refused') return sent;
+  // These are all there is of what was kept before, so they are kept in turn.
+  if (kept.length) return sent;
   // The page still has them, and says why. Only what is refused later is kept (keptWork.ts).
   await handins.letGo(classId, [added.change]);
   return { ...sent, upload: '' };

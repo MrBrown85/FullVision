@@ -73,6 +73,37 @@ walk:
     done:
       see: role=region[name="Question 3"] >> role=button[name="Drop This Question"]
       alt: The quiz open By Question at Question 3, with each answer given and how many gave it.
+video: quiz-results-by-question.mp4
+length: 1:05
+scenes:
+  - say: 'In Assignments, scroll to the quiz and select it. Here it is Plant Growth Quick Check.'
+    steps:
+      - point role=link[name="Assignments"] @Assignments
+      - scroll main >> role=button[name="Plant Growth Quick Check"] @scroll
+      - click main >> role=button[name="Plant Growth Quick Check"] @Check
+  - say: 'Open its menu, the three dots, and choose Class Results.'
+    steps:
+      - click role=button[name=/^More for Plant Growth Quick Check/] @dots
+      - click role=menuitem[name="Class Results"] @Results
+  - say: 'Scroll the panel down to Results by Question. It lists every question in the quiz. Looking at it changes no grade.'
+    steps:
+      - scroll role=list[name="Results by Question"] @panel
+      - point role=list[name="Results by Question"] @by
+  - say: 'Each row counts the students who were Right, Partly Right and Not Right. The percent is the share who were right.'
+    steps:
+      - point role=list[name="Results by Question"] >> role=link >> nth=0 @row
+  - say: 'Question four was the hardest. Only a third of the students were right.'
+    steps:
+      - point role=list[name="Results by Question"] >> role=link >> nth=3 @four
+  - say: 'Most Picked Wrong is the wrong answer given most often, and how many gave it. It can show what to teach again.'
+    steps:
+      - point role=list[name="Results by Question"] >> role=link >> nth=3 @Most
+  - say: "Question eight is a written answer. Three students' answers are still to be assessed, so the percent leaves them out."
+    steps:
+      - point role=list[name="Results by Question"] >> role=link >> nth=7 @eight
+  - say: 'To see every answer given to a question, select its row. The quiz opens there, and the way that question is scored can be changed.'
+    steps:
+      - point role=list[name="Results by Question"] >> role=link >> nth=3 @select
 ---
 
 1. Choose **Assignments**.

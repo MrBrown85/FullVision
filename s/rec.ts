@@ -18,6 +18,7 @@
    presets of RecData.presets) open the sample class with one more piece, "The
    Conscription Crisis", whose recording is the preset. */
 import { esc } from '../shared/html.ts';
+import { mayWipe } from './kept-sign-in.ts';
 import type { StudentPageState } from './student.ts';
 import type { RecLive, RecPending, RecTake, RecUpload } from './rec-flow.ts';
 import type { RecEditState } from './rec-edit.ts';
@@ -364,16 +365,15 @@ export const RecStudent = (function () {
 
   /** What is left on this device when the student signs out: no recording of theirs stays for the next. With the safety
       copy, its unsent pieces are first handed to TakeSync, which keeps them for that student alone for 24 hours. */
-  function wipe() {
-    var A = window.AudioRecorder;
-    if (!A || !A.pending) return;
-    A.pending().then((keys: string[]) => keys.filter(k => k.indexOf('fvrec:') === 0).forEach(k => A.discard(k)));
+  function wipe(old: StudentPageState) {
+    const A = window.AudioRecorder;
+    const mine = mayWipe(old);
+    A?.pending?.().then((keys: string[]) =>
+      keys.filter(k => k.indexOf('fvrec:') === 0 && mine(k.split(':')[1])).forEach(k => A.discard(k)),
+    );
   }
 
-  /**
-   * Demo Mode: #demo-card-rec[-preset] gives the sample class one more piece.
-   *@param kind the hash after demo-card-
-   */
+  /** Demo Mode: #demo-card-rec[-preset] gives the sample class one more piece. `kind`: the hash after demo-card- */
   function demoStart(state: StudentPageState, kind: string) {
     var m = /^rec(?:-([a-z]+))?$/.exec(kind);
     state.demoRec = false;
@@ -423,9 +423,9 @@ export const RecStudent = (function () {
         window.RecScript.stop();
         if (S.rec && S.rec.live) window.RecFlow.clear(S.rec.live);
         cache = null;
-        var back = window.RecRecover;
-        if (on() && back) back.signOut(S).then(wipe, wipe);
-        else wipe();
+        const clear = wipe.bind(null, S);
+        if (on() && window.RecRecover) window.RecRecover.signOut(S).then(clear, clear);
+        else clear();
       }
       S = state;
     },

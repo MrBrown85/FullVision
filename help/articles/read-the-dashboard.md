@@ -61,6 +61,39 @@ walk:
 done:
   see: text="Your Grade Right Now"
   alt: The record for Cece Adeyemi, opened from the card, with the grade at the top.
+video: read-the-dashboard.mp4
+length: 1:03
+scenes:
+  - say: "The Dashboard is the first screen for a class. Class Average gives the class's level, and how many students are at each one."
+    steps:
+      - point role=region[name="Class at a Glance"] >> role=link[name=/^Class Average/] @Average
+  - say: 'To Grade is the work waiting. Not Returned counts grades that students cannot see yet.'
+    steps:
+      - point role=region[name="Class at a Glance"] >> role=link[name=/to grade/] @Grade
+  - say: 'Missing and Late counts the work marked that way. A blank past its due date is not counted.'
+    steps:
+      - point role=region[name="Class at a Glance"] >> role=link[name=/missing or late/] @Missing
+      - point role=region[name="Class at a Glance"] >> role=link[name=/missing or late/] @blank
+  - say: 'Next Report shows how many report comments are approved, and when the term ends.'
+    steps:
+      - point role=region[name="Class at a Glance"] >> role=link[name=/^Next report/] @Next
+  - say: 'Under Competencies, each square is one student. Blue is Extending, green is Proficient, orange is Developing and red is Emerging.'
+    steps:
+      - point role=region[name="Competencies"] >> role=group[name=/^Sustained Inquiry/] @Competencies
+      - point role=region[name="Competencies"] >> role=group[name=/^Sustained Inquiry/] @Blue
+  - say: 'Select a square to list the students at that level, with a next step they share.'
+    steps:
+      - click role=region[name="Competencies"] >> role=group[name=/^Sustained Inquiry/] >> role=button[name="Cece Adeyemi, Proficient"] @square
+      - 'point role=dialog >> text="Shared next step:" >> xpath=.. @step'
+  - say: 'Further down, every student has a card with an overall grade. The arrow shows whether later work scores higher or lower.'
+    steps:
+      - press Escape @Further
+      - scroll role=region[name="Students"] >> role=link[name="Cece Adeyemi"] @down
+      - point role=region[name="Students"] >> role=img[name=/^Overall 3.1/] @overall
+      - point role=region[name="Students"] >> role=img[name=/^Rising/] @arrow
+  - say: "Select a name to open that student's record."
+    steps:
+      - click role=region[name="Students"] >> role=link[name="Cece Adeyemi"] @name
 ---
 
 1. Open the **Dashboard**. Read **Class Average**: the class's level, and the number of students at each level.

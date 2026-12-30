@@ -1365,9 +1365,8 @@ export var StudentPage = (function () {
       cleanCode: cleanCode,
       start: start,
       whenScreensAreIn: whenScreensAreIn,
-      state: function () {
-        return S;
-      },
+      state: () => S,
+      screens: () => Object.keys(SCREENS),
     },
   };
   return api;

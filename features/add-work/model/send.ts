@@ -27,7 +27,7 @@ async function sendEach(writes: readonly Write[], pages: PagesOf, step: () => vo
     step();
     const own = write.fileIds.flatMap(id => pages.get(id) ?? []);
     const stop = full.find(each => isStopped(each.why, each.write, write));
-    const sent = stop ? stopped(stop.why) : await sendPages(write.cell, own, write.how, write.seen);
+    const sent = stop ? stopped(stop.why) : await sendPages(write.cell, own, write.how, write.seen, write.kept);
     if (sent.why && isStopped(sent.why, write, write)) full.push({ why: sent.why, write });
     const hashes = own.map(({ hash }) => hash);
     change(was => answered(was, write, hashes, sent));

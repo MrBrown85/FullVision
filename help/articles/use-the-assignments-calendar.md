@@ -75,6 +75,34 @@ walk:
     done:
       see: role=button[name="Mon, Dec 28, No School"]
       alt: December 28 shaded and labelled No School.
+video: use-the-assignments-calendar.mp4
+length: 0:51
+scenes:
+  - say: 'To see when work is assigned and due, open Assignments and choose Calendar at the top.'
+    steps:
+      - point role=link[name="Assignments"] @open
+      - click role=tab[name="Calendar"] @Calendar
+  - say: 'Each bar runs from the date assigned to the due date. To hide work without a due date, choose No Due Date at the foot.'
+    steps:
+      - scroll role=button[name="No Due Date"] @runs
+      - click role=button[name="No Due Date"] @No
+  - say: 'Select a bar, here Light Refraction Lab. Its dates open above the month, and can be changed there.'
+    steps:
+      - click role=button[name=/^Light Refraction Lab, Dec 24/] @Lab
+      - point role=textbox[name="Due"] @dates
+  - say: 'To move the whole assessment, choose the three dots at the end of that line, then 1 Week Later. Every date moves by a week.'
+    steps:
+      - click role=button[name=/^More for Light Refraction Lab/] @dots
+      - click role=menuitem[name=/^1 Week Later/] @Later
+      - point role=button[name=/^Light Refraction Lab, Dec 31/] @Every
+  - say: 'The arrow beside Today puts the last change back.'
+    steps:
+      - point role=button[name=/^Undo/] @arrow
+  - say: 'For a day with no classes, select its number, here 28, then choose No School This Day. Work due that day moves to the next school day.'
+    steps:
+      - click main >> role=button >> text="28" @28
+      - click role=menuitem[name="No School This Day"] @This
+      - point role=button[name="Mon, Dec 28, No School"] @moves
 ---
 
 1. Choose **Assignments**.

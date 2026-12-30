@@ -119,12 +119,16 @@ node scripts/help-walk.mjs reporting-terms --check    # play it only
 
 A reference page may keep one picture under `shots:` (`file`, `route`, `steps`, and a `clip` or `selector`), taken by `node scripts/help-shots.mjs <slug>` from the same site, with a picture line in its body.
 
+## Pages for Students
+
+The pages under **For Students** are written for students, not about them. Their slug starts `student-`, their `section` is `For Students`, their `window` is `390x844` and they `open:` the student demo (`/s/#demo-card`, or the variant with the job's sample: `-reflect`, `-revise`, `-team`, `-rec`). The demo opens on the card screen, so a page that is not about signing in passes it in `setup:`. `crop: body` on each step keeps the whole phone in the picture. The steps are shorter than a teacher's, twelve words or fewer, in the student page's own register (`docs/design.md`): **View**, **Hand In**, **Submit**, no "you". A student page links only to other student pages.
+
 ## Make a Video
 
 An article with `scenes:` gets a narrated video, built from Demo Mode like the pictures and rebuilt the same way after a UI change. It may leave a step of the walk out, never add or reorder one (`point`, `scroll`, `hover` and `wait` are free). Each scene is one line the narrator says and the steps shown while it is said:
 
 ```yaml
-video: create-a-class.mp4 # the file in help/video/
+video: create-a-class.mp4 # its poster, create-a-class.jpg, is in help/video/
 length: 1:08 # the build prints it
 scenes:
   - say: 'Pick the grade, Grade 8 here, then tick each course the class covers.'
@@ -138,7 +142,10 @@ cd scripts/help-video && npm install && cd -    # once
 node scripts/help-video/build.mjs create-a-class --check        # run the steps fast, a still after each
 node scripts/help-video/build.mjs create-a-class                # the video
 node scripts/help-video/build.mjs create-a-class --render-only  # redraw from the last recording
+node scripts/help-video/publish.mjs ../FullVision-help-video      # send the videos to their own repository
 ```
+
+The videos are not kept in this repository: it would grow by every recording, for good. The build leaves each `.mp4` in `help/video/`, where git ignores it, beside its poster, which is committed. `publish.mjs` copies the videos into a checkout of `MrBrown85/fullvision-help-video`, each under a name that carries its contents' hash, and writes `help/video/videos.json`: that site's address and what each video is called there. The Help pages and the Help panel take a video's address from that list, and a test checks each page's `video:` against it. Commit and push there, then commit the list and the poster here. Netlify serves that repository as its own site; the app's policy allows a video from that one site. A video is 1280 wide, about 4 MB a minute.
 
 Steps take the same verbs as the pictures, plus `point <selector>`, which zooms to an element and lights it without touching it. A step happens as the narrator finishes the word after `@`; without one it waits for the label in the selector's `name="…"`. Everything a step touches must be on screen in a 1440 by 900 window; `scroll <selector>` glides an element to the middle of it first. The narration is written like the steps, in plain spoken sentences, and says each label it points at; the captions set those labels in bold.
 

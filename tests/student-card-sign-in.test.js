@@ -19,6 +19,8 @@ const KEY = 'fv-s-session';
 const HUM = id(3); // Cece's enrollment in a second class
 const LOCKED = 'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.';
 const SIGNED_OUT = 'You are signed out. Scan or type your card to open your page again.';
+// All a device keeps of a sign-in that ended by itself: which one, by 8 of its token's 64 characters, until the next.
+const ENDED = { 'fv-s-ended': expect.stringMatching(/^[0-9a-f]{8}$/) };
 
 const routes = page => page.calls.map(c => c.body.route);
 const text = page => page.root().textContent;
@@ -436,7 +438,7 @@ describe('Switching Classes: what stops Add Card', () => {
     await page.click('.sp-sheet [data-act="card-add"]');
     page.advance(16 * 60 * 1000);
     page.runTicks();
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     expect(page.T.adding()).toBeNull();
   });
@@ -790,7 +792,7 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     await chooseSize(page, 'larger');
     const ends = Date.parse(JSON.parse(dev.store[KEY]).x);
     page.T.checkSession(ends);
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
     expect(page.T.state().textSize).toBe('');
     const idle = school();
     const two = await signIn(idle);
@@ -812,7 +814,7 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     const again = await dev.open('');
     expect(has(again, '.sp-view')).toBe(false);
     expect(again.T.state().textSize).toBe('');
-    expect(dev.store).toEqual({});
+    expect(dev.store).toEqual(ENDED);
   });
 
   it('two tabs of one session: a size chosen in one is taken by the other, and its activity keeps it', async () => {

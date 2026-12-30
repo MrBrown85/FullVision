@@ -31,8 +31,10 @@ const TAKES_THE_PLACE = new Set([
   'save_markup',
 ]);
 const NAMES_A_RECORD = /^p_(.+_)?ids?$/;
-/** What a write leaves as it was by sending null (offline-queue.ts, KEEP_WHEN_NULL). Any other null clears. */
+/** What a write leaves as it was by sending null, or not naming it (migrations/baseline/30-functions.sql). Any other null
+    clears. */
 const LEFT_ALONE_BY_NULL: Readonly<Record<string, readonly string[]>> = {
+  upsert_score: ['p_out_of'],
   upsert_tag_score: ['p_comment'],
   upsert_rubric_score: ['p_comment', 'p_beyond', 'p_own_comment'],
 };
@@ -42,9 +44,12 @@ function replaces(newer: Save, older: Save): boolean {
   if (newer.endpoint !== older.endpoint || !TAKES_THE_PLACE.has(older.endpoint)) return false;
   const [now, then] = [newer.payload ?? {}, older.payload ?? {}];
   const isNull = (value: unknown): boolean => (value ?? null) === null;
+  // A score cleared takes its own total with it.
+  const leftAlone =
+    newer.endpoint === 'upsert_score' && isNull(now['p_value']) ? [] : LEFT_ALONE_BY_NULL[older.endpoint];
   return (
     Object.keys(then).every(name => !NAMES_A_RECORD.test(name) || now[name] === then[name]) &&
-    !LEFT_ALONE_BY_NULL[older.endpoint]?.some(name => isNull(now[name]) && !isNull(then[name]))
+    !leftAlone?.some(name => isNull(now[name]) && !isNull(then[name]))
   );
 }
 

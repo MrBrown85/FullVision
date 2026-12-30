@@ -39,6 +39,11 @@ public final class Engine: @unchecked Sendable {
     /// `stop()` ended it.
     case stopped
     case script(String)
+
+    /// The phone has no room for what the data layer had to keep (scripts/teacher-pack/files.mjs, notKept).
+    public var isFull: Bool {
+      if case .script(let words) = self { words.hasPrefix("QuotaExceededError") } else { false }
+    }
   }
 
   let queue = DispatchQueue(label: "ca.fullvision.teacher.engine", qos: .userInitiated)
@@ -105,6 +110,10 @@ public final class Engine: @unchecked Sendable {
       self.context.evaluateScript(script, withSourceURL: url)
       if let problem = self.thrown {
         self.thrown = nil
+        // Only part of it ran, so the next start is a fresh one.
+        self.timers.values.forEach { $0.cancel() }
+        self.timers = [:]
+        self.context = nil
         throw Failure.script(problem.toString())
       }
     }
