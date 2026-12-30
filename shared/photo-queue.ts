@@ -665,6 +665,28 @@ export const PhotoQueue = (function () {
     return !!err && (err.name === 'QuotaExceededError' || err.code === 22 || /quota/i.test(_message(err)));
   }
 
+  async function _storeAdded(batch: string, items: PqItem[]): Promise<PqAddReply> {
+    try {
+      await _getStore().putAll(items);
+    } catch (err) {
+      if (_isQuota(err as PqError)) {
+        _storageFull = true;
+        _notifyLocal('storage-full', { error: _message(err) });
+        return { ok: false, reason: 'storage_full', error: _message(err) };
+      }
+      _storeError = _message(err);
+      _notifyLocal('store-failed', { error: _storeError });
+      return { ok: false, reason: 'store_failed', error: _storeError };
+    }
+    _storageFull = false;
+    await _reload();
+    var ids = items.map(function (item) {
+      return item.meta.id;
+    });
+    _changed('add', { batch: batch, ids: ids });
+    return { ok: true, batch: batch, ids: ids };
+  }
+
   /* Keeps the pages of one add, all or none. ids: what they belong to. ownFields: what one page says that others don't.
      A handout's and a bulletin's pages say their kind, and keep no thumbnail. */
   async function _keepPages(
@@ -713,25 +735,7 @@ export const PhotoQueue = (function () {
         thumb: thumb,
       };
     });
-    try {
-      await _getStore().putAll(items);
-    } catch (err) {
-      if (_isQuota(err as PqError)) {
-        _storageFull = true;
-        _notifyLocal('storage-full', { error: _message(err) });
-        return { ok: false, reason: 'storage_full', error: _message(err) };
-      }
-      _storeError = _message(err);
-      _notifyLocal('store-failed', { error: _storeError });
-      return { ok: false, reason: 'store_failed', error: _storeError };
-    }
-    _storageFull = false;
-    await _reload();
-    var added = items.map(function (item) {
-      return item.meta.id;
-    });
-    _changed('add', { batch: batch, ids: added });
-    return { ok: true, batch: batch, ids: added };
+    return _storeAdded(batch, items);
   }
 
   /* Queue the pages of one send. ref says what they belong to (ids local or
