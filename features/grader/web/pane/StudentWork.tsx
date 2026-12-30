@@ -78,15 +78,21 @@ export function StudentWork(props: StudentWorkProps) {
         onKeyDown={sideways}
       >
         <Whose {...{ cell, work, pickWhose }} />
-        {sound && (
-          <div className={css['sound']} data-own-press>
-            {sound}
+        {/* With no page there is no bar for them. */}
+        {at.count === 0 && work.versions.length > 0 && (
+          <div className={css['whose']}>
+            <Versions {...props} />
           </div>
         )}
         {at.room && at.count > 0 && (
           <Pages {...{ cell, work, pictures, look, at, marking, picker, tell }} room={at.room} />
         )}
         <Under cell={cell} work={work} tell={tell} />
+        {sound && (
+          <div className={css['sound']} data-own-press>
+            {sound}
+          </div>
+        )}
       </section>
     </div>
   );

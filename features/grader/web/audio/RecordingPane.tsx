@@ -32,9 +32,9 @@ export interface RecordingPaneProps extends PaneRoom {
 type SoundProps = Omit<RecordingPaneProps, keyof PaneRoom>;
 
 /** What the player and its comments share, and the recording's keys. */
-function useSound(at: RefObject<HTMLElement | null>, { session, rows }: SoundProps) {
+function useSound(at: RefObject<HTMLElement | null>, { session, rows }: SoundProps, isWithWork = false) {
   const asking = useAsking(session, rows);
-  const keys = useListeningKeys(at, session, () => asking.ask());
+  const keys = useListeningKeys(at, session, () => asking.ask(), isWithWork);
   const nameOf = (rowId: RowId | null) => rows.find(row => row.rowId === rowId)?.name ?? '';
   return { asking, keys, about: { session, nameOf, newest: asking.newest } };
 }
@@ -86,11 +86,11 @@ export function RecordingPane(props: RecordingPaneProps) {
   );
 }
 
-/** The same, over the pages, the writing or a file handed in with it (pane/StudentWork.tsx). */
+/** The same, under the pages, the writing or a file handed in with it (pane/StudentWork.tsx). */
 export function RecordingBeside(props: SoundProps) {
   const { session } = props;
   const whole = useRef<HTMLDivElement>(null);
-  const sound = useSound(whole, props);
+  const sound = useSound(whole, props, true);
   const { keys } = sound;
   return (
     <div ref={whole} className={css['beside']}>
