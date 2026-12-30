@@ -10,7 +10,7 @@ import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
 const [HERE, THERE] = ['8-1', '8-2'];
 const LEVELS = { scoring: 'levels', assigned: '2026-10-05', copyGroup: 'labs' };
 
-let form, saving, copies, undo, grades, parts;
+let form, saving, copies, undo, grades;
 beforeAll(async () => {
   useDoor();
   vi.doMock('../data-api/handouts.ts', async real => ({ ...(await real()), saveHandouts: async () => [] })); // none here
@@ -19,7 +19,6 @@ beforeAll(async () => {
   copies = await import('../data-api/linkedCopies.ts');
   undo = await import('../data-api/undo.ts');
   grades = await import('../door/grades.ts');
-  parts = await import('../door/parts.ts');
 });
 
 /** Ana has 4 on the lab's rubric and 2 on a quiz. Nobody is marked on the poster, which has the same rubric. */
