@@ -50,6 +50,7 @@ import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
 import { askHtml } from './send-ask.ts';
+import { askAgain, waitingLine } from './send-again.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -1280,7 +1281,9 @@ export interface StudentSendState {
         return pg.fileId;
       }),
     };
-    return askRoute(send.revision ? 'revise-finish' : 'send-finish', body, send.student).then(function (res) {
+    const ask = () => askRoute(send.revision ? 'revise-finish' : 'send-finish', body, send.student);
+    const held = () => pageState.running[send.student + ':' + send.id] === send;
+    return askAgain(ask, () => (!held() ? 'gone' : offline() ? 'stop' : 'go')).then(function (res) {
       if (res && res.ok === true) return handedIn(send, Date.parse(String(res.sent_at || '')) || clock(), res);
       if (res && res.error === 'missing_pages') {
         // The server does not have these yet: they go again.
@@ -1298,7 +1301,7 @@ export interface StudentSendState {
           return stop(send, 'pagefailed');
         }
       }
-      return refused(send, res);
+      return refused(send, res, true);
     });
   }
 
@@ -1353,6 +1356,7 @@ export interface StudentSendState {
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
   var NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
   var NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
+  const whyNotIn = (e: string, tried?: boolean) => ((tried || e === 'server') && !offline() ? NOT_UNDERSTOOD : '');
   // The sign-in has ended, not the work: it is back on Check and Hand In, to go in under the student's next one.
   function signInEnded(send: StudentSendJob, e: string) {
     delete pageState.running[send.student + ':' + send.id];
@@ -1360,7 +1364,7 @@ export interface StudentSendState {
     if (!current(send)) window.SendNote.keep(send);
     (StudentPage as StudentPageFull).sessionRefused?.({ ok: false, error: e });
   }
-  function refused(send: StudentSendJob, res: StudentRouteReply) {
+  function refused(send: StudentSendJob, res: StudentRouteReply, triedAgain?: boolean) {
     var e = (res && res.ok === false && typeof res.error === 'string' && res.error) || 'network';
     if (e === 'other_student') {
       // Another student is signed in now: this send is not theirs. Its pages stay on the device.
@@ -1430,7 +1434,7 @@ export interface StudentSendState {
     }
     // An answer the page doesn't understand, from a connection that works: not Not Handed In, which waits for one.
     var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Held.refusal(send, e); // their own
-    return words ? stop(send, 'check', words) : stop(send, 'notsent');
+    return words ? stop(send, 'check', words) : stop(send, 'notsent', whyNotIn(e, triedAgain));
   }
 
   // What the teacher asks of a revision may have changed: s/feedback.js asks `feedback` again.
@@ -1893,15 +1897,11 @@ export interface StudentSendState {
 
   // Not Handed In (the board's words).
   function notSentHtml(send: StudentSendJob) {
-    const n = send.pages.length;
     return (
       '<section class="sp-send-center">' +
-      bigIcon('wait', NO_WIFI) +
+      bigIcon('wait', send.message ? WARN : NO_WIFI) +
       '<h1 class="sp-send-title" id="sp-send-title" tabindex="-1">Not Handed In Yet</h1><p class="sp-send-line">' +
-      esc(
-        (n === 1 ? 'Your photo is' : 'Your ' + n + ' photos are') +
-          ' saved on this phone. They’ll send when you’re back online.',
-      ) +
+      esc(waitingLine(send.pages.length, send.message)) +
       '</p>' +
       miniPagesHtml(send, false) +
       '<div class="sp-send-col"><button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="send-again">Try Again</button>' +
