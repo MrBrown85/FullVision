@@ -3,11 +3,18 @@ import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { grader, nameShown } from './new-grader.js';
 
-/** Every grade not returned in the class, by piece, counted from what is kept and not by the page. */
+/** Every grade not returned in the class, by piece, counted here from what is stored: the page's own count keeps what it read
+    first (shared/data.ts). Missing and Excused work has no grade to return. */
 const drafts = page =>
   page.evaluate(() => {
-    const ids = window.getStudents('sci8').map(({ id }) => id);
-    const count = ({ id, title }) => [title, window.GraderWork.draftsIn('sci8', id, ids).length];
+    const stored = part => JSON.parse(localStorage.getItem(`gb-${part}-sci8`) ?? '{}');
+    const [returns, statuses] = [stored('grade-returns'), stored('statuses')];
+    const isWaiting = (work, [who, { is_draft, taken_back_at }]) =>
+      (is_draft || taken_back_at) && !['NS', 'EXC'].includes(statuses[`${who}:${work}`]);
+    const count = ({ id, title }) => [
+      title,
+      Object.entries(returns[id] ?? {}).filter(row => isWaiting(id, row)).length,
+    ];
     return Object.fromEntries(window.getAssessments('sci8').map(count));
   });
 
