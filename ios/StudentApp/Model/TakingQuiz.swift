@@ -15,10 +15,13 @@ struct Answered {
 final class TakingQuiz: Identifiable {
   enum Mode: Equatable { case loading, failed(again: Bool), resume, take, check, sent, closed, returned }
   enum Saving: Equatable { case idle, saving, saved(Date?), offline, refused }
-  /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device.
+  /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device, with
+  /// the answer the server held when it was given and the try it is for, so it never replaces one given since.
   struct Waiting: Codable, Equatable {
     var value: JSON?
     var version: Int?
+    var over: JSON?
+    var tryNumber: Int?
   }
 
   private(set) var mode: Mode = .loading
@@ -119,7 +122,7 @@ final class TakingQuiz: Identifiable {
     changed = Set(reply.changed)
     (message, note, saving) = (note, nil, .idle)
     if canAnswer {
-      for (qid, value) in saver.start(questions) { answers[qid] = value }
+      for (qid, value) in saver.start(questions, reply) { answers[qid] = value }
       if saver.isWaiting { saving = .saving }
     } else {
       home.waiting?.drop(home.me.enrollment, id)

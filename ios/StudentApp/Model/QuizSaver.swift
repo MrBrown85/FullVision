@@ -20,6 +20,9 @@ final class QuizSaver {
   private(set) var stopped = true
   private var offline = false
   private var lastAt: Date?
+  /// The answers the server holds, as far as this phone knows, and the try they are in.
+  private var onServer: [String: JSON] = [:]
+  private var tryNumber: Int?
   /// Questions whose answer the server refused (a Short Answer too long for it): not saved until the student changes it.
   private(set) var refused: Set<String> = []
   /// Sending by itself with the quiz not open (pickUp): one go, and nothing is tried again before the next read.
@@ -33,10 +36,12 @@ final class QuizSaver {
 
   /// Saving starts. What an earlier visit left waiting is sent now, since it is newer than what the server has: those
   /// answers come back for the quiz to show.
-  func start(_ questions: [QuizItemQuestion]) -> [(String, JSON?)] {
+  func start(_ questions: [QuizItemQuestion], _ reply: QuizReply) -> [(String, JSON?)] {
     stopped = false
     offline = false
     backoff = 0
+    onServer = reply.answers.json.compactMapValues { JSON($0) }
+    tryNumber = reply._try?.number
     let kept = home.waiting?.read(home.me.enrollment, id, as: [String: Waiting].self) ?? [:]
     var restored: [(String, JSON?)] = []
     for q in questions {
@@ -44,29 +49,40 @@ final class QuizSaver {
       let v = q.kept(w.value)
       if w.value != nil, v == nil { continue }
       restored.append((q.id, v))
-      waiting[q.id] = Waiting(value: v, version: w.version)
+      waiting[q.id] = Waiting(value: v, version: w.version, over: onServer[q.id], tryNumber: tryNumber)
       soon(q.id, 0.15)
     }
     if !waiting.isEmpty { persist() }
     return restored
   }
 
-  /// The class was read and this quiz is not open: what an earlier visit left waiting goes now, once, as it was kept.
-  /// Each answer is let go of or kept by the rules of any other save; one that did not go waits for the next read.
+  /// The class was read and this quiz is not open: what an earlier visit left waiting goes now, once, where the server
+  /// still holds what this phone last saw. An answer given since on another device, or in another try, is newer than
+  /// the one here. That one, and any the server does not take, stays on the phone until the quiz is opened.
   func pickUp() async {
     (stopped, offline, backoff, alone) = (false, false, 0, true)
-    waiting = home.waiting?.read(home.me.enrollment, id, as: [String: Waiting].self) ?? [:]
+    defer { stop() }
+    let kept = home.waiting?.read(home.me.enrollment, id, as: [String: Waiting].self) ?? [:]
+    guard !kept.isEmpty, let reply = try? await home.server.quiz(id, newTry: false, home.me), !stopped,
+      reply.can_answer, let now = reply._try, !now.sent, let number = now.number
+    else { return }
+    let held = reply.answers.json.compactMapValues { JSON($0) }
+    let same = kept.filter { $0.value.tryNumber == number }
+    // Already there: it landed, and only the server's word that it had was lost.
+    let there = same.filter { held[$0.key] == $0.value.value }
+    waiting = kept.filter { there[$0.key] == nil }
+    if !there.isEmpty { persist() }
+    let going = same.filter { there[$0.key] == nil && held[$0.key] == $0.value.over }
     await withTaskGroup(of: Void.self) { group in
-      for qid in waiting.keys { group.addTask { await self.run(qid) } }
+      for qid in going.keys { group.addTask { await self.run(qid) } }
     }
-    stop()
   }
 
   /// An answer changed: kept on the device now, and sent once the student pauses (a press waits less than typing).
   func queue(_ qid: String, _ value: JSON?, version: Int?, quick: Bool) {
     guard !stopped else { return }
     refused.remove(qid)
-    waiting[qid] = Waiting(value: value, version: version)
+    waiting[qid] = Waiting(value: value, version: version, over: onServer[qid], tryNumber: tryNumber)
     persist()
     if !flying.contains(qid) { soon(qid, quick ? 0.15 : 0.7) }
     tell()
@@ -111,19 +127,11 @@ final class QuizSaver {
     flying.remove(qid)
     guard !stopped else { return }
     switch outcome {
-    case .success(let reply):
-      (offline, backoff) = (false, 0)
-      lastAt = reply.saved_at.flatMap(Day.moment) ?? Date()
-      if waiting[qid] == sending {
-        waiting[qid] = nil
-        persist()
-      } else if waiting[qid] != nil, timers[qid] == nil {
-        soon(qid, 0.15)
-      }
-      quiz?.heard(reply, about: qid)
-      tell()
+    case .success(let reply): landed(sending, reply, qid)
     case .failure(let error):
       if home.end(error) { return stop() }
+      // Nobody is there to be told, so nothing is let go of.
+      if alone { return }
       switch error.code {
       case "sent", "quiz_closed", "no_tries_left":
         waiting = [:]
@@ -145,6 +153,22 @@ final class QuizSaver {
         tell()
       }
     }
+  }
+
+  /// The server has this answer. One given while it was on its way goes next, over this one.
+  private func landed(_ sent: Waiting, _ reply: QuizSaveReply, _ qid: String) {
+    (offline, backoff) = (false, 0)
+    lastAt = reply.saved_at.flatMap(Day.moment) ?? Date()
+    onServer[qid] = sent.value
+    if waiting[qid] == sent {
+      waiting[qid] = nil
+    } else {
+      waiting[qid]?.over = sent.value
+      if waiting[qid] != nil, timers[qid] == nil { soon(qid, 0.15) }
+    }
+    persist()
+    quiz?.heard(reply, about: qid)
+    tell()
   }
 
   private func again(_ wait: Double) {

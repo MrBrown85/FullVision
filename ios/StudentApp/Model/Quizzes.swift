@@ -116,10 +116,11 @@ final class Quizzes {
   // MARK: Answers kept on the phone
 
   /// Answers an earlier visit kept, for quizzes not open now, go to the server by themselves, a sender to each quiz
-  /// (QuizSaver.pickUp). A quiz that is open or opening sends its own, so its answers are left to it. Only for a quiz
-  /// the list names: what is kept under any other name is neither sent nor let go of.
+  /// (QuizSaver.pickUp). A quiz that is open or opening sends its own, so its answers are left to it. Only where the
+  /// list says a try is under way: asking for a quiz that has none would start one.
   func pickUp() {
-    for id in waiting?.kept(me.enrollment) ?? [] where items?[id] != nil && going[id] == nil && !isHeld(id) {
+    for id in waiting?.kept(me.enrollment) ?? [] where going[id] == nil && !isHeld(id) {
+      guard let row = items?[id], row.can_answer, row.has_open_try else { continue }
       let saver = QuizSaver(id: id, home: self)
       let done = Task { [weak self] in
         await saver.pickUp()
