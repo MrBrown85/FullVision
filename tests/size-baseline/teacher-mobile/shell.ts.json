@@ -1,8 +1,8 @@
 {
-  "lines": 1367,
+  "lines": 1361,
   "functions": {
     "_bindEdgeSwipe": 109,
-    "_bindEvents": 708,
+    "_bindEvents": 701,
     "_bindEvents > addEventListener callback 1": 649
   }
 }

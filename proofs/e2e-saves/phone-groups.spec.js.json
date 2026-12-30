@@ -1,7 +1,7 @@
 {
   "proofs": {
     "Change moves one student to another group, and nobody else": {
-      "commit": "82bb1dfdd",
+      "commit": "449e70960",
       "config": "playwright.saves.config.js",
       "date": "2026-12-29",
       "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -   \"Ben, Cleo, Dev\",; +   \"Cleo, Dev\",; - Timeout 15000ms exceeded while waiting on the predicate",
@@ -14,7 +14,7 @@
       "runner": "playwright",
       "source": "teacher-mobile/team-phone-change.ts",
       "sourceHash": "4060fb344840dbeb",
-      "testHash": "985a96830b29e4f0",
+      "testHash": "09de27cac882c0b9",
       "why": "A student moved to another group is in none."
     },
     "OK All answers every group that asks": {
