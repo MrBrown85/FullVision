@@ -22,6 +22,8 @@ import type { Landed } from './mark.ts';
 import { groupsOn } from '../teams.ts';
 import { fieldsFrom } from '../things.ts';
 import { checkThing, DemoThings, SAMPLE } from './things.ts';
+import type { Others } from './people.ts';
+import { comingIn, tellPeople } from './people.ts';
 import type { DemoServer, StudentHas } from './shapes.ts';
 import { checkWork, demoFiles } from './work.ts';
 import type { Shelf } from './work.ts';
@@ -77,7 +79,7 @@ class HeldClass {
   /** The last time marks were removed for good. A device older than that takes the whole class again. */
   wholeAfter = 0;
   readonly #classId: ClassId;
-  readonly #needs: Needs;
+  readonly #needs: Needs & Others;
   readonly #things: DemoThings;
   readonly #readers = new DemoReaders();
   #clock = 0;
@@ -85,7 +87,7 @@ class HeldClass {
   readonly #changes = new Map<string, { readonly landed: Landed; readonly outcome: Outcome }>();
   readonly #lastMadeAt = new Map<string, number>();
 
-  constructor(classId: ClassId, needs: Needs) {
+  constructor(classId: ClassId, needs: Needs & Others) {
     this.#classId = classId;
     this.#needs = needs;
     const { things = [], marks = [] } = needs.classOf(classId) ?? {};
@@ -189,6 +191,8 @@ class HeldClass {
     const wasHeld = this.#things.isHeld(this.#classId);
     for (const change of withdrawn) this.#resettle(change, landed);
     const before = this.#things.forgotten;
+    for (const row of comingIn(things, this.#has, this.#needs.others))
+      this.#things.take(row, { ...SAMPLE, number: landed.number });
     const thingsPassed = this.#things.land(things, landed, moment);
     if (this.#things.forgotten > before) this.#forget();
     const passedOver = [
@@ -352,10 +356,12 @@ const makesIt = (classId: ClassId, changes: readonly Sent[]): boolean =>
 export function demoServer(needs: Needs): DemoServer {
   const classes = new Map<ClassId, HeldClass>();
   const open = (classId: ClassId): HeldClass => {
-    const held = classes.get(classId) ?? new HeldClass(classId, needs);
+    const held = classes.get(classId) ?? new HeldClass(classId, { ...needs, others: () => others(classId) });
     classes.set(classId, held);
     return held;
   };
+  const everyId = (): readonly ClassId[] => [...new Set([...needs.classIds(), ...classes.keys()])];
+  const others = (classId: ClassId) => everyId().flatMap(id => (id === classId ? [] : open(id)));
   const files = demoFiles(id => classes.get(id), needs.now, needs.shelf);
   return {
     door: files,
@@ -378,17 +384,16 @@ export function demoServer(needs: Needs): DemoServer {
         throw new Error('not your class');
       }
       const held = open(classId);
+      const before = held.number;
       const outcomes = changes.map(change => held.land(change, device));
+      if (held.number > before) tellPeople(held, before, others(classId));
       const { number, wholeAfter } = held;
       const whole = since === null || since > number || since < wholeAfter;
       return { number, whole, outcomes, ...held.since(whole ? null : since) };
     },
     async classes() {
-      const ids = new Set([...needs.classIds(), ...classes.keys()]);
-      return [...ids].flatMap((id): ClassRow[] => {
-        const row = open(id).row();
-        return row ? [{ ...row, role: 'owner' }] : [];
-      });
+      const rows = everyId().flatMap(id => open(id).row() ?? []);
+      return rows.map((row): ClassRow => ({ ...row, role: 'owner' }));
     },
   };
 }
