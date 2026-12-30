@@ -443,7 +443,9 @@ createServer(async (req, res) => {
     return res.writeHead(world.phoneUpload(`http://localhost${req.url}`, bytes, req.headers['content-type'])).end();
   }
   const url = 'http://localhost' + req.url;
-  const answer = await handle(new Request(url, { method: req.method, body: Buffer.concat(chunks) || undefined }));
+  // A GET with a body, even an empty one, is refused by Request itself, which would stop this server.
+  const body = req.method === 'GET' || req.method === 'HEAD' ? undefined : Buffer.concat(chunks);
+  const answer = await handle(new Request(url, { method: req.method, body }));
   res.writeHead(answer.status, Object.fromEntries(answer.headers)).end(await answer.text());
 }).listen(PORT, 'localhost', () => console.log(`student-submit is on http://localhost:${PORT}/student-submit`));
 
