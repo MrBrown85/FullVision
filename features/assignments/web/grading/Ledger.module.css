@@ -1,9 +1,20 @@
+/* One set of columns, which the headings and every row stand in. The first and last hold a row's padding too. */
 .ledger {
-  --cols: 240px max-content max-content minmax(140px, 1fr);
+  --mark: max-content;
+  display: grid;
+  grid-template-columns:
+    calc(240px + var(--space-4)) var(--mark) max-content
+    minmax(calc(140px + var(--space-4)), 1fr);
+  column-gap: var(--space-3);
 }
 
 .ledger[data-kind='points'] {
-  --cols: 240px 240px max-content minmax(140px, 1fr);
+  --mark: 240px;
+}
+
+.ledger > * {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 .tally,
@@ -58,7 +69,7 @@
 .headings,
 .row {
   display: grid;
-  grid-template-columns: var(--cols);
+  grid-template-columns: subgrid;
   gap: var(--space-3);
   align-items: center;
   padding: var(--space-2) var(--space-4);
@@ -94,6 +105,10 @@
 
 /* An iPad held upright: the comment goes under the rest. */
 @container card (width < 760px) {
+  .ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .headings {
     display: none;
   }
