@@ -107,12 +107,10 @@ export const isFilled = (key: string): boolean => {
 /** Takes it back, except where a cell has changed since. */
 export function unfill(classId: ClassId, key: string): void {
   if (!may(classId, 'edit')) return;
-  const made = last.get(key);
-  if (made) turnBack(made);
-  else {
-    const gives = filled(key).map(({ cell, was }) => ({ ...placeOf(cell), part: 'status' as const, put: was }));
-    if (gives.length) layer().marks.give(classId, gives);
-  }
+  // The statuses are given back, not only undone: a group graded since then shares its grade with whoever is back.
+  const gives = filled(key).map(({ cell, was }) => ({ ...placeOf(cell), part: 'status' as const, put: was }));
+  if (gives.length) layer().marks.give(classId, gives);
+  turnBack(last.get(key) ?? []);
   last.delete(key);
   keepFilled(key, []);
   forget(key);

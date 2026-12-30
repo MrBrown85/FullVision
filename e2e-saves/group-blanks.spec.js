@@ -175,6 +175,25 @@ for (const [name, code] of [
     await isBack();
   });
 
+test('Undo Last Marking gives a student the grade their pair was given while they were Missing', async ({
+  page,
+  database,
+}) => {
+  const { marks, start } = await classOf(page, database);
+  const choose = async line => {
+    await page.getByRole('rowheader').getByRole('link', { name: NAMES.Rae }).click();
+    if (line !== 'Undo Last Marking') await item(page, 'Mark Missing').hover();
+    await item(page, line).click();
+  };
+  await choose(/^All Blank Cells/);
+  await expect.poll(async () => (await marks()).Rae[1]).toBe('NS');
+  await type(page, 'Sol', 14);
+  await expect.poll(async () => (await marks()).Sol[0]).toBe(14);
+  expect((await marks()).Rae).toEqual([null, 'NS', null]);
+  await choose('Undo Last Marking');
+  await expect.poll(marks).toEqual({ ...start, Rae: [14, null, null], Sol: [14, null, null] });
+});
+
 test('the menu on a student’s name marks only what has no grade, and Undo Last Marking puts it back', async ({
   page,
   database,
