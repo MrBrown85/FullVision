@@ -8,7 +8,7 @@ import { inDemoMode } from '../shared/data-demo.ts';
 import { _sendOnlyFor } from '../shared/data-server-calls.ts';
 import { _resumeWorkUploads, _wireWorkQueue } from '../shared/data-student-work.ts';
 import { savedTeacher } from './session.ts';
-import { putBack, takeOldNewClass } from './setAside.ts';
+import { leftByAnother, putBack, putBy, takeOldNewClass } from './setAside.ts';
 
 let sendsFor: string | null = null;
 
@@ -20,7 +20,9 @@ export function sendTodays(): void {
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
   takeOldNewClass(teacher.id);
+  const left = leftByAnother(teacher.id);
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
+  putBy(left);
   putBack(teacher.id);
   _sendOnlyFor(teacher.id);
   _wireWorkQueue(); // so that no other teacher's photo is counted as this one's

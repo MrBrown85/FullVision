@@ -17,6 +17,7 @@
 import { FV_APP_LEVEL, appFetch } from './app-level.ts';
 import { _isPassingAuthError, _renewIfExpired, _renewSession, _within } from './auth-check.ts';
 import type { Within } from './auth-check.ts';
+import { goesWithSignIn } from './unfinished.ts';
 
 (function () {
   'use strict';
@@ -284,9 +285,7 @@ import type { Within } from './auth-check.ts';
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
-        if (key.startsWith('gb-') || key.startsWith('gb_') || (andSession === true && key.startsWith('sb-'))) {
-          keys.push(key);
-        }
+        if (goesWithSignIn(key) || (andSession === true && key.startsWith('sb-'))) keys.push(key);
       }
       keys.forEach(k => localStorage.removeItem(k));
     } catch (e) {
@@ -340,7 +339,7 @@ import type { Within } from './auth-check.ts';
      the browser goes to Sign In. Start-up may have drawn the saved class
      already (docs/DECISIONS.md, "Start-up draws the saved class list
      first"): the page is hidden at once, and whatever it saves on its way
-     out is removed again. The outbox (fv-*) always stays. A forged session
+     out is removed again. The outbox (fv-*) and what is unfinished stay. A forged session
      is removed as well, or Sign In would come straight back in with it.
      Never resolves: the browser is leaving. */
   function _leaveSignedOut(forged?: unknown) {

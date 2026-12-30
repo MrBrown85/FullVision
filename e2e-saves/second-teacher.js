@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { ask, quoted } from './local-database.js';
 import { askAs } from './new/database.js';
 import { deviceOn } from './new/device.js';
-import { CORS } from './saves.js';
-import { IS_NEW } from './where.js';
+import { CORS, expect } from './saves.js';
+import { IS_NEW, SERVER } from './where.js';
 
 export const SECOND_CLASS = 'Art 9 Other';
 /** The first teacher's class and students. */
@@ -57,4 +57,20 @@ export async function endSignIn(page) {
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1 }));
   });
   return () => context.unroute(isSignIn);
+}
+
+export async function signIn(page, email) {
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
+}
+
+/** The sign-in ends by itself, and the sign-in page is up for whoever is next. */
+export async function leftSignedOut(page) {
+  const letSignIn = await endSignIn(page);
+  await page.goto('/login.html');
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await letSignIn();
 }

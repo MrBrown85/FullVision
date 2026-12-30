@@ -3,30 +3,14 @@
 import { randomUUID } from 'node:crypto';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
-import { endSignIn, secondTeacher } from './second-teacher.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
+import { endSignIn, leftSignedOut, secondTeacher, signIn } from './second-teacher.js';
+import { IS_NEW, TEACHER } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const words = page => page.getByRole('form').getByRole('textbox', { name: 'Words', exact: true });
 const className = page => page.getByLabel('Class Name');
-
-async function signIn(page, email) {
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
-  await button(page, 'Sign In').click();
-  await expect(page).toHaveURL(/dashboard/);
-  await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
-}
-
-/** The sign-in ends by itself, and the sign-in page is up for whoever is next. */
-async function leftSignedOut(page) {
-  const letSignIn = await endSignIn(page);
-  await page.goto('/login.html');
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await letSignIn();
-}
 
 /** A handout's page, waiting for the server to say where it goes. */
 const leavePage = (page, name) =>

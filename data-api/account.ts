@@ -10,6 +10,7 @@ import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
 import { formatDeletionDeadline } from '../shared/sign-in.ts';
+import { goesWithSignIn } from '../shared/unfinished.ts';
 import { deleteForGood } from './deletedObservation.ts';
 import { sendHeld } from './heldSave.ts';
 import { openFullVision } from './open.ts';
@@ -116,9 +117,9 @@ async function ask(name: string, asks: object): Promise<unknown> {
   return answer.data;
 }
 
-/** The server has ended this session: the classes saved on this device go, and changes waiting to be sent stay for this
-    teacher's next sign-in. The Mac's; the browser's session check does the same (shared/supabase.ts). */
+/** The server has ended this session: the classes saved on this device go. Changes waiting to be sent, and what is unfinished,
+    stay for this teacher's next sign-in. The Mac's; the browser's session check does the same (shared/supabase.ts). */
 export function forgetClasses(): void {
   ClassCopies.clear();
-  _removeLocalKeys(key => key.startsWith('gb-') || key.startsWith('gb_'));
+  _removeLocalKeys(goesWithSignIn);
 }
