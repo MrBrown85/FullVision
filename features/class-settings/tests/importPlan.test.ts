@@ -123,8 +123,8 @@ it('renames one of two students with one name, where the other’s row is theirs
 
 /** Who the file renames by itself: "Ash is Elm Ray". */
 function renames(students: readonly StudentRow[], file: string, gone: readonly string[] = []): readonly string[] {
-  const list = readColumns(rowsIn(`First Name,Last Name,Student Number\n${file}`));
-  const withdrawn = gone.map(name => ({ id: toStudentId(name), name, number: '', when: '2026-10-20' }));
+  const list = readColumns(rowsIn(`First Name,Last Name,Student Number,Preferred Name\n${file}`));
+  const withdrawn = gone.map(name => ({ id: toStudentId(name), name, number: '111', when: '2026-10-20' }));
   const read = planImport(list, new Map(), { roster: students, withdrawn }, new Map(), new Map());
   return wantedOf(read).changed.flatMap(({ id, details: { firstName, lastName } }) =>
     firstName ? [`${id} is ${firstName} ${lastName}`] : [],
@@ -139,6 +139,27 @@ it.each([
   ['the file has longer names than the class', renames([ash, elm], 'Ashley,Lake,111\nElmer,Ray,222\n')],
   ['two classmates have one last name', renames([bill, tom], 'William,Lee,111\nThomas,Lee,222\n')],
   ['a classmate with the last name isn’t in the file', renames([bill, tom], 'Thomas,Lee,222\n')],
+  ['a withdrawn student has their number', renames([bill], 'William,Lee,111\nThomas,Lee,222\n', ['Tom Lee'])],
+  [
+    'one first name starts another',
+    renames([row('Jo', 'Lee', '222'), row('John', 'Lee', '111')], 'Joanna,Lee,111\nJohnathan,Lee,222\n'),
+  ],
+  [
+    'a first name starts two in the file',
+    renames([row('Al', 'Singh', '222'), row('Jas', 'Singh', '111')], 'Alan,Singh,111\nAlisha,Singh,222\n'),
+  ],
+  [
+    'the class has only the start of a last name',
+    renames([row('Emma', 'C', '222'), row('Emma', 'Ch', '111')], 'Emma,Cole,111\nEmma,Chen,222\n'),
+  ],
+  ['the class has only a last name', renames([row('Lee', '', '222'), tom], 'William,Lee,111\nThomas,Lee,222\n')],
+  [
+    'the class has only what they are called',
+    renames(
+      [{ ...row('Bill', 'Lee', '222'), firstName: '', preferred: 'Bill' }, tom],
+      'William,Lee,111\nThomas,Lee,222\n',
+    ),
+  ],
   ['a new student has the last name', renames([bill], 'William,Lee,111\nThomas,Lee,222\n')],
 ])('gives no student somebody else’s name by itself, where %s', (_, found) => {
   expect(found).toEqual([]);
@@ -147,4 +168,10 @@ it.each([
 it('gives a student a longer name, a new last name or a legal first name by itself', () => {
   expect(renames([ash, elm], 'Ashley,Lake,222\nElm,Stone,111\n')).toEqual(['Ash is Ashley Lake', 'Elm is Elm Stone']);
   expect(renames([bill, tom], 'William,Lee,222\nTom,Lee,111\n')).toEqual(['Bill is William Lee']);
+  // What they are called says who they are.
+  const legal = 'William,Lee,222,Bill\nThomas,Lee,111,Tom\n';
+  expect(renames([bill, tom], legal)).toEqual(['Bill is William Lee', 'Tom is Thomas Lee']);
+  expect(renames([{ ...row('William', 'Lee', '222'), preferred: 'Bill' }, tom], 'Bill,Lee,222\n')).toEqual([
+    'William is Bill Lee',
+  ]);
 });

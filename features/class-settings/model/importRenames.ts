@@ -18,23 +18,39 @@ export const isSameName = (one: Named, other: Named): boolean => plain(nameSaid(
 /** "Sam" and "Samantha". */
 const isLonger = (one: string, other: string): boolean => one.startsWith(other) || other.startsWith(one);
 
-/** What two names have in common, as it starts or ends a whole name, and whether the rest is a longer or shorter form. Null
-    for nothing. */
-function sharedBy(was: Named, now: Named) {
-  const [first, last] = [plain(was.firstName), plain(was.lastName)];
-  const [newFirst, newLast] = [plain(now.firstName), plain(now.lastName)];
+/** What one goes by first: with no first name of their own, what they are called. */
+const firstOf = ({ firstName, preferred }: Named): string => plain(firstName || preferred);
+
+/** The part two names share, and whether the rest is a longer or shorter form. Null for nothing. */
+function sharedBy(one: Named, other: Named) {
+  const [first, last] = [firstOf(one), plain(one.lastName)];
+  const [otherFirst, otherLast] = [firstOf(other), plain(other.lastName)];
   // A list may have given only their last name, which was saved as their first.
-  if (!last) return first === newLast ? { has: (name: string) => name.endsWith(` ${newLast}`), isAlike: true } : null;
-  if (last === newLast) return { has: (name: string) => name.endsWith(` ${last}`), isAlike: isLonger(first, newFirst) };
-  if (first === newFirst)
-    return { has: (name: string) => name.startsWith(`${first} `), isAlike: isLonger(last, newLast) };
-  return null;
+  if (!last) return first === otherLast ? { part: 'last', isLonger: true } : null;
+  if (last === otherLast) return { part: 'last', isLonger: isLonger(first, otherFirst) };
+  return first === otherFirst ? { part: 'first', isLonger: isLonger(last, otherLast) } : null;
 }
+/** The first name on one side is what they are called on the other. */
+const isCalledSo = (one: Named, other: Named): boolean =>
+  plain(one.lastName) === plain(other.lastName) &&
+  [
+    [one.preferred, other.firstName],
+    [other.preferred, one.firstName],
+  ].some(([called, first]) => called && first && plain(called) === plain(first));
+
 /** The same name, or a longer or shorter form of it. */
 export const isAlike = (one: Named, other: Named): boolean =>
-  isSameName(one, other) || sharedBy(one, other)?.isAlike === true;
-const isThemselves = ({ known: { row, withdrawn }, student }: MatchedRow): boolean =>
-  withdrawn !== null || (row !== null && isAlike(row, student));
+  isSameName(one, other) || isCalledSo(one, other) || sharedBy(one, other)?.isLonger === true;
+
+/** A withdrawn student has only a whole name here: it is parted where this one's is. */
+function partedAs(name: string, { firstName, lastName }: Named): Named {
+  const [whole, first, last] = [plain(name), plain(firstName), plain(lastName)];
+  if (last && whole.endsWith(` ${last}`))
+    return { firstName: whole.slice(0, -last.length - 1), lastName: last, preferred: '' };
+  if (first && whole.startsWith(`${first} `))
+    return { firstName: first, lastName: whole.slice(first.length + 1), preferred: '' };
+  return { firstName: whole, lastName: '', preferred: '' };
+}
 
 /** The class, whom it had, and the rows of the file, each by whom it was found to be. */
 interface Everyone {
@@ -48,30 +64,30 @@ interface Everyone {
 
 /** Says of a rename whether the name may be somebody else's. */
 export function doubtOf({ roster, withdrawn, students, matched, repeats }: Everyone) {
-  const settled = matched.filter(isThemselves);
+  // Those found by their own name, and their rows. Of the rest, a number alone says who they are.
+  const settled = matched.filter(({ known, student }) => isAlike(known.row ?? partedAs(known.name, student), student));
+  const isSettled = (each: object) =>
+    settled.some(({ known, student }) => [known.row, known.withdrawn, student].some(one => one === each));
   return ({ row, student }: Renamed): boolean => {
     const again = repeats.filter(each => each.with?.line === student.line).map(({ line }) => line);
-    const classmates = roster.filter(each => each !== row);
-    const rows = students.filter(each => each !== student && !again.includes(each.line));
-    const names = (list: readonly Named[]) => list.map(each => plain(nameSaid(each)));
-    const gone = withdrawn.map(({ name }) => plain(name));
-    // Somebody has the new name.
-    if ([...names([...classmates, ...rows]), ...gone].includes(plain(nameSaid(student)))) return true;
-    // The file has their own name on another row, which isn't that of a classmate with the same one.
-    const isTheirs = (each: ListedStudent) =>
-      isSameName(each, row) && !isSameName(each, student) && !settled.some(match => match.student === each);
-    if (students.some(isTheirs)) return true;
-    const shared = sharedBy(row, student);
-    if (!shared) return true;
-    if (shared.isAlike) return false;
-    // "Bill Lee" is now "Thomas Lee": a legal name, or that of another Lee, who isn't found by their own name.
-    const others = [
-      ...names(classmates.filter(each => !settled.some(({ known }) => known.row === each))),
-      ...names(rows.filter(each => !settled.some(match => match.student === each))),
-      ...withdrawn
-        .filter(each => !settled.some(({ known }) => known.withdrawn === each))
-        .map(({ name }) => plain(name)),
+    const here = [
+      ...roster.filter(each => each !== row),
+      ...students.filter(each => each !== student && !again.includes(each.line)),
     ];
-    return others.some(shared.has);
+    const gone = withdrawn.map(each => ({ ...partedAs(each.name, student), isFound: isSettled(each) }));
+    if ([...here, ...gone].some(each => isSameName(each, student))) return true;
+    // The file has their own name on another row, which isn't that of a classmate with the same one.
+    const isTheirs = (each: ListedStudent) => isSameName(each, row) && !isSameName(each, student) && !isSettled(each);
+    if (students.some(isTheirs)) return true;
+    if (isCalledSo(row, student)) return false;
+    const shared = sharedBy(row, student);
+    if (!shared || [...here, ...gone].some(each => isAlike(each, student))) return true;
+    // "Bill Lee" is now "Thomas Lee": his legal name, or another Lee's. The others with that name say which, once each is
+    // found by their own. One withdrawn, and in no row, casts no doubt on a longer form.
+    const others = [
+      ...here.filter(each => !isSettled(each)),
+      ...(shared.isLonger ? [] : gone.filter(each => !each.isFound)),
+    ];
+    return others.some(each => sharedBy(each, student)?.part === shared.part);
   };
 }
