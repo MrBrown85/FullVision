@@ -13,7 +13,8 @@ const nobody = () => Promise.reject(new Error('There is no server here.'));
 /** One file's names, each read when it is asked for: files that import each other are not whole as they load. */
 function inPlace(todays, own) {
   const names = [...new Set([...Object.keys(todays), ...Object.keys(own)])];
-  const read = name => (name in own ? own : todays)[name];
+  // A new file may hand on what it replaces: that name is today's.
+  const read = name => own[name] ?? todays[name];
   return Object.defineProperties(
     {},
     Object.fromEntries(names.map(name => [name, { enumerable: true, get: () => read(name) }])),
@@ -29,14 +30,16 @@ export function useDoor() {
   }
 }
 
-/** A class's own fields, everything in it as [thing, id, fields], and its marks as the layer's edits. */
+/** A class's own fields, everything in it as [thing, id, fields], and its marks as the layer's edits. Answers with the
+    layer's parts, and `waiting`: what a class has to send, oldest first. */
 export async function openOnDoor(...classes) {
   const { openFor, putTogether } = await import('../../door/parts.ts');
   const { noteChoice } = await import('../../door/changes.ts');
+  const store = memoryStore('made-up');
   const parts = putTogether({
     teacher: 'teacher',
     server: { exchange: nobody, classes: nobody },
-    store: memoryStore('made-up'),
+    store,
     door: { put: nobody, arrived: nobody, get: nobody },
     changed: noteChoice,
   });
@@ -52,7 +55,7 @@ export async function openOnDoor(...classes) {
     if (marks.length) parts.changes.add(id, marks);
   }
   noteChoice();
-  return parts;
+  return { ...parts, waiting: async classId => (await store.glance(classId)).waiting };
 }
 
 /** A student and the person they are. */
