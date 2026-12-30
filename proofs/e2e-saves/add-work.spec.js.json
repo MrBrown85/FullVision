@@ -84,6 +84,24 @@
       "sourceHash": "b954cb45322c5baf",
       "testHash": "9dabcb25d704b521",
       "why": "Pages the server turns down after the teacher has left Add Work are gone, and nobody is told."
+    },
+    "photos turned down and added again are in once, though the page closes before the answer comes": {
+      "commit": "1cfaf3356",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toBeAttached() failed; Locator: getByRole('button', { name: 'All changes saved' }); Expected: attached; Error: element(s) not found",
+      "fault": {
+        "find": ", write.kept)",
+        "replace": ")"
+      },
+      "line": 30,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/add-work/model/send.ts",
+      "sourceHash": "1e6934c5f927f734",
+      "testHash": "ec654bf0bd3b1dc1",
+      "why": "The photos are in, and are offered again: the same pages go in twice."
     }
   },
   "test": "e2e-saves/add-work.spec.js"

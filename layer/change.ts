@@ -1,6 +1,7 @@
 // A change: one press, however many marks and settings it touches, and the shapes that go to the server and come back.
 import type { FieldName, ThingName } from './fields.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, FileId, StudentId } from './ids.ts';
+import type { Cell } from './work.ts';
 
 export type Json = null | boolean | number | string | readonly Json[] | { readonly [key: string]: Json | undefined };
 
@@ -73,6 +74,11 @@ export interface Change {
   readonly touched: readonly Touched[];
   /** Refused, it stays on the device for the teacher to deal with. */
   readonly staysIfRefused?: true;
+  /** Whose work it hands in, and for what. Its edits say only which hand-in when it adds to one. */
+  readonly handsIn?: Cell;
+  /** Refused changes whose pages this one has now. They leave the device in the one step that keeps this one: later, an
+      app closed in between would offer them again. Earlier, it would lose them. */
+  readonly inPlaceOf?: { readonly changes: readonly string[]; readonly files: readonly FileId[] };
 }
 
 /** A change the server would not take, and why. */

@@ -79,7 +79,10 @@ class AppStore implements Store {
   }
 
   async add(change: Change): Promise<void> {
-    this.#write([row(this.#waiting, change.id, change)]); // before anything waits
+    const { changes = [], files = [] } = change.inPlaceOf ?? {};
+    const refused = changes.map(key => ({ space: this.#refused(change.classId), key }));
+    this.#write([row(this.#waiting, change.id, change), ...refused]); // before anything waits
+    if (files.length) await shelf().files.remove(files);
   }
 
   async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {

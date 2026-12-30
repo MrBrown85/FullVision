@@ -41,7 +41,7 @@ export interface Store {
   /** Only what is needed to send: a year's marks stay where they are. */
   glance(classId: ClassId): Promise<Pick<KeptClass, 'number' | 'waiting'>>;
   /** Safe from the moment it is asked, though the app closes at once. Settles once it is written with the rest, in the
-      order asked; rejects when the device has no room. */
+      order asked, and what it is in place of is gone in that same step; rejects when the device has no room. */
   add(change: Change): Promise<void>;
   land(landing: Landing): Promise<void>;
   /** The changes, by their ids, that were refused and are dealt with. */
