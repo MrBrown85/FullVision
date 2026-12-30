@@ -14,12 +14,13 @@ export type * from '../data-api/oldPhotos.ts';
 
 const DAY = 86_400_000;
 const WARNED = 30 * DAY;
-/** When `fv-clear-out` runs each night on the live database, in UTC: a row in cron.job there, "47 3 * * *". */
+/** When `fv-clear-out` runs each night on the live database, in UTC: a row in cron.job there, "47 3 * * *".
+    database/functions/photos-going.sql has it too. */
 const RUNS_AT = [3, 47] as const;
 
 interface Going {
   readonly classId: ClassId;
-  /** A year from when it was last opened. */
+  /** The last night that leaves them. The next one takes them. */
   readonly goAfter: number;
 }
 /** What the server said to whoever is signed in. Null: nobody has asked it. */

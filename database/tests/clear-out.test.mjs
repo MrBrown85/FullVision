@@ -246,9 +246,11 @@ test('the owner is told which classes will lose their files and when, and nobody
   await unopenedFor(recent, 200);
   await goneFor('class', deleted.id, 1);
   const going = async person => JSON.parse(await askAs(person, 'select public.photos_going()'));
-  const after = await ask(`select to_json(opened_at + interval '1 year') from fv.class where id = '${mine.id}'`);
   // The page and the recording: what is in fv.recording_part and fv.take was never handed in.
-  assert.deepEqual(await going(owner), [{ class: mine.id, goAfter: JSON.parse(after), files: 2 }]);
+  assert.deepEqual(
+    (await going(owner)).map(({ class: id, files }) => [id, files]),
+    [[mine.id, 2]],
+  );
   // Asking is not opening it.
   assert.equal((await going(owner)).length, 1);
 
@@ -260,6 +262,30 @@ test('the owner is told which classes will lose their files and when, and nobody
   assert.equal((await going(owner)).length, 1);
   await clearOut();
   assert.deepEqual(await going(owner), []);
+});
+
+test('the night named is the one that takes them, about February 29 too and wherever the one asking is', async () => {
+  await handIn(mine, mine.ben, 'Neat.');
+  // Opened, and the last night that leaves them. The next night's run is over a year after it was opened.
+  const nights = [
+    ['2023-02-28T02:00Z', '2024-02-27T03:47Z'],
+    ['2023-02-28T18:00Z', '2024-02-29T03:47Z'], // a year before February 29 is February 28
+    ['2023-03-01T02:00Z', '2024-02-29T03:47Z'],
+    ['2024-02-29T02:00Z', '2025-02-28T03:47Z'],
+    ['2024-02-29T18:00Z', '2025-02-28T03:47Z'],
+    ['2025-03-08T23:30Z', '2026-03-08T03:47Z'],
+    ['2025-11-02T09:30Z', '2026-11-02T03:47Z'],
+  ];
+  for (const zone of ['UTC', 'America/Vancouver', 'Pacific/Auckland'])
+    for (const [opened, night] of nights) {
+      await ask(`update fv.class set opened_at = '${opened}' where id = '${mine.id}'`);
+      const said = await askAs(owner, `set local timezone = '${zone}'; select public.photos_going()`);
+      assert.deepEqual(
+        JSON.parse(said).map(({ goAfter }) => Date.parse(goAfter)),
+        [Date.parse(night)],
+        `${zone} ${opened}: ${said}`,
+      );
+    }
 });
 
 test('files with nothing left that uses them are taken out of storage, and no others', async () => {
