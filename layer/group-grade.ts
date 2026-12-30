@@ -81,9 +81,10 @@ export class GroupGrade {
 
   /** Those whose grade is plainly the group's: the most who have the same, or the only one with any, where Missing or
       Excused took another's copy. What only one of them has can be theirs from before they were a group, and then nobody's
-      is. Who is out can have a grade the group no longer has, and counts only when nobody else has one. */
-  holders(): readonly StudentId[] {
-    const linked = this.#members.filter(this.isIn);
+      is. Who is out can have a grade the group no longer has, and counts only when nobody else has one.
+      `without`: one who is to take it, so what they have themselves says nothing. */
+  holders(without?: StudentId): readonly StudentId[] {
+    const linked = this.#members.filter(each => each !== without && this.isIn(each));
     const graded = linked.filter(this.has);
     const here = graded.filter(student => !this.isOut(student));
     const among = here.length ? here : graded;

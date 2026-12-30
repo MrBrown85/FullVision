@@ -27,6 +27,8 @@ let edit,
   fills,
   groups,
   blankCells,
+  rowsOf,
+  blocks,
   parts;
 beforeAll(async () => {
   useDoor();
@@ -49,6 +51,8 @@ beforeAll(async () => {
   fills = await import('../data-api/fills.ts');
   groups = await import('../data-api/groups.ts');
   blankCells = await import('../data-api/blanks.ts');
+  rowsOf = await import('../features/grader/model/members.ts');
+  blocks = await import('../data-api/blocks.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });
@@ -961,4 +965,20 @@ it('a mark given on one with a grade of his own goes home to him alone, and Mark
   blankCells.unmarkBlankCells(ID, LAB);
   // No longer Missing, he has the group's, as anyone in it.
   expect([three('plan'), apart()]).toEqual([[3, 3, 3], []]);
+});
+
+it('a row that everyone with the group’s grade is apart on saves to nobody, not to the one with a grade of his own', async () => {
+  await groupsFirst(1);
+  typed.typeRowLevel(ANA, 'ask', 3);
+  // Set apart by that, he comes back in with his own.
+  parts.changes.add(ID, [{ student: 'cal', work: LAB, part: 'separate', put: null }]);
+  changes.noteChoice();
+  for (const each of [ANA, BEN]) groupRows.gradeRowSeparately(each, 'plan');
+  const place = { ...PLACE, studentId: 'ana' };
+  expect(grader.readGrader(place).cards.find(({ rowId }) => rowId === 'plan').own.savesFor).toBe(null);
+  expect(rowsOf.rowCellNow(place, 'plan', null)).toBe(null);
+  const [group] = blocks.readBlocks(ID, LAB);
+  expect(blocks.readRowLines(ID, LAB, group, 'plan').group).toBe(null);
+  fills.fillBlock(ID, LAB, group, { level: 4, plusMinus: 0 });
+  expect(three('plan')).toEqual([4, 4, 1]);
 });

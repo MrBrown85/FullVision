@@ -5,6 +5,7 @@ import { printName, readAssessment } from '../../../data-api/assessments.ts';
 import { hasQuiz, hidesChecklists, readCountsAs, readLevelWords, readScoreBox } from '../../../data-api/grading.ts';
 import type { ScoreBox } from '../../../data-api/grading.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
+import { hasOwnGrade } from '../../../data-api/groups.ts';
 import type { Marking } from '../../../data-api/marking.ts';
 import { readBoxes, readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Student } from '../../../data-api/students.ts';
@@ -47,6 +48,7 @@ const DOOR = {
   ...GRADE_DOOR,
   ...PRINT_DOOR,
   mayRevise,
+  hasOwnGrade,
   hasQuiz,
   hidesChecklists,
   lookForReadings,

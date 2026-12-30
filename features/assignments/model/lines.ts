@@ -169,7 +169,8 @@ function noLineWords(
   { group, graded }: Block,
   { own }: RowLines,
 ): string {
-  const away = graded.filter(id => !own.includes(id));
+  const isOut = (studentId: StudentId) => readMark({ classId, studentId, assessmentId }).locked;
+  const away = graded.filter(id => !own.includes(id) && isOut(id));
   if (!away.length) return `Everyone in ${group} is graded separately on this row.`;
   const who = away.map(studentId => {
     const isExcused = readMark({ classId, studentId, assessmentId }).status === 'excused';

@@ -1,7 +1,7 @@
 // A group's rows where some are each student's own: whose a row's levels are saved for, and a line for each student graded
 // there on their own.
 import type { GradeUnit } from '../../../data-api/groups.ts';
-import { readGradeUnits } from '../../../data-api/groups.ts';
+import { hasOwnGrade, readGradeUnits } from '../../../data-api/groups.ts';
 import type { RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Marked, Marking, MarkingRow } from '../../../data-api/marking.ts';
 import { readBoxes, readMarked, readMarking } from '../../../data-api/marking.ts';
@@ -17,7 +17,7 @@ import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
 import { openUnit } from './queue.ts';
 
-const MARKS = { readBoxes, readMark, readMarked };
+const MARKS = { hasOwnGrade, readBoxes, readMark, readMarked };
 export const MEMBERS_DOOR = { ...MARKS, readGradeUnits, readMarking, readRowsApart, readStudents };
 type MemberReads = typeof MARKS;
 
@@ -71,11 +71,13 @@ export interface RowOwn {
 
 const isApart = (rows: RowsApart, id: StudentId, rowId: RowId): boolean => Boolean(rows.apart[id]?.includes(rowId));
 
-/** The one a group's row is saved for: the grade's own student, or the first still with the group there. */
+/** The one a group's row is saved for: the grade's own student, or the first still with the group there, but
+    never one with a grade of their own. */
 function savedFor(cell: Cell, unit: GradeUnit, rows: RowsApart, rowId: RowId, door: MemberReads): StudentId | null {
   const isWith = (id: StudentId) => !isApart(rows, id, rowId);
   if (isWith(unit.studentId)) return unit.studentId;
-  return unit.members.find(id => isWith(id) && !door.readMark({ ...cell, studentId: id }).locked) ?? null;
+  const isGroups = (at: Cell): boolean => !door.readMark(at).locked && !door.hasOwnGrade(at);
+  return unit.members.find(id => isWith(id) && isGroups({ ...cell, studentId: id })) ?? null;
 }
 
 /** Their comment on the row, and any other they hold there from before it was their own, to change or clear. */

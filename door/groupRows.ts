@@ -45,10 +45,9 @@ const gradeOf = (cell: Cell): readonly Held[] =>
 
 /** The others whose grade could be copied: still with the group, and not Missing or Excused. Those with the group's first. */
 const holdersFor = (cell: Cell): readonly Cell[] => {
-  const graded = groupWith(cell)?.graded ?? [];
+  const graded = groupWith(cell)?.graded.filter(id => id !== cell.studentId) ?? [];
   const first = withItsGrade(cell.classId, cell.assessmentId, graded);
   return [...first, ...graded.filter(id => !first.includes(id))]
-    .filter(id => id !== cell.studentId)
     .map(studentId => ({ ...cell, studentId }))
     .filter(each => !isWithheld(markOn(each)));
 };
@@ -97,8 +96,8 @@ export const readRowSource = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId): StudentId | null => {
     const cell = { classId, studentId, assessmentId };
     if (isLocked(cell) || isSeparate(cell)) return null;
-    const from = holdersFor(cell).find(each => !rowsSeparate(each).includes(keyOf(rowId)));
-    return from && !isAlike(onRow(cell, rowId), onRow(from, rowId)) ? from.studentId : null;
+    const from = holdersFor(cell).filter(each => !rowsSeparate(each).includes(keyOf(rowId)));
+    return from.find(each => !isAlike(onRow(cell, rowId), onRow(each, rowId)))?.studentId ?? null;
   },
 );
 

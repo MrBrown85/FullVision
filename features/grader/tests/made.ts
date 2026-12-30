@@ -162,6 +162,7 @@ type Door = GraderReads & GraderActs & OfferDoor & ReturnDoor;
 /** Nothing in, nothing returned, and every save goes. */
 const QUIET: Door = {
   hasQuiz: () => false,
+  hasOwnGrade: () => false,
   readRowsApart: () => null,
   keepsMarks: () => true,
   readWhoSees: () => 'onReturn',

@@ -41,6 +41,9 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
   });
 });
 
+/** Whether a student graded with a group has a grade of their own that isn't the group's. The old layer can't tell. */
+export const hasOwnGrade = (_cell: Cell): boolean => false;
+
 /** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];

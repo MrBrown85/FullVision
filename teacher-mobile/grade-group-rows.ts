@@ -13,6 +13,7 @@
 import type { Assessment } from '../data-api/assessments.ts';
 import type { CompetencyRow } from '../data-api/byCompetency.ts';
 import { readCellShown, readKeptText } from '../data-api/grades.ts';
+import { hasOwnGrade } from '../data-api/groups.ts';
 import { type RowId, type StudentId, toClassId } from '../data-api/ids.ts';
 import { type Cell, readMark } from '../data-api/marks.ts';
 import { readRowsApart, type RowsApart } from '../data-api/rowsApart.ts';
@@ -179,7 +180,8 @@ export const MGroupRows = (function () {
     var group = rows
       .filter(r => !split.each.includes(r))
       .map(function (r) {
-        var with_ = order.filter(m => !_isApart(split, m, r));
+        // Never one with a grade of their own that isn't the group's, but where the whole card is theirs.
+        var with_ = order.filter(m => !_isApart(split, m, r) && (m === first || !hasOwnGrade(cellOf(cid, m, a.id))));
         var who = with_.find(m => !isHeld(m)) || with_[0];
         return who ? _row(cid, a, who, r, _moreBtn(cid, a, r, '')) : '';
       })

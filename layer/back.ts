@@ -150,7 +150,10 @@ class MarksBack implements Back {
       this.#putBack(press, did, did.left.student);
       for (const student of this.#joined(did)) this.#putBack(press, did, student);
     }
-    for (const cell of freed) this.#group(press, cell)?.comeBack(back.some(did => isTheirs(did) && isOf(did, cell)));
+    for (const cell of freed) {
+      const isGroups = back.some(did => isTheirs(did) && isOf(did, cell));
+      this.#group(press, cell)?.comeBack((isGroups && this.#then.get(markKey(cell))?.mark) || null);
+    }
     if (back.length) this.#noteBack(press);
     return press;
   }

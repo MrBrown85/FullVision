@@ -15,7 +15,7 @@ import {
   wordsOn,
 } from './alone.ts';
 import type { Words } from './alone.ts';
-import { isSame, partKey } from './change.ts';
+import { isAlike, isSame, partKey } from './change.ts';
 import type { Held, MarkEdit, MarkState } from './change.ts';
 import { GroupGrade, isShared, rowIn } from './group-grade.ts';
 import type { StudentId } from './ids.ts';
@@ -177,24 +177,26 @@ export class GroupPress {
     this.#edit(student, { ...row, part: 'separate', put: null });
     if (!this.#isLinked()) return;
     const only = row.criterion ?? row.competency;
-    const from = isWithheld(this.#read()) ? undefined : this.#groupsFor(only);
+    const from = isWithheld(this.#read()) ? null : this.#groupsFor(only);
     // Nobody to take the group's from: what was written for them stays theirs, and is no one else's once they are back.
     if (!from) return this.#keepWords(only);
     for (const held of this.#wordsOf(only)) {
       const own = lineLeft(this.#read().parts, partKey(held));
       this.#say(student, held, { groups: null, own });
     }
-    this.#bring(this.#read(from), student, this.#apartFrom(from), only);
+    if (from === 'nothing') this.#bring({ ...this.#read(), parts: {} }, student, this.#ownRows(), only);
+    else this.#bring(this.#read(from), student, this.#apartFrom(from), only);
   }
 
-  /** After Undo of Missing or Excused: the group's grade as it is now, where theirs was the group's (`hadIt`) or they had none. */
-  comeBack(hadIt: boolean): void {
-    this.#noted(() => this.#comeBack(hadIt));
+  /** After Undo of Missing or Excused: the group's grade as it is now, where theirs was the group's (`had`: the mark it was on)
+      or they had none. */
+  comeBack(had: MarkState | null): void {
+    this.#noted(() => this.#comeBack(had));
   }
 
-  #comeBack(hadIt: boolean): void {
-    if (!this.#isLinked() || (!hadIt && this.#hasGrade(this.#cell.student))) return;
-    const from = this.#source();
+  #comeBack(had: MarkState | null): void {
+    if (!this.#isLinked() || (!had && this.#hasGrade(this.#cell.student))) return;
+    const from = this.#source() ?? (had && this.#receivers().find(peer => this.#isAsMine(peer, had)));
     if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from));
   }
 
@@ -248,12 +250,17 @@ export class GroupPress {
     }
   }
 
-  #groupsFor = (only: string | undefined): StudentId | undefined =>
-    only ? this.#onRow(only) : (this.#source() ?? this.#receivers()[0]);
-
-  #onRow(row: string): StudentId | undefined {
-    const from = this.#receivers().filter(peer => !this.#apartFrom(peer).has(row));
-    return this.#grade.holders().find(peer => from.includes(peer)) ?? from[0];
+  /** The mark a student takes the group's grade from, back in it: an empty one where nobody plainly has it. Null: nobody is
+      there to take it from. */
+  #groupsFor(only: string | undefined): StudentId | 'nothing' | null {
+    if (!only) return this.#source() ?? (this.#receivers().length ? 'nothing' : null);
+    const on = this.#receivers().filter(peer => !this.#apartFrom(peer).has(only));
+    const holders = this.#grade.holders(this.#cell.student);
+    const rowOn = (peer: StudentId): readonly Held[] =>
+      this.#shared(this.#read(peer), new Set()).filter(held => this.#rowOf(held) === only);
+    const [first, ...more] = holders.length ? on.filter(peer => holders.includes(peer)) : on;
+    if (first && more.every(peer => isAlike(rowOn(first), rowOn(peer)))) return first;
+    return on.length ? 'nothing' : null;
   }
 
   /** What is written for the student on this row, or on all that the group shares. */
@@ -315,11 +322,15 @@ export class GroupPress {
   }
 
   /** Who the student's group grade is taken from: a member who has it, else, for a student with none on the group's rows,
-      one who is Missing or Excused and was the last to hold it. */
+      one who is Missing or Excused and was the last to hold it. Nobody, where the others' grades differ and none is plainly
+      the group's: one of them is a student's own. */
   #source(): StudentId | undefined {
-    const here = this.#receivers();
-    const holder = this.#grade.holders().find(peer => here.includes(peer)) ?? here.find(this.#hasGrade);
-    if (holder || this.#grade.gradeOn(this.#read(), this.#apartFrom(this.#cell.student)).length) return holder;
+    const [here, student] = [this.#receivers(), this.#cell.student];
+    const holder = this.#grade.holders(student).find(peer => here.includes(peer));
+    const [first, ...more] = here.filter(this.#hasGrade);
+    if (holder || first)
+      return holder ?? (more.every(peer => this.#grade.isSame(first ?? peer, peer)) ? first : undefined);
+    if (this.#grade.gradeOn(this.#read(), this.#apartFrom(student)).length) return undefined;
     const kept = this.#peers().filter(this.#hasGrade);
     const isScored = (peer: StudentId) =>
       this.#shared(this.#read(peer), this.#apartFrom(peer)).some(({ part }) => SCORES.has(part) || part === 'tick');

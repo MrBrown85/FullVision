@@ -85,6 +85,17 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
   return [...inGroups, ...students.filter(id => !groups.some(({ members }) => members.includes(id))).map(alone)];
 });
 
+/** Whether a student graded with a group has a grade of their own that isn't the group's: nothing given to the group goes on
+    their mark first. */
+export function hasOwnGrade(cell: Cell): boolean {
+  const { classId, assessmentId, studentId } = cell;
+  const work = layer().work.workOf(classId, assessmentId);
+  const students = everyone(classId).map(({ id }) => id);
+  const group = groupsAmong(classId, assessmentId, students)?.find(({ members }) => members.includes(studentId));
+  if (!work || !group) return false;
+  return new GroupGrade(work, group.graded, id => saidOn({ ...cell, studentId: id })).isOwn(studentId);
+}
+
 /** Everyone a save or a Return for this student reaches: the group still graded with them, or the student alone. */
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];

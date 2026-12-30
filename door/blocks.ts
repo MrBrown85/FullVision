@@ -5,7 +5,7 @@ import type { Block, RowLines } from '../data-api/blocks.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
 import { may } from './access.ts';
-import { groupsAmong, leadOf } from './groups.ts';
+import { groupsAmong, hasOwnGrade, leadOf } from './groups.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
@@ -66,7 +66,8 @@ export function readRowLines(
   const lead = leadOf(classId, assessmentId, block.graded, isWhole) ?? block.studentId;
   const isOn = (id: StudentId): boolean => !isApart(id) && !isAway(id);
   const next = isApart(lead) ? leadOf(classId, assessmentId, block.graded, isOn) : lead;
-  const group = next && isApart(next) ? block.graded.find(isOn) : next;
+  // Never one with a grade of their own: then the row has nobody to grade for the group.
+  const group = next && isApart(next) ? block.graded.find(id => isOn(id) && !hasOwnGrade(cellOf(id))) : next;
   return { isForEach: false, group: group ?? null, own: block.graded.filter(isApart) };
 }
 
