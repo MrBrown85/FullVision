@@ -399,7 +399,8 @@ jobs:
             # its first parent is the base and the diff is the pull request.
             git diff --name-only HEAD^1 HEAD > changed.txt
             cat changed.txt
-            if [ -s changed.txt ] && ! grep -v -E '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt | grep -q .; then
+            # In one grep: piped into a second, a list of 2,000 files broke the pipe, which read as docs only.
+            if [ -s changed.txt ] && ! grep -qvE '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt; then
               browser=false
             elif [ -s changed.txt ] && ! grep -q -E '^(scripts/split/same-program\.mjs|scripts/size-limits\.mjs|scripts/typecheck-ratchet\.mjs|package\.json|package-lock\.json|\.github/)' changed.txt; then
               prove=true
