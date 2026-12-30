@@ -16,8 +16,8 @@ final class KeptWorkTests {
     func write(_ session: TeacherSession?) { kept = session.map { .found($0) } ?? .nothing }
   }
 
-  private static let teacher = "aaaaaaaa-0000-4000-8000-00000000000a"
-  private static let day: TimeInterval = 86_400
+  private nonisolated static let teacher = "aaaaaaaa-0000-4000-8000-00000000000a"
+  private nonisolated static let day: TimeInterval = 86_400
   private let keeper = Keeper(.nothing)
   private let settings = UserDefaults(suiteName: UUID().uuidString)!
   private let store = Store(
