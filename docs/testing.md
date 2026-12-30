@@ -6,7 +6,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the Swift apps' quick check when a pull request touches them or what they pack: the Mac app's tests, the students' iPhone app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/2026-12-29-mac-app-on-ice.md`). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
 The browser tests run in 16 shards, so two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
@@ -194,16 +194,12 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 ## The Mac as a runner
 
-Two repository variables choose where the Swift jobs in `.github/workflows/ios.yml` run, each by a runner's label. `MAC_APP_RUNNER` is for `mac-app` alone, `MAC_RUNNER` for the others. Neither is set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026). `fullvision-mac-app` in `MAC_APP_RUNNER` would send `mac-app` back to Colin's Mac: only on their word.
+The repository variable `MAC_RUNNER` chooses where the Swift jobs in `.github/workflows/ios.yml` run, by a runner's label. It is not set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026).
 
-`mac-app` runs only for what the Mac app is built from: a change to an iPhone app alone skips it (`PHONE` in `scripts/ios-changes.mjs`; Colin, Dec 25 2026). `iphone-app` fails when `mac-app` fails or is cancelled, so a broken Mac check blocks every pull request that reaches the Swift apps.
-
-On GitHub's Macs it runs a shorter set (Colin, Dec 26 2026): 15 suites that press keys and buttons in a window at speed are left out, named in `ios/test-mac.sh`. Nothing runs those by itself. `bash ios/test-mac.sh` on a Mac runs every test, windows and all, so only when Colin says.
+No job builds or tests the Mac app, and nobody runs `bash ios/test-mac.sh` while it is on ice (`docs/decisions/2026-12-29-mac-app-on-ice.md`).
 
 There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 
 The second Mac does no FullVision work any more (Colin, Dec 25 2026). A job waits up to a day for a Mac that is off.
-
-After a merge, `mac-app` is skipped on main when the merge's files are exactly those the pull request's `mac-app` passed on (`scripts/mac-repeat.mjs`). `iphone-app` is then green and names the run it stands on. With any doubt it runs. The other Swift jobs and the browser tests are never skipped this way.
 
 The repository is public, so **Settings › Actions › Require approval for all external contributors stays on**. A fork's pull request goes to GitHub's Macs, but a fork can rewrite the workflow: the setting is the lock.
