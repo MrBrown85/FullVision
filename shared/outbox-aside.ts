@@ -31,12 +31,24 @@ function noted(): string | null {
     return null;
   }
 }
-/** An app from before gave a save no owner once the sign-in had gone. It is whose the last one before it from the same page
-    was. Nothing else on the device is sure, so any other waits for good rather than go in as the wrong teacher. */
-function madeBy(entry: QueueEntry, all: QueueEntry[]): string | null {
+/** Whose a save with no owner is: an app from before gave it none once the sign-in had gone. It is the last teacher's here
+    before this page opened, unless another's save waited here too: then either could have made it. With no last teacher
+    noted, it is whose the last one before it from the same page was. Null: it waits rather than go in as the wrong one's. */
+function madeBy(entry: QueueEntry, all: QueueEntry[], last: string | null): string | null {
+  const known = all.filter(({ owner }) => owner);
+  if (last) return known.every(({ owner }) => owner === last) ? last : null;
   const { tab, created_at: at } = entry;
-  const before = all.filter(each => each.owner && tab && each.tab === tab && each.created_at <= at);
+  const before = known.filter(each => tab && each.tab === tab && each.created_at <= at);
   return before.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0]?.owner || null;
+}
+
+/** Gives those with no owner theirs, by what waited here when the page opened. True when there were any. */
+function name(all: QueueEntry[], last: string | null, openedAt: string): boolean {
+  const unnamed = all.filter(({ owner }) => owner === null);
+  const found = all.filter(({ created_at }) => created_at < openedAt);
+  const owners = unnamed.map(each => madeBy(each, found, last));
+  unnamed.forEach((each, at) => (each.owner = owners[at]));
+  return unnamed.length > 0;
 }
 
 /** Sign Out takes this device's data with it, but not what another teacher has yet to send. */
@@ -107,6 +119,8 @@ interface Sorted {
 
 /** One page's. */
 export function outboxOwners() {
+  /** As this page opened: a sign-in on it may change the note before the outbox is sorted. */
+  const [lastAtOpen, openedAt] = [noted(), new Date().toISOString()];
   /** The teacher signed in here last, while the device still says another: it had no room, or is yet to be told. */
   let unnoted: string | null = null;
   /** Back in the outbox since this page loaded. When the device could not store that, they are still aside as well, and this
@@ -124,8 +138,7 @@ export function outboxOwners() {
     const said = noted();
     if (said || unnoted) unnoted = said === teacher ? null : teacher;
     const all = [...entries, ...dead];
-    const unnamed = all.filter(({ owner }) => owner === null);
-    for (const each of unnamed) each.owner = madeBy(each, all);
+    const isNamed = name(all, lastAtOpen, openedAt);
 
     const [waits, failed] = [entries.filter(e => !stays(e, false)), dead.filter(e => !stays(e, true))];
     const gone = new Set<string>();
@@ -139,7 +152,7 @@ export function outboxOwners() {
     }
 
     const back = broughtBack(teacher);
-    if (!back && !gone.size && !unnamed.length) return null;
+    if (!back && !gone.size && !isNamed) return null;
     const isNew = ({ id }: QueueEntry) => !cameBack.has(id) && !all.some(each => each.id === id);
     const isLeft = ({ id }: QueueEntry) => !gone.has(id);
     const own = (back?.entries || []).filter(isNew).map(entry => ({ ...entry, sent_at: undefined }));

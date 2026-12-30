@@ -1,7 +1,7 @@
 {
   "proofs": {
     "a save kept by an app from before, with nobody’s name > goes in as the teacher whose save its page made before it, and as nobody else": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to deeply equal ArrayContaining{…}",
       "fault": {
@@ -13,11 +13,27 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
-    "a save kept by an app from before, with nobody’s name > is sent as nobody’s, and stays on the device, when its page made the next teacher’s save after it": {
-      "commit": "2d4005f92",
+    "a save kept by an app from before, with nobody’s name > goes in once as the one teacher this device knows, at their next sign-in": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a save kept by an app from before, with nobody’s name > is sent as nobody’s, and stays on the device, when another teacher’s save waited beside it, though the last one here is known": {
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [ [ …(3) ] ] to deeply equal []",
       "fault": {
@@ -29,11 +45,27 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What one teacher saved after their sign-in ended goes in as the next teacher's, and the next one sees it."
+    },
+    "a save kept by an app from before, with nobody’s name > is sent as nobody’s, and stays on the device, when its page made the next teacher’s save after it": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [ [ …(3) ] ] to deeply equal []",
+      "fault": {
+        "find": "!!owner && entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "false && entry.owner !== owner;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What one teacher saved after their sign-in ended goes in as the next teacher's, and the next one sees it."
     },
     "a save kept by an app from before, with nobody’s name > is sent as nobody’s, and stays on the device, when nothing says whose it is": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [ [ …(3) ] ] to deeply equal []",
       "fault": {
@@ -45,43 +77,59 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What one teacher saved after their sign-in ended goes in as the next teacher's, and the next one sees it."
     },
-    "a save kept by an app from before, with nobody’s name > is sent as nobody’s, and stays on the device, when the device has the next teacher’s classes, which may have come after it": {
-      "commit": "2d4005f92",
+    "a save kept by an app from before, with nobody’s name > waits for the last teacher here when another signs in as the page opens": {
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ] ] to deeply equal []",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "!!owner && entry.owner !== undefined && entry.owner !== owner;",
-        "replace": "false && entry.owner !== owner;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
       "line": 539,
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What one teacher saved after their sign-in ended goes in as the next teacher's, and the next one sees it."
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a save kept by an app from before, with nobody’s name > waits for the last teacher here when another signs in on the page itself, which notes them before the outbox is asked": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -93,11 +141,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "A teacher whose sign-in has gone goes on working and is never asked to sign in, while nothing is saved."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -109,107 +157,107 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(13) ] to have a length of 4 but got 16",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
-      "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(3) ] to have a length of 3 but got 6",
-      "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
-      },
-      "line": 145,
-      "result": "proved",
-      "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
-    },
-    "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a sign-in that ended, as said by \"Auth session missing!\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to have a length of 3 but got +0",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -221,11 +269,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "A teacher whose sign-in has gone goes on working and is never asked to sign in, while nothing is saved."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -237,43 +285,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(9) ] to have a length of 4 but got 12",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -285,11 +333,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
@@ -301,43 +349,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Auth session missing!\", saves kept in localStorage > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -349,11 +397,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -365,107 +413,107 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(13) ] to have a length of 4 but got 16",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
-      "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(3) ] to have a length of 3 but got 6",
-      "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
-      },
-      "line": 145,
-      "result": "proved",
-      "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
-    },
-    "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a sign-in that ended, as said by \"JWT expired\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to have a length of 3 but got +0",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -477,11 +525,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -493,43 +541,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(9) ] to have a length of 4 but got 12",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -541,11 +589,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
@@ -557,43 +605,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"JWT expired\", saves kept in localStorage > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -605,11 +653,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -621,107 +669,107 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(13) ] to have a length of 4 but got 16",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
-      "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(3) ] to have a length of 3 but got 6",
-      "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
-      },
-      "line": 145,
-      "result": "proved",
-      "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
-    },
-    "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a sign-in that ended, as said by \"Unauthorized\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to have a length of 3 but got +0",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -733,11 +781,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -749,43 +797,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(9) ] to have a length of 4 but got 12",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -797,11 +845,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
@@ -813,43 +861,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"Unauthorized\", saves kept in localStorage > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -861,11 +909,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -877,107 +925,107 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(13) ] to have a length of 4 but got 16",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
-      "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(3) ] to have a length of 3 but got 6",
-      "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
-      },
-      "line": 145,
-      "result": "proved",
-      "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
-    },
-    "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
+    },
+    "a sign-in that ended, as said by \"not authenticated\", saves kept in IndexedDB > what she makes is hers when the device has no room to note who is signed in": {
+      "commit": "080003949",
+      "date": "2026-12-30",
+      "failure": "expected [] to have a length of 3 but got +0",
+      "fault": {
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
+      },
+      "line": 539,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > a new student and the score behind them wait together, and the score goes in on the student the server made": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ] ] to deeply equal [ [ …(3) ], [ …(3) ] ]",
+      "failure": "expected [] to deeply equal [ [ …(3) ], [ …(3) ] ]",
       "fault": {
-        "find": "({ ...entry, sent_at: undefined })",
-        "replace": "({ ...entry, id: crypto.randomUUID(), sent_at: undefined })"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 145,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "With two tabs open, what a teacher saved after their sign-in ended goes in twice."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > a save made once it has gone asks her to sign in, though nothing is sent": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected \"vi.fn()\" to be called at least once",
       "fault": {
@@ -989,11 +1037,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > hers go in once when she is the next to sign in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -1005,43 +1053,43 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > hers go in once when two tabs take them back at the same moment": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(9) ] to have a length of 4 but got 12",
+      "failure": "expected [ +0, +0 ] to deeply equal [ 4, 4 ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > nothing of hers is sent, shown or counted for the next teacher, and each goes in once when she is back": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
-      "failure": "expected [ [ …(3) ], [ …(3) ], [ …(3) ], …(5) ] to have a length of 4 but got 8",
+      "failure": "expected [] to deeply equal [ [ …(3) ] ]",
       "fault": {
-        "find": "stored: () => back && letGo(teacher),",
-        "replace": "stored: () => undefined,"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 151,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "What a teacher saved after their sign-in ended goes in again at each later sign-in: a second class, a second observation."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > the next teacher’s Sign Out leaves hers on the device": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 4 but got +0",
       "fault": {
@@ -1053,11 +1101,11 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > what she makes is hers after a reload without a sign-in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
@@ -1069,24 +1117,24 @@
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
       "sourceHash": "3648fec262bbecba",
-      "testHash": "bff37e0f7c34ed8b",
+      "testHash": "13f80e89b45c9b8b",
       "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     },
     "a sign-in that ended, as said by \"not authenticated\", saves kept in localStorage > what she makes is hers when the device has no room to note who is signed in": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to have a length of 3 but got +0",
       "fault": {
-        "find": "if (said || unnoted) unnoted = said === teacher ? null : teacher;",
-        "replace": "unnoted = null;"
+        "find": "entry.owner !== undefined && entry.owner !== owner;",
+        "replace": "entry.owner !== undefined;"
       },
-      "line": 125,
+      "line": 539,
       "result": "proved",
       "runner": "vitest",
-      "source": "shared/outbox-aside.ts",
-      "sourceHash": "473a2f5e50d7deb8",
-      "testHash": "bff37e0f7c34ed8b",
-      "why": "On a full device, what a teacher saves after their sign-in ended goes in as nobody's, or as the teacher before them."
+      "source": "shared/offline-queue.ts",
+      "sourceHash": "3648fec262bbecba",
+      "testHash": "13f80e89b45c9b8b",
+      "why": "What a teacher saved after their sign-in ended is taken from them at their own next sign-in."
     }
   },
   "test": "tests/save-after-sign-in-ended.test.js"

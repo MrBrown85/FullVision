@@ -1,7 +1,7 @@
 {
   "proofs": {
     "shared/supabase.ts > and Sign Out takes this teacher’s saves off the device, but not what another has yet to send": {
-      "commit": "2d4005f92",
+      "commit": "080003949",
       "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ Array(1) ]",
       "fault": {

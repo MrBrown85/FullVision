@@ -284,8 +284,17 @@ describe('a save kept by an app from before, with nobody’s name', () => {
     localStorage.clear();
     landed = [];
     globalThis.getSupabase = () => ({
-      rpc: async (name, params) => (landed.push([teacher(), name, params]), { data: null, error: null, status: 200 }),
+      rpc: async (name, params) => {
+        const who = teacher();
+        if (!who) return { data: null, ...ENDED['JWT expired'] };
+        landed.push([who, name, params]);
+        return { data: null, error: null, status: 200 };
+      },
     });
+    globalThis.refreshSupabaseSession = async () => {
+      throw new Error('Auth session missing!');
+    };
+    globalThis.showSessionExpiredToast = vi.fn();
   });
   afterEach(() => {
     page.clear();
@@ -294,9 +303,51 @@ describe('a save kept by an app from before, with nobody’s name', () => {
     Object.assign(globalThis, real);
   });
 
+  const observed = { p_course_id: id(6), p_body: 'Asked a sharp question' };
+  const then = '2026-12-29T09:00:00Z';
+  /** Ana's sign-in went by a timer, so nothing of hers waits before what she wrote next. */
+  const keepAnas = (more = []) => {
+    localStorage.setItem('gb-owner', ANA);
+    keep(more, { tab: 't1', created_at: then, endpoint: 'create_observation', payload: observed });
+  };
+  const bosSave = (tab, created_at) => ({
+    ...{ id: id(8), owner: BO, tab, created_at },
+    ...{ key: 'x', endpoint: 'noop', payload: {} },
+  });
+  const ofNameless = name => landed.filter(([, each]) => each === name);
+
+  it('goes in once as the one teacher this device knows, at their next sign-in', async () => {
+    keepAnas();
+    await signIn(ANA);
+    await signIn(ANA);
+    expect(landed).toEqual(by(ANA, [['create_observation', observed]]));
+    expect(seen()).toEqual(NOTHING);
+  });
+
+  it.each([
+    ['as the page opens', signIn],
+    [
+      'on the page itself, which notes them before the outbox is asked',
+      async who => {
+        await open();
+        signedInAs(who);
+        _scopeLocalDataToTeacher(who);
+        page.enqueue('create_course', { p_name: 'Art 8' });
+        await page.resume();
+      },
+    ],
+  ])('waits for the last teacher here when another signs in %s', async (_where, comesIn) => {
+    keepAnas();
+    await comesIn(BO);
+    expect(ofNameless('create_observation')).toEqual([]);
+    expect(seen()).toEqual(NOTHING);
+    await signIn(ANA);
+    expect(ofNameless('create_observation')).toEqual(by(ANA, [['create_observation', observed]]));
+  });
+
   it('goes in as the teacher whose save its page made before it, and as nobody else', async () => {
     const other = { id: id(8), owner: ANA, key: 'x', endpoint: 'update_student', payload: { p_id: id(3) } };
-    const [tab, before, then] = ['t1', '2026-12-20T09:00:00Z', '2026-12-20T09:05:00Z'];
+    const [tab, before] = ['t1', '2026-12-29T08:55:00Z'];
     keep([{ ...other, tab, created_at: before }], { tab, created_at: then });
     await signIn(BO);
     expect(landed).toEqual([]);
@@ -308,23 +359,23 @@ describe('a save kept by an app from before, with nobody’s name', () => {
   it.each([
     ['nothing says whose it is', () => keep([])],
     [
-      'the device has the next teacher’s classes, which may have come after it',
-      () => (keep([]), localStorage.setItem('gb-owner', BO)),
+      'another teacher’s save waited beside it, though the last one here is known',
+      () => {
+        localStorage.setItem('gb-owner', ANA);
+        keep([bosSave('t2', '2026-12-29T09:05:00Z')], { tab: 't1', created_at: then });
+      },
     ],
     [
       'its page made the next teacher’s save after it',
-      () => {
-        const own = { id: id(8), owner: BO, tab: 't1', key: 'x', endpoint: 'noop', payload: {} };
-        keep([{ ...own, created_at: '2026-12-20T09:05:00Z' }], { tab: 't1', created_at: '2026-12-20T09:00:00Z' });
-      },
+      () => keep([bosSave('t1', '2026-12-29T09:05:00Z')], { tab: 't1', created_at: then }),
     ],
   ])('is sent as nobody’s, and stays on the device, when %s', async (_why, kept) => {
     kept();
     await signIn(BO);
-    expect(landed.filter(([, name]) => name === nameless.endpoint)).toEqual([]);
+    expect(ofNameless(nameless.endpoint)).toEqual([]);
     await signOut();
     await signIn(ANA);
-    expect(landed.filter(([, name]) => name === nameless.endpoint)).toEqual([]);
+    expect(ofNameless(nameless.endpoint)).toEqual([]);
     expect(seen()).toEqual(NOTHING);
     expect(JSON.stringify(localStorage._store ?? { ...localStorage })).toContain('Science 9');
   });
