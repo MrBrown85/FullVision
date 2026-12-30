@@ -237,9 +237,9 @@ import Testing
     #expect(after == nil && onPhone.isEmpty)
   }
 
-  /// A save landed and the phone never heard, then the answer was changed. What the server holds is this phone's own,
-  /// so the change goes.
-  @Test func aChangeGoesOverAnAnswerThatLandedUnheard() async throws {
+  /// A save landed and the phone never heard, then the answer was changed. What the server holds could as well be
+  /// another device's, so the change waits for the quiz to be opened.
+  @Test func aChangeOverAnAnswerThatLandedUnheardWaitsForTheQuiz() async throws {
     let (session, quiz) = try await openQuiz()
     let q = try #require(quiz.questions.first { $0.kind == .short })
     await server.loseReplies(true)
@@ -250,12 +250,31 @@ import Testing
     left.quiz.stop()
     await server.refuse("quiz-save", nil)
 
-    await start().resume()
-    try await until { onPhone.isEmpty }
+    try await readAndSettle()
     let after = try await onServer(left)
-    #expect(after == .string("Diffusion") && onPhone.isEmpty)
+    #expect(after == .string("Osmosis") && kept(left) == .string("Diffusion"))
   }
 
+  /// True, then False, both with no connection; then True on a Chromebook. That True is the newer answer, though this
+  /// phone once tried to send the same one. By hand: the server keeps True.
+  @Test func anotherDevicesAnswerIsNotTakenForOneThisPhoneTriedToSend() async throws {
+    let (session, quiz) = try await openQuiz()
+    let q = try #require(quiz.questions.first { $0.kind == .trueFalse })
+    _ = try await offline(.bool(true), q, session, quiz)
+    let tries = await asked("quiz-save")
+    let left = try await offline(.bool(false), q, session, quiz)
+    try await until { await asked("quiz-save") > tries }
+    left.quiz.stop()
+    _ = try await server.demo.quizSave(left.quiz.id, question: q.id, .bool(true), version: nil, left.me)
+    await server.refuse("quiz-save", nil)
+
+    try await readAndSettle()
+    let after = try await onServer(left)
+    #expect(after == .bool(true) && kept(left) == .bool(false))
+  }
+}
+
+extension KeptQuizAnswersTests {
   /// The quiz opened and closed again while saves fail does not make the phone's older answer the newer one.
   @Test func openingTheQuizWithNoConnectionDoesNotLetTheOlderAnswerGoLater() async throws {
     let left = try await answerWithNoConnection()
@@ -328,9 +347,7 @@ import Testing
     let after = try await onServer(left)
     #expect(after == .string("Newest"))
   }
-}
 
-extension KeptQuizAnswersTests {
   /// The app opened again, the class read, and time for a kept answer to go if it is going to.
   private func readAndSettle() async throws {
     let opens = await asked("quiz")
