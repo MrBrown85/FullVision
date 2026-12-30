@@ -40,6 +40,11 @@ const COMPETENCIES = { ...TEST_LEARNING_MAP, _customized: true };
 async function openWith(page, made) {
   await page.goto(NEW_APP + '/login.html?demo=1');
   await expect(page.getByRole('complementary').getByRole('listitem')).toHaveCount(27);
+  await putIn(page, made);
+}
+
+/** These classes in place of those in Demo Mode now. */
+async function putIn(page, made) {
   await page.evaluate(list => {
     const courses = list.map(({ id, name, style = 'proficiency' }) => [id, { id, name, gradingSystem: style }]);
     localStorage.setItem('gb-courses', JSON.stringify(Object.fromEntries(courses)));
@@ -185,7 +190,8 @@ test('leaves a draft out until it is assigned (A4)', async ({ page }) => {
   await expect(page.getByRole('columnheader').filter({ hasText: 'Quiz' })).not.toHaveCount(0);
   await expect(page.getByRole('columnheader').filter({ hasText: 'Essay' })).toHaveCount(0);
 
-  await openWith(page, [{ id: 'eng', name: 'English 9', parts: { ...parts, assessments: [quiz, essay] } }]);
+  // Not from the link again: on the live layer that keeps what was done in Demo Mode, and Reset Demo Data is what clears it.
+  await putIn(page, [{ id: 'eng', name: 'English 9', parts: { ...parts, assessments: [quiz, essay] } }]);
   await expect(title(page, 'Essay')).toHaveCount(1);
 });
 

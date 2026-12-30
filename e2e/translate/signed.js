@@ -37,6 +37,7 @@ export const goPast = ({ calls, oldApp }) => {
           : failing && asks.p_class in JSON.parse(kept['gb-courses'] ?? '{}'))
       )
         return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+      if (!navigator.onLine) return Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
       // A save that got no answer, as today's stand-in has it.
       if (window.__e2eFailWrites && asks?.p_changes?.length)
         return Promise.resolve({ data: null, error: { message: 'simulated 504 timeout', code: '504' }, status: 504 });

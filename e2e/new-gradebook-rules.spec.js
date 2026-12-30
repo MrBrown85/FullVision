@@ -341,7 +341,16 @@ test('⌘Z goes back 50 edits and no further: scores, clears and bulk marks (par
 test('⌘Z never takes back another class’s edit (J4)', async ({ page }) => {
   // The same students and work in a second class.
   await keep(page, 'courses', { sci8: SCIENCE, two: { ...SCIENCE, id: 'two', name: 'Science 8 Too' } });
-  for (const name of ['students', 'learningmap', 'categories', 'rubrics', 'courseconfig', 'assessments', 'scores'])
+  for (const name of [
+    'students',
+    'learningmap',
+    'categories',
+    'rubrics',
+    'courseconfig',
+    'modules',
+    'assessments',
+    'scores',
+  ])
     await keep(page, `${name}-two`, await kept(page, `${name}-sci8`));
   await open(page);
   const [who, work] = ['Cece Adeyemi', 'Cell Structure Quiz'];

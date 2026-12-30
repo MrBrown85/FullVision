@@ -12,9 +12,9 @@ const ITS_OWN =
   /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|quizAssessing|quizDroppedPoints|_\w+)$/;
 /** Kept by the old app and read by none of the new one's pages: what was rated on a report before its habits, a kind of work before
     its categories, and a student's email. When a student joined is the server's own to say, and a follow-up's day is
-    when it was added. A competency that is a section by itself has the section's name. */
+    when it was added. A competency that is a section by itself has the section's name, and a note's work its own title. */
 const RETIRED =
-  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family|quizzes-.+\.seeded|learningmap-.+\.([^.]+)\.tags\.\1\.name|quick-obs-.+\.followUps\.[^.]+\.date)$/;
+  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family|quizzes-.+\.seeded|learningmap-.+\.([^.]+)\.tags\.\1\.name|quick-obs-.+\.(?:followUps\.[^.]+\.date|assignmentContext\.assessmentTitle))$/;
 /** A copy of the whole of Science 8 to stand beside it comes without its students' work and what is said to its families. */
 const LEFT_BEHIND =
   /^gb-(?:bulletins|student-|quiz-(?:tries|written|extras|pictures)|questionnaires|responses|teams|core-self|grade-returns)/;
