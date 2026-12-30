@@ -78,8 +78,8 @@ What a device still held from before December 29 is sent by the old data layer, 
 
 - `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
 - Nothing new may work one out elsewhere (`docs/decisions/2026-12-30-one-place-for-grade-math.md`). What still does is listed in `tests/one-grade-place.json`.
-- `shared/calc.ts` still works out what a student sees, on the student page, in `student-submit` and in Preview as Student. The old data layer, and so the Mac app, uses it too, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
-- The rules are the same. Until a student's grades move to `layer/grades/`, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
+- What a student sees comes from the same place: `layer/student-page/student-grades.ts` reads their page's reply into `layer/grades/`, for the student page, `student-submit` and Preview as Student. `shared/calc.ts` is left to the old data layer, and so the Mac app, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
+- The rules are the same. Until `shared/calc.ts` goes, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
@@ -131,7 +131,7 @@ A student opens `s/index.html` with the code on a printed card. Every request go
 - Recordings: `s/rec*.ts`. `s/rec.ts` is the entry and `s/rec-data.ts` the data (`s/rec-data-live.ts` for a real card). A take is saved as it records by `s/take-sync*.ts`. Audio is squeezed to Opus by `shared/audio-squeeze.ts` and its worker.
 - Quizzes: `s/quiz-model.ts`, `s/quiz-view.ts`, `s/quiz.ts`, one file per question kind (`s/quiz-blanks.ts`, `s/quiz-match.ts`, `s/quiz-order.ts`, `s/quiz-number.ts`, `s/quiz-picture.ts`, `s/quiz-passage.ts`, `s/quiz-level.ts`), `s/quiz-changed.ts`, `s/quiz-fix.ts` and `s/quiz-later.ts`. The answer key is never on the device.
 - Work Together: `s/team*.ts`.
-- `s/student-data.ts` turns the page's reply into the shape `shared/calc.ts` reads, so a student's result is worked out by the gradebook's rules ("Grades"). `calc.ts` and `constants.ts` load only when a list that needs them opens.
+- `s/student-data.ts` keeps the page's reply. `shared/student-grades.ts` gives the page its grades ("Grades"). It and `constants.ts` load only when a list that needs them opens.
 
 Send Work, feedback and the rest sit behind the per-class switch in Class Settings › Student Page (`student_page` on `fv.class`).
 
@@ -332,7 +332,7 @@ Shared runtime modules, in the order a page runs them:
 - `shared/app-old.ts`: a copy too old for the server
 - `shared/stale-release.ts`: reloads a tab whose release is gone
 - `shared/quiz-try-rules.ts`: the server's quiz rules, for the device
-- `shared/calc.ts`: a student's grades, until `layer/grades/` works those out too
+- `shared/calc.ts`: the old data layer's grades
 - `shared/grade-state.ts`: the Draft and Returned rule
 - `shared/grader.ts`: `Grader`, the one way a screen writes a grade
 - `shared/grader-quiz.ts`
