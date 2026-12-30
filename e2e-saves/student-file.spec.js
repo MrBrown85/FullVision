@@ -1,6 +1,7 @@
 // A PowerPoint file a student hands in as it is, when the last call gets a server fault while their phone is online: the
 // page asks again by itself, and one hand-in with its file is in. The function and the database are the real ones.
-import { statSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { askForPhoto, saysHandedIn } from '../e2e/student-photo.js';
 import { ask, quoted } from './local-database.js';
@@ -11,11 +12,21 @@ import { IS_NEW, SERVER } from './where.js';
 test.skip(!IS_NEW, 'the live tables: fullvision.ca hands work in to these alone');
 
 const SLIDES = resolve('tests/fixtures/pptx/two-slides.pptx');
+const first = readFileSync(SLIDES);
+/** Other slides: the same file with a comment at its end, so a whole PowerPoint file with a fingerprint of its own. */
+const second = Buffer.concat([first, Buffer.from('second')]);
+second.writeUInt16LE(6, first.length - 2);
+const SECOND = {
+  name: 'second.pptx',
+  mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  buffer: second,
+};
+const print = bytes => createHash('sha256').update(bytes).digest('hex');
 
-/** The files of what is handed in for a piece of work: one line for each hand-in and file. */
+/** The fingerprint of each file handed in for a piece of work: one for each hand-in and file. */
 const filesOn = async title =>
   JSON.parse(
-    await ask(`select coalesce(json_agg(json_build_object('kind', f.kind, 'bytes', f.bytes)), '[]')
+    await ask(`select coalesce(json_agg(f.sha256), '[]')
       from fv.handin h join fv.assessment a on a.id = h.assessment_id left join fv.file f on f.handin_id = h.id and f.gone_at is null
       where a.title = ${quoted(title)} and h.gone_at is null`),
   );
@@ -68,7 +79,7 @@ for (const [what, title, lands] of [
   test(`${what}: the file is handed in once, without a press`, async ({ page, database, browser }) => {
     const { phone, asked } = await withSlides({ page, database, browser }, title, { faults: 1, lands });
     await saysHandedIn(phone);
-    expect(await filesOn(title)).toEqual([{ kind: 'original', bytes: statSync(SLIDES).size }]);
+    expect(await filesOn(title)).toEqual([print(first)]);
     expect([asked.start, asked.puts]).toEqual([1, [200]]);
     await phone.context().close();
   });
@@ -87,8 +98,42 @@ test('every try fails, then Hand In File is pressed again: the file is handed in
   expect(await filesOn(title)).toEqual([]);
   await phone.getByRole('button', { name: 'Hand In File', exact: true }).click();
   await saysHandedIn(phone);
-  expect(await filesOn(title)).toEqual([{ kind: 'original', bytes: statSync(SLIDES).size }]);
+  expect(await filesOn(title)).toEqual([print(first)]);
   // The storage took it once, and said so the second time.
   expect(asked.puts).toEqual([200, 409]);
+  await phone.context().close();
+});
+
+test('another file chosen while the first is being handed in: the file on the card is the file that goes in', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const title = 'Slides Changed';
+  const { phone, asked } = await withSlides({ page, database, browser }, title, { faults: 1 });
+  const card = phone.locator('.sp-wd-cant');
+  await expect(card.getByRole('button', { name: 'Handing In…' })).toBeVisible();
+  await expect.poll(() => asked.finish).toBe(1);
+  // Its chooser is off meanwhile. One the student had open already still answers.
+  const chooser = card.locator('input.sp-send-input');
+  await expect(chooser).toBeDisabled();
+  await chooser.evaluate(input => (input.disabled = false));
+  await chooser.setInputFiles(SECOND);
+  await expect(card).toContainText('two-slides.pptx');
+  await saysHandedIn(phone);
+  expect(await filesOn(title)).toEqual([print(first)]);
+  await phone.context().close();
+});
+
+test('another file chosen after every try failed: that file goes in, once', async ({ page, database, browser }) => {
+  test.setTimeout(120_000);
+  const title = 'Slides Swapped';
+  const { phone, asked } = await withSlides({ page, database, browser }, title, { faults: 4 });
+  await expect(phone.getByText('The file was not handed in.', { exact: false })).toBeVisible({ timeout: 40_000 });
+  await phone.locator('.sp-wd-cant input.sp-send-input').setInputFiles(SECOND);
+  await phone.getByRole('button', { name: 'Hand In File', exact: true }).click();
+  await saysHandedIn(phone);
+  expect(await filesOn(title)).toEqual([print(second)]);
+  expect(asked.start).toBe(2);
   await phone.context().close();
 });

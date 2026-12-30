@@ -780,3 +780,32 @@ describe('a finish the server did not answer is asked again by itself', () => {
     expect(finishes(page)).toHaveLength(1);
   });
 });
+
+describe('a file on its way in as it is', () => {
+  it('stays the file on the card: another choice and Paste Here do nothing until it is answered', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    await page.click('[data-segment="upcoming"]');
+    await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
+    const send = page.T.state().send;
+    const going = { name: 'First.pages', reason: 'pages', file: { name: 'First.pages', size: 5000 } };
+    Object.assign(send, { wordCant: going, busy: true });
+    page.run('StudentPage.paint()');
+    const choose = name =>
+      page.T.sendChange({
+        classList: { contains: c => c === 'sp-send-input' },
+        getAttribute: () => null,
+        files: [{ name, size: 6000, type: '' }],
+      });
+    await choose('Second.pptx');
+    await choose('photo.jpg');
+    expect(send.wordCant).toBe(going);
+    await page.click('[data-act="word-paste"]');
+    expect(send.wordCant).toBe(going);
+    expect(page.T.state().screen).toBe('send');
+
+    send.busy = false;
+    await choose('Second.pptx');
+    expect(send.wordCant.name).toBe('Second.pptx');
+  });
+});
