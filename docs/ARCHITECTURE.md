@@ -235,7 +235,7 @@ Shared runtime modules, in the order a page runs them:
 - `shared/link-nav.js`
 - `shared/loading-screen.ts`: the loading screen's logo and line
 - `shared/app-level.ts`: this copy's version, sent with every call
-- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token
+- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token. The save queue asks it too, so a save waits whenever a call says the sign-in has ended
 - `shared/constants.ts`: scales, labels, BC designations
 - `shared/points-typed.ts`: says why a typed number was not saved as a score
 - `shared/reporting-term-presets.ts`
@@ -275,7 +275,7 @@ Shared runtime modules, in the order a page runs them:
 - `shared/data-rekey.ts`: _rekey: one id changed everywhere at once
 - `shared/data-refused-writes.ts`: a save the server refused: the field goes back to what the server has
 - `shared/data-created.ts`: what happens when a create lands, or is given up; the save queue's events
-- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have, a sign-in that has run out
+- `shared/data-server-errors.ts`: what a failed call means: a function the server does not have
 - `shared/data-server-calls.ts`: calling the server: the sign-in guard, the Demo Mode check, the save queue's door (_writeRpc, _rpcOrNoop), window.v2, Report a Problem
 - `shared/data-term-rating-save.ts`: v2.saveTermRating, the term rating's save
 - `shared/data-class-loading.ts`: opening a class: loadClass, initData, loading the other classes ahead of time, a load that fails and its retries
