@@ -83,7 +83,8 @@ const readFile = (page, path) =>
     [...readFileSync(path)],
   );
 
-test('saves the file the old app saved, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)', async ({ page }) => {
+// Its title is the one e2e/waiting.js knows it by: "today's app" is the old one, whose file was kept.
+test('saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)', async ({ page }) => {
   test.slow();
   await page.clock.setFixedTime(NOW);
   await page.goto(NEW_APP + '/login.html');
