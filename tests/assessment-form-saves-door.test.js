@@ -157,8 +157,14 @@ it('Duplicate keeps how it is graded and who it is for, with no scores, linked t
   const sent = await open({ ...given, copyGroup: 'linked' }, [], [level, comment]);
   const id = copies.duplicateWork(CLASS, LAB);
   const made = parts.work.read(CLASS, id);
-  const { title: _title, assigned: _day, due: _due, ...kept } = lab;
-  expect(made).toMatchObject({ ...kept, ...given, scoring: 'levels', isDraft: false, copyGroup: null });
+  expect(made).toMatchObject({
+    ...lab,
+    title: 'Pond Lab (Copy)',
+    ...given,
+    scoring: 'levels',
+    isDraft: false,
+    copyGroup: null,
+  });
   expect(id).not.toBe(LAB);
   expect((await sent()).filter(({ student }) => student)).toEqual([]);
   expect(parts.work.read(CLASS, LAB)).toMatchObject({ ...lab, copyGroup: 'linked' });
