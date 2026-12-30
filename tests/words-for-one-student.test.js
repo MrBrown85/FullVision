@@ -575,3 +575,73 @@ it('a row graded for each student, given back to the pair, gives him her level, 
   expect(levels('ask')).toEqual([3, 3]);
   expect(partsOn(BEN, 'ask')).toEqual({ level: { level: 3, sign: 0 } });
 });
+
+/* What Undo and going back to the group do with words, when others came or went in between. */
+it('Undo of the pair’s comment gives one who is back from Missing the pair’s words from before, and never his partner’s', async () => {
+  await pair();
+  marks.setStatus(BEN, 'missing');
+  type(ANA, 'See me, Ana.');
+  graderAct.commentLeft(ANA, 'Good pair work.');
+  marks.setStatus(BEN, null);
+  expect(comments()).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+  undo.undoLast(ID);
+  expect(comments()).toEqual(['See me, Ana.', '']);
+  undo.redoLast(ID);
+  expect(comments()).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+});
+
+it.each([
+  [
+    'the whole work',
+    at => typed.typeComment(at, 'See me, Ana.'),
+    act => act.commentLeft(ANA, 'Good pair work.'),
+    comments,
+  ],
+  [
+    'a row',
+    at => marking.giveRowComment(at, 'plan', 'comment', 'See me, Ana.'),
+    act => act.rowCommentLeft(ANA, 'plan', 'comment', 'Good pair work.'),
+    lines,
+  ],
+])(
+  'a comment typed for her, then one for the pair in the same box, are two to undo: on %s',
+  async (_, first, next, read) => {
+    await open(LEVELS);
+    first(ANA);
+    inPairs();
+    next(graderAct);
+    expect(read()).toEqual([both('Good pair work.', 'See me, Ana.'), 'Good pair work.']);
+    undo.undoLast(ID);
+    expect(read()).toEqual(['See me, Ana.', '']);
+    // And one for the pair, then one for her once she is graded separately.
+    await pair();
+    next(graderAct);
+    groupRows.gradeSeparately(ANA);
+    first(ANA);
+    undo.undoLast(ID);
+    expect(read()).toEqual(['Good pair work.', 'Good pair work.']);
+  },
+);
+
+it.each([
+  ['the whole work', () => groupRows.gradeSeparately(ANA), () => groupRows.backToGroup(ANA)],
+  ['a row', () => groupRows.gradeRowSeparately(ANA, 'plan'), () => groupRows.backToGroupOnRow(ANA, 'plan')],
+])(
+  'Grade Separately by mistake and back while he is out: the pair’s words are still the pair’s, on %s',
+  async (_, go, back) => {
+    await pair();
+    typed.typeRowLevel(ANA, 'plan', 3);
+    graderAct.commentLeft(ANA, 'Good pair work.');
+    graderAct.rowCommentLeft(ANA, 'plan', 'comment', 'Plan together.');
+    marks.setStatus(BEN, 'missing');
+    go();
+    back();
+    marks.setStatus(BEN, null);
+    expect([levels('plan'), comments(), lines()]).toEqual([
+      [3, 3],
+      ['Good pair work.', 'Good pair work.'],
+      ['Plan together.', 'Plan together.'],
+    ]);
+    expect(herLine()).toEqual(['', '']);
+  },
+);
