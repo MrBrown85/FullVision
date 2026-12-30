@@ -3,7 +3,7 @@
 import type { ClassmateComment, OwedWork } from '../data-api/commentFacts.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import { overallParts } from '../layer/grades/overall.ts';
-import { levelRead } from '../layer/grades/scale.ts';
+import { fillOf, levelRead } from '../layer/grades/scale.ts';
 import { levelText as textOfLevel, NONE, wordOf } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
@@ -138,6 +138,8 @@ export function levelText(classId: ClassId, level: number): string {
 export const levelName = (_classId: ClassId, level: number): string => wordOf(level);
 /** From 1 to 4, for its colour. */
 export const levelStep = (level: number): number => Math.max(1, levelRead(level));
+/** How full a bar of it is, from 0 to 1. */
+export const levelBar = (level: number): number => fillOf(level) / 100;
 
 /** Each competency's folder, by its id. A class with no folders has none. */
 export const readFolderOf = kept((classId: ClassId): Readonly<Record<string, string>> => {

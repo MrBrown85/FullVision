@@ -13,7 +13,7 @@ struct StrayTests {
       keeper: KeptInMemory(server.session()), defaults: UserDefaults(suiteName: UUID().uuidString)!,
       server: server.connection, line: server.line)
     let engine = Engine(
-      store: Pack.freshStore(), host: account, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
+      store: Pack.freshStore(), host: account, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name)
     try await engine.start()
     let cards = Server.url.appending(path: "functions/v1/teacher-cards").absoluteString
     #expect(

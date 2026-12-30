@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP, tabKey } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 
 const cards = page => page.getByRole('article');
 const card = (page, title) => page.getByRole('article', { name: title, exact: true });
@@ -426,12 +427,12 @@ test('a folder closed is saved with the teacher’s settings, for every device (
 });
 
 test('never calls work that did not load none, and Try Again finds out (D26)', async ({ page }) => {
+  await holdClock(page);
   await openSignedIn(page, {}, true);
   await expect(page.getByRole('alert')).toContainText('Assignments Didn’t Load');
   await expect(page.getByText('No Assessments Yet')).toHaveCount(0);
   await expect(page.getByRole('link', { name: '+ New Assessment' })).toHaveCount(0);
-  await page.evaluate(() => (window.__e2eFailReads = false));
-  await page.getByRole('button', { name: 'Try Again', exact: true }).click();
+  await pressTryAgain(page);
   await expect(page.getByText('No Assessments Yet')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 });

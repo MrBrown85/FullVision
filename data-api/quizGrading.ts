@@ -5,10 +5,9 @@
 // Each shows at once. One the server refuses shows on the sync dot alone.
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
-import { numberOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
-import { quizGivenPoints } from '../shared/calc.ts';
+import { pointsToGive } from '../layer/grades/quiz.ts';
 import { readToday } from './classObservations.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { readMark } from './marks.ts';
@@ -43,14 +42,14 @@ export interface QuizPointsTyped {
 export function quizPointsTyped(typed: string, worth: number): QuizPointsTyped {
   const text = typed.trim().replace(',', '.');
   if (text && !Number.isFinite(Number(text))) return { isNumber: false, points: null };
-  return { isNumber: true, points: text ? numberOf(quizGivenPoints(Number(text), String(worth))) : null };
+  return { isNumber: true, points: text ? pointsToGive(Number(text), worth) : null };
 }
 
 /** Half a point more or less than the box holds. An empty one goes to half a point, or to none. */
 export const quizPointsStepped = (typed: string, worth: number, by: 1 | -1): number => {
   const now = quizPointsTyped(typed, worth).points;
   const next = now !== null ? now + by / 2 : by > 0 ? 0.5 : 0;
-  return numberOf(quizGivenPoints(next, String(worth))) ?? 0;
+  return pointsToGive(next, worth);
 };
 
 /** Points for an answer the key can't mark. Null takes them away, and it waits again. */

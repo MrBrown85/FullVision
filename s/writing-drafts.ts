@@ -233,6 +233,8 @@ export const WritingDrafts = (function () {
       needs none: the server makes the writing the draft (writing_back, database/functions/student-typing.sql). */
   function toSave(got: DraftSeen, w: DraftKey) {
     if (got.fromSent) return w.going === 'replace' ? got.doc : null;
+    // The student has had this draft on this page, the writing with it: what they took out stays out.
+    if (w.going === 'replace' && draftOf(w)?.rev) return null;
     return w.going && !w.revision ? beside(got, w.going) : null;
   }
 

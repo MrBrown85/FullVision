@@ -4,7 +4,7 @@ import type { PieceGroup, PieceGrouping } from '../data-api/pieceGroups.ts';
 import type { Category, Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import type { GroupGrade } from '../layer/grades/overall.ts';
-import { classGradeOn, gradeOn, groupShown, overallShown } from '../layer/grades/overall.ts';
+import { classGradeOn, gradeOn, groupFill, groupShown, overallShown } from '../layer/grades/overall.ts';
 import {
   ASSESSMENT_TYPES,
   ASSESSMENT_TYPES_RETIRED,
@@ -104,12 +104,8 @@ function filled(classId: ClassId, by: PieceGrouping, grades: Grades) {
 
 /** The grade on a group, and how full a bar of it is, in percent. */
 function shownOf(grades: Grades, grade: GroupGrade): Pick<PieceGroup, 'grade' | 'fill'> {
-  const { level, percent } = grade;
   const shown = groupShown(grades, grade);
-  if (!shown.text) return { grade: null, fill: 0 };
-  const isLevel = grades.of.style === 'proficiency' || percent === null;
-  const full = isLevel ? ((level ?? 0) / 4) * 100 : percent;
-  return { grade: shown, fill: Math.max(0, Math.min(100, full)) };
+  return shown.text ? { grade: shown, fill: groupFill(grades, grade) } : { grade: null, fill: 0 };
 }
 
 export const readPieceGroups = kept(
