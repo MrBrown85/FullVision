@@ -298,3 +298,51 @@ for (const how of ['goes to another page', 'closes the page'])
     await expect(own).toContainText('3 Photos');
     await expect(own.locator('[data-placed]')).toHaveCount(0);
   });
+
+test('photos turned down and added again are in once, though the page closes before the answer comes', async ({
+  page,
+  database,
+  saves,
+}) => {
+  test.skip(!IS_NEW, 'The new layer only');
+  const place = await classOf(database, 'Turned Down, Added, Closed', [['Zora', 'Abbey']]);
+  await open(page, 'Turned Down, Added, Closed', place);
+  const own = row(page, 'Zora Abbey');
+  await expect(own).toContainText('Nothing in');
+  const made = [await photo(page, 'first.jpg', 610), await photo(page, 'second.jpg', 620)];
+  await choose(page, own.getByRole('button', { name: /^Choose files for / }), made);
+  await expect(own.locator('[data-placed]')).toHaveCount(2);
+  let isCut = true;
+  saves.onSave = async ({ name: save, route: sent, land }) =>
+    save === 'handin here' && isCut ? sent.abort('connectionreset').catch(() => {}) : (await land())();
+  await add(page).click();
+  await expect(own).toContainText('Adding…');
+  await page.goto('about:blank');
+  await handIn(place, 'Zora');
+  isCut = false;
+  const address = `/add-work?course=${place.course}&assessment=${place.lab}`;
+  await page.goto(address);
+  await expect(own).toContainText('Not added. Work from Zora came in first.', { timeout: 45_000 });
+
+  await own.getByRole('button', { name: 'Add as More Pages', exact: true }).click();
+  let landed = 0;
+  saves.onSave = async ({ land }) => {
+    await land();
+    landed += 1;
+  };
+  await add(page).click();
+  await expect.poll(() => landed, { timeout: 45_000 }).toBeGreaterThan(0);
+  saves.onSave = null;
+  await page.goto('about:blank');
+  await page.goto(address);
+  const pages = [
+    ['student', null],
+    ['teacher', 610],
+    ['teacher', 620],
+  ];
+  await expect.poll(async () => (await workOf(page, place, 'Zora')).work[0]?.pages, { timeout: 45_000 }).toEqual(pages);
+  await saved(page);
+  await expect(own).toContainText('3 Photos');
+  // Offered again, they would go in again.
+  await expect(own.locator('[data-placed]')).toHaveCount(0);
+});

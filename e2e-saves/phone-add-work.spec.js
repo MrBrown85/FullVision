@@ -368,6 +368,99 @@ test('photos turned down with nothing in are back in the camera, and in once whe
   await expect(await keptRow(phone)).toHaveCount(0);
 });
 
+for (const how of ['before they reach the server', 'before the answer comes'])
+  test(`photos turned down and added again are in once, though the app closes ${how}`, async ({
+    phone,
+    place,
+    saves,
+  }) => {
+    test.skip(!IS_NEW, 'The new layer only');
+    await turnedDown(phone, place, saves, [610, 620], () => handIn(place, 'Nora'));
+    await openKept(phone);
+    await expect(camera(phone).locator('.m-addwork-taken')).toHaveCount(2, SLOW);
+    let sent = 0;
+    saves.onSave = async ({ route, land }) => {
+      if (how === 'before the answer comes') await land();
+      else await route.abort('connectionreset').catch(() => {});
+      sent += 1;
+    };
+    await press(phone, 'add');
+    await expect.poll(() => sent, SLOW).toBeGreaterThan(0);
+    saves.onSave = null;
+    await phone.reload();
+    const once = { ...NOBODY, Nora: [{ ...NORAS, pages: [THEIRS, ['teacher', 610], ['teacher', 620]] }] };
+    await expect.poll(() => everyone(phone, place), SLOW).toEqual(once);
+    // Offered again, they would go in again.
+    await expect(syncDot(phone)).toHaveClass(/idle/, SLOW);
+    await expect(await keptRow(phone)).toHaveCount(0);
+    expect(await everyone(phone, place)).toEqual(once);
+  });
+
+test('photos turned down a second time, at once, are still on the phone and are in once when they are saved again', async ({
+  phone,
+  place,
+  saves,
+}) => {
+  test.skip(!IS_NEW, 'The new layer only');
+  const drop = 'alter table fv.handin drop constraint if exists refused_by_the_test';
+  const taken = camera(phone).locator('.m-addwork-taken');
+  try {
+    await turnedDown(phone, place, saves, [640, 650], () =>
+      ask(`${drop}; alter table fv.handin add constraint refused_by_the_test
+        check (student_id <> ${quoted(place.ids.Nora)}) not valid`),
+    );
+    await openKept(phone);
+    await expect(taken).toHaveCount(2, SLOW);
+    await press(phone, 'save');
+    await expect(camera(phone).locator('[data-aw="save"]')).toBeEnabled(SLOW);
+    await expect(camera(phone).locator('.m-addwork-msg')).not.toHaveText('');
+    await expect(taken).toHaveCount(2);
+    await phone.reload();
+    await expect(await keptRow(phone)).toHaveCount(1);
+    await openKept(phone);
+    await expect(taken).toHaveCount(2, SLOW);
+  } finally {
+    await ask(drop);
+  }
+  await press(phone, 'save');
+  await expect.poll(() => everyone(phone, place), SLOW).toEqual({ ...NOBODY, Nora: added(640, 650) });
+  await phone.goto(APP);
+  await expect(syncDot(phone)).toHaveClass(/idle/, SLOW);
+  await expect(await keptRow(phone)).toHaveCount(0);
+});
+
+test('more pages for work that is turned down come back with it, and are in once', async ({ phone, place, saves }) => {
+  test.skip(!IS_NEW, 'The new layer only');
+  let isCut = true;
+  saves.onSave = async ({ route, land }) => (isCut ? route.abort('connectionreset').catch(() => {}) : (await land())());
+  await openAddWork(phone, place);
+  await take(phone, 610, 620);
+  await press(phone, 'save');
+  await expect(name(phone)).toHaveText('Owen Quinn', SLOW);
+  await press(phone, 'close');
+  // As the class scan does, onto work the phone has still to send.
+  await phone.evaluate(
+    ([course, lab, nora]) => window.MAddWork.open(course, lab, nora, { then: 'grade' }),
+    [place.course, place.lab, place.ids.Nora],
+  );
+  await take(phone, 630);
+  await press(phone, 'save');
+  await expect(camera(phone).locator('.m-addwork-conflict')).toBeVisible(SLOW);
+  await press(phone, 'add');
+  await expect(camera(phone)).toHaveCount(0, SLOW);
+  await handIn(place, 'Nora');
+  isCut = false;
+  await expect(syncDot(phone)).toHaveClass(/error/, { timeout: 60_000 });
+  await openKept(phone);
+  await expect(camera(phone).locator('.m-addwork-taken')).toHaveCount(3, SLOW);
+  await press(phone, 'add');
+  const pages = [THEIRS, ['teacher', 610], ['teacher', 620], ['teacher', 630]];
+  await expect.poll(() => everyone(phone, place), SLOW).toEqual({ ...NOBODY, Nora: [{ ...NORAS, pages }] });
+  await phone.goto(APP);
+  await expect(syncDot(phone)).toHaveClass(/idle/, SLOW);
+  await expect(await keptRow(phone)).toHaveCount(0);
+});
+
 const splitter = page => page.locator('#m-splitscan');
 /** From the piece's own menu, cut into pieces of so many pages. */
 async function openScan(page, { lab }, pages, each) {
