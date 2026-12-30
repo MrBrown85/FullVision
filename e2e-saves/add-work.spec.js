@@ -329,9 +329,9 @@ test('photos turned down and added again are in once, though the page closes bef
 
   await own.getByRole('button', { name: 'Add as More Pages', exact: true }).click();
   let landed = 0;
-  saves.onSave = async ({ land }) => {
+  saves.onSave = async ({ name: save, land }) => {
     await land();
-    landed += 1;
+    if (save === 'file here') landed += 1;
   };
   await add(page).click();
   await expect.poll(() => landed, { timeout: 45_000 }).toBeGreaterThan(0);

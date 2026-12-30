@@ -379,10 +379,10 @@ for (const how of ['before they reach the server', 'before the answer comes'])
     await openKept(phone);
     await expect(camera(phone).locator('.m-addwork-taken')).toHaveCount(2, SLOW);
     let sent = 0;
-    saves.onSave = async ({ route, land }) => {
+    saves.onSave = async ({ name: save, route, land }) => {
       if (how === 'before the answer comes') await land();
       else await route.abort('connectionreset').catch(() => {});
-      sent += 1;
+      if (save === 'file here') sent += 1;
     };
     await press(phone, 'add');
     await expect.poll(() => sent, SLOW).toBeGreaterThan(0);
