@@ -231,7 +231,7 @@ async function pictureStep(page, a, k, steps, say, isWriting) {
     await page.evaluate(() => document.getElementById('help-ring')?.remove());
   } catch (e) {
     // Playing the step says the same of its own target. An upload's is often hidden, so it needs a ring.
-    if (!ring && last.verb !== 'upload' && e.message === 'not on screen') return;
+    if (!ring && last.verb !== 'upload' && e.message === 'not on screen' && !isWriting) return;
     say(`no picture, ${firstLine(e)} (${sel})`);
   }
 }

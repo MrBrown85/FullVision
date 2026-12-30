@@ -30,12 +30,12 @@ export function parseStep(raw) {
   return { raw, verb, sel, arg: i < 0 ? '' : rest.slice(i + 3), targets: !['press', 'wait'].includes(verb) };
 }
 
-/** Which of an entry's steps its picture is taken before: the last, but for a wait or a scroll after it. */
-export const lastAction = steps =>
-  Math.max(
-    steps.findLastIndex(({ verb }) => verb !== 'wait' && verb !== 'scroll'),
-    0,
-  );
+/** Which of an entry's steps its picture is taken before: the last that presses or fills something, so a key press, a
+    wait or a scroll after it doesn't take the picture once the thing is gone. With none, the last that is no wait or scroll. */
+export const lastAction = steps => {
+  const pressed = steps.findLastIndex(({ verb, targets }) => targets && verb !== 'scroll' && verb !== 'hover');
+  return Math.max(pressed >= 0 ? pressed : steps.findLastIndex(({ verb }) => verb !== 'wait' && verb !== 'scroll'), 0);
+};
 
 export const allOnScreen = (page, sel) => page.locator(sel).filter({ visible: true });
 export const onScreen = (page, sel) => allOnScreen(page, sel).first();
