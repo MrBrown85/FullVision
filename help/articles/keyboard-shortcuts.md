@@ -22,7 +22,7 @@ labels:
   - Competencies
 next:
   - grade-an-assessment
-  - fill-in-the-term-questionnaire
+  - write-comments
 ---
 
 ## More Keys
