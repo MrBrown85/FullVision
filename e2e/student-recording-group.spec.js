@@ -201,6 +201,7 @@ test('a sent group keeps its list and faces, and can be unsent', async ({ page }
   await page.getByRole('button', { name: 'Hand In', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
   await page.getByRole('button', { name: 'Withdraw' }).click();
+  await page.getByRole('alertdialog', { name: 'Withdraw Work?' }).getByRole('button', { name: 'Withdraw' }).click();
   await expect(page.getByRole('button', { name: 'Hand In', exact: true })).toBeVisible();
   await expect(rows(page)).toHaveCount(11);
 });

@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { dashboardAskedFor } from './dashboard-asked-for.js';
 import { mockPersistentAuthFlow } from './helpers.js';
-import { appBooted } from './app-booted.js';
+
+test.use({ serviceWorkers: 'block' });
 
 // After Create Account the sign-up form gives way to Check Your Inbox. The
 // link in the email opens login.html?confirmed=1 signed in, which goes on
@@ -83,17 +85,21 @@ test.describe('Sign-up confirmation', () => {
 
   test('the confirmation link opens the gradebook signed in', async ({ page }) => {
     const email = `link-${Date.now()}@example.com`;
+    const sentToTheDashboard = await dashboardAskedFor(page);
     await page.goto('/login.html');
     await signUp(page, email);
     await page.locator('[data-action="inbox-signin"]').click();
     await page.locator('#si-password').fill(PASSWORD);
     await page.locator('#si-submit').click();
-    await page.waitForURL(/\/dashboard/);
+    await sentToTheDashboard();
 
     // The link's session is in place; the page goes straight on into the app.
-    await page.goto('/login.html?confirmed=1');
-    await page.waitForURL(/\/dashboard/);
-    await appBooted(page);
+    // Not to its load event: it leaves before that.
+    await page.goto('/login.html?confirmed=1', { waitUntil: 'commit' });
+    await sentToTheDashboard();
+    const signedInAs = () =>
+      page.evaluate(() => JSON.parse(localStorage.getItem('e2e-auth-smoke-session') || 'null')?.user.email);
+    expect(await signedInAs()).toBe(email);
   });
 
   test('an expired confirmation link says so on Sign In', async ({ page }) => {

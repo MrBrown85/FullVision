@@ -1,9 +1,8 @@
 name: New app nightly
 
 # The new web app's browser tests (e2e/new-*.spec.js) in WebKit and Firefox, Safari's and Firefox's engines, and the
-# Gradebook's odd-case test on 5,000 made-up classes, and the rebuilt Gradebook beside today's, measured and pixel by
-# pixel (e2e-visual/gradebook-match/), and every Help page's steps played in Demo Mode. A pull request runs the same
-# browser tests in Chromium and the odd-case test on far fewer classes.
+# grades of 5,000 made-up classes, the live site's against shared/calc.ts, and every Help page's steps played in Demo
+# Mode. A pull request runs the same browser tests in Chromium and the grades of far fewer classes.
 #
 # Nightly at 08:00 UTC and by hand (Actions › New app nightly › Run workflow). It never gates a merge. A failure opens
 # or updates one issue labelled new-app-nightly-failing; a pass closes it.
@@ -21,13 +20,12 @@ concurrency:
 
 jobs:
   browsers:
-    # A Mac draws words as teachers' Macs do: Linux's are a pixel off here and there, which the match would report.
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       # Over a thousand tests a browser: on one machine Safari's engine ran past the hour and was cut off (Dec 24 and 25).
-      # Three Macs and the match's own are four of the five the account has at once.
+      # Three Macs are three of the five the account has at once.
       matrix:
         include:
           - browser: webkit
@@ -45,9 +43,6 @@ jobs:
           - browser: firefox
             on: ubuntu-latest
             run: npx playwright test --project=firefox-new-app --workers=3 --shard=2/2
-          - browser: chromium
-            on: macos-26
-            run: npm run match:gradebook
           # On the data layer fullvision.ca runs on (docs/testing.md), as after each merge (ci.yml, e2e-live).
           - browser: chromium
             on: ubuntu-latest
@@ -108,13 +103,6 @@ jobs:
           FV_LAYER: ${{ matrix.layer }}
         run: ${{ matrix.run }}
 
-      - name: Keep the match's report and pictures
-        if: failure() && matrix.browser == 'chromium' && !matrix.layer
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradebook-match
-          path: test-results/gradebook-match/
-
   odd-classes:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -131,10 +119,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run the odd-case test on 5,000 classes
+      - name: Compare the grades of 5,000 made-up classes
         env:
           FC_RUNS: '5000'
-        run: npx vitest run tests/gradebook-odd-classes.test.js
+          # Other classes each night. To see a failure again, give FC_SEED the run's number.
+          FC_SEED: ${{ github.run_number }}
+        run: npx vitest run tests/new-grades-same-as-today.test.js
 
   # The browser tests left out of the live data layer's run (e2e/waiting.js). Most fail, so this says only which passed, as a
   # notice on the run, and the issue below never waits for it.

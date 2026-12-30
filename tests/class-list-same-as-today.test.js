@@ -5,57 +5,10 @@
  * purpose: no email address is brought in. It goes when the old page does.
  */
 import './setup.js';
-import * as fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { CmImportPronouns } from '../teacher/cm-import-pronouns.ts';
-import { CmRosterFile } from '../teacher/cm-roster-file.ts';
 import { rowsIn } from '../features/class-settings/model/listCells.ts';
 import { readColumns } from '../features/class-settings/model/listColumns.ts';
 import { studentsIn } from '../features/class-settings/model/listStudents.ts';
-
-const NAMES = {
-  studentNumber: 'number',
-  dateOfBirth: 'born',
-  parentEmail: 'email',
-  parentEmail2: 'email',
-};
-const KNOWN_BY = { header: 'heading', guess: 'guess', order: 'place' };
-const ORDERS = { mdy: 'month', dmy: 'day', ask: 'ask' };
-
-function today(text) {
-  const cells = CmRosterFile.parseRosterCsv(text).map(row => ({ line: row.line, cells: [...row] }));
-  const table = CmRosterFile.rosterImportTable(text);
-  const { rows, problems, unnamed, waiting } = CmRosterFile.rosterRowsFromTable(table);
-  // A number two rows share is taken off the second. That is part of checking the list, which the new page can't do yet.
-  for (const { kind, p, value } of problems) if (kind === 'number') p.studentNumber = value;
-  CmImportPronouns.suggest(rows, {});
-  return {
-    cells,
-    isMyEd: table.myEd,
-    columns: table.map.map((field, i) => ({
-      heading: table.headers[i],
-      holds: NAMES[field] ?? (field || null),
-      knownBy: KNOWN_BY[table.how[i]] ?? null,
-      mayBeDesignations: table.suggest[i] === 'designations',
-      dates: ORDERS[table.dateOrder[i]] ?? null,
-    })),
-    students: rows.map(row => ({
-      line: row.line,
-      firstName: row.firstName ?? '',
-      lastName: row.lastName ?? '',
-      preferred: row.preferred ?? '',
-      pronouns: row.pronouns ?? '',
-      isFromGender: !!row.pronounsFromGender,
-      number: row.studentNumber ?? '',
-      born: row.dateOfBirth ?? '',
-      codes: row.designations ?? [],
-    })),
-    unnamed: unnamed.map(({ line }) => line),
-    dates: problems.filter(({ kind }) => kind === 'date').map(({ line, value }) => [line, value]),
-    codes: problems.filter(({ kind }) => kind === 'code').map(({ line, value }) => [line, value]),
-    waiting: Object.values(waiting).reduce((sum, count) => sum + count, 0),
-  };
-}
 
 function ours(text) {
   const cells = rowsIn(text);
@@ -126,50 +79,11 @@ const FILES = {
   'words over words': 'Colour,Animal\nred,fox\n',
 };
 
-/** Whether today has no place left for a column of addresses: all three are filled, or the parents' two are and the
-    column can't be the student's own (teacher/cm-roster-file.ts, _rosterGuess). */
-function hasNoPlace(filled, heading, values) {
-  if (!filled.includes('parentEmail') || !filled.includes('parentEmail2')) return false;
-  const hasTwoInACell = values.some(value => /[\s,;]/.test(value));
-  const isAtOneSchool =
-    new Set(values.map(value => value.split('@')[1].toLowerCase())).size === 1 && !values.some(isHomeMail);
-  const isParents = /parent|guardian|family|home|contact/i.test(heading);
-  return filled.includes('email') || hasTwoInACell || !isAtOneSchool || isParents;
-}
-const isHomeMail = value => value.toLowerCase().endsWith('@gmail.com');
-
-/** Every field of both. The one difference is named here, and held to what it is: today leaves a column of addresses
-    unknown when it has no place for it. The new page knows every one, so that it can be left out. */
-function expectSame(text) {
-  const [now, before] = [ours(text), today(text)];
-  const filled = CmRosterFile.rosterImportTable(text).map;
-  now.columns.forEach(({ heading, holds, knownBy }, at) => {
-    const old = before.columns[at];
-    if (holds !== 'email' || knownBy !== 'guess' || old.holds !== null) return;
-    const values = now.cells.slice(1).flatMap(({ cells }) => cells[at] || []);
-    expect(hasNoPlace(filled, heading, values), heading).toBe(true);
-    Object.assign(old, { holds, knownBy });
-  });
-  expect(now).toEqual(before);
-}
-
 const FIVE = FILES['more columns of emails than today has places for (F14)'];
 
 it('leaves out a fourth column of email addresses, known as email (F14, F23)', () => {
   expect(ours(FIVE).columns.map(({ holds }) => holds)).toEqual(['fullName', 'email', 'email', 'email', 'email']);
   expect(JSON.stringify(ours(FIVE).students)).not.toContain('@');
-});
-
-it('today keeps no address from a fourth column', () => {
-  const table = CmRosterFile.rosterImportTable(FIVE);
-  expect(table.map).toEqual(['fullName', 'email', 'parentEmail', 'parentEmail2', '']);
-  const { rows } = CmRosterFile.rosterRowsFromTable(table);
-  expect(JSON.stringify(rows)).toContain('c@h.example');
-  expect(JSON.stringify(rows)).not.toContain('d@h.example');
-});
-
-it.each(Object.entries(FILES))('reads the same: %s', (_what, text) => {
-  expectSame(text);
 });
 
 it('compares files that say something, not only blank ones', () => {
@@ -179,36 +93,5 @@ it('compares files that say something, not only blank ones', () => {
   });
 });
 
-const pick = (...of) => fc.constantFrom(...of);
-const HEADING = pick('Name', 'First Name', 'LAST_NAME', 'Usual First Name', 'Pupil #', 'DOB', 'Date of birth (dd/mm/yyyy)', 'Birthday (mm-dd-yy)', 'Email', 'Parent 2 Email', 'Special Ed', 'ELL status', 'Sex', 'Pronoun', 'Homeroom', 'Block', '', '-', '#', 'Thing', 'Contact (home)', 'Ref 2'); // prettier-ignore
-const CELL = pick('', ' ', 'Kit Marsh', 'Marsh, Kit', 'Kit', '1234567', 'AB-123', '5/6/2012', '13/2/12', '2/13/12', '30/30/2012', '2012-2-30', '2012.05.15', '15 May 2012', 'Mai 15 2012', 'May 32 2012', 'k@a.example', 'k@a.example, m@b.example', 'k@', 'Q', 'q,p', 'ELL', 'yes', 'M', 'F', 'female', 'x', 'they/them', 'she / her', '-', '/', ',', '.', '#', '@', '"', 'a"b', 'two\nlines', '\ta', 'é’s'); // prettier-ignore
-const quoted = cell => (/["\n,\t]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell);
-
-it('reads the same on files made up of all of these, and on any text at all', async () => {
-  const { FC_RUNS = 400, FC_SEED } = process.env;
-  const runs = { numRuns: Number(FC_RUNS), ...(FC_SEED && { seed: Number(FC_SEED) }) };
-  const file = fc
-    .tuple(
-      fc.boolean(),
-      fc.array(HEADING, { minLength: 1, maxLength: 8 }),
-      fc.array(fc.array(CELL, { maxLength: 9 }), { maxLength: 6 }),
-      pick(',', '\t'),
-      pick('\n', '\r\n'),
-    )
-    .map(([hasHeadings, headings, rows, between, end]) =>
-      [...(hasHeadings ? [headings] : []), ...rows].map(row => row.map(quoted).join(between)).join(end),
-    );
-  await fc.assert(
-    fc.property(file, text => {
-      expectSame(text);
-    }),
-    runs,
-  );
-  const marks = fc.string({ unit: pick('"', ',', '\t', '\n', '\r', ' ', 'a', '1', '@', '/'), maxLength: 40 });
-  await fc.assert(
-    fc.property(marks, text => {
-      expect(rowsIn(text)).toEqual(today(text).cells);
-    }),
-    runs,
-  );
-});
+// prettier-ignore
+// prettier-ignore

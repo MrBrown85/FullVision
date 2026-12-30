@@ -1,7 +1,0 @@
-{
-  "lines": 500,
-  "functions": {
-    "renderStudentCards": 193,
-    "renderStudentCards > forEach callback 2": 158
-  }
-}

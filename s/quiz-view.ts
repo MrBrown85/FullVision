@@ -280,7 +280,7 @@ export var StudentQuizView = (function () {
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-sent" tabindex="-1">Submitted</h2>' +
       '<p class="sp-quiz-line">' +
       esc(
-        (at ? at + '. ' : '') +
+        (at ? at.replace(/\.$/, '') + '. ' : '') + // "9:44 a.m." has its full stop already
           (n.left
             ? 'You answered ' + n.done + ' of ' + n.total + ' questions.'
             : n.total === 1

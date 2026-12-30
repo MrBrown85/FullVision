@@ -112,6 +112,13 @@ describe('combined: courses that share folder names and codes', () => {
     expect(names).not.toContain('Comprehend and Connect');
   });
 
+  it('gives two courses with the same name folder names that differ', () => {
+    var names = build(['EFPLS10', 'LS10']).competencyGroups.map(g => g.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toContain('Literary Studies 10 (EFPLS10): Comprehend and Connect');
+    expect(names).toContain('Literary Studies 10 (LS10): Comprehend and Connect');
+  });
+
   it('marks a code both courses use, so no two columns read the same', () => {
     var map = build(['COMP10', 'LS10']);
     var codes = map.sections.map(s => s.tags[0].code);

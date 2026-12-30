@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PHONE, CHROMEBOOK, fits } from './student-card-fake.js';
 import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
-import { appBooted } from './app-booted.js';
+import { demoOnAComputer, editWork, saveWork, viewAsStudent } from './in-the-new-app.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/status/student-work-card.md, slice
    P1; s/send-ways.ts, s/send-ways-held.ts): a real card against the student-submit function's own handler,
@@ -460,35 +460,21 @@ test.describe('Preview as Student, Demo Mode', () => {
       return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
     });
 
+  const TICKS = { photos: 'Photos', files: 'Files', writing: 'Text Editor', recording: 'Recording', link: 'Link' };
+
   async function preview(page, kinds) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await appBooted(page);
+    await demoOnAComputer(page);
     await sampleLoaded(page);
-    await page.evaluate(k => {
-      setCourseSendWork('sci8', { send_work: true });
-      saveAssessmentStudentWork('sci8', 'sci8a21', {
-        students_send: k.files ? 'photos_files' : 'photos',
-        after_due: 'keep',
-        accept_until: null,
-        group_work: 'each',
-        students_see_markup: true,
-        takes_photos: k.photos,
-        takes_writing: k.writing,
-        takes_recording: k.recording,
-        takes_link: k.link,
-      });
-    }, kinds);
-    await page.goto('/assignments');
-    await sampleLoaded(page);
-    const title = await page.evaluate(() => getAssessments(getActiveCourse()).find(a => a.id === 'sci8a21').title);
-    const card = page.locator('.assess-card', { hasText: title }).first();
-    await card.locator('.assess-bar, .assess-head, h3, .assess-title').first().click();
-    const open = page.locator('.assess-card.open').first();
-    await open.locator('[data-action="toggleCardMenu"]').first().click();
-    await open.locator('.assess-menu:not([hidden]) [data-action="viewAsStudent"]').click();
-    const overlay = page.locator('#preview-student');
+    const title = await page.evaluate(() => getAssessments('sci8').find(a => a.id === 'sci8a21').title);
+    // The form's own ticks. The last one on can't be taken off, so those wanted go on first.
+    await editWork(page, title);
+    const ticks = page.getByRole('group', { name: 'What Can They Send?' });
+    for (const isOn of [true, false])
+      for (const [kind, name] of Object.entries(TICKS))
+        if (kinds[kind] === isOn) await ticks.getByRole('checkbox', { name }).setChecked(isOn);
+    await saveWork(page);
+    const overlay = await viewAsStudent(page, title);
     await overlay.locator('[data-act="send-open"][data-piece="sci8a21"]').click();
     await expect(overlay.locator('#sp-send-title')).toBeVisible();
     return overlay;

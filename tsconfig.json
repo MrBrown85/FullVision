@@ -15,11 +15,9 @@
   "include": [
     "types/**/*.d.ts",
     "shared/**/*.js",
-    "teacher/**/*.js",
     "teacher-mobile/**/*.js",
     "s/**/*.js",
     "shared/**/*.ts",
-    "teacher/**/*.ts",
     "teacher-mobile/**/*.ts",
     "s/**/*.ts"
   ],

@@ -104,12 +104,6 @@ export interface SpeechLib {
   };
 }
 
-/** A page of work with its size (the grader's glance reads a missing size as no shape). */
-export interface SizedPage {
-  width: number;
-  height: number;
-}
-
 /** The parts of a Sentry stack frame that shared/sentry-init.js clears or rewrites. */
 export interface SentryFrame {
   filename?: unknown;

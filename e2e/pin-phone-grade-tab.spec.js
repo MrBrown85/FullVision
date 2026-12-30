@@ -8,7 +8,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
-import { gotoApp, clickAction, getText } from './helpers.js';
+import { clickAction, getText } from './helpers.js';
+import { sameClassOnAComputer } from './in-the-new-app.js';
+import { cell } from './new-grader.js';
 import { jumpTo } from './phone-jump.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
@@ -282,14 +284,15 @@ test('a level and Late set on the phone show in the desktop gradebook', async ({
   await page.locator('#m-sheet-container .m-more-sheet .m-status-pill[data-val="LATE"]').click();
   await expect(card.locator('.m-grade-chip')).toHaveText('Late');
 
-  const desktop = await page.context().newPage();
-  await desktop.setViewportSize({ width: 1400, height: 900 });
-  await gotoApp(desktop, '/gradebook?course=sci8');
-  const cell = desktop.locator('td[data-sid="' + sid + '"][data-aid="' + LAB_SKILLS + '"]');
+  const who = await page.evaluate(sid => displayName(getStudents('sci8').find(({ id }) => id === sid)), sid);
+  const computer = await sameClassOnAComputer(page, '/gradebook?course=sci8');
+  await computer.setViewportSize({ width: 3200, height: 1500 }); // every column drawn
+  const mark = await cell(computer, who, 'Mid-Year Lab Skills Check');
   // The level, then Late's small L.
-  await expect(cell.locator('.gb-scores-val')).toHaveText('1.0L');
-  await expect(cell.locator('.gb-late')).toHaveText('L');
-  await expect(cell).toHaveAttribute('aria-label', /: 1\.0, Emerging, Late$/);
+  await expect(mark).toHaveText('1.0L');
+  await expect(mark.getByTitle('Late')).toHaveText('L');
+  await expect(mark).toHaveAccessibleName(/: 1\.0, Emerging, Late$/);
+  await computer.context().close();
 });
 
 test('on a group’s card, Line for One Student saves a line for one member alone', async ({ page }) => {

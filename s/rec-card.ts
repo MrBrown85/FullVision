@@ -154,6 +154,16 @@ export const RecCard = (function () {
     });
   }
 
+  function withdraw(aid: string) {
+    var rec = store.recs[aid];
+    if (rec) window.RecLink.keep(aid, rec.link);
+    return change(
+      aid,
+      () => window.RecData.unsend(aid),
+      'The recording was not withdrawn. Check the internet connection and try again.',
+    );
+  }
+
   /**
    * A press on a card.
    **/
@@ -163,12 +173,7 @@ export const RecCard = (function () {
     var key = el.getAttribute('data-key') || '';
     if (act === 'rc-play') return play(aid, key);
     if (act === 'rc-open') return window.RecStudent.enter(aid, 'list');
-    if (act === 'rc-unsend')
-      return change(
-        aid,
-        () => window.RecData.unsend(aid),
-        'The recording was not withdrawn. Check the internet connection and try again.',
-      );
+    if (act === 'rc-unsend') return (StudentPage as StudentPageFull).askWithdraw(aid, act, () => withdraw(aid));
     if (act === 'rc-send' && store.recs[aid] && window.RecordingModel.uploading(store.recs[aid].parts))
       return say(aid, window.RecWords.say({ code: 'uploading' }));
     if (act === 'rc-send')

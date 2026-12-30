@@ -1,7 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// Load .env for TEST_USER_* when run on a Mac (CI passes them in the environment). The same lines as
-// playwright.real.config.js: Playwright loads a config in a CommonJS context, so require() for node builtins.
+// Load .env for TEST_USER_* when run on a Mac (CI passes them in the environment). Playwright loads a config in a CommonJS context, so require() for node builtins.
 const { existsSync, readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const envPath = join(__dirname, '.env');
@@ -16,9 +15,8 @@ if (existsSync(envPath)) {
 
 /**
  * The deployed site itself (e2e-live/), after a release: no server of ours, no Supabase address of ours. The page
- * brings its own, as it does for a teacher. Uses the one shared live test account, so it must never run at the same
- * time as e2e-real (playwright.real.config.js); `.github/workflows/live-site.yml` shares a concurrency group with
- * the nightly for that. Run with: npx playwright test --config=playwright.live.config.js
+ * brings its own, as it does for a teacher. Uses the one live test account, so one run at a time: the workflow has a
+ * concurrency group for that. Run with: npx playwright test --config=playwright.live.config.js
  * LIVE_URL points it at another deploy (a Netlify preview, say).
  */
 export default defineConfig({

@@ -111,7 +111,7 @@ function appFiles() {
       else if (/\.(js|ts)$/.test(name) && !name.endsWith('.d.ts')) out.push(rel);
     }
   };
-  for (const dir of ['shared', 'teacher', 'teacher-mobile', 's']) walk(dir);
+  for (const dir of ['shared', 'teacher-mobile', 's']) walk(dir);
   return out;
 }
 

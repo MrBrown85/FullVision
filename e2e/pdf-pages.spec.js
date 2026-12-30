@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pagesPdf, lockedPdf, damagedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
+import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 import { appBooted } from './app-booted.js';
 
 /* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.ts gives
@@ -22,20 +22,6 @@ function watch(page) {
   });
   page.on('pageerror', e => errors.push(String(e)));
   return { pdfjs, csp, errors };
-}
-
-async function cspOf(page, path) {
-  const res = await page.request.get(path);
-  const header = res.headers()['content-security-policy'] || '';
-  expect(header).toMatch(/script-src 'self' 'nonce-[0-9a-f-]+'/);
-  // The policy as it is: no eval, no blob: or data: script, and workers only
-  // from this site. WebAssembly needs no exception: the transcript engine
-  // (shared/transcribe.ts) compiles it in a worker the policy does not hold.
-  expect(header).not.toMatch(/'unsafe-eval'/);
-  const directive = name => (header.split(';').find(d => d.trim().startsWith(name + ' ')) || '').trim();
-  expect(directive('script-src')).not.toMatch(/blob:|data:/);
-  expect(directive('worker-src')).toBe("worker-src 'self'");
-  return header;
 }
 
 /* Turn a PDF into pages through PhotoShrink with our openPdf, and describe
@@ -107,39 +93,11 @@ function expectTwoPages(res) {
   expect(res.violations).toEqual([]);
 }
 
-test('desktop, Demo Mode: pdf.js is fetched only when a PDF is opened, and a two-page PDF becomes two JPEG pages under the live CSP', async ({
-  page,
-}) => {
-  const seen = watch(page);
-  await cspOf(page, '/teacher/app.html');
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await expect(page.getByRole('button', { name: 'Class Settings' }).first()).toBeVisible();
-  expect(await page.evaluate(() => typeof PhotoReaders.openPdf === 'function' && !PhotoReaders.loaded())).toBe(true);
-  expect(seen.pdfjs).toEqual([]);
-
-  expectTwoPages(await convert(page, pagesPdf(2)));
-  expect(seen.pdfjs).toContain('/vendor/pdfjs/pdf.min.js');
-  expect(seen.pdfjs).toContain('/vendor/pdfjs/pdf.worker.min.js');
-
-  const many = await convert(page, pagesPdf(21));
-  expect(many).toMatchObject({ ok: false, reason: 'too_many_pages', pageCount: 21 });
-  const locked = await convert(page, lockedPdf());
-  expect(locked).toMatchObject({ ok: false, reason: 'unreadable', locked: true });
-  const damaged = await convert(page, damagedPdf());
-  expect(damaged).toMatchObject({ ok: false, reason: 'unreadable', locked: false });
-  const notPdf = await convert(page, new TextEncoder().encode('This is a note, not a PDF.'), 'notes.pdf');
-  expect(notPdf).toMatchObject({ ok: false, reason: 'unreadable' });
-
-  expect(seen.csp).toEqual([]);
-  expect(seen.errors).toEqual([]);
-});
-
 test('phone, Demo Mode: the reader is there and pdf.js is not fetched on load', async ({ page }) => {
   const seen = watch(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login.html?demo=1');
-  await page.goto('/teacher-mobile/');
+  await page.waitForURL(/\/teacher-mobile\//, { timeout: 15000 });
   await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
   expect(await page.evaluate(() => typeof PhotoReaders.openPdf === 'function' && !PhotoReaders.loaded())).toBe(true);
   expect(seen.pdfjs).toEqual([]);
@@ -152,13 +110,14 @@ test('offline: on a device that has loaded the app, a PDF chosen offline still b
   page,
   context,
 }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await page.waitForURL(/\/teacher-mobile\//, { timeout: 15000 });
   await appBooted(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   // The worker controls the page after a reload; then the network goes.
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Class Settings' }).first()).toBeVisible();
+  await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   expect(await page.evaluate(() => PhotoReaders.loaded())).toBe(false);
   await context.setOffline(true);

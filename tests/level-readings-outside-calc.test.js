@@ -1,32 +1,7 @@
-/**
- * Every screen and report outside calc.js reads a level as calc.js does
- * (DECISIONS, "A level reads as it is printed", 2026-11-11; grade display,
- * for Colin's review).
- *
- * A level reads as it is printed: 2.47 prints 2.5 and is Proficient, 2.44
- * prints 2.4 and is Developing. calc.js gives the word (levelWord), the whole
- * level its code and colour come from (roundLevel) and the + or −
- * (nearestScoreLevel). The pages below used to round the level themselves
- * (Math.round, a raw `>= 2.5`), so from x.45 to just under x.5 they said
- * Developing where the gradebook and the student page say Proficient. Each
- * is handed a level near a line, and must read it as calc.js does.
- *
- * The level is stubbed: every calc.js reader a surface asks (the overall,
- * a folder, a competency, a competency's tag) hands back the value under
- * test, so the surface's own reading is all that is checked.
- */
-import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
-import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { runInThisContext } from 'vm';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-if (typeof ClassResults === 'undefined')
-  runInThisContext(appSource(resolve(ROOT, 'teacher/class-results.ts')), { filename: 'class-results.js' });
 const CID = 'readings-class';
 const ME = 'readings-priya';
 
@@ -202,65 +177,12 @@ describe.each(VALUES)('a level of %s', v => {
     }
   });
 
-  it('Class Results colours a class average by its word', () => {
-    seed();
-    const s = said(v);
-    const a = getAssessments(CID)[0];
-    const real = globalThis.classColumnAverage;
-    globalThis.classColumnAverage = () => ({ avg: v, count: 1 });
-    try {
-      const html = ClassResults.cardHtml(CID, getStudents(CID), a);
-      expect(html).toContain('<span class="gb-tip-grade" style="color:' + s.colour + '">');
-      expect(html).toContain('<small>' + s.word + '</small>');
-    } finally {
-      globalThis.classColumnAverage = real;
-    }
-  });
-
-  it('Generate says the word the gradebook shows', () => {
-    seed();
-    const s = said(v);
-    const f = atLevel(v, () => CommentBank.facts(CID, student(), 'term-1'));
-    expect(f.standing).toBe(s.word);
-  });
-
   it('the phone app colours and names it as the gradebook does', () => {
     seed();
     const s = said(v);
     expect(MComponents.profBg(v)).toBe(s.colour);
     const card = atLevel(v, () => MStudentCard.render(student(), CID));
     expect(card).toContain('<span class="m-sc-word">' + s.word + '</span>');
-  });
-});
-
-describe('Download All My Data names a rubric level as its figure says', () => {
-  it('the word and the figure are the same step', () => {
-    if (typeof ExportAll === 'undefined')
-      runInThisContext(appSource(resolve(ROOT, 'teacher/export-all.ts')), {
-        filename: 'teacher/export-all.ts',
-      });
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    const real = globalThis.rubricCriterionLevel;
-    try {
-      const cid = loadDemoClass();
-      VALUES.forEach(v => {
-        globalThis.rubricCriterionLevel = () => v;
-        const sheets = ExportAll.rows({ cids: [cid], teacher: 'A Teacher', date: '2026-11-09' });
-        const rubric = sheets.find(s => s.name === 'Rubric Levels');
-        const head = rubric.columns.map(c => c.header);
-        expect(rubric.rows.length).toBeGreaterThan(0);
-        const row = rubric.rows[0];
-        const n = nearestScoreLevel(v);
-        expect(row[head.indexOf('Level')], String(v)).toBe(nearestScoreLevelName(v));
-        expect(String(row[head.indexOf('Level')]).indexOf(PROF_LABELS[n.level]), String(v)).toBe(0);
-        expect(row[head.indexOf('Figure')], String(v)).toBe(n.text);
-      });
-    } finally {
-      globalThis.rubricCriterionLevel = real;
-      vi.useRealTimers();
-      clearProfCache();
-    }
   });
 });
 
@@ -272,20 +194,5 @@ describe('a % prints as calc.js prints it', () => {
     expect(pointsPctHtml(23, 40, 0)).toBe(formatPointsPercent(23, 40));
     expect(pointsPctHtml(171.9, 200, 1)).toBe('86.0%');
     expect(pointsPctHtml(17.19, 20, 1)).toBe(oneDecimal(85.95).toFixed(1) + '%');
-  });
-
-  it('under a column on the printed grade sheet, as the gradebook’s Class Average', () => {
-    seed();
-    const a = Object.assign({}, getAssessments(CID)[0], { scoreMode: 'points', maxPoints: 40 });
-    const col = { id: a.id, assessment: a, outOf: 40 };
-    const real = globalThis.getClassPointsAverage;
-    // 23 of 40 on average; the average points a hair under 2.95.
-    globalThis.getClassPointsAverage = () => ({ pct: (23 / 40) * 100, avg: 2.9499999999999997, count: 1 });
-    try {
-      expect(GradesPrint.columnAverageText(CID, getStudents(CID), col, { scoresAs: 'percent' })).toBe('58%');
-      expect(GradesPrint.columnAverageText(CID, getStudents(CID), col, { scoresAs: 'points' })).toBe('3');
-    } finally {
-      globalThis.getClassPointsAverage = real;
-    }
   });
 });

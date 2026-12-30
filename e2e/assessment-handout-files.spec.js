@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { appBooted } from './app-booted.js';
+import { editHandouts, previewCard, saveHandouts, toDoPiece } from './handouts-in-the-new-app.js';
 
 /* Handout files (Colin, Nov 17 2026: "+ Add a File"), in Demo Mode. On the
    assessment form a teacher adds, in one pick, a web page with one of its
@@ -18,7 +18,6 @@ import { appBooted } from './app-booted.js';
 
 // The same unzip the viewer reads books with, here to make one (the spec runs as CommonJS).
 const { zipSync } = require('../vendor/fflate/fflate.min.js');
-const CID = 'sci8';
 const SHOTS = process.env.NIGHT_SHOTS || '';
 const enc = s => Buffer.from(s, 'utf-8');
 // A 1×1 PNG.
@@ -124,31 +123,17 @@ test('a teacher adds a web page, a text file and an EPUB, and each opens as the 
     if (/example\.org/.test(r.url())) remote.push(r.url() + ' answered');
   });
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await appBooted(page);
-  await page.waitForFunction(cid => getAssessments(cid).length > 0 && getStudents(cid).length > 0, CID);
+  const piece = await toDoPiece(page);
+  const { aid } = piece;
+  expect(aid).not.toBe('');
   // Something of the page's own that a handout must never read.
   await page.evaluate(() => {
     localStorage.setItem('fv-secret', 'teacher-only');
     document.cookie = 'fv-cookie=secret; path=/';
   });
 
-  const { sid, aid, segment } = await page.evaluate(cid => {
-    setStudentPageSwitch(cid, true);
-    const st = sortStudents(getStudents(cid), 'lastName')[0];
-    const built = StudentView.fromCache(cid, st.id);
-    // Not a sample quiz (the quizCard switch adds three): their Quiz card has checks of its own on Save.
-    const p = built.view.work.find(x => x.kind === 'due' && !/^sci8-quiz-/.test(x.id));
-    return { sid: st.id, aid: p ? p.id : '', segment: p ? StudentPageView.segmentOf(p, built.view) : '' };
-  }, CID);
-  expect(aid).not.toBe('');
-
-  await page.goto('/assignments?course=' + CID);
-  await page.waitForSelector('#ac-' + aid);
-  await page.evaluate(id => document.querySelector(`[data-action="editAssess"][data-aid="${id}"]`).click(), aid);
-  const field = page.locator('.af-card-what #af-res');
-  await expect(field.locator('.af-res-hint')).toHaveText(
+  const field = await editHandouts(page, piece.title);
+  await expect(field).toContainText(
     'A PDF can have up to 20 pages. A web page, text file or EPUB can be up to 20 MB; choose a web page together with its pictures.',
   );
 
@@ -163,33 +148,19 @@ test('a teacher adds a web page, a text file and an EPUB, and each opens as the 
     { name: 'Reading Notes.txt', mimeType: 'text/plain', buffer: enc('Read pages 4 to 9.\n<b>Not bold</b>') },
     { name: 'The Novel.epub', mimeType: 'application/epub+zip', buffer: epub() },
   ]);
-  await expect(field.locator('.af-res-item')).toHaveCount(3, { timeout: 15000 });
-  await expect(field.locator('.af-res-item').nth(0)).toContainText('Lesson 1.1 Practice · Web Page ·');
-  await expect(field.locator('.af-res-item').nth(1)).toContainText('Reading Notes · Text File ·');
-  await expect(field.locator('.af-res-item').nth(2)).toContainText('The Novel · EPUB ·');
-  if (SHOTS) await page.locator('.af-card-what').screenshot({ path: SHOTS + '/handout-files-form-1366.png' });
-  await expect(field.locator('#af-res-msg')).toHaveText(
+  await expect(field.getByRole('listitem')).toHaveCount(3, { timeout: 15000 });
+  await expect(field.getByRole('listitem').nth(0)).toContainText('Lesson 1.1 Practice Web Page ·');
+  await expect(field.getByRole('listitem').nth(1)).toContainText('Reading Notes Text File ·');
+  await expect(field.getByRole('listitem').nth(2)).toContainText('The Novel EPUB ·');
+  if (SHOTS) await field.screenshot({ path: SHOTS + '/handout-files-form-1366.png' });
+  await expect(field.getByRole('status')).toHaveText(
     'Lesson 1.1 Practice was added, but this picture it shows was not chosen, so it won’t appear: chart.png. To include it, remove the page and add it again with its pictures. ' +
       'On students’ screens, Lesson 1.1 Practice won’t show its pictures, fonts or scripts from the web (example.org). Handouts load nothing from the internet, to keep students’ information private.',
   );
-  await page.locator('[data-action="saveEditAssess"]').click();
-  await page.waitForFunction(
-    ({ cid, aid }) => getAssessmentResources(cid, aid).length === 3,
-    { cid: CID, aid },
-    { timeout: 15000 },
-  );
+  await saveHandouts(page, aid, 3);
 
   // Preview as Student: For This Assignment lists the three.
-  await page.goto('/dashboard?manage=student-page');
-  await page.locator('#sp-preview-student').selectOption(sid);
-  await page.getByRole('button', { name: 'Open Preview' }).click();
-  const dialog = page.getByRole('dialog').first();
-  await dialog.getByRole('radio', { name: 'Chromebook' }).click();
-  await dialog
-    .getByRole('button', { name: new RegExp('^' + (segment === 'upcoming' ? 'Coming Up' : 'To Do') + ' \\d+$') })
-    .click();
-  await dialog.locator('.sp-side-row[data-piece="' + aid + '"]').click();
-  const card = dialog.locator('.sp-piece.sp-picked');
+  const { dialog, card } = await previewCard(page, piece);
   const rows = card.locator('.sp-res [data-act="handout-file"]');
   await expect(rows).toHaveCount(3);
   await expect(rows.nth(0)).toContainText('Lesson 1.1 Practice');

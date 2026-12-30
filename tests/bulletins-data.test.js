@@ -956,20 +956,6 @@ describe('signed in, against stand-in answers', () => {
   });
 });
 
-describe('the Bulletins tab', () => {
-  const tabs = () => [...renderDock('dashboard').matchAll(/tb-seg-link[^>]*>([^<]+)</g)].map(m => m[1]);
-  afterEach(() => localStorage.removeItem('fv-build-bulletins'));
-
-  it('is after Assignments (on since B1g), whatever an old fv-build-bulletins key says', () => {
-    for (const v of [null, '0', '1']) {
-      if (v === null) localStorage.removeItem('fv-build-bulletins');
-      else localStorage.setItem('fv-build-bulletins', v);
-      expect(tabs()).toEqual(['Dashboard', 'Assignments', 'Bulletins', 'Observations', 'Gradebook', 'Reporting']);
-      expect(Router.isRoute('/bulletins')).toBe(true);
-    }
-  });
-});
-
 describe('the Stays Pinned Until date is the class’s, not the device’s', () => {
   const CLASS = U(950);
   let was;

@@ -200,10 +200,6 @@ export const WritingWork = (function () {
       box!.dataset.drawn = String(sub!.id);
       // html-safe: WritingHtml.toHTML escapes every text and address, and draws only the rule's elements.
       box!.innerHTML = window.WritingHtml.toHTML(got.body) || '<p></p>';
-      // old-app-only: start
-      // The teacher's comments on it (teacher/writing-comments.js, where it is loaded) draw over it.
-      if (window.WritingComments) window.WritingComments.mount(box!, cid, sub as Loose<GraderWorkSub>, got.body);
-      // old-app-only: end
       originalButton(box!, cid, sub!, got);
     });
   }

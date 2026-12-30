@@ -16,14 +16,14 @@
  * "Every phone number" pins what the phone shows on that fixture: the Grade
  * tab's rows, its red count and To Grade count, the row menu, the filter
  * sheet, the student card's To Grade list and the speed
- * grader's "1 of N to grade". "The same numbers" holds the phone, the
- * gradebook and the dashboard to GraderWork on the same fixture.
+ * grader's "1 of N to grade". "The same numbers" holds the phone and
+ * the new app's count (data-api/waiting.ts) to GraderWork on the same fixture.
  */
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { mount, unmount } from './helpers/gradebook-dom.js';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
+import { readWaiting } from '../data-api/waiting.ts';
 
 const CID = U(1);
 const LAB = U(31);
@@ -163,20 +163,8 @@ function phone() {
   return out;
 }
 
-/* ── The desktop ── */
-
-function dashboard() {
-  const html = DashOverview.glanceHtml({ cid: CID, allStudents: getStudents(CID), classAvg: 0, missing: [] });
-  const { document: d } = parseHTML('<div>' + html + '</div>');
-  return parseInt(text(d.querySelector('.dash-glance-tograde .dash-glance-value')), 10);
-}
-
-function gradebook() {
-  mount(() => seed(), { course: CID });
-  const n = parseInt(text(document.querySelector('.atb-show [data-show="tograde"] .atb-badge')), 10);
-  unmount();
-  return n;
-}
+/* ── The computer: what the new dashboard and gradebook count ── */
+const computer = pieces => readWaiting(CID, IDS, pieces).toGrade.total;
 
 beforeEach(() => {
   wasDemo = window.isDemoMode;
@@ -220,15 +208,14 @@ describe('every phone number for sent work, on the fixture', () => {
   });
 });
 
-describe('the same numbers on the phone, the gradebook and the dashboard', () => {
+describe('the same numbers on the phone and the computer', () => {
   it('for the class, and for each piece', () => {
     const p = phone();
     const total = GraderWork.classWorkCounts(CID).tograde;
     expect(total).toBe(5);
     expect(Number(p.badge)).toBe(total);
     expect(Number(p.segment)).toBe(total);
-    expect(dashboard()).toBe(total);
-    expect(gradebook()).toBe(total);
+    expect(computer([LAB, TALK, QUIZ])).toBe(total);
     [
       [LAB, p.lab, p.labMenu, p.labGrader],
       [TALK, p.talk, p.talkMenu, p.talkGrader],
@@ -237,6 +224,7 @@ describe('the same numbers on the phone, the gradebook and the dashboard', () =>
       expect(r).toEqual({ pill: c.tograde + ' to Grade', notin: c.notin + ' Not In' });
       expect(m).toEqual(['Grade the ' + c.tograde + ' Waiting', 'Add Work for the ' + c.notin + ' Not In']);
       expect(g).toBe(c.tograde);
+      expect(computer([aid])).toBe(c.tograde);
     });
     // A student's To Grade list is their state on each piece.
     IDS.forEach((sid, i) => {

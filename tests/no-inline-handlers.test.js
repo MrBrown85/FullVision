@@ -14,7 +14,7 @@ import { resolve, dirname, relative, join } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DIRS = ['teacher', 'teacher-mobile', 'shared'];
+const DIRS = ['teacher-mobile', 'shared'];
 const ROOT_PAGES = ['index.html', 'login.html', 'privacy.html'];
 
 function sourceFiles(dir) {

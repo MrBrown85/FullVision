@@ -49,6 +49,7 @@ import { esc } from '../shared/html.ts';
 import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
+import { askHtml } from './send-ask.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -160,11 +161,11 @@ export interface StudentSendState {
                   pages: rec.pages.length + (rec.teacherPages || 0),
                   grading: !!takes.graded || !!rec.grading,
                   can_change: open && !takes.graded && !rec.grading && !rec.teacherOnly,
-                  // Demo Mode's own: the pages to show here, and how many the teacher added.
                   thumbs: rec.pages.map(function (pg: { url: string; thumbUrl: string }) {
                     return pg.thumbUrl || pg.url;
                   }),
-                  teacher_pages: rec.teacherPages || 0,
+                  teacher_pages: rec.teacherPages || 0, // Demo Mode's own, as thumbs are
+                  writing: rec.writing ? rec.writing.chars : 0,
                 }
               : null,
             sending: null,
@@ -1178,7 +1179,7 @@ export interface StudentSendState {
     // Kept again when new, never kept, or changed since (a page added after a refusal that kept the send).
     return (fresh || !send.kept || send.keptAs !== keptAs(send) ? saveAll(send) : Promise.resolve()).then(function () {
       if (offline()) return stop(send, 'notsent');
-      return startReal(send);
+      return SW.ready(send).then(no => (no ? refused(send, no) : startReal(send)));
     });
   }
 
@@ -1442,6 +1443,11 @@ export interface StudentSendState {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
 
+  function askUnsend(p: SvPiece | null, id: string, revision: boolean, student: string) {
+    if (revision) return askRoute('revise-unsend', { assessment_id: id }, student);
+    return SW.withdraw(p, student, () => askRoute('unsend', { assessment_id: id }, student));
+  }
+
   // Withdraw, asked of the server. The question stays up, its buttons held, until the answer.
   function unsendReal(id: string) {
     pageState.S.sendAsk = { kind: 'unsend', id: id, busy: true };
@@ -1450,7 +1456,7 @@ export interface StudentSendState {
     // Withdraw My Revision (S11-W1): the revision's own route; the first version and its grade stay.
     var p = pieceOf(id);
     var revision = !!(p && p.revision && p.revision.state === 'sent');
-    return askRoute(revision ? 'revise-unsend' : 'unsend', { assessment_id: id }, student).then(function (res) {
+    return askUnsend(p, id, revision, student).then(function (res) {
       if (!pageState.S || !pageState.S.page || pageState.S.page.student.id !== student) return;
       var e = res && res.ok === false && typeof res.error === 'string' ? res.error : res && res.ok ? '' : 'network';
       if (e === 'other_student') {
@@ -1531,11 +1537,23 @@ export interface StudentSendState {
     StudentPage.paint('#sp-send-ask-title');
   }
 
+  /** Withdraw on a recording or a link, from its card or its own screens: the same question, and `run` on Withdraw.
+      `from` is the button's data-act, which the focus goes back to on Cancel. */
+  function askWithdraw(id: string, from: string, run: () => unknown) {
+    if (!pieceOf(id)) return run();
+    pageState.S.sendAsk = { kind: 'unsend', id: id, from: from, run: run };
+    StudentPage.paint('#sp-send-ask-title');
+  }
+
   function answer(yes: boolean) {
     var q = pageState.S.sendAsk as StudentSendAsk | null;
     // An Withdraw on its way to the server: its buttons wait for the answer.
     if (q && q.busy) return;
     pageState.S.sendAsk = null;
+    if (q && q.run) {
+      StudentPage.paint(yes ? undefined : '[data-act="' + q.from + '"]');
+      return yes ? q.run() : undefined;
+    }
     if (!q || !yes || q.kind === 'said') {
       var piece = q ? '[data-piece="' + String(q.id).replace(/["\\]/g, '') + '"]' : '';
       StudentPage.paint(
@@ -1577,92 +1595,10 @@ export interface StudentSendState {
     unsent(q.id);
   }
 
-  /* The question over the card: Withdraw Work? or Replace Photos?
-     The words are Colin's (ruling 102, s8-f1-wording-draft.md items 3 and
-     4). */
+  /* The question over the card (s/send-ask.ts). A recording asks it over its own screens too. */
   function dialogHtml(state: StudentSendDialogState) {
     var q = (state && state.sendAsk) as StudentSendAsk | null;
-    if (!q || state.screen !== 'assignments') return '';
-    var p = pieceOf(q.id);
-    // What a real Withdraw's refusal says, over the card, with one way out.
-    if (p && q.kind === 'said') return sheetHtml(q.title, q.text, '', 'OK', false);
-    if (!p || !p.send || !p.send.sent) return '';
-    var sent = p.send.sent;
-    // The page never names the teacher (Colin's ruling 112).
-    var teacher = 'your teacher';
-    var mine = sent.pages - sent.teacherPages;
-    var photos = mine === 1 ? 'Your photo is' : 'Your ' + mine + ' photos are';
-    var title;
-    var body;
-    var yes;
-    var no;
-    if (q.kind === 'unsend') {
-      title = 'Withdraw Work?';
-      body =
-        sent.teacherPages > 0
-          ? photos +
-            ' deleted. ' +
-            (sent.teacherPages === 1
-              ? 'The page ' + teacher + ' added stays.'
-              : 'The ' + sent.teacherPages + ' pages ' + teacher + ' added stay.') +
-            ' Deleted photos cannot be restored.'
-          : photos +
-            ' deleted and ' +
-            p.title +
-            ' returns to Assignments. Deleted photos cannot be restored. After grading starts, ask ' +
-            teacher +
-            ' instead.';
-      yes = 'Withdraw';
-      no = 'Cancel';
-    } else {
-      title = 'Replace Photos?';
-      body =
-        photos +
-        ' deleted when the new photos are handed in. Deleted photos cannot be restored.' +
-        (p.send.lateNow ? ' The due date has passed, so the new photos are marked Late.' : '');
-      yes = 'Replace Photos';
-      no = 'Cancel';
-    }
-    // A real Withdraw on its way: the same question, its buttons held until the answer.
-    if (q.busy) yes = 'Withdrawing…';
-    return sheetHtml(title, body, yes, no, q.kind === 'unsend', q.busy);
-  }
-
-  /* The question over the card, as the board's action sheet: the question
-     and its answer in one card (Withdraw in red), the way out in its own card
-     under it. `yes` '' draws only the way out. */
-  function sheetHtml(
-    title: string | undefined,
-    body: string | undefined,
-    yes: string,
-    no: string,
-    danger: boolean,
-    busy?: boolean,
-  ) {
-    var held = busy ? ' disabled' : '';
-    return (
-      '<button type="button" class="sp-sheet-back" data-act="send-ask-no" aria-label="Close" tabindex="-1"></button>' +
-      '<div class="sp-sheet sp-send-ask" role="alertdialog" aria-modal="true" aria-labelledby="sp-send-ask-title" aria-describedby="sp-send-ask-body">' +
-      '<div class="sp-send-ask-card"><h2 class="sp-sheet-title" id="sp-send-ask-title" tabindex="-1">' +
-      esc(title) +
-      '</h2><p class="sp-send-ask-body" id="sp-send-ask-body">' +
-      esc(body) +
-      '</p>' +
-      (yes
-        ? '<button type="button" class="sp-btn sp-send-ask-yes' +
-          (danger ? ' sp-send-ask-danger' : '') +
-          '" data-act="send-ask-yes"' +
-          held +
-          '>' +
-          esc(yes) +
-          '</button>'
-        : '') +
-      '</div><button type="button" class="sp-btn sp-send-ask-no" data-act="send-ask-no"' +
-      held +
-      '>' +
-      esc(no) +
-      '</button></div>'
-    );
+    return q && (state.screen === 'assignments' || q.run) ? askHtml(q, pieceOf(q.id)) : '';
   }
 
   /* ── Drawing ─────────────────────────────────────────────────── */
@@ -2143,6 +2079,7 @@ export interface StudentSendState {
 
   (StudentPage as StudentPageFull).workOf = workOf;
   (StudentPage as StudentPageFull).sendDialog = dialogHtml;
+  (StudentPage as StudentPageFull).askWithdraw = askWithdraw;
   // app.js, once a real card's page for a class is drawn: ask what the class takes.
   (StudentPage as StudentPageFull).pageOpened = loadWork;
 

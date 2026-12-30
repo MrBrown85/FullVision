@@ -1,6 +1,6 @@
 /**
  * One rule each for the best piece, Strongest and Growing (Nov 2): the
- * comment, At a Glance and the printed This Term at a Glance read
+ * comment and the printed This Term at a Glance read
  * CommentBank.bestPieceOf, strongestOf and nextStepOf over the same
  * competencies (CommentBank.compsOf), so they never disagree. Demo Mode
  * (Science 8, Report 2), every student.
@@ -9,8 +9,6 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-
-const RQ = ReportQuestionnaire;
 
 describe('the best piece, Strongest and Growing agree everywhere', () => {
   let cid, saved;
@@ -39,13 +37,12 @@ describe('the best piece, Strongest and Growing agree everywhere', () => {
     return sec ? sec.shortName || sec.name : '—';
   };
 
-  it('At a Glance and the comment name the same best piece', () => {
+  it('the comment names the best piece', () => {
     const students = getStudents(cid);
     expect(students.length).toBeGreaterThan(3);
     students.forEach(st => {
       const f = CommentBank.facts(cid, st, ReportBlocks.getTermId());
       const best = CommentBank.bestPieceOf(f);
-      expect(RQ.bestPiece(f)).toBe(best);
       // The comment's best piece owns the same title (the sample voice).
       if (best) expect(CommentBank.context(f, {}).piece).toContain(CommentRealiser.workTitle(best.title));
     });
@@ -64,10 +61,6 @@ describe('the best piece, Strongest and Growing agree everywhere', () => {
       if (strong || next) named++;
       expect(text).toContain(label(strong && strong.id, secs) + ' Strongest');
       expect(text).toContain(label(next && next.id, secs) + ' Growing');
-      // At a Glance tags the same competencies.
-      const tags = RQ.skillTags(comps);
-      if (strong) expect(tags[strong.id]).toBe('Strongest');
-      if (next) expect(tags[next.id]).toBe('Next step');
     });
     expect(named).toBeGreaterThan(0);
   });

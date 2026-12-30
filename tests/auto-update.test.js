@@ -213,14 +213,6 @@ describe('quiet reload after a deploy', () => {
     expect(location.reload).not.toHaveBeenCalled();
   });
 
-  it('does not reload while a report narrative has unsaved changes', () => {
-    openTab(true);
-    document.visibilityState = 'hidden';
-    window.ReportQuestionnaire = { tqNarrativeDirty: true };
-    newVersionTakesOver();
-    expect(location.reload).not.toHaveBeenCalled();
-  });
-
   it('does not reload while a dialog or sheet is open', () => {
     openTab(true);
     document.visibilityState = 'hidden';

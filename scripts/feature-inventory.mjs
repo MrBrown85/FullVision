@@ -19,7 +19,8 @@
  *
  * --teacher maps the teacher phone app instead (scripts/feature-inventory-teacher.mjs): its server calls, and its
  * screens with their labels and sentences, for the Swift teacher app; --swift then names that app's folder.
- * --desktop maps today's desktop app and --react the rebuilt web app, page by page; --compare lists what one has and the
+ * --desktop maps the old computer app (in a checkout from before it was deleted, Dec 29 2026)
+ * and --react the rebuilt web app, page by page; --compare lists what one has and the
  * other lacks (the second half of that file).
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';

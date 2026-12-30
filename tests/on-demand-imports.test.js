@@ -57,8 +57,6 @@ describe('every on-demand app file is fetched by a literal import()', () => {
   it('names the file itself, so a build that follows imports finds it', () => {
     const want = {
       'shared/competency-wording.ts': ["import('./bank-proficiency.js')", "import('./bank-comment.js')"],
-      'teacher/rubric-print.ts': ["import('../shared/bank-proficiency.js')"],
-      'teacher/assign-form-tips.ts': ["import('../shared/bank-core-competencies.js')"],
       'shared/comment-bank-engine.ts': ["import('./bank-sets.js')", "import('./comment-bank.js')"],
       'shared/data-demo.ts': ["import('./seed-data.js')"],
       'shared/word-writing.ts': ["import('./word-equations.ts')"],
@@ -109,26 +107,6 @@ describe('CompetencyWording.loadBank', () => {
     await expect(CompetencyWording.loadBank()).resolves.toBe(true);
     expect(fetched).toEqual(['../shared/bank-proficiency.js']); // the comment bank was here already
     await expect(CompetencyWording.loadBank()).resolves.toBe(true);
-    expect(fetched).toHaveLength(1);
-  });
-});
-
-describe('RubricPrint.loadBankLevels, on a page without CompetencyWording', () => {
-  it('answers false on a failed fetch, then fetches again and answers true', async () => {
-    document.head = {};
-    setFor('CompetencyWording', undefined);
-    setFor('BANK_PROFICIENCY', undefined);
-    answer(['../shared/bank-proficiency.js'], FAIL);
-    await expect(RubricPrint.loadBankLevels()).resolves.toBe(false);
-
-    vi.doUnmock('../shared/bank-proficiency.js');
-    vi.resetModules();
-    const fetched = answer(['../shared/bank-proficiency.js'], () => {
-      window.BANK_PROFICIENCY = { ids: {}, levels: [] };
-      return {};
-    });
-    await expect(RubricPrint.loadBankLevels()).resolves.toBe(true);
-    await expect(RubricPrint.loadBankLevels()).resolves.toBe(true);
     expect(fetched).toHaveLength(1);
   });
 });
