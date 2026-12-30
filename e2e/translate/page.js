@@ -169,21 +169,54 @@ async function asToday(log, since, room) {
   return { at, now, kept: todayFrom(base, now, was, isDraftOf) };
 }
 
-/** In the page: these names as today would have them, and none that today wouldn't. */
-const writeThere = kept => {
+/** A class is a million letters, and a look changes few of them: only what isn't there yet is sent. */
+const sumOf = text => {
+  let sum = 5381;
+  for (let at = 0; at < text.length; at += 1) sum = (Math.imul(sum, 33) ^ text.charCodeAt(at)) | 0;
+  return `${text.length} ${sum}`;
+};
+/** In the page: which of these names don't have the words with this sum. Playwright sends its text, so `sumOf` goes in it. */
+const notThere = new Function(
+  'sums',
+  `const sumOf = ${sumOf};
+  return Object.keys(sums).filter(name => !(name in localStorage) || sumOf(localStorage.getItem(name)) !== sums[name]);`,
+);
+/** In the page: these names as today would have them, and none that today wouldn't. Answers with the test's own. */
+const writeThere = ({ names, put }) => {
   // What was here from this and isn't there now goes. The rest is the test's own.
   const mine = JSON.parse(sessionStorage.getItem('a test wrote') ?? '[]');
-  for (const name of mine) if (!(name in kept)) localStorage.removeItem(name);
-  sessionStorage.setItem('a test wrote', JSON.stringify(Object.keys(kept)));
-  for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
+  for (const name of mine) if (!names.includes(name)) localStorage.removeItem(name);
+  sessionStorage.setItem('a test wrote', JSON.stringify(names));
+  for (const [name, text] of Object.entries(put)) localStorage.setItem(name, text);
+  const all = Object.entries({ ...localStorage }).filter(([name]) => name.startsWith('gb-'));
+  window.__beforeTheTest = Object.fromEntries(all);
+  return Object.fromEntries(all.filter(([name]) => !names.includes(name)));
 };
-const readThere = names =>
-  Object.fromEntries(
-    Object.entries({ ...localStorage })
-      .filter(([name]) => name.startsWith('gb-') && !names.includes(name))
-      .concat(names.map(name => [name, localStorage.getItem(name)]))
-      .filter(([, text]) => text !== null),
+/** In the page: what the test changed, null for what it took away. Null when another page has come since. */
+const changedThere = () => {
+  const was = window.__beforeTheTest;
+  if (!was) return null;
+  const now = Object.fromEntries(Object.entries({ ...localStorage }).filter(([name]) => name.startsWith('gb-')));
+  return Object.fromEntries(
+    [...new Set([...Object.keys(was), ...Object.keys(now)])]
+      .filter(name => was[name] !== now[name])
+      .map(name => [name, now[name] ?? null]),
   );
+};
+const allThere = () =>
+  Object.fromEntries(Object.entries({ ...localStorage }).filter(([name]) => name.startsWith('gb-')));
+
+async function layDown(evaluate, kept) {
+  const sums = Object.fromEntries(Object.entries(kept).map(([name, text]) => [name, sumOf(text)]));
+  const missing = await evaluate(notThere, sums);
+  const put = Object.fromEntries(missing.map(name => [name, kept[name]]));
+  return { ...kept, ...(await evaluate(writeThere, { names: Object.keys(kept), put })) };
+}
+async function takeUp(evaluate, before) {
+  const changed = await evaluate(changedThere);
+  if (!changed) return evaluate(allThere);
+  return Object.fromEntries(Object.entries({ ...before, ...changed }).filter(([, text]) => text !== null));
+}
 
 /** The same for a teacher signed in, whose server is in Node. */
 async function signedToday(signed, since) {
@@ -400,11 +433,9 @@ export function between(page, signed, isOurs, note = () => {}) {
     const { at, kept } = log
       ? await asToday(log, signed.planted, signed.room)
       : await signedToday(signed, signed.planted);
-    await evaluate(writeThere, kept);
-    const names = Object.keys(kept);
-    const before = await evaluate(readThere, names);
+    const before = await layDown(evaluate, kept);
     const said = await evaluate(wrapped(what), arg);
-    const after = await evaluate(readThere, names).catch(() => before);
+    const after = await takeUp(evaluate, before).catch(() => before);
     const isChanged = [...new Set([...Object.keys(before), ...Object.keys(after)])].some(
       name => before[name] !== after[name] && !NOT_A_CLASS.test(name),
     );
