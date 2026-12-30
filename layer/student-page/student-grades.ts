@@ -34,15 +34,14 @@ function pointsResult(
   cell: Extract<ReturnType<typeof givenOn>, { kind: 'points' }>,
   asFactored: boolean,
 ) {
-  const outOf = cell.outOf ?? piece.outOf;
-  const factored = asFactored ? words.factored(piece, cell.points, outOf) : null;
-  const shown = factored ?? { points: cell.points, outOf };
+  const factored = asFactored ? words.factored(piece, cell.points, cell.total) : null;
+  const shown = factored ?? { points: cell.points, outOf: cell.total };
   const [points, total] = [words.pointsText(shown.points), words.pointsText(shown.outOf)];
   return {
     ...({ kind: 'points', text: `${points} / ${total}`, level: cell.level, points, outOf: total } as const),
     ...(factored && { factor: piece.factor }),
-    percent: cell.percent === null ? '' : words.percentText(cell.percent),
-    bar: clamp(cell.percent ?? 0, 0, 100),
+    percent: words.percentText(cell.percent),
+    bar: clamp(cell.percent, 0, 100),
   };
 }
 

@@ -1070,9 +1070,12 @@ export const StudentView = (function () {
   function learningFrom(cid: string, view: SvView, given: SvLearningGiven): SvLearning {
     const work = view.work.filter(p => p.kind === 'back' && p.result.text);
     const groups = skillGroups(cid, given.competencies, work);
-    const strongest = groups
-      .flatMap(g => g.skills)
-      .reduce<SvSkillBuilt | null>((best, s) => (s.value > (best ? best.value : 0) ? s : best), null);
+    // A tie goes to the one on more work, then the first in the class's order, as on the teacher's Overview.
+    const strongest =
+      groups
+        .flatMap(g => g.skills)
+        .filter(s => s.value > 0)
+        .sort((one, other) => other.value - one.value || other.pieces.length - one.pieces.length)[0] ?? null;
     const next = overallNextStep(groups);
     groups.forEach(g =>
       g.skills.forEach(s => {
