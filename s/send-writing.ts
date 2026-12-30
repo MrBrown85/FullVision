@@ -88,8 +88,7 @@ export const SendWriting = (function () {
 
   /** Replace: the writing handed in made the draft, asked for until it is, while the student is here. */
   function keep(send: StudentSendJob) {
-    var was = send.writingHeld;
-    send.writingHeld = was || 'reading';
+    var was = (send.writingHeld = send.writingHeld || 'reading');
     keepSent(send).then(function (no) {
       send.writingHeld = no;
       if (no !== was) W!.repaintSend(send);
@@ -212,7 +211,9 @@ export const SendWriting = (function () {
    */
   function refusal(send: StudentSendJob, e: string) {
     if (e !== 'draft_changed' && e !== 'no_writing') return '';
-    if (writing()) W!.prefetch(send);
+    // Another device may have handed in since: Replace then starts from that.
+    if (writing() && send.replace) keep(send);
+    else if (writing()) W!.prefetch(send);
     return e === 'no_writing'
       ? 'The writing is empty. Add text, then hand it in.'
       : 'Your writing was changed on another device. Check it, then hand in again.';

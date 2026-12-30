@@ -2,7 +2,7 @@
 /* send-ask.ts: the question over a card, Withdraw Work? or Replace Photos?, and what a refused Withdraw said (S5-F3;
    s/send.ts asks and answers it). The words are Colin's (ruling 102, s8-f1-wording-draft.md items 3 and 4); the page
    never names the teacher (ruling 112). */
-import { esc } from '../shared/html.ts';
+import { html } from '../shared/html.ts';
 
 const TEACHER = 'your teacher';
 const LATER = 'After grading starts, ask ' + TEACHER + ' instead.';
@@ -62,36 +62,37 @@ function replaceWords(p: SvPiece, sent: Sent) {
 /* The question over the card, as the board's action sheet: the question
    and its answer in one card (Withdraw in red), the way out in its own card
    under it. `yes` '' draws only the way out. */
-function sheetHtml(
-  title: string | undefined,
-  body: string | undefined,
-  yes: string,
-  no: string,
-  danger: boolean,
-  busy?: boolean,
-) {
-  var held = busy ? ' disabled' : '';
-  return (
-    '<button type="button" class="sp-sheet-back" data-act="send-ask-no" aria-label="Close" tabindex="-1"></button>' +
-    '<div class="sp-sheet sp-send-ask" role="alertdialog" aria-modal="true" aria-labelledby="sp-send-ask-title" aria-describedby="sp-send-ask-body">' +
-    '<div class="sp-send-ask-card"><h2 class="sp-sheet-title" id="sp-send-ask-title" tabindex="-1">' +
-    esc(title) +
-    '</h2><p class="sp-send-ask-body" id="sp-send-ask-body">' +
-    esc(body) +
-    '</p>' +
-    (yes
-      ? '<button type="button" class="sp-btn sp-send-ask-yes' +
-        (danger ? ' sp-send-ask-danger' : '') +
-        '" data-act="send-ask-yes"' +
-        held +
-        '>' +
-        esc(yes) +
-        '</button>'
-      : '') +
-    '</div><button type="button" class="sp-btn sp-send-ask-no" data-act="send-ask-no"' +
-    held +
-    '>' +
-    esc(no) +
-    '</button></div>'
+function sheetHtml(title = '', body = '', yes: string, no: string, danger: boolean, busy?: boolean): string {
+  const held = busy ? 'disabled' : '';
+  const answer = html`<button
+    type="button"
+    class="sp-btn sp-send-ask-yes${danger ? ' sp-send-ask-danger' : ''}"
+    data-act="send-ask-yes"
+    ${held}
+  >
+    ${yes}
+  </button>`;
+  return String(
+    html`<button
+        type="button"
+        class="sp-sheet-back"
+        data-act="send-ask-no"
+        aria-label="Close"
+        tabindex="-1"
+      ></button>
+      <div
+        class="sp-sheet sp-send-ask"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="sp-send-ask-title"
+        aria-describedby="sp-send-ask-body"
+      >
+        <div class="sp-send-ask-card">
+          <h2 class="sp-sheet-title" id="sp-send-ask-title" tabindex="-1">${title}</h2>
+          <p class="sp-send-ask-body" id="sp-send-ask-body">${body}</p>
+          ${yes ? answer : ''}
+        </div>
+        <button type="button" class="sp-btn sp-send-ask-no" data-act="send-ask-no" ${held}>${no}</button>
+      </div>`,
   );
 }

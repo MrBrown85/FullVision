@@ -91,8 +91,11 @@ async function strayDraft({ phone, lab }, text) {
     [lab, body],
   );
   expect(saved.ok).toBe(true);
-  await ask(`update fv.draft set saved_at = '2026-12-30T12:00:00-08:00' where assessment_id = ${quoted(lab)}`);
+  await savedBefore(lab);
 }
+/** Its draft dated to before the page put the writing above such drafts (STARTED_EMPTY_UNTIL, s/writing-drafts.ts). */
+const savedBefore = lab =>
+  ask(`update fv.draft set saved_at = '2026-12-30T12:00:00-08:00' where assessment_id = ${quoted(lab)}`);
 
 /** What the teacher reads on the student's work. */
 async function teacherReads({ page, course, title }, ...said) {
@@ -137,6 +140,75 @@ test('a photo handed in with Replace goes beside the writing, not in place of it
   await pressHandIn(at.phone);
   await expect.poll(() => isIn(at.lab), SLOW).toEqual([[OLD, 1]]);
   await teacherReads(at, OLD);
+  await at.phone.context().close();
+});
+
+test('a draft that came from the writing handed in never gets it a second time', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean Edited', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await openWriting(at.phone);
+  await sheet(at.phone).press('End');
+  for (let letter = 0; letter < 'nine days.'.length; letter += 1) await at.phone.keyboard.press('Backspace');
+  await at.phone.keyboard.type('ten days.');
+  const edited = OLD.replace('nine', 'ten');
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe(edited);
+  await savedBefore(at.lab);
+  await at.phone.reload();
+  await pressReplace(at);
+  await openWriting(at.phone);
+  expect(await lines(at.phone)).toEqual([edited]);
+  await act(at.phone, 'writing-back').click();
+  await pressHandIn(at.phone);
+  expect(await isIn(at.lab)).toEqual([[edited, 0]]);
+  await at.phone.context().close();
+});
+
+test('Replace opened, nothing changed, then Hand In: the same writing is in, once', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean Unchanged', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD);
+  await pressHandIn(at.phone);
+  expect(await isIn(at.lab)).toEqual([[OLD, 0]]);
+  await teacherReads(at, OLD);
+  await at.phone.context().close();
+});
+
+test('two devices: what one handed in stays when the other, still on Replace, hands in after it', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean on Two', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD);
+  // A second page on the same card: a second card would stop the first.
+  const other = { ...at, phone: await at.phone.context().newPage() };
+  await other.phone.goto('/s/');
+  await pressReplace(other);
+  await openWriting(other.phone);
+  await sheet(other.phone).press('End');
+  await other.phone.keyboard.type(' Then it stopped.');
+  const newer = `${OLD} Then it stopped.`;
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe(newer);
+  await act(other.phone, 'writing-back').click();
+  await pressHandIn(other.phone);
+  await shown(at.phone, 'Hand In').click();
+  await expect(at.phone.getByText('Your writing was changed on another device.')).toBeVisible();
+  expect(await isIn(at.lab)).toEqual([[newer, 0]]);
+  await expect(at.phone.locator('.sp-wr-card')).toContainText(newer);
+  await pressHandIn(at.phone);
+  expect(await isIn(at.lab)).toEqual([[newer, 0]]);
   await at.phone.context().close();
 });
 

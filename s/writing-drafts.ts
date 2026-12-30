@@ -201,7 +201,10 @@ export const WritingDrafts = (function () {
   /** A draft that started empty after Replace, with the writing handed in put above it; null when the draft stands. */
   function beside(got: DraftSeen): WritingDoc | null {
     if (!got.sent || !(Date.parse(got.savedAt || '') < STARTED_EMPTY_UNTIL)) return null;
-    if (M.plainText(got.doc as ModelDoc).includes(M.plainText(got.sent as ModelDoc))) return null;
+    var draft = M.plainText(got.doc as ModelDoc);
+    var pieces = M.plainText(got.sent as ModelDoc).match(/[^]{1,20}/g) || [];
+    // Any whole piece of the writing in the draft: it came from the writing, and has been changed since.
+    if (pieces.some((piece, i) => (i === 0 || piece.length === 20) && draft.includes(piece))) return null;
     var typed = M.charCount(got.doc as ModelDoc) > 0 ? got.doc.blocks : [];
     return { v: 1, blocks: got.sent.blocks.concat(typed) } as WritingDoc;
   }
