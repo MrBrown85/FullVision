@@ -12,8 +12,8 @@ const kept = page =>
   page.evaluate(() => {
     const all = JSON.parse(localStorage.getItem('gb-assessments-sci8'));
     const { quizzes } = JSON.parse(localStorage.getItem('gb-quizzes-sci8'));
-    const { id, scoreMode, maxPoints } = all.find(({ title }) => title === 'Quiz') ?? {};
-    return { id, scoreMode, maxPoints, quiz: quizzes[id] };
+    const { id, scoreMode, maxPoints, tagIds } = all.find(({ title }) => title === 'Quiz') ?? {};
+    return { id, scoreMode, maxPoints, competencies: tagIds, quiz: quizzes[id] };
   });
 
 test.beforeEach(({ page }, { title }) => (title.startsWith('signed in') ? mockAuth(page) : openDemo(page)));
@@ -63,6 +63,35 @@ test('makes a quiz, and saves nothing while a question isn’t finished (A3 A5 A
       },
     },
   });
+});
+
+test('the first question counts toward the competency chosen after it was started, and one the teacher took off stays off', async ({
+  page,
+}) => {
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&quiz=1`);
+  const first = editor(page, 1);
+  await first.getByRole('textbox', { name: 'Question', exact: true }).fill('Where is a cell’s DNA?');
+  await first.getByRole('textbox', { name: 'Choice A' }).fill('Nucleus');
+  await first.getByRole('textbox', { name: 'Choice B' }).fill('Wall');
+  await first.getByRole('radio', { name: 'Right answer: Nucleus' }).click();
+  await page.getByRole('combobox', { name: /Category/ }).selectOption({ index: 1 });
+  await page.getByRole('button', { name: '+ Choose Competencies', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose Competencies' });
+  await picker.getByRole('checkbox', { name: /^QP1/ }).click();
+  await picker.getByRole('button', { name: 'Done', exact: true }).click();
+
+  const add = quiz(page).getByRole('group', { name: 'Add Question' });
+  await add.getByRole('button', { name: 'Text', exact: true }).click();
+  const second = editor(page, 2);
+  await second.getByRole('textbox', { name: 'Question', exact: true }).fill('What does a wall do?');
+  await second.getByRole('button', { name: /^Competency/ }).click();
+  await page.getByRole('menuitemradio', { name: 'No Competency' }).click();
+  await page.getByRole('button', { name: 'Create Assessment' }).click();
+
+  await expect.poll(async () => (await kept(page)).quiz?.questions.length).toBe(2);
+  const { quiz: saved, competencies } = await kept(page);
+  expect(competencies).toHaveLength(1);
+  expect(saved.questions.map(({ tag_id }) => tag_id)).toEqual([competencies[0], null]);
 });
 
 test('says how many scores a new key moves, asks before an answered question goes, and Undo brings it back (B3 K1 K4 K6 K8 C10)', async ({
