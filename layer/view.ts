@@ -1,7 +1,7 @@
 // What a teacher sees: the server's copy of a mark with this device's waiting changes laid over it, oldest first. The
 // database settles the same edits by the same rules (database/functions/mark-stand.sql); here every waiting change is
 // newer than the copy under it, so laying them in order is enough.
-import { isAlike, isSame, markKey, partKey, placeKey } from './change.ts';
+import { isAlike, markKey, partKey, placeKey } from './change.ts';
 import type { Answer, Change, Edit, Held, Json, MarkState, ThingRow } from './change.ts';
 
 const EMPTY: MarkState = { parts: {}, returned: {} };
@@ -20,6 +20,10 @@ export const fieldIn = (put: Json | undefined, name: string): Json | undefined =
 /** Whether a Clear of this kind empties this part. */
 export const isCleared = (clear: string, part: string): boolean =>
   SCORES.has(part) || (clear === 'cleared_all' && WORDS.has(part));
+
+/** Whether an edit is a Clear that empties this part. */
+export const isClearOf = ({ part: clear }: Edit, part: string): boolean =>
+  (clear === 'cleared' || clear === 'cleared_all') && isCleared(clear, part);
 
 /** Whether an edit empties the part instead of filling it. Off and blank are nothing in a mark, and a choice in a thing. */
 const isEmpty = (edit: Edit): boolean =>
@@ -101,10 +105,6 @@ export function touchedBy(mark: MarkState, edit: Edit): readonly { edit: Edit; w
     .filter(held => isCleared(part, held.part))
     .map(held => ({ edit: { ...held, student, work, put: null }, was: held.put }));
 }
-
-/** Whether an edit changes anything a teacher sees. */
-export const movesIt = (mark: MarkState, edit: Edit): boolean =>
-  touchedBy(mark, edit).some(({ edit: { put }, was }) => !isSame(put, was));
 
 /** When a thing was made, by the server's clock. Null: it isn't sent yet, or its time isn't kept. */
 export function madeAt({ parts }: MarkState): string | null {

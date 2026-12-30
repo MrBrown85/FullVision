@@ -1,9 +1,10 @@
 // Marks as a screen gives them. A press answers at once: what could not be given is named, and the rest is given. One
 // press is one change and one step to undo, however many students it reaches.
+import { backFrom } from './back.ts';
+import type { Back, BackNeeds } from './back.ts';
 import { markKey } from './change.ts';
-import type { Changes } from './changes.ts';
 import { GroupPress } from './group.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { ClassId } from './ids.ts';
 import { isWithheld, refusal } from './limits.ts';
 import type { Give, Refusal } from './limits.ts';
 import { Press } from './press.ts';
@@ -25,17 +26,13 @@ interface Marks {
   clear(classId: ClassId, cells: readonly Cell[], what: 'score' | 'everything'): Given;
   /** Graded Separately, or back to the group's grade: the whole work, or one row of it. */
   separate(classId: ClassId, cell: Cell, isApart: boolean, row?: Row): Given;
+  /** The way back from the changes one press made, asked for as it ends. `cell`: the one it was for. */
+  backFrom(classId: ClassId, changes: readonly string[], cell: Cell | null): Back;
   /** `since`: an answer of beginUndo. */
   undo(classId: ClassId, since?: number): Step | null;
   redo(classId: ClassId, since?: number): Step | null;
   /** For a page over another, which undoes only what was done in it. */
   beginUndo(): number;
-}
-
-interface Needs {
-  readonly changes: Changes;
-  readonly workOf: (classId: ClassId, work: AssessmentId) => Work | null;
-  readonly isOnRoster: (classId: ClassId, student: StudentId) => boolean;
 }
 
 const WORDS = new Set(['comment', 'note', 'line', 'beyond', 'own']);
@@ -45,27 +42,36 @@ const NOT_SCORES = new Set(['status', 'comment', 'note']);
 function boxOf([give, ...more]: readonly Give[]): string | null {
   if (!give || more.length || !WORDS.has(give.part)) return null;
   const row = 'criterion' in give || 'competency' in give ? (give.criterion ?? give.competency) : '';
-  return [markKey(give), give.part, row].join('/');
+  return [markKey(give), give.part, row, ('whose' in give && give.whose) || ''].join('/');
 }
 
 const cellOf = ({ student, work }: Cell): Cell => ({ student, work });
 
 class OpenMarks implements Marks {
-  readonly #needs: Needs;
+  readonly #needs: BackNeeds;
   readonly #steps: Steps;
 
-  constructor(needs: Needs) {
+  constructor(needs: BackNeeds) {
     const { changes } = needs;
     this.#needs = needs;
-    this.#steps = new Steps(changes, (classId, cell) => isWithheld(changes.read(classId, markKey(cell))));
+    this.#steps = new Steps(
+      ({ classId, cells: [cell, ...more] }, ids) => this.backFrom(classId, ids, more.length ? null : (cell ?? null)),
+      (classId, cell) => isWithheld(changes.read(classId, markKey(cell))),
+    );
   }
+
+  backFrom = (classId: ClassId, ids: readonly string[], cell: Cell | null): Back =>
+    backFrom(this.#needs, { classId, ids, cell });
 
   give(classId: ClassId, gives: readonly Give[]): Given {
     const made = { isScore: gives.some(give => !NOT_SCORES.has(give.part)), box: boxOf(gives) };
     return this.#press(classId, gives, made, (give, { group, work, press }) => {
       const why = refusal(give, work, press.read(give));
       if (why) return why;
-      group.give(give);
+      if ('whose' in give) {
+        const { whose, ...edit } = give;
+        group.give(edit, whose);
+      } else group.give(give);
       // Whoever is Missing or Excused has no day to write it.
       const hasDay = give.part === 'status' && press.read(give).parts['writeOn/'] !== undefined;
       if (hasDay && isWithheld(press.read(give))) press.put({ ...cellOf(give), part: 'writeOn', put: null });
@@ -81,8 +87,8 @@ class OpenMarks implements Marks {
   }
 
   separate(classId: ClassId, cell: Cell, isApart: boolean, row: Row = {}): Given {
-    return this.#press(classId, [cell], { isScore: false, box: null }, (_cell, { group, press }) => {
-      if (isApart) press.put({ ...cell, ...row, part: 'separate', put: true });
+    return this.#press(classId, [cell], { isScore: false, box: null }, (_cell, { group }) => {
+      if (isApart) group.leave(row);
       else group.rejoin(row);
       return null;
     });
@@ -117,4 +123,4 @@ class OpenMarks implements Marks {
   }
 }
 
-export const openMarks = (needs: Needs): Marks => new OpenMarks(needs);
+export const openMarks = (needs: BackNeeds): Marks => new OpenMarks(needs);

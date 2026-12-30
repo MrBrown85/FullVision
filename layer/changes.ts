@@ -1,10 +1,10 @@
 // The one list of waiting changes, and the one sender. A change shows at once, is kept on the device a moment later, and
 // is sent in the order made. It comes off the list only when the server has answered for it.
 import type { ClassId } from './ids.ts';
-import { isSame, placeKey, wasAnswered } from './change.ts';
-import type { Answer, Change, Edit, Json, MarkState, Refusal, Server } from './change.ts';
+import { isSame, partKey, placeKey, wasAnswered } from './change.ts';
+import type { Answer, Change, Edit, Json, MarkState, Refusal, Server, Touched } from './change.ts';
 import type { KeptClass, Store } from './store.ts';
-import { layMark, mergeNews, touchedBy } from './view.ts';
+import { isClearOf, layMark, mergeNews, touchedBy } from './view.ts';
 
 /** The most changes in one request, so a month offline goes in pieces. */
 const MOST_AT_ONCE = 100;
@@ -50,6 +50,11 @@ export interface Changes {
   /** Those the server refused that stay until they are dealt with, the oldest first. */
   refused(classId: ClassId): readonly Refusal[];
   letGo(classId: ClassId, ids: readonly string[]): Promise<void>;
+  /** Each part these changes did something to, in the order they did. */
+  did(ids: readonly string[]): readonly Touched[];
+  /** Whether a change of this device's own since the first of them, that still stands, wrote any of the same parts, even
+      with the same mark: withdrawn, they would leave what that one put. */
+  isWrittenOver(ids: readonly string[]): boolean;
   /** Whether anything this change left is still there. */
   stands(id: string): boolean;
   /** Undoes a change made since the app opened; undoing an Undo brings it back. Null: there is no such change. */
@@ -80,6 +85,8 @@ class OneList implements Changes {
   readonly #needs: Needs;
   readonly #classes = new Map<ClassId, Open>();
   readonly #made = new Map<string, Change>();
+  /** Those of them taken back. */
+  readonly #withdrawn = new Set<string>();
   readonly #ears = new Set<(news: News) => void>();
   readonly #keys = new WeakMap<KeptClass, readonly string[]>();
   /** Changes not on the device yet, or that it had no room for. They are sent all the same. */
@@ -146,6 +153,19 @@ class OneList implements Changes {
 
   opened = (): readonly ClassId[] => [...this.#classes.keys()];
 
+  did = (ids: readonly string[]): readonly Touched[] => ids.flatMap(id => this.#made.get(id)?.touched ?? []);
+
+  isWrittenOver(ids: readonly string[]): boolean {
+    const all = [...this.#made.values()];
+    const since = all.slice(all.findIndex(({ id }) => id === ids[0]) + 1);
+    const later = since.filter(({ id }) => !ids.includes(id) && !this.#withdrawn.has(id)).flatMap(({ edits }) => edits);
+    return this.did(ids).some(({ edit }) =>
+      later.some(
+        each => placeKey(each) === placeKey(edit) && (partKey(each) === partKey(edit) || isClearOf(each, edit.part)),
+      ),
+    );
+  }
+
   stands(id: string): boolean {
     const target = this.#made.get(id);
     return Boolean(target?.touched.some(({ edit }) => isSame(this.#partNow(target.classId, edit), edit.put)));
@@ -160,6 +180,13 @@ class OneList implements Changes {
       .filter(({ edit }) => isSame(this.#partNow(classId, edit), edit.put))
       .map(({ edit, was }) => ({ ...edit, put: was }));
     const touched = shows.map(edit => ({ edit, was: this.#partNow(classId, edit) }));
+    // An Undo undone puts back what it had withdrawn, and so on back, as the server does.
+    let isOff = true;
+    for (let back: Change | undefined = target; back; back = this.#made.get(back.undoes ?? '')) {
+      if (isOff) this.#withdrawn.add(back.id);
+      else this.#withdrawn.delete(back.id);
+      isOff = !isOff;
+    }
     const { newId, now } = this.#needs;
     return this.#put({ id: newId(), classId, madeAt: now(), undoes: id, edits: [], shows, touched });
   }

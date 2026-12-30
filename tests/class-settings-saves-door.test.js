@@ -17,6 +17,11 @@ beforeAll(async () => {
     readLine: () => 'fine',
     sendSoon: () => undefined,
     sendNow: classId => door.layer().changes.send([classId]),
+    isInStep: classId =>
+      door
+        .layer()
+        .changes.send([classId])
+        .then(() => true),
   }));
   door = {
     ...(await import('../door/parts.ts')),
@@ -125,13 +130,15 @@ describe('a switch on the Student Page', () => {
     expect(await parts.waiting(CLASS)).toEqual([]);
   });
 
-  it('the page itself and when grades show go back too', async () => {
+  // Each gives students every grade held back, so it is asked of the server directly and never sent later.
+  it.each([
+    ['the page itself', { isOn: false }],
+    ['when grades show', { returns: 'on_save' }],
+  ])('%s stays as it was when the server refuses it, and nothing is left to send', async (_, change) => {
     const parts = await refusing({});
-    await door.changePage(CLASS, { isOn: false });
-    await door.changePage(CLASS, { returns: 'on_save' });
-    expect(door.readPageSwitches(CLASS)).toMatchObject({ isOn: false, returns: 'on_save' });
-    await parts.changes.send([CLASS]);
+    expect(await door.changePage(CLASS, change)).toBe(false);
     expect(door.readPageSwitches(CLASS)).toMatchObject({ isOn: true, returns: 'on_return' });
+    expect(await parts.waiting(CLASS)).toEqual([]);
   });
 });
 

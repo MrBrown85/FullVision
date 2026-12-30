@@ -8,7 +8,7 @@ import type { ScoreBox } from '../../../data-api/grading.ts';
 import { readGiven, readScoreBox } from '../../../data-api/grading.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { MarkingLevel } from '../../../data-api/marking.ts';
-import { readMarking } from '../../../data-api/marking.ts';
+import { readBoxes, readMarking } from '../../../data-api/marking.ts';
 import type { Cell, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { isReturning } from '../../../data-api/returnSoon.ts';
@@ -131,7 +131,7 @@ export const readBlock = kept(
       mark: markOf(state),
       isDraft: state?.stands === 'draft',
       under: isGroup ? '' : underOf(cell, mark.status),
-      comment: mark.comment,
+      comment: readBoxes(classId, studentId, assessmentId).comment,
       work: isGroup || !takesWork(classId, assessmentId) ? null : isSent ? 'see' : 'attach',
       returns: holds ? returnsOf(classId, assessmentId, block) : null,
       score: scoring === 'points' ? readScoreBox(classId, studentId, assessmentId) : null,

@@ -5,6 +5,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { vi } from 'vitest';
+import { demoServer } from '../../layer/demo/server.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { fieldsFrom } from '../../layer/things.ts';
 
@@ -66,27 +67,50 @@ export function useDoor(...buildsOnTodays) {
 export const openOnDoor = (...classes) => openWithServer(nobody, ...classes);
 
 /** The same, with a server that answers as `exchange` does. */
-export async function openWithServer(exchange, ...classes) {
-  const { openFor, putTogether } = await import('../../door/parts.ts');
-  const { noteChoice, tellPages } = await import('../../door/changes.ts');
-  const store = memoryStore('made-up');
-  const parts = putTogether({
-    teacher: 'teacher',
-    server: { exchange, classes: nobody },
-    store,
-    door: { put: nobody, arrived: nobody, get: nobody },
-    changed: noteChoice,
-  });
-  const own = classes.map(({ id, fields }) => ({ ...fieldsFrom('class', field => fields[field]), id, role: 'owner' }));
-  openFor({ ...parts, classes: { read: () => own, refresh: nobody } });
-  for (const { id, fields, things, marks = [] } of classes) {
-    await parts.changes.open(id);
+export const openWithServer = (exchange, ...classes) =>
+  openWith({ exchange, classes: nobody }, classes, (parts, { id, fields, things, marks = [] }) => {
     const all = [['class', id, fields], ...things];
     parts.things.make(
       id,
       all.map(([thing, one, put], position) => ({ thing, id: one, fields: { position, ...put } })),
     );
     if (marks.length) parts.changes.add(id, marks);
+  });
+
+/** The same for one class, with Demo Mode's server behind it: `parts.changes.send([id])` sends what waits. */
+export async function openOnServer({ id, fields, things }) {
+  const rows = [['class', id, fields], ...things].map(([thing, one, put], position) => ({
+    thing,
+    id: one,
+    fields: { position, ...put },
+  }));
+  const server = demoServer({
+    now: () => Date.now(),
+    classIds: () => [id],
+    classOf: asked => (asked === id ? { things: rows } : undefined),
+    isOwn: () => false,
+  });
+  const parts = await openWith(server, [{ id, fields, things: [] }], () => {});
+  await parts.changes.send([id]);
+  return parts;
+}
+
+async function openWith(server, classes, fill) {
+  const { openFor, putTogether } = await import('../../door/parts.ts');
+  const { noteChoice, tellPages } = await import('../../door/changes.ts');
+  const store = memoryStore('made-up');
+  const parts = putTogether({
+    teacher: 'teacher',
+    server,
+    store,
+    door: { put: nobody, arrived: nobody, get: nobody },
+    changed: noteChoice,
+  });
+  const own = classes.map(({ id, fields }) => ({ ...fieldsFrom('class', field => fields[field]), id, role: 'owner' }));
+  openFor({ ...parts, classes: { read: () => own, refresh: nobody } });
+  for (const one of classes) {
+    await parts.changes.open(one.id);
+    fill(parts, one);
   }
   stopTelling();
   stopTelling = tellPages(parts.changes);

@@ -20,23 +20,6 @@ final class Grader: Identifiable {
     case edge
   }
 
-  enum Box: Hashable {
-    case score, comment
-    /// A comment on one criterion or competency, or one student's own there.
-    case row(Door.RowId, Door.RowComment, Door.StudentId? = nil)
-    case number(Door.WindowKey, Door.ReadingField)
-    case reportNote
-    /// The answer to a student's reflection. It goes only when it is sent.
-    case answer(String)
-
-    var isComment: Bool {
-      switch self {
-      case .comment, .row, .reportNote, .answer: true
-      case .score, .number: false
-      }
-    }
-  }
-
   /// A box with words in it that may not be saved yet, and the page they were typed on.
   struct Typed: Equatable {
     let box: Box
@@ -242,6 +225,7 @@ final class Grader: Identifiable {
     switch box {
     case .score: shown.score?.text ?? ""
     case .comment: shown.comment?.text ?? ""
+    case .only(let student): line(for: student)?.text ?? ""
     case .row(let row, let which, let student):
       card(row, of: student)?.comments.first { $0.which == which }?.text ?? ""
     case .number(_, let field):
@@ -266,7 +250,7 @@ final class Grader: Identifiable {
     resting?.cancel()
     // The page has gone on to the next student since: nothing will leave this box again.
     if drawn != place { return leaveBox() }
-    guard box == .comment, let rest = shown.comment?.savesAfter else { return }
+    guard let rest = savesAfter(in: box) else { return }
     resting = Task { [weak self] in
       try? await Task.sleep(for: .milliseconds(rest))
       if !Task.isCancelled { self?.rest() }
@@ -314,9 +298,11 @@ final class Grader: Identifiable {
 
   /// To the grade that page is on by now: a group's goes to those still in it, and one that is gone takes nothing.
   private func save(_ text: String, in box: Box, on place: Rules.GraderPlace) async throws {
-    let now =
+    let now: Door.Cell? =
       if case .row(let row, _, let student) = box {
         try await rules.rowCellNow(place, rowId: row, memberId: student)
+      } else if case .only(let student) = box {
+        Door.Cell(classId: place.classId, studentId: student, assessmentId: place.assessmentId)
       } else {
         try await rules.cellNow(place)
       }
@@ -324,6 +310,7 @@ final class Grader: Identifiable {
     switch box {
     case .score: tell(try await rules.scoreLeft(cell, text: text))
     case .comment: tell(try await rules.commentLeft(cell, text: text))
+    case .only: tell(try await rules.ownLineLeft(cell, text: text))
     case .row(let row, let which, _):
       tell(try await rules.rowCommentLeft(cell, rowId: row, which: which, text: text))
     case .number(let window, let field):
