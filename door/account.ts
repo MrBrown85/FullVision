@@ -15,6 +15,7 @@ import { takeBackNow } from './returns.ts';
 import { countWaiting } from './saving.ts';
 import { filesSent, sendNow, stopSending } from './sending.ts';
 import { session } from './session.ts';
+import { countGivenUp } from './todaysWaiting.ts';
 
 export * from '../data-api/account.ts';
 
@@ -48,5 +49,5 @@ export async function signOut(force: boolean): Promise<string | null> {
 async function countTodays(): Promise<number> {
   await v2Queue.ready();
   if (countUnsent()) await v2Queue.flush().catch(() => undefined);
-  return countUnsent() + (numberOf(fieldsOf(PhotoQueue.stats())['queued']) ?? 0);
+  return countUnsent() + countGivenUp() + (numberOf(fieldsOf(PhotoQueue.stats())['queued']) ?? 0);
 }
