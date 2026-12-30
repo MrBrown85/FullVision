@@ -68,7 +68,7 @@ const EDITS = [
     ['  group: live-student\n', '  group: live-site\n'],
     ['See e2e-real/README.md.', 'See e2e-live/README.md.'],
   ],
-  ['.github/workflows/real-saves-half.yml', ['live-student.yml says why', 'live-site.yml says why']],
+  ['.github/workflows/real-saves-half.yml', ['live-student.yml says why', "ci.yml's e2e job says why"]],
   [
     'scripts/live-report.mjs',
     [

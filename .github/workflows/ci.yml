@@ -71,7 +71,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # A pull request that splits a plain script (shared/data.js) must prove
+      # A pull request that splits a plain script (shared/data.ts) must prove
       # it. This finds every split in the diff between the commit checked out
       # here and its first parent (on a pull request, GitHub's merge into
       # main; on main, the merge itself), proves each, and checks each against
@@ -88,7 +88,7 @@ jobs:
 
       # Fails on an undefined name in the files listed in
       # scripts/lint-ratchet.mjs (S19-D15): the data layer split out of
-      # shared/data.js, checked against the globals both the desktop and the
+      # shared/data.ts, checked against the globals both the desktop and the
       # phone page define. Every other file and rule reports only (below).
       - name: Check for undefined names in the covered files
         run: npm run lint:ratchet

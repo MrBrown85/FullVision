@@ -161,6 +161,70 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
     ],
   ],
 
+  /* What named the old app and fails, or misleads, without it */
+  [
+    '.github/workflows/new-app-nightly.yml',
+    [
+      /Gradebook's odd-case test on 5,000 made-up classes\. A pull request runs the same browser tests in Chromium and the\n# odd-case test on far fewer classes\./,
+      "grades of 5,000 made-up classes, the live site's against shared/calc.ts. A pull request runs the same browser tests in\n# Chromium and the grades of far fewer classes.",
+    ],
+    [
+      '      - name: Run the odd-case test on 5,000 classes\n',
+      '      - name: Compare the grades of 5,000 made-up classes\n',
+    ],
+    ['vitest run tests/gradebook-odd-classes.test.js', 'vitest run tests/new-grades-same-as-today.test.js'],
+    [
+      "          FC_RUNS: '5000'\n",
+      "          FC_RUNS: '5000'\n          # Other classes each night. To see a failure again, give FC_SEED the run's number.\n          FC_SEED: ${{ github.run_number }}\n",
+    ],
+  ],
+  [
+    'netlify.toml',
+    [
+      "(scripts/build-new-site.sh). Without it, today's app.",
+      '(scripts/build-new-site.sh). Without it\n  # there is no computer app, and scripts/build.sh stops a build here.',
+    ],
+  ],
+  [
+    'scripts/build.sh',
+    [
+      '# From switch day the phone app is on the new data layer too (scripts/new-door.mjs).\n',
+      `# Without FV_SITE=new there is no computer app: every address of it would be Page Not Found.
+if [ "\${NETLIFY:-}" = "true" ] && [ "\${FV_SITE:-}" != "new" ]; then
+  echo "Stopped: FV_SITE is not \\"new\\", so this site would have no computer app. netlify.toml sets it under [build.environment]." >&2
+  exit 1
+fi
+# From switch day the phone app is on the new data layer too (scripts/new-door.mjs).
+`,
+    ],
+    ["the new web app in place of today's teacher pages, on the same site", 'the computer app, on the same site'],
+  ],
+  ['vite.config.mjs', ["cascade's order changes .", "cascade's order changes."]],
+  [
+    'scripts/splash-shots.mjs',
+    [
+      ' * Run by hand after a UI change, not in CI:\n',
+      ` * Its computer pictures walk the old computer app's screens, deleted on Dec 29 2026: point those walks at the new app before
+ * the next run. The printed card takes its look from teacher/, which is gone too.
+ *
+ * Run by hand after a UI change, not in CI:\n`,
+    ],
+  ],
+  [
+    'scripts/feature-inventory.mjs',
+    [
+      " * --desktop maps today's desktop app and",
+      ' * --desktop maps the old computer app (in a checkout from before it was deleted, Dec 29 2026)\n * and',
+    ],
+  ],
+  [
+    'scripts/modules/repo.mjs',
+    [
+      "export const ROUTER = 'teacher/router.ts';",
+      "// The old computer app's, deleted on Dec 29 2026. A checkout without them has no such lists, and what follows gives none.\nexport const ROUTER = 'teacher/router.ts';",
+    ],
+  ],
+
   /* What the unit tests load first */
   ['tests/setup.js', ["// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.\nObject.assign(globalThis, await loadModule('teacher/held-score.ts'));\n// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.\nObject.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));\n", ''], ["import { desktopTestFiles } from './helpers/entry-files.js';", "import { SHARED_TEST_FILES } from './helpers/entry-files.js';"], ["of desktopTestFiles()) {", 'of SHARED_TEST_FILES) {'], ["  // Demo Mode's class, where it always came: right after line-icons-more.js.\n  if (file === 'shared/line-icons-more.ts') seedClass();\n", "  // Demo Mode's class, where it always came: right after the first typed-score file.\n  if (file === 'shared/points-typed.ts') seedClass();\n"], [/\/\/ Page module stubs \(required by teacher\/router\.ts\)\n[\s\S]*?\n\}\);\n\n/, ''], ['// Boot dependency stubs (required by teacher/router.ts boot())', '// What starts a page, which no unit test does'], ["// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing", "// A file that sets a timer as it loads sets none here"], [/\/\/ Write Comments' boxes start closed[\s\S]*?\n\};\n\n/, ''], ['  wcOpenAll();\n', ''], [/\/\/ The desktop's files, in the order teacher\/app\.html runs them[\s\S]*?with no line here\.\n/, '// The files the pages share, in the order a page runs them (tests/helpers/entry-files.js, SHARED_TEST_FILES).\n']], // prettier-ignore
 
