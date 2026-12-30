@@ -3,7 +3,7 @@ import type { StudentId } from '../ids.ts';
 import type { Piece } from './graded-class.ts';
 import type { Grades } from './grades.ts';
 import { isOut, levelGiven, outOfFor, pointsGiven } from './piece.ts';
-import { levelOfPoints, levelRead } from './scale.ts';
+import { levelOfPoints, levelRead, pointsPercent } from './scale.ts';
 import type { Level } from './scale.ts';
 import { levelText, pointsText } from './words.ts';
 
@@ -43,7 +43,7 @@ export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId,
   const value = levelGiven(piece, marked, of.scale) ?? 0;
   const points = pointsGiven(piece, marked, of.scale);
   if (!(value > 0) || !points) return { kind: 'none' };
-  const percent = (points.earned / points.possible) * 100;
+  const percent = pointsPercent(points.earned, points.possible);
   return { kind: 'level', value, percent, level: levelRead(value), text: levelText(of, value, percent) };
 }
 
