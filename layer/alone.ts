@@ -11,14 +11,33 @@ import { fieldIn } from './view.ts';
 const WORDS = new Set(['comment', 'line', 'beyond']);
 type Parts = MarkState['parts'];
 
+/** A comment, as against a grade or a status. */
+export const isWords = ({ part }: Held): boolean => WORDS.has(part);
 const isOfWords = (key: string): boolean => WORDS.has(key.split('/')[0] ?? '');
 const notesOn = (parts: Parts) => whole(parts['wrote/']?.put) ?? {};
 const wordsAt = (parts: Parts, key: string): Json => parts[key]?.put ?? null;
 
-/** Whether what is under this key is for the student alone. */
+/** Whether what is under this key is for the student alone. An empty box is no comment, and nobody's. */
 export function isAlone(parts: Parts, key: string): boolean {
-  const note = notesOn(parts)[key];
-  return note !== undefined && isOfWords(key) && isSame(fieldIn(note, 'put'), wordsAt(parts, key));
+  const [note, words] = [notesOn(parts)[key], wordsAt(parts, key)];
+  return note !== undefined && words !== null && isOfWords(key) && isSame(fieldIn(note, 'put'), words);
+}
+
+/** The mark as its group's: with the group's words, or none, where some are for the student alone. */
+export function asGroups(mark: MarkState, isGroups: (held: Held) => boolean): MarkState {
+  const under = new Map(groupsUnder(mark).map(held => [partKey(held), held]));
+  const parts = Object.entries(mark.parts).flatMap(([key, held]) => {
+    if (!isAlone(mark.parts, key) || !isGroups(held)) return [[key, held] as const];
+    const groups = under.get(key);
+    return groups ? [[key, groups] as const] : [];
+  });
+  return { ...mark, parts: Object.fromEntries(parts) };
+}
+
+/** The notes on words, for a class's backup: `wrote` has what Confirm wrote of a quiz too, which stays out of it. */
+export function notesKept(parts: Parts): Held | null {
+  const notes = Object.entries(notesOn(parts)).filter(([key]) => isOfWords(key));
+  return notes.length ? { part: 'wrote', put: Object.fromEntries(notes) } : null;
 }
 
 /** The group's words that this student's own stand over. */

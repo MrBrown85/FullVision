@@ -93,6 +93,9 @@ function typeWords({ rowId, ...cell }: RowCell, which: string, write: () => Save
 export const typeComment = (cell: Cell, comment: string): Saved =>
   typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment));
 
+/** The Overall Comment, from the box of whoever is graded together: a group's is for the group. */
+export const typeInBox = (cell: Cell, comment: string): Saved => typeComment(cell, comment);
+
 /** The Note for the Report. */
 export const typeNote = (cell: Cell, write: () => Saved): Saved => typeWords({ ...cell, rowId: null }, 'report', write);
 

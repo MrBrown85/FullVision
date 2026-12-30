@@ -147,5 +147,6 @@ export const setComplete = (cell: Cell, complete: boolean | null): Saved =>
 export const setStatus = (cell: Cell, status: Status | null): Saved =>
   giveTo(cell, refusal(cell), [{ part: 'status', put: status }]);
 
-export const setComment = (cell: Cell, comment: string): Saved =>
-  giveTo(cell, refusal(cell), [{ part: 'comment', put: comment }]);
+/** `isGroups`: typed in the group's box. */
+export const setComment = (cell: Cell, comment: string, isGroups = false): Saved =>
+  giveTo(cell, refusal(cell), [{ part: 'comment', put: comment, ...(isGroups && { isGroups }) }]);

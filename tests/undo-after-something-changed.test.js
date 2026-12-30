@@ -108,6 +108,16 @@ it('a pair marked Missing while blank, graded since: Undo gives each the pair’
   expect(points()).toEqual([9, 9, null]);
 });
 
+it('after Undo Last Marking gave a student the pair’s grade, Undo of that grade takes it off both', async () => {
+  await open();
+  api.blanks.markBlankCells(ID, LAB, ['ben'], 'missing');
+  api.typed.typePoints(ANA, 9);
+  api.blanks.unmarkBlankCells(ID, LAB);
+  expect(points()).toEqual([9, 9, null]);
+  expect(undo()).not.toBeNull();
+  expect(points()).toEqual([null, null, null]);
+});
+
 it('Back to Group Grade that changes nothing offers no Undo', async () => {
   for (const goBack of [api.grader.rejoined, api.block.wentBackToGroup]) {
     await open();

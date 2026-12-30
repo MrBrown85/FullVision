@@ -2,7 +2,7 @@
 // holds is what the Grader's holds (features/grader/model/members.ts).
 import type { RowId, StudentId } from '../../../data-api/ids.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
-import { readMarked } from '../../../data-api/marking.ts';
+import { readBoxes } from '../../../data-api/marking.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { LABELS } from './labels.ts';
 import type { Reading } from './lines.ts';
@@ -39,7 +39,7 @@ export const ALONE: Stands = { as: 'student' };
 const isSwapped = ({ marking }: Reading, { as }: Stands): boolean => as === 'each' && marking.kind !== 'singlePoint';
 
 const wordsOn = ({ classId, assessmentId }: Reading, studentId: StudentId, rowId: RowId) =>
-  readMarked(classId, studentId, assessmentId).comments[rowId] ?? { comment: '', wentBeyond: '', own: '' };
+  readBoxes(classId, studentId, assessmentId).rows[rowId] ?? { comment: '', wentBeyond: '', own: '' };
 
 export function commentsOf(
   reading: Reading,

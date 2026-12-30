@@ -70,3 +70,46 @@ it('asks nothing when a number is missing on either side, or when both numbers a
     expect(wantedOf(both)).toMatchObject({ added: [{ number: '99' }], changed: [] });
   }
 });
+
+it('knows a student with only a last name again, by the name they were saved under', () => {
+  const file = 'First Name,Last Name,Preferred Name\n,Okonkwo,\n,Adeyemi,Tobi\n';
+  const saved = [row('Okonkwo', '', ''), { ...row('Tobi', 'Adeyemi', ''), preferred: 'Tobi' }];
+  const again = planImport(
+    readColumns(rowsIn(file)),
+    new Map(),
+    { roster: saved, withdrawn: [] },
+    new Map(),
+    new Map(),
+  );
+  expect(wantedOf(again)).toEqual(NOBODY);
+  expect(again.missing).toEqual([]);
+});
+
+it.each([
+  ['came', row('Okonkwo', '', ''), ',Okonkwo,Tobi'],
+  ['went', { ...row('Tobi', 'Okonkwo', ''), preferred: 'Tobi' }, ',Okonkwo,'],
+])('adds a student with only a last name once, though a preferred name %s since', (_, saved, line) => {
+  const read = (...lines: readonly string[]) =>
+    planImport(
+      readColumns(rowsIn(`First Name,Last Name,Preferred Name\n${lines.join('\n')}\n`)),
+      new Map(),
+      { roster: [saved], withdrawn: [] },
+      new Map(),
+      new Map(),
+    );
+  expect(read(line).added).toEqual([]);
+  expect(read(line).missing).toEqual([]);
+});
+
+it('still adds one with only a last name beside a classmate who has it too and is in the list', () => {
+  const grace = { ...row('Grace', 'Okonkwo', ''), preferred: 'Grace' };
+  const file = 'First Name,Last Name,Preferred Name\n,Okonkwo,\nGrace,Okonkwo,Grace\n';
+  const both = planImport(
+    readColumns(rowsIn(file)),
+    new Map(),
+    { roster: [grace], withdrawn: [] },
+    new Map(),
+    new Map(),
+  );
+  expect(wantedOf(both).added.map(({ firstName, lastName }) => [firstName, lastName])).toEqual([['', 'Okonkwo']]);
+});

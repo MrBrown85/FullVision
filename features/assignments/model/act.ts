@@ -6,11 +6,18 @@ import { readPoints } from '../../../data-api/grading.ts';
 import { backToGroup } from '../../../data-api/groupRows.ts';
 import type { CheckId, RowId } from '../../../data-api/ids.ts';
 import type { MarkingLevel, RowComment } from '../../../data-api/marking.ts';
-import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
+import {
+  giveRowComment,
+  giveRowLevel,
+  readBoxes,
+  readMarked,
+  readMarking,
+  typeTick,
+} from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { typeComment, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
+import { typeInBox, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
 import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
 import type { Told } from './told.ts';
@@ -105,14 +112,16 @@ export function scoreLeft(cell: Cell, text: string, name: string): Told | null {
 /** Saves the Overall Comment, when it is left and when typing in it rests. */
 export function commentLeft(cell: Cell, text: string): Told | null {
   const comment = text.trim();
-  return comment === readMark(cell).comment ? null : refusedOf(typeComment(cell, comment));
+  return comment === readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment
+    ? null
+    : refusedOf(typeInBox(cell, comment));
 }
 
 /** Saves a comment on a row, when it is left. Emptied, it is taken off. */
 export function rowCommentLeft(cell: Cell, rowId: RowId, which: RowComment, text: string): Told | null {
   const { classId, studentId, assessmentId } = cell;
   const comment = text.trim();
-  const saved = readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
+  const saved = readBoxes(classId, studentId, assessmentId).rows[rowId]?.[which] ?? '';
   return comment === saved ? null : refusedOf(giveRowComment(cell, rowId, which, comment));
 }
 

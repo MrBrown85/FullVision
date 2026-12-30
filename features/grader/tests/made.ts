@@ -177,6 +177,7 @@ const QUIET: Door = {
   readKeptComments: () => null,
   readLastComment: () => null,
   readLevelWords: () => 'auto',
+  readBoxes: () => ({ comment: '', rows: {} }),
   readMark: () => madeMark(),
   readMarked: () => madeMarked(),
   readMarking: () => madeMarking(),
@@ -216,7 +217,15 @@ const QUIET: Door = {
   typeStatus: saved,
   typeTick: saved,
 };
-export const madeDoor = (more: Partial<Door> = {}): Door => ({ ...QUIET, ...more });
+export function madeDoor(more: Partial<Door> = {}): Door {
+  const door = { ...QUIET, ...more };
+  // Nobody's words here are for one of a group alone, so the boxes hold what the marks do.
+  const readBoxes: Door['readBoxes'] = (classId, studentId, assessmentId) => ({
+    comment: door.readMark({ classId, studentId, assessmentId }).comment,
+    rows: door.readMarked(classId, studentId, assessmentId).comments,
+  });
+  return { ...door, readBoxes, ...more };
+}
 
 /** A group's work whose rubric hasn't come, so whose each row is can't be told. */
 export const UNKNOWN_ROWS = {
