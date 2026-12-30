@@ -106,6 +106,7 @@ test('a mark made offline replaces an older one from another device, and never a
   database,
   otherDevice,
 }) => {
+  await page.clock.install();
   const { course, marks } = await classOf(page, database, 'Offline Two Devices', [
     ['Enzo', 'Ford', null],
     ['Faye', 'Gray', null],
@@ -115,9 +116,9 @@ test('a mark made offline replaces an older one from another device, and never a
   await type(laptop, 'Enzo Ford', 8);
   await expect.poll(async () => (await marks()).Enzo[0]).toBe(8);
   await page.context().setOffline(true);
-  await type(page, 'Enzo Ford', 14);
   await type(page, 'Faye Gray', 9);
-  await page.waitForTimeout(1500); // the two marks below are plainly the later ones
+  await page.clock.fastForward('01:00'); // the marks below are plainly later: a save never takes that long to arrive
+  await type(page, 'Enzo Ford', 14);
   await type(laptop, 'Faye Gray', 17);
   await expect.poll(async () => (await marks()).Faye[0]).toBe(17);
 
