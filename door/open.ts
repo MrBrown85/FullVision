@@ -82,7 +82,14 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   if (!teacher) throw new Error('Nobody is signed in.');
   await openLayer(teacher.id, checked);
   const begun = Promise.resolve(checked).then(startSending);
-  if (!layer().classes.read().length) await begun.then(() => sendNow());
+  if (!layer().classes.read().length) {
+    await begun
+      .then(() => sendNow())
+      .catch((failure: unknown) => {
+        // What couldn't be sent is no reason to stay shut, once the classes are known.
+        if (!hasListCome()) throw failure;
+      });
+  }
   const first = openClassId();
   if (first) {
     // One that can't come is said on its page. The teacher's other classes can still be opened.

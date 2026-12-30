@@ -246,3 +246,15 @@ it('shows and sends none of it to another teacher who signs in there, and keeps 
   expect((await inServer(left)).level).not.toBe(before.level);
   expect((await inServer(left)).pages).toEqual(['the page']);
 });
+
+it('opens for the teacher who is back though the server can’t take what waited yet, and keeps it', async () => {
+  const left = await endedWithWorkWaiting();
+  const { request } = host;
+  host.request = (json, done, file) =>
+    JSON.parse(json).body?.p_changes?.length ? setTimeout(() => done(500, '{}'), 0) : request(json, done, file);
+  await open(); // which is on their class
+  expect(JSON.parse(host.rows.read(`fullvision ${TEACHER.id} waiting`)).length).toBeGreaterThan(0);
+  host.request = request;
+  await comeBackOnline(await open());
+  expect((await inServer(left)).pages).toEqual(['the page']);
+});
