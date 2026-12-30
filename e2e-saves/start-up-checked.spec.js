@@ -5,8 +5,18 @@ import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { newScores } from './new-scores.js';
-import { CORS, expect, test } from './saves.js';
+import { CORS, expect, test as base } from './saves.js';
 import { IS_NEW, SERVER, TEACHER } from './where.js';
+
+// A student's page opens on Bulletins while the class has one, and the tests after open it on Assignments. This goes once
+// the page can save no more, whether or not the test passed.
+const WORDS = 'Only for those signed in';
+const test = base.extend({
+  database: async ({ database }, use) => {
+    await use(database);
+    await ask(`delete from fv.bulletin where words like ${quoted(`${WORDS} %`)}`);
+  },
+});
 
 test.skip(!IS_NEW, 'The new layer only');
 
@@ -188,7 +198,7 @@ for (const isGood of [true, false])
     database,
     saves,
   }) => {
-    const words = `Only for those signed in ${randomUUID()}`;
+    const words = `${WORDS} ${randomUUID()}`;
     await page.goto(`/bulletins?course=${database.course}`);
     await page.getByRole('button', { name: /^Write to/ }).click();
     await page.getByRole('form').getByRole('textbox', { name: 'Words', exact: true }).fill(words);

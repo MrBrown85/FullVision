@@ -37,7 +37,8 @@ export const RecLink = (function () {
         function (rows: RecListRow[]) {
           (rows || []).forEach(r => (known[r.assessmentId] = !!(r.settings && r.settings.takesLink)));
           var R = S && S.screen === 'rec' && S.rec;
-          if ((R && R.step === 'home') || (S && S.screen === 'send')) window.RecStudent.paint('');
+          if (R && R.step === 'home') window.RecStudent.paint('');
+          else if (S && S.screen === 'send') StudentPage.paintKeepingCaret(); // a note may be being typed
         },
         function () {},
       );

@@ -22,7 +22,7 @@ import {
 } from './act.ts';
 import { LABELS } from './labels.ts';
 import { lastWritten } from './phoneRows.ts';
-import { blockReturned } from './returning.ts';
+import { askUnassessed, blockReturned } from './returning.ts';
 import type { Told } from './told.ts';
 
 interface PhoneSaved {
@@ -109,15 +109,7 @@ export function phoneReturned(cell: Cell, called: string, isSure: boolean): Phon
   const block = readBlocks(classId, assessmentId).find(each => each.studentId === studentId);
   const state = readReturnState(classId, studentId, assessmentId);
   if (!block || !state) return { question: null, said: null };
-  if (state.isUnassessed && !isSure)
-    return {
-      question: {
-        title: 'Return This Grade Now?',
-        message: `${called} has an answer still to assess.`,
-        yes: 'Return',
-      },
-      said: null,
-    };
+  if (state.isUnassessed && !isSure) return { question: askUnassessed(called), said: null };
   const told = state.isUnassessed ? null : blockReturned(classId, assessmentId, block, called);
   if (told) return { question: null, said: { words: told.words, change: told.change, lasts: RETURN_WAITS } };
   if (!returnGrade(cell)) return { question: null, said: null };
