@@ -9,12 +9,12 @@ import type { AssessmentId, ClassId } from '../ids.ts';
 import type { Progress } from '../progress.ts';
 import type { Rubrics } from '../rubrics.ts';
 import type { Things } from '../things.ts';
-import type { GradedClass, Piece, Row } from './graded-class.ts';
+import type { GradedClass, Piece } from './graded-class.ts';
 import { NOW, openGrades } from './grades.ts';
 import type { Grades, View } from './grades.ts';
 import { droppedPoints } from './quiz.ts';
 import type { Quiz } from './quiz.ts';
-import { dayAt, madeFirst, settingsOf, totalLess } from './set-up.ts';
+import { dayAt, madeFirst, pieceFrom, settingsOf } from './set-up.ts';
 
 interface Needs {
   readonly changes: Changes;
@@ -27,26 +27,13 @@ interface Needs {
 }
 type Work = ReturnType<Assessments['list']>[number];
 
-type RowTold = Pick<
-  ReturnType<Rubrics['list']>[number]['rows'][number],
-  'origin' | 'weight' | 'points' | 'competencies'
->;
-
-function rowOf({ origin, weight, points, competencies }: RowTold): Row {
-  const worth = (level: number): number => points?.[level] ?? level;
-  return { key: origin, weight, points: [worth(1), worth(2), worth(3), worth(4)], competencies };
-}
-
-/** What a quiz's questions dropped for everyone take off its total, unless they are all of it. */
-function outOfFor({ work }: Needs, classId: ClassId, { id, scoring, outOf, quiz }: Told): number {
-  if (scoring === 'complete') return 1;
-  return totalLess(outOf ?? 0, quiz ? droppedPoints(work.questions(classId, id).questions) : 0);
-}
-
 /** What the grades need of a piece, saved or still being filled in. */
 type Told = Omit<Fields<'assessment'>, 'groups'> & Pick<Work, 'id'>;
 type RubricTold = {
-  readonly rows: readonly Parameters<typeof rowOf>[0][];
+  readonly rows: readonly Pick<
+    ReturnType<Rubrics['list']>[number]['rows'][number],
+    'origin' | 'weight' | 'points' | 'competencies'
+  >[];
   readonly competencies: Piece['competencies'];
 };
 
@@ -57,18 +44,27 @@ export function pieceOf(
   each: Told,
   rubric: RubricTold | null = each.rubric && needs.rubrics.read(classId, each.rubric),
 ): Piece {
-  const { id, assigned, isDraft, scoring, factor, category, competencies } = each;
-  return {
+  const { id, assigned, isDraft, scoring, outOf, factor, category, competencies, quiz } = each;
+  const dropped = quiz ? droppedPoints(needs.work.questions(classId, id).questions) : 0;
+  const rows = (rubric?.rows ?? []).map(({ origin: key, weight, points, competencies: of }) => ({
+    key,
+    weight,
+    points,
+    competencies: of,
+  }));
+  const own = rubric && { rows, competencies: rubric.competencies };
+  return pieceFrom({
     id,
+    date: assigned,
     isDraft,
     scoring,
+    outOf,
+    dropped,
+    factor,
     category,
     competencies,
-    date: assigned,
-    outOf: outOfFor(needs, classId, each),
-    factor: factor > 0 ? factor : 1,
-    rubric: rubric && rubric.rows.length ? { rows: rubric.rows.map(rowOf), competencies: rubric.competencies } : null,
-  };
+    rubric: own,
+  });
 }
 
 function classOf(needs: Needs, classId: ClassId, own: GradingSettings): GradedClass {

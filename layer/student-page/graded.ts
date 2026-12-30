@@ -5,9 +5,9 @@ import type { Held, Json, MarkState } from '../change.ts';
 import { GRADING_FIELDS as READ } from '../grading-fields.ts';
 import type { AssessmentId, CategoryId, CompetencyId, CourseId, CriterionId, FolderId, StudentId } from '../ids.ts';
 import { amount, idOf, idsOf, isFields, isOnUnlessOff, number, oneOf, text, whole } from '../reads.ts';
-import type { GradedClass, Piece, Row } from '../grades/graded-class.ts';
+import type { GradedClass, Piece } from '../grades/graded-class.ts';
 import type { Kept } from '../grades/grades.ts';
-import { dayAt, madeFirst, settingsOf, totalLess } from '../grades/set-up.ts';
+import { dayAt, madeFirst, pieceFrom, settingsOf } from '../grades/set-up.ts';
 
 type Fields = Readonly<Record<string, Json>>;
 type Put = Json | undefined;
@@ -65,33 +65,30 @@ function settingsIn(course: Fields, learning: Fields): ReturnType<typeof setting
 
 type Named = (put: Put) => readonly CompetencyId[];
 
-const rowOf = (row: Fields, named: Named): Row => {
-  const worth = (level: number): number => amount(row[`level_${level}_value`]) ?? level;
-  return {
-    key: text(row['id']),
-    weight: amount(row['weight']) ?? 1,
-    points: [worth(1), worth(2), worth(3), worth(4)],
-    competencies: named(row['tag_ids']),
-  };
-};
+type RubricTold = Parameters<typeof pieceFrom>[0]['rubric'];
 
-function pieceOf(work: Fields, rubrics: ReadonlyMap<string, NonNullable<Piece['rubric']>>, named: Named): Piece {
-  const [scoring, factor] = [scoringOf(work), number(work['weight'])];
-  const rubric = rubrics.get(text(work['rubric_id']));
-  const total = totalLess(number(work['max_points']), number(work['quiz_dropped_points']));
-  return {
+const rowsOf = (rubric: Fields, named: Named): NonNullable<RubricTold>['rows'] =>
+  rowsIn(rubric['criteria']).map(row => ({
+    key: text(row['id']),
+    weight: amount(row['weight']),
+    points: Object.fromEntries([1, 2, 3, 4].map(level => [level, amount(row[`level_${level}_value`]) ?? undefined])),
+    competencies: named(row['tag_ids']),
+  }));
+
+const pieceOf = (work: Fields, rubrics: ReadonlyMap<string, RubricTold>, named: Named): Piece =>
+  pieceFrom({
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- as in idOf (reads.ts); one with no id is left out below
     id: text(work['id']) as AssessmentId,
     date: text(work['date']),
     isDraft: false,
-    scoring,
-    outOf: scoring === 'complete' ? 1 : total,
-    factor: factor > 0 ? factor : 1,
+    scoring: scoringOf(work),
+    outOf: amount(work['max_points']),
+    dropped: number(work['quiz_dropped_points']),
+    factor: number(work['weight']),
     category: idOf<CategoryId>()(work['category_id']),
     competencies: named(work['tag_ids']),
-    rubric: rubric && scoring === 'levels' && rubric.rows.length ? rubric : null,
-  };
-}
+    rubric: rubrics.get(text(work['rubric_id'])) ?? null,
+  });
 
 /* ── What they were given ── */
 
@@ -122,11 +119,12 @@ function heldIn(put: Put, { scoring }: Pick<Piece, 'scoring'>, named: Named): re
   ];
 }
 
-function markOf(work: Fields, piece: Piece, named: Named): MarkState {
+/** With `grade` as what it came back with. One sent under Missing, by mistake, is not theirs to see. */
+function markOf(work: Fields, piece: Piece, named: Named, grade: Put): MarkState {
   const status = STATUS[text(work['status'])];
   return {
     parts: status ? { 'status/': { part: 'status', put: status } } : {},
-    returned: { given: heldIn(work['returned_at'] ? work['grade'] : null, piece, named) },
+    returned: { given: status === 'missing' ? [] : heldIn(grade, piece, named) },
   };
 }
 
@@ -148,12 +146,12 @@ function sentIn(put: Json): Sent {
   return { page, learning, named: ids => [...new Set(competencyIds(ids).map(id => sections.get(id) ?? id))] };
 }
 
-function rubricsOf({ page, learning, named }: Sent): ReadonlyMap<string, NonNullable<Piece['rubric']>> {
+function rubricsOf({ page, learning, named }: Sent): ReadonlyMap<string, RubricTold> {
   const wholes = whole(learning?.['rubric_tags']) ?? {};
   return new Map(
     rowsIn(page['rubrics']).map(rubric => {
       const id = text(rubric['id']);
-      return [id, { rows: rowsIn(rubric['criteria']).map(row => rowOf(row, named)), competencies: named(wholes[id]) }];
+      return [id, { rows: rowsOf(rubric, named), competencies: named(wholes[id]) }];
     }),
   );
 }
@@ -199,7 +197,12 @@ export function classOnPage(put: Json) {
     .filter(({ id }) => text(id))
     .map(told => ({ told, madeAt: text(told['created_at']) || null, piece: pieceOf(told, rubrics, named) }))
     .sort((one, other) => madeFirst({ ...one, id: one.piece.id }, { ...other, id: other.piece.id }));
-  const marks = new Map(work.map(({ told, piece }) => [piece.id, markOf(told, piece, named)]));
+  const told = new Map(work.map(({ told: its, piece }) => [piece.id, its]));
+  /** What they have on a piece that came back with `grade`: its own, the one from before, or a first version's. */
+  const given = (piece: Piece, grade: Put): MarkState => markOf(told.get(piece.id) ?? {}, piece, named, grade);
+  const marks = new Map(
+    work.map(({ told: { returned_at: isBack, grade }, piece }) => [piece.id, given(piece, isBack ? grade : null)]),
+  );
   const of: GradedClass = {
     ...settingsIn(whole(page['course']) ?? {}, learning),
     today: dayAt(new Date().toISOString(), timeZoneOf(sent)),
@@ -209,11 +212,6 @@ export function classOnPage(put: Json) {
     work: work.map(({ piece }) => piece),
   };
   const kept: Kept = { mark: (_, id) => marks.get(id) ?? NOTHING, setLevel: setLevelIn(sent) };
-  /** What this student would have on a piece had it come back with another grade: the one from before, or a first version's. */
-  const given = (piece: Piece, grade: Put): MarkState => ({
-    ...kept.mark(THEM, piece.id),
-    returned: { given: heldIn(grade, piece, named) },
-  });
   const showsFactored = new Set(
     work.flatMap(({ told, piece }) => (told['students_see_factored'] === true ? [piece.id] : [])),
   );

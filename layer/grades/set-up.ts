@@ -2,7 +2,7 @@
 // (for-class.ts) or from a student's page (../student-page/graded.ts). A setting nobody has chosen gets its usual value.
 import type { GradingSettings } from '../grading-fields.ts';
 import { number } from '../reads.ts';
-import type { GradedClass } from './graded-class.ts';
+import type { GradedClass, Piece, Row } from './graded-class.ts';
 import { onPaper } from './numbers.ts';
 import { scaleFrom } from './scale.ts';
 
@@ -12,7 +12,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The day it was where the class is, at this moment. */
 export function dayAt(moment: string, timeZone: string): string {
-  if (DAY.test(moment)) return moment;
+  if (DAY.test(moment) || Number.isNaN(Date.parse(moment))) return moment;
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(new Date(moment))
     .map(({ type, value }): [string, string] => [type, value]);
@@ -57,3 +57,31 @@ export const madeFirst = (one: Made, other: Made): number => {
 /** A quiz's total, less what is dropped, unless that is all of it. */
 export const totalLess = (all: number, dropped: number): number =>
   dropped > 0 && dropped < all ? onPaper(all - dropped) : all;
+
+/** `points`: what each level is worth. None, or one left out: the level itself. */
+interface RowTold extends Omit<Row, 'points' | 'weight'> {
+  readonly points: { readonly [level: number]: number | undefined } | null;
+  /** None: it counts once. */
+  readonly weight: number | null;
+}
+interface PieceTold extends Omit<Piece, 'outOf' | 'rubric'> {
+  readonly outOf: number | null;
+  /** What a quiz's questions dropped for everyone take off its total. */
+  readonly dropped: number;
+  readonly rubric: { readonly rows: readonly RowTold[]; readonly competencies: Piece['competencies'] } | null;
+}
+
+function rowFrom({ points, weight, ...row }: RowTold): Row {
+  const worth = (level: number): number => points?.[level] ?? level;
+  return { ...row, weight: weight ?? 1, points: [worth(1), worth(2), worth(3), worth(4)] };
+}
+
+/** A piece as the grades see it. A Factor of nothing counts once, and a rubric with no rows is none. */
+export function pieceFrom({ outOf, dropped, rubric, ...piece }: PieceTold): Piece {
+  return {
+    ...piece,
+    outOf: piece.scoring === 'complete' ? 1 : totalLess(outOf ?? 0, dropped),
+    factor: piece.factor > 0 ? piece.factor : 1,
+    rubric: rubric?.rows.length ? { rows: rubric.rows.map(rowFrom), competencies: rubric.competencies } : null,
+  };
+}
