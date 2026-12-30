@@ -1,5 +1,5 @@
-// The new app's browser tests that don't pass yet on the live data layer (docs/testing.md). Every other one runs on it after each
-// merge to main and nightly. Run these: FV_LAYER=new FV_WAITING=1 npx playwright test. One that passes comes off the list, and
+// The new app's browser tests that don't pass yet on the live data layer (docs/testing.md). Every other one runs on it, on a pull
+// request on it alone. Run these: FV_LAYER=new FV_WAITING=1 npx playwright test. One that passes comes off the list, and
 // none may go on it: scripts/waiting-shrinks.mjs.
 //
 // By file, then by title ("group › title" inside a describe): [why, about, match].
@@ -683,8 +683,14 @@ export const WAITING = {
 
 const plain = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Playwright matches a test by its project, file and titles, a space between each. A title may have a › of its own. */
+const said = title => title.split(' › ').map(plain).join('(?: › | )');
 export const waitingTests = Object.entries(WAITING).flatMap(([file, titles]) =>
-  Object.keys(titles).map(
-    title => new RegExp(`(?:^| )${plain(file)} ${title.split(' › ').map(plain).join('(?: › | )')}$`),
-  ),
+  Object.keys(titles).map(title => new RegExp(`(?:^| )${plain(file)} ${said(title)}$`)),
 );
+/** The rest of a file's tests: those that run on the live layer. @param {string} file */
+export const runningTests = file =>
+  new RegExp(
+    `(?:^| )${plain(file)} (?!(?:${Object.keys(WAITING[file] ?? {})
+      .map(said)
+      .join('|')})$)`,
+  );

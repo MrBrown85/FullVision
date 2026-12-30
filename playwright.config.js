@@ -4,7 +4,7 @@ import { resolve } from 'path';
 import './e2e/firefox-labels.js';
 import './e2e/translate/on.js';
 import { NEW_APP_PORT, ON_LIVE_LAYER } from './e2e/new-app.js';
-import { waitingTests } from './e2e/waiting.js';
+import { runningTests, waitingTests } from './e2e/waiting.js';
 import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
@@ -38,11 +38,13 @@ function webkitSpecs(project) {
   return new RegExp('(' + names.join('|') + ')\\.spec\\.js$');
 }
 
-const NEW_APPS = ON_LIVE_LAYER ? /from '\.\/(?:new-app|dashboard-quizzes)/ : /from '\.\/new-app/;
 const isWaiting = ON_LIVE_LAYER && !!process.env.FV_WAITING;
-const newAppSpecs = readdirSync(resolve('e2e')).filter(
-  f => f.endsWith('.spec.js') && NEW_APPS.test(readFileSync(resolve('e2e', f), 'utf8')),
-);
+const specsWith = pattern =>
+  readdirSync(resolve('e2e')).filter(
+    f => f.endsWith('.spec.js') && pattern.test(readFileSync(resolve('e2e', f), 'utf8')),
+  );
+const liveSpecs = specsWith(/from '\.\/(?:new-app|dashboard-quizzes)/);
+const newAppSpecs = ON_LIVE_LAYER ? liveSpecs : specsWith(/from '\.\/new-app/);
 
 const newAppConfig = ON_LIVE_LAYER ? 'vite.e2e.config.mjs' : 'vite.app.config.mjs';
 
@@ -63,9 +65,14 @@ export default defineConfig({
   // of the run that gates a merge, and CI's e2e-flaky job runs those alone, never blocking (Colin, Nov 25,
   // 2026). FV_FLAKY=1 runs only them here too. Each one set aside has an open issue labelled flaky-test.
   // FV_LAYER=new runs the new app's specs alone, on the live site's data layer, but for those e2e/waiting.js names. With
-  // FV_WAITING=1 too it runs only those.
+  // FV_WAITING=1 too it runs only those. FV_NOT_LIVE=1 leaves out what FV_LAYER=new runs: a pull request runs each test on
+  // one layer (tests/e2e-every-test-runs.test.js).
   grep: process.env.FV_FLAKY ? /@flaky/ : isWaiting ? waitingTests : undefined,
-  grepInvert: [...(process.env.FV_FLAKY ? [] : [/@flaky/]), ...(ON_LIVE_LAYER && !isWaiting ? waitingTests : [])],
+  grepInvert: [
+    ...(process.env.FV_FLAKY ? [] : [/@flaky/]),
+    ...(ON_LIVE_LAYER && !isWaiting ? waitingTests : []),
+    ...(!ON_LIVE_LAYER && process.env.FV_NOT_LIVE ? liveSpecs.map(runningTests) : []),
+  ],
   // A GitHub runner has 4 cores; Playwright's default (half the cores) ran
   // only 2 tests at a time there. Locally the default already uses half
   // the Mac's cores.

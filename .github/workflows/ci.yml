@@ -489,7 +489,12 @@ jobs:
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
     # so a shard costs no money, and setting one up takes under half a minute.
+    # On a pull request twelve, since Dec 30, 2026: the new app's tests run on the live data layer alone
+    # there (e2e-live, five more), and those that wait for it (e2e/waiting.js) here with all the rest. After a
+    # merge both run whole. tests/e2e-every-test-runs.test.js holds that no test is left out by both.
     timeout-minutes: 30
+    env:
+      FV_NOT_LIVE: ${{ github.event_name == 'pull_request' && '1' || '' }}
     # Every merge to main gets its own full run (Dec 10, 2026, Colin: "every
     # merge to main gets its own full result"), so a red main points at one
     # merge. Each push to main has its own groups (keyed by commit, here and
@@ -511,7 +516,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
 
     steps:
       - name: Check out repository
@@ -705,12 +710,12 @@ jobs:
           path: blob-report/
           retention-days: 1
 
-  # The new web app's specs on the data layer fullvision.ca runs on (FV_LAYER=new; docs/testing.md). The shards above still
-  # run them on the layer it replaced. On main after each merge and by hand: a pull request never waits for it (the
-  # `changes` job's webkit output). e2e/waiting.js names those left out.
+  # The new web app's specs on the data layer fullvision.ca runs on (FV_LAYER=new; docs/testing.md). On a pull request they
+  # run here alone; after a merge the shards above run them too, on the layer it replaced. e2e/waiting.js names those left
+  # out here, which the shards above always run.
   e2e-live:
     needs: changes
-    if: needs.changes.outputs.webkit == 'true'
+    if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -721,7 +726,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -785,15 +790,17 @@ jobs:
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.browser }}" = false ]; then
             test "${{ needs.e2e.result }}" = skipped
+            test "${{ needs.e2e-live.result }}" = skipped
           else
             test "${{ needs.e2e.result }}" = success
+            test "${{ needs.e2e-live.result }}" = success
           fi
-          # The student page in WebKit, and the new app on the live data layer, run on main and by hand, never on a pull request
+          # The student page in WebKit runs on main and by hand, never on a pull request
           # (the changes job's webkit output), and fails this job there as a Chromium shard does.
           if [ "${{ needs.changes.outputs.webkit }}" = true ]; then
-            test "${{ needs.e2e-webkit.result }}" = success && test "${{ needs.e2e-live.result }}" = success
+            test "${{ needs.e2e-webkit.result }}" = success
           else
-            test "${{ needs.e2e-webkit.result }}" = skipped && test "${{ needs.e2e-live.result }}" = skipped
+            test "${{ needs.e2e-webkit.result }}" = skipped
           fi
 
   # The tests set aside as flaky, run alone. Never blocks a merge; its
@@ -870,7 +877,7 @@ jobs:
   # issue right.
   e2e-report:
     needs: [e2e, e2e-webkit, e2e-live]
-    # On a pull request the last two are skipped, which is neither.
+    # On a pull request WebKit's is skipped, which is neither.
     if: always() && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure'))
     env:
       # Red while any of them is. One cut off says nothing, so it neither opens the issue nor closes it.
