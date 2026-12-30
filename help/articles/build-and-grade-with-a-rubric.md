@@ -22,6 +22,8 @@ labels:
   - Cells & Body Systems
   - Category
   - Labs & Investigations
+  - Scoring
+  - Rubric
   - Name This Rubric
   - '+ From Competency'
   - Data Recording
@@ -61,6 +63,7 @@ walk:
     alt: The New Assessment form with the title Density Lab typed and a module chosen, and Category ringed.
     crop: main
   - do:
+      - click role=group[name="Scoring"] >> role=button[name="Rubric"]
       - scroll [placeholder="Name This Rubric"]
       - fill [placeholder="Name This Rubric"] | Density Lab Rubric
     alt: An empty rubric with four levels, and the box for its name ringed.
@@ -142,7 +145,7 @@ done:
   see: 'role=region[name="Scoring"] >> text=/^3 criteria/'
   alt: The New Assessment form, with Experimental Design Rubric already in it.
 video: build-and-grade-with-a-rubric.mp4
-length: 1:11
+length: 1:13
 scenes:
   - say: 'A rubric describes each level of the work. To build one, choose Assignments, then New Assessment.'
     steps:
@@ -152,18 +155,19 @@ scenes:
     steps:
       - fill role=textbox[name="Assignment Title"] | Density Lab @Title
       - select role=combobox[name="Category"] | Labs & Investigations @Category
-  - say: 'A blank rubric is ready under Scoring. Give it a name.'
+  - say: 'Beside Scoring, choose Rubric. Give the new one a name.'
     steps:
-      - scroll [placeholder="Name This Rubric"] @blank
+      - scroll [placeholder="Name This Rubric"] @Beside
+      - click role=group[name="Scoring"] >> role=button[name="Rubric"] @Rubric
       - fill [placeholder="Name This Rubric"] | Density Lab Rubric @name
-  - say: 'Choose From Competency, then select one, here Data Recording. Its wording fills all four levels. Repeat for each criterion.'
+  - say: 'Choose From Competency, then select one, here Data Recording. The wording of the competency fills all four levels. Repeat for each criterion.'
     steps:
       - scroll role=button[name="+ From Competency"] @Choose
       - click role=button[name="+ From Competency"] @Competency
       - scroll role=option[name=/Data Recording/] @select
       - click role=option[name=/Data Recording/] @Recording
-      - scroll [placeholder="Name This Rubric"] @Its
-      - point role=row[name=/^Data Recording/] @fills
+      - scroll [placeholder="Name This Rubric"] @The
+      - point role=row[name=/^Data Recording/] @competency
   - say: 'Choose Save Rubric, then Create Assessment.'
     steps:
       - click role=button[name="Save Rubric"] @Rubric
@@ -192,8 +196,8 @@ scenes:
 ---
 
 1. On **Assignments**, choose **New Assessment**.
-2. Type an **Assignment Title**. Choose a **Module**, here **Cells & Body Systems**, and a **Category**.
-3. Under Scoring, type a name in **Name This Rubric**.
+2. Type an **Assignment Title**, here Density Lab. Choose a **Module**, here **Cells & Body Systems**, and a **Category**, here **Labs & Investigations**.
+3. Beside **Scoring**, choose **Rubric**. In **Name This Rubric**, type a name, here Density Lab Rubric.
 4. Choose **+ From Competency** and select one, here **Data Recording**. Its wording fills the four levels. Repeat for each criterion.
 5. Choose **Save Rubric**.
 6. Choose **Create Assessment**. It is added at the end of its module.
@@ -202,7 +206,9 @@ Any wording can be typed over. For a criterion that is not a competency, choose 
 
 ## Score With the Rubric
 
-1. Select the assessment, here **Plate Boundaries Explainer**.
+Every assessment with a rubric is scored the same way. The one here comes with Demo Mode and has three criteria.
+
+1. Select the assessment, here **Plate Boundaries Explainer**, further down the list under Ungrouped Assignments.
 2. Select a level for each criterion. Here, Cece Adeyemi is **Proficient** in **Research Quality**, **Critical Analysis** and **Presentation**.
 3. To explain a level, choose **Comment** under the criterion, here **Research Quality**, and type.
 
@@ -221,5 +227,7 @@ Any wording can be typed over. For a criterion that is not a competency, choose 
 
 1. On **Assignments**, open the ⋯ menu, **More**, beside **New Assessment**. Choose **Rubrics**.
 2. Select a rubric, here **Experimental Design Rubric**, then choose **Use in New Assessment**.
+
+The new assessment still needs its title and category. Then choose **Create Assessment**.
 
 To change a saved rubric, choose **Edit Rubric** there.

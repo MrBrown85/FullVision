@@ -7,6 +7,7 @@ summary: A class backup is a file that holds one class, saved on the computer. R
 checked: 2026-12-29
 pages:
   - /dashboard
+  - /class-settings
 demo: /dashboard
 labels:
   - Class Settings
@@ -47,7 +48,7 @@ done:
 
 ## What the File Holds
 
-A backup holds the class's students, competencies, assessments, scores, comments and observations. It does not hold bulletins, quizzes, reflections, or work students sent and the comments marked on it.
+A backup holds the class's students, competencies, assessments, scores, comments, observations and report comments. It does not hold bulletins, quizzes, reflections, or work students sent and the comments marked on it.
 
 ## Restore a Class
 

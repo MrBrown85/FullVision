@@ -95,7 +95,7 @@ walk:
 1. On **Assignments**, open **Light Refraction Lab**, then its ⋯ menu, and choose **Edit Assessment**.
 2. Tick **Grade Individually** under **Data & Analysis**, the criterion each student is graded on alone.
 3. Choose **Save Changes**.
-4. Choose **Grade Submissions**, then the **Previous** arrow to reach Group 1.
+4. Choose **Grade Submissions**. It opens on Group 4 here: choose the **Previous** arrow to reach Group 1.
 5. Choose **Proficient** once for the group on **Scientific Inquiry** and **Communication**. Under **Data & Analysis**, choose **Proficient** for Aiden Singh and **Developing** for Olivia Tam.
 
 Scores save as they are entered.
@@ -107,6 +107,6 @@ Scores save as they are entered.
 1. Open the ⋯ menu beside **Communication** and choose the line for **Olivia Tam**.
 2. On Olivia Tam's own line, choose **Developing**.
 
-The student keeps the group's level until it is changed. To put the student back, open the ⋯ menu at the end of that line and choose **Back to Group Grade**.
+The student keeps the group's level until it is changed. To put the student back, open the ⋯ menu at the end of that line and choose **Back to Group Grade** on Communication. If the level would change, a message names the change: choose **Back to Group Grade** again.
 
 **Grade Separately**, in the ⋯ menu beside a student under **Students in This Group**, takes that student out of the group's grade on the whole assessment.

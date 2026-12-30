@@ -41,6 +41,8 @@ labels:
   - Post a Photo
   - Switch to Desktop
   - Private
+  - Flag
+  - Not Now
 next:
   - record-observations
   - grade-an-assessment
@@ -75,7 +77,7 @@ walk:
       - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Critical Analysis$/] >> text="PRF"
       - scroll .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/]
       - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/] >> text="PRF"
-    alt: Amara Osei's work with a level chosen on each criterion, and PRF ringed under Presentation.
+    alt: Amara Osei's work with PRF chosen on two criteria, and PRF ringed under Presentation.
   - do:
       - click role=button[name="Return and Next"]
     alt: The foot of the grading screen, with Return and Next ringed.
@@ -110,12 +112,12 @@ The phone app has four tabs at the foot of the screen: **Students**, **Observe**
 1. Tap **+ Observe** on the card, here **Cece Adeyemi**, then **Write Your Own…**.
 2. Tap **Strength**, **Growth**, **Concern** or **Note**, type under **What did you notice?**, then tap **Add**.
 
-A **Concern** or a **Note** is marked **Private**.
+A **Concern** or a **Note** is marked **Private**. After a **Concern**, a sheet offers to flag the student: tap **Flag** Cece or **Not Now**.
 
 ## Grade and Return Work
 
 1. Tap **Grade**, then the assessment, here **Plate Boundaries Explainer**.
-2. Tap a level on each criterion, here **PRF** (Proficient) for Amara Osei on **Research Quality**, **Critical Analysis** and **Presentation**.
+2. Below the recording, tap a level on each criterion, here **PRF** (Proficient) for Amara Osei on **Research Quality**, **Critical Analysis** and **Presentation**.
 3. Tap **Return and Next**. The student's work is returned and the next one opens.
 
 The ⋯ at the top right marks the student **Missing**, **Excused** or **Late**. A quiz is graded on a computer.

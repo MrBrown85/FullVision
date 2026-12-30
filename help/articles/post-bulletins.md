@@ -71,6 +71,9 @@ walk:
     alt: The open bulletin, with Add a File ringed.
     crop: role=form
   - do:
+      - click role=button[name="Cancel"]
+      - wait 12000
+      - click role=button[name=/^Write to Block A/]
       - click role=button[name="Reminder"]
     alt: The open bulletin, with Reminder ringed.
     crop: role=form
@@ -122,21 +125,21 @@ walk:
 
 1. Choose **Bulletins** in the bar at the top.
 2. Select the **Write to** box, here for Block A.
-3. Choose **Announcement** or **Reminder**, then type the message in the box that reads **Write to** Block A.
+3. Choose **Announcement** or **Reminder**, then type the message in the box that reads **Write to** Block A. Here: Bring safety goggles on Thursday.
 4. Choose **Post**.
 
 Students read bulletins on their page. Only the teacher writes them. **Open Bulletins →** on the Dashboard also opens the page. Until the Student Page is on, the page says so, with a link to **Class Settings**.
 
 ## Add a Link or a File
 
-1. In an open bulletin, choose **Add a Link** and fill in **Link Address**. The **Link Name** box is optional.
+1. In an open bulletin, choose **Add a Link** and fill in **Link Address**, here https://www.khanacademy.org. The **Link Name** box is optional.
 2. To add a photo or a PDF, choose **Add a File**.
 
 ## Set Up a Reminder
 
-1. Choose **Reminder**.
+1. If a bulletin is already open, choose **Cancel**. Select the **Write to** box and choose **Reminder**.
 2. Set **Stays Pinned Until** to keep it at the top until that day.
-3. To tie it to a piece of work, choose the assessment under **Linked To**.
+3. To tie it to a piece of work, choose the assessment under **Linked To**, here Plate Boundaries Explainer.
 
 ## Let Students React
 

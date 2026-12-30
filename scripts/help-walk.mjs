@@ -63,14 +63,19 @@ function drawRing([box, ring, number]) {
   line.id = 'help-ring';
   line.popover = 'manual';
   const edge = ring.gap + 3;
+  // Kept inside the window, so a ring round a button at its foot is not cut off.
+  const left = Math.max(1, box.x - edge);
+  const top = Math.max(1, box.y - edge);
+  const right = Math.min(document.documentElement.clientWidth - 1, box.x + box.width + edge);
+  const bottom = Math.min(document.documentElement.clientHeight - 1, box.y + box.height + edge);
   Object.assign(line.style, {
     all: 'unset',
     position: 'fixed',
     boxSizing: 'border-box',
-    left: `${box.x - edge}px`,
-    top: `${box.y - edge}px`,
-    width: `${box.width + 2 * edge}px`,
-    height: `${box.height + 2 * edge}px`,
+    left: `${left}px`,
+    top: `${top}px`,
+    width: `${right - left}px`,
+    height: `${bottom - top}px`,
     border: ring.line,
     borderRadius: `${ring.radius}px`,
     boxShadow: ring.look === 'b' ? ring.dim : 'none',

@@ -99,7 +99,9 @@ walk:
 
 **Since the Start** compares the first four weeks with the last four. Levels compare the student to the competency, not to classmates.
 
-In the **Gradebook**, selecting a name and then **Open Student Page** opens the same record.
+The record’s **Overview** tab shows grades, feedback and missing work only: no notes, observations, designations or other students.
+
+In the **Gradebook**, selecting a name and then **Open Student Page** opens the same record. Despite its name, it is the teacher’s record, not the student’s own page.
 
 ## Check Grades and Work
 
@@ -114,8 +116,6 @@ In the **Gradebook**, selecting a name and then **Open Student Page** opens the 
 ## See What the Student Sees
 
 1. Choose **View as Student**. A preview of the student's page opens, shown as on a phone or a Chromebook.
-
-The **Overview** tab shows grades, feedback and missing work only: no notes, observations, designations or other students.
 
 ## Write the Report Comment
 

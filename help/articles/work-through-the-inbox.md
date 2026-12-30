@@ -96,9 +96,9 @@ done:
   crop: role=region[name="Inbox"]
 ---
 
-1. In the **Inbox** on the Dashboard, select a stack, here **Light Refraction Lab**. Its number is how many are waiting.
+1. In the **Inbox** on the Dashboard, select a stack of work, here **Light Refraction Lab** with the number 4. The number is how many are waiting. The card that reads Asking to Work Together is a request for groups, not work.
 2. Select the work, here from Ines Larsen. It opens beside the rubric.
-3. Select a level for each criterion, here **Proficient** for **Scientific Inquiry**, **Data & Analysis** and **Communication**.
+3. Select a level for each criterion, here **Proficient** for **Scientific Inquiry**, **Data & Analysis** and **Communication**. Scroll the rubric to reach them all.
 4. Choose **Return & Next**. The student sees the grade, and the next work opens.
 5. To stop, choose **Done**. The number **To Grade** goes down as work is graded.
 

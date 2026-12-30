@@ -25,6 +25,7 @@ labels:
   - Until End of Term
   - Closed
   - Reopen It, Marked Late
+  - Reopen These
   - Undo
 next:
   - use-the-assignments-calendar
@@ -73,6 +74,8 @@ walk:
 3. Tick the rows to change, here **Light Refraction Lab** and **Plate Boundaries Explainer**.
 4. Choose **Dates…**, then **All Dates 1 Week Later**.
 
+The list is in date order, so the changed rows can move, here to the top.
+
 This moves the date assigned, the due date and the last day for late work together. Students see an assessment from its date assigned. **Set Due Date**, in the same menu, gives every ticked row one due date.
 
 **Undo** puts a change back. A change typed or chosen in one row saves at once. The bar above the ticked rows also sets the category, module, factor and what students send.
@@ -84,4 +87,6 @@ This moves the date assigned, the due date and the last day for late work togeth
 ## Reopen Closed Pieces
 
 1. Tick **Closed** to list only the pieces students cannot send to today.
-2. Choose **Reopen It, Marked Late**. For several pieces, one button reopens them all.
+2. Choose **Reopen It, Marked Late**.
+
+With several closed pieces the button gives the number, such as **Reopen These** 2, Marked Late, and reopens them all.

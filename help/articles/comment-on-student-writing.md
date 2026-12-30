@@ -18,7 +18,7 @@ keywords:
 labels:
   - Assignments
   - KMT & States of Matter Lab
-  - Fatima Hassan
+  - Ines Larsen
   - See the Work
   - Comment
   - Draft
@@ -40,63 +40,57 @@ walk:
     alt: The Assignments page, with KMT & States of Matter Lab ringed.
     crop: main
   - do:
-      - scroll role=button[name=/^See the Work, Fatima/]
-      - click role=button[name=/^See the Work, Fatima/]
+      - scroll role=button[name=/^See the Work, Ines/]
+      - click role=button[name=/^See the Work, Ines/]
       - wait 1000
-    alt: Fatima Hassan's row, with the tray button beside the name ringed.
-    crop: role=region[name="Fatima Hassan"]
+    alt: Ines Larsen's row, with the tray button beside the name ringed.
+    crop: role=region[name="Ines Larsen"]
   - do:
       - click role=dialog >> role=toolbar >> role=button[name="Comment"]
-    alt: Fatima Hassan's writing at the left and its rubric at the right, with Comment ringed above the writing.
+    alt: Ines Larsen's writing at the left and its rubric at the right, with Comment ringed above the writing.
   - do:
-      - scroll [data-sheet="writing"] p > span[data-at]:has(+ strong)
-      - wait 500
-      - click [data-sheet="writing"] p > span[data-at]:has(+ strong)
-    alt: The end of the writing, with the sentence that starts The energy was going into ringed.
+      - click [data-sheet="writing"] li + li:has(+ li) span[data-at]
+    alt: Comment lit above the writing, and the sentence It stayed at 0 °C until it all melted ringed.
+    crop: role=region[name="Student Work"]
   - do:
-      - scroll [data-pin="new"]
-      - fill [data-pin="new"] >> textarea | You explained why the temperature stays the same.
+      - fill [data-pin="new"] >> textarea | Say how many minutes this took.
       - click [data-pin="new"] >> role=button[name="Comment"]
       - wait 1500
-    alt: The sentence marked with a 3, and a comment typed in a card beside it, with Comment ringed.
+    alt: The sentence marked with a 1, and a comment typed in the card beside it, with Comment ringed.
     done:
-      see: role=button[name=/^Comment 3. You explained/]
+      see: role=button[name=/^Comment 1. Say how many/]
       alt: The new comment beside its sentence, with Draft beside the grade at the foot of the rubric.
   - do:
-      - scroll [data-pin="demo-c2"]
-      - click [data-pin="demo-c2"] >> button
-    alt: The comments beside the writing, with comment 2 ringed.
-  - do:
-      - click [data-pin="demo-c2"] >> button:has(+ button)
-    alt: Comment 2 lit, with the pencil at its foot ringed.
+      - click [data-pin] >> button:has(svg):has(+ button)
+    alt: Comment 1 selected, with the pencil at its foot ringed.
   - do:
       - wait 600
-      - click [data-pin="demo-c2"] >> role=button[name="From the Bank"]
-    alt: Comment 2 open to change, with From the Bank ringed under the words.
+      - click [data-pin] >> role=button[name="From the Bank"]
+    alt: Comment 1 open to change, with From the Bank ringed under the words.
   - do:
-      - fill input[aria-label="Search comments…"] | surprised
+      - fill input[aria-label="Search comments…"] | full sentence
       - click role=listbox >> role=option
-      - click [data-pin="demo-c2"] >> role=button[name="Comment"]
+      - click [data-pin] >> role=button[name="Comment"]
       - wait 1500
-    alt: The words from the bank in comment 2, with Comment ringed.
+    alt: The words from the bank in comment 1, with Comment ringed.
     done:
-      see: role=button[name=/^Comment 2. You explained why one result/]
-      alt: Comment 2 with its new words, beside the same sentence.
+      see: role=button[name=/^Comment 1. State your result/]
+      alt: Comment 1 with its new words, beside the same sentence.
   - do:
       - click role=dialog >> role=button[name="Return & Next"]
       - wait 1500
     alt: The word Draft at the foot of the rubric, with Return & Next ringed.
 done:
-  see: text="Add Work for Tessa"
-  alt: The next student in the class, Tessa Ironside, open in the same window.
+  see: role=dialog >> text="Marcus Lee"
+  alt: The next student in the class, Marcus Lee, open in the same window.
 ---
 
 1. Choose **Assignments**.
 2. Select the assessment, here **KMT & States of Matter Lab**.
-3. Beside the student's name, here Fatima Hassan, choose the tray button, **See the Work**.
+3. Beside the student's name, here Ines Larsen, choose the tray button, **See the Work**.
 4. Above the writing, choose **Comment**.
-5. Select a sentence, here "The energy was going into breaking the attractions between the particles". It is marked with the next number: Fatima Hassan's writing has two comments already.
-6. Type the comment in the card beside it, then choose **Comment**. The grade is now a **Draft**.
+5. Select a sentence, here "It stayed at 0 °C until it all melted" in Ines Larsen's writing. It is lit and numbered.
+6. Type the comment in the card beside the writing, here "Say how many minutes this took." Then choose **Comment**. The grade is now a **Draft**.
 
 To comment on a few words, drag over them first. A Comment button appears above them.
 
@@ -106,13 +100,12 @@ Students hand in writing on any assessment with **Text Editor** ticked: see [Col
 
 ## Change a Comment
 
-1. Select the comment, here number 2 on Fatima Hassan's writing.
-2. At the foot of the comment on Fatima Hassan's writing, choose the pencil. The bin deletes the comment instead.
-3. Type the change, or choose **From the Bank** to use a kept comment.
-4. Type a word in **Search comments…**, here surprised, and select the comment. It replaces the words in the card. Then choose **Comment**.
+1. At the foot of the comment on Ines Larsen's writing, choose the pencil. The bin deletes the comment instead. If neither shows, select the comment first.
+2. Type the change, or choose **From the Bank** to use a kept comment.
+3. Type a few words in **Search comments…**, here "full sentence", and select the comment. It replaces the words in the card. Then choose **Comment**.
 
 ## Return the Comments
 
-1. Choose **Return & Next**. The next student opens.
+1. Choose **Return & Next**. The next student in the class opens, here Marcus Lee, whether or not work was handed in.
 
 A comment stays a draft until then: see [Return Grades](return-grades).

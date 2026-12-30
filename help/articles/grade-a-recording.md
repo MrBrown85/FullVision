@@ -92,7 +92,8 @@ walk:
     crop: role=dialog
   - do:
       - click role=option[name="No Criterion"]
-    alt: The list of criteria, with No Criterion ringed.
+    alt: The list of criteria, ringed, ending with No Criterion.
+    ring: role=listbox[name="Tag a Criterion"]
     crop: role=dialog
   - do:
       - fill role=dialog >> role=textbox[name=/^Comment at/] | Clear example of a boundary.
@@ -115,7 +116,7 @@ walk:
 
 1. Choose **Assignments**.
 2. Scroll to the assessment, here **Plate Boundaries Explainer**, and select it.
-3. Choose **Grade Submissions**. The recordings still to be graded open one at a time.
+3. Choose **Grade Submissions**. The button also shows an estimated time. The recordings still to be graded open one at a time.
 4. Choose **Play**. The time over the length limit, if any, is shown beside the clock.
 5. Select a level for each criterion, here **Proficient** for **Research Quality**, **Critical Analysis** and **Presentation**.
 6. Choose the arrow beside the name, **Next Student**, for the next recording.
@@ -133,12 +134,12 @@ A level chosen while the recording plays is marked at that time under **Comments
 
 1. Choose **Comment** at the time it belongs to. The button shows the time.
 2. Choose a criterion, or **No Criterion**.
-3. Type the words in the **Comment** box that opens.
+3. Type the **Comment** in the new box, which reads "Your comment at" and the time. Here: Clear example of a boundary.
 
 ## Read the Transcript
 
 1. Select **Transcript**. **None Sent** means the student sent no transcript; **Make a Transcript Here** is under it.
 
-## Listen to Every Recording
+## Listen to the Recordings Still to Grade
 
-1. Choose **Done**, then **Listen to All** on **Plate Boundaries Explainer**. The recordings play in turn, and **Next** skips to the next one.
+1. Choose **Done**, then **Listen to All** on **Plate Boundaries Explainer**. Only recordings still to be graded play, one after another, and **Next** skips ahead. Graded ones are left out: after the steps above, only Tyler Rowe's plays.

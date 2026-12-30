@@ -33,6 +33,7 @@ labels:
   - Complete
   - Incomplete
   - Unmarked
+  - Growth Journal Check-In
   - Grade This Assessment
   - Print Rubrics
   - Print Scores
@@ -85,6 +86,10 @@ walk:
       - click role=button[name=/Without Comments/]
     alt: Feedback Written, with Show the 26 Without Comments ringed.
     crop: role=complementary[name="Mid-Year Lab Skills Check"]
+    done:
+      see: role=button[name=/^Hide the 26/]
+      alt: The names of the 26 students without a comment, listed under Feedback Written.
+      crop: role=complementary[name="Mid-Year Lab Skills Check"]
   - fresh: true
     do:
       - click role=link[name="Gradebook"]
@@ -98,7 +103,7 @@ walk:
 ---
 
 1. Choose **Gradebook**.
-2. In the **Class Average** row, select the average under **Mid-Year Lab Skills Check**. Class Results opens beside the grid.
+2. In the **Class Average** row at the foot of the grid, select the average under **Mid-Year Lab Skills Check**. Class Results opens beside the grid.
 3. Read the top: the **Class Average**, the **Median**, the **Range** from lowest to highest, and how many are **Scored**. The bar counts the students at each level.
 4. Read **Results**, by competency: how many students are at each level, and the **Average** for each competency.
 5. Read **Below Proficient**: the students to follow up with, lowest first. A name opens [that student's record](view-one-student-record).
@@ -117,13 +122,13 @@ Every figure is for the whole class, even while the grid is searched or filtered
 
 ## See Who Has No Comment
 
-1. Under **Feedback Written**, choose Show the 26 **Without Comments**.
+1. Under **Feedback Written**, choose Show the 26 **Without Comments**. Their names are listed there; the same link, now reading Hide, closes the list.
 
 ## Read a Points Assessment
 
 1. In the **Gradebook**, in the **Class Average** row, select the average under **Mid-Year Comprehensive Exam**. The top gives the **Class Average** in points and percent, the **Median**, the **Lowest** and the **Highest**.
 2. In **Score Spread**, select a bar, here the **9** at 64–71, to list those students.
 
-A **Complete**/**Incomplete** assessment shows a ring instead, and lists who is **Unmarked**.
+A **Complete**/**Incomplete** assessment, such as **Growth Journal Check-In**, shows a ring instead, and lists who is **Unmarked**.
 
 **Grade This Assessment** opens the scoring. **Print Rubrics** or **Print Scores** prints sheets: see [Print Grades](print-grades).

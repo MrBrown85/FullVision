@@ -20,7 +20,6 @@ labels:
   - New Reflection
   - Title
   - Question
-  - Question type
   - Text
   - Add a Question
   - Choice
@@ -62,7 +61,7 @@ walk:
     alt: The first question, with the Question 1 box ringed.
     crop: role=tabpanel[name="Reflect"]
   - do:
-      - select role=combobox[name="Question type"] | Text
+      - select role=combobox[name=/^Question/] | Text
     alt: The first question typed, with its list of question kinds ringed.
     crop: role=tabpanel[name="Reflect"]
   - do:
@@ -74,7 +73,7 @@ walk:
     alt: The finished question, with Save and Turn On ringed below it.
     crop: role=tabpanel[name="Reflect"]
     done:
-      see: role=article[name="Lab Week Reflection"]
+      see: role=article[name="Lab Week Reflection"] >> role=button[name="On"][pressed=true]
       alt: The list of reflections, with Lab Week Reflection turned on and no answers yet.
       crop: main
   - do:
@@ -98,9 +97,9 @@ Students see a reflection only while it is **On**.
 1. Choose **Class Settings** on the Dashboard.
 2. Choose **Reflect**.
 3. Choose **New Reflection**.
-4. Type a name in **Title**.
-5. Type the question in the first **Question** box.
-6. In the **Question type** list, choose a kind, here **Text**.
+4. Type a name in **Title**, here Lab Week Reflection.
+5. Type the question in the first **Question** box, here: What went well in the lab?
+6. Beside the **Question** box, in the list that reads **Choice**, choose a kind, here **Text**.
 7. Choose **Save and Turn On**.
 
 **Add a Question** adds another: **Choice**, **Text**, **Rating**, **Date**, **Ranking**, **Likert** or **Heading**. **Preview as a Student** shows the reflection before it is saved. **Save, Keep Off** saves it without showing it to students.

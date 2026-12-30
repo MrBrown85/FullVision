@@ -118,10 +118,10 @@ This is for a class with **Send Work** on, under **Class Settings**, Student Pag
 
 1. Choose **Assignments**.
 2. Choose **New Assessment**.
-3. Type the **Assignment Title** and choose a **Category**.
+3. Type the **Assignment Title**, here Plate Boundary Skit, and choose a **Category**, here Projects & Communication.
 4. Choose **Group**. For pairs, choose **Pair**.
 5. Under **Do Students Send You Their Work?**, choose **Yes**.
-6. Turn on **Students Make Their Own Groups**.
+6. Scroll back up to Students. Under Group, turn on **Students Make Their Own Groups**. The switch appears only after Yes is chosen.
 7. Under Scoring, choose how the work is scored, here **Complete/Incomplete**.
 8. Choose **Create Assessment**.
 
@@ -132,14 +132,14 @@ With pairs, the switch reads **Students Make Their Own Pairs**. **With My Permis
 A group that students make is on the assessment as soon as it is made. Demo Mode has three asking on Light Refraction Lab.
 
 1. Choose **Dashboard**.
-2. In the Inbox, choose **See 3 Groups**.
+2. In the Inbox, choose **See 3 Groups**. The Assignments page opens, with the groups listed over Light Refraction Lab.
 3. Choose **OK** beside a group, here Noor Al-Rashid and Sam Blackwood.
 
 **Say No** takes a group off the assessment. **OK All 3** approves every group, and **Later** leaves them waiting.
 
 ## Change a Group
 
-1. Choose **Change** beside a group, here the one with Priya Kaur.
+1. Choose **Change** beside a group, here the one with Priya Kaur. That group is outlined on the next screen.
 2. Choose the ⋯ beside a name, here Liam Chen, and choose a group or **Not in a Group**.
 3. Choose **Save Groups**. This also answers each group that was changed.
 

@@ -31,6 +31,8 @@ labels:
   - '28'
   - No Due Date
   - Hide From Calendar
+  - Hidden
+  - Show All
   - Undo
 next:
   - edit-many-assessments-at-once
@@ -54,7 +56,7 @@ walk:
     alt: The dates of Light Refraction Lab above the month, with a new date typed in Due and ringed.
     done:
       see: role=button[name=/^Light Refraction Lab, Dec 24 to Jan 5/] >> nth=0
-      alt: The month with the bar of Light Refraction Lab running on into the week of January 3, and Undo above it.
+      alt: The month with the bar of Light Refraction Lab running on into the week of January 3, and the Undo arrow beside Today.
   - do:
       - click role=button[name=/^More for Light Refraction Lab/]
       - hover role=menuitem[name=/^1 Week Later/]
@@ -77,11 +79,11 @@ walk:
 
 1. On the Dashboard, choose **Assignments**.
 2. Choose **Calendar** at the top.
-3. To hide pieces without a due date, choose **No Due Date** at the foot.
+3. To hide pieces without a due date, scroll to the foot and choose **No Due Date**.
 4. Select a bar, here **Light Refraction Lab**.
 5. Type a new date under **Due**, here January 5, then press Enter.
 
-A bar runs from the date assigned to the due date. The striped part after it is **Late Work**. Dragging a bar moves all of its dates, and dragging the handle at its due date changes that date alone. **Undo** steps back a change. **Today** returns to this month. The calendar shows nothing about students.
+A bar runs from the date assigned to the due date. The striped part after it is **Late Work**. Dragging a bar moves all of its dates, and dragging the handle at its due date changes that date alone. A dashed line under a selected bar shows all of its late work. While a bar is selected, **Undo** is the arrow button beside **Today**. **Today** returns to this month. The calendar shows nothing about students.
 
 ## Move a Piece by a Week
 
@@ -95,4 +97,4 @@ Due dates on that day move to the next school day. **School Is On This Day**, in
 
 ## Hide Pieces
 
-**Hide From Calendar**, in a bar's menu, hides one piece. A module's name at the foot hides or shows its bars.
+**Hide From Calendar**, in a bar's menu, hides one piece. A module's name at the foot hides or shows its bars. To bring a hidden piece back, choose the **Hidden** button at the foot (here 1 Hidden), then the piece or **Show All**.

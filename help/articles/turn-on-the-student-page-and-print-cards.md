@@ -138,14 +138,16 @@ scenes:
 
 1. On the Dashboard, choose **Class Settings**.
 2. Choose the **Student Page** tab.
-3. Turn on **Student Page**. In Demo Mode it is already on.
-4. Turn on what students can do: **Send Work**, **Reflect on Feedback** and **Show Overall Grade**. The line under each says what it does.
+3. Check that the **Student Page** switch is on. A switch that is on is blue. If it is grey, select it.
+4. Check the switch beside each thing students can do: **Send Work**, **Reflect on Feedback** and **Show Overall Grade**. Blue is on. The line under each says what it does.
 5. Under Students, choose **Make and Print**. The button gives the number of cards, and the browser's print window opens.
 6. To see what a student sees, choose a name under **Preview as Student**, here Cece Adeyemi, then **Open Preview**. Nothing is sent.
 
+In Demo Mode all four switches are already on. In a class that has not used the student page, they start off.
+
 Each card has a code to scan with a phone, and the same code to type at fullvision.ca/s. No email address is used. At sign-in the student confirms with a birthday or student number.
 
-**Print Again** prints the same cards until the page is left. After that, printing makes new codes.
+**Print Again** prints the same cards until another tab or screen is opened. After that, printing makes new codes.
 
 ## Choose When Students See Grades
 
@@ -163,6 +165,8 @@ In the same panel, **Paused** stops one student's card from opening the page. No
 1. If a student's panel is open, choose **Close**. In the list under Students, tick the box beside the student, here Liam Chen.
 2. Choose **Replace and Show** to show the new card on screen, or **Replace and Print** to print it.
 3. In the message, choose **Make** and **Show**. If the student already has a card, this button reads Replace and Show, and the old card stops working at once.
+
+A card shown on screen counts as printed in the list, and **Make and Print** then leaves that student out.
 
 ## Choose When Cards Stop Working
 

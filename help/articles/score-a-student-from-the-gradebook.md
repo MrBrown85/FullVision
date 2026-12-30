@@ -8,6 +8,7 @@ checked: 2026-12-29
 pages:
   - /gradebook
 demo: /gradebook
+window: 1440x1200
 labels:
   - Gradebook
   - Cece Adeyemi
@@ -44,7 +45,6 @@ walk:
   - do:
       - click role=group[name="Research Quality"] >> role=button[name="Proficient"]
       - click role=group[name="Critical Analysis"] >> role=button[name="Proficient"]
-      - scroll role=group[name="Presentation"]
       - click role=group[name="Presentation"] >> role=button[name="Proficient"]
     alt: The grader for Cece Adeyemi, with Proficient chosen on two parts of the rubric and ringed on the third.
   - do:
@@ -92,7 +92,7 @@ The − and + on a chosen level add a minus or a plus. **Comment**, **Note for t
 
 ## Type a Score Into a Cell
 
-1. In the **Gradebook**, select a cell, here Cece Adeyemi on **Mid-Year Lab Skills Check**. Choose **Done**.
+1. In the **Gradebook**, select a cell, here Cece Adeyemi on **Mid-Year Lab Skills Check**. In the grader that opens, choose **Done**. The cell stays selected for typing.
 2. Type a level from 1 to 4, here 2 for Cece Adeyemi, then press Enter.
 
 Enter saves and moves to the next student. Esc cancels. On work with points, type the points. A level typed on work with several competencies goes to each of them. A rubric cell cannot be typed into.
@@ -102,4 +102,4 @@ Enter saves and moves to the next student. Esc cancels. On work with points, typ
 1. In the **Gradebook**, open the cell for Cece Adeyemi on **Plate Boundaries Explainer**. Choose **Missing**, **Excused** or **Late**.
 2. Choose **Done**.
 
-Right-clicking a cell also offers **Mark Missing**, **Excuse** and **Mark Late**. A score already entered is kept. **Undo Missing** in the same menu brings it back.
+Right-clicking a cell also offers **Mark Missing**, **Excuse** and **Mark Late**. A score already entered is kept. **Undo Missing** in the same menu brings it back. **Late** shows as L beside a score. On a cell with no score the Gradebook shows no L, though the mark is kept.
