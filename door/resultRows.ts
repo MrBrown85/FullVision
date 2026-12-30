@@ -42,9 +42,10 @@ export const readResultRows = kept(
           name,
           students: row.each.flatMap(each => (each.level === level ? [each.student] : [])),
         })),
-        average: row.average
-          ? { text: averageLevelText(grades.of, row.average, row.percent), level: levelRead(row.average) }
-          : { text: '', level: 0 },
+        average:
+          row.average !== null
+            ? { text: averageLevelText(grades.of, row.average, row.percent), level: levelRead(row.average) }
+            : { text: '', level: 0 },
       }));
     }),
 );

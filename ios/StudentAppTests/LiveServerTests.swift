@@ -59,6 +59,34 @@ private final class Wire: URLProtocol, @unchecked Sendable {
     #expect(try await server.handoutOriginal("h", me)?.lastPathComponent == "h.pdf")
   }
 
+  /// The server leaves out a handout of a kind it does not know (card-routes.ts), and so does a copy of the app older
+  /// than the server. The page is Demo Mode's Science 8, whose Science Fair Proposal has two handouts: what is wanted
+  /// is that page as it reads today, less the one handout.
+  @Test func aHandoutOfAKindThisAppDoesNotKnowIsLeftOutAndTheRestOfThePageReads() async throws {
+    let me = SignedIn(token: "t", enrollment: "e")
+    func text(_ page: [String: Any]) throws -> String {
+      try #require(String(bytes: JSONSerialization.data(withJSONObject: page), encoding: .utf8))
+    }
+    let file = try Data(contentsOf: #require(Bundle.main.url(forResource: "demo", withExtension: "json")))
+    let demo = try #require(JSONSerialization.jsonObject(with: file) as? [String: Any])
+    var page = try #require((demo["proficiency"] as? [[String: Any]])?.first)
+    var pieces = try #require(page["assessments"] as? [[String: Any]])
+    let at = try #require(pieces.firstIndex { $0["title"] as? String == "Science Fair Proposal" })
+    var handouts = try #require(pieces[at]["resources"] as? [[String: Any]])
+    Wire.reply = try text(page)
+    var wanted = try await server.page(me)
+    wanted.assessments[at].resources?.remove(at: 1)
+
+    handouts[1]["kind"] = "slides"
+    pieces[at]["resources"] = handouts
+    page["assessments"] = pieces
+    Wire.reply = try text(page)
+    let read = try? await server.page(me)
+    #expect(read == wanted)
+    let titles = read?.assessments.flatMap { $0.resources ?? [] }.map(\.title)
+    #expect(titles == ["Proposal Planner", "Poster Checklist", "Study Guide"])
+  }
+
   @Test func aClearedQuizAnswerGoesAsNullWithTheVersionSeen() async throws {
     let me = SignedIn(token: "t", enrollment: "e")
     Wire.reply = #"{"ok":true,"question_id":"q","saved_at":null,"version":2,"changed":[]}"#
