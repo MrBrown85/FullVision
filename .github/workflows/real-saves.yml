@@ -4,11 +4,17 @@ name: Saves to a real database
 # the app's own screen and reads the saved value back from the database. The browser tests on a pull request use a
 # stand-in server, which says yes to a request the real one would refuse.
 #
+# Two halves, side by side (real-saves-half.yml), so each says how its own app is doing whatever the other does:
+#   live-app: the app on the new data layer and its database, which is what fullvision.ca serves (FV_SITE in netlify.toml).
+#   old-app:  the same tests and answers on the app and database it replaced. It goes when they do.
+# The run is green only when both are.
+#
 # After a merge to main, nightly at 11:00 UTC, and by hand (Actions > Saves to a real database > Run workflow). It is
 # not a required check and never runs on a pull request.
 #
-# It makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
-# opens or updates one issue labelled real-saves-failing; a pass closes it.
+# Each makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
+# opens or updates that half's own issue, labelled real-saves-failing (the live app) or real-saves-old-app-failing; a pass
+# of that half closes it.
 on:
   push:
     branches: [main]
@@ -25,71 +31,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  saves:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+  live-app:
+    uses: ./.github/workflows/real-saves-half.yml
+    with:
+      half: live-app
+      script: test:saves:new
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Chromium
-        run: |
-          # live-student.yml says why each of these lines is here.
-          sudo rm -f /etc/apt/sources.list.d/microsoft*
-          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
-          ok=''
-          for try in 1 2 3; do
-            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
-            # What the stopped try left running keeps the package lock, and PostgreSQL's install then fails: ci.yml's Safari job says more.
-            sudo timeout 20 killall -q -w apt-get || sudo killall -q -9 apt-get || true
-            sudo dpkg --configure -a || true
-            sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
-            sleep 5
-          done
-          if [ -z "$ok" ]; then npx playwright install chromium; fi
-
-      - name: Install PostgreSQL 17
-        run: |
-          sudo apt-get install -y postgresql-common
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get -o Acquire::Retries=3 install -y postgresql-17
-
-      - name: Run the tests
-        env:
-          PG_BIN: /usr/lib/postgresql/17/bin
-        run: npm run test:saves
-
-      # The same tests and answers, with the app on the new data layer and its database (e2e-saves/README.md).
-      - name: Run them on the new layer
-        env:
-          PG_BIN: /usr/lib/postgresql/17/bin
-        run: npm run test:saves:new
-
-      - name: Keep the report
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: real-saves
-          # The repository is public: pictures of the made-up class and the tests' own words, nothing else.
-          path: |
-            test-results/**/*.png
-            test-results-new/**/*.png
-            test-results/saves.json
-          if-no-files-found: ignore
-          retention-days: 14
+  old-app:
+    uses: ./.github/workflows/real-saves-half.yml
+    with:
+      half: old-app
+      script: test:saves
 
   report:
-    needs: saves
-    if: always() && (needs.saves.result == 'success' || needs.saves.result == 'failure')
+    needs: [live-app, old-app]
+    if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -99,21 +55,35 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Bring the report
-        if: needs.saves.result == 'failure'
+      - name: Bring the reports
+        if: contains(needs.*.result, 'failure')
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          name: real-saves
+          pattern: real-saves-*
           path: report
 
-      - name: Open, update or close the issue
+      # A half that was cancelled says nothing, so its issue stays as it was.
+      - name: The live app's issue
+        if: always() && (needs.live-app.result == 'success' || needs.live-app.result == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.saves.result }}
+          RESULT: ${{ needs.live-app.result }}
         run: |
           node scripts/live-report.mjs "$RESULT" \
             --label real-saves-failing \
-            --title "The new web app's saves are failing on a real database" \
-            --what "The new web app's saves failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
-            --reports report/saves.json
+            --title "The live app's saves are failing on a real database" \
+            --what "The live app's saves (the new data layer, npm run test:saves:new) failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
+            --reports report/real-saves-live-app/test-results/saves.json
+
+      - name: The old app's issue
+        if: always() && (needs.old-app.result == 'success' || needs.old-app.result == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.old-app.result }}
+        run: |
+          node scripts/live-report.mjs "$RESULT" \
+            --label real-saves-old-app-failing \
+            --title "The old app's saves are failing on a real database" \
+            --what "This is not the app fullvision.ca serves (that one's issue is real-saves-failing): the old app's saves (npm run test:saves) failed on a real database (e2e-saves/)" \
+            --reports report/real-saves-old-app/test-results/saves.json

@@ -120,21 +120,21 @@
       "why": "A bulletin still on its way when the app closed would never be posted."
     },
     "one the server refuses comes back into the box, and is there once when it is posted again": {
-      "commit": "3cfcb40c6",
+      "commit": "449e70960",
       "config": "playwright.saves.config.js",
-      "date": "2026-12-28",
-      "failure": "expect(locator).toHaveValue(expected) failed; Locator:  locator('#m-bulletin-write').locator('#m-bulletin-words'); Expected: \"Refused once 552c2992-e217-4d6c-9617-60ef5335d070\"; Received: \"\"",
+      "date": "2026-12-29",
+      "failure": "expect(locator).toHaveValue(expected) failed; Locator:  locator('#m-bulletin-write').locator('#m-bulletin-words'); Expected: \"Refused once 8401 857bfb23-a5ff-4cf9-acad-acb71a3cd9ea\"; Received: \"\"",
       "fault": {
-        "find": "    d.body = e.words.text;",
-        "replace": "    d.body = \"\";"
+        "find": "[...made, ...edits], { staysIfRefused: true }",
+        "replace": "[...made, ...edits], {}"
       },
-      "line": 534,
+      "line": 100,
       "result": "proved",
       "runner": "playwright",
-      "source": "teacher-mobile/tab-bulletins.ts",
-      "sourceHash": "d2db3e38a6e7a321",
-      "testHash": "6d06a5609d06de43",
-      "why": "A refused bulletin’s words would be lost."
+      "source": "layer/bulletins.ts",
+      "sourceHash": "768467062a8fa2dc",
+      "testHash": "02a011c6a52cdb78",
+      "why": "The words of a bulletin the server turned down would be gone."
     }
   },
   "test": "e2e-saves/phone-bulletins.spec.js"

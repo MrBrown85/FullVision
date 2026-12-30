@@ -107,6 +107,18 @@ async function reach(route, unknown, said) {
   return () => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: text });
 }
 
+/** FV_CPU=4: every page of a device runs that many times slower, for the order things happen in. */
+async function slowDown(context) {
+  const rate = Number(process.env.FV_CPU) || 1;
+  if (rate === 1) return;
+  const slow = async page => {
+    const client = await context.newCDPSession(page);
+    await client.send('Emulation.setCPUThrottlingRate', { rate });
+  };
+  context.on('page', page => slow(page).catch(() => {})); // it can close first
+  for (const page of context.pages()) await slow(page);
+}
+
 const failuresOf = new WeakMap();
 
 /** Whether a device has no internet. A request these tests answer would get through all the same. */
@@ -144,6 +156,7 @@ export async function answerPage(page, saves, course = null) {
   const { route: stand } = page;
   page.route = (address, ...rest) =>
     stand.call(page, typeof address === 'string' ? placeOf(address) : address, ...rest);
+  await slowDown(context);
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   const line = lineOf(context);

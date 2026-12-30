@@ -145,7 +145,8 @@ test('one the server refuses comes back into the box, and is there once when it 
   saves,
   refusal,
 }) => {
-  const words = `Refused once ${randomUUID()}`;
+  // The database gives back the refused row's words. A 401 there, in an id by chance, was once read as signed out.
+  const words = `Refused once 8401 ${randomUUID()}`;
   await refusal.start(words);
   let isAnswered = () => {};
   const answered = new Promise(resolve => (isAnswered = resolve));

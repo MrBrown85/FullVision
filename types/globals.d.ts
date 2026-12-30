@@ -41,6 +41,7 @@ type RpcError = {
 type RpcResult<N extends RpcName> = {
   data: RpcFunctions[N]['Returns'] | null;
   error: RpcError | null;
+  status?: number; // of the server's answer; none when the data layer made it
 };
 interface Window {
   // The curriculum index (curriculum_data.js).
