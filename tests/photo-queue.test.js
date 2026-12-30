@@ -1088,7 +1088,7 @@ describe('PhotoQueue', () => {
       teacher = null; // in Demo Mode a page is nobody's
       await Q.add(LOCAL_REF, [page(2)]);
 
-      await Q.wipe({ keepOwned: true });
+      await Q.wipe({ keep: () => true });
       const next = openTab();
       next.configure({ store, owner: () => 'the-teacher' });
       await next.ready();

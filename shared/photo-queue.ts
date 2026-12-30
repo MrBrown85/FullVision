@@ -1445,15 +1445,15 @@ export const PhotoQueue = (function () {
     _retryTimer = null;
   }
 
-  /* Deletes every waiting photo (Sign Out; Done on the student page). keepOwned: only Demo Mode's, with no owner. */
-  async function wipe(opts?: { keepOwned?: boolean }): Promise<{ ok: boolean; error: string | null }> {
+  /* Deletes the waiting photos (Sign Out; Done on the student page), but those of an owner `keep` says yes to. */
+  async function wipe(opts?: PqWipeOpts): Promise<{ ok: boolean; error: string | null }> {
     _epoch++;
     _stopTimers();
     _sendingId = null;
     var error: string | null = null;
     try {
-      if (!opts?.keepOwned) await _getStore().clear();
-      else await _getStore().remove((await _getStore().list()).flatMap(m => (m.owner ? [] : m.id)));
+      const gone = opts?.keep && (await _getStore().list()).filter(m => !(m.owner && opts.keep?.(m.owner)));
+      await (gone ? _getStore().remove(gone.map(m => m.id)) : _getStore().clear());
     } catch (err) {
       error = _message(err);
     }

@@ -55,8 +55,7 @@ export const whoIsIn: typeof whoTodays = async () => {
 
 /** Whether today's app may have left a save here that Demo Mode would lose. It may, until its outbox has been read. */
 function mayLoseTodays(): boolean {
-  const { loaded, unread } = fieldsOf(v2Queue.stats());
-  return countUnsent() > 0 || loaded === false || unread === true;
+  return countUnsent() > 0 || fieldsOf(v2Queue.stats())['loaded'] === false;
 }
 
 /** Demo Mode from the sign-in page. It asks only where something would be lost: the rest is kept for its teacher. */

@@ -200,10 +200,11 @@ async function signedInUser() {
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
 
-/** How many changes the old app had yet to send from this device, which Demo Mode would lose. */
+/** How many changes the old app had yet to send from this device, which Demo Mode would lose. One at least where this
+    device won't let them be read. */
 export function countUnsent(): number {
-  const { queued, deadLettered } = fieldsOf(v2Queue.stats());
-  return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
+  const { queued, deadLettered, unread } = fieldsOf(v2Queue.stats());
+  return Math.max((numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0), unread ? 1 : 0);
 }
 
 /** The same as the app loads, once what waits has been read from this device. */

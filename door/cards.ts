@@ -8,6 +8,7 @@ import type { ClassId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { cards } from './session.ts';
+import { putBackOfClass } from './setAside.ts';
 
 export { cardAddress } from '../data-api/cards.ts';
 export type * from '../data-api/cards.ts';
@@ -19,8 +20,10 @@ const classIn = (classId: ClassId) => layer().things.read(classId, 'class', clas
 /* A card that went to the printer may be in a student's hand, so it must never read as Not Printed, which the next press
    replaces without asking. What this device printed is kept here until the server's own list says so too. */
 const PRINTED = 'fv-cards-printed-';
-const printedHere = (classId: ClassId): readonly string[] =>
-  (readHere(PRINTED + classId) ?? '').split(' ').filter(Boolean);
+function printedHere(classId: ClassId): readonly string[] {
+  putBackOfClass(PRINTED + classId);
+  return (readHere(PRINTED + classId) ?? '').split(' ').filter(Boolean);
+}
 const keepPrinted = (classId: ClassId, ids: readonly string[]): void => keepHere(PRINTED + classId, ids.join(' '));
 
 /** Tells the server what it doesn't know was printed. No answer: it is told at the next read. */
