@@ -32,21 +32,53 @@
       "testHash": "45451cbfa4457dab",
       "why": "Settings shows only whoever is signed in."
     },
-    "on the phone too, what a teacher left stays on day 30 and is gone on day 31": {
-      "commit": "938b436f8",
+    "on the phone too, what a teacher left goes 31 days after the sign-in is found to have ended, on day 0": {
+      "commit": "1ecdb8fb2",
       "date": "2026-12-30",
-      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: true; Received: false",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: false; Received: true; - Timeout 15000ms exceeded while waiting on the predicate",
       "fault": {
-        "find": "> DAYS_KEPT",
-        "replace": ">= DAYS_KEPT"
+        "find": "Date.parse(answer?.headers.get('date') ?? ''),",
+        "replace": "Date.parse(answer?.headers.get('date') ?? '') + 1000 * Number(answer?.headers.get('age')),"
       },
-      "line": 86,
+      "line": 29,
       "result": "proved",
       "runner": "playwright",
       "source": "door/keptTooLong.ts",
-      "sourceHash": "adc2bd5c37231041",
-      "testHash": "9d6595bc0578be6c",
-      "why": "A teacher back on their phone on the 30th day would find their marks gone."
+      "sourceHash": "0f2396eb0b74c852",
+      "testHash": "90f0381cf3e13d77",
+      "why": "Once Netlify’s copy of the file was a day old, nothing would ever be deleted."
+    },
+    "on the phone too, what a teacher left goes 31 days after the sign-in is found to have ended, on day 80": {
+      "commit": "1ecdb8fb2",
+      "date": "2026-12-30",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: true; Received: false",
+      "fault": {
+        "find": "dropHere(awaySince(teacher))",
+        "replace": "keepHere(awaySince(teacher), readHere(awaySince(teacher)) ?? new Date().toISOString().slice(0, 10))"
+      },
+      "line": 31,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/setAside.ts",
+      "sourceHash": "dfccbd7e0d3ebc04",
+      "testHash": "90f0381cf3e13d77",
+      "why": "The observation would go as the phone opened, before they could sign in again."
+    },
+    "on the phone, one back on day 10, whose sign-in the server ends on day 45, has 30 days from then": {
+      "commit": "1ecdb8fb2",
+      "date": "2026-12-30",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: true; Received: false",
+      "fault": {
+        "find": "dropHere(awaySince(teacher))",
+        "replace": "void teacher"
+      },
+      "line": 31,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/setAside.ts",
+      "sourceHash": "dfccbd7e0d3ebc04",
+      "testHash": "90f0381cf3e13d77",
+      "why": "What they did since they came back would go by the days before it."
     }
   },
   "test": "e2e-saves/phone-second-teacher.spec.js"
