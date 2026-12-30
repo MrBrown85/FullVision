@@ -4,11 +4,12 @@ import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { askAs } from './new/database.js';
-import { giveQuiz, ownClass } from './own-class.js';
+import { giveQuiz, leavesNothing, ownClass } from './own-class.js';
 import { expect, signInAs, signOut, test as base } from './saves.js';
 import { IS_NEW } from './where.js';
 
 base.skip(!IS_NEW, 'The new layer only');
+leavesNothing(base);
 
 const [NAME, QUIZ] = ['Looked At', 'Map Quiz'];
 const button = (page, name) => page.getByRole('button', { name, exact: true });
@@ -16,7 +17,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 const test = base.extend({
   /** The class: its id, its student's, and what it holds, counted by its changes. */
   made: async ({}, use) => {
-    const own = await ownClass(`${NAME} ${Date.now().toString(36)}`);
+    const own = await ownClass(`${NAME} ${Date.now().toString(36)}`, [{ firstName: 'Percival', lastName: 'Kemp' }]);
     const { id, students } = own;
     await giveQuiz(own, QUIZ, 12);
     const changes = () => ask(`select number from fv.class_log where class_id = ${quoted(id)}`);
@@ -46,11 +47,11 @@ test('a teacher who may only look at a class reads its marks, and changes none o
   const before = await made.changes();
   await viewer.goto(`/class-settings?course=${made.id}&manage=students`);
   for (const name of ['First name', 'Last name', 'Date of birth'])
-    await expect(viewer.getByLabel(`${name}, Iris Kemp`)).toBeDisabled();
+    await expect(viewer.getByLabel(`${name}, Percival Kemp`)).toBeDisabled();
   await expect(button(viewer, 'Add Student')).toHaveCount(0);
 
   await viewer.goto(`/gradebook?course=${made.id}`);
-  const score = await cell(viewer, 'Iris Kemp', QUIZ);
+  const score = await cell(viewer, 'Percival Kemp', QUIZ);
   await expect(score).toContainText('12');
   await chooseCell(score);
   await viewer.keyboard.type('17');

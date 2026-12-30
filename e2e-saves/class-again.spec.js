@@ -5,11 +5,12 @@ import { randomUUID } from 'node:crypto';
 import { ask, quoted } from './local-database.js';
 import { askAs, teacherId } from './new/database.js';
 import { daysAgo } from './new/device.js';
-import { ownClass } from './own-class.js';
+import { leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
 import { IS_NEW } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
+leavesNothing(test);
 
 const SETTINGS = {
   ...{
@@ -21,12 +22,12 @@ const SETTINGS = {
   },
   studentPage: true,
 };
-const IRIS = { firstName: 'Iris', lastName: 'Kemp', schoolNumber: '9100001' };
-const THEO = { firstName: 'Theo', lastName: 'Lund', schoolNumber: '9100002' };
+const SASKIA = { firstName: 'Saskia', lastName: 'Kemp', schoolNumber: '9100001' };
+const THADDEUS = { firstName: 'Thaddeus', lastName: 'Lund', schoolNumber: '9100002' };
 
 /** A class with settings, a category, two students and marked work. */
 async function markedClass(name) {
-  const made = await ownClass(name, [IRIS, THEO], SETTINGS);
+  const made = await ownClass(name, [SASKIA, THADDEUS], SETTINGS);
   const { id, students, competencies, device } = made;
   const { things, work, marks, send } = device;
   const category = randomUUID();
@@ -34,13 +35,13 @@ async function markedClass(name) {
   const about = { category, assigned: daysAgo(3) };
   const quiz = work.make(id, { ...about, title: 'Map Quiz', scoring: 'points', outOf: 20 }).id;
   const lab = work.make(id, { ...about, title: 'Pond Lab', scoring: 'levels', competencies }).id;
-  const [iris, theo] = students;
+  const [saskia, thaddeus] = students;
   marks.give(id, [
-    { student: iris, work: quiz, part: 'score', put: { points: 12, outOf: null } },
-    { student: iris, work: quiz, part: 'comment', put: 'Read the legend first.' },
-    { student: iris, work: lab, part: 'level', competency: competencies[0], put: { level: 3, sign: 1 } },
-    { student: theo, work: quiz, part: 'score', put: { points: 18, outOf: null } },
-    { student: theo, work: lab, part: 'status', put: 'missing' },
+    { student: saskia, work: quiz, part: 'score', put: { points: 12, outOf: null } },
+    { student: saskia, work: quiz, part: 'comment', put: 'Read the legend first.' },
+    { student: saskia, work: lab, part: 'level', competency: competencies[0], put: { level: 3, sign: 1 } },
+    { student: thaddeus, work: quiz, part: 'score', put: { points: 18, outOf: null } },
+    { student: thaddeus, work: lab, part: 'status', put: 'missing' },
   ]);
   await send();
   return made;
@@ -87,7 +88,7 @@ const idOf = (name, block, not) =>
 async function gradebook(page, id) {
   await page.goto(`/gradebook?course=${id}`);
   await expect(page.getByRole('combobox', { name: 'Select course' })).toHaveValue(id);
-  await expect(page.getByRole('row', { name: /Iris Kemp/ })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Saskia Kemp/ })).toBeVisible();
   const rows = page.getByRole('row').filter({ hasText: /Kemp|Lund/ });
   return (await rows.allInnerTexts()).map(text => text.replace(/\s+/g, ' ').trim());
 }
@@ -146,17 +147,17 @@ test('Restore Class from Backup makes a class with the same students, marks and 
   expect(again).toEqual({ ...first, settings: { ...first.settings, name: `${name} Again`, student_page: false } });
   const mark = { competency: null, points: null, level: null, sign: null, status: null, words: null };
   expect(again.marks).toEqual([
-    { ...mark, who: 'Iris', work: 'Map Quiz', part: 'comment', words: 'Read the legend first.' },
-    { ...mark, who: 'Iris', work: 'Map Quiz', part: 'score', points: 12 },
-    { ...mark, who: 'Iris', work: 'Pond Lab', part: 'level', competency: 'Measure With Care', level: 3, sign: 1 },
-    { ...mark, who: 'Theo', work: 'Map Quiz', part: 'score', points: 18 },
-    { ...mark, who: 'Theo', work: 'Pond Lab', part: 'status', status: 'missing' },
+    { ...mark, who: 'Saskia', work: 'Map Quiz', part: 'comment', words: 'Read the legend first.' },
+    { ...mark, who: 'Saskia', work: 'Map Quiz', part: 'score', points: 12 },
+    { ...mark, who: 'Saskia', work: 'Pond Lab', part: 'level', competency: 'Measure With Care', level: 3, sign: 1 },
+    { ...mark, who: 'Thaddeus', work: 'Map Quiz', part: 'score', points: 18 },
+    { ...mark, who: 'Thaddeus', work: 'Pond Lab', part: 'status', status: 'missing' },
   ]);
   expect(await whole(id)).toEqual(before);
 
   // The grades, worked out afresh on the other device from each class.
   const other = await otherDevice();
   const grades = await gradebook(other, id);
-  expect(grades.join()).toMatch(/Iris Kemp.*12.*Theo Lund.*18/);
+  expect(grades.join()).toMatch(/Saskia Kemp.*12.*Thaddeus Lund.*18/);
   expect(await gradebook(other, restored)).toEqual(grades);
 });

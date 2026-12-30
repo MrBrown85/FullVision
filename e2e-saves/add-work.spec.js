@@ -205,17 +205,17 @@ function takenAt(place, { buffer, ...file }) {
 }
 
 test('a photo is stored without the place it was taken', async ({ page, database }) => {
-  const place = await classOf(database, 'Photo Taken at Home', [['Wren', 'Yates']]);
+  const place = await classOf(database, 'Photo Taken at Home', [['Wilhelmina', 'Yates']]);
   await open(page, 'Photo Taken at Home', place);
   const home = `TAKEN-AT-HOME-${Date.now()}`;
   const file = takenAt(home, await photo(page, 'home.jpg', 510));
   expect(file.buffer.includes(home)).toBe(true);
-  await choose(page, row(page, 'Wren Yates').getByRole('button', { name: /^Choose files for / }), [file]);
+  await choose(page, row(page, 'Wilhelmina Yates').getByRole('button', { name: /^Choose files for / }), [file]);
   await add(page).click();
   await saved(page);
-  await expect.poll(async () => (await workOf(page, place, 'Wren')).work[0]?.pages).toEqual([['teacher', 510]]);
+  await expect.poll(async () => (await workOf(page, place, 'Wilhelmina')).work[0]?.pages).toEqual([['teacher', 510]]);
   const paths = await ask(`select string_agg(f.path, ' ') from submission_file f join submission s
-    on s.id = f.submission_id where s.enrollment_id = ${quoted(place.ids.Wren)}`);
+    on s.id = f.submission_id where s.enrollment_id = ${quoted(place.ids.Wilhelmina)}`);
   const kept = paths.split(' ').map(path => stored(`student-photos/${path}`));
   expect(kept.map(bytes => bytes.includes(home))).toEqual([false]);
 });

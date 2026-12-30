@@ -1,11 +1,27 @@
 // A class of a test's own, on the new layer: two competencies and the students it names, made as the app makes them. Its
-// changes touch no other test.
+// changes touch no other test, and what a file makes goes with it: a name is looked up over every class (saves.js).
 import { randomUUID } from 'node:crypto';
+import { ask, quoted } from './local-database.js';
 import { teacherId } from './new/database.js';
 import { daysAgo, deviceOn } from './new/device.js';
 
+/** Takes away every class and student made while this file's tests ran, once their pages are closed. */
+export function leavesNothing(test) {
+  const all = async () =>
+    (await ask('select id from fv.class where id not in (select id from fv.teacher) union select id from fv.person'))
+      .split('\n')
+      .filter(Boolean);
+  let before = [];
+  test.beforeAll(async () => (before = await all()));
+  test.afterAll(async () => {
+    const made = (await all()).filter(id => !before.includes(id)).map(quoted);
+    if (!made.length) return;
+    await ask(`delete from fv.class where id in (${made}); delete from fv.person where id in (${made});`);
+  });
+}
+
 /** Answers with the ids of the class, its competencies and its students, and the device that made it. */
-export async function ownClass(name, students = [{ firstName: 'Iris', lastName: 'Kemp' }], more = {}) {
+export async function ownClass(name, students, more = {}) {
   const [id, course, one, two] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
   const device = await deviceOn(await teacherId(), id);
   const competency = (called, code, position) => {

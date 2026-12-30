@@ -2,12 +2,15 @@
 // nothing typed, it never puts the old words back over the newer; and words being typed stay, and are what is saved. Each
 // is read back from the database, with the time it was saved.
 import { ask, quoted } from './local-database.js';
-import { ownClass } from './own-class.js';
+import { leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
 import { IS_NEW } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
 
+leavesNothing(test);
+
+const ODETTE = { firstName: 'Odette', lastName: 'Kemp' };
 const [ONE, TWO] = ['Measure With Care', 'Draw a Graph'];
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const panel = page => page.getByRole('tabpanel');
@@ -67,7 +70,7 @@ const BOXES = {
         .last()
         .getByRole('button', { name: /: Communicating$/ })
         .click(),
-    words: page => core(page).last().getByLabel('In Irisâ€™s words'),
+    words: page => core(page).last().getByLabel('In Odetteâ€™s words'),
     save: page => button(core(page).last(), 'Save').click(),
     stored: made => rowOf('selfassessment', { student_id: made.students[0] }),
   },
@@ -91,7 +94,7 @@ for (const [name, box] of Object.entries(BOXES))
     page,
     otherDevice,
   }) => {
-    const made = await ownClass(fresh(`Newer ${name}`));
+    const made = await ownClass(fresh(`Newer ${name}`), [ODETTE]);
     const stored = box.stored(made);
     const [old, newer] = [fresh('The old words'), fresh('The newer words')];
     await openTab(page, made, box.tab);
@@ -120,7 +123,7 @@ for (const [name, box] of Object.entries(BOXES))
 for (const name of ['goal', 'reflection'])
   test(`a ${name} being typed stays when a newer one comes, and is what is saved`, async ({ page, otherDevice }) => {
     const box = BOXES[name];
-    const made = await ownClass(fresh(`Typed ${name}`));
+    const made = await ownClass(fresh(`Typed ${name}`), [ODETTE]);
     const stored = box.stored(made);
     const [typed, newer] = [fresh('Half a thought'), fresh('From the other computer')];
     await openTab(page, made, box.tab);
@@ -143,7 +146,7 @@ test('Edit Student saves only what was changed in it, over the other deviceâ€™s 
   page,
   otherDevice,
 }) => {
-  const made = await ownClass(fresh('Newer details'), [{ firstName: 'Iris', lastName: 'Kemp', schoolNumber: 'OLD-1' }]);
+  const made = await ownClass(fresh('Newer details'), [{ ...ODETTE, schoolNumber: 'OLD-1' }]);
   const stored = async () =>
     JSON.parse(
       await ask(`select json_build_array(p.school_number, p.preferred_name) from fv.person p
@@ -189,7 +192,7 @@ test('a follow-up opened and saved with nothing changed leaves the other deviceâ
   page,
   otherDevice,
 }) => {
-  const made = await ownClass(fresh('Newer follow-up'));
+  const made = await ownClass(fresh('Newer follow-up'), [ODETTE]);
   const [old, newer] = [fresh('The old words'), fresh('The newer words')];
   const { observations, send } = made.device;
   observations.add(made.id, made.students, { words: 'Led the lab', type: 'growth' });
@@ -225,7 +228,7 @@ test('a follow-up opened and saved with nothing changed leaves the other deviceâ
 test('words typed in Class Settings give way to newer ones for the same box, and stay when another box changes', async ({
   page,
 }) => {
-  const made = await ownClass(fresh('Newer class'));
+  const made = await ownClass(fresh('Newer class'), [ODETTE]);
   const stored = async () =>
     JSON.parse(
       await ask(`select json_build_array(description, late_work) from fv.class where id = ${quoted(made.id)}`),

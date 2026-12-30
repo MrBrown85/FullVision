@@ -1,16 +1,17 @@
 // Another class picked in Write Comments while the one picked before it is still on its way. The words on screen are the
 // last class's, never the late one's, and what is typed goes to a student in it.
 import { ask, quoted } from './local-database.js';
-import { hearOf, ownClass } from './own-class.js';
+import { hearOf, leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
 import { IS_NEW } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
+leavesNothing(test);
 
 /** A class with one student, whose comment says whose it is. */
 async function commented(name, lastName) {
   const words = `<p>Words for ${lastName}.</p>`;
-  const { id, students, device } = await ownClass(name, [{ firstName: 'Sam', lastName }]);
+  const { id, students, device } = await ownClass(name, [{ firstName: 'Rosalind', lastName }]);
   device.reports.save(id, { student: students[0], report: 1 }, { words });
   await device.send();
   const stored = () => ask(`select words from fv.report where student_id = ${quoted(students[0])} and report = 1`);
