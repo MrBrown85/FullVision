@@ -212,7 +212,7 @@ test.describe('in Demo Mode', () => {
 
   test('draws what goes with a note, and the reports that quote it (F7 F8)', async ({ page }) => {
     const competency = await page.evaluate(() => {
-      const line = getSections('sci8')[0].tags[0];
+      const line = window.getSections('sci8')[0].tags[0];
       return { id: line.id, name: line.label };
     });
     const created = '2026-10-16T19:00:00.000Z';

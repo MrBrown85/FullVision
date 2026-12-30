@@ -17,7 +17,9 @@
 export const WAITING = {
   'new-add-work.spec.js': {
     'in Demo Mode › a sticker names its piece and says so, and two on one page name no one (N3 N8)': [
-      'being sorted since 2026-12-29',
+      'store',
+      'access',
+      'database/tests/students.test.mjs: a sticker names the same student on every device',
     ],
     'pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)': [
       'fake',
@@ -28,15 +30,13 @@ export const WAITING = {
     'in Demo Mode › a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place':
       ['never'],
     'in Demo Mode › one pile, two classes: each file goes to its own class, and a name in both waits (P1 P4 P6 P7 P10 P12)':
-      ['being sorted since 2026-12-29'],
+      ['carry', 'access', 'e2e-saves/add-work.spec.js: a pile of files goes to the students it names'],
   },
   'new-app-demo-left-early.spec.js': {
     'the new app: a quick click away from Demo Mode still gives the whole class': ['fake'],
   },
   'new-app-errors.spec.js': {
-    'a student who came in the wrong shape shows as a blank, and is told by the field alone': [
-      'being sorted since 2026-12-29',
-    ],
+    'a student who came in the wrong shape shows as a blank, and is told by the field alone': ['never'],
   },
   'new-assessment.spec.js': {
     'says another class was opened, when one is while this one is on its way': ['fake'],
@@ -104,9 +104,7 @@ export const WAITING = {
       'save',
       'database/tests/bulletins.test.mjs: an edit made on one device and a pin on another are both kept',
     ],
-    'in Demo Mode › an open list is read again when a student opens the bulletin (W10)': [
-      'being sorted since 2026-12-29',
-    ],
+    'in Demo Mode › an open list is read again when a student opens the bulletin (W10)': ['carry'],
     'signed in › a page that never goes up is tried again, then nothing is posted and the draft stays (R6)': [
       'wanted',
       'save',
@@ -138,13 +136,6 @@ export const WAITING = {
     'signed in › never calls bulletins that did not load none, and Try Again brings them (M9)': ['fake'],
     'in Demo Mode › leads to the linked work, the link and each picture, and to the student’s own Bulletins (N4 T3 T5 T6 T10)':
       ['wanted'],
-    'in Demo Mode › says none are posted, and that the Student Page is off (M11 N1)': ['being sorted since 2026-12-29'],
-  },
-  'new-class-results-look.spec.js': {
-    'in High Contrast another class’s average shows how full it is (C8, light)': ['being sorted since 2026-12-29'],
-  },
-  'new-class-results.spec.js': {
-    'the same work in other classes, and another class opens its Gradebook (B9 C8)': ['being sorted since 2026-12-29'],
   },
   'new-class-settings-grading.spec.js': {
     'counts the year so far, though a report was in view (A9 S21)': ['fake'],
@@ -324,7 +315,11 @@ export const WAITING = {
     'the class menu is there only while the student list is shut, and an archived class gives way (A5 A7 A8)': ['fake'],
   },
   'new-download-all-my-data.spec.js': {
-    'saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)': ['being sorted since 2026-12-29'],
+    'saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)': [
+      'carry',
+      'save',
+      'none: Download All My Data with more than one class',
+    ],
   },
   'new-expired-sign-in.spec.js': {
     'a class first opened while a mark was being sent opens on a plane too, once the mark has gone': [
@@ -378,14 +373,21 @@ export const WAITING = {
     'Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)': ['fake'],
     'Try Again that fails too says so again, and can be pressed again (A8)': ['fake'],
     'Back saves the score being typed, once, and not a typo or one left with Escape (part of A6)': [
-      'being sorted since 2026-12-29',
+      'never',
+      'grade',
+      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
     ],
-    'shows the year so far, with no term to pick and none carried over (A3)': ['being sorted since 2026-12-29'],
+    'shows the year so far, with no term to pick and none carried over (A3)': [
+      'never',
+      'grade',
+      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
+    ],
     'a class not on this device is loading until the server answers, not empty (A8)': ['fake'],
     'an average counts each student once, Excused never, and Missing by the grading style (L1 L2)': [
-      'being sorted since 2026-12-29',
+      'never',
+      'grade',
+      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
     ],
-    'leaves a draft out until it is assigned (A4)': ['being sorted since 2026-12-29'],
     'a quiz’s answers are counted once its class is here, and new ones at the next change (B13)': ['fake'],
     'a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)': [
       'fake',
@@ -394,16 +396,10 @@ export const WAITING = {
     ],
   },
   'new-gradebook-rules.spec.js': {
-    '⌘Z never takes back another class’s edit (J4)': ['being sorted since 2026-12-29'],
     'work with no date is scored on the class’s own today (I7)': [
       'wanted',
       'grade',
       'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
-    ],
-  },
-  'new-gradebook-scores.spec.js': {
-    'a title slants, and says its date, its total, Pair or Group, and Needs a Category (E1)': [
-      'being sorted since 2026-12-29',
     ],
   },
   'new-grader-comment.spec.js': {
@@ -421,11 +417,9 @@ export const WAITING = {
     'the Grader asks for quiz answers again once more of the class has arrived': ['fake'],
   },
   'new-grader-points.spec.js': {
-    'with work to show it fills the window, for students with nothing in too, on Data Reading Quiz': [
-      'being sorted since 2026-12-29',
-    ],
+    'with work to show it fills the window, for students with nothing in too, on Data Reading Quiz': ['carry'],
     'with work to show it fills the window, for students with nothing in too, on Periodic Table Scavenger Hunt': [
-      'being sorted since 2026-12-29',
+      'carry',
     ],
   },
   'new-grader-recording.spec.js': {
@@ -469,7 +463,9 @@ export const WAITING = {
   },
   'new-import-roster.spec.js': {
     'a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)': [
-      'being sorted since 2026-12-29',
+      'carry',
+      'save',
+      'database/tests/students.test.mjs: a withdrawn person added again comes back to their place and marks',
     ],
     'keeps and sends nothing from the file until it is saved, and never an email (F14, G1, G5)': [
       'store',
@@ -494,73 +490,7 @@ export const WAITING = {
       "database/tests/access.test.mjs: a student's report and its printed pages are read by the class's adults",
     ],
   },
-  'new-observations-filters.spec.js': {
-    'the bar › starts with no search, no filter and nobody picked, on each visit (A4 B12)': [
-      'being sorted since 2026-12-29',
-    ],
-    'the Filter panel › Search Tags… narrows the tags, and a heading with no match goes (D13)': [
-      'being sorted since 2026-12-29',
-    ],
-    'the cards and the class list › a card’s type and tags are buttons that filter by them, and keep the keyboard (F9 F10)':
-      ['being sorted since 2026-12-29'],
-    'another class › a search still on its way when the class changes never reaches the new class (A9)': [
-      'being sorted since 2026-12-29',
-    ],
-    'Show › counts the class’s open concerns on an amber badge, whatever the filters, and keeps its room at none (D8)':
-      ['being sorted since 2026-12-29'],
-    'dates and chips › This Term is offered only where the class has terms (D18)': ['being sorted since 2026-12-29'],
-    'picked students and observed days › a note written up later sits under the day it was observed, and the dates go by that day (D17 D19 E4)':
-      ['being sorted since 2026-12-29'],
-    'Show › resting on Open Concerns, or reaching it by keyboard, fades the cards that are not open concerns (D9)': [
-      'being sorted since 2026-12-29',
-    ],
-    'dates and chips › each kind that is on has one chip, and its × takes it off and goes to Filter (D22 D24 D25)': [
-      'being sorted since 2026-12-29',
-    ],
-    'another class › empties the search, the filters and the students, shuts the panel, and shows only its own notes (A9)':
-      ['being sorted since 2026-12-29'],
-    'the Filter panel › opens under Search with Tag, Type, then Date over Context, in rows 34 px tall (D11 D13 D14 D15 D16 L4)':
-      ['being sorted since 2026-12-29'],
-    'dates and chips › Clear Filters takes off the filters and the students, keeps the search and Open Concerns, and is grey at none (D26)':
-      ['being sorted since 2026-12-29'],
-    'another class › never shows one class’s picked students in the next, even for a moment (A9)': [
-      'being sorted since 2026-12-29',
-    ],
-    'Show › has All and Open Concerns, one on at a time, and says what each press will do (D5 D6 D7 L4)': [
-      'being sorted since 2026-12-29',
-    ],
-    'dates and chips › one date at a time: This Week, This Term or Custom Dates with From and To (D16 D17 D18 D19 D23)':
-      ['being sorted since 2026-12-29'],
-    'picked students and observed days › the box takes the students picked in the class list, keeps the feed on them after Add, and keeps them when the chip goes (B9 B11 C7 D24)':
-      ['being sorted since 2026-12-29'],
-    'passes the accessibility check with the panel open and filters on, but for the colours that wait on the owner': [
-      'being sorted since 2026-12-29',
-    ],
-    'search › follows an eighth of a second after typing stops (D3)': ['being sorted since 2026-12-29'],
-    'the Filter panel › ↑ and ↓ go round a column, Escape shuts it and goes back to Filter, and so does a click elsewhere (D27 D28)':
-      ['being sorted since 2026-12-29'],
-    'the cards and the class list › a name in the class list narrows the page to that student, Shift adds or takes off, and each looks picked (B9 B10 B11)':
-      ['being sorted since 2026-12-29'],
-    'a card’s linked work says its whole name when it is cut short (F7)': ['being sorted since 2026-12-29'],
-    'the bar › is one row of Search, Show and chips, each the size it should be, and a press moves nothing (D1 D4 D10)':
-      ['being sorted since 2026-12-29'],
-    'search › does not find a private note by words still hidden, nor say that it did; Show lets it (D2 F5 F6)': [
-      'being sorted since 2026-12-29',
-    ],
-    'the Filter panel › stays inside the window, and scrolls inside itself when the window is short (D12)': [
-      'being sorted since 2026-12-29',
-    ],
-    'search › looks in the note, the name, the tags, the context and the linked work, whatever the capitals (D2 E7)': [
-      'being sorted since 2026-12-29',
-    ],
-    'the Filter panel › a note needs one choice of each kind that is on; a tick keeps the panel open and the keyboard there (D20 D21)':
-      ['being sorted since 2026-12-29'],
-  },
   'new-observations.spec.js': {
-    'in Demo Mode › draws what goes with a note, and the reports that quote it (F7 F8)': [
-      'being sorted since 2026-12-29',
-    ],
-    'signed in › has the class’s own day for a note, whatever the device’s (E4 F2)': ['being sorted since 2026-12-29'],
     'signed in › a private note being shown stays shown when its save finishes': ['never'],
     'signed in › asks once each visit for older notes a saved class may lack, until they are in (E1 E6)': [
       'fake',
@@ -577,9 +507,6 @@ export const WAITING = {
       'fake',
       'save',
       'database/tests/exchange.test.mjs: a device that was away gets everything it missed and nothing it has',
-    ],
-    'in Demo Mode › Class Results keeps private words off the page until Show too (F5 F6)': [
-      'being sorted since 2026-12-29',
     ],
     'signed in › back online, the class brings them when it comes again, with this page not open (E1 E6)': [
       'fake',
@@ -605,9 +532,9 @@ export const WAITING = {
     'Print Reports, opened by its address, waits to hear which grades are returned': ['fake'],
     'Write Comments, opened by its address, waits to hear which grades are returned': ['fake'],
     'each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s':
-      ['being sorted since 2026-12-29'],
+      ['never', 'access', 'none: a report printing another term’s words'],
     'with every part on, nothing a teacher or student said in private is on paper, and no code but the page’s own (AB11 U10 U21 U24 U25 Y15 Y16 Y20 Y21)':
-      ['being sorted since 2026-12-29'],
+      ['carry', 'access', 'none: private words kept off a printed report'],
   },
   'new-quiz-making.spec.js': {
     'signed in, an assessment already made is never a quiz, one that can’t be read is left alone, and a quiz waits for the class’s scores (A10 B15 B17)':
@@ -673,33 +600,15 @@ export const WAITING = {
     ],
   },
   'new-starters.spec.js': {
-    'in Demo Mode › passes the accessibility check, with a form open': ['being sorted since 2026-12-29'],
-    'in Demo Mode › the keyboard follows the row that moved, and takes the other arrow at an end (K7)': [
-      'being sorted since 2026-12-29',
-    ],
-    'in Demo Mode › Add Starter opens a form at the top, off until there are words; Enter saves, Escape cancels (K9, K10)':
-      ['being sorted since 2026-12-29'],
     'in Demo Mode › says so when this device is full, until a save is kept (K15)': [
       'wanted',
       'save',
       'database/tests/device.test.mjs: a mark there was no room to keep on the device still reaches the database',
     ],
-    'in Demo Mode › fits, with a form open and a very long starter, at every width and in the wide font': [
-      'being sorted since 2026-12-29',
-    ],
     'in Demo Mode › says where starters are used, and each row says what it sets and its Times Used (K3, K4, K6, K8)': [
-      'being sorted since 2026-12-29',
-    ],
-    'in Demo Mode › ✕ asks first: Cancel keeps it, Delete takes it off the list (K11)': [
-      'being sorted since 2026-12-29',
+      'store',
     ],
     'signed in › a new starter keeps its open form, its words and the keyboard when the server names it': ['never'],
-    'in Demo Mode › is a page under Observations, with no class list, and an old link comes to it (K1, K2)': [
-      'being sorted since 2026-12-29',
-    ],
-    'in Demo Mode › Edit opens in the row, one at a time, and drops what was not saved (K9, K16)': [
-      'being sorted since 2026-12-29',
-    ],
   },
   'new-student-newer-copy.spec.js': {
     'a self-assessment opened and saved with nothing changed leaves the newer one': [
@@ -743,7 +652,9 @@ export const WAITING = {
   },
   'new-student.spec.js': {
     'an archived class’s student has that class’s marks, and changes save to it alone (A1)': [
-      'being sorted since 2026-12-29',
+      'carry',
+      'grade',
+      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
     ],
     'offers View as Student only with the Student Page on (B3)': ['fake'],
     'says a student isn’t in the class only once the class is known to be whole (A5)': ['fake'],
@@ -765,7 +676,9 @@ export const WAITING = {
 };
 
 const plain = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** Playwright matches a test by its project, file and titles, a space between each. */
+/** Playwright matches a test by its project, file and titles, a space between each. A title may have a › of its own. */
 export const waitingTests = Object.entries(WAITING).flatMap(([file, titles]) =>
-  Object.keys(titles).map(title => new RegExp(`(?:^| )${plain(`${file} ${title.replaceAll(' › ', ' ')}`)}$`)),
+  Object.keys(titles).map(
+    title => new RegExp(`(?:^| )${plain(file)} ${title.split(' › ').map(plain).join('(?: › | )')}$`),
+  ),
 );
