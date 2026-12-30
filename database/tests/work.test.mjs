@@ -114,6 +114,26 @@ test('Confirm and Update never replace a level given by hand, Update moves one C
   assert.deepEqual(await stored(mine, mine.ada, 'level', about), three);
 });
 
+test('Confirm gives the score of a quiz changed to Points, where a Complete was given by hand', async () => {
+  // docs/decisions/2026-12-29-scores-when-the-scoring-changes.md: that work has no grade until a score is given.
+  const [device, sent] = [deviceFor(mine.owner, mine), await sentTry(mine.ada)];
+  const scoredBy = scoring => device.send([change(fields('assessment', mine.quiz, scoring))]);
+  await scoredBy({ scoring: 'complete', outOf: null });
+  await laptop.app.send();
+  laptop.marks.give(mine.id, [{ ...cell(mine.ada, mine.quiz), part: 'score', put: { complete: true } }]);
+  await laptop.app.send();
+  await scoredBy({ scoring: 'points', outOf: 4 });
+  await laptop.app.send();
+  const confirm = points => {
+    const scores = [{ part: 'score', put: { points, outOf: null } }];
+    laptop.tries.confirm(mine.id, mine.quiz, [{ ...sent, marked: marked(sent, points), scores }], 'confirm');
+  };
+  confirm(3);
+  confirm(1); // one is given now, and stays
+  await laptop.app.send();
+  assert.equal((await stored(mine, mine.ada, 'score', { work: mine.quiz })).points, 3);
+});
+
 test('a student marked Missing gets no score from Confirm, and is no longer writing on a day of their own', async () => {
   const sent = await sentTry(mine.ada);
   laptop.tries.writeOn(mine.id, cell(mine.ada, mine.quiz), '2026-12-15');
