@@ -2,7 +2,7 @@
 // this device, and is sent, held with no internet and tried again. saving.ts says when the server has it.
 import type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
 import type { Marked } from '../layer/grades/marked.ts';
-import type { Give } from '../layer/limits.ts';
+import type { Give, Whose } from '../layer/limits.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { amount, text } from '../layer/reads.ts';
 import { fieldIn } from '../layer/view.ts';
@@ -151,5 +151,6 @@ export const setComplete = (cell: Cell, complete: boolean | null): Saved =>
 export const setStatus = (cell: Cell, status: Status | null): Saved =>
   giveTo(cell, refusal(cell), [{ part: 'status', put: status }]);
 
-export const setComment = (cell: Cell, comment: string): Saved =>
-  giveTo(cell, refusal(cell), [{ part: 'comment', put: comment }]);
+/** `whose`: typed in the group's box, or on this student's own line. */
+export const setComment = (cell: Cell, comment: string, whose?: Whose): Saved =>
+  giveTo(cell, refusal(cell), [{ part: 'comment', put: comment, ...(whose && { whose }) }]);

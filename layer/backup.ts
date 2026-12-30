@@ -1,6 +1,7 @@
 // A class as one file, and the changes that make a new class of it. Every id in it is new in the class it makes, so nothing
 // is written over a class the teacher still has. Work students sent, quizzes and bulletins stay out: their files and their
 // tries are the server's to keep.
+import { notesKept } from './alone.ts';
 import type { Edit, Held, Json } from './change.ts';
 import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
@@ -104,7 +105,8 @@ export function classFile(changes: Changes, classId: ClassId): ClassFile {
     const parts = Object.values(state.parts).filter(
       ({ part, put }) => put !== null && !OF_QUIZZES_AND_REVISIONS.has(part),
     );
-    return parts.length ? [{ student, work: piece, parts }] : [];
+    const notes = notesKept(state.parts);
+    return parts.length ? [{ student, work: piece, parts: [...parts, ...(notes ? [notes] : [])] }] : [];
   });
   return { fullvision: 2, course: classId, things: all.filter(isOfHere), marks };
 }

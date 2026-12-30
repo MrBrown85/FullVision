@@ -2,6 +2,7 @@
 /* grade-card.ts — one student's (or group's) grading card. */
 
 import type { Assessment } from '../data-api/assessments.ts';
+import { readBoxes } from '../data-api/marking.ts';
 import { type Cell, readMark } from '../data-api/marks.ts';
 import { _criterionGroupHtml, _notScoredHtml } from './grade-card-criteria.ts';
 import { _completionBtnsHtml, _pointsHtml, _statusCode, _statusTrackHtml, _tagGroupHtml } from './grade-card-rows.ts';
@@ -88,7 +89,7 @@ function _overallHtml(cell: Cell, unit: PhoneGradeUnit) {
     '" data-aid="' +
     cell.assessmentId +
     '">' +
-    MC.esc(readMark(cell).comment) +
+    MC.esc(readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment) +
     '</textarea></div>'
   );
 }
