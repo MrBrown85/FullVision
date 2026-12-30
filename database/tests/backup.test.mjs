@@ -77,6 +77,142 @@ test('a class restored from its file has every grade, comment and tick, and the 
   assert.equal((await storedThing(room, 'class')).name, 'Science 8, Again');
 });
 
+/* What a teacher deleted is still named by what was with it. A restored class has all the rest as the teacher saw it: the
+   same grades, and nothing on what was deleted. */
+const onLab = (part, put, about = {}) =>
+  laptop.marks.give(mine.id, [{ student: mine.ada, work: mine.lab, part, put, ...about }]);
+const level = number => ({ level: number, sign: 0 });
+
+/** The class made again from the file a device downloads that has only just opened it. */
+async function madeAgain() {
+  laptop.things.set(mine.id, 'class', mine.id, { gradingStyle: 'both' });
+  laptop.marks.give(mine.id, [
+    { student: mine.ada, work: mine.quiz, part: 'score', put: { points: 8, outOf: null } },
+    { student: mine.ada, work: mine.lab, part: 'comment', put: 'Neat table' },
+  ]);
+  await laptop.app.send();
+  const file = JSON.parse(JSON.stringify(classFile((await workApp(mine)).app, mine.id)));
+  const id = randomUUID();
+  const isKnown = person => [mine.adaPerson, mine.benPerson].includes(person);
+  const again = await make(id, editsFromFile(file, { classId: id, name: 'Again', newId: randomUUID, isKnown }));
+  const { id: ada } = again.things.list(id, 'student').find(({ person }) => person === mine.adaPerson);
+  const gradesOf = (device, student) => {
+    const grades = device.grades();
+    return [grades.overall(student), grades.course(student).percent];
+  };
+  assert.deepEqual(gradesOf(again, ada), gradesOf(laptop, mine.ada));
+  assert.ok(gradesOf(again, ada)[1] > 0);
+  const lab = named(again, id, 'assessment', 'Lab 1');
+  const room = { ...mine, id };
+  if (lab) assert.equal(await stored(room, ada, 'comment', { work: lab.id }), 'Neat table');
+  return { again, id, room, ada, lab };
+}
+
+test('a class whose module, category, course and folder were deleted is restored, with the work and competency that were in them', async () => {
+  const [unit, category, course, folder] = [1, 2, 3, 4].map(() => randomUUID());
+  laptop.things.make(mine.id, [
+    { thing: 'unit', id: unit, fields: { name: 'Module 1' } },
+    { thing: 'category', id: category, fields: { name: 'Tests', weight: 100 } },
+    { thing: 'course', id: course, fields: { name: 'Science' } },
+    { thing: 'folder', id: folder, fields: { name: 'Inquiry' } },
+  ]);
+  laptop.work.set(mine.id, mine.lab, { unit, category });
+  laptop.things.set(mine.id, 'competency', mine.competency, { course, folder });
+  onLab('level', level(3), { criterion: mine.method });
+  for (const [thing, id] of Object.entries({ unit, category, course, folder }))
+    laptop.things.remove(mine.id, thing, id);
+  const { again, id, room, ada, lab } = await madeAgain();
+  assert.deepEqual([lab.unit, lab.category], [null, null]);
+  const [row] = again.rubrics.read(id, lab.rubric).rows;
+  assert.deepEqual(await stored(room, ada, 'level', { work: lab.id, criterion: row.origin }), level(3));
+  const [competency] = again.things.list(id, 'competency');
+  assert.deepEqual([competency.name, competency.course, competency.folder], ['Planning', null, null]);
+});
+
+test('a class whose rubric was deleted is restored, with its work and no levels on the rows that are gone', async () => {
+  onLab('level', level(3), { criterion: mine.method });
+  onLab('tick', true, { checkbox: mine.box });
+  laptop.rubrics.remove(mine.id, mine.rubric);
+  const { again, id, lab } = await madeAgain();
+  assert.equal(lab.rubric, null);
+  assert.deepEqual([again.things.list(id, 'criterion'), again.things.list(id, 'checkbox')], [[], []]);
+});
+
+test('levels kept under the rows of a deleted rubric are still on the copy of it that is in use', async () => {
+  const [copy, row] = [randomUUID(), randomUUID()];
+  laptop.things.make(mine.id, [
+    { thing: 'rubric', id: copy, fields: { name: 'Lab, Copy', style: 'standard' } },
+    { thing: 'criterion', id: row, fields: { rubric: copy, name: 'Method', copyOf: mine.method } },
+  ]);
+  laptop.work.set(mine.id, mine.lab, { rubric: copy });
+  onLab('level', level(4), { criterion: mine.method });
+  laptop.rubrics.remove(mine.id, mine.rubric);
+  const { again, id, room, ada, lab } = await madeAgain();
+  const [kept] = again.rubrics.read(id, lab.rubric).rows;
+  assert.deepEqual(await stored(room, ada, 'level', { work: lab.id, criterion: kept.origin }), level(4));
+});
+
+test('an observation about deleted work is restored with its words and its follow-up', async () => {
+  const observation = randomUUID();
+  laptop.things.make(mine.id, [
+    { thing: 'observation', id: observation, fields: { student: mine.ada, words: 'Led the talk', work: mine.lab } },
+    { thing: 'followup', id: randomUUID(), fields: { observation, words: 'Called home' } },
+  ]);
+  laptop.work.remove(mine.id, [mine.lab]);
+  const { again, id, ada } = await madeAgain();
+  const [noted] = again.things.list(id, 'observation');
+  assert.deepEqual([noted.student, noted.words, noted.work], [ada, 'Led the talk', null]);
+  assert.deepEqual(
+    again.things.list(id, 'followup').map(each => [each.observation, each.words]),
+    [[noted.id, 'Called home']],
+  );
+});
+
+test('a class with a competency removed is restored, with the goals and levels on the others', async () => {
+  const other = randomUUID();
+  laptop.things.make(mine.id, [
+    { thing: 'competency', id: other, fields: { name: 'Evaluating' } },
+    {
+      thing: 'observation',
+      id: randomUUID(),
+      fields: { student: mine.ada, words: 'Plans ahead', competency: mine.competency },
+    },
+  ]);
+  laptop.work.set(mine.id, mine.lab, { rubric: null, competencies: [mine.competency, other] });
+  onLab('level', level(4), { competency: mine.competency });
+  onLab('level', level(2), { competency: other });
+  for (const [competency, words] of [
+    [mine.competency, 'Plan first'],
+    [other, 'Weigh both sides'],
+  ]) {
+    laptop.progress.setGoal(mine.id, { student: mine.ada, competency }, words);
+    laptop.progress.setLevel(mine.id, { student: mine.ada, competency }, { level: 3, reason: 'Her conference' });
+  }
+  laptop.things.remove(mine.id, 'competency', mine.competency);
+  const { again, id, room, ada, lab } = await madeAgain();
+  const [kept, ...more] = again.things.list(id, 'competency');
+  assert.deepEqual([kept.name, more], ['Evaluating', []]);
+  const { goal, level: set } = again.progress.read(id, { student: ada, competency: kept.id });
+  assert.deepEqual([goal.words, set.level], ['Weigh both sides', 3]);
+  assert.equal(again.things.list(id, 'progress').length, 1);
+  assert.deepEqual(await stored(room, ada, 'level', { work: lab.id, competency: kept.id }), level(2));
+  const [noted] = again.things.list(id, 'observation');
+  assert.deepEqual([noted.words, noted.competency], ['Plans ahead', null]);
+});
+
+test('a level for the whole of a piece that counted for nothing does not start to when the competency beside it is gone', async () => {
+  laptop.work.set(mine.id, mine.lab, { rubric: null, competencies: [] });
+  onLab('level', level(1));
+  laptop.work.set(mine.id, mine.lab, { competencies: [mine.competency] });
+  onLab('level', level(4), { competency: mine.competency });
+  laptop.things.remove(mine.id, 'competency', mine.competency);
+  const { again, ada, lab } = await madeAgain();
+  assert.deepEqual(
+    again.entries(ada, lab.id).map(({ score }) => score),
+    [],
+  );
+});
+
 const uuid = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [ADA, BEN, LAB, QUIZ, ROW, BOX, TAG] = [1, 2, 3, 4, 5, 6, 7].map(uuid);
 

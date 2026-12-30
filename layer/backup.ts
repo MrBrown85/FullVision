@@ -83,6 +83,71 @@ export const isClassFile = (file: Put): boolean =>
 
 /* ── A new class of it ── */
 
+type Named = Readonly<Partial<Record<Kind, Readonly<Record<string, Kind>>>>>;
+/** What each is nothing without, by the field that names it. */
+const NEEDS: Named = {
+  criterion: { rubric: 'rubric' },
+  checkbox: { criterion: 'criterion' },
+  progress: { student: 'student', competency: 'competency' },
+  selfassessment: { student: 'student' },
+  observation: { student: 'student' },
+  followup: { observation: 'observation' },
+  report: { student: 'student' },
+};
+/** What each may be in or about, and is still itself without. */
+const MAY_HAVE: Named = {
+  competency: { course: 'course', folder: 'folder' },
+  assessment: { category: 'category', unit: 'unit', rubric: 'rubric' },
+  observation: { work: 'assessment', competency: 'competency' },
+};
+
+/** A mark without what was given on rows, boxes and competencies that aren't there. A level for the whole of the work counts
+    only when there is no other (`grades/piece.ts`): it doesn't start to because the others are gone. */
+function partsHere(parts: readonly Held[], isHeld: (kind: Kind, id: string) => boolean): readonly Held[] {
+  const here = parts.filter(
+    ({ criterion, competency, checkbox }) =>
+      (!criterion || isHeld('criterion', criterion)) &&
+      (!competency || isHeld('competency', competency)) &&
+      (!checkbox || isHeld('checkbox', checkbox)),
+  );
+  const levels = (all: readonly Held[]): readonly Held[] => all.filter(({ part }) => part === 'level');
+  const isLeftAlone = levels(here).length === 1 && levels(parts).length > 1;
+  return here.filter(
+    ({ part, criterion, competency }) => !(isLeftAlone && part === 'level' && !criterion && !competency),
+  );
+}
+
+/** The file without what named something it doesn't hold: a class keeps the ids of what was deleted from it, and the
+    database makes nothing that names what isn't there. Work loses a deleted module, category or rubric, and an observation
+    the work it was about, as the class shows them. Rows of a deleted rubric go, with what was given on them, and so do a
+    goal and a level set on a competency that was removed. Done on reading, so a file saved before this is put right too. */
+function onlyWhatIsHere(file: ClassFile): ClassFile {
+  const here = new Set<string>();
+  const nameOf = (kind: Kind, id: string): string => `${kind}/${id}`;
+  const lostBy = ({ thing, fields }: SavedThing, named: Named): readonly string[] =>
+    Object.entries(named[thing] ?? {}).flatMap(([field, kind]) =>
+      here.has(nameOf(kind, text(fields[field]))) ? [] : [field],
+    );
+  // In their order, so what each names has been looked at first.
+  const things = KINDS.flatMap(kind =>
+    file.things.flatMap((row): readonly SavedThing[] => {
+      if (row.thing !== kind || lostBy(row, NEEDS).length) return [];
+      here.add(nameOf(kind, row.id));
+      const lost = lostBy(row, MAY_HAVE);
+      return [
+        { ...row, fields: Object.fromEntries(Object.entries(row.fields).filter(([field]) => !lost.includes(field))) },
+      ];
+    }),
+  );
+  // A copy's marks are kept under the row or box it was first copied from, which may be gone.
+  const under = new Set([...here, ...things.map(({ thing, fields }) => nameOf(thing, text(fields['copyOf'])))]);
+  const marks = file.marks.flatMap(mark => {
+    const parts = partsHere(mark.parts, (kind, id) => under.has(nameOf(kind, id)));
+    return parts.length ? [{ ...mark, parts }] : [];
+  });
+  return { ...file, things, marks };
+}
+
 const ANY_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
 interface About {
@@ -123,7 +188,7 @@ function idFor({ thing, id, fields }: SavedThing, classId: ClassId): string {
 }
 
 export function editsFromFile(file: ClassFile, about: About): readonly Edit[] {
-  const { things, marks } = renamed(file, about);
+  const { things, marks } = renamed(onlyWhatIsHere(file), about);
   const isFirst = ({ id, fields }: SavedThing): boolean => !fields['copyOf'] || fields['copyOf'] === id;
   const make = (row: SavedThing): readonly Edit[] => {
     const { thing, id, fields } = row;

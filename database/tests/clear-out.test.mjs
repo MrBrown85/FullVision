@@ -94,6 +94,20 @@ test('30 days after an account is deleted nothing of it is left, and nobody else
   assert.deepEqual(await stored(theirs, theirs.ada, 'level'), { level: 2, sign: 0 });
 });
 
+test('an account whose sign-in is deleted has the same 30 days, from the night after', async () => {
+  await ask(`delete from auth.users where id = '${owner}'`);
+  const was = await tablesWith(owner, mine.id, mine.adaPerson);
+  await clearOut();
+  assert.equal(await tablesWith(owner, mine.id, mine.adaPerson), was);
+  assert.match(was, /mark_part|person/);
+  await ask(`update fv.teacher set gone_at = gone_at - interval '29 days' where id = '${owner}'`);
+  await clearOut();
+  assert.equal(await tablesWith(owner, mine.id, mine.adaPerson), was);
+  await ask(`update fv.teacher set gone_at = gone_at - interval '2 days' where id = '${owner}'`);
+  await clearOut();
+  assert.equal(await tablesWith(owner, mine.id, mine.adaPerson), '');
+});
+
 test('30 days after work is deleted it is gone with its scores, its history and what was sent, and no device brings it back', async () => {
   const said = `Well done ${randomUUID()}`;
   const [noted, elsewhere, other] = [randomUUID(), randomUUID(), { ...mine, lab: mine.quiz }];

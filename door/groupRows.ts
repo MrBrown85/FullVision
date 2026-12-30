@@ -57,6 +57,26 @@ export const readGroupSource = kept(
   },
 );
 
+/** Whether all a student has on a piece is what their group was given: nothing on a row of their own, and the same as the
+    member it would be copied from. False for a student in no group, or graded separately from it. */
+export function holdsOnlyGroups(cell: Cell): boolean {
+  const { classId, studentId, assessmentId } = cell;
+  const work = layer().work.workOf(classId, assessmentId);
+  if (!work || !groupWith(cell)?.graded.includes(studentId)) return false;
+  const rowOf = ({ criterion, competency, checkbox }: Held): string =>
+    criterion ?? competency ?? (checkbox && work.boxes[checkbox]) ?? '';
+  const apart = new Set([...work.eachStudent, ...rowsSeparate(cell)]);
+  const isApart = (held: Held): boolean => apart.has(rowOf(held));
+  if (Object.values(markOn(cell).parts).some(held => (GRADE.has(held.part) || held.part === 'own') && isApart(held)))
+    return false;
+  const source = readGroupSource(classId, studentId, assessmentId);
+  if (!source) return true;
+  const from = { ...cell, studentId: source };
+  for (const row of rowsSeparate(from)) apart.add(row);
+  const shared = (each: Cell): readonly Held[] => gradeOf(each).filter(held => !isApart(held));
+  return isAlike(shared(cell), shared(from));
+}
+
 /** What a mark holds on one row: its level, its comments and its ticks. */
 function onRow(cell: Cell, rowId: RowId): readonly Held[] {
   const boxes = rubricOf(cell.classId, cell.assessmentId)?.rows.find(({ id }) => id === rowId)?.checks ?? [];
