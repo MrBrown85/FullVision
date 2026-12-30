@@ -1,7 +1,8 @@
-/** Made-up classes and choices for tests/report-card-same-as-today.test.js. A class is made whole from its number, so one that
+/** Made-up classes for tests/report-card-same-as-today.test.js. A class is made whole from its number, so one that
  * fails can be made again: every grading style, term set-up and way of working out a grade, and each thing that can be odd
  * about a class, its people or their work. */
-import { firstReportChoices } from '../../features/print-reports/model/choices.ts';
+
+export const text = el => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 /** The same numbers every run. */
 export function chance(seed) {
@@ -23,7 +24,7 @@ const TERMS = {
     schoolTerms().map(({ label, starts_on, ends_on }, i) => ({ ordinal: i + 1, label, starts_on, ends_on })),
 };
 export const STYLES = ['proficiency', 'letter', 'both'];
-export const METHODS = ['average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'];
+const METHODS = ['average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'];
 /** In the first term, the second, the third and after the year; and none. The last day of a term counts in it. */
 const DAYS = ['2026-09-20', '2026-10-15', '2026-11-27', '2026-12-10', '2027-01-20', '2027-04-02', '2027-07-01', ''];
 const SECTIONS = ['s1', 's2', 's3', 's4', 's5', 's6'];
@@ -31,7 +32,7 @@ const criterion = (tag, i) => ({ id: `C${i}`, name: tag, competencyId: tag, tagI
 const RUBRIC = { id: 'R1', name: 'Lab', criteria: ['t1', 't4'].map(criterion) };
 
 /** What a class is, by its number. `made` sets any of it. */
-export const kindOf = (seed, made = {}) => ({
+const kindOf = (seed, made = {}) => ({
   style: STYLES[seed % 3],
   terms: Object.keys(TERMS)[Math.floor(seed / 3) % 3],
   method: METHODS[Math.floor(seed / 2) % 6],
@@ -207,122 +208,3 @@ export function makeClass(seed, made) {
   clearProfCache();
   return CID;
 }
-
-/** One way of setting up the parts, for both: today's own names for each choice, and the new ones. */
-export function makeChoices(seed, CID) {
-  const owesAll = kindOf(Math.floor(seed / 10)).owesAll && seed % 10 === 3; // Report 3, Only Missing Work, Last 10
-  const { pick, next, some } = chance(seed);
-  const yes = share => next() < share;
-  const first = firstReportChoices();
-  const [rows, oldRows] = pick([
-    ['as graded', 'auto'],
-    ['folders', 'group'],
-    ['competencies', 'each'],
-  ]);
-  const ranges = [
-    ['year', 'all'],
-    ['term', 'term'],
-    ['last 10', 'last10'],
-  ];
-  const [range, oldRange] = owesAll ? ranges[2] : pick(ranges);
-  const { sections, competencyGroups } = _cache.learningMaps[CID];
-  const competencies = {
-    rows,
-    order: pick(['curriculum', 'lowest first']),
-    withNoEvidence: yes(0.5),
-    overall: yes(0.8),
-    percent: yes(0.7),
-    change: yes(0.8),
-    pieces: yes(0.8),
-    lines: yes(0.8),
-    leftOff: some(sections, 0.15).map(({ id }) => id),
-    foldersLeftOff: some(competencyGroups, 0.15).map(({ id }) => id),
-  };
-  const named = [
-    ...sections.filter(({ id }) => competencies.leftOff.includes(id)).map(({ name, tags }) => tags[0].label || name),
-    ...competencyGroups.filter(({ id }) => competencies.foldersLeftOff.includes(id)).map(({ name }) => name),
-  ];
-  const assessments = {
-    organize: pick(['list', 'category', 'month']),
-    perCompetency: 5,
-    order: pick(['oldest', 'newest']),
-    range,
-    notYetAssessed: yes(0.7),
-    onlyMissing: owesAll || yes(0.25),
-    twoColumns: yes(0.3),
-    numbers: yes(0.5),
-    date: yes(0.8),
-    category: yes(0.8),
-    // Only a Letter class is offered Score. Left off on its own in any other, today's page drops the Result by mistake.
-    score: COURSES[CID].gradingSystem !== 'letter' || yes(0.8),
-    percent: yes(0.8),
-    categoryGrades: yes(0.7),
-    leftOff: some(_cache.assessments[CID], 0.15).map(({ id }) => id),
-  };
-  const letterhead = {
-    ...first.letterhead,
-    school: yes(0.7),
-    teacher: yes(0.7),
-    termDates: yes(0.7),
-    studentNumber: yes(0.7),
-    name: pick(['preferred', 'first']),
-    studentPageCode: yes(0.5),
-  };
-  // Drawn last, so the classes and choices above are the ones each number has always made.
-  competencies.word = COURSES[CID].gradingSystem === 'letter' && yes(0.5);
-  assessments.word = COURSES[CID].gradingSystem === 'letter' && yes(0.5);
-  const model = ReportOne.fromSetup('report-card');
-  model.options = {
-    header: {
-      school: letterhead.school,
-      teacher: letterhead.teacher,
-      dates: letterhead.termDates,
-      studentNumber: letterhead.studentNumber,
-      name: letterhead.name,
-      studentPage: letterhead.studentPageCode,
-    },
-    proficiency: {
-      rows: oldRows,
-      order: competencies.order === 'lowest first' ? 'lowest' : 'curriculum',
-      noEvidence: competencies.withNoEvidence ? 'show' : 'hide',
-      overall: competencies.overall,
-      score: competencies.percent,
-      change: competencies.change,
-      assessed: competencies.pieces,
-      facts: competencies.lines,
-      word: competencies.word,
-    },
-    assessments: {
-      ...assessments,
-      range: oldRange,
-      ungraded: assessments.notYetAssessed,
-      missingOnly: assessments.onlyMissing,
-      columns: assessments.twoColumns ? 'two' : 'one',
-      catGrade: assessments.categoryGrades,
-    },
-  };
-  model.removed = { proficiency: named, assessments: assessments.leftOff };
-  return { choices: { letterhead, competencies, assessments }, model };
-}
-
-const swap = level => (level >= 3 ? 1 : 4);
-/** A level on the first student's first piece that takes one, changed to one at the other end of the scale. */
-function changeALevel(CID, sid) {
-  const status = piece => getAssignmentStatus(CID, sid, piece.id);
-  const piece = getAssessments(CID).find(
-    each => each.scoreMode === 'proficiency' && !each.rubricId && !['NS', 'EXC'].includes(status(each)),
-  );
-  if (!piece) return; // none that is open to a mark
-  const [tag] = piece.tagIds;
-  const was = getScores(CID)[sid].find(({ assessmentId, tagId }) => assessmentId === piece.id && tagId === tag);
-  upsertScore(CID, sid, piece.id, tag, swap(was?.score ?? 1), piece.date, 'summative', '');
-}
-
-/** What a teacher does while a report is open, each a real save. */
-export const CHANGES = {
-  status: (CID, sid) => setAssignmentStatus(CID, sid, getAssessments(CID)[2].id, 'NS'),
-  level: changeALevel,
-  'level by hand': (CID, sid) =>
-    saveOverrides(CID, { ...getOverrides(CID), [sid]: { s1: { level: 4, reason: 'Private reason', date: '' } } }),
-  withdrawal: (CID, sid) => withdrawStudent(CID, sid),
-};
