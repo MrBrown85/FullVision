@@ -73,7 +73,41 @@ export const MTabBar = (function () {
     }
   }
 
-  return { KEY: KEY, paint: paint, saved: saved, remember: remember, tabs: tabs, show: show };
+  let _go: ((tab: string) => void) | null = null;
+  let _asked: string | null = null;
+
+  // Hears the bar's taps from the moment it shows. The classes may still be on their way: then the last tab tapped
+  // shows as the open one, and is the one the app opens on.
+  function listen() {
+    (document.getElementById('m-tab-bar') as HTMLElement).addEventListener('click', function (e) {
+      const item = (e.target as HTMLElement).closest('.m-tab-item');
+      if (!item) return;
+      const tab = item.getAttribute('data-tab') as string;
+      if (_go) return _go(tab);
+      _asked = tab;
+      paint(tab);
+    });
+  }
+
+  // The classes are here: the tab to open on. Every tap from now on goes to `go`.
+  function open(go: (tab: string) => void) {
+    const tab = _asked || saved();
+    if (_asked) remember(_asked);
+    _asked = null;
+    _go = go;
+    return tab;
+  }
+
+  return {
+    KEY: KEY,
+    paint: paint,
+    saved: saved,
+    remember: remember,
+    tabs: tabs,
+    show: show,
+    listen: listen,
+    open: open,
+  };
 })();
 
 window.MTabBar = MTabBar; // bridge until the classic files that read it import it

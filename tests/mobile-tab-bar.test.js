@@ -83,7 +83,9 @@ describe('MTabBar', () => {
     expect(MTabBar.KEY.startsWith('td-')).toBe(true);
     expect(appSource(resolve(root, 'shared/supabase.ts'))).toContain("key.startsWith('td-')");
     const shell = appSource(resolve(root, 'teacher-mobile/shell.ts'));
-    expect(shell).toContain('_activeTab = MTabBar.saved();');
+    expect(shell).toContain('_activeTab = MTabBar.open(_switchTab);');
+    MTabBar.remember('grade');
+    expect(MTabBar.open(() => {})).toBe('grade');
     expect(shell).toContain('MTabBar.remember(tab);');
     // The page runs its files from its entry, teacher-mobile/entry.js, in its order (es-modules-plan.md, slice 10).
     const files = phoneFiles();

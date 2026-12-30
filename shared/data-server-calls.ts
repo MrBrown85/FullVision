@@ -59,7 +59,7 @@ function _goneClassAnswer(sb: FvSupabase, name: string, params: object | null | 
 }
 
 /* One request. A class deleted while it was out has its answer dropped. */
-async function _askServer<N extends RpcName>(sb: FvSupabase, name: N, params: RpcCallArgs<N>) {
+async function _askServer<N extends RpcName>(sb: FvSupabase, name: N, params: RpcCallArgs<N>): Promise<RpcResult<N>> {
   const gone = _goneClassAnswer(sb, name, params);
   if (gone) return gone;
   try {
@@ -127,7 +127,7 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
   const execRpc = () => _askServer(sb as FvSupabase, name, params);
   var res = await execRpc();
   if (hold) await hold;
-  if (res && res.error && _isSessionExpiredRpcError(res.error)) {
+  if (res && res.error && _isSessionExpiredRpcError(res.error, res.status)) {
     var refreshed = false;
     if (typeof refreshSupabaseSession === 'function') {
       try {
@@ -140,7 +140,7 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
     if (refreshed) {
       res = await execRpc();
     }
-    if (res && res.error && _isSessionExpiredRpcError(res.error)) {
+    if (res && res.error && _isSessionExpiredRpcError(res.error, res.status)) {
       // old-app-only: start
       if (!options.suppressSessionExpiredModal && isLongFormAuthContextActive()) {
         return _queueLongFormSessionRetry(name, params, options, res.error);
