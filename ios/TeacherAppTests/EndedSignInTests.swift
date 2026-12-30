@@ -44,7 +44,7 @@ final class EndedSignInTests {
   }
 
   /// The token says whose it is.
-  private static func answer(_ teacher: String) -> String {
+  private nonisolated static func answer(_ teacher: String) -> String {
     """
     {"access_token":"\(teacher)","refresh_token":"\(teacher)","expires_in":3600,
      "user":{"id":"\(teacher)","email":"t@example.ca"}}
@@ -169,8 +169,8 @@ final class EndedSignInTests {
 
     override func startLoading() {
       let (status, body) = Self.lock.withLock { answer() }
-      let answer = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
-      client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
+      let head = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!
+      client?.urlProtocol(self, didReceive: head, cacheStoragePolicy: .notAllowed)
       client?.urlProtocol(self, didLoad: Data(body.utf8))
       client?.urlProtocolDidFinishLoading(self)
     }
