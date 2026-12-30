@@ -1,7 +1,7 @@
 {
   "proofs": {
     "shared/supabase.ts > and Sign Out takes this teacher’s saves off the device, but not what another has yet to send": {
-      "commit": "ae2002565",
+      "commit": "2d4005f92",
       "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ Array(1) ]",
       "fault": {
@@ -13,7 +13,7 @@
       "runner": "vitest",
       "source": "shared/supabase.ts",
       "sourceHash": "42694b9908dae198",
-      "testHash": "bfd54849fd25f5fb",
+      "testHash": "b91c1737b140e675",
       "why": "The next teacher's Sign Out deletes what the first has yet to send."
     }
   },
