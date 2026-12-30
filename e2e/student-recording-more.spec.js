@@ -493,6 +493,7 @@ test.describe('Add Link', () => {
     await page.getByRole('alertdialog', { name: 'Withdraw Work?' }).getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     // The link is still the student's to hand in again.
+    await page.getByRole('button', { name: 'Back' }).click();
     await page.getByRole('button', { name: 'Add Link' }).click();
     await expect(field).toHaveValue('https://onedrive.live.com/recording-ep2');
   });
