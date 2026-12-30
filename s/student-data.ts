@@ -400,14 +400,8 @@ export var StudentData = (function () {
         return scored;
       });
     }
-    var rubric = a.rubricId
-      ? p.rubrics.filter(function (r) {
-          return r.id === a.rubricId;
-        })[0]
-      : null;
-    var out = (rubric ? grade.rubricScores : grade.tagScores).map(function (s) {
-      return entry(s.id, s.value, s.modifier);
-    });
+    var rubric = a.rubricId ? p.rubrics.find(r => r.id === a.rubricId) : null;
+    var out = (rubric ? grade.rubricScores : grade.tagScores).map(s => entry(s.id, s.value, s.modifier));
     // Work linked to no competency keeps its one level on the score itself. Work linked to some since is marked by them: a
     // level left from before says nothing of any of them, as on the teacher's report.
     if (!rubric && !a.tagIds.length && grade.value != null)
