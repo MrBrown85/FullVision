@@ -15,11 +15,11 @@ import {
   readPrintedWork,
 } from '../../../data-api/printable.ts';
 import type { PrintedStudent } from '../../../data-api/rubricPrints.ts';
-import { markPrinted, readDraftsLeftOut, readPrints, returnLeftOut } from '../../../data-api/rubricPrints.ts';
+import { markPrinted, readDraftsLeftOut, readPrints } from '../../../data-api/rubricPrints.ts';
 import type { Sheet } from '../../../data-api/rubricSheets.ts';
 import { readBlankRubric, readBlankSheet, readSheets } from '../../../data-api/rubricSheets.ts';
 import type { TalkButton } from '../../../data-api/talk.ts';
-import { startTalk } from '../../../data-api/talk.ts';
+import { startTalk, yesOrCancel } from '../../../data-api/talk.ts';
 import type { Part, PrintAsked, RubricChoices } from '../model/choices.ts';
 import {
   anyPrinted,
@@ -47,6 +47,7 @@ import {
   printedWords,
   standWords,
 } from '../model/words.ts';
+import { returnFirst } from './returnFirst.ts';
 import { SheetPaper } from './RubricSheet.tsx';
 
 const PARTS = ['description', 'overall', 'feedback', 'criterionComments', 'codes', 'checks', 'nextSteps'] as const;
@@ -295,7 +296,7 @@ const DRAFT_ANSWERS: readonly TalkButton[] = [
 ];
 
 /** In a class that holds grades, Print asks first about any draft it would leave out. Ends with "print", "failed" when they
- * couldn't be returned, or ''. */
+ * couldn't be returned, or ''. With no answer from the server it asks before it prints. */
 export const rubricPrintAsked = (classId: ClassId, wanted: RubricWanted): string =>
   startTalk(async talk => {
     const choices = choicesOf(wanted);
@@ -309,8 +310,11 @@ export const rubricPrintAsked = (classId: ClassId, wanted: RubricWanted): string
       parts: [],
       buttons: DRAFT_ANSWERS,
     });
-    if (button === 'cancel') return '';
-    return button === 'without' || returnLeftOut(classId, assessmentId, drafts) ? 'print' : 'failed';
+    if (button !== 'return') return button === 'without' ? 'print' : '';
+    return returnFirst(classId, assessmentId, drafts, async () => {
+      const stale = await talk.ask(yesOrCancel(LABELS.printRubrics, LABELS.printAnyway, LABELS.print));
+      return stale.button === 'yes';
+    });
   });
 
 interface RubricMarked {

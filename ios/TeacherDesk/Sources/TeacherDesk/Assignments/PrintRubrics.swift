@@ -38,6 +38,7 @@ final class PrintRubricsModel {
   /// The page on its way: one, however often a change has the box read again.
   @ObservationIgnored private var opening: Task<ReportPaper?, Never>?
   @ObservationIgnored private var drawn = ""
+  @ObservationIgnored private var isClosed = false
   private let desk: Desk
 
   init(_ work: PrintWork, _ desk: Desk) { (self.work, self.desk, talking) = (work, desk, Talking(desk)) }
@@ -47,7 +48,10 @@ final class PrintRubricsModel {
   /// A page of paper, in points.
   private var size: NSSize { isWide ? NSSize(width: 792, height: 612) : NSSize(width: 612, height: 792) }
 
-  func close() { paper?.close() }
+  func close() {
+    isClosed = true
+    paper?.close()
+  }
 
   /// It opens once the class's drafts and returned grades are here: until then what would print isn't known.
   func read() async {
@@ -103,15 +107,15 @@ final class PrintRubricsModel {
   /// Asks about drafts it would leave out, then prints, and marks each scored student printed. Answers whether it was sent.
   func print(in panel: PrintPanel, over window: NSWindow?) async -> Rules.WorkTold?? {
     guard let wanted, let window else { return .none }
-    switch await talking.follow({ [work] in try await $0.rubricPrintAsked(work.classId, wanted: wanted) }) {
-    case "print": break
-    case "failed":
-      foot = Labels.returnFailed
-      return .none
-    default: return .none
-    }
+    // A Return waits for the server first. Closed or changed meanwhile, that print is no longer wanted.
+    isPrinting = true
+    let how = await talking.follow { [work] in try await $0.rubricPrintAsked(work.classId, wanted: wanted) }
+    isPrinting = false
+    guard !isClosed else { return .none }
     drawn = ""
     await read()
+    if how == "failed" { foot = Labels.returnFailed }
+    guard how == "print", wanted == self.wanted else { return .none }
     guard let box, let paper else { return .none }
     isPrinting = true
     defer { isPrinting = false }

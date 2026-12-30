@@ -108,8 +108,12 @@ export function readDraftsLeftOut(
   return waiting && { count: waiting.students.length, who: waiting.who, students: waiting.students };
 }
 
+/** Whether none of them is a draft now. A Return is laid on at once, and comes off again if the server refuses it. */
+export const isLeftOutReturned = (classId: ClassId, assessmentId: AssessmentId, { students }: DraftsLeftOut): boolean =>
+  !students.some(studentId => isDraft({ classId, studentId, assessmentId }));
+
 /** Returns them. False when any is still a draft: then nothing may print. */
-export function returnLeftOut(classId: ClassId, assessmentId: AssessmentId, { students }: DraftsLeftOut): boolean {
-  returnGrades(classId, assessmentId, students);
-  return !students.some(studentId => isDraft({ classId, studentId, assessmentId }));
+export function returnLeftOut(classId: ClassId, assessmentId: AssessmentId, drafts: DraftsLeftOut): boolean {
+  returnGrades(classId, assessmentId, drafts.students);
+  return isLeftOutReturned(classId, assessmentId, drafts);
 }

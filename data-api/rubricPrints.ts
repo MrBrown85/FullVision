@@ -162,8 +162,12 @@ export function readDraftsLeftOut(
   return { count: students.length, who: textOf(GradeState.draftsSentence(classId, students)), students };
 }
 
+/** Whether none of them is a draft now. A Return is laid on at once, and comes off again if the server refuses it. */
+export const isLeftOutReturned = (classId: ClassId, assessmentId: AssessmentId, { students }: DraftsLeftOut): boolean =>
+  !listOf(GradeState.draftsIn(classId, assessmentId, [...students])).length;
+
 /** Returns them. False when any is still a draft: then nothing may print. */
-export function returnLeftOut(classId: ClassId, assessmentId: AssessmentId, { students }: DraftsLeftOut): boolean {
-  returnGrades(classId, assessmentId, students);
-  return !listOf(GradeState.draftsIn(classId, assessmentId, [...students])).length;
+export function returnLeftOut(classId: ClassId, assessmentId: AssessmentId, drafts: DraftsLeftOut): boolean {
+  returnGrades(classId, assessmentId, drafts.students);
+  return isLeftOutReturned(classId, assessmentId, drafts);
 }
