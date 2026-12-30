@@ -11,8 +11,8 @@ import { demoOnAComputer, editWork, saveWork, viewAsStudent } from './in-the-new
    draws the same screen through the same code from the ticks saved in the form.
 
    - A piece with every tick at its default, and a read with no `takes`, draw every screen exactly as the
-     released page does (e2e/fixtures/send-released/, taken from origin/production by
-     scripts/capture-send-released.mjs). Edited by hand on Dec 4 2026 for Check and Hand In: no It's in …
+     released page does (e2e/fixtures/send-released/, taken from
+     origin/production). Edited by hand on Dec 4 2026 for Check and Hand In: no It's in …
      buttons (the Help button is in the header), Hand It In with its upload icon, Hand In Just the File.
    - Each combination of ticks: the ways in, their order, the filled one, what Choose a File takes, the line.
    - Record Here from the tick at once, the list asked again when it fails, and a line that says so.
