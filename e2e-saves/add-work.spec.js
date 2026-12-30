@@ -229,8 +229,6 @@ for (const how of ['goes to another page', 'closes the page'])
   }) => {
     test.skip(!IS_NEW, 'The new layer only');
     const isClosed = how === 'closes the page';
-    // door/sendWork.ts lets go of pages the open page no longer has. Mended on claude/refused-pages-stay.
-    test.fail(!isClosed, 'Pages turned down after the teacher goes to another page are lost');
     const name = isClosed ? 'Turned Down, Closed' : 'Turned Down, Left';
     const place = await classOf(database, name, [
       ['Zora', 'Abbey'],
@@ -243,41 +241,44 @@ for (const how of ['goes to another page', 'closes the page'])
     await choose(page, own.getByRole('button', { name: /^Choose files for / }), made);
     await expect(own.locator('[data-placed]')).toHaveCount(2);
 
-    // The server has yet to answer when the teacher leaves, and the student hands in first.
-    let isHeld = false;
-    let letGo;
-    const isFree = new Promise(done => (letGo = done));
+    // The connection drops, so the server has yet to answer when the teacher leaves. The student hands in first.
+    let isCut = true;
     let isAnswered = false;
     saves.onSave = async ({ name: save, route: sent, land }) => {
       const isWork = save === 'handin here';
-      if (isWork && !isHeld) {
-        isHeld = true;
-        await isFree;
-        if (isClosed) return sent.abort('connectionreset').catch(() => {}); // it never got there
-      }
+      if (isWork && isCut) return sent.abort('connectionreset').catch(() => {});
       await (
         await land()
       )();
       isAnswered ||= isWork;
     };
     await add(page).click();
-    await expect.poll(() => isHeld).toBe(true);
+    await expect(own).toContainText('Adding…');
     if (isClosed) await page.goto('about:blank');
-    else await page.getByRole('link', { name: 'Assignments' }).click();
+    else {
+      // The page can be left once it has stopped waiting for this answer.
+      await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
+      await page.getByRole('link', { name: 'Assignments' }).click();
+      await expect(page).toHaveURL(/\/assignments/);
+      await expect(own).toHaveCount(0);
+    }
     await handIn(place, 'Zora');
-    letGo();
+    isCut = false;
     if (isClosed) await page.goto(`/gradebook?course=${place.course}`);
     await expect.poll(() => isAnswered, { timeout: 45_000 }).toBe(true);
+    const problem = page.getByRole('button', { name: "Some changes couldn't be saved" });
+    await expect(problem.first()).toBeAttached();
     const theirs = { state: 'sent', by: 'student', paper: false };
     expect((await workOf(page, place, 'Zora')).work).toEqual([{ ...theirs, pages: [['student', null]] }]);
 
-    const address = `/add-work?course=${place.course}&assessment=${place.lab}`;
     const isBack = async () => {
       await expect(own).toContainText('Not added. Work from Zora came in first.');
       await expect(own.locator('[data-placed]')).toContainText('2 Pages');
       await expect(row(page, 'Yusuf Birch').locator('[data-placed]')).toHaveCount(0);
     };
-    await page.goto(address);
+    const address = `/add-work?course=${place.course}&assessment=${place.lab}`;
+    if (isClosed) await page.goto(address);
+    else await page.goBack();
     await isBack();
     await page.reload();
     await isBack();
