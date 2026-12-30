@@ -36,7 +36,12 @@ async function between(context) {
   await context.addInitScript(fullToo);
   await context.addInitScript(goPast, { calls: NEW_CALLS, oldApp: OLD_APP });
   const newPage = context.newPage.bind(context);
-  context.newPage = async () => between(await newPage(), signed, isOurs);
+  const note = description => {
+    const { annotations } = test.info();
+    if (!annotations.some(each => each.description === description))
+      annotations.push({ type: 'not carried', description });
+  };
+  context.newPage = async () => between(await newPage(), signed, isOurs, note);
   return context;
 }
 

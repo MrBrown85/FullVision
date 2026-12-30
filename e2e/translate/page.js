@@ -265,10 +265,11 @@ export const fullToo = () => {
 const isAbout = (what, arg) =>
   TODAYS.test(String(what)) || (arg !== undefined && /"gb-/.test(JSON.stringify(arg) ?? ''));
 
-/** What the old app worked out for itself (from a quiz's answers too), the moments it wrote things at, and where it kept a picture. A hand-in comes in here
-    at the moment it is planted, whenever the test says it was sent: one that looks for that day fails by itself. */
+/** What the old app worked out for itself (from a quiz's answers too), the moments it wrote things at, and where it kept a
+    picture. A hand-in comes in here at the moment it is planted, whenever the test says it was sent. A test that looks for one of
+    these fails by itself. Those that could matter to what a test proves are written on its own record as "not carried". */
 const ITS_OWN =
-  /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|uses|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|quizAssessing|quizDroppedPoints|_\w+)$/;
+  /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|quizAssessing|quizDroppedPoints|_\w+)$/;
 /** Kept by the old app and read by none of the new one's pages: what was rated on a report before its habits, a kind of work before
     its categories, and a student's email. When a student joined is the server's own to say, and a follow-up's day is
     when it was added. A competency that is a section by itself has the section's name. */
@@ -277,6 +278,9 @@ const RETIRED =
 /** A copy of the whole of Science 8 to stand beside it comes without its students' work and what is said to its families. */
 const LEFT_BEHIND =
   /^gb-(?:bulletins|student-|quiz-(?:tries|written|extras|pictures)|questionnaires|responses|teams|core-self|grade-returns)/;
+/** Names alone, and stamps no page shows. */
+const ONLY_NAMES =
+  /^(id|created|modified|updated_at|sortName|shortName|path|thumb_path|thumb_bytes|chars|start|rev|given_rev|_\w+)$/;
 const isNone = put =>
   put === undefined ||
   put === null ||
@@ -286,6 +290,7 @@ const isNone = put =>
 /** What a field that isn't there reads as. */
 const UNSAID = {
   mod: 0,
+  uses: 0,
   after_due: 'keep',
   students_see_markup: true,
   recording_minutes_per: 'all',
@@ -294,17 +299,23 @@ const UNSAID = {
 };
 /** What a test changed, taking away counted, that isn't so once it was planted. This can't carry it, and the test would run
     on something other than it asked for. */
-function lost(before, wanted, got, points, path = []) {
+function lost(before, wanted, got, points, silent, path = []) {
   const name = path.join('.');
+  const excused = () => {
+    if (!ONLY_NAMES.test(path.at(-1)) && !isNone(wanted) && JSON.stringify(wanted) !== JSON.stringify(got))
+      silent.add(name.replace(/(?<=\.)[^.]+(?=\.)/g, '*'));
+    return [];
+  };
   // When a note was written: to the second, and no further back than a change can wait (layer/demo/server.ts, OLDEST).
   const age = Date.now() - Date.parse(wanted);
   if (/^gb-quick-obs-.+\.created$/.test(name) && before !== wanted && age > 0 && age < 170 * 86_400_000)
     return Math.abs(Date.parse(got) - Date.parse(wanted)) < 2000 ? [] : [`${name}: ${wanted} is ${got}`];
-  if (JSON.stringify(before) === JSON.stringify(wanted) || ITS_OWN.test(path.at(-1)) || RETIRED.test(name)) return [];
+  if (JSON.stringify(before) === JSON.stringify(wanted)) return [];
+  if (ITS_OWN.test(path.at(-1)) || RETIRED.test(name)) return excused();
   // A list with no order said is in its own.
-  if (path.at(-1) === 'displayOrder' && wanted === undefined) return [];
+  if (path.at(-1) === 'displayOrder' && wanted === undefined) return excused();
   // A note says which work it is about by the work's id. One with only a title comes without it.
-  if (path.at(-1) === 'assignmentContext' && wanted && !wanted.assessmentId) return [];
+  if (path.at(-1) === 'assignmentContext' && wanted && !wanted.assessmentId) return excused();
   if (typeof wanted === 'object' && wanted !== null && typeof got === 'object' && got !== null) {
     // A score goes by what it is on: its id is the old app's own. One in points is on the whole of the work.
     const nameOf = each =>
@@ -332,18 +343,20 @@ function lost(before, wanted, got, points, path = []) {
       (key === 'tagId' && (points.has(wanted.assessmentId) || hasNone(wanted))) ||
       (key === 'maxPoints' && wanted.scoreMode === 'complete')
         ? []
-        : lost(had?.[key], put[key], is[key], points, [...path, key]),
+        : lost(had?.[key], put[key], is[key], points, silent, [...path, key]),
     );
   }
   const [asked, there] = [wanted, got].map(put => JSON.stringify(isNone(put) ? (UNSAID[path.at(-1)] ?? null) : put));
   return asked === there ? [] : [`${name}: ${asked.slice(0, 80)} is ${there.slice(0, 80)}`];
 }
-const notCarried = (before, after, kept) =>
+const notCarried = (before, after, kept, silent = new Set()) =>
   [...new Set([...Object.keys(before), ...Object.keys(after)])]
     .filter(name => before[name] !== after[name] && !NOT_A_CLASS.test(name) && name !== 'gb-config')
     .filter(name => {
       const its = name.replace(/-[^-]+$/, '-sci8');
-      return !(name !== its && LEFT_BEHIND.test(name) && after[name] === after[its]);
+      const isLeft = name !== its && LEFT_BEHIND.test(name) && after[name] === after[its];
+      if (isLeft) silent.add(`${name}, of a copied class`);
+      return !isLeft;
     })
     .flatMap(name => {
       const works = fieldsIn(after[name.replace(/^gb-scores-/, 'gb-assessments-')], []);
@@ -361,9 +374,13 @@ const notCarried = (before, after, kept) =>
         );
         for (const all of [had, wanted, got])
           for (const each of Array.isArray(all) ? all : [])
-            if (each?.tagIds) each.tagIds = each.tagIds.filter(id => known.has(id));
+            if (each?.tagIds) {
+              if (all === wanted && each.tagIds.some(id => !known.has(id)))
+                silent.add(`${name}.*.tagIds the class hasn’t`);
+              each.tagIds = each.tagIds.filter(id => known.has(id));
+            }
       }
-      return lost(had, wanted, got, points, [name]);
+      return lost(had, wanted, got, points, silent, [name]);
     });
 
 /** In the page: the old app's functions that tests call, on what is written there. They stand in its place only while the test's
@@ -480,7 +497,7 @@ async function tell(evaluate) {
 }
 
 /** @param {(page: import('@playwright/test').Page) => boolean} isOurs whether this is a page of the new app */
-export function between(page, signed, isOurs) {
+export function between(page, signed, isOurs, note = () => {}) {
   const evaluate = page.evaluate.bind(page);
   page.evaluate = async (what, arg) => {
     // Signed out, the page holds no class, and a test looks at what was left behind.
@@ -506,7 +523,9 @@ export function between(page, signed, isOurs) {
     const landed = log && (await lookIn(evaluate, signed.room));
     if (log && !landed) return said; // the test left Demo Mode
     const then = log ? await asToday(landed, signed.planted, signed.room) : await signedToday(signed, signed.planted);
-    const missing = notCarried(before, after, then.kept);
+    const silent = new Set();
+    const missing = notCarried(before, after, then.kept, silent);
+    for (const each of silent) note(each);
     if (missing.length)
       throw new Error(
         `translator: can’t carry ${missing.length} of what the test put there: ${missing.slice(0, 6).join(' | ')}`,
