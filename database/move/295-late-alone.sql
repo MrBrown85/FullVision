@@ -122,9 +122,9 @@ begin
     end if;
 
     -- What was deleted for good here has to have left today's side first (280-forget.sql), or it would come back.
-    if exists (select 1 from fv_move.forgotten f where f.done_at is null and (f.class_id = p_class or f.class_id is null)) then
+    if exists (select 1 from fv_move.forgotten f where f.done_at is null and f.class_id = p_class) then
         update fv_move.watch set trouble = 'waits for the job fv-forget' where class_id = p_class
-           and exists (select 1 from fv_move.forgotten f where f.done_at is null and (f.class_id = p_class or f.class_id is null) and f.noted_at < now() - interval '1 hour');
+           and exists (select 1 from fv_move.forgotten f where f.done_at is null and f.class_id = p_class and f.noted_at < now() - interval '1 hour');
         return;
     end if;
     if not _own then
@@ -166,6 +166,8 @@ begin
             perform fv_move.own(p_class);
         else
             perform fv_move.teacher(_teacher);
+            -- But for anyone deleted for good, whom that job has still to delete there.
+            delete from fv.person p using fv_move.forgotten f where f.thing = 'person' and p.id = f.id and not exists (select 1 from fv.student t where t.person_id = p.id);
             -- A card stopped there stops here, which makes room for the one that took its place.
             update fv.card n set stopped_at = k.stopped_at from public.student_card k
              where n.class_id = p_class and k.id = n.id and n.stopped_at is null and k.stopped_at > _w.kept_at;
@@ -204,9 +206,12 @@ begin
     update fv_move.agreed a set prints = a.prints || e.prints
       from (select e.thing, e.id, jsonb_object_agg(e.field, fv_move.print(e.put)) as prints from pg_temp.edit e where e.why is distinct from 'waits for its files' group by 1, 2) e
      where (a.class_id, a.thing, a.id) = (p_class, e.thing, e.id);
-    insert into fv_move.agreed (class_id, thing, id, prints)
-    select p_class, s.thing, s.id, (select jsonb_object_agg(key, fv_move.print(value)) from jsonb_each(s.fields))
-      from pg_temp.say s join fv_move.things_of(p_class) n using (thing, id) on conflict do nothing;
+    -- Nor is what both sides say, however each came to say it.
+    insert into fv_move.agreed as a (class_id, thing, id, prints)
+    select p_class, s.thing, s.id, (select jsonb_object_agg(key, fv_move.print(value)) from jsonb_each(s.fields)
+                                     where not exists (select 1 from pg_temp.edit e where e.why = 'waits for its files' and (e.thing, e.id, e.field) = (s.thing, s.id, key)))
+      from pg_temp.say s join fv_move.things_of(p_class) n using (thing, id)
+        on conflict (class_id, thing, id) do update set prints = a.prints || excluded.prints where not a.prints @> excluded.prints;
     insert into fv_move.known (class_id, thing, id)
     select p_class, 'markup', s.as_said from pg_temp.say s join fv.markup k on k.id = s.id where s.thing = 'markup'
     union
