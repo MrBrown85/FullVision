@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { ask, askAs, quoted } from '../../throwaway.mjs';
-import { begin, full, keep, TEACHER, wide } from './deleting.mjs';
+import { begin, classes, full, keep, TEACHER, wide } from './deleting.mjs';
 
 const HOUR = 3600000;
 const key = () => randomUUID();
@@ -220,35 +220,135 @@ test('a mark put back there to what it was is noted, and a Clear there empties o
   ]);
 });
 
-test('a student is given what was returned there, and nothing typed after it on either side', async () => {
+/** What the student has been given of it, by part. */
+const given = async (student, work) => {
+  const said = await ask(
+    `select given from fv.mark_return where student_id = '${student}' and assessment_id = '${work}' and given is not null`,
+  );
+  return Object.fromEntries(JSON.parse(said || '[]').map(each => [each.part, each.put.points ?? each.put]));
+};
+const press = (student, work, isGiven) => ({ student, work, part: 'return', put: isGiven });
+
+test('a Return there counts only where nothing was done here since, and then gives what was returned', async () => {
   const work = points[2];
   assert.equal(await ask(`select fv.class_holds('${wide}')`), 't');
-  const [here1, there1, words] = students.slice(6, 9);
-  const given = async student => {
-    const said = JSON.parse(
-      (await ask(
-        `select given from fv.mark_return where student_id = '${student}' and assessment_id = '${work}' and given is not null`,
-      )) || '[]',
-    );
-    return Object.fromEntries(said.map(each => [each.part, each.put.points ?? each.put]));
-  };
-  for (const student of [here1, there1, words]) {
+  const [typed, marked, commented, returned, back, tried, plain] = students.slice(6, 13);
+  const all = [typed, marked, commented, returned, back, tried, plain];
+  for (const student of all) {
     await there(`upsert_score('${student}', '${work}', 3, null, p_made_ms_ago => ${5 * HOUR})`);
     await there(`save_score_comment('${student}', '${work}', 'For the student', p_made_ms_ago => ${5 * HOUR})`);
   }
   await late();
-  const them = [here1, there1, words].map(id => `'${id}'`).join();
-  await there(`return_work('${work}', array[${them}]::uuid[], '${key()}', ${2 * HOUR})`);
-  await here([score(here1, work, 2), { student: here1, work, part: 'comment', put: 'Not yet' }], HOUR);
-  await there(`upsert_score('${there1}', '${work}', 2, null, p_made_ms_ago => ${HOUR})`);
-  await there(`save_score_comment('${words}', '${work}', 'Not yet', p_made_ms_ago => ${HOUR})`);
+  assert.deepEqual(
+    await Promise.all(all.map(student => given(student, work))),
+    all.map(() => ({})),
+  );
+  const pressThere = (them, isGiven, age) =>
+    there(
+      `${isGiven ? 'return_work' : 'take_back_return'}('${work}', array[${them.map(id => `'${id}'`).join()}]::uuid[], '${key()}', ${age})`,
+    );
+  await here([score(typed, work, 2), { student: typed, work, part: 'comment', put: 'Not yet' }], 4 * HOUR);
+  await here(score(returned, work, 4), 4 * HOUR);
+  await here(press(returned, work, true), 3 * HOUR);
+  await here(press(back, work, true), 4 * HOUR);
+  await here(press(back, work, false), 3 * HOUR);
+  // Taken back here, which had not heard that it was returned there.
+  await askAs(
+    TEACHER,
+    `select public.exchange('${key()}', '${wide}', null, ${quoted(JSON.stringify([{ id: key(), age: HOUR, edits: [press(tried, work, false)] }]))}::jsonb)`,
+  );
+  await pressThere(all, true, 2 * HOUR);
+  await there(`upsert_score('${marked}', '${work}', 2, null, p_made_ms_ago => ${HOUR})`);
+  await there(`save_score_comment('${commented}', '${work}', 'Not yet', p_made_ms_ago => ${HOUR})`);
   await late();
-  assert.deepEqual(await Promise.all([here1, there1, words].map(given)), [
-    ...Array(3).fill({ score: 3, comment: 'For the student' }),
+  await late();
+  const was = { score: 3, comment: 'For the student' };
+  assert.deepEqual(await Promise.all(all.map(student => given(student, work))), [
+    {},
+    was,
+    was,
+    { score: 4, comment: 'For the student' },
+    {},
+    {},
+    was,
   ]);
-  // Pressed there while the new side had another mark: the student is given the one whoever pressed it was looking at.
-  const mark = student => has(student, work, 'score').then(put => put.points);
-  assert.deepEqual(await Promise.all([here1, there1, words].map(mark)), [2, 2, 3]);
+  const left = ['return: to be pressed here'];
+  assert.deepEqual(await Promise.all(all.map(student => noted(student, work))), [left, [], [], left, left, left, []]);
+  await pressThere([plain], false, 0);
+  await late();
+  assert.deepEqual(await given(plain, work), {});
+});
+
+test('a class that began to hold grades here since has what is late as a draft, and a setting changed there is only noted', async () => {
+  const other = classes[2];
+  const [student] = await list(
+    `select id from fv.student where class_id = '${other}' and gone_at is null order by position, id limit 1`,
+  );
+  const [work] =
+    await list(`select id from fv.assessment where class_id = '${other}' and scoring = 'points' and gone_at is null and not is_draft
+    and quiz is null order by position, id limit 1`);
+  const setting = value => [{ thing: 'class', id: other, part: 'returns', put: value }];
+  // Both sides give each mark as it is saved.
+  await here(setting('on_save'), 0, other);
+  await keep();
+  await late();
+  await there(`upsert_score('${student.id}', '${work.id}', 3, null, p_made_ms_ago => ${3 * HOUR})`);
+  await late();
+  assert.deepEqual((await given(student.id, work.id)).score, 3);
+  await here(setting('on_return'), 0, other);
+  await there(`upsert_score('${student.id}', '${work.id}', 1.5, null, p_made_ms_ago => 0)`);
+  await late();
+  assert.equal((await has(student.id, work.id, 'score')).points, 1.5);
+  assert.deepEqual((await given(student.id, work.id)).score, 3);
+  await here(score(student.id, work.id, 2), 0, other);
+  await there(`update_course('${other}', '{"student_page_enabled": false, "description": "Words come"}', '${key()}')`);
+  await there(`update_assessment('${work.id}', '{"max_points": 99, "title": "So do these"}', null)`);
+  await late();
+  assert.equal(
+    await ask(`select student_page || ' ' || returns || ' ' || description from fv.class where id = '${other}'`),
+    'true on_return Words come',
+  );
+  assert.notEqual(await ask(`select max_points || title from fv.assessment where id = '${work.id}'`), '99So do these');
+  assert.equal(await ask(`select title from fv.assessment where id = '${work.id}'`), 'So do these');
+  assert.deepEqual((await given(student.id, work.id)).score, 3);
+  assert.deepEqual(
+    (
+      await list(
+        `select thing || ' ' || part || ': ' || why as said from fv_move.left_there where class_id = '${other}' and why = 'a setting' order by 1`,
+      )
+    ).map(row => row.said),
+    ['assessment outOf: a setting', 'class studentPage: a setting'],
+  );
+});
+
+test('what is marked on a page there is a draft in a class that holds grades, though today’s side gave it', async () => {
+  const setting = value => [{ thing: 'class', id: full, part: 'returns', put: value }];
+  await here(setting('on_save'), 0, full);
+  await keep();
+  await late();
+  await here(setting('on_return'), 0, full);
+  const [page] =
+    await list(`select m.file_id as id, m.working_rev as rev, m.working->'marks' as marks, f.submission_id as sent from public.markup m
+    join public.submission_file f on f.id = m.file_id where m.course_id = '${full}' limit 1`);
+  const marks = { v: 1, marks: [...page.marks, { id: 'late1', type: 'note', x: 0.2, y: 0.2, text: 'Pinned late' }] };
+  await there(`save_markup('${page.id}', ${quoted(JSON.stringify(marks))}::jsonb, ${page.rev}, '${key()}')`);
+  assert.equal(
+    await ask(`select given::text like '%Pinned late%' from public.markup where file_id = '${page.id}'`),
+    't',
+  );
+  await late();
+  assert.equal(
+    await ask(
+      `select is_given from fv.markup where handin_id = '${page.sent}' and gone_at is null and put->>'text' = 'Pinned late'`,
+    ),
+    'f',
+  );
+  assert.equal(
+    await ask(
+      `select string_agg(part || ': ' || why, ', ') from fv_move.left_there where class_id = '${full}' and thing = 'markup' and done_at is null`,
+    ),
+    '',
+  );
 });
 
 test('a class saved to before the job’s first look at it is judged by what stood when the clock stopped', async () => {
@@ -271,20 +371,21 @@ test('a class saved to before the job’s first look at it is judged by what sto
   assert.deepEqual(await all(), was);
 });
 
-test('what is taken off there stays here, and is noted', async () => {
+test('a day to write a quiz, or a revision asked for, is left as the new side has it, and noted', async () => {
   const [its] = await list(`select v.id as request, v.enrollment_id as student, v.assessment_id as work,
       (select id from public.assessment where course_id = '${full}' and title = 'Alpha Quiz') as quiz
     from public.revision_request v where v.course_id = '${full}' and v.state <> 'cancelled' limit 1`);
   const day = day => there(`set_quiz_write_later('${its.quiz}', '${its.student}', ${day}, '${key()}')`);
+  const was = await has(its.student, its.quiz, 'writeOn');
   await day(`'2027-02-02'`);
   await late();
-  assert.equal(await has(its.student, its.quiz, 'writeOn'), '2027-02-02');
+  assert.equal(await has(its.student, its.quiz, 'writeOn'), was);
   await day('null');
   await there(`cancel_revision('${its.request}', '${key()}')`);
   await late();
   await late();
-  assert.equal(await has(its.student, its.quiz, 'writeOn'), '2027-02-02');
+  assert.equal(await has(its.student, its.quiz, 'writeOn'), was);
   assert.notEqual(await has(its.student, its.work, 'revision'), null);
-  assert.deepEqual(await noted(its.student, its.quiz), ['writeOn: taken off there']);
+  assert.deepEqual(await noted(its.student, its.quiz), ['writeOn: a setting', 'writeOn: taken off there']);
   assert.deepEqual(await noted(its.student, its.work), ['revision: taken off there']);
 });

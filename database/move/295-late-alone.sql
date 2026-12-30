@@ -1,8 +1,8 @@
 -- With the clock stopped, one way: what an old app still saves to today's tables is brought to the new side, and nothing is ever
 -- copied back. Today's tables are only read. Of a mark or a comment, only what was changed there comes, and the newer stands where
--- its time is known (293-late-marks.sql). A Return goes by when it was pressed. For anything else, what was edited on the new side
--- since both were last the same stands; what was deleted there stays deleted; and a delete on today's side deletes nothing here.
--- What is left for that is noted, by its id and none of its words.
+-- its time is known (293-late-marks.sql). For anything else, what was edited on the new side since both were last the same stands; what
+-- was deleted there stays deleted; and a delete on today's side deletes nothing here. A setting changed there is never brought, nor
+-- anything else that would change what a student was given or how it counts. What is left is noted, by its id and none of its words.
 
 -- What was left where it is, and why. done_at: it has come since. No one's words or names.
 create table if not exists fv_move.left_there (
@@ -10,7 +10,7 @@ create table if not exists fv_move.left_there (
     thing    text        not null,
     id       uuid        not null,   -- of a mark, its student
     part     text        not null default '',   -- which field; none: the whole of it. Of a mark, its work, which part, and what that is about
-    why      text        not null,   -- changed here since, may not have been meant, taken off there, answered here already, deleted here, deleted there, its place is taken, no place for it here, waits for its files
+    why      text        not null,   -- changed here since, newer here, may not have been meant, taken off there, a setting, to be pressed here, answered here already, deleted here, deleted there, its place is taken, no place for it here, waits for its files
     noted_at timestamptz not null default now(),
     done_at  timestamptz,
     primary key (class_id, thing, id, part, why)
@@ -77,7 +77,11 @@ begin
                 when d.thing = 'bulletin' and d.field = 'files' and d.id = any (_waits) then 'waits for its files'
                 when fv_move.edited_here(d.thing, d.id, d.field) then 'changed here since'
                 -- It only lost what was deleted there, which is still here.
-                when exists (select 1 from gone g where strpos(d.was::text, g.id::text) > 0 and strpos(d.put::text, g.id::text) = 0) then 'deleted there' end,
+                when exists (select 1 from gone g where strpos(d.was::text, g.id::text) > 0 and strpos(d.put::text, g.id::text) = 0) then 'deleted there'
+                -- Of these, only words, colours, dates and places come. The rest is how a class is set, or how a mark counts.
+                when d.thing in ('class', 'category', 'rubric', 'criterion', 'checkbox', 'assessment', 'passage', 'question', 'try', 'team', 'student', 'progress')
+                 and d.field not in ('here', 'name', 'title', 'description', 'words', 'label', 'colour', 'block', 'position', 'assigned', 'due', 'unit', 'person', 'designations', 'isFlagged',
+                                     'note', 'goal', 'said') then 'a setting' end,
            greatest(_same, (select max(l.made_at) from fv.field_line l where l.id = d.id and l.thing = d.thing and l.field = d.field)) + interval '1 microsecond'
       from differs d;
 end;
@@ -110,6 +114,7 @@ declare
     _passed  jsonb := '[]';   -- what the new side would not take, and why
     _is_first boolean;        -- the first look since the clock last ran
     _same    timestamptz;     -- when both sides were last the same
+    _pens    uuid[];          -- what is marked on work here already
 begin
     insert into fv_move.watch (class_id) values (p_class) on conflict do nothing;
     select * into _w from fv_move.watch where class_id = p_class for update;
@@ -142,6 +147,9 @@ begin
     create temp table say on commit drop as select s.thing, s.id, s.fields, s.id as as_said from fv_move.said(p_class) s;
     update pg_temp.say s set id = k.id from fv.markup k cross join lateral (values (k.id::text), ('mk-' || k.id)) x (name)
      where k.class_id = p_class and s.thing = 'markup' and s.id = fv_move.slot('markup', coalesce(k.file_id, k.handin_id)::text, x.name);
+    -- One that went there and back has two names, and by the older it looks rubbed out.
+    delete from pg_temp.say s using (select ctid as at, row_number() over (partition by id order by fields->'here' = 'false', ctid) as n from pg_temp.say where thing = 'markup') x
+     where s.ctid = x.at and x.n > 1;
 
     _is_first := _w.known_at is null or coalesce(_w.known_at < _w.kept_at, false);
     _same := coalesce(_w.kept_at, (select c.landed_at from fv.change c where c.class_id = p_class and c.number = 1), now());
@@ -195,8 +203,12 @@ begin
             -- Work, a student or a row of a rubric has just come: what is said of their marks could not be told before.
             if fv_move.turned(p_class) > 0 then perform fv_move.marks_look(p_class, false, false, _same); end if;
             _count := _count + fv_move.marks_land(p_class);
+            _pens := array(select k.id from fv.markup k where k.class_id = p_class);
+            perform fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
+            -- What was marked on work there is no student's yet, whatever today's side counts as given.
+            update fv.markup k set given = null, given_at = null where k.class_id = p_class and k.number = fv_move.turn(p_class) and k.given is not null and k.id <> all (_pens);
+            -- In a class that holds nothing back it all is, as when it is typed here.
             perform fv.mark_return_on_save((select c from fv.change c where c.id = _change.id));
-            perform fv_move.returns_alone(p_class), fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
             _count := _count + (select count(*) from fv.report where class_id = p_class and number = fv_move.turn(p_class))
                              + (select count(*) from fv.mark_return where class_id = p_class and number = fv_move.turn(p_class));
         end if;
