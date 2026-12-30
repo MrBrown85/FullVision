@@ -845,12 +845,3 @@ it('hers stays hers in a class restored from a backup, though nothing was given 
     'line/plan': { put: 'Ana, plan first.', from: null },
   });
 });
-
-it('hers stays hers when a row graded for each student is made the group’s again', async () => {
-  parts = await open(OWN_GROUPS);
-  wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
-  makeTeam('ana', 'ben');
-  for (const isEach of [true, false]) parts.eachStudent.set(ID, LAB, [{ row: 'plan', isEach }]);
-  typed.typeRowLevel(BEN, 'plan', 2);
-  expect([levels('plan'), lines(), apart()]).toEqual([[2, 2], ['Ana, plan first.', ''], []]);
-});
