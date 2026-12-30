@@ -4,6 +4,7 @@
  *
  *   node scripts/help-walk.mjs <slug…>            plays each page's `walk` and writes its pictures in help/img
  *   node scripts/help-walk.mjs <slug…> --check    the same, with no pictures
+ *   node scripts/help-walk.mjs --all --check       every page, as the nightly check plays them
  *
  * Picture k is taken just before the last action of step k, with its target ringed: the whole window for step 1, then
  * the step's `crop`, the open dialog or the main area. A step's own `done` and the page's are of a
@@ -339,9 +340,12 @@ async function playPage(browser, base, a, isWriting) {
 
 const args = process.argv.slice(2);
 const isWriting = !args.includes('--check');
-const wanted = args.filter(arg => !arg.startsWith('--'));
+// --all: every page there is, as the nightly check plays them.
+const wanted = args.includes('--all')
+  ? [...slugsIn()].filter(slug => existsSync(join(ROOT, 'help', 'articles', slug + '.md'))).sort()
+  : args.filter(arg => !arg.startsWith('--'));
 if (!wanted.length) {
-  console.error('Which page? node scripts/help-walk.mjs <slug…> [--check]');
+  console.error('Which page? node scripts/help-walk.mjs <slug…> [--check], or --all');
   process.exit(1);
 }
 if (!process.env.HELP_URL && !existsSync(SITE)) {
