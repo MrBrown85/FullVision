@@ -83,8 +83,11 @@ describe('shared/kept-file.ts: the grader', () => {
 describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
   const STEPS = 'Press and hold the words, tap Select All, then Copy. Return here and choose Paste Here.';
   const painted = [];
+  // s/send-writing.ts is on every student page. For a piece with no writing in, it keeps nothing back.
+  const SendWriting = { waiting: () => false, ready: () => Promise.resolve(null) };
   const load = flag => {
     const ctx = context(flag, {
+      SendWriting,
       StudentPage: {
         paint: x => painted.push(x),
         whileCurrent: p => p,
@@ -156,6 +159,7 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
     const s = send({ wordCant: null });
     const withWays = kinds => {
       const ctx = context(true, {
+        SendWriting,
         StudentPage: { paint: () => {}, whileCurrent: p => p, askClass: () => Promise.reject(new Error('no')) },
         SendWays: takes(kinds),
       });
