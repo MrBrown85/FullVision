@@ -102,7 +102,7 @@ export interface GraderWorkSide {
   /** The one that shows is `isFirst`'s, which is only to look at. Empty with one version. */
   readonly versions: readonly WorkVersion[];
   readonly isFirst: boolean;
-  /** Over the pages and the writing, where there are some. */
+  /** Under the pages, the writing and a file, where there are some. */
   readonly recording: Recording | null;
   /** Null where the pages take no marks: none is in, the first try is only to look at, or the class keeps none. */
   readonly markUp: MarkUpShown | null;
@@ -133,6 +133,8 @@ interface Whose {
   /** Null where the class keeps no marks. */
   readonly markUp: MarkUpShown | null;
   readonly recording: Recording | null;
+  /** The first try's own. */
+  readonly firstRecording?: Recording | null;
   /** What Add Work calls them: "Dee", or "Group 1". */
   readonly addFor: string;
   readonly paperLevels: readonly PaperLevel[];
@@ -259,7 +261,8 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
   const { recording } = whose;
   const chip = chipOf(work, status, whose);
   const shown = isFirst && first ? first : sent;
-  const said = shown === first && first ? '' : saidOf(work);
+  const isShownFirst = shown !== null && shown === first;
+  const said = isShownFirst ? '' : saidOf(work);
   return {
     load,
     isIn: sent !== null || recording !== null,
@@ -272,8 +275,8 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
     note: shown && !shown.isRevision ? noteOf(shown, whose) : null,
     add: addOf(work, whose),
     versions: sent && first ? versionsOf(first, sent) : [],
-    isFirst: shown !== null && shown === first,
-    recording,
+    isFirst: isShownFirst,
+    recording: isShownFirst ? (whose.firstRecording ?? null) : recording,
     markUp: shown?.pages.length && shown !== first ? whose.markUp : null,
     takesPins: Boolean(shown?.writings.length) && shown !== first && whose.markUp !== null,
     whose: whose.each.map(id => ({ studentId: id, name: find(whose, id)?.shortName ?? '' })),
@@ -281,9 +284,12 @@ export function workSideOf(work: StudentWork, status: Mark['status'], whose: Who
   };
 }
 
-/** Whether a recording or a link has something handed in with it. */
-export const isWithWork = ({ pages, writings, files, links }: GraderWorkSide): boolean =>
-  pages.length + writings.length + files.length + links.length > 0;
+/** Whether a recording or a link has the pane to itself: nothing was handed in with it, and there is no other try to choose
+    but by its own First Time. */
+export const isAlone = ({ recording, pages, writings, files, links, versions }: GraderWorkSide): boolean =>
+  recording !== null &&
+  pages.length + writings.length + files.length + links.length === 0 &&
+  (!versions.length || recording.first !== null);
 
 /** A page of someone's work: enough to open its picture. */
 export interface NearPage {

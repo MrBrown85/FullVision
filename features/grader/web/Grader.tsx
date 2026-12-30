@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderShown } from '../model/grader.ts';
-import { isWithWork } from '../model/studentWork.ts';
+import { isAlone } from '../model/studentWork.ts';
 import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
@@ -178,9 +178,9 @@ function WorkSide(props: {
   const listens = {
     rows: shown.kind === 'competencies' ? [] : shown.cards,
     showFirst: grading.showFirst,
-    onRevise: shown.mayRevise ? grading.revise : null,
+    onRevise: shown.mayRevise && !work.isFirst ? grading.revise : null,
   };
-  if (work.recording && !isWithWork(work))
+  if (isAlone(work))
     return heard ? (
       <RecordingPane key={workCell.studentId} {...heard} {...listens} width={room.width} covered={room.covered} />
     ) : null;

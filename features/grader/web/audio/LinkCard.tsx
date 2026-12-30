@@ -40,7 +40,7 @@ export function LinkCard({ session, work, rows, onRevise, nameOf, newest }: Prop
       </div>
       {!session.card && (
         <MomentList session={session} nameOf={nameOf} newest={newest} title={LABELS.atTime}>
-          <AddAt session={session} rows={rows} />
+          {!session.isFirst && <AddAt session={session} rows={rows} />}
         </MomentList>
       )}
       {!session.card && onRevise && (
