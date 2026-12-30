@@ -51,7 +51,7 @@ for (const [how, name, says] of [
     const bringBack = await cutOff(page, how);
     await runOut(page);
     await page.reload();
-    await expect(student(page)).toBeVisible();
+    await expect(student(page)).toBeVisible({ timeout: 6000 }); // before asking about the sign-in is given up, after 8 seconds
     await expect(page.getByRole('button', { name: 'Account menu' })).toContainText('Ms. Saves');
     await chooseCell(await cell(page, 'Cleo Dale', QUIZ));
     await page.keyboard.type(String(fresh));

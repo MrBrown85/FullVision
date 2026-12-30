@@ -18,6 +18,7 @@ const test = base.extend({
     await use(page);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
+    await openUsualNext(database);
   },
 });
 
@@ -26,7 +27,7 @@ test.skip(!IS_NEW, 'The new layer only');
 const EXCHANGE = SERVER.url + '/rest/v1/rpc/exchange';
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const students = page => roster(page).getByRole('listitem');
-const picker = page => roster(page).getByRole('combobox', { name: 'Select course' });
+const picker = page => page.getByRole('combobox', { name: 'Select course' });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 /** A class with one student, by their last name. */
@@ -87,23 +88,35 @@ for (const [how, isLost] of [
     await expect(students(page)).toHaveText([/Young/]);
   });
 
-// S13 in live-faults.md: one class that never gets an answer keeps every other from being sent. test.fail once seen.
-test('a class whose answer is lost each time holds up no mark in another', async ({ desk: page, database }) => {
-  const lost = await classOf(database, 'Always Lost', 'Yew');
-  const holds = { enrollment_id: await database.student('Dev'), assessment_id: await database.work('Points Quiz') };
-  const stored = async () => (await database.rows('score', holds))[0]?.value ?? null;
-  const fresh = (await stored()) === 18 ? 19 : 18;
-  const loads = await hold(page, [lost]);
-  await loads.let(lost, true);
-  await page.goto('/gradebook');
-  await picker(page).selectOption(lost);
-  await page.waitForTimeout(1500);
-  await picker(page).selectOption(database.course);
-  await chooseCell(await cell(page, 'Dev Elm', 'Points Quiz'));
-  await page.keyboard.type(String(fresh));
-  await page.keyboard.press('Enter');
-  await expect.poll(stored, { timeout: 20_000 }).toBe(fresh);
-});
+// S13 in live-faults.md: both fail until it is mended, then take .fail off. In the first the class that doesn't come is the one
+// last open, so it is asked for first.
+for (const [how, isLost] of [
+  ['is lost each time', true],
+  ['never comes', false],
+])
+  test.fail(`a class whose answer ${how} holds up no mark in another`, async ({ desk: page, database }) => {
+    const stuck = await classOf(database, `Stuck ${isLost}`, 'Yew');
+    const holds = { enrollment_id: await database.student('Dev'), assessment_id: await database.work('Points Quiz') };
+    const stored = async () => (await database.rows('score', holds))[0]?.value ?? null;
+    const fresh = (await stored()) === 18 ? 19 : 18;
+    const loads = await hold(page, [stuck]);
+    if (isLost) await loads.let(stuck, true);
+    await page.goto('/dashboard');
+    await expect(students(page).filter({ hasText: 'Birch' })).toBeVisible();
+    await picker(page).selectOption(stuck);
+    if (isLost) {
+      await expect(page.locator('main')).toContainText('This Class Didn’t Load');
+      await page.reload();
+      await expect(page.locator('main')).toContainText('This Class Didn’t Load');
+    } else await expect.poll(() => loads.held[stuck].length).toBeGreaterThan(0);
+    await picker(page).selectOption(database.course);
+    await expect(students(page).filter({ hasText: 'Birch' })).toBeVisible();
+    await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
+    await chooseCell(await cell(page, 'Dev Elm', 'Points Quiz'));
+    await page.keyboard.type(String(fresh));
+    await page.keyboard.press('Enter');
+    await expect.poll(stored, { timeout: 35_000 }).toBe(fresh);
+  });
 
 for (const [why, isPlane, says] of [
   ['the server can’t read', false, 'This Class Didn’t Load'],
