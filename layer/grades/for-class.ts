@@ -45,15 +45,25 @@ export function pieceOf(
   rubric: RubricTold | null = each.rubric && needs.rubrics.read(classId, each.rubric),
 ): Piece {
   const { id, assigned, isDraft, scoring, outOf, factor, category, competencies, quiz } = each;
+  const dropped = quiz ? droppedPoints(needs.work.questions(classId, id).questions) : 0;
+  const rows = (rubric?.rows ?? []).map(({ origin: key, weight, points, competencies: of }) => ({
+    key,
+    weight,
+    points,
+    competencies: of,
+  }));
+  const own = rubric && { rows, competencies: rubric.competencies };
   return pieceFrom({
-    ...{ id, isDraft, scoring, outOf, factor, category, competencies, date: assigned },
-    dropped: quiz ? droppedPoints(needs.work.questions(classId, id).questions) : 0,
-    rubric: rubric && {
-      competencies: rubric.competencies,
-      rows: rubric.rows.map(row => ({
-        ...{ key: row.origin, weight: row.weight, points: row.points, competencies: row.competencies },
-      })),
-    },
+    id,
+    date: assigned,
+    isDraft,
+    scoring,
+    outOf,
+    dropped,
+    factor,
+    category,
+    competencies,
+    rubric: own,
   });
 }
 
