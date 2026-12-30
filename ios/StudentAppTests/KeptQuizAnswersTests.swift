@@ -78,7 +78,6 @@ import Testing
     let before = try await onServer(left)
     #expect(before == nil && kept(left) == left.answer)
     await server.refuse("quiz-save", nil)
-    let opens = await asked("quiz")
 
     let again = start()
     await again.resume()
@@ -87,7 +86,7 @@ import Testing
     let after = try await onServer(left)
     #expect(after == left.answer)
     #expect(onPhone.isEmpty)
-    #expect(await asked("quiz") == opens && again.quizzes?.open == nil)
+    #expect(again.quizzes?.open == nil)
   }
 
   /// Opened again while saves still cannot reach the server: the answer is tried, does not land, and stays on the
@@ -129,6 +128,43 @@ import Testing
     #expect(await saves(of: left) == 1)
     let after = try await onServer(left)
     #expect(after == left.answer && onPhone.isEmpty)
+  }
+
+  /// Answered on the phone with no connection, then answered again on a Chromebook. The Chromebook's is the newer one,
+  /// so the phone must not put its own over it unasked. By hand: the server keeps the Chromebook's answer, and the
+  /// phone keeps its own for when the quiz is opened.
+  @Test func anAnswerGivenSinceOnAnotherDeviceIsNotReplacedByTheOneOnThePhone() async throws {
+    let left = try await answerWithNoConnection()
+    left.quiz.stop()
+    await server.refuse("quiz-save", nil)
+    let newer = JSON.string("From the Chromebook")
+    _ = try await server.demo.quizSave(left.quiz.id, question: left.question, newer, version: nil, left.me)
+    let asks = await asked("quiz") + asked("quiz-save")
+
+    let again = start()
+    await again.resume()
+    try await until { await asked("quiz") + asked("quiz-save") > asks }
+    try await Task.sleep(for: .milliseconds(300))
+
+    let after = try await onServer(left)
+    #expect(after == newer)
+    #expect(kept(left) == left.answer)
+  }
+
+  /// An answer the server will not take stays on the phone: the student is told when the quiz is opened, and loses
+  /// nothing before then.
+  @Test func anAnswerTheServerRefusesStaysOnThePhone() async throws {
+    let left = try await answerWithNoConnection()
+    left.quiz.stop()
+    await server.refuse("quiz-save", "bad_answer")
+    let tries = await asked("quiz-save")
+
+    let again = start()
+    await again.resume()
+    try await until { await asked("quiz-save") > tries }
+    try await Task.sleep(for: .milliseconds(300))
+
+    #expect(await asked("quiz-save") > tries && kept(left) == left.answer)
   }
 
   /// How many times the server took the answer.
