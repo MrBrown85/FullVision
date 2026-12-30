@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { grader } from './new-grader.js';
 
@@ -646,6 +646,46 @@ test.describe('in Demo Mode', () => {
     await expect(row).toContainText('Answers Shown');
     await row.click();
     await expect(page.getByText('Answers Shown to Everyone')).toBeVisible();
+  });
+
+  test('a Blanks question worth 0 points still says who had only part of it right, By Question and By Student', async ({
+    page,
+  }) => {
+    const CELLS = 'sci8-quiz-plant-cells';
+    const PROMPT = 'Fill in the blanks about how plants make food.';
+    const question = page.getByRole('region', { name: 'Question 1', exact: true });
+    const signs = question.locator('li[data-glide]').getByRole('img');
+    // Three students had one of its two blanks right.
+    const isAsAnswered = async () => {
+      await expect(question).toContainText(PROMPT);
+      await expect(question).toContainText('3 of 6 right');
+      await expect(question).toContainText('3 Other Answers');
+      await expect(signs).toHaveCount(2);
+      await expect(signs.first()).toHaveAccessibleName('Right');
+      await expect(signs.last()).toHaveAccessibleName('Partly Right');
+    };
+    await openQuiz(page, CELLS, '&view=question');
+    await isAsAnswered();
+    await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${CELLS}`);
+    await page.locator('[data-row]').filter({ hasText: PROMPT }).click();
+    await page.getByRole('textbox', { name: 'Points', exact: true }).fill('0');
+    await page.getByRole('button', { name: /^Save/ }).click();
+    await expect(page).not.toHaveURL(/assignments\/new/);
+    await openQuiz(page, CELLS, '&view=question');
+    await expect(question.getByRole('textbox', { name: /^Points for This Answer/ })).toHaveValue('0');
+    if (!ON_LIVE_LAYER) {
+      // The old data layer isn't changed: it reads every answer to such a question as Right.
+      await expect(question).toContainText('6 of 6 right');
+      await expect(signs).toHaveCount(1);
+      await expect(signs).toHaveAccessibleName('Right');
+      return;
+    }
+    await isAsAnswered();
+    await button(page, 'Show the 3 other answers').click();
+    await question.locator('li[data-glide]').last().getByRole('listitem').first().getByRole('button').first().click();
+    await expect(answers(page).first()).toContainText(PROMPT);
+    await expect(answers(page).first()).toContainText('0 / 0');
+    await expect(answers(page).first().getByRole('img').first()).toHaveAccessibleName('Partly Right');
   });
 
   test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {

@@ -4,6 +4,7 @@ import type { CourseLetter, StudentOutlook, StudentPiece } from '../data-api/stu
 import { cellOf } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { NONE as NO_LEVEL, percentText, pointsText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
@@ -83,7 +84,7 @@ function scoreOf(classId: ClassId, grades: Grades, student: StudentId, piece: Pi
   if (cell.kind === 'points') {
     const outOf = cell.outOf ?? (piece.outOf || 100);
     const points = `${pointsText(cell.points)} / ${pointsText(outOf)}`;
-    return { isScored: true, score: percentText((cell.points / outOf) * 100), points, level: cell.level };
+    return { isScored: true, score: percentText(pointsPercent(cell.points, outOf)), points, level: cell.level };
   }
   const { kind, text } = readCellShown(classId, student, piece.id);
   const isScored = ['level', 'complete', 'incomplete', 'dibels'].includes(kind);

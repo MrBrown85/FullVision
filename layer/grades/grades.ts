@@ -11,7 +11,7 @@ import type { Marked } from './marked.ts';
 import { mean, oneDecimal, sum, wholeNumber } from './numbers.ts';
 import { levelOn, pointsOn } from './piece.ts';
 import type { Points } from './piece.ts';
-import { letterOf } from './scale.ts';
+import { letterOf, pointsPercent } from './scale.ts';
 
 /** What is kept of a class's students. */
 export interface Kept {
@@ -124,7 +124,7 @@ export class Grades {
       return [{ earned: points.earned * times, possible: points.possible * times }];
     });
     const possible = sum(counted.map(each => each.possible));
-    return possible > 0 ? (sum(counted.map(each => each.earned)) / possible) * 100 : null;
+    return possible > 0 ? pointsPercent(sum(counted.map(each => each.earned)), possible) : null;
   }
 
   /** As the class shows a %: a whole number, or to one decimal. */

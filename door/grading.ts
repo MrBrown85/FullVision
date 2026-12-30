@@ -2,6 +2,7 @@
 // keeps a rubric.
 import type { Given, PointsRead, ScoreBox } from '../data-api/grading.ts';
 import { givenOn } from '../layer/grades/cell.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { factored, nameOf, percentText, pointsText } from '../layer/grades/words.ts';
 import { wordLevel } from '../layer/grades/words.ts';
 import { worthOf } from '../layer/grades/worth.ts';
@@ -83,7 +84,7 @@ function boxOf({ classId, assessmentId }: Cell, points: number | null, total: nu
   return {
     text: pointsText(points),
     outOf: pointsText(total),
-    percent: percentText((points / total) * 100),
+    percent: percentText(pointsPercent(points, total)),
     factored: times ? `= ${pointsText(times.points)} / ${pointsText(times.outOf)}` : '',
   };
 }
