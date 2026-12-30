@@ -85,7 +85,8 @@ begin
        and not exists (select 1 from jsonb_array_elements(p_given) o
                         where o->>'part' in ('level', 'line') and o ?| array['criterion', 'competency']);
     _value := case p.scoring when 'points' then (_score->>'points')::numeric
-                             when 'complete' then (_score->>'complete')::boolean::integer
+                             -- Given in points before the work was changed: above 0 is Complete.
+                             when 'complete' then coalesce((_score->>'complete')::boolean, (_score->>'points')::numeric > 0)::integer
                              else (_whole->>'level')::numeric end;
     if _value is null and _words is null and _tags = '{}' and _rows = '{}' and _ticks = '[]' then return null; end if;
     return jsonb_build_object('v', 1, 'value', _value, 'modifier', coalesce((_whole->>'sign')::integer, 0), 'comment', _words,
