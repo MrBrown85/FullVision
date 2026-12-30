@@ -1,0 +1,69 @@
+{
+  "proofs": {
+    "a re-check that fails after the saved class was drawn > does the same, and removes the saved sign-in, when the server names another user": {
+      "commit": "40c84942f",
+      "date": "2026-12-30",
+      "failure": "expected [ 'gb-courses' ] to deeply equal []",
+      "fault": {
+        "find": "key === 'gb-owner') continue",
+        "replace": "key === 'gb-owner' || key === 'gb-courses') continue"
+      },
+      "line": 287,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/supabase.ts",
+      "sourceHash": "fc3de8783ef2d5c2",
+      "testHash": "407825ed2511d855",
+      "why": "The class list stays on a shared computer once the sign-in ends"
+    },
+    "a re-check that fails after the saved class was drawn > removes again whatever the page saves on its way out": {
+      "commit": "40c84942f",
+      "date": "2026-12-30",
+      "failure": "expected [ 'gb-courses' ] to deeply equal []",
+      "fault": {
+        "find": "key === 'gb-owner') continue",
+        "replace": "key === 'gb-owner' || key === 'gb-courses') continue"
+      },
+      "line": 287,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/supabase.ts",
+      "sourceHash": "fc3de8783ef2d5c2",
+      "testHash": "407825ed2511d855",
+      "why": "The class list stays on a shared computer once the sign-in ends"
+    },
+    "a re-check that fails after the saved class was drawn > removes the saved data and goes to Sign In, with nothing written or sent before it": {
+      "commit": "40c84942f",
+      "date": "2026-12-30",
+      "failure": "expected 'f0000000-0000-4000-8000-00000000000a …' to be 'f0000000-0000-4000-8000-00000000000a' // Object.is equality",
+      "fault": {
+        "find": "_safeLSSet('gb-owner', uid)",
+        "replace": "_safeLSSet('gb-owner', uid + ' ana@example.test')"
+      },
+      "line": 218,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/data-landing.ts",
+      "sourceHash": "f53f9cda16a8dd48",
+      "testHash": "407825ed2511d855",
+      "why": "More than an id is left on a shared computer once the sign-in ends"
+    },
+    "with no class list saved for this teacher, start-up is as it was > goes to Sign In without asking the server when no session is saved at all": {
+      "commit": "40c84942f",
+      "date": "2026-12-30",
+      "failure": "expected [ 'gb-courses' ] to deeply equal []",
+      "fault": {
+        "find": "key === 'gb-owner') continue",
+        "replace": "key === 'gb-owner' || key === 'gb-courses') continue"
+      },
+      "line": 287,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/supabase.ts",
+      "sourceHash": "fc3de8783ef2d5c2",
+      "testHash": "407825ed2511d855",
+      "why": "The class list stays on a shared computer once the sign-in ends"
+    }
+  },
+  "test": "tests/boot-saved-list-first.test.js"
+}

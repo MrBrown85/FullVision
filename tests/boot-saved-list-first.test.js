@@ -54,6 +54,12 @@ const setOnline = on => Object.defineProperty(navigator, 'onLine', { configurabl
 const isRead = name => /^(get|list)_/.test(name) || name === 'bootstrap_teacher' || name === 'getUser';
 const writesAsked = () => started.filter(name => !isRead(name));
 const savedKeys = () => Object.keys(localStorage._store).filter(k => k.startsWith('gb-') || k.startsWith('gb_'));
+/** What a sign-in that ended leaves of the class: nothing but whose saves may still be waiting here, which is that
+    teacher's id and no more. Answers any other key. */
+function leftOfTheClass() {
+  expect(localStorage.getItem('gb-owner')).toBe(TEACHER);
+  return savedKeys().filter(key => key !== 'gb-owner');
+}
 
 function gate() {
   let open;
@@ -605,7 +611,7 @@ describe('a re-check that fails after the saved class was drawn', () => {
     const page = await drawnThenChecked(signedOut);
 
     expect(location.href).toBe('/login.html');
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
     expect(writesAsked()).toEqual([]);
     // The outbox always stays; so does the session, which supabase-js
     // removes itself when the server says it is gone.
@@ -618,7 +624,7 @@ describe('a re-check that fails after the saved class was drawn', () => {
     await settle();
     await new Promise(r => setTimeout(r, 50));
     await settle();
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
     expect(writesAsked()).toEqual([]);
     expect(_classFresh[CID]).toBe(false);
     expect(page.redraws).toBe(0);
@@ -631,16 +637,16 @@ describe('a re-check that fails after the saved class was drawn', () => {
     expect(pagehide.length).toBeGreaterThan(0);
     // A page's own pagehide save, after the wipe.
     saveCourses(COURSES);
-    expect(savedKeys()).toEqual(['gb-courses']);
+    expect(leftOfTheClass()).toEqual(['gb-courses']);
     pagehide.forEach(fn => fn());
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
   });
 
   it('does the same, and removes the saved sign-in, when the server names another user', async () => {
     await drawnThenChecked({ data: { user: { id: SOMEONE_ELSE } }, error: null });
 
     expect(location.href).toBe('/login.html');
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
     expect(localStorage.getItem(OUTBOX_KEY)).not.toBeNull();
     expect(writesAsked()).toEqual([]);
@@ -649,7 +655,7 @@ describe('a re-check that fails after the saved class was drawn', () => {
     gates.list_teacher_courses.open();
     gates.get_class_bundle.open();
     await settle();
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
     expect(writesAsked()).toEqual([]);
     expect(_pageLocks.checking).toBeGreaterThan(0);
   });
@@ -698,7 +704,7 @@ describe('with no class list saved for this teacher, start-up is as it was', () 
     await settle();
     expect(location.href).toBe('/login.html');
     expect(started).toEqual([]);
-    expect(savedKeys()).toEqual([]);
+    expect(leftOfTheClass()).toEqual([]);
     expect(page.drawn).toBe(false);
   });
 
