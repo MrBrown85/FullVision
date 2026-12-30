@@ -22,13 +22,17 @@ export const WAITING = {
       'database/tests/students.test.mjs: a sticker names the same student on every device, and one from a sheet that was replaced still says whose it was',
     ],
     'in Demo Mode › one pile, two classes: each file goes to its own class, and a name in both waits (P1 P4 P6 P7 P10 P12)':
-      ['carry', 'access', 'none: one pile of files shared out between two classes'],
+      [
+        'carry',
+        'access',
+        'tests/pile-of-two-classes-door.test.js: each file goes to its own student in their own class, and a name in both waits and is not sent',
+      ],
     'in Demo Mode › a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place':
       ['never'],
     'pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)': [
       'fake',
       'save',
-      'none: a photo’s place taken off before it is sent',
+      'e2e-saves/add-work.spec.js: a photo is stored without the place it was taken',
     ],
     'a class that didn’t load is not called one with no students, and Try Again brings it': ['fake'],
   },
@@ -99,7 +103,7 @@ export const WAITING = {
     'signed in › goes to the class that is open, and no other (P9)': [
       'fake',
       'access',
-      'none: a bulletin going to the open class and no other, on the computer',
+      'e2e-saves/bulletins.spec.js: a bulletin goes to the class that is open, and what was half written for another stays there',
     ],
     'signed in › with a file the box waits until every page is up, and only then is it finished for students (R2)': [
       'wanted',
@@ -216,7 +220,7 @@ export const WAITING = {
     'words saved on another device replace those being typed over, for good (A18)': [
       'fake',
       'save',
-      'none: a class’s own words saved as they are left, and another device’s change to them',
+      'e2e-saves/newer-copy.spec.js: words typed in Class Settings give way to newer ones for the same box, and stay when another box changes',
     ],
     'offline, a change shows at once and is sent later (A23)': [
       'fake',
@@ -236,7 +240,7 @@ export const WAITING = {
     'a backup makes a new class, and a wrong file says so (Q1, Q5, Q7, Q8, Q11, Q18)': [
       'fake',
       'save',
-      'none: a class restored from its backup, from the box itself',
+      'e2e-saves/class-again.spec.js: Restore Class from Backup makes a class with the same students, marks and grades, and leaves the first alone',
     ],
   },
   'new-dashboard-inbox.spec.js': {
@@ -291,22 +295,22 @@ export const WAITING = {
     'of classes picked quickly the last is shown: its own first load comes late (A8)': [
       'fake',
       'access',
-      'none: which class shows when two are picked quickly',
+      'e2e-saves/picked-quickly.spec.js: a class that arrives late never shows over the one picked after it',
     ],
     'of classes picked quickly the last is shown: the one before it comes after (A8)': [
       'fake',
       'access',
-      'none: which class shows when two are picked quickly',
+      'e2e-saves/picked-quickly.spec.js: a class that arrives late never shows over the one picked after it',
     ],
     'of classes picked quickly the last is shown: the one before it comes first (A8)': [
       'fake',
       'access',
-      'none: which class shows when two are picked quickly',
+      'e2e-saves/opening.spec.js: of two classes picked quickly the last is shown, and only its students: the first ${how}',
     ],
     'of classes picked quickly the last is shown: the one before it fails after (A8)': [
       'fake',
       'access',
-      'none: which class shows when two are picked quickly',
+      'e2e-saves/opening.spec.js: of two classes picked quickly the last is shown, and only its students: the first ${how}',
     ],
   },
   'new-dashboard.spec.js': {
@@ -467,12 +471,12 @@ export const WAITING = {
     'nothing in a kept copy loads, runs, leads away or covers the page, with the site’s rules off': [
       'store',
       'access',
-      'none: what a kept copy of a printed report could load or run',
+      'e2e-saves/kept-copy.spec.js: a printed copy from the database shows the report, and nothing in it loads or runs',
     ],
     'nothing in a kept copy loads, runs, leads away or covers the page, with the site’s rules on': [
       'store',
       'access',
-      'none: what a kept copy of a printed report could load or run',
+      'e2e-saves/kept-copy.spec.js: a printed copy from the database shows the report, and nothing in it loads or runs',
     ],
     'copies already kept show every part, word and style they went home with': [
       'store',
@@ -522,7 +526,7 @@ export const WAITING = {
     'a class that can’t be checked is printed only on a yes, and a No keeps no copy (Z18)': [
       'fake',
       'save',
-      'none: printing a class that can’t be checked',
+      'e2e-saves/print-unchecked.spec.js: a class that can’t be checked is printed only on a Yes, and a No keeps no copy',
     ],
   },
   'new-print-reports.spec.js': {
@@ -566,7 +570,7 @@ export const WAITING = {
     'in Demo Mode › a click of its own on a level already saved clears it': [
       'store',
       'grade',
-      'none: a level saved from a quiz’s answers, clicked again to clear it',
+      'tests/quiz-level-pressed-again-door.test.js: a level pressed again comes off, and the student has no grade',
     ],
     'in Demo Mode › too few questions suggest no level, but one can be picked; an answer from before a change says so (K11 N9)':
       [
@@ -590,7 +594,7 @@ export const WAITING = {
     'signed in › never shows another class’s, student’s or report’s words while one is loading': [
       'fake',
       'access',
-      'none: another class’s words while one loads',
+      'e2e-saves/picked-quickly.spec.js: a class that arrives late never shows over the one picked after it',
     ],
     'signed in › says nothing of a comment the server has not told of yet, after the page unlocks too': ['wanted'],
     'signed in › with no internet, counts what this device has, beside the line that says so': ['fake'],
@@ -600,7 +604,7 @@ export const WAITING = {
     'a teacher with no classes and no password is sent a link to choose one': [
       'fake',
       'access',
-      'none: a link to choose a password, for an account without one',
+      'tests/password-link-door.test.js: a teacher with no classes is sent a link to choose a password, at their own address',
     ],
   },
   'new-sign-in.spec.js': {
@@ -621,37 +625,37 @@ export const WAITING = {
     'a goal and a reflection being typed stay when a newer one comes, and are what is saved': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a ${name} being typed stays when a newer one comes, and is what is saved',
     ],
     'a goal box opened and saved with nothing typed leaves the newer goal, there before or not': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a ${name} opened and saved with nothing typed leaves the other device’s newer one',
     ],
     'a reflection box opened and saved with nothing typed leaves the newer one': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a ${name} opened and saved with nothing typed leaves the other device’s newer one',
     ],
     'an override opened and saved with nothing changed leaves the newer level, reason and day': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a ${name} opened and saved with nothing typed leaves the other device’s newer one',
     ],
     'a self-assessment opened and saved with nothing changed leaves the newer one': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a ${name} opened and saved with nothing typed leaves the other device’s newer one',
     ],
     'Edit Student saves only what was changed in it, over a newer copy': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: Edit Student saves only what was changed in it, over the other device’s newer copy',
     ],
     'a follow-up opened and saved with nothing changed leaves the newer one': [
       'fake',
       'save',
-      'none: an old value never going back over a newer one from another device',
+      'e2e-saves/newer-copy.spec.js: a follow-up opened and saved with nothing changed leaves the other device’s newer one',
     ],
   },
   'new-student-tabs.spec.js': {
@@ -661,7 +665,7 @@ export const WAITING = {
     'an archived class’s student has that class’s marks, and changes save to it alone (A1)': [
       'carry',
       'grade',
-      'none: an archived class’s student opened, and a level set by hand saved to that class alone',
+      'tests/archived-student-door.test.js: has that class’s marks, and a level set by hand there is kept in that class alone',
     ],
     'offers View as Student only with the Student Page on (B3)': ['fake'],
     'Work shows while the class takes work, and Overview opens when it goes (D7 D8 D9)': ['fake'],
