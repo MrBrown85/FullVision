@@ -16,7 +16,7 @@ export interface SessionAnswer {
 }
 /** What data-api/ asks of the Supabase client itself. */
 export interface SessionClient {
-  rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null }>;
+  rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null; status?: number }>;
   readonly storage: {
     from(bucket: string): {
       upload(name: string, data: Blob, how: { contentType: string; upsert: boolean }): Promise<{ error: Error | null }>;
@@ -42,6 +42,7 @@ export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,
   /** Resolves once the server has checked the session. Nobody is signed in: the browser goes to the sign-in page. */
   check: (): Promise<void> => requireAuth(),
+  renew: (): Promise<boolean> => renewSession(),
   signIn: (email: string, password: string): Promise<SessionAnswer> => signIn(email, password),
   signUp: (email: string, password: string, name: string): Promise<SessionAnswer> => signUp(email, password, name),
   signInWithGoogle: (): Promise<void> => signInWithGoogle(),

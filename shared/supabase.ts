@@ -190,6 +190,14 @@ import { FV_APP_LEVEL, appFetch } from './app-level.ts';
     return data;
   };
 
+  /* A new token when the server won't take the one this device thinks good (its clock is an hour slow). False: the
+     sign-in is over. Throws when no answer came, which says nothing of the sign-in. */
+  window.renewSession = async function (): Promise<boolean> {
+    const answer = await getSupabase()?.auth.refreshSession();
+    if (answer?.error && _isPassingAuthError(answer.error)) throw new Error(answer.error.message);
+    return Boolean(answer?.data?.session);
+  };
+
   window.showSessionExpiredToast = function () {
     var el = document.getElementById('sync-toast');
     if (el) el.remove();

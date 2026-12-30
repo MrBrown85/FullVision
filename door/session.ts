@@ -6,6 +6,7 @@ import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
+import { _isSessionExpiredRpcError } from '../shared/data-server-errors.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
@@ -39,15 +40,42 @@ const NOT_ALLOWED = '42501';
 /** Of one class alone (database/functions/exchange.sql), so the sign-in is good. */
 const NOT_THIS_CLASS = 'not your class';
 
+/** The server was there, and couldn't do it. `status` is the web server's own, for who is at fault. */
+class Answered extends Error {
+  readonly code: string;
+  readonly status: number;
+  constructor(message: string, code: string, status: number) {
+    super(message);
+    this.code = code;
+    this.status = status;
+  }
+}
+
+let renewing: Promise<boolean> | null = null;
+
+/** A new token for the sign-in: a clock an hour slow thinks the old one good. False when the server won't give one. Throws
+    when it gave no answer, which says nothing of the sign-in. Everyone who asks at once waits for the same one. */
+function renewed(): Promise<boolean> {
+  renewing ??= session.renew().finally(() => (renewing = null));
+  return renewing;
+}
+
 async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
-  const answer = await session.client()?.rpc(name, asks);
-  if (!answer) throw new Error('There is no server to ask.');
-  if (!answer.error) return answer.data;
-  const { message } = answer.error;
-  throw fieldsOf(answer.error)['code'] === NOT_ALLOWED && message !== NOT_THIS_CLASS
-    ? new Refused(message)
-    : answer.error;
+  const send = async () => {
+    const answer = await session.client()?.rpc(name, asks);
+    if (!answer) throw new Error('There is no server to ask.');
+    const { error, status = 0 } = answer;
+    return { ...answer, status, hasEnded: Boolean(error) && _isSessionExpiredRpcError(error, status) };
+  };
+  let answer = await send();
+  if (answer.hasEnded && (await renewed())) answer = await send();
+  const { data, error, status, hasEnded } = answer;
+  if (!error) return data;
+  const { message } = error;
+  const code = textOf(fieldsOf(error)['code']);
+  if (hasEnded || (code === NOT_ALLOWED && message !== NOT_THIS_CLASS)) throw new Refused(message);
+  throw code ? new Answered(message, code, status) : error;
 }
 
 export const server: Server = {
