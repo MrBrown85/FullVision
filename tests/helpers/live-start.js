@@ -27,6 +27,8 @@ class LiveServer {
   sent = [];
   /** The class each exchange was about, in order. */
   asked = [];
+  /** What the teacher is in every class: 'owner', 'manage', 'edit' or 'view'. */
+  role = 'owner';
   /** True: no answer, as with no internet. */
   isOff = false;
   #refuses = () => '';
@@ -88,7 +90,7 @@ class LiveServer {
   async ask(name, asks) {
     if (name === 'exchange') return this.#exchange(asks);
     if (this.isOff) throw new TypeError('Failed to fetch');
-    if (name === 'my_classes') return this.#demo.classes();
+    if (name === 'my_classes') return (await this.#demo.classes()).map(row => ({ ...row, role: this.role }));
     if (name === 'bulletin_readers') return this.#demo.readers(asks.p_class, asks.p_bulletins);
     return name === 'class_cards' ? [] : name === 'starter_uses' ? {} : null;
   }
