@@ -162,6 +162,10 @@ describe('grade math is in one place', () => {
       ['an overall over 4', '(grades: { overall: (of: string) => number }) => grades.overall("s") / 4'],
       ["a cell's level over 4", '(cell: { value: number }) => (cell.value / 4) * 100'],
       ['a percentage cut off', '(percentage: number) => percentage >= 86'],
+      // The four a student's page's reader had copied (its review, Dec 30), less a rubric with no rows, which says no name.
+      ['a Factor of nothing', '(factor: number) => (factor > 0 ? factor : 1)'],
+      ['Complete out of 1', '(scoring: string, total: number) => (scoring === "complete" ? 1 : total)'],
+      ['what a level is worth', '(row: Record<string, number>, level: number) => row[`level_${level}_value`] ?? level'],
       ['levels added in a loop', '(levels: number[], all: number) => all / levels.length'],
     ].map(([name, sum]) => [
       name,
@@ -240,7 +244,7 @@ describe('the list only gets shorter', () => {
     'a.ts': { calc: ['formatLevel', 'levelCode'] },
     'b.ts': { calc: ['formatShare'], sums: ['points / total'] },
   };
-  const all = { isThere: () => true, isNew: () => false };
+  const all = { isThere: () => true, isNew: () => false, had: () => false };
   it.each([
     ['one name out and another in', { ...before, 'a.ts': { calc: ['formatLevel', 'getOverallProficiency'] } }],
     [
@@ -256,8 +260,12 @@ describe('the list only gets shorter', () => {
     expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, all)).toEqual([]);
     expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, all)).toEqual([]);
     const moved = { 'a.ts': before['a.ts'], 'c.ts': before['b.ts'] };
+    // One it has only now learned to see was there before.
+    const seen = { ...before, 'a.ts': { ...before['a.ts'], sums: ['level / 4'] } };
+    expect(grown(before, seen, { ...all, had: (file, sum) => file === 'a.ts' && sum === 'level / 4' })).toEqual([]);
+    expect(grown(before, seen, all)).toHaveLength(1);
     const isThere = file => file !== 'b.ts';
-    expect(grown(before, moved, { isThere, isNew: file => file === 'c.ts' })).toEqual([]);
-    expect(grown(before, moved, { isThere, isNew: () => false })).toHaveLength(1); // c.ts was there all along
+    expect(grown(before, moved, { ...all, isThere, isNew: file => file === 'c.ts' })).toEqual([]);
+    expect(grown(before, moved, { ...all, isThere })).toHaveLength(1); // c.ts was there all along
   });
 });

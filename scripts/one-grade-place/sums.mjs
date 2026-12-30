@@ -146,6 +146,30 @@ function isTable(node) {
   return lines.filter(isLine).length > 2;
 }
 
+const FACTOR = saying('factor weight');
+const WORTH = saying('worth value values points');
+const isNamed = (/** @type {any} */ node, /** @type {string} */ name) => bare(node)?.name === name;
+
+/** What stands in where a class or its work says nothing: factor > 0 ? factor : 1, scoring === 'complete' ? 1 : outOf, and
+    points[level] ?? level. @param {any} node */
+function isUsual(node) {
+  if (node.type === 'LogicalExpression')
+    return node.operator !== '&&' && isNamed(node.right, 'level') && says(node.left, WORTH);
+  if (node.type !== 'ConditionalExpression') return false;
+  const { test, consequent, alternate } = node;
+  if (test.type !== 'BinaryExpression') return false;
+  if (/^===?$/.test(test.operator) && [test.left, test.right].some(each => text(each) === 'complete'))
+    return number(consequent) === 1;
+  return test.operator === '>' && number(test.right) === 0 && number(alternate) === 1 && says(consequent, FACTOR);
+}
+/** Whether a name in it does, or a part of a name written out: row[`level_${level}_value`].
+    @param {any} node @param {(name: string) => boolean} what */
+function says(node, what) {
+  let found = false;
+  walk(node, each => void (found ||= what(each.name ?? each.value?.cooked ?? '')));
+  return found;
+}
+
 /** level.toFixed(1), Math.round(average). @param {any} node */
 const isRounded = node =>
   (node.type === 'CallExpression' && node.callee.property?.name === 'toFixed' && called(node.callee.object, isGrade)) ||
@@ -161,7 +185,8 @@ export function sumsIn(tree) {
       (isLimit(node, above) && 'a cut-off') ||
       (isMean(node, above) && 'a mean') ||
       (isShare(node) && 'points over a total, or a level over 4') ||
-      (isRounded(node) && 'a level rounded');
+      (isRounded(node) && 'a level rounded') ||
+      (isUsual(node) && 'what stands in for a setting nobody chose');
     if (what && !found.some(({ node: { start, end } }) => start <= node.start && node.end <= end))
       found.push({ what, node });
   });
