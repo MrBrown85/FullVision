@@ -103,7 +103,7 @@ export const readRecording = kept(
       owner,
       parts: parts.map(partOf),
       people: peopleOf(people),
-      link: parts.length ? null : linkOf(fields['link']),
+      link: linkOf(fields['link']),
       length: textOf(RecordingOver.length(classId, assessmentId, handBack({ ...fields, parts, members: people }))),
       day: sent && dayOf(classId, sent),
       first: parts.length ? firstOf(cell, raw) : null,
