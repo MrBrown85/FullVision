@@ -42,7 +42,7 @@ const NOT_SCORES = new Set(['status', 'comment', 'note']);
 function boxOf([give, ...more]: readonly Give[]): string | null {
   if (!give || more.length || !WORDS.has(give.part)) return null;
   const row = 'criterion' in give || 'competency' in give ? (give.criterion ?? give.competency) : '';
-  return [markKey(give), give.part, row].join('/');
+  return [markKey(give), give.part, row, ('whose' in give && give.whose) || ''].join('/');
 }
 
 const cellOf = ({ student, work }: Cell): Cell => ({ student, work });
@@ -68,9 +68,9 @@ class OpenMarks implements Marks {
     return this.#press(classId, gives, made, (give, { group, work, press }) => {
       const why = refusal(give, work, press.read(give));
       if (why) return why;
-      if (give.part === 'comment') {
-        const { isGroups = false, ...edit } = give;
-        group.give(edit, isGroups);
+      if ('whose' in give) {
+        const { whose, ...edit } = give;
+        group.give(edit, whose);
       } else group.give(give);
       // Whoever is Missing or Excused has no day to write it.
       const hasDay = give.part === 'status' && press.read(give).parts['writeOn/'] !== undefined;

@@ -19,6 +19,8 @@ before(() => {
 });
 after(() => stop());
 
+const both = (...paragraphs) => paragraphs.join('\n\n');
+
 /** Group work on a rubric of two rows, with four students, and a quiz out of 10 that each does alone. */
 async function groupWork({ eachStudent = [], holds = false } = {}) {
   const room = await addClass(await addTeacher());
@@ -159,12 +161,22 @@ test('a comment written to one who is Missing is theirs: the others take the gro
   comment(dee, 'Call home');
   comment(dee, 'Call home, Dee');
   status(ben, null);
-  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', null, 'Call home, Dee']);
+  assert.deepEqual(await all('comment'), [
+    'Come and see me, Ada',
+    'Clear steps',
+    null,
+    both('Clear steps', 'Call home, Dee'),
+  ]);
   assert.deepEqual(await all('level', 'method'), [null, 3, null, 3]);
-  // Back herself, Dee still has hers (Colin, Dec 29, 2026: "Keep it with them").
+  // Back herself, Dee still has hers, after the group's (Colin, Dec 29, 2026: "Keep it with them", then "Yes, keep both").
   status(dee, null);
   status(cal, null);
-  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', 'Clear steps', 'Call home, Dee']);
+  assert.deepEqual(await all('comment'), [
+    'Come and see me, Ada',
+    'Clear steps',
+    'Clear steps',
+    both('Clear steps', 'Call home, Dee'),
+  ]);
   assert.deepEqual(await all('level', 'method'), [null, 3, 3, 3]);
 });
 
@@ -203,13 +215,13 @@ test('a comment written to one who was Missing stays with them when the group ha
     'Come and see me, Ada',
   ]);
   comment(ada, '');
-  // Back to Group Grade takes it off with the rest of her own.
+  // Graded Separately and back, the line she had in the group is still hers.
   status(ada, 'missing');
   comment(ada, 'Only Ada');
   status(ada, null);
   marks.separate(room.id, cell(ada), true);
   marks.separate(room.id, cell(ada), false);
-  assert.deepEqual(await all('comment'), [null, null, null, null]);
+  assert.deepEqual(await all('comment'), ['Only Ada', null, null, null]);
 });
 
 test('Clear Score on one clears everyone who shares the grade; one with their own keeps it, and nobody moves', async () => {
@@ -533,4 +545,184 @@ test('nothing is undone on work, or for a student, no longer here', async () => 
   assert.equal(marks.undo(room.id), null);
   team.unshift(ada);
   assert.deepEqual(await levelOn(all), [3, 3, 3, 3]);
+});
+
+/* The group's comment and one student's own line are kept side by side (Colin, Dec 29, 2026: "Yes, keep both";
+   docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md). The student has the group's, then theirs as a new
+   paragraph, and nobody else has theirs. */
+const ownLine = ({ marks, room, cell }, student, put, row = {}) =>
+  marks.give(room.id, [{ ...cell(student), part: row.criterion ? 'line' : 'comment', put, whose: 'student', ...row }]);
+
+test('a line for one student stands under the group’s comment, and each is changed and emptied without the other', async () => {
+  const work = await groupWork();
+  const { team, level, comment, status, all } = work;
+  const [ada, ben] = team;
+  const rest = words => Array(3).fill(words);
+  level(ada, 'method', 3);
+  ownLine(work, ada, 'See me, Ada.');
+  assert.deepEqual(await all('comment'), ['See me, Ada.', ...rest(null)]);
+  comment(ben, 'Good group work.');
+  assert.deepEqual(await all('comment'), [both('Good group work.', 'See me, Ada.'), ...rest('Good group work.')]);
+  // Changed from her own side too: what is typed for the group is the group's.
+  comment(ada, both('Better.', 'Keep going.'));
+  ownLine(work, ada, both('See me.', 'Bring the graph.'));
+  assert.deepEqual(await all('comment'), [
+    both('Better.', 'Keep going.', 'See me.', 'Bring the graph.'),
+    ...rest(both('Better.', 'Keep going.')),
+  ]);
+  comment(ben, null);
+  assert.deepEqual(await all('comment'), [both('See me.', 'Bring the graph.'), ...rest(null)]);
+  comment(ben, 'Good group work.');
+  ownLine(work, ada, null);
+  assert.deepEqual(await all('comment'), Array(4).fill('Good group work.'));
+  // The same words in both are read once, and each is still changed alone.
+  ownLine(work, ada, 'Good group work.');
+  assert.deepEqual(await all('comment'), Array(4).fill('Good group work.'));
+  comment(ben, null);
+  assert.deepEqual(await all('comment'), ['Good group work.', ...rest(null)]);
+  // The grade goes on reaching everyone, and Missing takes off the group's alone.
+  comment(ben, 'Clear steps.');
+  level(ben, 'method', 2);
+  assert.deepEqual(await all('level', 'method'), [2, 2, 2, 2]);
+  status(ada, 'missing');
+  assert.deepEqual(await all('comment'), ['Good group work.', ...rest('Clear steps.')]);
+  status(ada, null);
+  assert.deepEqual(await all('comment'), [both('Clear steps.', 'Good group work.'), ...rest('Clear steps.')]);
+  assert.deepEqual(await all('separate'), Array(4).fill(null));
+});
+
+test('Undo and Redo of the group’s comment, or of one student’s line, change only that one, whichever came last', async () => {
+  const work = await groupWork();
+  const { room, team, marks, comment, all } = work;
+  const [ada, ben] = team;
+  comment(ben, 'Good group work.');
+  ownLine(work, ada, 'See me, Ada.');
+  marks.undo(room.id);
+  assert.deepEqual(await all('comment'), Array(4).fill('Good group work.'));
+  marks.redo(room.id);
+  assert.deepEqual((await all('comment'))[0], both('Good group work.', 'See me, Ada.'));
+  // An older press taken back by its own message, with the other changed since.
+  const made = marks.give(room.id, [{ ...work.cell(ben), part: 'comment', put: 'Clear steps.' }]).change;
+  const back = marks.backFrom(room.id, [made], work.cell(ben));
+  ownLine(work, ada, 'Come at lunch.');
+  assert.equal(back.stands(), true);
+  back.turn();
+  assert.deepEqual(await all('comment'), [
+    both('Good group work.', 'Come at lunch.'),
+    ...Array(3).fill('Good group work.'),
+  ]);
+  const hers = ownLine(work, ada, 'Never mind.').change;
+  const hersBack = marks.backFrom(room.id, [hers], work.cell(ada));
+  comment(ben, 'Well measured.');
+  assert.equal(hersBack.stands(), true);
+  hersBack.turn();
+  assert.deepEqual(await all('comment'), [
+    both('Well measured.', 'Come at lunch.'),
+    ...Array(3).fill('Well measured.'),
+  ]);
+});
+
+test('changed on two devices at once, neither reaches the wrong student, and the next grade goes to everyone', async () => {
+  const work = await groupWork();
+  const { room, team, changes, level, comment, all } = work;
+  const [ada, ben] = team;
+  level(ada, 'method', 3);
+  comment(ben, 'Good group work.');
+  ownLine(work, ada, 'See me, Ada.');
+  await changes.send();
+  const phone = openChanges({
+    store: memoryStore(randomUUID()),
+    now: fineClock,
+    newId: randomUUID,
+    server: { exchange: sent => server.exchange(room.owner, sent) },
+  });
+  await phone.open(room.id);
+  await phone.send();
+  // The group's on this one, then hers on the phone, which hasn't seen it.
+  comment(ben, 'Clear steps.');
+  const onPhone = openMarks({
+    changes: phone,
+    workOf: () => ({
+      scoring: 'levels',
+      total: null,
+      hasOwnLevels: false,
+      rows: [room.method, room.results],
+      besides: [],
+      boxes: {},
+      groups: [team],
+      eachStudent: [],
+    }),
+    isOnRoster: () => true,
+    holdsGrades: () => false,
+  });
+  ownLine({ ...work, marks: onPhone }, ada, 'Come at lunch.');
+  await changes.send();
+  await phone.send();
+  await changes.send();
+  assert.deepEqual(await all('comment'), [
+    both('Good group work.', 'Come at lunch.'),
+    ...Array(3).fill('Clear steps.'),
+  ]);
+  level(ada, 'method', 4);
+  assert.deepEqual(await all('level', 'method'), [4, 4, 4, 4]);
+  assert.deepEqual(await all('separate'), Array(4).fill(null));
+  assert.deepEqual(await all('comment'), [both('Clear steps.', 'Come at lunch.'), ...Array(3).fill('Clear steps.')]);
+});
+
+test('changed by an app that knows only one text, what is hers still never goes to the others', async () => {
+  const work = await groupWork();
+  const { room, team, changes, cell, level, comment, all } = work;
+  const [ada, ben] = team;
+  const asOneText = put => changes.add(room.id, [{ ...cell(ada), part: 'comment', put }]);
+  level(ada, 'method', 3);
+  comment(ben, 'Good group work.');
+  ownLine(work, ada, 'See me, Ada.');
+  // Hers changed in it, then the group's, then the group's taken out.
+  for (const [text, hers] of [
+    [both('Good group work.', 'See me at lunch, Ada.'), 'See me at lunch, Ada.'],
+    [both('Good work.', 'See me at lunch, Ada.'), 'See me at lunch, Ada.'],
+    ['See me at lunch, Ada.', 'See me at lunch, Ada.'],
+  ]) {
+    asOneText(text);
+    level(ben, 'method', 2);
+    level(ben, 'method', 3);
+    assert.deepEqual(await all('comment'), [both('Good group work.', hers), ...Array(3).fill('Good group work.')]);
+    assert.deepEqual(await all('level', 'method'), [3, 3, 3, 3]);
+  }
+});
+
+test('Graded Separately she keeps both in one comment; Back to Group Grade takes off what she got since, not her line', async () => {
+  const work = await groupWork();
+  const { room, team, marks, cell, level, comment, all } = work;
+  const [ada, ben] = team;
+  const apart = isApart => marks.separate(room.id, cell(ada), isApart);
+  const hers = async () => (await all('comment'))[0];
+  level(ada, 'method', 3);
+  comment(ben, 'Good group work.');
+  ownLine(work, ada, 'See me, Ada.');
+  apart(true);
+  assert.equal(await hers(), both('Good group work.', 'See me, Ada.'));
+  comment(ben, 'Clear steps.');
+  assert.equal(await hers(), both('Good group work.', 'See me, Ada.'));
+  comment(ada, both('Good group work.', 'See me, Ada.', 'Your graph is sharp.'));
+  apart(false);
+  assert.deepEqual(await all('comment'), [both('Clear steps.', 'See me, Ada.'), ...Array(3).fill('Clear steps.')]);
+  marks.undo(room.id);
+  assert.equal(await hers(), both('Good group work.', 'See me, Ada.', 'Your graph is sharp.'));
+  // Taken out of her comment while she was on her own, it is gone.
+  comment(ada, 'Your graph is sharp.');
+  apart(false);
+  assert.deepEqual(await all('comment'), Array(4).fill('Clear steps.'));
+});
+
+test('a line kept on a row stands under the group’s comment there too', async () => {
+  const work = await groupWork();
+  const { room, team, give, all } = work;
+  const [ada, ben] = team;
+  ownLine(work, ada, 'Ada, plan first.', { criterion: room.method });
+  give(ben, 'line', 'Plan together.', 'method');
+  assert.deepEqual(await all('line', 'method'), [
+    both('Plan together.', 'Ada, plan first.'),
+    ...Array(3).fill('Plan together.'),
+  ]);
 });

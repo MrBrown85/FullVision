@@ -7,20 +7,20 @@ interface OnRow {
   readonly competency?: string;
 }
 
+/** Whose words these are in a group: typed in the group's box, or on the line for this one student. Not said, a comment is the
+    group's, or their own while they are Missing or Excused. */
+export type Whose = 'group' | 'student';
+
 /** One part of one student's mark, as a screen gives it. Null, false or no words: cleared. */
 export type Give = Cell &
   (
     | { readonly part: 'score'; readonly put: Points | { readonly complete: boolean } | null }
     | ({ readonly part: 'level'; readonly put: { readonly level: number; readonly sign: number } | null } & OnRow)
-    | ({ readonly part: 'line' | 'beyond' | 'own'; readonly put: string | null } & OnRow)
+    | ({ readonly part: 'line' | 'beyond'; readonly put: string | null; readonly whose?: Whose } & OnRow)
+    | ({ readonly part: 'own'; readonly put: string | null } & OnRow)
     | { readonly part: 'status'; readonly put: 'missing' | 'excused' | 'late' | null }
     | { readonly part: 'note'; readonly put: string | null }
-    | {
-        readonly part: 'comment';
-        readonly put: string | null;
-        /** Typed in the group's box, not for this one student. */
-        readonly isGroups?: true;
-      }
+    | { readonly part: 'comment'; readonly put: string | null; readonly whose?: Whose }
     | { readonly part: 'tick'; readonly checkbox: string; readonly put: boolean }
     | {
         readonly part: 'reading';

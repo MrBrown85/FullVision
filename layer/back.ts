@@ -1,8 +1,10 @@
 // What Undo puts back of a press on marks, when other things have happened since
 // (docs/decisions/2026-12-29-undo-after-something-changed.md). Where withdrawing the press leaves each mark as it should be
 // now, it is withdrawn, and a newer mark from another device stays. Otherwise the marks are given, as any others are.
+import { isWords, saying, wordsOn } from './alone.ts';
+import type { Words } from './alone.ts';
 import { isAlike, isSame, markKey, partKey } from './change.ts';
-import type { Edit, Json, MarkEdit, MarkState } from './change.ts';
+import type { Edit, Held, Json, MarkEdit, MarkState } from './change.ts';
 import type { Changes } from './changes.ts';
 import { GroupPress, isApartOn, isShared, rowIn } from './group.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -33,9 +35,13 @@ export interface Back {
 }
 
 /** One part, as it was before the press and as that left it. */
-interface Did {
+interface Put {
   readonly was: Json;
   readonly left: MarkEdit;
+}
+/** The same, with whose words they were and are, where it changed some: the group's, the student's own, or both. */
+interface Did extends Put {
+  readonly words?: { readonly was: Words; readonly left: Words; readonly moved: readonly (keyof Words)[] };
 }
 
 const isMark = (edit: Edit): edit is MarkEdit => !('thing' in edit);
@@ -45,15 +51,36 @@ class MarksBack implements Back {
   readonly #needs: BackNeeds;
   readonly #made: Made;
   readonly #did: readonly Did[];
+  /** Part by part, as the server has it: a text and the note on it are two. */
+  readonly #puts: readonly Put[];
   /** Everyone's marks on the work it touched, as it left them. */
   readonly #left: ReadonlyMap<string, MarkState>;
 
-  constructor(needs: BackNeeds, made: Made, did: readonly Did[]) {
+  constructor(needs: BackNeeds, made: Made, puts: readonly Put[]) {
     this.#needs = needs;
     this.#made = made;
-    this.#did = did;
-    const cells = did.flatMap(({ left }) => [left, ...this.#mates(left)]);
+    this.#puts = puts;
+    const cells = puts.flatMap(({ left }) => [left, ...this.#mates(left)]);
     this.#left = new Map(cells.map(cell => [markKey(cell), this.#now(cell)]));
+    const others = puts.filter(({ left }) => !isWords(left) && left.part !== 'wrote');
+    this.#did = [...others, ...[...this.#left.keys()].flatMap(key => this.#wordsDid(this.#cellAt(key)))];
+  }
+
+  /** What the press did to the student's comments, by whose words they are. */
+  #wordsDid(cell: Cell): readonly Did[] {
+    const now = this.#now(cell);
+    const mine = this.#puts.filter(({ left }) => markKey(left) === markKey(cell));
+    const before = new Press(() => now);
+    for (const { left, was } of mine) before.put({ ...left, put: was });
+    const then = before.read(cell);
+    const texts = new Map([...Object.entries(then.parts), ...Object.entries(now.parts)]);
+    return [...texts].flatMap(([key, held]) => {
+      if (!isWords(held)) return [];
+      const [was, left] = [wordsOn(then.parts, key), wordsOn(now.parts, key)];
+      const moved = (['groups', 'own'] as const).filter(side => was[side] !== left[side]);
+      const edit = { ...held, ...cell };
+      return moved.length ? [{ was: null, left: edit, words: { was, left, moved } }] : [];
+    });
   }
 
   stands(): boolean {
@@ -62,7 +89,7 @@ class MarksBack implements Back {
     if (!cell) return theirs.some(this.#isAsLeft);
     if (!this.#workOf(cell) || !this.#needs.isOnRoster(this.#made.classId, cell.student)) return false;
     if (this.#did.some(({ left }) => this.#isGivenSince(left))) return false;
-    const own = theirs.filter(({ left }) => left.student === cell.student && left.part !== 'wrote');
+    const own = theirs.filter(({ left }) => left.student === cell.student);
     return theirs.some(this.#isAsLeft) && own.every(this.#isAsLeft);
   }
 
@@ -87,7 +114,8 @@ class MarksBack implements Back {
   /** The marks with the press withdrawn, as the server would leave them. */
   #withdrawn(): Press {
     const press = this.#press();
-    for (const { left, was } of this.#did.filter(this.#isAsLeft)) press.put({ ...left, put: was });
+    for (const { left, was } of this.#puts)
+      if (isSame(putAt(this.#now(left), left), left.put)) press.put({ ...left, put: was });
     return press;
   }
 
@@ -101,18 +129,37 @@ class MarksBack implements Back {
     for (const did of back) {
       // The group's grade that Missing took off comes from the group.
       if (isTheirs(did) && this.#mates(did.left).length) continue;
-      press.put({ ...did.left, put: did.was });
-      for (const student of this.#joined(did)) press.put({ ...did.left, put: did.was, student });
+      this.#putBack(press, did, did.left.student);
+      for (const student of this.#joined(did)) this.#putBack(press, did, student);
     }
     for (const cell of freed) this.#group(press, cell)?.comeBack(back.some(did => isTheirs(did) && isOf(did, cell)));
     return press;
+  }
+
+  /** As it was. Of a comment only what the press changed: the group's words, or the student's own. */
+  #putBack(press: Press, { left, was, words }: Did, student: StudentId): void {
+    const at = { student, work: left.work };
+    if (!words) return press.put({ ...left, put: was, student });
+    const mark = press.read(at);
+    const sides = words.moved.filter(side => side === 'groups' || student === left.student);
+    const back = Object.fromEntries(sides.map(side => [side, words.was[side]]));
+    const held: Held = left;
+    for (const each of saying(mark, held, { ...wordsOn(mark.parts, partKey(held)), ...back }))
+      press.put({ ...each, ...at });
   }
 
   #press = (): Press => new Press(key => this.#needs.changes.read(this.#made.classId, key));
   #now = (cell: Cell): MarkState => this.#needs.changes.read(this.#made.classId, markKey(cell));
   #before = (cell: Cell): MarkState => this.#left.get(markKey(cell)) ?? this.#now(cell);
   #workOf = ({ work }: Cell): Work | null => this.#needs.workOf(this.#made.classId, work);
-  #isAsLeft = ({ left }: Did): boolean => isSame(putAt(this.#now(left), left), left.put);
+  #isAsLeft = ({ left, words }: Did): boolean => this.#isOn(this.#now(left), left, words);
+
+  /** Whether a mark has what the press left. */
+  #isOn(mark: MarkState, left: MarkEdit, words: Did['words'], sides = words?.moved): boolean {
+    if (!words || !sides) return isSame(putAt(mark, left), left.put);
+    const now = wordsOn(mark.parts, partKey(left));
+    return sides.every(side => now[side] === words.left[side]);
+  }
 
   #cellAt(key: string): Cell {
     const [student = '', work = ''] = key.split('/');
@@ -141,21 +188,19 @@ class MarksBack implements Back {
 
   /** The student is graded separately since, and keeps the grade they had (Colin, Dec 29, 2026). */
   #isKept = ({ left }: Did): boolean =>
-    (isShared(left) || left.part === 'wrote') &&
-    !this.#isApart(this.#before(left), left) &&
-    this.#isApart(this.#now(left), left);
+    isShared(left) && !this.#isApart(this.#before(left), left) && this.#isApart(this.#now(left), left);
 
   /** Undone, this takes Missing or Excused off. */
   #isFreed = ({ left, was }: Did): boolean =>
     left.part === 'status' && isWithheld(this.#now(left)) && was !== 'missing' && was !== 'excused';
 
   /** Those who had no part in the group's grade, and have it since. */
-  #joined({ left }: Did): readonly StudentId[] {
-    if (!isShared(left)) return [];
+  #joined({ left, words }: Did): readonly StudentId[] {
+    if (!isShared(left) || (words && !words.moved.includes('groups'))) return [];
     const shares = (mark: MarkState): boolean => !isWithheld(mark) && !this.#isApart(mark, left);
     return this.#mates(left)
       .filter(mate => !shares(this.#before(mate)) && shares(this.#now(mate)))
-      .filter(mate => isSame(putAt(this.#now(mate), left), left.put))
+      .filter(mate => this.#isOn(this.#now(mate), left, words, words && ['groups']))
       .map(({ student }) => student);
   }
 
@@ -171,7 +216,7 @@ const isOf = ({ left }: Did, { student, work }: Cell): boolean => left.student =
 /** The way back from what these changes, of one press, did. Asked for as the press ends: it goes by what is there then. */
 export function backFrom(needs: BackNeeds, made: Made): Back {
   const { changes } = needs;
-  const did = new Map<string, Did>();
+  const did = new Map<string, Put>();
   for (const { edit, was } of changes.did(made.ids)) {
     if (!isMark(edit))
       return {
