@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
+import { newScores } from './new-scores.js';
 import { CORS, expect, test } from './saves.js';
 import { IS_NEW, SERVER, TEACHER } from './where.js';
 
@@ -75,9 +76,10 @@ test('a mark tried before the sign-in is known to have ended is never sent; one 
 }) => {
   const read = await readerOf(database);
   const [ben, cleo] = [await read('Ben'), await read('Cleo')];
+  const [fresh] = newScores(1, [ben]);
   const context = page.context();
   await context.setOffline(true);
-  await type(page, 'Ben Cedar', 15);
+  await type(page, 'Ben Cedar', fresh);
   await expect.poll(async () => (await kept(page)).waiting).toBe(1);
   // The page before must not send it as the internet comes back: that is no part of this.
   const saves = SERVER.url + '/rest/v1/**';
@@ -88,7 +90,7 @@ test('a mark tried before the sign-in is known to have ended is never sent; one 
   await page.reload();
   await check.isAsked();
   await context.unroute(saves, cut);
-  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText('15');
+  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText(String(fresh));
   await press(page, 'Cleo Dale', 3);
   expect(await read('Ben')).toBe(ben); // nothing goes yet
   await check.end();
@@ -99,7 +101,7 @@ test('a mark tried before the sign-in is known to have ended is never sent; one 
   await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
   await page.getByRole('button', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/dashboard/);
-  await expect.poll(() => read('Ben')).toBe(15);
+  await expect.poll(() => read('Ben')).toBe(fresh);
   expect(await read('Cleo')).toBe(cleo);
 });
 
@@ -123,15 +125,16 @@ for (const [how, isHeard] of [
 
 test('once the check passes, a mark tried too early is nowhere, and the next goes in', async ({ page, database }) => {
   const read = await readerOf(database);
-  const cleo = await read('Cleo');
+  const [ben, cleo] = [await read('Ben'), await read('Cleo')];
+  const [fresh] = newScores(1, [ben]);
   const check = await holdCheck(page);
   await page.reload();
   await check.isAsked();
   await press(page, 'Cleo Dale', 2);
   await check.pass();
   await isOpen(page);
-  await type(page, 'Ben Cedar', 8);
-  await expect.poll(() => read('Ben')).toBe(8);
+  await type(page, 'Ben Cedar', fresh);
+  await expect.poll(() => read('Ben')).toBe(fresh);
   await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
   expect(await read('Cleo')).toBe(cleo);
 });
@@ -141,6 +144,7 @@ test('opened with no internet, it can be marked in, and the mark is kept and goe
   database,
 }) => {
   const read = await readerOf(database);
+  const [fresh] = newScores(1, [await read('Ben')]);
   // The page itself comes from this computer, as it does from the app's own copy (e2e/new-app-offline.spec.js).
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
@@ -149,14 +153,14 @@ test('opened with no internet, it can be marked in, and the mark is kept and goe
   await page.context().route(SERVER.url + '/**', cut);
   await page.reload();
   await isOpen(page);
-  await type(page, 'Ben Cedar', 10);
+  await type(page, 'Ben Cedar', fresh);
   await expect.poll(async () => (await kept(page)).waiting).toBe(1);
   await page.context().unroute(SERVER.url + '/**', cut);
   await page.evaluate(() => {
     Reflect.deleteProperty(navigator, 'onLine');
     dispatchEvent(new Event('online'));
   });
-  await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(10);
+  await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(fresh);
 });
 
 test('the server never answers, and the computer sleeps meanwhile: it opens, and can be marked in', async ({
@@ -164,6 +168,7 @@ test('the server never answers, and the computer sleeps meanwhile: it opens, and
   database,
 }) => {
   const read = await readerOf(database);
+  const [fresh] = newScores(1, [await read('Ben')]);
   await page.clock.install();
   const check = await holdCheck(page);
   await page.reload();
@@ -171,10 +176,10 @@ test('the server never answers, and the computer sleeps meanwhile: it opens, and
   await isLocked(page);
   await page.clock.fastForward('08:00:00');
   await isOpen(page);
-  await type(page, 'Ben Cedar', 6);
+  await type(page, 'Ben Cedar', fresh);
   await expect.poll(async () => (await kept(page)).waiting).toBe(1);
   await check.drop();
-  await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(6);
+  await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(fresh);
 });
 
 for (const isGood of [true, false])
