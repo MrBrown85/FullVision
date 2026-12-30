@@ -100,6 +100,7 @@ function scoresIn(row: Fields, isComplete: boolean): readonly Confirmed[] {
     }));
 }
 
+/** `now`: the score it replaces, if it does. */
 function cellOf(row: Fields, score: Confirmed, now: Json | undefined): Fields {
   const isIn = (put: Json | undefined, name: string) => numberOf(fieldIn(put, name));
   const pointsIn = (put: Json | undefined) =>
@@ -133,7 +134,7 @@ function plannedFor(classId: ClassId, assessmentId: AssessmentId, row: Fields): 
   const scores = scoresIn(row, isComplete).map(score => ({ score, would: confirmOf(mark, score) }));
   const cells = scores
     .filter(({ would }) => would === 'new' || would === 'moved')
-    .map(({ score }) => cellOf(row, score, mark.parts[partKey(score)]?.put));
+    .map(({ score, would }) => cellOf(row, score, would === 'moved' ? mark.parts[partKey(score)]?.put : undefined));
   const waits =
     Number(row['waiting']) > 0 ||
     Object.values(fieldsOf(fieldsOf(row['marked'])['questions'])).some(each => fieldsOf(each)['result'] === 'waiting');
