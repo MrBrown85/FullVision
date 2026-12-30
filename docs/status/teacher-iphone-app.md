@@ -12,7 +12,7 @@ It prints every server call the phone reaches and every label and sentence each 
 
 The plan's calls hold: this list is the iPhone's screens, and the iPad and Mac get their own (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`); no hiding or blurring names or grades anywhere; grade math runs `shared/calc.ts` on the phone (Colin, Dec 19). Which Apple part each screen and icon becomes, and what Apple offers beyond the web page: `docs/plans/swift-teacher-app-apple-parts.md`.
 
-**Since December 29 2026** the live site runs on a new data layer and new tables. The app's pack does too when it is built with `FV_LAYER=new` (`scripts/build-teacher-pack.mjs`; `tests/phone-new-layer.test.js`); without it the app is still on the old ones. The server calls and `shared/` files named below are the old layer's.
+**Since December 29 2026** the live site runs on a new data layer and new tables. The app does too, with nothing to set (`scripts/build-teacher-pack.mjs`; `tests/phone-new-layer.test.js`). What an app from before then had yet to send goes to the old tables (`tests/phone-update.test.js`), is counted there, and is entered again by hand (`ios/README.md`, On a Real iPhone). The sync dot can stay red until Sign Out though nothing is lost: when a student flag or an assessment edit was refused and then saved again, and when a mark was sent while the phone was full. The server calls and `shared/` files named below are the old layer's.
 
 ## What the List Found for the Plan
 

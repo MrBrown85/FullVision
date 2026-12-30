@@ -30,9 +30,7 @@ struct ShakeUndoTests {
   private func lab() async throws -> Lab {
     let store = Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
     let engine = Engine(store: store, host: nil)
-    try await engine.start()
-    _ = try await engine.call("FullVisionTeacher.startDemo()")
-    _ = try await engine.call("FullVisionTeacher.open()")
+    try await engine.beginDemo()
     let cell = Rules.Cell(
       classId: .init(rawValue: "sci8"), studentId: .init(rawValue: "st2"), assessmentId: .init(rawValue: "sci8a1"))
     let door = Door(engine)

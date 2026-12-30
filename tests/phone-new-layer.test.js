@@ -1,5 +1,5 @@
 /**
- * The iPhone teacher app on the new data layer (FV_LAYER=new; docs/decisions/2026-12-26-a-new-data-layer-and-database.md),
+ * The iPhone teacher app on the new data layer (docs/decisions/2026-12-26-a-new-data-layer-and-database.md),
  * run as the phone runs it, with what the app keeps for it (layer/app/). A teacher marks and adds work with no internet and
  * closes the app; opened again and back online, the server has each once. The server is the one Demo Mode has, which is
  * held to the new database's own tests.
@@ -9,17 +9,8 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, expect, it } from 'vitest';
 import { movedTo, sampleOf } from '../layer/demo/sample.ts';
 import { demoServer } from '../layer/demo/server.ts';
-import { packTeacherPack } from '../scripts/build-teacher-pack.mjs';
+import { packForPhone } from '../scripts/build-teacher-pack.mjs';
 import { fakeHost, runPack, settle, TEACHER } from './helpers/teacher-pack.js';
-
-async function packOnNewLayer() {
-  process.env.FV_LAYER = 'new';
-  try {
-    return await packTeacherPack();
-  } finally {
-    delete process.env.FV_LAYER;
-  }
-}
 
 const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.now());
 const classId = sample.id;
@@ -53,7 +44,7 @@ beforeEach(() => {
 /** The app opened, the one before it closed first. What it kept is in `host`, as it is on the phone's disk. */
 async function open() {
   close();
-  const run = await runPack({ host, storage: host.storage, pack: packOnNewLayer });
+  const run = await runPack({ host, storage: host.storage, pack: packForPhone });
   const { ctx } = run;
   close = run.close;
   ctx.crypto.randomUUID = () => randomUUID(); // as the app gives it
