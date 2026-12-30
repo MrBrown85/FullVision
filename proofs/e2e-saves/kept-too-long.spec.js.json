@@ -16,6 +16,54 @@
       "testHash": "e459845ce65e37d7",
       "why": "A computer whose clock jumps ahead would delete marks at once."
     },
+    "a teacher still signed in loses nothing, however long ago it was": {
+      "commit": "9c379ea1b",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"save\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "return id ? {",
+        "replace": "return id && Date.now() < Date.parse(textOf(user['last_sign_in_at'])) + 30 * 24 * 3_600_000 ? {"
+      },
+      "line": 38,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/session.ts",
+      "sourceHash": "973fc820cbc9d9a8",
+      "testHash": "4688691a801044f6",
+      "why": "A teacher who never signs out would lose their work 30 days after they last typed their password."
+    },
+    "in Demo Mode nothing is looked at: what a teacher left stays, and so does what the visitor did": {
+      "commit": "9c379ea1b",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 5; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "import { inDemoMode } from '../shared/data-demo.ts';",
+        "replace": "const inDemoMode = () => false;"
+      },
+      "line": 6,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "4688691a801044f6",
+      "why": "A visitor in Demo Mode would delete what a teacher left."
+    },
+    "one who has been in since loses nothing: the days are counted again, and the mark goes": {
+      "commit": "9c379ea1b",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 6; + Received  + 1; - Array [; -   \"mark\",; -   \"words\",; -   \"save\",; -   \"photo\",; - ]; + Array []",
+      "fault": {
+        "find": "keepHere(lastInOf(teacher.id), day);",
+        "replace": "keepHere(lastInOf(teacher.id), String(v2Queue.savedUser().last_sign_in_at).slice(0, 10));"
+      },
+      "line": 79,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/keptTooLong.ts",
+      "sourceHash": "adc2bd5c37231041",
+      "testHash": "4688691a801044f6",
+      "why": "The days would be counted from the sign-in, not from the last day they were in."
+    },
     "two teachers on one computer: only the one who hasn’t been in loses anything, and what is nobody’s goes in its own time": {
       "commit": "938b436f8",
       "date": "2026-12-30",
