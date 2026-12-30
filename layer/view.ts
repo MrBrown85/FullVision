@@ -1,7 +1,7 @@
 // What a teacher sees: the server's copy of a mark with this device's waiting changes laid over it, oldest first. The
 // database settles the same edits by the same rules (database/functions/mark-stand.sql); here every waiting change is
 // newer than the copy under it, so laying them in order is enough.
-import { isAlike, isSame, markKey, partKey, placeKey } from './change.ts';
+import { isAlike, markKey, partKey, placeKey } from './change.ts';
 import type { Answer, Change, Edit, Held, Json, MarkState, ThingRow } from './change.ts';
 
 const EMPTY: MarkState = { parts: {}, returned: {} };
