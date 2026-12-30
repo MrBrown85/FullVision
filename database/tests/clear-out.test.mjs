@@ -3,10 +3,21 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { ask, makeDatabase } from '../throwaway.mjs';
+import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
 import { putFile, storedNames, sweep } from './student-app.mjs';
-import { addClass, addTeacher, change, deviceFor, fields, level, newStudent, stored, undoOf } from './world.mjs';
+import {
+  addAdult,
+  addClass,
+  addTeacher,
+  change,
+  deviceFor,
+  fields,
+  level,
+  newStudent,
+  stored,
+  undoOf,
+} from './world.mjs';
 import { storedThing, words } from './world.mjs';
 
 let stop = () => {};
@@ -223,6 +234,32 @@ test('files students handed in go once a class is a year unopened, and the grade
   assert.deepEqual(await stored(mine, mine.ben, 'level'), { level: 3, sign: 0 });
   assert.equal((await storedThing(mine, 'markup', markup)).put.text, said);
   assert.notEqual(await storedThing(mine, 'handin', handin), null);
+});
+
+test('the owner is told which classes will lose their files and when, and nobody else is', async () => {
+  const others = [await addClass(owner), await addClass(owner), await addClass(owner)];
+  const [empty, recent, deleted] = others;
+  for (const room of [mine, recent, deleted]) await handIn(room, room.ben, 'Neat.');
+  const unopenedFor = (room, days) =>
+    ask(`update fv.class set opened_at = now() - interval '${days} days' where id = '${room.id}'`);
+  for (const room of [mine, empty, deleted]) await unopenedFor(room, 340);
+  await unopenedFor(recent, 200);
+  await goneFor('class', deleted.id, 1);
+  const going = async person => JSON.parse(await askAs(person, 'select public.photos_going()'));
+  const after = await ask(`select to_json(opened_at + interval '1 year') from fv.class where id = '${mine.id}'`);
+  // The page and the recording: what is in fv.recording_part and fv.take was never handed in.
+  assert.deepEqual(await going(owner), [{ class: mine.id, goAfter: JSON.parse(after), files: 2 }]);
+  // Asking is not opening it.
+  assert.equal((await going(owner)).length, 1);
+
+  for (const person of [await addTeacher(), await addAdult(mine, 'edit'), await addAdult(mine, 'view')])
+    assert.deepEqual(await going(person), []);
+  await assert.rejects(going(null), /42501/);
+
+  await unopenedFor(mine, 366);
+  assert.equal((await going(owner)).length, 1);
+  await clearOut();
+  assert.deepEqual(await going(owner), []);
 });
 
 test('files with nothing left that uses them are taken out of storage, and no others', async () => {
