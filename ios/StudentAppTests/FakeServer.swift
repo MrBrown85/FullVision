@@ -105,6 +105,10 @@ actor FakeServer: StudentServer {
 
   // Quizzes are Demo Mode's sample; saves are kept as they came.
   private(set) var quizSaves: [(question: String, answer: JSON?, version: Int?)] = []
+  /// A save lands and the phone never hears that it did.
+  private var losing = false
+  /// A save is on its way until it is let through.
+  private var saveHeld = false
   var result: QuizResultReply?
   func quizList(_ me: SignedIn) async throws(Refusal) -> QuizListReply {
     try note("quiz-list")
@@ -113,13 +117,6 @@ actor FakeServer: StudentServer {
   func quiz(_ id: String, newTry: Bool, _ me: SignedIn) async throws(Refusal) -> QuizReply {
     try note("quiz", newTry ? "new" : "")
     return try await demo.quiz(id, newTry: newTry, me)
-  }
-  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ me: SignedIn) async throws(Refusal)
-    -> QuizSaveReply
-  {
-    try note("quiz-save")
-    quizSaves.append((question, answer, version))
-    return try await demo.quizSave(id, question: question, answer, version: version, me)
   }
   func quizSend(_ id: String, _ me: SignedIn) async throws(Refusal) -> QuizSendReply {
     try note("quiz-send")
@@ -296,6 +293,21 @@ final class FakeStore: SessionStore, @unchecked Sendable {
     return kept == nil
   }
   func write(_ signedIn: SignedIn?) { if signedIn == nil || !isLocked { kept = signedIn } }
+}
+
+extension FakeServer {
+  func loseReplies(_ on: Bool) { losing = on }
+  func holdSaves(_ on: Bool) { saveHeld = on }
+  func quizSave(_ id: String, question: String, _ answer: JSON?, version: Int?, _ me: SignedIn) async throws(Refusal)
+    -> QuizSaveReply
+  {
+    try note("quiz-save")
+    while saveHeld { try? await Task.sleep(for: .milliseconds(10)) }
+    quizSaves.append((question, answer, version))
+    let reply = try await demo.quizSave(id, question: question, answer, version: version, me)
+    if losing { throw Refusal(code: "network") }
+    return reply
+  }
 }
 
 /// Waits until `done` is true, up to 10 s. A save lands after a timer and a reply, and GitHub's simulator can be

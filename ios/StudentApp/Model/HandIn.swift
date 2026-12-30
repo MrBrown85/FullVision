@@ -22,7 +22,13 @@ final class HandIn: Identifiable {
   let writing: Writing?
   private(set) var step = Step.check
   private(set) var pages: [WorkPage] = []
-  private(set) var message: String?
+  /// What was said last. The writing's own message, said when it stopped a Hand In, goes when the writing's does.
+  private(set) var message: String? {
+    get { isWritings && writing?.message != said ? nil : said }
+    set { (said, isWritings) = (newValue, false) }
+  }
+  private var said: String?
+  private var isWritings = false
   private(set) var isReading = false
   /// How many pages fit; fewer where the teacher has added some.
   private(set) var room = 30
@@ -130,6 +136,7 @@ final class HandIn: Identifiable {
         step = .check
         message =
           writing.message ?? (writing.other == nil ? Refusal().words : Refusal(code: "draft_changed").handInWords)
+        isWritings = writing.message != nil
         return
       }
       keptDraft = writing.rev
