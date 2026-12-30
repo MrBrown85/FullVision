@@ -19,6 +19,7 @@ const CALLS = [
   'files_arrived',
   'cards_were_printed',
   'unlock_cards',
+  'photos_going',
 ];
 
 /** In the page, before its own scripts: today's stand-in is made there, and each of these calls goes past it to Node. */
@@ -179,6 +180,7 @@ export class SignedIn {
     if (name === 'printed_pages') return this.#server.pages(classId, asks.p_printed);
     if (name === 'bulletin_readers') return this.#server.readers(classId, asks.p_bulletins);
     if (name === 'files_arrived') return this.#server.door.arrived(classId, asks.p_files);
-    return name === 'class_cards' ? [] : null;
+    // No cards made yet, and no class so long unopened that its photos are to go.
+    return name === 'class_cards' || name === 'photos_going' ? [] : null;
   }
 }
