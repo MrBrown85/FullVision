@@ -7,7 +7,7 @@ import type { Piece } from '../layer/grades/graded-class.ts';
 import { gradeOn, groupForStudents, overallForStudents } from '../layer/grades/overall.ts';
 import { isInTerm } from '../layer/grades/over-time.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
-import { levelRead } from '../layer/grades/scale.ts';
+import { levelRead, pointsPercent } from '../layer/grades/scale.ts';
 import { figure, percentText, pointsText, stepName, wordOf as anyWordOf } from '../layer/grades/words.ts';
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
@@ -117,7 +117,7 @@ function markOf({ grades, student }: Reported, piece: Piece): Mark {
       return {
         score: pointsText(cell.points),
         outOf: pointsText(total),
-        percent: style === 'proficiency' ? '' : percentText((cell.points / total) * 100),
+        percent: style === 'proficiency' ? '' : percentText(pointsPercent(cell.points, total)),
         word: style === 'letter' ? anyWordOf(cell.level) : '',
       };
     }
