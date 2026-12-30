@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "shared/supabase.ts > and Sign Out takes this teacher’s saves off the device, but not what another has yet to send": {
+      "commit": "ae2002565",
+      "date": "2026-12-30",
+      "failure": "expected [] to deeply equal [ Array(1) ]",
+      "fault": {
+        "find": "(key.startsWith('fv-') && !isAside(key))",
+        "replace": "key.startsWith('fv-')"
+      },
+      "line": 428,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/supabase.ts",
+      "sourceHash": "42694b9908dae198",
+      "testHash": "bfd54849fd25f5fb",
+      "why": "The next teacher's Sign Out deletes what the first has yet to send."
+    }
+  },
+  "test": "tests/class-copies-wipe.test.js"
+}

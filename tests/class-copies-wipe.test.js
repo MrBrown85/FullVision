@@ -117,6 +117,17 @@ describe('shared/supabase.ts', () => {
     expect(await gone()).toBe(true);
   });
 
+  it('and Sign Out takes this teacher’s saves off the device, but not what another has yet to send', async () => {
+    load();
+    const anothers = 'fv-outbox-aside-11111111-1111-4111-8111-111111111111';
+    for (const key of ['fv-sync-queue-v1', 'fv-outbox-teacher', 'gb-owner', 'sb-example-auth-token', anothers])
+      localStorage.setItem(key, '{}');
+    globalThis.v2Queue = { stats: () => ({ queued: 0, deadLettered: 0 }), flush: async () => ({}) };
+    globalThis.PhotoQueue = { wipe: async () => ({ ok: true }) };
+    await window.signOut({ force: true });
+    expect(Array.from({ length: localStorage.length }, (_, at) => localStorage.key(at))).toEqual([anothers]);
+  });
+
   it('when the session has expired', async () => {
     load();
     await open(DB);
