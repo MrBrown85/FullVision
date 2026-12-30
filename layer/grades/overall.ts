@@ -26,7 +26,8 @@ interface Parts {
 const isShown = (value: number | null): value is number => value !== null && value > 0;
 const levelShown = (value: number | null): Shown | null =>
   isShown(value) ? { text: figure(value), level: levelRead(value) } : null;
-const letterShown = (grades: Grades, percent: number | null): Shown | null =>
+/** "B 82%", for a % as the class shows one. */
+export const letterShown = (grades: Grades, percent: number | null): Shown | null =>
   percent === null ? null : { text: `${grades.letter(percent)} ${percent}%`, level: levelOfPercent(percent) };
 
 /** Those of the two that the class's style shows. */

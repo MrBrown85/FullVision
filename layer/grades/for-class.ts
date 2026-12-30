@@ -4,6 +4,7 @@ import type { Assessments } from '../assessments.ts';
 import { markKey } from '../change.ts';
 import type { Changes } from '../changes.ts';
 import type { Fields } from '../fields.ts';
+import type { GradingSettings } from '../grading-fields.ts';
 import type { AssessmentId, ClassId } from '../ids.ts';
 import type { Progress } from '../progress.ts';
 import { number } from '../reads.ts';
@@ -26,14 +27,13 @@ interface Needs {
   readonly today: (classId: ClassId) => string;
 }
 type Work = ReturnType<Assessments['list']>[number];
-type Class = Fields<'class'>;
 
 /** 65%, where the class has chosen none. */
 const DECAY = 0.65;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** The day it was where the class is, at this moment. */
-function dayAt(moment: string, timeZone: string): string {
+export function dayAt(moment: string, timeZone: string): string {
   if (DAY.test(moment)) return moment;
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' })
     .formatToParts(new Date(moment))
@@ -43,12 +43,15 @@ function dayAt(moment: string, timeZone: string): string {
 }
 
 /** BC's report cards show a whole % from Grade 10. */
-function isWholePercent({ roundPercent, grade }: Class): boolean {
+function isWholePercent({ roundPercent, grade }: GradingSettings): boolean {
   const year = Number(/\d+/.exec(grade ?? '')?.[0]);
   return roundPercent ?? (year >= 10 && year <= 12);
 }
 
-const settingsOf = (own: Class): Omit<GradedClass, 'today' | 'categories' | 'folders' | 'competencies' | 'work'> => ({
+/** What the grades need of a class beside what it has in it, as its teacher set it up. */
+export const settingsOf = (
+  own: GradingSettings,
+): Omit<GradedClass, 'today' | 'categories' | 'folders' | 'competencies' | 'work'> => ({
   style: own.gradingStyle,
   method: own.method,
   decay: own.decay || DECAY,
@@ -117,7 +120,7 @@ export function pieceOf(
   };
 }
 
-function classOf(needs: Needs, classId: ClassId, own: Class): GradedClass {
+function classOf(needs: Needs, classId: ClassId, own: GradingSettings): GradedClass {
   const { things, work } = needs;
   const folders = things.list(classId, 'folder');
   const courses = things.list(classId, 'course');
