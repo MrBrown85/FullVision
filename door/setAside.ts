@@ -25,10 +25,10 @@ export const namesFrom = (starts: readonly string[]): readonly string[] =>
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id of the last sign-in here
 export const lastHere = (): TeacherId | null => readHere('gb-owner') as TeacherId | null;
 
-/** The last day a teacher was signed in here (keptTooLong.ts). */
-export const lastInOf = (whose: string): string => `fullvision ${whose} last in`;
-/** They are here: until the day is known, nothing says they have been away. */
-export const isHereNow = (teacher: TeacherId): void => dropHere(lastInOf(teacher));
+/** The day a teacher was first found not signed in here (keptTooLong.ts). */
+export const awaySince = (whose: string): string => `fullvision ${whose} away since`;
+/** They are signed in. Nothing says how long someone here has been away, whatever becomes of their sign-in next. */
+export const isHereNow = (teacher: TeacherId): void => dropHere(awaySince(teacher));
 
 type Kept = readonly (readonly [name: string, words: string])[];
 const copied = (whose: TeacherId | 'class', starts: readonly string[]): Kept =>

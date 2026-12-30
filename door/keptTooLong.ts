@@ -1,6 +1,7 @@
 // What a teacher left on this device and never came back for. It goes once they haven't been signed in here for 30 days
 // (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md): saves, photos, words half written, and the marks the new
-// layer has yet to send. What is nobody's counts from the day it was first seen here.
+// layer has yet to send. The days count from the first one they were found not signed in, so a sign-in that ends while
+// FullVision is closed leaves them all 30 to come back in. What is nobody's counts from the day it was first seen.
 import { forgetAccount } from '../layer/browser-store.ts';
 import type { TeacherId } from '../layer/ids.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
@@ -9,7 +10,7 @@ import { PhotoQueue } from '../shared/photo-queue.ts';
 import { ASIDE } from '../shared/unfinished.ts';
 import { dropHere, keepHere, readHere } from './device.ts';
 import { savedTeacher } from './session.ts';
-import { IN_PLACE, isHereNow, lastHere, lastInOf, namesFrom } from './setAside.ts';
+import { IN_PLACE, isHereNow, lastHere, awaySince, namesFrom } from './setAside.ts';
 
 const DAYS_KEPT = 30;
 const DAY = 24 * 3_600_000;
@@ -24,8 +25,8 @@ const TEACHERS = /^(?:fullvision |fv-outbox-aside-)([\da-f]{8}(?:-[\da-f]{4}){3}
 async function knownDay(): Promise<string | null> {
   // oxlint-disable-next-line no-restricted-globals -- no data: only the clock of the site this page came from
   const answer = await fetch('/sw.js', { method: 'HEAD', cache: 'no-store' }).catch(() => null);
-  const age = Number(answer?.headers.get('age') ?? 0) * 1000; // an answer kept on the way has the day it was first given
-  const [said, here] = [Date.parse(answer?.headers.get('date') ?? '') + age, Date.now()];
+  // Netlify's date is now, however old its own copy of the file is: the answer's age isn't to be added.
+  const [said, here] = [Date.parse(answer?.headers.get('date') ?? ''), Date.now()];
   return Math.abs(said - here) < DAY ? new Intl.DateTimeFormat('sv-SE').format(here) : null;
 }
 const daysFrom = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
@@ -53,36 +54,35 @@ async function whoLeft(): Promise<readonly Whose[]> {
   return [...new Set(all)].filter(whose => !isSignedIn(whose));
 }
 
-/** Everything kept for them, and last the day they were in, so what fails is tried again. */
+/** Everything kept for them, and last the day they were first away, so what fails is tried again. */
 async function forget(whose: Whose): Promise<void> {
   const owner = whose === NOBODY ? null : whose;
   const own = namesFrom([`fullvision ${whose} `, ASIDE + whose, ...(owner ? [] : ['fullvision class aside '])]);
   const left = !savedTeacher() && inPlace() === whose ? [...namesFrom(IN_PLACE), 'gb-owner'] : [];
-  for (const name of [...own, ...left]) if (name !== lastInOf(whose)) dropHere(name);
+  for (const name of [...own, ...left]) if (name !== awaySince(whose)) dropHere(name);
   // With a teacher signed in, what says no owner is theirs to send.
   if (owner !== null || !savedTeacher()) {
     v2Queue.forget(owner);
     await PhotoQueue.forget(owner);
   }
   if (owner && !isSignedIn(owner)) await forgetAccount(owner);
-  dropHere(lastInOf(whose));
+  dropHere(awaySince(whose));
 }
 
-/** As FullVision opens, and again while it stays open: notes that whoever is signed in is here today, and deletes what has
-    waited too long for everyone else. */
+/** As FullVision opens, and again while it stays open: deletes what has waited too long for whoever isn't signed in. */
 export async function letOldWorkGo(): Promise<void> {
   if (inDemoMode()) return;
-  const day = await knownDay();
   const teacher = savedTeacher();
   if (teacher) isHereNow(teacher.id);
+  const day = await knownDay();
   if (!day || inDemoMode()) return;
-  if (teacher) keepHere(lastInOf(teacher.id), day);
   const left = await whoLeft();
   // Its days were of something that has gone: what is found next has its own.
-  if (!left.includes(NOBODY)) dropHere(lastInOf(NOBODY));
+  if (!left.includes(NOBODY)) dropHere(awaySince(NOBODY));
   for (const whose of left) {
-    const last = readHere(lastInOf(whose));
-    if (!last) keepHere(lastInOf(whose), day);
-    else if (daysFrom(last, day) > DAYS_KEPT && !isSignedIn(whose)) await forget(whose);
+    const since = readHere(awaySince(whose));
+    if (isSignedIn(whose)) continue; // since this began
+    if (!since) keepHere(awaySince(whose), day);
+    else if (daysFrom(since, day) > DAYS_KEPT) await forget(whose);
   }
 }
