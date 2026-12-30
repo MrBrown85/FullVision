@@ -182,13 +182,21 @@ test('the server never answers, and the computer sleeps meanwhile: it opens, and
   await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(fresh);
 });
 
+// A student's page opens on Bulletins while the class has one, and the tests after open it on Assignments. The page is closed
+// first, so a test that fails sends no more.
+const WORDS = 'Only for those signed in';
+test.afterEach(async ({ page }) => {
+  await page.close();
+  await ask(`delete from fv.bulletin where words like ${quoted(`${WORDS} %`)}`);
+});
+
 for (const isGood of [true, false])
   test(`Bulletins asks the server for nothing of the class before the sign-in is checked, ${isGood ? 'and for it once that passes' : 'nor once it is turned down'}`, async ({
     page,
     database,
     saves,
   }) => {
-    const words = `Only for those signed in ${randomUUID()}`;
+    const words = `${WORDS} ${randomUUID()}`;
     await page.goto(`/bulletins?course=${database.course}`);
     await page.getByRole('button', { name: /^Write to/ }).click();
     await page.getByRole('form').getByRole('textbox', { name: 'Words', exact: true }).fill(words);
