@@ -88,6 +88,10 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 
 `perf-ab.yml` times a change to how pages load (imports, script tags, the build, the preload or precache list) on its pull request, base against branch on one runner. It fails, without gating, when the branch is over 10% slower on every page or never draws a page the base draws. Read its comment before merging; a page over 5% slower is worth a look. Never compare two separate `perf.yml` runs: runners differ more than such a change does.
 
+### The computer app's speed
+
+`e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments on a class with about 640 pieces of student work in, after each merge (`perf.yml`, the `computer-app` job), and is red when a step is over its limit. To set the limits again after a change that is meant to be slower, run Speed by hand with 10 rounds and set each well above the slowest of them.
+
 ### The build
 
 Specs run against `dist/`, the Vite build Netlify publishes.

@@ -102,7 +102,9 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
   ],
   ['scripts/launch-images.mjs', ["  { page: 'teacher/app.html', kinds: ['pad'], schemes: ['light', 'dark'] },\n", '']],
   ['.github/workflows/perf-ab.yml', ["      - 'teacher/*.html'\n", ''], ["      - 'teacher/**/*.js'\n", ''], ["      - 'teacher/**/*.ts'\n", '']], // prettier-ignore
-  ['.github/workflows/perf.yml', ["'teacher/**', ", '']],
+  ['.github/workflows/perf.yml', ["        'teacher/**',\n", '']],
+  ['e2e-perf/speed.spec.js', [" * What does fail on a class like that is tests/speed-guard.test.js, which\n * counts work instead of timing it.\n", " * What does fail is e2e-perf/new-app.spec.js, for the computer app.\n"]], // prettier-ignore
+  ['docs/plans/speed-assessment.md', ['`tests/speed-guard.test.js` counts what each draw and click costs on Assignments, the Gradebook and the grader, against `tests/speed-baseline.json`, in every pull request (#1379).', '`e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments on a class with 640 pieces of work in, after each merge, and is red over its limits. The old app’s `tests/speed-guard.test.js` went with the old app.']], // prettier-ignore
   ['.github/workflows/new-app-nightly.yml', [", and the rebuilt Gradebook beside today's, measured and pixel by\n# pixel (e2e-visual/gradebook-match/). A pull request", '. A pull request'], ["    # A Mac draws words as teachers' Macs do: Linux's are a pixel off here and there, which the match would report.\n", ''], ["Three Macs and the match's own are four of", 'Three Macs are three of'], ['          - browser: chromium\n            on: macos-26\n            run: npm run match:gradebook\n', ''], [/      - name: Keep the match's report and pictures\n[\s\S]*?gradebook-match\/\n\n/, '']], // prettier-ignore
   [
     'package.json',
