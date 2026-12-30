@@ -6,7 +6,7 @@ import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
-import { _isSessionExpiredRpcError } from '../shared/data-server-errors.ts';
+import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
