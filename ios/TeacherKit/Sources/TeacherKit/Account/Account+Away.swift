@@ -17,10 +17,12 @@ extension Account {
   }
 
   /// Asked once the app is open, and each time it is on screen again. Only once the server has said again that the sign-in
-  /// is over, and the day is known. The first time, the days begin.
+  /// is over, and the day is known. The first time, the days begin. Nothing is waited for after the last look, so what is
+  /// deleted next is deleted by it.
   public func isAwayTooLong() async -> Bool {
     guard isAway, let today = await knownDay() else { return false }
-    if !hasEnded { _ = await refresh() }  // the server may take them back
+    // Asked last, every time: the server may take them back, or they may have signed in again while the day was asked for.
+    _ = await refresh()
     guard isAway, hasEnded else { return false }
     guard let since = defaults.object(forKey: Self.awaySince) as? Date else {
       defaults.set(today, forKey: Self.awaySince)

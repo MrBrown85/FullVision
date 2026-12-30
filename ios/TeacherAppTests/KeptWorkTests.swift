@@ -108,6 +108,16 @@ final class KeptWorkTests {
     #expect(settings.string(forKey: "teacher-ended") == nil)
   }
 
+  /// Back at the last moment, once all else has said that it goes.
+  @Test func theLookJustBeforeTheDeleteFindsThemBack() async {
+    away(80)
+    let app = await open(.init(isOver: true, takesBackOnceAskedTheDay: true))
+    #expect(isAllHere)
+    #expect(awaySince == nil)
+    #expect(app.account.state != .signedOut)
+    #expect(app.phase != .signIn)
+  }
+
   @Test(arguments: [-400.0, -2, 2, 400]) func aPhoneWhoseClockIsWrongDeletesAndNotesNothing(_ days: Double) async {
     away(80)
     let noted = awaySince
@@ -139,6 +149,8 @@ final class KeptWorkTests {
     struct Server: Sendable {
       /// The sign-in is over: it gives no new token.
       var isOver = false
+      /// Until the app has asked what day it is.
+      var takesBackOnceAskedTheDay = false
       /// How far its clock is from the phone's.
       var days = 0.0
       var isGone = false
@@ -150,7 +162,11 @@ final class KeptWorkTests {
     override func stopLoading() {}
 
     override func startLoading() {
-      let server = Self.server.get()
+      var server = Self.server.get()
+      if server.takesBackOnceAskedTheDay, request.url?.lastPathComponent == "health" {
+        server.isOver = false
+        Self.server.set(server)
+      }
       guard let url = request.url, !server.isGone else {
         client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
         return

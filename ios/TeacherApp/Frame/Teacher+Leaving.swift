@@ -15,10 +15,13 @@ extension Teacher {
   /// What a sign-in that ended by itself left on this phone goes once its teacher has been away more than 30 days: all that
   /// Sign Out takes, and Sign In is up (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md).
   func letOldWorkGo() async {
+    let opened = engine
     guard await account.isAwayTooLong() else { return }
     do { _ = try await door.signOut(true) } catch { return }  // nothing is half gone: the next opening tries again
-    account.signOutHere()
+    guard engine === opened else { return }  // they signed out themselves meanwhile, and may be in again
+    if account.hasEnded { account.signOutHere() }  // a sign-in made meanwhile stays, and opens the app anew
     reset()
+    if phase == .opening { await open() }
   }
 
   func leaveDemo() async {
