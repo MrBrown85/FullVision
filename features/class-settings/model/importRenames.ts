@@ -18,11 +18,24 @@ export const isSameName = (one: Named, other: Named): boolean => plain(nameSaid(
 /** "Sam" and "Samantha". */
 const isLonger = (one: string, other: string): boolean => one.startsWith(other) || other.startsWith(one);
 
+const wordsIn = (name: string): readonly string[] =>
+  plain(name)
+    .split(/[\s-]+/)
+    .filter(Boolean);
+
 /** One last name, or one that has gained or lost a part: "Fern" and "Fern-Ray", "Van Dyk" and "VanDyk". */
 function isSameLast(one: string, other: string): boolean {
-  const [words, others] = [one.split(/[\s-]+/), other.split(/[\s-]+/)];
+  const [words, others] = [wordsIn(one), wordsIn(other)];
+  if (!words.length || !others.length) return !words.length && !others.length;
   const [fewer, more] = words.length < others.length ? [words, others] : [others, words];
   return words.join('') === others.join('') || fewer.every(word => more.includes(word));
+}
+
+/** Whether any word of the second's last name is in the first's, as "Kaur" is for "Kaur Gill" and "Kaur Sidhu". That is
+    enough to doubt a rename, and too little to trust one. A part of a last name may stand with the first name. */
+function hasLastWordOf({ firstName, lastName }: Named, other: Named): boolean {
+  const words = [...wordsIn(firstName).slice(1), ...wordsIn(lastName)];
+  return wordsIn(other.lastName).some(word => words.includes(word));
 }
 
 /** What one goes by first: with no first name of their own, what they are called. */
@@ -96,6 +109,10 @@ export function doubtOf({ roster, withdrawn, students, matched, repeats }: Every
       ...here.filter(each => !isSettled(each)),
       ...(shared.isLonger ? [] : gone.filter(each => !each.isFound)),
     ];
-    return others.some(each => sharedBy(each, student)?.part === shared.part);
+    return others.some(
+      each =>
+        sharedBy(each, student)?.part === shared.part ||
+        (shared.part === 'last' && [student, row].some(name => hasLastWordOf(each, name))),
+    );
   };
 }

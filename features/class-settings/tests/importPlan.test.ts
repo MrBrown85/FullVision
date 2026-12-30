@@ -174,6 +174,14 @@ it.each([
   ],
   ['a withdrawn student has a longer last name', renames([bill], 'Thomas,Lee-Ray,222\n', ['Tom Lee-Ray'])],
   ['a withdrawn student has part of the last name', renames([bill], 'Thomas,Lee-Ray,222\n', ['Tom Ray'])],
+  [
+    'a new student shares one word of the last name',
+    renames([row('Bill', 'Kaur', '222')], 'Thomas,Kaur Sidhu,222\nWilliam,Kaur Gill,111\n'),
+  ],
+  [
+    'a new student has the other word of the last name',
+    renames([row('Bill', 'Kaur Gill', '222')], 'Thomas,Gill,222\nWilliam,Kaur,111\n'),
+  ],
   ['a new student has the last name', renames([bill], 'William,Lee,111\nThomas,Lee,222\n')],
 ])('gives no student somebody else’s name by itself, where %s', (_, found) => {
   expect(found).toEqual([]);
