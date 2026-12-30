@@ -132,7 +132,7 @@ export function pointsProblem(cell: Cell, points: number): string {
 export function setLevel(cell: Cell, rowId: RowId, level: Level | null): Saved {
   const known = readAssessment(cell.classId, cell.assessmentId)?.rows.some(row => row.id === rowId);
   const why = refusal(cell, 'levels') ?? (known ? null : 'not found');
-  const put = level && { level: level.level, sign: level.plusMinus };
+  const put = level && { level: level.level, sign: 0 };
   return giveTo(cell, why, [{ part: 'level', ...rowAt(cell, rowId), put }]);
 }
 
