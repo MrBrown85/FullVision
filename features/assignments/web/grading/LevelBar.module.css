@@ -112,7 +112,8 @@
   line-height: 1;
 }
 
-.sign:hover:not(:disabled) {
+/* Weighs no more than the chosen one's colours, so they stay under the pointer. */
+.sign:hover:where(:not(:disabled)) {
   background: color-mix(in srgb, currentColor 18%, transparent);
 }
 

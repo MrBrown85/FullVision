@@ -9,8 +9,9 @@ import { giveQuizOnForm } from '../../../data-api/quizOnForm.ts';
 import type { HeldQuiz } from '../model/held.ts';
 import {
   answeredOf,
-  isHeldChanged,
+  isTypedOn,
   NO_QUIZ,
+  placedOn,
   READING,
   readHeld,
   savedHeld,
@@ -101,13 +102,10 @@ function stopWaiting(): void {
   waiting ??= setTimeout(() => changeOnForm(() => ({ isWanted: false })), LONGEST_WAIT);
 }
 
-const isTypedOn = ({ held, started }: OnForm): boolean =>
-  isHeldChanged(held) && JSON.stringify(held.making?.quiz) !== JSON.stringify(started);
-
 giveQuizOnForm({
   open,
   hear: (says, isReady) => {
-    changeOnForm(() => ({ says }));
+    changeOnForm(form => ({ says, ...placedOn({ held: form.held, started: form.started }, says) }));
     if (!now) return { hasCard: false, isTyped: false, total: null, isTakenOff: false };
     if (isReady && now.isWanted) stopWaiting();
     const { opened, making } = now.held;

@@ -87,9 +87,11 @@ final class Session {
 
   /// Who is signed in, as the phone keeps it. With no one, nothing of a student stays on it.
   @discardableResult func readKept() -> Kept<SignedIn> {
+    // The Keychain first: it says whether the phone is locked, and settings read while it was look empty after that.
+    let found = store.look()
     let over = device.bool(forKey: Self.overKey)
     if over { forget() }
-    let kept = over ? .nothing : store.look()
+    let kept = over ? .nothing : found
     isLocked = !kept.isKnown
     switch kept {
     case .found(let me): signedIn = me

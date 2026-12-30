@@ -1,90 +1,162 @@
 ---
 title: Post Bulletins
+kind: job
 section: Student Page and Student Voice
-order: 1
-summary: Bulletins is a class's one-way feed. The teacher posts announcements and reminders from the laptop or the phone; students read them on the first tab of their Student Page, and the teacher sees who has seen each one.
-checked: 2026-12-19
+order: 7
+summary: Bulletins is a one-way feed of announcements and reminders for a class. Students read them on their Student Page, and the teacher sees who has seen each one.
+checked: 2026-12-29
 pages:
   - /bulletins
   - /dashboard
-demo: /bulletins
+demo: /dashboard
 keywords:
   - announcement
+  - reminder
   - feed
   - seen
   - reaction
 labels:
   - Bulletins
-  - Write a Bulletin
-  - Open Bulletins →
+  - Write to
   - Announcement
   - Reminder
-  - Stays Pinned Until
-  - Linked To
+  - Post
+  - Not Seen Yet
   - Add a Link
   - Link Address
-  - Link Name (Optional)
+  - Link Name
+  - Cancel
   - Add a File
+  - Stays Pinned Until
+  - Linked To
   - Let Students React
-  - Post
-  - Not Sent Yet
-  - Not Seen Yet
+  - Seen by
+  - Remind All
   - Edit
-  - Pin
   - Unpin
   - Delete
-  - Pinned
-  - Post a Photo
-  - Retake
-  - Class Settings
-  - Remove
   - Save
-  - ⋯
-  - Share
-  - Delete This Bulletin
+  - View as Student
+  - Open Bulletins →
+  - Class Settings
 next:
-  - use-fullvision-on-your-phone
-shots:
-  - file: post-bulletins.jpg
-    route: /bulletins
-    steps:
-      - wait 800
-      - click role=button[name=/^Seen by 25 of 27/]
-      - wait 400
-    selector: '#main'
+  - set-up-a-reflection
+walk:
+  - do:
+      - click role=link[name="Bulletins"]
+    alt: The Dashboard, with Bulletins ringed in the bar at the top.
+  - do:
+      - click role=button[name=/^Write to Block A/]
+    alt: The Bulletins page, with the box to write to Block A ringed.
+    crop: main
+  - do:
+      - click role=button[name="Announcement"]
+      - fill [placeholder="Write to Block A · Science 8"] | Bring safety goggles on Thursday.
+    alt: The open bulletin, with Announcement chosen and the box for the words ringed.
+    crop: role=form
+  - do:
+      - click role=button[name="Post"]
+    alt: A message about safety goggles typed, with Post ringed.
+    crop: role=form
+    done:
+      see: text="Not Seen Yet"
+      alt: The new announcement under Today, marked Not Seen Yet.
+  - do:
+      - click role=button[name="Add a Link"]
+      - fill role=textbox[name="Link Address"] | https://www.khanacademy.org
+    alt: The boxes for a link, with Link Address ringed.
+    crop: role=form
+  - do:
+      - point role=form >> role=button[name="Add a File"]
+    alt: The open bulletin, with Add a File ringed.
+    crop: role=form
+  - do:
+      - click role=button[name="Cancel"]
+      - wait 12000
+      - click role=button[name=/^Write to Block A/]
+      - click role=button[name="Reminder"]
+    alt: The open bulletin, with Reminder ringed.
+    crop: role=form
+  - do:
+      - point role=textbox[name="Stays Pinned Until"]
+    alt: A reminder, with the Stays Pinned Until date ringed.
+    crop: role=form
+  - do:
+      - select role=combobox[name="Linked To"] | Plate Boundaries Explainer
+    alt: A reminder, with the Linked To list ringed.
+    crop: role=form
+  - do:
+      - click role=switch[name="Let Students React"]
+    alt: The open bulletin, with the Let Students React switch ringed.
+    crop: role=form
+  - do:
+      - click role=button[name="Cancel"]
+      - wait 12000
+      - scroll role=button[name=/^Seen by 19 of 27/]
+      - click role=button[name=/^Seen by 19 of 27/]
+    alt: The Cell Theory announcement, with its Seen by line ringed.
+    crop: main
+  - do:
+      - scroll role=button[name=/^Remind All/]
+      - point role=button[name=/^Remind All/]
+    alt: The students who have not seen the bulletin, with Remind All 8 ringed.
+    crop: main
+  - do:
+      - scroll role=article[name=/^Reminder/] >> button[class*="more"]
+      - click role=article[name=/^Reminder/] >> button[class*="more"]
+    alt: The pinned reminder, with its ⋯ button ringed.
+    crop: role=article[name=/^Reminder/]
+  - do:
+      - point role=menuitem[name="Edit"]
+    alt: The ⋯ menu open, with Edit ringed above Share, Unpin and Delete.
+    crop: main
+  - do:
+      - press Escape
+      - scroll role=button[name="View as Student"]
+      - click role=button[name="View as Student"]
+    alt: The Bulletins page, with View as Student ringed at the top right.
+    crop: main
+    done:
+      see: text=/Previewing as/
+      alt: A preview of the Student Page on a phone, showing the class's bulletins.
 ---
 
-A bulletin is a short post to every student in a class: an announcement, or a reminder that stays at the top of the feed. Students read bulletins on their Student Page and cannot post or reply. Nothing on a bulletin is a grade.
+1. Choose **Bulletins** in the bar at the top.
+2. Select the **Write to** box, here for Block A.
+3. Choose **Announcement** or **Reminder**, then type the message in the **Write to** box, here "Bring safety goggles on Thursday."
+4. Choose **Post**.
 
-## Post a Bulletin
+Students read bulletins on the Student Page. Only the teacher writes them. **Open Bulletins →** on the Dashboard also opens the Bulletins page. Until the Student Page is on, the Bulletins page says so, with a link to **Class Settings**.
 
-1. Choose **Bulletins** in the tabs at the top, after Assignments, or **Write a Bulletin** on the Dashboard's Bulletins tile. **Open Bulletins →** on the tile opens the page.
-2. Select the grey box at the top of the page. Choose **Announcement** or **Reminder**, then write the words.
-3. For a reminder, set **Stays Pinned Until** to keep it at the top until that day, and choose an assessment under **Linked To** to link it to that piece of work.
-4. To add a website, choose **Add a Link**, then fill in **Link Address** and, if wanted, **Link Name (Optional)**. To add a photo or a PDF, choose **Add a File**. Both buttons sit beside the box, and again at the bottom of it.
-5. Turn on the switch at the right of **Let Students React** to let students answer with one emoji: ❤️, 👍, 👎, 😂, ‼️ or ❓. It is off for each new bulletin.
-6. Choose **Post**.
+## Add a Link or a File
 
-A bulletin written with no connection shows **Not Sent Yet** and goes out when the connection returns.
+1. In an open bulletin, choose **Add a Link** and fill in **Link Address**, here https://www.khanacademy.org. The **Link Name** box is optional.
+2. To add a photo or a PDF, choose **Add a File**.
 
-![The Bulletins page with its box at the top and the pinned reminder's list of who has not seen it](img/post-bulletins.jpg 'Who has seen a bulletin opens under it, with the students who have not seen it first.')
+## Set Up a Reminder
 
-## Seen By and Reactions
+1. If a bulletin is open, choose **Cancel**. Select the **Write to** box and choose **Reminder**.
+2. Set **Stays Pinned Until** to keep it at the top until that day.
+3. To tie it to a piece of work, choose the assessment under **Linked To**, here Plate Boundaries Explainer.
 
-Each bulletin shows how many students have seen it, such as "Seen by 25 of 27 · 2 Not Seen", or **Not Seen Yet**. The count includes only the students who can open their page: a paused student, a withdrawn student and a student with no card yet are not counted. Select the count to see who has and has not seen it. The button under the list, such as "Show It Again on These 2 Phones", moves the bulletin to the newest end of the feed for the students who have not seen it.
+## Let Students React
 
-With reactions on, students choose one of six emoji, and the bulletin shows how many chose each. Only the teacher sees who has seen a bulletin and who reacted.
+1. Turn on **Let Students React** so that students can answer with an emoji. It is off for a new bulletin.
 
-## Pin, Edit and Delete
+## See Who Has Seen It
 
-The ⋯ menu on a bulletin has **Edit**, **Pin** (or **Unpin**) and **Delete**. A pinned bulletin is listed under **Pinned**, above the rest; a reminder unpins itself after its Stays Pinned Until day. Delete asks first, and deletes the bulletin with its files and every student's Seen and reaction.
+1. If a bulletin is open, choose **Cancel**. Select a **Seen by** line, here on the Cell Theory announcement.
+2. **Remind All** puts the bulletin back at the top of the page for those who have not seen it.
 
-**Edit** opens the box on the bulletin, and everything in it can change: the words, **Announcement** or **Reminder**, the link, the dates, **Let Students React** and the files. **Remove** beside a file takes it off when you choose **Save**, and **Add a File** adds another, so a wrong photo can be swapped without posting again. Adding or removing a file needs a connection. Students see that the bulletin was edited, and who has already seen it is kept.
+The list also names who reacted, and how.
 
-## From the Phone
+## Edit, Pin or Delete
 
-On the phone app, **Bulletins** is the fourth tab. **Write a Bulletin** opens the same choices in a sheet, and says which class it posts to. **Post a Photo** opens the camera for a picture of the board, a page or anything else, with **Retake** before posting; a photo can show students, so check it for faces before it is posted. Select a bulletin's Seen line to see who has seen it. The **⋯** under a bulletin has **Edit**, then for a reminder **Pin** (or **Unpin**) and **Share**, then **Delete This Bulletin**. **Share** sends a reminder's words and link to the phone's share sheet, such as Teams or Mail.
+1. Open the ⋯ menu on a bulletin, here the **Reminder** under Pinned.
+2. Choose **Edit**, **Unpin** or **Delete**. A bulletin that is not pinned offers Pin instead. A reminder also has Share.
 
-## What Students See
+**Edit** opens the bulletin again; **Save** keeps the changes. **Delete** asks first. After that, students no longer see the bulletin, the record of who has seen it is deleted, and its files cannot come back.
 
-Bulletins needs the class's Student Page on in **Class Settings**; until then the page says so, and a bulletin can still be posted. On the Student Page, Bulletins is the first tab. A class with a bulletin opens on it, at a red New line above the ones the student has not seen; a class with none opens on Assignments. A pinned reminder also stays as a slim bar under the header, and a reminder linked to an assessment opens that assessment's card. A file's pages swipe sideways, and a link asks before it opens the website. A student sees their own reaction and nothing about classmates: no names and no counts.
+## See What Students See
+
+1. Choose **View as Student**.

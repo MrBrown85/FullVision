@@ -1,76 +1,109 @@
 ---
 title: Score a Student From the Gradebook
+kind: job
 section: Gradebook
 order: 2
-summary: Any cell in the Gradebook opens the grader for one student on one assessment, where a score is entered or changed. A level or points can also be typed into a selected cell.
-checked: 2026-11-05
+summary: A cell in the Gradebook opens the grader for one student on one assessment, where a score is entered or changed. Some scores can also be typed straight into the cell.
+checked: 2026-12-29
 pages:
   - /gradebook
 demo: /gradebook
+window: 1440x1200
 labels:
   - Gradebook
-  - Emerging
-  - Developing
+  - Cece Adeyemi
   - Proficient
-  - Extending
-  - Score
-  - Complete
-  - Incomplete
+  - Research Quality
+  - Critical Analysis
+  - Presentation
+  - Plate Boundaries Explainer
+  - Done
+  - Draft
+  - Comment
   - Overall Comment
   - Note for the Report
-  - Done
-  - Edit Score
-  - Clear Score
-  - Mark Missing
-  - Excuse
-  - Mark Late
-  - Add Observation
+  - Score
+  - Mid-Year Lab Skills Check
   - Missing
   - Excused
   - Late
-  - Undo
-  - Comment (Optional)
+  - Mark Missing
+  - Excuse
+  - Mark Late
   - Undo Missing
-  - Undo Excuse
-  - Undo Late
 next:
+  - return-grades
   - read-the-gradebook
-  - record-observations
-shots:
-  - file: score-a-student-from-the-gradebook.jpg
-    route: /gradebook
-    steps:
-      - 'click #gb-data tr[data-sid] >> nth=6 >> td >> nth=1'
-    clip: 240,12,960,790
+walk:
+  - do:
+      - click role=link[name="Gradebook"]
+    fresh: true
+    alt: The Dashboard, with Gradebook ringed in the bar at the top.
+  - do:
+      - click role=gridcell[name=/^Cece Adeyemi, Plate Boundaries Explainer/]
+    alt: The Gradebook, with the cell for Cece Adeyemi on Plate Boundaries Explainer ringed.
+  - do:
+      - click role=group[name="Research Quality"] >> role=button[name="Proficient"]
+      - click role=group[name="Critical Analysis"] >> role=button[name="Proficient"]
+      - click role=group[name="Presentation"] >> role=button[name="Proficient"]
+    alt: The grader for Cece Adeyemi, with Proficient chosen on two criteria and ringed on the third.
+  - do:
+      - click role=button[name="Done"]
+    alt: The grader with a level chosen on each criterion, and Done ringed at the top right.
+    done:
+      see: body:not(:has([role=dialog])) [aria-label^='Cece Adeyemi, Plate Boundaries Explainer'][aria-label$='Draft, not returned yet']
+      alt: The Gradebook, with 3.0 in Cece Adeyemi's cell inside a dashed outline.
+  - fresh: true
+    do:
+      - click role=link[name="Gradebook"]
+      - click role=gridcell[name=/^Cece Adeyemi, Mid-Year Lab Skills Check/]
+      - click role=button[name="Done"]
+    alt: The grader for Mid-Year Lab Skills Check, with Done ringed.
+  - do:
+      - press 2
+      - press Enter
+    ring: role=gridcell[name=/^Cece Adeyemi, Mid-Year Lab Skills Check/]
+    alt: The Gradebook, with 2 typed into Cece Adeyemi's cell for Mid-Year Lab Skills Check.
+    done:
+      see: role=gridcell[name=/^Cece Adeyemi, Mid-Year Lab Skills Check. 2.0, Developing, Draft/]
+      alt: Cece Adeyemi's cell reading 2.0, and the next student's cell open for typing.
+  - fresh: true
+    do:
+      - click role=link[name="Gradebook"]
+      - click role=gridcell[name=/^Cece Adeyemi, Plate Boundaries Explainer/]
+      - click role=button[name="Missing"]
+    alt: The grader, with Missing ringed above the rubric.
+  - do:
+      - click role=button[name="Done"]
+    alt: The grader with Missing chosen, and Done ringed.
+    done:
+      see: body:not(:has([role=dialog])) [aria-label$='Plate Boundaries Explainer: Missing']
+      alt: The Gradebook, with the Missing mark in Cece Adeyemi's cell.
 ---
 
-## Steps
+1. Choose **Gradebook**.
+2. Select the cell where the student's row meets the assessment, here **Cece Adeyemi** on **Plate Boundaries Explainer**.
+3. Select a level for each criterion, here **Proficient** for **Research Quality**, **Critical Analysis** and **Presentation**.
+4. Choose **Done**.
 
-1. Open the **Gradebook** and select the cell where the student's row meets the assessment's column. The grader opens for that student and assessment.
-2. Score the work the way the assessment is set up:
+The dashed outline means **Draft**: graded, not returned. See [Return Grades](return-grades).
 
-- For levels or a rubric, choose **Emerging**, **Developing**, **Proficient** or **Extending** for each competency or criterion. The − and + buttons inside the chosen level (point at it to see them) add a minus or a plus.
-- For points, type the points earned under **Score**. Points above the total, up to twice the total, count as extra credit. A higher number is not saved, and a message says so.
-- For Complete/Incomplete work, choose **Complete** or **Incomplete**. Choosing the same mark again clears it.
+The − and + on a chosen level add a minus or a plus. **Comment**, **Note for the Report** and **Overall Comment** are in the same grader.
 
-![The grader open on one student for an assessment scored on two competencies](img/score-a-student-from-the-gradebook.jpg 'The grader for one student. Each competency takes a level.')
-
-3. Each competency or criterion has a **Comment (Optional)** box and **Note for the Report** is below them; **Overall Comment** stays at the foot, over the grade.
-4. Choose **Done**. The cell shows the new score.
-
-The arrows beside the student's name, or the ← and → keys, move to the previous or next student on the same assessment. Esc closes the grader.
+On a points assessment, a **Score** box takes the place of the levels. Points above the total, up to twice the total, are extra credit. A higher number is not saved.
 
 ## Type a Score Into a Cell
 
-1. Select a cell. After the grader closes, the cell stays selected, and the arrow keys move the selection.
-2. Type a level from 1 to 4, or the points earned on points work, then press Enter. Enter saves and moves down to the next student. Esc cancels.
+1. In the **Gradebook**, select a cell, here Cece Adeyemi on **Mid-Year Lab Skills Check**. In the grader that opens, choose **Done**. The cell stays selected for typing.
+2. Type a level from 1 to 4, here 2 for Cece Adeyemi, then press Enter.
 
-A level typed on work scored on several competencies is given to each of them. Rubric and Complete/Incomplete work cannot be typed into a cell; select the cell or press Enter to open the grader.
+Enter saves and moves to the next student. Esc cancels. On a points assessment, type the points. A level typed on an assessment with several competencies goes to each of them. A rubric cell cannot be typed into.
 
 ## Mark Missing, Excused or Late
 
-Right-click a cell to open the cell menu: **Edit Score**, **Clear Score**, **Mark Missing**, **Excuse**, **Mark Late** and **Add Observation**. The grader has the same marks as **Missing**, **Excused** and **Late** at its top right.
+1. In the **Gradebook**, open the cell for Cece Adeyemi on **Plate Boundaries Explainer**. Choose **Missing**, **Excused** or **Late**.
+2. Choose **Done**.
 
-- **Mark Missing** and **Excuse** apply only to a cell with no score or feedback. Clear the score first.
-- **Clear Score** removes the score. **Undo** in the message that follows puts it back.
-- **Undo Missing**, **Undo Excuse** or **Undo Late** in the same menu takes a mark off.
+Right-clicking a cell also offers **Mark Missing**, **Excuse** and **Mark Late**. A score already entered is kept. **Undo Missing** in the same menu brings it back.
+
+**Late** shows as L beside a score. A cell with no score shows no L, though the mark is kept.

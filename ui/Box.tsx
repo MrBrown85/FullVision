@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import css from './Box.module.css';
+import { useOwnPress } from './useOwnPress.ts';
 
 /** A box over the page, with a title and something to answer. */
 export function Box(props: {
@@ -20,6 +21,7 @@ export function Box(props: {
   readonly children: ReactNode;
 }) {
   const { mustAnswer = false, keepsClicks = false, wide } = props;
+  useOwnPress();
   return (
     <ModalOverlay
       className={css['behind'] ?? ''}

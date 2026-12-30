@@ -81,8 +81,29 @@ interface Needs {
   readonly newId: () => string;
 }
 
+/** The things of a list by what one field says, each in the list's order. Made once for a list: `things.list` gives a new
+    one as soon as anything in the class changes. */
+function openIndex<T extends object>(fieldOf: (each: T) => string | null) {
+  const made = new WeakMap<readonly T[], Map<string | null, T[]>>();
+  return (list: readonly T[], value: string): readonly T[] => {
+    let by = made.get(list);
+    if (!by) {
+      by = new Map();
+      for (const each of list) {
+        const own = by.get(fieldOf(each));
+        if (own) own.push(each);
+        else by.set(fieldOf(each), [each]);
+      }
+      made.set(list, by);
+    }
+    return by.get(value) ?? [];
+  };
+}
+
 class OpenHandins implements Handins {
   readonly #needs: Needs;
+  readonly #ofWork = openIndex<Thing<'handin'>>(({ work }) => work);
+  readonly #ofHandin = openIndex<HandinFile>(({ handin }) => handin);
   /** The files each change made since the app opened put in. */
   readonly #sent = new Map<string, readonly FileId[]>();
 
@@ -94,13 +115,12 @@ class OpenHandins implements Handins {
     const { changes, things } = this.#needs;
     const senders = this.#senders(classId, { student, work });
     const files = things.list(classId, 'file');
-    return things
-      .list(classId, 'handin')
-      .filter(each => each.work === work && each.student !== null && senders.includes(each.student))
+    return this.#ofWork(things.list(classId, 'handin'), work)
+      .filter(({ student: sender }) => sender !== null && senders.includes(sender))
       .map(each => ({
         ...each,
         at: madeAt(changes.read(classId, `handin/${each.id}`)),
-        files: files.filter(({ handin }) => handin === each.id),
+        files: this.#ofHandin(files, each.id),
       }))
       .sort((one, other) => other.version - one.version || newestFirst(one.at, other.at));
   }

@@ -1,123 +1,172 @@
 ---
 title: Print Report Cards
+kind: job
 section: Reporting
-order: 3
-summary: Print Reports lays out a class's printed reports as one list of parts and prints one for every student at once. The parts that are switched on print in the order they are listed.
-checked: 2026-11-27
+order: 2
+summary: A class's report cards are printed from Reporting, all at once or one student at a time. The page shows each report as it will print.
+checked: 2026-12-30
 pages:
   - /reports
-demo: /reports
+keywords:
+  - report card
+  - PDF
+  - interim
+  - conference
+  - parent response
 labels:
   - Reporting
   - Print Reports
+  - Term 2
   - Setup
-  - Grades
   - Report Card
-  - Interim Update
-  - Conference Pack
+  - Which Students
+  - All Students
+  - Print
+  - Before You Print
+  - Print Without Them
+  - Return Them, Then Print
+  - Saved as Printed
+  - Live
   - On the Report
-  - Add a Part
   - Feedback Pages
-  - Assessments
-  - Choose Assessments
-  - Result
-  - Overall Proficiency
-  - Percent
-  - Course Grade
-  - Score
-  - Out Of
-  - Missing Work
-  - Only Missing Work
-  - Place
-  - After Part Above
-  - Student’s Name
-  - Cut Line
-  - Return By
-  - Comments Box Height
-  - Organize By
-  - One List
-  - Category
-  - Month
-  - Competency
-  - Columns
-  - One
-  - Two
-  - Range
-  - Last 10
-  - This Term
-  - Year to Date
-  - Category Grades
-  - Proficiency Word
-  - Work Habits
-  - Student Self-Assessment
-  - Lines to Write On
-  - Teacher Comment
-  - Hide
-  - Save
-  - Discard
-  - Keep Editing
-  - Edit Questions
-  - Edit Wording
-  - Parent / Guardian Response
-  - Letterhead
-  - Student Page Code
-  - Student Page
-  - Reset to Original Wording
+  - Add a Part
+  - Rubrics
   - Changes Apply To
   - Class
-  - Letter
-  - Legal
-  - One Student
-  - Everyone
-  - Print Reports
-  - Which Students
-  - Previous Page
-  - Next Page
-  - Paper
-  - This Student
-  - Name
-  - Print
-  - Live
-  - Print This Copy
+  - Cece
+  - Attendance
+  - Off for
+  - Teacher Comment
+  - Save
 next:
+  - write-comments
   - getting-ready-for-report-cards
-  - print-grades
-shots:
-  - file: print-report-cards.jpg
-    route: /reports
-    steps:
+walk:
+  - do:
+      - click role=link[name="Reporting"]
+    alt: The Dashboard, with Reporting ringed in the bar at the top.
+  - do:
       - click role=tab[name="Print Reports"]
-      - wait 800
-      - click .one-setup-btn
-      - click .one-setup-item >> text="Report Card"
-      - wait 4000
-    clip: 252,104,1176,700
+    alt: Reporting, with the Print Reports tab ringed at the top left.
+    crop: main
+  - do:
+      - click role=button[name=/^Setup/]
+      - hover role=menuitem[name="Report Card"]
+      - click role=menuitem[name="Report Card"]
+      - wait 12000
+    alt: The Setup menu open, with Report Card ringed.
+    crop: main
+  - do:
+      - click main >> role=button[name="Print Reports"]
+    alt: Cece Adeyemi's report card at the right, its parts at the left, and the Print Reports button ringed at the top.
+    crop: main
+  - do:
+      - 'select role=combobox[name="Which Students"] | All Students · 27'
+      - wait 2000
+      - click role=button[name=/^Print \d+ Pages/]
+    alt: The Print Reports window with All Students chosen, and the Print button ringed.
+  - do:
+      - click role=button[name="Print Without Them"]
+      - wait 1500
+    alt: A message naming two grades not returned yet, with Print Without Them ringed.
+    done:
+      see: role=region[name="Saved as Printed"]
+      alt: The report cards printed, with the message Saved as Printed.
+  - do:
+      - click role=switch[name="Rubrics"] >> xpath=../..
+      - wait 12000
+    ring: role=switch[name="Rubrics"] >> xpath=../..
+    alt: The parts of the report, each with a switch, and the switch beside Rubrics ringed.
+    crop: main
+  - do:
+      - click role=group[name="Changes Apply To"] >> role=button[name="Cece"]
+    alt: Changes Apply To at the top of the parts, with Cece ringed beside Class.
+    crop: main
+  - do:
+      - click role=switch[name="Attendance"] >> xpath=../..
+      - wait 12000
+    alt: Changes applying to Cece only, with the switch beside Attendance ringed.
+    crop: main
+  - do:
+      - click role=group[name="Changes Apply To"] >> role=button[name="Class"]
+    alt: Attendance gone from Cece's report, with Class ringed beside Changes Apply To.
+    crop: main
+    done:
+      see: text="Off for Cece"
+      alt: Changes applying to the class again, with Off for Cece under Attendance and its switch on.
+      crop: main
+  - do:
+      - scroll role=group[name="Teacher Comment"] >> role=button >> nth=1
+      - click role=group[name="Teacher Comment"] >> role=button >> nth=1
+      - fill main >> textarea | Cece explains her results clearly. Her next step is to label both axes on every graph.
+      - point main >> textarea
+    alt: The Teacher Comment open for typing on the report card, ringed.
+    crop: main
+  - do:
+      - scroll role=heading[name="Cece Adeyemi"]
+      - click role=heading[name="Cece Adeyemi"]
+      - scroll role=group[name=/^Save your changes/]
+      - click role=group[name=/^Save your changes/] >> role=button[name="Save"]
+    alt: The message Save your changes to Cece's comment, with Save ringed.
+    crop: main
+video: print-report-cards.mp4
+length: 0:53
+scenes:
+  - say: 'Report cards are printed from Reporting. Open the Print Reports tab.'
+    steps:
+      - click role=link[name="Reporting"] @Reporting
+      - click role=tab[name="Print Reports"] @tab
+  - say: 'Open Setup, and choose Report Card. The page shows each report as it will print.'
+    steps:
+      - click role=button[name=/^Setup/] @Setup
+      - click role=menuitem[name="Report Card"] @Card
+  - say: 'The switches at the left take a part off, or put it back. The line above the pages counts the sheets for the class.'
+    steps:
+      - point role=switch[name="Rubrics"] >> xpath=../.. @switches
+      - point text=/sheets for the class/ @line
+  - say: 'When the pages look right, choose Print Reports. Under Which Students, choose All Students.'
+    steps:
+      - click main >> role=button[name="Print Reports"] @Reports
+      - 'select role=combobox[name="Which Students"] | All Students · 27 @All'
+  - say: 'Before You Print names what is missing, such as attendance. Then choose Print.'
+    steps:
+      - point text="Before You Print" @Before
+      - click role=button[name=/^Print \d+ Pages/] @choose
+  - say: 'If some grades are not returned, a message lists them. Choose Print Without Them to leave them out.'
+    steps:
+      - point role=list[name="Drafts"] @message
+      - click role=button[name="Print Without Them"] @Them
+  - say: 'The print window opens in the browser, and FullVision saves a copy of what was printed.'
+    steps:
+      - point role=region[name="Saved as Printed"] @window
 ---
 
-## Steps
+1. Choose **Reporting**.
+2. Open the **Print Reports** tab. Check the report in the list beside it, here **Term 2**.
+3. Open **Setup** and choose **Report Card**. The pages at the right show what prints.
+4. Choose **Print Reports** at the top right.
+5. Under **Which Students**, choose **All Students**, or leave it on one student. Then choose **Print**, which gives the number of pages.
+6. If some grades are not returned, choose **Print Without Them** to leave them out. **Return Them, Then Print** also shows them to the students.
 
-1. Open **Reporting** and choose **Print Reports**. Choose the report period in the list beside it.
-2. Open **Setup** and choose a starting point: **Grades**, **Report Card**, **Interim Update** or **Conference Pack**. A class that already had a report opens with the same parts in the same order.
-3. **On the Report** lists the parts that print, in print order. The switch beside a part takes it off or puts it back. To move a part, drag its icon up or down, or select the icon and use the up and down arrow keys. Choose a part's name to open its options. **Add a Part** lists the parts that are off, and **Feedback Pages** adds pages of rubrics, assessment comments or observations after the report.
+The browser's print window opens, and **Saved as Printed** shows on the page. The list that reads **Live** opens each printed copy as it went home.
 
-![Print Reports with the Report Card setup on Cece Adeyemi's front page](img/print-report-cards.jpg 'The Report Card setup. The line above the pages counts the sheets each student needs.')
+**Before You Print**, in the same window as **Which Students**, names what is missing, such as attendance. A comment prints whether or not it is approved.
 
-4. The pages beside the panel show what prints. A part that reaches the foot of a page carries on at the top of the next under its heading, "(continued)". The **Parent / Guardian Response** prints at the bottom of the last page. To print it straight after the part above it instead, open its options and set **Place** to **After Part Above**; then it moves up and down the list like any other part. Its options also add the **Student’s Name** beside its heading, a dashed **Cut Line** over it, a **Return By** date in its instructions, and set its **Comments Box Height**, from 1 for a short box to 8 for a tall one.
+## Choose What Prints
 
-   In a class whose Student Page is on, a report can show students how to open their page. In the **Letterhead**'s options, **Student Page Code** puts a QR code for the page beside the student's details. Or add the **Student Page** part: the code, the three steps to sign in, and the last day the student's card works. The code opens the page; the student still signs in with their own card, so no card's code is ever printed on a report.
+1. Turn a part off with its switch, here **Rubrics** under **Feedback Pages**. The line above the pages counts the sheets.
 
-5. On the page, **Hide** takes a part off the report. The − beside a row leaves that row off. Double-click a heading, or select it and press Enter, to rename it. In the **Assessments** part's options, **Choose Assessments** sets which assessments are listed. Leaving a row or an assessment off changes what prints, never a grade.
+**On the Report** lists the parts that print. **Add a Part** lists the rest. Leaving a part or an assessment off changes the page, not the grade. Observations marked Concern or Note never print.
 
-   The **Assessments** part's options also set how the list is laid out. **Organize By** prints **One List**, or a heading for each **Category** (with its weight and grade when **Category Grades** is on), **Month** or **Competency**. **Columns** prints the list in **One** column or **Two** side by side. **Range** lists the **Last 10**, **This Term** or the **Year to Date**. **Only Missing Work** prints just the missing pieces under the heading **Missing Work**, or "None" with today's date; it always lists every missing piece. A Letter class can also turn **Score**, **Percent** and **Proficiency Word** on or off.
+## Change One Student's Report
 
-   **Work Habits** prints each habit with what it means and the teacher's rating, and a line that says what Rarely, Sometimes, Usually and Consistently mean. Turn on **Student Self-Assessment** to add a circle for each word, so the student rates each habit beside the teacher. The two student reflections print as forms with a circle per row and ruled lines under each question; **Lines to Write On** sets how many.
+1. Under **Changes Apply To**, choose the student's name, here **Cece**.
+2. Turn the part off, here **Attendance**.
+3. Choose **Class** again. The switch is on again, because the class still has the part. **Off for** Cece shows under the part's name.
 
-   In a Proficiency class, every report shows a level as its proficiency, such as Proficient or Developing +, never as a number out of 4. In **Assessments** each assessment has one **Result**: its proficiency, its points such as 8 / 10, Complete or Incomplete, Missing or Excused. Work not yet assessed is left blank. The grade line is **Overall Proficiency**. A Both class adds a **Percent** column and prints the **Course Grade**. A Letter class shows **Score**, **Out Of** and %.
+## Correct a Comment on the Page
 
-6. Click the **Teacher Comment** on the page to edit it. Changes are marked until they are saved. Clicking off the comment asks whether to **Save**, **Discard** or **Keep Editing**. A saved comment is saved to the Term Questionnaire. Unsaved changes never print.
-7. The options of the two student reflections and the **Parent / Guardian Response** open **Edit Questions** or **Edit Wording**. The new wording is for this class only. **Reset to Original Wording** puts the original back.
-8. **Changes Apply To** sets who a change is for: **Class**, or the student on the page. A part switched on or off, or a row left off, for one student is kept for that student only.
-9. Choose **Letter** or **Legal**. **One Student** shows one student's pages; **Everyone** shows the whole class.
-10. Choose **Print Reports**. The box shows the report's pages at the left; **Previous Page** and **Next Page** turn them. Set **Which Students**: from **One Student** it starts on **This Student**, the student on the page, and the whole class is the next choice. Set the **Name** and the **Paper**, then choose **Print**, which names the pages (Print 2 Pages). The browser's print dialog opens.
+1. Select the comment under **Teacher Comment**, here on Cece Adeyemi's report, and type.
+2. Select another part of the page, then choose **Save**. The comment changes in Reporting too.
 
-Each print is saved as a copy. A list beside the report period then offers **Live** and each printed copy. A printed copy shows the reports as they went home, and **Print This Copy** prints it again.
+Reports cannot be printed until the change is saved or discarded.

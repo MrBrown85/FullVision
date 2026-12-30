@@ -12,27 +12,24 @@
  *   node scripts/help-shots.mjs                 every article's pictures
  *   node scripts/help-shots.mjs create-a-class  one article's
  *
- * It builds dist/ (scripts/build-e2e.sh) and serves it through
- * scripts/e2e-server.mjs, so pages get the production CSP. Set
- * HELP_SHOTS_URL=http://localhost:<port> to use a server already running.
+ * For a reference page's one picture. A job page's pictures are made by
+ * scripts/help-walk.mjs.
  *
- * Steps, one per line (selectors are Playwright selectors):
- *   click <selector>
- *   fill <selector> | <text>
- *   select <selector> | <option label>
- *   upload <selector> | <file in the repo>
- *   hover <selector>
- *   press <key>
- *   scroll <selector>          scrolls the element into view
- *   wait <ms>
+ * It serves the build in dist-help (scripts/help-site.mjs says how
+ * to make it). Set HELP_URL=http://localhost:<port> to use a server already
+ * running.
+ *
+ * Steps are the ones scripts/help-steps.mjs plays.
  */
 
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { readArticles } from './build-help.mjs';
+import { helpSite } from './help-site.mjs';
+import { parseStep, playStep } from './help-steps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const IMG = join(ROOT, 'help', 'img');
@@ -49,57 +46,13 @@ if (spawnSync('which', ['sips']).status !== 0) {
   process.exit(1);
 }
 
-let server = null;
-let base = process.env.HELP_SHOTS_URL;
-if (!base) {
-  const port = Number(process.env.PORT) || 8479;
-  const build = spawnSync('bash', ['scripts/build-e2e.sh'], { cwd: ROOT, stdio: 'inherit' });
-  if (build.status !== 0) process.exit(build.status || 1);
-  server = spawn(process.execPath, ['scripts/e2e-server.mjs'], {
-    cwd: ROOT,
-    env: { ...process.env, PORT: String(port) },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  await new Promise((ok, fail) => {
-    server.stdout.on('data', d => String(d).includes('E2E server') && ok());
-    server.on('exit', code => fail(new Error('e2e-server exited ' + code)));
-  });
-  base = 'http://localhost:' + port;
+const SITE = join(ROOT, 'dist-help');
+if (!process.env.HELP_URL && !existsSync(SITE)) {
+  console.error('No built site in ' + SITE + ': scripts/help-site.mjs says how to build it.');
+  process.exit(1);
 }
-
-function splitArg(rest) {
-  const i = rest.indexOf(' | ');
-  return i < 0 ? [rest, ''] : [rest.slice(0, i), rest.slice(i + 3)];
-}
-
-async function runStep(page, step) {
-  const m = String(step).match(/^(\w+)\s*(.*)$/);
-  if (!m) throw new Error('Step not understood: ' + step);
-  const [, verb, rest] = m;
-  const [sel, arg] = splitArg(rest);
-  // The first match that is on screen: hidden copies (tooltips, closed menus) are skipped.
-  const el = () => page.locator(sel).filter({ visible: true }).first();
-  switch (verb) {
-    case 'click':
-      return el().click();
-    case 'fill':
-      return el().fill(arg);
-    case 'select':
-      return el().selectOption({ label: arg });
-    case 'upload':
-      return page.locator(sel).first().setInputFiles(join(ROOT, arg));
-    case 'hover':
-      return el().hover();
-    case 'press':
-      return page.keyboard.press(rest);
-    case 'scroll':
-      return page.locator(sel).first().scrollIntoViewIfNeeded();
-    case 'wait':
-      return page.waitForTimeout(Number(rest));
-    default:
-      throw new Error('Unknown step: ' + step);
-  }
-}
+const site = process.env.HELP_URL ? { base: process.env.HELP_URL, stop() {} } : await helpSite(SITE, 0);
+const base = site.base;
 
 mkdirSync(IMG, { recursive: true });
 mkdirSync(TMP, { recursive: true });
@@ -130,7 +83,7 @@ try {
           await page.waitForTimeout(1200);
         }
         for (const step of shot.steps || []) {
-          await runStep(page, step).catch(e => {
+          await playStep(page, parseStep(step)).catch(e => {
             throw new Error(`step "${step}": ${e.message}`);
           });
           await page.waitForTimeout(350);
@@ -172,7 +125,7 @@ try {
   }
 } finally {
   await browser.close();
-  if (server) server.kill();
+  site.stop();
   if (existsSync(TMP)) rmSync(TMP, { recursive: true });
 }
 process.exit(failed ? 1 : 0);

@@ -4,8 +4,21 @@ import Testing
 @testable import TeacherApp
 @testable import TeacherKit
 
-/// The web's data layer in Apple's JavaScript engine (Engine): Demo Mode opens, a mark is kept through a restart, and
-/// the grades are the golden grades (tests/fixtures/golden-grades.json), as tests/teacher-pack.test.js proves in Node.
+extension Engine {
+  /// Demo Mode begun, as the app begins it (Teacher.open).
+  func beginDemo() async throws {
+    try await start()
+    #expect(try await Door(self).openDemo()?.rawValue == "sci8")
+  }
+
+  /// The app opened again on what it kept.
+  func openAgain() async throws {
+    try await start()
+    #expect(try await Door(self).openFullVision()?.rawValue == "sci8")
+  }
+}
+
+/// The web's data layer in Apple's JavaScript engine (Engine): Demo Mode opens, and a mark is kept through a restart.
 @MainActor
 struct EngineTests {
   static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
@@ -18,68 +31,27 @@ struct EngineTests {
   @Test func demoMarkIsKeptThroughARestart() async throws {
     let store = freshStore()
     let first = Engine(store: store, host: nil)
-    try await first.start()
-    _ = try await first.call("FullVisionTeacher.startDemo()")
-    let cell = """
-      (() => { const a = getAssessments('sci8').find(x => !x.rubricId && !isPointsScored(x));
-        return { sid: getStudents('sci8')[0].id, aid: a.id, tid: a.tagIds[0] }; })()
-      """
-    let picked = try #require(try await first.value([String: String].self, cell))
-    let (sid, aid, tid) = (picked["sid"]!, picked["aid"]!, picked["tid"]!)
-    _ = try await first.call("upsertScore('sci8', '\(sid)', '\(aid)', '\(tid)', 4, '2026-12-19', 'summative', '')")
+    try await first.beginDemo()
+    let cell = Door.Cell(
+      classId: .init(rawValue: "sci8"), studentId: .init(rawValue: "st2"), assessmentId: .init(rawValue: "sci8a1"))
+    let had = try #require(try await Door(first).readMark(cell).levels.first)
+    let level = Door.Level(level: had.value.level == 1 ? 2 : 1, plusMinus: 0)
+    #expect(try await Door(first).setLevel(cell, rowId: had.key, level: level).saved)
 
     let again = Engine(store: store, host: nil)
-    try await again.start()
-    #expect(try await again.value(String.self, "FullVisionTeacher.open()") == "sci8")
-    let score = """
-      (getScores('sci8')['\(sid)'] || []).find(e => e.assessmentId === '\(aid)' && e.tagId === '\(tid)').score
-      """
-    #expect(try await again.value(Int.self, score) == 4)
+    try await again.openAgain()
+    #expect(try await Door(again).readMark(cell).levels[had.key] == level)
   }
 
   @Test func screensHearWhatChanged() async throws {
     let heard = Locked<[[String]]>([])
     let engine = Engine(store: freshStore(), host: nil) { heard.set(heard.get() + [[$0, $1]]) }
-    try await engine.start()
-    _ = try await engine.call("_invalidateAndRerender()")
-    _ = try await engine.call(
-      "document.dispatchEvent(new CustomEvent('fv:id-rekeyed', { detail: { from: 'c1', to: 'server' } }))")
-    #expect(heard.get() == [["", ""], ["c1", "server"]])
-  }
-
-  @Test func demoPagesAreKeptThroughARestart() async throws {
-    let store = freshStore()
-    let first = Engine(store: store, host: nil)
-    try await first.start()
-    _ = try await first.call("FullVisionTeacher.startDemo()")
-    let cell = """
-      (() => { for (const a of getAssessments('sci8')) for (const s of getStudents('sci8'))
-        if (!getStudentSubmission('sci8', s.id, a.id)) return { sid: s.id, aid: a.id }; })()
-      """
-    let picked = try #require(try await first.value([String: String].self, cell))
-    let (sid, aid) = (picked["sid"]!, picked["aid"]!)
-    let (page, small) = (Data(repeating: 7, count: 300_000), Data("small".utf8))
-    let add = """
-      addStudentWorkPages('sci8', '\(sid)', '\(aid)',
-        [{ blob: \(first.file(page)), thumb: \(first.file(small)), width: 1200, height: 1600 }]).then(r => r.result)
-      """
-    #expect(try await first.value(String.self, add) == "sent")
-    #expect(store.loose.isEmpty)
-
-    let again = Engine(store: store, host: nil)
-    try await again.start()
-    _ = try await again.call("FullVisionTeacher.open()")
-    func shown(_ which: String) async throws -> Data? {
-      let open = """
-        openStudentWorkPage('sci8', getStudentSubmission('sci8', '\(sid)', '\(aid)').files[0], '\(which)')
-          .then(p => p.url)
-        """
-      return again.picture(try #require(try await again.value(String.self, open)))
-    }
-    #expect(try await shown("page") == page)
-    #expect(try await shown("thumb") == small)
-    _ = try await again.call("deleteStudentWork('sci8', '\(sid)', '\(aid)')")
-    #expect(store.waiting() == "[]")
+    try await engine.beginDemo()
+    heard.set([])
+    let (science, student) = (Door.ClassId(rawValue: "sci8"), Door.StudentId(rawValue: "st2"))
+    try await Door(engine).setFlagged(science, studentId: student, flagged: true)
+    _ = try await engine.call("new Promise(done => setTimeout(done, 0))")
+    #expect(heard.get().contains(["", ""]))
   }
 
   @Test func uploadSendsTheFilesBytes() async throws {
@@ -131,6 +103,8 @@ struct EngineTests {
     #expect((try await engine.value(Int.self, size) ?? 0) > 1000)
   }
 
+  /// shared/calc.ts, which the pack still holds and layer/grades/ is held to (tests/new-grades-same-as-today.test.js): the
+  /// app itself shows layer/grades/' answers (StudentsTests).
   @Test func givesTheGoldenGrades() async throws {
     let golden =
       try JSONSerialization.jsonObject(

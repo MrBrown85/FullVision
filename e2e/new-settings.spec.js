@@ -56,7 +56,9 @@ async function openSettings(page) {
   );
   // The sign-in page may go there itself first.
   await page.goto(NEW_APP + '/dashboard').catch(error => {
-    if (!/interrupted by another navigation to "[^"]*\/dashboard"/.test(error.message)) throw error;
+    // Chromium says either, by which of the two came first.
+    if (!/interrupted by another navigation to "[^"]*\/dashboard"|ERR_ABORTED at \S*\/dashboard/.test(error.message))
+      throw error;
   });
   await button(page, 'Account menu').click();
   await page.getByRole('menuitem', { name: 'Settings' }).click();

@@ -3,6 +3,7 @@
 import { stored } from './files.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
+import { IS_NEW } from './where.js';
 
 const row = (page, name) =>
   page.locator('[data-student]').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
@@ -219,3 +220,81 @@ test('a photo is stored without the place it was taken', async ({ page, database
   const kept = paths.split(' ').map(path => stored(`student-photos/${path}`));
   expect(kept.map(bytes => bytes.includes(home))).toEqual([false]);
 });
+
+for (const how of ['goes to another page', 'closes the page'])
+  test(`photos turned down after the teacher ${how} are back on their student, still there after a reload, and go in when added again`, async ({
+    page,
+    database,
+    saves,
+  }) => {
+    test.skip(!IS_NEW, 'The new layer only');
+    const isClosed = how === 'closes the page';
+    const name = isClosed ? 'Turned Down, Closed' : 'Turned Down, Left';
+    const place = await classOf(database, name, [
+      ['Zora', 'Abbey'],
+      ['Yusuf', 'Birch'],
+    ]);
+    await open(page, name, place);
+    const own = row(page, 'Zora Abbey');
+    await expect(own).toContainText('Nothing in');
+    const made = [await photo(page, 'first.jpg', 610), await photo(page, 'second.jpg', 620)];
+    await choose(page, own.getByRole('button', { name: /^Choose files for / }), made);
+    await expect(own.locator('[data-placed]')).toHaveCount(2);
+
+    // The connection drops, so the server has yet to answer when the teacher leaves. The student hands in first.
+    let isCut = true;
+    let isAnswered = false;
+    saves.onSave = async ({ name: save, route: sent, land }) => {
+      const isWork = save === 'handin here';
+      if (isWork && isCut) return sent.abort('connectionreset').catch(() => {});
+      await (
+        await land()
+      )();
+      isAnswered ||= isWork;
+    };
+    await add(page).click();
+    await expect(own).toContainText('Adding…');
+    if (isClosed) await page.goto('about:blank');
+    else {
+      // The page can be left once it has stopped waiting for this answer.
+      await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
+      await page.getByRole('link', { name: 'Assignments' }).click();
+      await expect(page).toHaveURL(/\/assignments/);
+      await expect(own).toHaveCount(0);
+    }
+    await handIn(place, 'Zora');
+    isCut = false;
+    if (isClosed) await page.goto(`/gradebook?course=${place.course}`);
+    await expect.poll(() => isAnswered, { timeout: 45_000 }).toBe(true);
+    const problem = page.getByRole('button', { name: "Some changes couldn't be saved" });
+    await expect(problem.first()).toBeAttached();
+    const theirs = { state: 'sent', by: 'student', paper: false };
+    expect((await workOf(page, place, 'Zora')).work).toEqual([{ ...theirs, pages: [['student', null]] }]);
+
+    const isBack = async () => {
+      await expect(own).toContainText('Not added. Work from Zora came in first.');
+      await expect(own.locator('[data-placed]')).toContainText('2 Pages');
+      await expect(row(page, 'Yusuf Birch').locator('[data-placed]')).toHaveCount(0);
+    };
+    const address = `/add-work?course=${place.course}&assessment=${place.lab}`;
+    if (isClosed) await page.goto(address);
+    else await page.goBack();
+    await isBack();
+    await page.reload();
+    await isBack();
+    await own.getByRole('button', { name: 'Add as More Pages', exact: true }).click();
+    await add(page).click();
+    await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible({ timeout: 45_000 });
+    await saved(page);
+    const pages = [
+      ['student', null],
+      ['teacher', 610],
+      ['teacher', 620],
+    ];
+    expect(await workOf(page, place, 'Zora')).toEqual({ work: [{ ...theirs, pages }], mark: MARK });
+    expect(await workOf(page, place, 'Yusuf')).toEqual({ work: [], mark: MARK });
+    // Added, they are not offered again.
+    await page.goto(address);
+    await expect(own).toContainText('3 Photos');
+    await expect(own.locator('[data-placed]')).toHaveCount(0);
+  });
