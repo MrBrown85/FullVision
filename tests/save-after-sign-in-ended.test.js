@@ -11,6 +11,7 @@ import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve } from 'node:path';
 import { runInThisContext } from 'node:vm';
+import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
 import { _markPendingQueued } from '../shared/data-pending-ids.ts';
 import { isAside } from '../shared/outbox-aside.ts';
 
@@ -62,6 +63,7 @@ async function flush() {
 async function signIn(who) {
   signedInAs(who);
   await open();
+  _scopeLocalDataToTeacher(who); // as the page does once it knows the teacher (door/todaysWaiting.ts)
   await page.resume();
   await settled();
 }
@@ -198,22 +200,34 @@ describe.each(CASES)('a sign-in that ended, as said by "%s", saves kept in %s', 
     ]);
   });
 
-  it('what she makes is hers after a reload without a sign-in, and when the device no longer says who was here', async () => {
+  it('what she makes is hers after a reload without a sign-in', async () => {
     localStorage.removeItem(SESSION);
     await open();
     save(AFTER);
-    localStorage.removeItem('fv-outbox-teacher'); // as Sign Out in another tab does
-    const [, [name, params]] = AFTER;
     await signIn(BO);
-    localStorage.removeItem('fv-outbox-teacher');
-    localStorage.removeItem(SESSION);
-    page.enqueue(name, params);
-    await flush();
+    expect([landed, seen()]).toEqual([[], NOTHING]);
     await signIn(ANA);
     expect(landed).toHaveLength(AFTER.length);
     expect(landed).toEqual(inAnyOrder(by(ANA, AFTER)));
+  });
+
+  it('what she makes is hers when the device has no room to note who is signed in', async () => {
     await signIn(BO);
-    expect(landed.slice(AFTER.length)).toEqual(by(BO, [[name, params]]));
+    const { setItem } = localStorage;
+    localStorage.setItem = (key, value) => {
+      if (key === 'gb-owner') throw new Error('QuotaExceededError');
+      return setItem.call(localStorage, key, value);
+    };
+    await signIn(ANA);
+    localStorage.removeItem(SESSION);
+    save(AFTER);
+    await flush();
+    localStorage.setItem = setItem;
+    await signIn(BO);
+    expect([landed, seen()]).toEqual([[], NOTHING]);
+    await signIn(ANA);
+    expect(landed).toHaveLength(AFTER.length);
+    expect(landed).toEqual(inAnyOrder(by(ANA, AFTER)));
   });
 
   it('hers go in once when two tabs take them back at the same moment', async () => {

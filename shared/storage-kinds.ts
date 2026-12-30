@@ -281,7 +281,7 @@ const VIEW = [
   // Recently Deleted's count for a class, as its last load said: shows the ⋯ menu's item (shared/data-recently-deleted.js).
   'gb-deleted-count-',
   // Notes this device keeps for itself.
-  'gb-owner', // the teacher whose copies these are
+  'gb-owner', // the teacher whose copies these are, the last signed in here (outbox-aside.ts asks it too)
   'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)
   'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first
@@ -301,7 +301,6 @@ const VIEW = [
   'fv-perf',
   'fv-sync-owner-v1', // which tab sends the outbox
   'fv-outbox-v2-owner',
-  'fv-outbox-teacher', // who signed in here last (outbox-aside.ts)
   'fv-photo-queue-owner-v1',
   'fv-reflect-preview', // a questionnaire handed to its preview tab
   'fv-take-device',

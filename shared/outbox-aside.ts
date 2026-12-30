@@ -4,7 +4,7 @@
    here. When someone else signs in, it leaves the outbox for a place of its teacher's own on this device, unseen, unsent
    and uncounted, and comes back at that teacher's next sign-in. Another's Sign Out leaves it (shared/supabase.ts). */
 
-const LAST = 'fv-outbox-teacher'; // the teacher signed in here last
+const LAST = 'gb-owner'; // the teacher signed in here last; only data-landing.ts writes it
 const ASIDE = 'fv-outbox-aside-'; // then whose they are; NOBODY when nothing here says
 const NOBODY = 'nobody';
 const IDS = 'fv-idmap-v1'; // the creates that wait, with the local ids what waits behind them names (data-pending-ids.ts)
@@ -31,15 +31,6 @@ function noted(): string | null {
     return null;
   }
 }
-function note(teacher: string): void {
-  if (noted() === teacher) return;
-  try {
-    localStorage.setItem(LAST, teacher);
-  } catch (e) {
-    /* no room: this page still knows */
-  }
-}
-
 /** An app from before gave a save no owner once the sign-in had gone. It is whose the last one before it from the same page
     was. Nothing else on the device is sure, so any other waits for good rather than go in as the wrong teacher. */
 function madeBy(entry: QueueEntry, all: QueueEntry[]): string | null {
@@ -116,7 +107,8 @@ interface Sorted {
 
 /** One page's. */
 export function outboxOwners() {
-  let last: string | null = null;
+  /** The teacher signed in here last, while the device still says another: it had no room, or is yet to be told. */
+  let unnoted: string | null = null;
   /** Back in the outbox since this page loaded. When the device could not store that, they are still aside as well, and this
       page has them already. */
   const cameBack = new Set<string>();
@@ -129,8 +121,8 @@ export function outboxOwners() {
     dead: QueueEntry[],
     stays: (entry: QueueEntry, isFailed: boolean) => boolean,
   ): Sorted | null {
-    last = teacher;
-    note(teacher);
+    const said = noted();
+    if (said || unnoted) unnoted = said === teacher ? null : teacher;
     const all = [...entries, ...dead];
     const unnamed = all.filter(({ owner }) => owner === null);
     for (const each of unnamed) each.owner = madeBy(each, all);
@@ -160,6 +152,5 @@ export function outboxOwners() {
     };
   }
 
-  /** The last teacher signed in, as this page knew, else as this device does. */
-  return { lastTeacher: () => last || noted(), sortedFor };
+  return { lastTeacher: () => unnoted || noted(), sortedFor };
 }
