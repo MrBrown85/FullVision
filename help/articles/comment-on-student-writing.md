@@ -1,71 +1,118 @@
 ---
 title: Comment on Student Writing
+kind: job
 section: Student Page and Student Voice
 order: 2
-summary: Students can type their work on their Student Page and send it. The teacher reads it in the grader, pins comments to the words they are about, and the student sees them when the work is returned.
-checked: 2026-11-30
+summary: Writing a student hands in on the student page opens beside its rubric. Each comment is pinned to the words it is about.
+checked: 2026-12-29
 pages:
-  - /gradebook
   - /assignments
-demo: /gradebook
+  - /gradebook
 keywords:
-  - writing
   - typed work
   - essay
-  - paste
-  - Google Docs
-  - Word
+  - paragraph
+  - feedback
+  - annotate
   - pinned comment
 labels:
-  - Send Work
-  - Comment
-  - From the Bank
-  - Delete Comment
-  - Add to Bank
+  - Assignments
+  - KMT & States of Matter Lab
+  - Fatima Hassan
   - See the Work
-  - Work Wall
-  - Fit Width
-  - Whole Page
+  - Comment
+  - Draft
   - Return & Next
-  - Can Students Read Your Feedback?
+  - From the Bank
+  - Add to Bank
+  - Search comments…
+  - Text Editor
 next:
-  - grade-an-assessment
-shots:
-  - file: comment-on-student-writing.jpg
-    route: /gradebook
-    steps:
-      - wait 800
-      - click .gb-scores-cell[data-sid="st8"][data-aid="sci8a4"]
+  - return-grades
+  - collect-student-work
+walk:
+  - do:
+      - click role=link[name="Assignments"]
+    alt: The Dashboard, with Assignments ringed in the bar at the top.
+  - do:
+      - scroll main >> role=button[name="KMT & States of Matter Lab"]
+      - click main >> role=button[name="KMT & States of Matter Lab"]
+    alt: The Assignments page, with KMT & States of Matter Lab ringed.
+    crop: main
+  - do:
+      - scroll role=button[name=/^See the Work, Fatima/]
+      - click role=button[name=/^See the Work, Fatima/]
+      - wait 1000
+    alt: Fatima Hassan's row, with the tray button beside the name ringed.
+    crop: role=region[name="Fatima Hassan"]
+  - do:
+      - click role=dialog >> role=toolbar >> role=button[name="Comment"]
+    alt: Fatima Hassan's writing at the left and its rubric at the right, with Comment ringed above the writing.
+  - do:
+      - scroll [data-sheet="writing"] p > span[data-at]:has(+ strong)
+      - wait 500
+      - click [data-sheet="writing"] p > span[data-at]:has(+ strong)
+    alt: The end of the writing, with the sentence that starts The energy was going into ringed.
+  - do:
+      - scroll [data-pin="new"]
+      - fill [data-pin="new"] >> textarea | You explained why the temperature stays the same.
+      - click [data-pin="new"] >> role=button[name="Comment"]
       - wait 1500
-    selector: '#grader-overlay .grader-dialog'
+    alt: The sentence marked with a 3, and a comment typed in a card beside it, with Comment ringed.
+    done:
+      see: role=button[name=/^Comment 3. You explained/]
+      alt: The new comment beside its sentence, with Draft beside the grade at the foot of the rubric.
+  - do:
+      - scroll [data-pin="demo-c2"]
+      - click [data-pin="demo-c2"] >> button
+    alt: The comments beside the writing, with comment 2 ringed.
+  - do:
+      - click [data-pin="demo-c2"] >> button:has(+ button)
+    alt: Comment 2 lit, with the pencil at its foot ringed.
+  - do:
+      - wait 600
+      - click [data-pin="demo-c2"] >> role=button[name="From the Bank"]
+    alt: Comment 2 open to change, with From the Bank ringed under the words.
+  - do:
+      - fill input[aria-label="Search comments…"] | surprised
+      - click role=listbox >> role=option
+      - click [data-pin="demo-c2"] >> role=button[name="Comment"]
+      - wait 1500
+    alt: The words from the bank in comment 2, with Comment ringed.
+    done:
+      see: role=button[name=/^Comment 2. You explained why one result/]
+      alt: Comment 2 with its new words, beside the same sentence.
+  - do:
+      - click role=dialog >> role=button[name="Return & Next"]
+      - wait 1500
+    alt: The word Draft at the foot of the rubric, with Return & Next ringed.
+done:
+  see: text="Add Work for Tessa"
+  alt: The next student in the class, Tessa Ironside, open in the same window.
 ---
 
-Typed work is writing a student sends from their Student Page instead of, or as well as, photos. Any assessment that takes work also takes writing; there is no separate setting. The writing is kept as text in FullVision's database in Canada, and the teacher's comments are pinned to the words they are about.
+1. Choose **Assignments**.
+2. Select the assessment, here **KMT & States of Matter Lab**.
+3. Beside the student's name, here Fatima Hassan, choose the tray button, **See the Work**.
+4. Above the writing, choose **Comment**.
+5. Select a sentence, here "The energy was going into breaking the attractions between the particles". It is marked with the next number: Fatima Hassan's writing has two comments already.
+6. Type the comment in the card beside it, then choose **Comment**. The grade is now a **Draft**.
 
-![The grader with a student's typed lab report as the first page, two passages tinted and numbered, and their comments in a column beside the writing](img/comment-on-student-writing.jpg 'Comments sit beside the words they are about.')
+To comment on a few words, drag over them first. A Comment button appears above them.
 
-## How Students Write
+A selected comment also has **Add to Bank**, which keeps its words to use again, unless the bank has them already.
 
-When a class's **Send Work** is on, Check and Send on the Student Page offers Write It Here under Use the Camera and Choose a File. The editor keeps bold, italic, underline, two heading sizes, bulleted and numbered lists and tables. Work written in Google Docs or Word can be copied and pasted in; its formatting is kept and its fonts and colours are dropped. A Word file (.docx) chosen with Choose a File becomes writing the same way, on the student's own device: the student checks what came across before sending, and pictures in the file go along as photos. From Google Docs, download the document as a Word file first.
+Students hand in writing on any assessment with **Text Editor** ticked: see [Collect Student Work](collect-student-work).
 
-The draft is saved on the server a moment after typing stops, so it follows the student to another device, and nothing is kept on a shared device after sign-out. The teacher sees nothing until the student sends it. Writing can be up to 60,000 characters, about 20 pages.
+## Change a Comment
 
-## Read the Writing
+1. Select the comment, here number 2 on Fatima Hassan's writing.
+2. At the foot of the comment on Fatima Hassan's writing, choose the pencil. The bin deletes the comment instead.
+3. Type the change, or choose **From the Bank** to use a kept comment.
+4. Type a word in **Search comments…**, here surprised, and select the comment. It replaces the words in the card. Then choose **Comment**.
 
-The writing is the first page of the grader's work pane, a white sheet that follows **Fit Width**, **Whole Page** and the zoom like a photo; any photos sent with it follow below. The **Work Wall**, **See the Work** on the Assignments page and the student's page in the app show its first lines where a photo's thumbnail would be. On the phone's grading card the writing shows with its comments under their paragraphs.
+## Return the Comments
 
-## Pin a Comment
+1. Choose **Return & Next**. The next student opens.
 
-1. Select the words in the writing, then choose **Comment** just above them. With nothing selected, choose **Comment** on the bar over the work, then choose a sentence.
-2. Type the comment, or choose **From the Bank** to start from one of the rubric's bank comments, then press Enter or choose **Comment**. Escape closes the card without saving.
-3. Choose a comment, or its words, to light both up. The lit comment can be edited or deleted, and a comment that is not in the bank yet can be kept there with **Add to Bank**.
-
-On the phone, tap a sentence, or select words with a long press, then choose **Comment**; the comment is written in a sheet, with **From the Bank** there too. Tap a comment, or its words, to change it or choose **Delete Comment**.
-
-Comments appear in a column beside the writing, each level with its words, and the column shows only while there are comments. A comment counts as grading started, as Mark Up does: the student can no longer unsend or replace the work.
-
-## What the Student Sees
-
-Comments are given with the grade. In a class that returns grades when the teacher chooses, they reach the student at **Return & Next** or any other Return; otherwise as soon as they are saved. A piece whose **Can Students Read Your Feedback?** is answered No, or that is marked Missing or Excused, shows no comments.
-
-On the Student Page, See Your Work shows the writing with each commented passage tinted and numbered. On a phone each comment sits under its paragraph; on a Chromebook, in a column beside the writing. When work is returned for revision, the student's editor opens on a copy of the writing with the teacher's comments listed above it, each with the words it was on.
+A comment stays a draft until then: see [Return Grades](return-grades).

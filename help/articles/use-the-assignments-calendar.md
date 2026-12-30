@@ -1,9 +1,10 @@
 ---
 title: Use the Assignments Calendar
+kind: job
 section: Assignments
 order: 5
-summary: The Assignments calendar shows every assessment as a bar from its date assigned to its due date, with the days late work is taken after it. Dates and Late Work can be changed there by dragging or typing.
-checked: 2026-12-02
+summary: The Assignments calendar shows a class's assessments as bars on a month, from the date assigned to the due date. Dates and Late Work can be changed there.
+checked: 2026-12-29
 pages:
   - /assignments
 demo: /assignments
@@ -17,84 +18,81 @@ keywords:
 labels:
   - Assignments
   - Calendar
-  - Assess
-  - Bulk Edit
-  - Today
-  - Assigned to Due
-  - Late Work
-  - No Due Date
-  - Assigned
+  - Light Refraction Lab
   - Due
-  - Open
-  - Undo
-  - Reopen, Marked Late
-  - Duplicate
-  - Module
+  - Assigned
+  - Late Work
+  - Today
   - 1 Week Later
-  - 1 Week Earlier
-  - Remove Due Date
-  - Hide From Calendar
-  - Delete…
+  - No School
   - No School This Day
   - School Is On This Day
   - New Assessment on This Day
-  - Show All
-  - Show Less
+  - '28'
+  - No Due Date
+  - Hide From Calendar
+  - Undo
 next:
   - edit-many-assessments-at-once
-shots:
-  - file: use-the-assignments-calendar.jpg
-    route: /assignments
-    steps:
+walk:
+  - do:
+      - click role=link[name="Assignments"]
+    alt: The Dashboard, with Assignments ringed in the bar at the top.
+  - do:
       - click role=tab[name="Calendar"]
-      - click [data-acal="undated"]
-      - scroll .acal-top
-      - wait 400
-    clip: 0,100,1440,800
+    alt: The Assignments page, with Calendar ringed at the top.
+  - do:
+      - scroll role=button[name="No Due Date"]
+      - click role=button[name="No Due Date"]
+    alt: The calendar for December, with No Due Date ringed at the foot.
+  - do:
+      - click role=button[name=/^Light Refraction Lab, Dec 24/]
+    alt: A month of assessments as bars, with the bar of Light Refraction Lab ringed.
+  - do:
+      - fill role=textbox[name="Due"] | 2027-01-05
+      - press Enter
+    alt: The dates of Light Refraction Lab above the month, with a new date typed in Due and ringed.
+    done:
+      see: role=button[name=/^Light Refraction Lab, Dec 24 to Jan 5/] >> nth=0
+      alt: The month with the bar of Light Refraction Lab running on into the week of January 3, and Undo above it.
+  - do:
+      - click role=button[name=/^More for Light Refraction Lab/]
+      - hover role=menuitem[name=/^1 Week Later/]
+      - click role=menuitem[name=/^1 Week Later/]
+    alt: The menu of the selected bar, with 1 Week Later ringed.
+    crop: role=main
+    done:
+      see: role=button[name=/^Light Refraction Lab, Dec 31 to Jan 12/] >> nth=0
+      alt: The bar of Light Refraction Lab one week later.
+  - do:
+      - click main >> role=button >> text="28"
+      - hover role=menuitem[name="No School This Day"]
+      - click role=menuitem[name="No School This Day"]
+    alt: The menu of December 28, with No School This Day ringed.
+    crop: role=main
+    done:
+      see: role=button[name="Mon, Dec 28, No School"]
+      alt: December 28 shaded and labelled No School.
 ---
 
-The Assignments calendar shows a month at a time. Each assessment is a bar from its date assigned to its due date, in its module's colour. It shows nothing about students or their work.
+1. On the Dashboard, choose **Assignments**.
+2. Choose **Calendar** at the top.
+3. To hide pieces without a due date, choose **No Due Date** at the foot.
+4. Select a bar, here **Light Refraction Lab**.
+5. Type a new date under **Due**, here January 5, then press Enter.
 
-![The Assignments calendar for a month, with pieces in their module colours and late work striped after the due dates, fading after one day where it runs longer than a week](img/use-the-assignments-calendar.jpg 'The calendar, with the pieces that have no due date hidden.')
+A bar runs from the date assigned to the due date. The striped part after it is **Late Work**. Dragging a bar moves all of its dates, and dragging the handle at its due date changes that date alone. **Undo** steps back a change. **Today** returns to this month. The calendar shows nothing about students.
 
-## Open the Calendar
+## Move a Piece by a Week
 
-1. On **Assignments**, choose **Calendar** at the top. In a narrower window the views are one button for the view shown (named for it, or its icon alone); choose it, then **Calendar**.
-2. The arrows beside the month's name show the month before or after. **Today** returns to the month holding today.
-3. **Assess** returns to the assessment cards, and **Bulk Edit** lists the same assessments as rows. The student list is hidden while the calendar is open and returns as it was.
-4. The class menu at the left of the top bar shows another class's calendar, on the same month.
+1. With the bar of **Light Refraction Lab** selected, open its ⋯ menu and choose **1 Week Later**.
 
-## Read the Bars
+## Mark a No School Day
 
-- The solid part of a bar runs from the date assigned to the due date (**Assigned to Due** in the key).
-- The striped part after it is **Late Work**: the days students may still send work. When late work ends within a week of the due date, the stripe ends on its last day. When it runs longer (Yes, Marked Late, Until End of Term, or an Until day further out), the stripe shows for one day after the due date and fades out across it, and the day late work ends is marked on its own with a rounded end. Yes, Marked Late has no last day to mark. Point to a bar to see its last day. A piece that takes no late work has no stripe.
-- A selected bar shows all of its late work as a dashed line along its row: to the Until day, to the term's last day, or to the last day shown for Yes, Marked Late. Selecting a bar moves no other bar.
-- A bar with no due date runs on from its date assigned with a dashed end.
-- A week shows three rows of bars. When it holds more, the number left out appears under it; select it to open the week, and **Show Less** to close it.
-- A line at the end of a day, labelled with the term's name, marks the last day of a reporting term.
+1. Choose a day's number, here **28** in December, then **No School This Day**.
 
-## Change Dates
-
-1. Select a bar. It is outlined in every week it crosses, and the row with the month's name shows its title, its **Assigned** and **Due** dates and its **Late Work**. In a narrow window they take a second line under the month's name.
-2. Drag the handle at the start of the bar to change the date assigned, the handle at the due date to change the due date, or the handle at the end of the stripe to change the last day for late work. Drag the middle of the bar to move every date together.
-3. Or type a date in **Assigned** or **Due**, or choose a setting under **Late Work**. That row stays in sight while the month scrolls, and the dates go when you press Escape or select an empty day. Left and Right arrow keys move a selected handle one day.
-
-A due date moved past the last day for late work makes Late Work Yes, Marked Late. The last day moved back onto the due date makes it No. A change that moves the date assigned past the end of a reporting term asks first, because it changes which term's grade the work counts in.
-
-**Open** opens the assessment's form. Each change is named beside the month's buttons; **Undo** steps back one change at a time. While a bar is selected, **Undo** is the arrow beside **Today**: point to it to see the change it undoes.
-
-## The Bar Menu
-
-Right-click a bar, or press Shift+F10 on a selected bar, for its menu: **Reopen, Marked Late** (only while students cannot send to it), **Open**, **Duplicate**, **Late Work**, **Module**, **1 Week Later**, **1 Week Earlier**, **Remove Due Date**, **Hide From Calendar** and **Delete…**. Items that do not apply to the piece are left out.
-
-## No School Days
-
-Select a weekday's number, or right-click an empty part of the day, and choose **No School This Day**. The day is shaded and labelled No School, and anything due or closing that day moves to the next school day. **School Is On This Day** removes the shading and moves those pieces back, unless one has been changed since. No School days are kept on this computer only.
-
-## Draw a New Assessment
-
-Drag across empty days. The new assessment form opens with the first day as its date assigned and the last as its due date. A day's menu also has **New Assessment on This Day**.
+Due dates on that day move to the next school day. **School Is On This Day**, in the same menu, moves them back. The menu also has **New Assessment on This Day**.
 
 ## Hide Pieces
 
-**Hide From Calendar** hides one piece. The foot of the calendar lists the class's modules: select one to hide or show its bars. **No Due Date** hides or shows every piece without a due date. While pieces are hidden, the foot shows how many; its menu lists them (select one to show it again) and **Show All**. What is hidden is kept on this computer only.
+**Hide From Calendar**, in a bar's menu, hides one piece. A module's name at the foot hides or shows its bars.
