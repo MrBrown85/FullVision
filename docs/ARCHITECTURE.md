@@ -325,10 +325,9 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/photo-expiry.ts`
 - `shared/data-demo.ts`: Demo Mode's switches and reset
 - `shared/data-curriculum-index.ts`
-- `shared/outbox-aside.ts`: whose the outbox's saves are, and where one teacher's wait while another is signed in
 - `shared/outbox-mirror.ts`: the tab's copy of the outbox
 - `shared/change-age.ts`: how old a change is, so the newer wins
-- `shared/offline-queue.ts`: the outbox, `window.v2Queue`
+- `shared/offline-queue.ts`: the outbox, `window.v2Queue`. It imports `shared/outbox-aside.ts`: whose the outbox's saves are, and where one teacher's wait while another is signed in
 - `shared/overwrite-count.ts`: counts older scores landing over newer ones
 - `shared/auto-update.ts`: reloads a long-open tab after a deploy
 - `shared/app-old.ts`: a copy too old for the server
