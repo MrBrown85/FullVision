@@ -97,8 +97,15 @@ function neverReplaceAgain(cell: Cell): void {
 const unnamed = (pages: readonly WorkPage[]) =>
   pages.map((page, at) => ({ ...page, name: `page-${at + 1}.jpg`, page: at + 1, pages: pages.length }));
 
-/** Sends pages for one student. `seen` is the work the teacher chose to replace, as `readWorkIn` had it. */
-export async function sendPages(to: Cell, pages: readonly WorkPage[], how: HowAdded, seen: string): Promise<Sent> {
+/** Sends pages for one student. `seen` is the work the teacher chose to replace, as `readWorkIn` had it. `kept`: the
+ * refused uploads these pages were in, for the new data layer. Here they go only by `letKeptWorkGo`. */
+export async function sendPages(
+  to: Cell,
+  pages: readonly WorkPage[],
+  how: HowAdded,
+  seen: string,
+  _kept: readonly string[] = [],
+): Promise<Sent> {
   // The server may have named either since the page was drawn.
   const cell = { ...to, studentId: studentIdNow(to.studentId), assessmentId: assessmentIdNow(to.assessmentId) };
   const { classId, studentId, assessmentId } = cell;

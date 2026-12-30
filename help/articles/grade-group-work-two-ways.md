@@ -90,6 +90,36 @@ walk:
       see: role=dialog >> role=table[name=/^Communication/] >> [aria-label="Olivia Tam, Developing"][aria-pressed="true"]
       alt: Communication with the group at Proficient and Olivia Tam at Developing.
       crop: role=dialog
+scenes:
+  - say: 'Group work can have one grade for the group on some criteria, and a grade for each student on others.'
+  - say: 'In Assignments, select the assessment. Open the menu at its top right, and choose Edit Assessment.'
+    steps:
+      - scroll role=button[name="Light Refraction Lab"] @Assignments
+      - click role=button[name="Light Refraction Lab"] @assessment
+      - click role=button[name=/^More for Light Refraction Lab/] @right
+      - click role=menuitem[name="Edit Assessment"] @Edit
+  - say: 'In the rubric, find the criterion to grade student by student. Tick Grade Individually under it, then choose Save Changes.'
+    steps:
+      - scroll role=checkbox[name=/^Grade Individually. Data & Analysis/] @rubric
+      - click role=checkbox[name=/^Grade Individually. Data & Analysis/] @Individually
+      - click role=button[name="Save Changes"] @Changes
+  - say: 'Choose Grade Submissions. The arrows at the top left move between groups.'
+    steps:
+      - click role=article[name="Light Refraction Lab"] >> role=button[name="Grade Submissions"] @Submissions
+      - click role=dialog >> role=button[name="Previous"] @left
+  - say: 'On Scientific Inquiry, select a level once. It counts for everyone in the group.'
+    steps:
+      - click role=dialog >> role=group[name="Scientific Inquiry"] >> role=button[name="Proficient"] @level
+  - say: 'Data & Analysis now has a line for each student. Here, Aiden is Proficient and Olivia is Developing.'
+    speak: 'Data and Analysis now has a line for each student. Here, Aiden is Proficient and Olivia is Developing.'
+    steps:
+      - scroll role=dialog >> role=button[name=/^Olivia Tam, Developing/] @Analysis
+      - click role=dialog >> role=button[name=/^Aiden Singh, Proficient/] @Proficient
+      - click role=dialog >> role=button[name=/^Olivia Tam, Developing/] @Developing
+  - say: 'Scores save as they are entered. Students in This Group shows the grade each student has.'
+    steps:
+      - scroll role=dialog >> text="Students in This Group" @save
+      - point role=dialog >> text="Students in This Group" @Group
 ---
 
 1. Choose **Assignments**, then select **Light Refraction Lab**. Open its ⋯ menu and choose **Edit Assessment**.

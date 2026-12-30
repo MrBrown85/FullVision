@@ -861,13 +861,11 @@ export const PreviewStudent = (function () {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }
     if (typeof StudentBulletinsView !== 'undefined') {
-      StudentBulletinsView.attach(screen as HTMLElement, _bltSource, {
-        scrollRoot: screen as HTMLElement,
-      });
-      StudentBulletinsView.fitViewer(screen as HTMLElement, {
-        scrollRoot: screen as HTMLElement,
-      });
+      var inside = { scrollRoot: screen as HTMLElement };
+      StudentBulletinsView.attach(screen as HTMLElement, _bltSource, inside);
+      StudentBulletinsView.fitViewer(screen as HTMLElement, inside);
       StudentBulletinsView.fitTabs(screen);
+      if (screen.querySelector('.sp-bulletin-tab')) StudentBulletinsView.fitPin(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
       var ui = _open.ui || {};
       if (ui.bulletinFile && !screen.querySelector('.sp-bulletin-viewer-img')) {

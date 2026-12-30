@@ -72,6 +72,32 @@ walk:
 done:
   see: text=/^Copied the grading setup to/
   alt: A message saying the grading setup was copied to Block B, Science 8.
+video: copy-a-class-setup.mp4
+length: 0:54
+scenes:
+  - say: 'A second block of the same course can start as a copy of the first. Open Class Settings, and select the class to copy, here Science 8.'
+    steps:
+      - click role=link[name="Class Settings"]
+      - point role=button[name=/^Science 8/] @select
+  - say: 'Open the menu beside Open Gradebook. It has three dots. Then choose Duplicate Class.'
+    steps:
+      - click role=region[name="Science 8"] >> button[aria-haspopup] @menu
+      - click role=menuitem[name="Duplicate Class"]
+  - say: 'Under Block for the New Class, choose its block, here B. Then choose Duplicate.'
+    steps:
+      - click role=dialog >> role=button[name="B"]
+      - click role=dialog >> role=button[name="Duplicate"]
+  - say: 'The new class opens. It has the same competencies, categories and grading settings as the first one. It has no students, assessments or rubrics.'
+    steps:
+      - point role=button[name=/^Science 8 Block B/] @new
+  - say: 'Reporting Terms are not copied, so set them on that tab. The Student Page starts switched off.'
+    steps:
+      - point role=tab[name="Reporting Terms"] @Terms
+      - point role=tab[name="Student Page"] @Page
+  - say: "Then add the new block's students on the Students tab. The first class stays as it was."
+    steps:
+      - point role=tab[name="Students"] @add
+      - point role=button[name=/^Science 8 Block A/] @first
 ---
 
 1. On the Dashboard, choose **Class Settings**.

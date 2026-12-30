@@ -1,4 +1,6 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
+import type { Point } from '../../../../ui/PointMenu.tsx';
+import { pointUnder } from '../../../../ui/pointUnder.ts';
 import type { CalendarDay } from '../../model/calendar.ts';
 import { closeOf } from '../../model/calendar.ts';
 import type { CalendarPiece, Lanes, WeekRows } from '../../model/calendarLayout.ts';
@@ -136,7 +138,7 @@ function TrackOf(props: WeekProps & { readonly week: WeekRows }) {
 /** A day. A school day's number is a button that opens its menu, as a right-click on its empty part does. */
 function Day(props: { readonly day: CalendarDay; readonly isDrawn: boolean; readonly onMenu: (menu: MenuAt) => void }) {
   const { day, isDrawn, onMenu } = props;
-  const open = (x: number, y: number) => onMenu({ on: 'day', day: day.day, at: { x, y } });
+  const open = (at: Point) => onMenu({ on: 'day', day: day.day, at });
   return (
     <div
       className={css['day']}
@@ -150,7 +152,7 @@ function Day(props: { readonly day: CalendarDay; readonly isDrawn: boolean; read
       onContextMenu={event => {
         if (day.isWeekend) return;
         event.preventDefault();
-        open(event.clientX, event.clientY);
+        open({ x: event.clientX, y: event.clientY });
       }}
     >
       {day.isWeekend ? (
@@ -166,8 +168,7 @@ function Day(props: { readonly day: CalendarDay; readonly isDrawn: boolean; read
           onPointerDown={event => event.stopPropagation()}
           onClick={event => {
             event.stopPropagation();
-            const { left, bottom } = event.currentTarget.getBoundingClientRect();
-            open(left, bottom + 4);
+            open(pointUnder(event.currentTarget));
           }}
         >
           {day.number}

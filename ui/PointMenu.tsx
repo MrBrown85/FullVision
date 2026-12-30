@@ -9,6 +9,8 @@ import css from './PointMenu.module.css';
 export interface Point {
   readonly x: number;
   readonly y: number;
+  /** How much above it stays clear where the menu opens upward: a button's height, so no line comes up under the pointer. */
+  readonly over?: number;
 }
 
 interface Line<Id extends string> {
@@ -51,6 +53,7 @@ export function PointMenu<Id extends string>(props: {
   readonly onClose: () => void;
 }) {
   const point = useRef<HTMLSpanElement>(null);
+  const { x, y, over = 0 } = props.at;
   const lines = props.groups.flat().flatMap(line => [line, ...(line.lines ?? []).flat()]);
   const choose = (key: unknown) => {
     const line = lines.find(({ id }) => id === key);
@@ -60,7 +63,7 @@ export function PointMenu<Id extends string>(props: {
     <>
       {/* On the page itself: inside a card that keeps its layout to itself, a place in the window would be a place in it. */}
       {createPortal(
-        <span ref={point} className={css['point']} style={{ left: props.at.x, top: props.at.y }} />,
+        <span ref={point} className={css['point']} style={{ left: x, top: y - over, height: over }} />,
         document.body,
       )}
       <Popover

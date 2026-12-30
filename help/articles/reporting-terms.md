@@ -81,6 +81,34 @@ walk:
       - click role=button[name="Save Terms"]
     alt: The first term renamed Fall Term, with Save Terms ringed.
     crop: role=tabpanel[name="Reporting Terms"]
+video: reporting-terms.mp4
+length: 1:02
+scenes:
+  - say: "A class's terms end on its report dates. To set them, open Class Settings, then the Reporting Terms tab."
+    steps:
+      - click role=link[name="Class Settings"]
+      - click role=tab[name="Reporting Terms"] @tab
+  - say: 'Dates From lists schools. If your school is there, choose it to use its dates. If not, choose Create New.'
+    steps:
+      - point role=combobox[name="Dates From"] @From
+      - click role=button[name="Create New"]
+  - say: 'Beside Start With, choose the closest match. Here it is 3 Terms.'
+    steps:
+      - click role=button[name="3 Terms"]
+  - say: "Each term has a name, a start date and an end date. Correct any that differ from your school's. Then choose Save Terms."
+    steps:
+      - point role=tabpanel[name="Reporting Terms"] >> role=textbox >> nth=0 @name
+      - point role=tabpanel[name="Reporting Terms"] >> input[type="date"] >> nth=0 @start
+      - point role=tabpanel[name="Reporting Terms"] >> input[type="date"] >> nth=1 @end
+      - click role=button[name="Save Terms"]
+  - say: 'A report shows the year to date, up to the last day of its term. So new dates can move a grade. This message says how many students that affects. The scores themselves stay the same. To go ahead, choose Change.'
+    steps:
+      - point role=alertdialog @message
+      - click role=button[name="Change"]
+  - say: 'The three terms are saved, and Reporting has a report for each one. To correct a date later, choose Edit Dates.'
+    steps:
+      - point role=tabpanel[name="Reporting Terms"] >> strong:text-is("Term 1") >> xpath=../.. @three
+      - point role=button[name="Edit Dates"] @correct
 ---
 
 1. On the Dashboard, choose **Class Settings**.

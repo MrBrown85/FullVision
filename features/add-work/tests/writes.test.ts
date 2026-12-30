@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { picked } from '../model/choices.ts';
 import type { Pile } from '../model/pile.ts';
-import { fileFor, fileRead, fileReadFor, NO_FILES, paperPressed } from '../model/pile.ts';
+import { fileFor, fileKept, fileRead, fileReadFor, NO_FILES, paperPressed } from '../model/pile.ts';
 import { NOT_RUN } from '../model/run.ts';
 import { noticed } from '../model/where.ts';
 import { isStopped, writesOf } from '../model/writes.ts';
@@ -31,6 +31,22 @@ it('sends each student their own files, in the list’s order, as new work or mo
     [maple, LAB, 'add', 'first', ['f0', 'f2']],
   ]);
   expect(question).toBeNull();
+});
+
+it('takes the place of work turned down before, but not while another student has a part of it', () => {
+  const kept = (pile: Pile, id: string, to: typeof maple, upload: string) => fileKept(pile, file(id), to, upload);
+  const whole = kept(kept(given(river), 'a', maple, 'u1'), 'b', maple, 'u2');
+  const parted = kept(kept(whole, 'c', ash, 'u3'), 'd', maple, 'u3');
+  const of = (pile: Pile) => writes(noticed(PLACES, pile)).students.map(each => [each.cell.studentId, each.kept]);
+  expect(of(whole)).toEqual([
+    [river, []],
+    [maple, ['u1', 'u2']],
+  ]);
+  expect(of(parted)).toEqual([
+    [river, []],
+    [ash, []],
+    [maple, ['u1', 'u2']],
+  ]);
 });
 
 it('sends nothing for a student skipped, or whose work changed since the files were placed (B11 D5 D7)', () => {

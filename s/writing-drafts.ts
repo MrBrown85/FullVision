@@ -34,6 +34,8 @@ export interface DraftHeld {
   rev: number;
   chars: number;
   waiting: boolean;
+  /** Saved on another device since: the question is asked when the editor opens. */
+  other?: { doc: WritingDoc; rev: number };
 }
 /** A piece of the page's state that holds Demo Mode's drafts. */
 /** The writing model's own document type, a little narrower than WritingDoc (its marks are only ever true). */
@@ -50,6 +52,14 @@ export const WritingDrafts = (function () {
   /** @param w (a writing or a send: its student and piece) */
   function keyOf(w: DraftKey) {
     return w.student + ':' + w.id;
+  }
+
+  /** The editor's page for a piece, empty. */
+  function blank(of: { id: string; student: string; real: boolean; revision: boolean }): StudentWriting {
+    const doc = M.empty();
+    // status: opening | saved | saving | unsaved. other: a newer draft from another device, while the question is up.
+    const none = { title: '', message: '', rev: 0, dirty: false, saving: false, other: null };
+    return { ...of, ...none, doc, savedText: JSON.stringify(doc), status: 'opening' };
   }
 
   /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. A revision with no draft
@@ -142,6 +152,19 @@ export const WritingDrafts = (function () {
     return send ? drafts[keyOf(send)] || null : null;
   }
 
+  /** A save of words no longer on screen met a newer draft: both are kept, for the editor to ask about. */
+  function clash(w: DraftKey, other: { doc: WritingDoc; rev: number }) {
+    const mine = drafts[keyOf(w)];
+    if (mine) mine.other = other;
+  }
+
+  /** The drafts whose last words the server hasn't taken. */
+  function unsaved() {
+    return Object.keys(drafts)
+      .filter(key => drafts[key].waiting)
+      .map(key => ({ student: key.split(':')[0], id: key.split(':')[1], doc: drafts[key].doc, rev: drafts[key].rev }));
+  }
+
   /**
    * The draft for a send, asked for when Check and Send opens, so its card shows.
    **/
@@ -171,10 +194,13 @@ export const WritingDrafts = (function () {
 
   return {
     keyOf: keyOf,
+    blank: blank,
     fetch: fetch,
     save: save,
     remember: remember,
     draftOf: draftOf,
+    clash: clash,
+    unsaved: unsaved,
     prefetch: prefetch,
     sent: sent,
     clear: clear,

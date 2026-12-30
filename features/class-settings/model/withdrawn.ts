@@ -14,7 +14,7 @@ export function askWithdraw(name: string): SettingsQuestion {
   return {
     title: LABELS.withdrawStudent,
     words: [
-      `Withdraw ${name} from this class? They leave the roster, gradebook and reports. Their scores, observations and reports are kept, and you can re-enrol them from the Withdrawn list.`,
+      `Withdraw ${name} from this class? They leave the roster, Gradebook and reports. Their scores, observations and reports are kept, and you can re-enrol them from the Withdrawn list.`,
     ],
     yes: LABELS.withdraw,
   };

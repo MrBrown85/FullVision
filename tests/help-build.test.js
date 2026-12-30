@@ -18,6 +18,9 @@ import {
 } from '../scripts/build-help.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// The videos themselves live in their own repository; this names its site and what each video is called there.
+const videos = JSON.parse(readFileSync(join(root, 'help', 'video', 'videos.json'), 'utf-8'));
+const published = Object.keys(videos.files);
 let out;
 let index;
 
@@ -90,11 +93,14 @@ describe('help site build', () => {
     const withVideo = index.filter(e => e.video);
     expect(withVideo.length).toBeGreaterThan(0);
     for (const e of withVideo) {
-      for (const file of [e.video, e.video.replace(/\.mp4$/, '.jpg')])
-        expect(existsSync(join(root, 'help', 'video', file)), e.slug + ': help/video/' + file).toBe(true);
+      const poster = e.video.replace(/\.mp4$/, '.jpg');
+      expect(existsSync(join(root, 'help', 'video', poster)), e.slug + ': help/video/' + poster).toBe(true);
+      expect(published, e.slug + ': ' + e.video + ' is not published (scripts/help-video/publish.mjs)').toContain(
+        e.video,
+      );
       const html = readFileSync(join(out, e.slug + '.html'), 'utf-8');
       const top = html.slice(html.indexOf('<div class="theatre-row">'), html.indexOf('<div class="layout">'));
-      expect(top, e.slug).toContain(`src="/help/video/${e.video}"`);
+      expect(top, e.slug).toContain(`src="${videos.site}/${videos.files[e.video]}"`);
       expect(html.match(/<h1>/g), e.slug + ': one title').toHaveLength(1);
       const fragment = readFileSync(join(out, 'fragments', e.slug + '.html'), 'utf-8');
       expect(fragment).not.toContain('<video');
@@ -103,11 +109,13 @@ describe('help site build', () => {
   });
 
   it('the help home page opens with the trailer, and keeps one title', () => {
-    for (const file of ['fullvision-trailer.mp4', 'fullvision-trailer.jpg'])
-      expect(existsSync(join(root, 'help', 'video', file)), 'help/video/' + file).toBe(true);
+    expect(existsSync(join(root, 'help', 'video', 'fullvision-trailer.jpg')), 'help/video/fullvision-trailer.jpg').toBe(
+      true,
+    );
+    expect(published).toContain('fullvision-trailer.mp4');
     const html = readFileSync(join(out, 'index.html'), 'utf-8');
     const top = html.slice(html.indexOf('<div class="theatre-row">'), html.indexOf('<div class="layout">'));
-    expect(top).toContain('src="/help/video/fullvision-trailer.mp4"');
+    expect(top).toContain(`src="${videos.site}/${videos.files['fullvision-trailer.mp4']}"`);
     expect(top).toContain('poster="/help/video/fullvision-trailer.jpg"');
     expect(html.match(/<h1>/g), 'one title').toHaveLength(1);
   });

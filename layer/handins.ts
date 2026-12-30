@@ -1,7 +1,7 @@
 // Work that is handed in, as a screen reads it, and what a teacher does to it: Add Work, Replace, Handed In on Paper and
 // Unsubmit. A student's own work is never written over: the server refuses any that comes while other work is in.
 import { markKey } from './change.ts';
-import type { Refusal } from './change.ts';
+import type { Change, Refusal } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { Files } from './files.ts';
@@ -58,8 +58,9 @@ export interface Handins {
   of(classId: ClassId, cell: Cell): readonly Handin[];
   /** What more would go with: the newest version, or once it was sent back for revision, only what came after. */
   latest(classId: ClassId, cell: Cell): Handin | null;
-  /** Rejects when the device has no room for the files: nothing is done then. Refused, they stay here: `refused`. */
-  add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How): Promise<Added>;
+  /** Rejects when the device has no room for the files: nothing is done then. Refused, they stay here: `refused`.
+      `inPlaceOf`: refused changes whose files these are again. They go as these are kept, and only then. */
+  add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How, inPlaceOf?: readonly string[]): Promise<Added>;
   /** Whether the server has the files a change made since the app opened put in. Never once it has refused them. */
   isIn(classId: ClassId, change: string): boolean;
   /** The oldest first. They stay on this device until the teacher has added them again, or doesn't want them. */
@@ -125,7 +126,13 @@ class OpenHandins implements Handins {
       .sort((one, other) => other.version - one.version || newestFirst(one.at, other.at));
   }
 
-  async add(classId: ClassId, cell: Cell, files: readonly NewFile[], how: How): Promise<Added> {
+  async add(
+    classId: ClassId,
+    cell: Cell,
+    files: readonly NewFile[],
+    how: How,
+    inPlaceOf: readonly string[] = [],
+  ): Promise<Added> {
     const { changes, newId } = this.#needs;
     const [latest] = this.#latest(classId, cell);
     const pages = how === 'add' ? (latest?.files.filter(({ kind }) => kind === 'page').length ?? 0) : 0;
@@ -143,24 +150,14 @@ class OpenHandins implements Handins {
     const edits = [
       ...(isReplacing(how) ? editsOf('handin', how.replace, { here: false }) : []),
       ...(how === 'add' ? [] : this.#making(classId, handin, cell, { onPaper: false, ...typedIn(how) })),
-      ...kept.flatMap(
-        ({ id, data, small, kind = 'page', type, sha256, width = null, height = null, rotation = 0 }, place) =>
-          editsOf('file', id, {
-            here: true,
-            handin,
-            kind,
-            type,
-            sha256,
-            width,
-            height,
-            rotation,
-            position: start + place,
-            bytes: data.size,
-            smallBytes: small?.size ?? null,
-          }),
-      ),
+      ...pagesIn(handin, kept, start),
     ];
-    const change = changes.add(classId, edits, { staysIfRefused: true });
+    const old = this.#ofThose(classId, inPlaceOf);
+    const change = changes.add(classId, edits, {
+      staysIfRefused: true,
+      handsIn: cell,
+      ...(old.changes.length && { inPlaceOf: old }),
+    });
     this.#sent.set(
       change,
       kept.map(({ id }) => id),
@@ -181,18 +178,27 @@ class OpenHandins implements Handins {
     this.#needs.changes.refused(classId).flatMap(refusal => this.#refusedAdd(classId, refusal) ?? []);
 
   async letGo(classId: ClassId, changes: readonly string[]): Promise<void> {
-    const own = this.#needs.changes.refused(classId).filter(({ change }) => changes.includes(change.id));
-    await this.#needs.files.drop(own.flatMap(({ change }) => namedIn(change.edits, 'file').map(({ id }) => id)));
+    await this.#needs.files.drop(this.#ofThose(classId, changes).files);
     await this.#needs.changes.letGo(classId, changes);
     for (const change of changes) this.#sent.delete(change);
   }
 
+  /** Those of these that were refused, and their files. */
+  #ofThose(classId: ClassId, ids: readonly string[]): NonNullable<Change['inPlaceOf']> {
+    const own = this.#needs.changes.refused(classId).flatMap(({ change }) => (ids.includes(change.id) ? change : []));
+    return {
+      changes: own.map(({ id }) => id),
+      files: own.flatMap(({ edits }) => namedIn(edits, 'file').map(({ id }) => id)),
+    };
+  }
+
   #refusedAdd(classId: ClassId, { change, why }: Refusal): RefusedAdd | null {
     const all = namedIn(change.edits, 'file');
-    // Added to work that was in, it says only which.
+    // Added to other work, it says only which, and that may have been refused as well.
     const [made] = namedIn(change.edits, 'handin').filter(({ student }) => student !== null);
-    const home = made ?? fieldsIn('handin', this.#needs.changes.read(classId, `handin/${all[0]?.handin}`));
-    if (!home.student || !home.work) return null;
+    const into = made ?? fieldsIn('handin', this.#needs.changes.read(classId, `handin/${all[0]?.handin}`));
+    const home = into.student && into.work ? into : change.handsIn;
+    if (!home?.student || !home.work) return null;
     const pages = all.filter(({ kind }) => kind === 'page').sort((one, other) => one.position - other.position);
     return { change: change.id, student: home.student, work: home.work, why, pages };
   }
@@ -232,6 +238,24 @@ class OpenHandins implements Handins {
     return groups.find(({ members }) => members.includes(student))?.members ?? [student];
   }
 }
+
+/** In their order, from place `start`. */
+const pagesIn = (handin: HandinId, files: readonly (NewFile & { readonly id: FileId })[], start: number) =>
+  files.flatMap(({ id, data, small, kind = 'page', type, sha256, width = null, height = null, rotation = 0 }, place) =>
+    editsOf('file', id, {
+      here: true,
+      handin,
+      kind,
+      type,
+      sha256,
+      width,
+      height,
+      rotation,
+      position: start + place,
+      bytes: data.size,
+      smallBytes: small?.size ?? null,
+    }),
+  );
 
 /** The things of this kind that some edits are about, with what the edits put in them. */
 const isReplacing = (how: How): how is { readonly replace: HandinId } => typeof how === 'object' && 'replace' in how;

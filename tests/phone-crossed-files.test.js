@@ -42,6 +42,7 @@ const CROSSED = {
   'teacher-mobile/team-phone.ts': [],
   'teacher-mobile/team-phone-change.ts': [],
   'teacher-mobile/add-work.ts': [],
+  'teacher-mobile/add-work-kept.ts': [],
   'teacher-mobile/add-work-view.ts': [],
   'teacher-mobile/split-scan.ts': [],
   'teacher-mobile/split-scan-check.ts': [],

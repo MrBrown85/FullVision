@@ -91,11 +91,30 @@ export function parseStep(raw) {
 
 const locate = (page, s) => page.locator(s.sel).filter({ visible: true }).first();
 
-async function findBox(page, s) {
-  const el = locate(page, s);
-  await el.waitFor({ timeout: 10000 }).catch(() => {
-    throw new Error(`step "${s.raw}": nothing on screen matches`);
+// An upload's own input is often hidden behind its button: the button, its label or what holds it stands in.
+async function standIn(page, s) {
+  const input = page.locator(s.sel).first();
+  await input.waitFor({ timeout: 10000, state: 'attached' }).catch(() => {
+    throw new Error(`step "${s.raw}": nothing on the page matches`);
   });
+  if (await input.isVisible()) return input;
+  const shown = await input.evaluateHandle(e => {
+    const isShown = n => !!n && n.getClientRects().length > 0 && globalThis.getComputedStyle(n).visibility !== 'hidden';
+    const near = [e.labels?.[0], e.previousElementSibling, e.nextElementSibling].find(isShown);
+    if (near) return near;
+    let up = e.parentElement;
+    while (up && !isShown(up)) up = up.parentElement;
+    return up;
+  });
+  return shown.asElement() ?? input;
+}
+
+async function findBox(page, s) {
+  const el = s.verb === 'upload' ? await standIn(page, s) : locate(page, s);
+  if (s.verb !== 'upload')
+    await el.waitFor({ timeout: 10000 }).catch(() => {
+      throw new Error(`step "${s.raw}": nothing on screen matches`);
+    });
   const box = await el.boundingBox();
   if (!box || box.y < 0 || box.y + box.height > SCREEN.height + 1 || box.x >= SCREEN.width || box.x + box.width <= 0)
     throw new Error(`step "${s.raw}": the element is off screen`);
@@ -460,6 +479,9 @@ export function clickSound(file) {
   writeFileSync(file, buf);
 }
 
+/** The stage is drawn at 1920 by 1080; a video is rendered at two thirds of that, 1280 by 720. */
+export const SMALLER = ['--scale=' + (process.env.HELP_VIDEO_SCALE || '0.66666667')];
+
 export function remotion(dir, command, out, flags = [], comp = 'Tutorial') {
   const common = [
     command,
@@ -479,9 +501,16 @@ export function remotion(dir, command, out, flags = [], comp = 'Tutorial') {
 function render(dir, a) {
   const mp4 = join(dir, 'video.mp4');
   const png = join(dir, 'poster.png');
-  // About 7 MB a minute, for a school's internet; the app's small text is still sharp (at crf 20 it was twice that).
+  // 1280 wide, about 4 MB a minute, for a school's internet: the app's small text still reads, and the file is half
+  // what 1920 wide made. The .mp4 is not committed here (publish.mjs sends it to the videos' own repository).
   const crf = process.env.HELP_VIDEO_CRF || '26';
-  remotion(dir, 'render', mp4, ['--codec=h264', '--crf=' + crf, '--x264-preset=slow', '--audio-bitrate=128k']);
+  remotion(dir, 'render', mp4, [
+    ...SMALLER,
+    '--codec=h264',
+    '--crf=' + crf,
+    '--x264-preset=slow',
+    '--audio-bitrate=128k',
+  ]);
   remotion(dir, 'still', png, ['--frame=45']);
   copyFileSync(mp4, join(OUT, a.video));
   const jpg = join(OUT, a.video.replace(/\.mp4$/, '.jpg'));
@@ -555,7 +584,10 @@ function giveTurn() {
   if (turnHolder() === process.pid) rmSync(TURN, { recursive: true, force: true });
 }
 
-export const length = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+export const length = s => {
+  const whole = Math.round(s);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
+};
 
 const namesPressed = a =>
   a.scenes

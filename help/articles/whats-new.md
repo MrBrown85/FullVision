@@ -48,6 +48,15 @@ next:
   - grade-an-assessment
 ---
 
+## Dec 30, 2026: Help for Students
+
+Thirteen Help pages are written for students, with a picture of the phone for every step. They are under For Students:
+
+- Starting: [Sign In With a Card](student-sign-in), [Check What Is Due](student-check-what-is-due) and [Change Settings](student-change-settings)
+- Handing in: [Hand In Work](student-hand-in-work), [Write in FullVision](student-write-in-fullvision), [Hand In a Recording](student-hand-in-a-recording), [Work in a Group](student-work-in-a-group) and [Hand In a Revision](student-hand-in-a-revision)
+- Quizzes and reflections: [Answer a Quiz](student-answer-a-quiz) and [Answer a Reflection](student-answer-a-reflection)
+- Results: [View Feedback](student-view-feedback), [View My Learning](student-view-my-learning) and [Read Bulletins](student-read-bulletins)
+
 ## Dec 29, 2026: The New Computer App
 
 FullVision on a computer is a new app at the same address. Classes, students, grades and comments are the same ones.

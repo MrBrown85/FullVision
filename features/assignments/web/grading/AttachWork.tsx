@@ -5,6 +5,7 @@ import type { ClassId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import type { Point } from '../../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../../ui/PointMenu.tsx';
+import { pointUnder } from '../../../../ui/pointUnder.ts';
 import { LABELS } from '../../model/labels.ts';
 import { refused } from '../../model/told.ts';
 import { usePage } from '../pageContext.ts';
@@ -64,10 +65,6 @@ export function AttachWork({ cell, called }: { readonly cell: Cell; readonly cal
   const [isLinking, setLinking] = useState(false);
   const { isBusy, put } = useAdding(cell);
   const label = `${isBusy ? 'Adding work' : 'Attach Work'} for ${called}`;
-  const open = () => {
-    const box = button.current?.getBoundingClientRect();
-    if (box) setAt({ x: box.left, y: box.bottom + 4 });
-  };
   return (
     <span className={css['whole']}>
       <button
@@ -79,7 +76,7 @@ export function AttachWork({ cell, called }: { readonly cell: Cell; readonly cal
         aria-haspopup="menu"
         aria-expanded={at !== null || isLinking}
         disabled={isBusy}
-        onClick={open}
+        onClick={({ currentTarget }) => setAt(pointUnder(currentTarget))}
       >
         +
       </button>
