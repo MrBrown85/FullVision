@@ -50,7 +50,10 @@ async function openLayer(teacher: TeacherId): Promise<void> {
     tellPages(parts.changes),
     parts.changes.onNews(bringShown),
     parts.changes.onNews(({ classId, isElsewhere }) => {
-      if (isElsewhere && (classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
+      const isLate = broken.has(classId) && isHere(classId);
+      if (isLate) broken.delete(classId);
+      // The phone stays on one that didn't come, and says it will try again: it is drawn when it does.
+      if (isElsewhere && (isLate || classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
     }),
   ];
   stopTelling = () => stops.forEach(stop => stop());
@@ -88,7 +91,7 @@ function bringShown(): void {
 const broken = new Set<ClassId>();
 const coming = new Set<ClassId>();
 
-/** Whether the last try to open it broke off. */
+/** Whether the last try to open it broke off. While it is tried again it still did, so Try Again stays on the page. */
 export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
 
 /** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
@@ -102,15 +105,18 @@ export const isHere = (classId: ClassId): boolean => layer().things.read(classId
     went, unless it was here already: one that asked while it was on its way keeps that answer until it is told. */
 export async function bring(classId: ClassId): Promise<void> {
   const wasHere = isHere(classId);
-  broken.delete(classId);
   coming.add(classId);
   try {
     await layer().changes.open(classId);
-    if (isHere(classId)) return sendSoon(classId);
+    if (isHere(classId)) {
+      broken.delete(classId);
+      return sendSoon(classId);
+    }
     let failure = new Error('The class did not come.');
     // Another class can be what failed.
     await sendNow(classId).catch((error: Error) => (failure = error));
     if (!isHere(classId)) throw failure;
+    broken.delete(classId);
   } catch (failure) {
     broken.add(classId);
     throw failure;

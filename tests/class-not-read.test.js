@@ -8,10 +8,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
 import { readClassDetails } from '../door/classDetails.ts';
-import { onChange } from '../door/changes.ts';
-import { bring, openFullVision } from '../door/open.ts';
+import { onChange, onElsewhere } from '../door/changes.ts';
+import { bring, openClass, openFullVision } from '../door/open.ts';
 import { readClassAgain } from '../door/readAgain.ts';
-import { stopSending } from '../door/sending.ts';
+import { sendNow, stopSending } from '../door/sending.ts';
 import { standFor } from '../door/session.ts';
 
 const TEACHER = 'teacher';
@@ -102,4 +102,19 @@ it('a class this device has kept shows with no internet', async () => {
   await told();
   expect(page).toMatchObject({ problem: null, students: 2 });
   page.stop();
+});
+
+it('on the phone, a class that didn’t load is drawn once it comes', async () => {
+  vi.stubGlobal('__MOBILE', true); // as teacher-mobile's page says of itself
+  const redraw = vi.fn();
+  onElsewhere(redraw);
+  refused.add('art');
+  await openClass('art').catch(() => undefined); // the phone stays on it, and says it will try again
+  await told();
+  redraw.mockClear();
+  refused.clear();
+  await sendNow(); // as door/sending.ts does by itself
+  await told();
+  expect(redraw).toHaveBeenCalled();
+  vi.stubGlobal('__MOBILE', undefined);
 });
