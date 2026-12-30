@@ -63,3 +63,40 @@ it('keeps two students of one name apart by their numbers, so neither takes the 
   // The same student listed again, with no number, is not another.
   expect(wantedOf(plan('Student Number,Name\n12,Kit Marsh\n,Kit Marsh\n')).added).toEqual([]);
 });
+
+/** Ash has Elm’s number on file, and Elm has `elm`. */
+const mixed = (elm: string, file: string, ticks = new Map<string, boolean>()) =>
+  planImport(
+    readColumns(rowsIn(`First Name,Last Name,Student Number,Date of Birth\n${file}`)),
+    new Map(),
+    { roster: [row('Ash', 'Lake', '222'), row('Elm', 'Ray', elm)], withdrawn: [] },
+    ticks,
+    new Map(),
+  );
+const RIGHT = 'Ash,Lake,111,2012-03-03\nElm,Ray,222,2012-04-04\n';
+
+it.each([
+  ['their numbers are the wrong way round', '111'],
+  ['one has the other’s number, and the other has none', ''],
+])('puts no student’s grades under a classmate’s name by itself, where %s', (_, elm) => {
+  expect(wantedOf(mixed(elm, RIGHT))).toEqual({ added: [], changed: [], returned: [], withdrawn: [] });
+});
+
+it('renames to a classmate’s name once the teacher ticks it, with all the file has for them', () => {
+  expect(wantedOf(mixed('', RIGHT, new Map([['renamed-Ash', true]])))).toMatchObject({
+    added: [{ firstName: 'Ash', number: '111' }],
+    changed: [{ id: 'Ash', details: { firstName: 'Elm', lastName: 'Ray', born: '2012-04-04' } }],
+  });
+});
+
+it('still renames by itself where the name is nobody else’s, though the file lists the student twice', () => {
+  const file = 'Student Number,Name\n12,Kitty Marsh\n12,Kitty Marsh\n';
+  expect(wantedOf(plan(file)).changed).toMatchObject([{ id: 'Kit', details: { firstName: 'Kitty' } }]);
+});
+
+it('takes no name another row of the file has, though the class doesn’t', () => {
+  expect(wantedOf(plan('Student Number,Name\n12,Priya Kaur\n70,Priya Kaur\n'))).toMatchObject({
+    added: [{ firstName: 'Priya', number: '70' }],
+    changed: [],
+  });
+});

@@ -4,7 +4,7 @@ import type { StudentRow } from '../../../data-api/classStudents.ts';
 import type { RosterChange, RosterImport } from '../../../data-api/importRoster.ts';
 import type { Withdrawn } from '../../../data-api/enrolment.ts';
 import { IMPORT_LABELS } from './importLabels.ts';
-import type { Answers, AskedRow } from './importMatch.ts';
+import type { Answers, AskedRow, MatchedRow } from './importMatch.ts';
 import { matchRows, nameSaid } from './importMatch.ts';
 import type { ReadList } from './listColumns.ts';
 import type { Fixes, LeftOut, ListedStudent } from './listStudents.ts';
@@ -99,6 +99,42 @@ function newCodes(row: StudentRow, student: ListedStudent): readonly string[] {
   return student.codes.filter(code => !has.has(code));
 }
 
+interface Pair {
+  readonly row: StudentRow;
+  readonly student: ListedStudent;
+}
+const pairsOf = (roster: readonly StudentRow[], matched: readonly MatchedRow[]): readonly Pair[] =>
+  roster.flatMap(row => {
+    const match = matched.find(({ known }) => known.row === row);
+    return match ? [{ row, student: match.student }] : [];
+  });
+type Named = Pick<StudentRow, 'firstName' | 'lastName' | 'preferred'>;
+const isSameName = (one: Named, other: Named): boolean => plain(nameSaid(one)) === plain(nameSaid(other));
+type TickOf = (key: string, isUsually: boolean) => Tick;
+
+/** Who has another name in the file. One that a classmate has, or another row, comes unticked: a number typed wrong finds
+    the wrong student, whose grades would then stand under that name. */
+function namesChanged(
+  pairs: readonly Pair[],
+  roster: readonly StudentRow[],
+  { kept, repeats }: ReturnType<typeof withoutRepeats>,
+  tick: TickOf,
+) {
+  const isElsewhere = ({ row, student }: Pair): boolean => {
+    // A row that repeats this one's number is the same student's.
+    const again = repeats.filter(repeat => repeat.with?.line === student.line).map(({ line }) => line);
+    const others = [...roster.filter(each => each !== row), ...kept.filter(({ line }) => !again.includes(line))];
+    return others.some(other => other !== student && isSameName(other, student));
+  };
+  const renamed = pairs
+    .filter(({ row, student }) => student.firstName !== '' && !isSameName(row, student))
+    .map(pair => {
+      const isDoubted = isElsewhere(pair);
+      return { ...pair, isDoubted, ...tick(`renamed-${pair.row.key}`, !isDoubted) };
+    });
+  return { renamed, doubted: renamed.filter(({ isDoubted, isOn }) => isDoubted && !isOn).map(({ row }) => row) };
+}
+
 /** Whom the class has, and had. */
 interface ClassNow {
   readonly roster: readonly StudentRow[];
@@ -114,17 +150,18 @@ export function planImport(
 ): ImportPlan {
   const read = studentsIn(list, fixes);
   const { kept, repeats } = withoutRepeats(read.students);
-  const tick = (key: string, isUsually: boolean): Tick => ({ key, isOn: ticks.get(key) ?? isUsually });
+  const tick: TickOf = (key, isUsually) => ({ key, isOn: ticks.get(key) ?? isUsually });
   const { matched, asked, fresh } = matchRows(kept, roster, withdrawn, answers);
-  const pairs = roster.flatMap(row => {
-    const match = matched.find(({ known }) => known.row === row);
-    return match ? [{ row, student: match.student }] : [];
-  });
-  const isRenamed = ({ row, student }: (typeof pairs)[number]) =>
-    student.firstName !== '' && plain(nameSaid(row)) !== plain(nameSaid(student));
-  const renamed = pairs.filter(isRenamed).map(pair => ({ ...pair, ...tick(`renamed-${pair.row.key}`, true) }));
+  const pairs = pairsOf(roster, matched);
+  // Until the teacher says a doubted name is right, nothing else in its row is taken for that student's, nor is the student
+  // added again from the row with their own name.
+  const { renamed, doubted } = namesChanged(pairs, roster, { kept, repeats }, tick);
   const updated = pairs
-    .map(pair => ({ ...pair, ...tick(`updated-${pair.row.key}`, true), details: detailsOf(pair.row, pair.student) }))
+    .map(pair => ({
+      ...pair,
+      ...tick(`updated-${pair.row.key}`, !doubted.includes(pair.row)),
+      details: detailsOf(pair.row, pair.student),
+    }))
     .filter(({ details }) => details.length);
   const changed = new Set([...renamed, ...updated].map(({ row }) => row.key));
   // One a row still asks about may be in the file.
@@ -135,7 +172,10 @@ export function planImport(
     return student ? [{ line, what, text, student, with: null }] : [];
   });
   return {
-    added: fresh.map(student => ({ ...tick(`added-${student.line}`, true), student })),
+    added: fresh.map(student => ({
+      ...tick(`added-${student.line}`, !doubted.some(row => isSameName(row, student))),
+      student,
+    })),
     asked,
     returning: matched.flatMap(({ known }) =>
       known.withdrawn ? [{ ...tick(`returning-${known.withdrawn.id}`, false), student: known.withdrawn }] : [],
