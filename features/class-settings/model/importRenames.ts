@@ -18,6 +18,13 @@ export const isSameName = (one: Named, other: Named): boolean => plain(nameSaid(
 /** "Sam" and "Samantha". */
 const isLonger = (one: string, other: string): boolean => one.startsWith(other) || other.startsWith(one);
 
+/** One last name, or one that has gained or lost a part: "Fern" and "Fern-Ray", "Van Dyk" and "VanDyk". */
+function isSameLast(one: string, other: string): boolean {
+  const [words, others] = [one.split(/[\s-]+/), other.split(/[\s-]+/)];
+  const [fewer, more] = words.length < others.length ? [words, others] : [others, words];
+  return words.join('') === others.join('') || fewer.every(word => more.includes(word));
+}
+
 /** What one goes by first: with no first name of their own, what they are called. */
 const firstOf = ({ firstName, preferred }: Named): string => plain(firstName || preferred);
 
@@ -27,12 +34,12 @@ function sharedBy(one: Named, other: Named) {
   const [otherFirst, otherLast] = [firstOf(other), plain(other.lastName)];
   // A list may have given only their last name, which was saved as their first.
   if (!last) return first === otherLast ? { part: 'last', isLonger: true } : null;
-  if (last === otherLast) return { part: 'last', isLonger: isLonger(first, otherFirst) };
+  if (isSameLast(last, otherLast)) return { part: 'last', isLonger: isLonger(first, otherFirst) };
   return first === otherFirst ? { part: 'first', isLonger: isLonger(last, otherLast) } : null;
 }
 /** The first name on one side is what they are called on the other. */
 const isCalledSo = (one: Named, other: Named): boolean =>
-  plain(one.lastName) === plain(other.lastName) &&
+  isSameLast(plain(one.lastName), plain(other.lastName)) &&
   [
     [one.preferred, other.firstName],
     [other.preferred, one.firstName],
@@ -42,14 +49,15 @@ const isCalledSo = (one: Named, other: Named): boolean =>
 export const isAlike = (one: Named, other: Named): boolean =>
   isSameName(one, other) || isCalledSo(one, other) || sharedBy(one, other)?.isLonger === true;
 
-/** A withdrawn student has only a whole name here: it is parted where this one's is. */
+/** A withdrawn student has only a whole name here: it is parted where this one's is, else before its last word. */
 function partedAs(name: string, { firstName, lastName }: Named): Named {
   const [whole, first, last] = [plain(name), plain(firstName), plain(lastName)];
   if (last && whole.endsWith(` ${last}`))
     return { firstName: whole.slice(0, -last.length - 1), lastName: last, preferred: '' };
   if (first && whole.startsWith(`${first} `))
     return { firstName: first, lastName: whole.slice(first.length + 1), preferred: '' };
-  return { firstName: whole, lastName: '', preferred: '' };
+  const words = whole.split(/\s+/);
+  return { firstName: words.slice(0, -1).join(' '), lastName: words.at(-1) ?? '', preferred: '' };
 }
 
 /** The class, whom it had, and the rows of the file, each by whom it was found to be. */
