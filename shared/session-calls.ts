@@ -44,9 +44,13 @@ export const session = {
   check: (): Promise<void> => requireAuth(),
   /** Whether the server has just turned this page's sign-in down. Asked once. */
   wasTurnedAway(): boolean {
-    const is = sessionStorage.getItem('fv-turned-away') === '1';
-    sessionStorage.removeItem('fv-turned-away');
-    return is;
+    try {
+      const is = sessionStorage.getItem('fv-turned-away') === '1';
+      sessionStorage.removeItem('fv-turned-away');
+      return is;
+    } catch {
+      return false; // no storage, and so no classes here either
+    }
   },
   renew: (): Promise<boolean> => renewSession(),
   signIn: (email: string, password: string): Promise<SessionAnswer> => signIn(email, password),

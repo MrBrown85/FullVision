@@ -10,20 +10,32 @@ export * from '../data-api/signIn.ts';
 
 sendTodays();
 
+/** The server has just turned this device's sign-in down, though it may still look good here. Nobody is in by it: gone in
+    with again, it would only come back to this page. Only until the form has been opened: the next sign-in is another. */
+let isTurnedAway = session.wasTurnedAway();
+
 /** The server ended the sign-in, or there never was one. With no internet it can't be told, and what is here stays. */
 async function isNobodyIn(): Promise<boolean> {
+  if (isTurnedAway) return true;
   const answer = await session.client()?.auth.getSession();
   return Boolean(answer && !fieldsOf(answer)['error'] && !answer.data.session);
 }
 
 async function forgetIfNobody(): Promise<void> {
-  // Nor is it anyone the server won't have: left here, their sign-in would go straight back in, and round again.
-  if (session.wasTurnedAway()) await session.client()?.auth.signOut({ scope: 'local' });
   if (await isNobodyIn().catch(() => false)) await forgetClasses().catch(() => undefined); // the page opens all the same
 }
 
 export const arrive: typeof todays = async (...asks) => {
   await forgetIfNobody();
+  if (isTurnedAway) {
+    isTurnedAway = false;
+    // The server may not hear of it. The form is there all the same, and signing in puts another in its place.
+    await session
+      .client()
+      ?.auth.signOut({ scope: 'local' })
+      .catch(() => undefined);
+    if (!asks[0]) return { to: 'here' };
+  }
   const came = await todays(...asks);
   sendTodays();
   return came;

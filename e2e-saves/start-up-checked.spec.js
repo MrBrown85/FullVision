@@ -96,18 +96,23 @@ test('a mark tried before the sign-in is known to have ended is never sent; one 
   expect(await read('Cleo')).toBe(cleo);
 });
 
-test('turned down for another reason, no class stays on the computer, and Sign In asks for a password', async ({
-  page,
-}) => {
-  const check = await holdCheck(page);
-  await page.reload();
-  await check.isAsked();
-  await check.end('user_banned');
-  await expect(page).toHaveURL(/login/);
-  await expect(page.getByLabel('Email')).toBeVisible();
-  await expect.poll(() => kept(page)).toEqual({ classes: 0, marks: 0, waiting: 0 });
-  await expect(page).toHaveURL(/login/);
-});
+for (const [how, isHeard] of [
+  ['', true],
+  [', though the server never hears it was signed out', false],
+])
+  test(`turned down for another reason, no class stays on the computer, and Sign In asks for a password${how}`, async ({
+    page,
+  }) => {
+    if (!isHeard) await page.context().route('**/auth/v1/logout*', route => route.abort('connectionreset'));
+    const check = await holdCheck(page);
+    await page.reload();
+    await check.isAsked();
+    await check.end('user_banned');
+    await expect(page).toHaveURL(/login/);
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect.poll(() => kept(page)).toEqual({ classes: 0, marks: 0, waiting: 0 });
+    await expect(page).toHaveURL(/login/);
+  });
 
 test('once the check passes, a mark tried too early is nowhere, and the next goes in', async ({ page, database }) => {
   const read = await readerOf(database);
