@@ -17,6 +17,7 @@ const SERVE_BOTH = [
   'deleteWords',
   'devicePrefs',
   'gradeMoves',
+  'gradePresses',
   'heldDraft',
   'linkedCopies',
   'linkedRubrics',
