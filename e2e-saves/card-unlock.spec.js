@@ -80,6 +80,8 @@ test('a slow Unlock says Locked until it is done, and never Locked again after',
   await page.getByRole('tab', { name: 'Details' }).click();
   await page.getByRole('tab', { name: 'Student Page' }).click();
   await expect(list(page).getByText('Loading cards…')).toBeVisible();
+  // Time for a list that didn't wait for the Unlock to land first: it would say Locked, and not be read again for a minute.
+  await page.waitForTimeout(1500);
   pass();
   await expect(locks(page)).toHaveCount(1);
   expect(await why()).toEqual(['opens', 'locked']);
