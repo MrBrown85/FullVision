@@ -83,7 +83,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   StudentBulletinsDemo.configure({ demoMemory: demoMemory, w: w });
   /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
      is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
-  var PINS_KEY = 'fv-s-pins-done';
+  var PINS_KEY = 'fv-s-pins-done'; // s/kept-sign-in.ts takes it away with the sign-in
   var demoPins: Record<string, number> = {};
 
   function on() {
@@ -145,11 +145,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     demoMemory.seen = {};
     demoMemory.reactions = {};
     demoPins = {};
-    try {
-      localStorage.removeItem(PINS_KEY);
-    } catch (e) {
-      /* storage off: nothing kept */
-    }
+    // The finished reminders on the device go with the sign-in they were ticked under (s/kept-sign-in.ts).
     kept = {};
   }
 

@@ -70,6 +70,9 @@ export const school = (card, more) => fakeStudentSubmit({ cards: [sampleCard(TOD
 export const row = (page, title) => page.locator('.sp-ml-work .sp-ml-row', { hasText: title });
 export const stored = page => page.evaluate(() => ({ local: { ...localStorage }, tab: { ...sessionStorage } }));
 
+// All a device keeps of a sign-in that ended by itself: which one, by 8 of its token's 64 characters, until the next.
+export const ENDED = { 'fv-s-ended': expect.stringMatching(/^[0-9a-f]{8}$/) };
+
 export async function fits(page) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(over).toBeLessThanOrEqual(0);

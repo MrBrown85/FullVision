@@ -23,6 +23,7 @@
    with the caret where it was; the status, the count and the toolbar's
    pressed marks change in place, without a paint. */
 import { BuildFlags } from '../shared/build-flags.ts';
+import { workHeld } from './held-work.ts';
 import type { StudentWriting } from './student.ts';
 
 (function () {
@@ -35,7 +36,6 @@ import type { StudentWriting } from './student.ts';
   var IDLE_MS = 1500; // a save this long after typing stops
   var MOST_MS = 5000; // and at least this often while it goes on
   var RETRY_MS = 5000;
-  var SHOW_COUNT = V.SHOW_COUNT;
 
   var S = null as AssignmentsUiState | null;
   var root: HTMLElement | null = null;
@@ -50,26 +50,11 @@ import type { StudentWriting } from './student.ts';
 
   /* ── Opening and leaving ─────────────────────────────────────── */
 
-  /**
-   * The editor for piece `p` of the send on screen.
-   **/
+  /** The editor for piece `p` of the send on screen. */
   function open(send: StudentSendJob, p: SvPiece) {
     if (!on() || !S || !send) return;
-    S.writing = {
-      id: send.id,
-      student: send.student,
-      title: p.title || '',
-      real: !!send.real,
-      revision: !!send.revision,
-      doc: M.empty(),
-      rev: 0,
-      savedText: JSON.stringify(M.empty()),
-      status: 'opening', // opening | saved | saving | unsaved
-      dirty: false,
-      saving: false,
-      other: null, // a newer draft from another device, while the question is up
-      message: '',
-    };
+    S.writing = D.blank({ id: send.id, student: send.student, real: !!send.real, revision: !!send.revision });
+    S.writing.title = p.title || '';
     sheet = null;
     at = null;
     S.screen = 'writing';
@@ -90,6 +75,7 @@ import type { StudentWriting } from './student.ts';
         w.comments = got.comments || []; // revising: the teacher's comments, beside the editor (W7)
         w.savedText = got.rev ? JSON.stringify(got.doc) : JSON.stringify(M.empty());
         w.status = 'saved';
+        if (D.draftOf(w)?.other) Object.assign(w, D.draftOf(w), { dirty: true, status: 'unsaved' });
         // A revision with no draft yet starts from the writing returned: unsaved until the first save.
         if (got.fromSent) {
           w.dirty = true;
@@ -107,10 +93,8 @@ import type { StudentWriting } from './student.ts';
   }
 
   function back() {
-    var w = S!.writing;
+    var w = lastWords();
     if (!w) return;
-    takeFromPage(w);
-    if (w.dirty) save(w);
     D.remember(w);
     S!.writing = null;
     sheet = null;
@@ -123,6 +107,14 @@ import type { StudentWriting } from './student.ts';
   /** The page read into the writing, if it is on screen.*/
   function takeFromPage(w: StudentWriting) {
     if (sheet && current(w)) w.doc = E.read(sheet);
+  }
+
+  /** The editor is closing: what is unsaved goes to the server first. */
+  function lastWords() {
+    var w = S && S.writing;
+    if (w) takeFromPage(w);
+    if (w && w.dirty) save(w);
+    return w;
   }
 
   function schedule(w: StudentWriting) {
@@ -175,13 +167,14 @@ import type { StudentWriting } from './student.ts';
         timer = window.setTimeout(function () {
           if (S && (S.writing === w || D.draftOf(w))) save(w);
         }, later);
+      } else if (/^(signed_out|card_stopped|card_expired|closed)$/.test(res.error || '')) {
+        StudentPage.sessionRefused?.(res);
+        if (current(w) && S!.send) say(S!.send.message);
       }
     });
   }
 
-  /**
-   * Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question.
-   **/
+  /** Another device saved first. Nothing unsaved here: theirs is taken. Otherwise, the question. */
   function otherDevice(
     w: StudentWriting,
     draft: { body: import('../types/strict/L0-04').WritingDoc; rev: number } | null | undefined,
@@ -189,6 +182,7 @@ import type { StudentWriting } from './student.ts';
     var theirs = draft ? { doc: draft.body, rev: draft.rev } : { doc: M.empty(), rev: 0 };
     if (JSON.stringify(w.doc) === w.savedText) return useOther(w, theirs);
     w.other = theirs;
+    if (!current(w)) D.clash(w, theirs);
     status(w, 'unsaved');
     if (current(w)) StudentPage.paint('#sp-wr-ask-title');
   }
@@ -204,17 +198,13 @@ import type { StudentWriting } from './student.ts';
     status(w, 'saved');
   }
 
-  /**
-   * The status, changed in place.
-   **/
+  /** The status, changed in place. */
   function status(w: StudentWriting, s: string) {
     w.status = s;
     var el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
     if (el) el.textContent = V.statusWords(w);
   }
-  /**
-   * The sheet put back in its place after a paint, with the caret where it was.
-   **/
+  /** The sheet put back in its place after a paint, with the caret where it was. */
   function drawn(el: HTMLElement, state: StudentPageState) {
     var w = state.writing;
     var slot = state.screen === 'writing' && w ? el.querySelector('.sp-wr-slot') : null;
@@ -275,7 +265,7 @@ import type { StudentWriting } from './student.ts';
     w.message = '';
     var msg = root && root.querySelector('.sp-wr-msg');
     if (msg) msg.textContent = '';
-    if (E.roughCount(sheet!) >= SHOW_COUNT - 1000) {
+    if (E.roughCount(sheet!) >= V.SHOW_COUNT - 1000) {
       w.doc = E.read(sheet!);
       var c = root && root.querySelector('.sp-wr-count');
       if (c) c.textContent = V.countWords(w);
@@ -329,22 +319,31 @@ import type { StudentWriting } from './student.ts';
         });
       }
     });
-    // Done: what is unsaved goes first, before app.js signs out and the editor empties (a capturing listener
-    // runs ahead of the page's own).
+    // Done: before app.js signs out and the editor empties (a capturing listener runs ahead of the page's own).
     document.addEventListener(
       'click',
       function (e) {
         var t = e.target as HTMLElement | null;
-        var w = S && S.writing;
-        if (!w || !t || !t.closest || !t.closest('[data-act="card-done"]')) return;
-        takeFromPage(w);
-        if (w.dirty) save(w);
+        if (t && t.closest && t.closest('[data-act="card-done"]')) lastWords();
       },
       true,
     );
     window.addEventListener('online', function () {
       var w = S && S.writing;
       if (w && w.status === 'unsaved' && !w.other) save(w);
+    });
+  }
+
+  /** Signed in again, after the server had ended the sign-in: the words it wouldn't take then go now. */
+  function signedInAgain() {
+    const w = S && S.writing;
+    if (w && w.status === 'unsaved' && !w.other) {
+      say('');
+      save(w);
+    }
+    D.unsaved().forEach(function (d) {
+      if (!w || D.keyOf(w) !== D.keyOf(d))
+        save(Object.assign(D.blank({ ...d, real: true, revision: false }), d, { savedText: '' }));
     });
   }
 
@@ -373,6 +372,8 @@ import type { StudentWriting } from './student.ts';
 
   window.Writing = {
     open: open,
+    lastWords: lastWords,
+    signedInAgain: signedInAgain,
     repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paintKeepingCaret();
     },
@@ -392,14 +393,13 @@ import type { StudentWriting } from './student.ts';
     click: onClick,
     drawn: drawn,
     share: function (state, el) {
-      // A new state is a sign-out (Log Out, another tab, another card): the editor empties and
-      // nothing of the last student's writing stays on this device.
+      // A new state is a sign-out (Log Out, another tab, another card): nothing of the writing stays on this device.
       if (state !== S) {
         clearTimeout(timer);
         firstUnsaved = 0;
         sheet = null;
         at = null;
-        D.clear();
+        if (!workHeld()) D.clear();
       }
       S = state;
       root = el;
