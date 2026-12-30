@@ -57,8 +57,8 @@ export const readGroupSource = kept(
   },
 );
 
-/** Whether all a student has on a piece is what their group was given: nothing on a row of their own, and the same as the
-    member it would be copied from. False for a student in no group, or graded separately from it. */
+/** Whether all a student has on a piece is what their group was given: nothing on a row of their own, no comment for them
+    alone, and the same as the member it would be copied from. False for a student in no group, or graded separately. */
 export function holdsOnlyGroups(cell: Cell): boolean {
   const { classId, studentId, assessmentId } = cell;
   const work = layer().work.workOf(classId, assessmentId);
@@ -67,8 +67,8 @@ export function holdsOnlyGroups(cell: Cell): boolean {
     criterion ?? competency ?? (checkbox && work.boxes[checkbox]) ?? '';
   const apart = new Set([...work.eachStudent, ...rowsSeparate(cell)]);
   const isApart = (held: Held): boolean => apart.has(rowOf(held));
-  if (Object.values(markOn(cell).parts).some(held => (GRADE.has(held.part) || held.part === 'own') && isApart(held)))
-    return false;
+  const isTheirs = (held: Held): boolean => held.part === 'own' || (GRADE.has(held.part) && isApart(held));
+  if (Object.values(markOn(cell).parts).some(isTheirs)) return false;
   const source = readGroupSource(classId, studentId, assessmentId);
   if (!source) return true;
   const from = { ...cell, studentId: source };
