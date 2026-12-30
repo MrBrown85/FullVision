@@ -31,13 +31,20 @@ const TAKES_THE_PLACE = new Set([
   'save_markup',
 ]);
 const NAMES_A_RECORD = /^p_(.+_)?ids?$/;
+/** What a write leaves as it was by sending null (offline-queue.ts, KEEP_WHEN_NULL). Any other null clears. */
+const LEFT_ALONE_BY_NULL: Readonly<Record<string, readonly string[]>> = {
+  upsert_tag_score: ['p_comment'],
+  upsert_rubric_score: ['p_comment', 'p_beyond', 'p_own_comment'],
+};
 
-/** Whether the newer is about the same records and sets all that the older did. A comment it leaves null stays as it was. */
+/** Whether the newer is about the same records and leaves nothing as it was that the older set. */
 function replaces(newer: Save, older: Save): boolean {
   if (newer.endpoint !== older.endpoint || !TAKES_THE_PLACE.has(older.endpoint)) return false;
   const [now, then] = [newer.payload ?? {}, older.payload ?? {}];
-  return Object.entries(then).every(([name, was]) =>
-    NAMES_A_RECORD.test(name) ? now[name] === was : was === null || (now[name] ?? null) !== null,
+  const isNull = (value: unknown): boolean => (value ?? null) === null;
+  return (
+    Object.keys(then).every(name => !NAMES_A_RECORD.test(name) || now[name] === then[name]) &&
+    !LEFT_ALONE_BY_NULL[older.endpoint]?.some(name => isNull(now[name]) && !isNull(then[name]))
   );
 }
 

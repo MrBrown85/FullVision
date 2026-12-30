@@ -24,7 +24,6 @@ export function sendTodays(): void {
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
-  PhotoQueue.configure({ owner: () => sendsFor }); // so it counts no other teacher's
   keepBefore(teacher.id);
   _sendOnlyFor(teacher.id);
   if (document.readyState !== 'complete') {
@@ -43,6 +42,8 @@ function keepBefore(teacher: TeacherId): void {
     reportError(error); // what the phone kept can't be read: today's outbox still has its own, and sends it
   }
   if (!before) return;
+  // On the phone it counts no other teacher's. In a browser it has to: Sign Out there deletes everyone's.
+  PhotoQueue.configure({ owner: () => sendsFor });
   v2Queue.subscribe((event: unknown) => {
     const { kind, meta } = fieldsOf(event);
     if (kind === 'flush:success') before?.taken(textOf(fieldsOf(meta)['id']));

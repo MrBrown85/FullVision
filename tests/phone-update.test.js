@@ -105,13 +105,13 @@ function goOffline(ctx) {
 beforeEach(() => {
   [host, storage] = [bothDatabases(), new Map()];
 });
+const fileFor = (ctx, words) =>
+  ctx.FullVisionTeacher.file(host.files.put(Buffer.from(words).toString('base64'), 'image/jpeg'), words.length, '');
 /** With no internet, a mark of 3 and a page of work. */
 const markAndPage = async ctx => {
   goOffline(ctx);
   mark(ctx, 3);
-  const [blob, thumb] = ['the page', 'small'].map(words =>
-    ctx.FullVisionTeacher.file(host.files.put(Buffer.from(words).toString('base64'), 'image/jpeg'), words.length, ''),
-  );
+  const [blob, thumb] = ['the page', 'small'].map(words => fileFor(ctx, words));
   ctx.addStudentWorkPages(classId, cell.sid, cell.aid, [{ blob, thumb, hash: '1'.repeat(64), width: 10, height: 10 }]);
 };
 afterEach(() => close());
@@ -128,6 +128,13 @@ async function open() {
   return run.ctx;
 }
 const saving = ctx => ({ ...ctx.FullVisionDoor.readSaving() });
+/** Another teacher signs in. What it gives back is the first one in again. */
+function anotherSignsIn() {
+  const { session } = host;
+  const user = { id: 'bbbbbbbb-0000-4000-8000-00000000000b', email: 'b@example.ca' };
+  host.session = () => JSON.stringify({ access_token: 't', expires_at: Date.now() / 1000 + 3600, user });
+  return () => Object.assign(host, { session, signedIn: true });
+}
 /** What the phone still holds of it. */
 const kept = name =>
   JSON.parse(host.rows.read(`fullvision ${TEACHER.id} from before`)).flatMap(([, { endpoint, payload }]) =>
@@ -301,6 +308,31 @@ it('keeps a refused comment that a newer level for the same work left alone', as
   expect(kept('upsert_tag_score')).toMatchObject([{ p_comment: 'Show your working' }]);
 });
 
+it.each([
+  ['level once it is cleared', 'upsert_tag_score', { p_value: 2, p_modifier: 0, p_comment: null }, { p_value: null }],
+  ['status once it is taken off', 'set_score_status', { p_status: 'LATE' }, { p_status: null }],
+])('does not go on about a refused %s', async (_, endpoint, first, after) => {
+  let isLocked = true;
+  refuse(({ path }) => isLocked && path.endsWith('/' + endpoint));
+  const save = (ctx, sets) => {
+    const tag = endpoint === 'upsert_tag_score' ? { p_tag_id: cell.tid } : {};
+    ctx._writeRpc(endpoint, { p_enrollment_id: cell.sid, p_assessment_id: cell.aid, ...tag, ...sets });
+  };
+  await refusedBefore(
+    ctx => save(ctx, first),
+    [endpoint],
+    ctx => {
+      goOffline(ctx);
+      save(ctx, { ...first, ...after });
+    },
+  );
+  [isLocked, host.online] = [false, true];
+  const ctx = await open();
+  await expect.poll(() => sent(endpoint).at(-1), { timeout: 4000 }).toMatchObject(after);
+  await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
+  expect(kept(endpoint)).toEqual([]);
+});
+
 it('opens on a phone that is full, still says the mark waits, and sends it', async () => {
   await usedBefore(ctx => {
     goOffline(ctx);
@@ -329,9 +361,7 @@ it('opens on a phone that is full, still says the mark waits, and sends it', asy
 it('keeps what one teacher left apart from the next one’s, and sends it when they are back', async () => {
   await usedBefore(markAndPage);
   host.online = true;
-  const { session } = host;
-  const user = { id: 'bbbbbbbb-0000-4000-8000-00000000000b', email: 'b@example.ca' };
-  host.session = () => JSON.stringify({ access_token: 't', expires_at: Date.now() / 1000 + 3600, user });
+  const firstAgain = anotherSignsIn();
   const theirs = await open();
   await settle(1000);
   expect(saving(theirs)).toEqual(SAVED);
@@ -346,11 +376,70 @@ it('keeps what one teacher left apart from the next one’s, and sends it when t
   await demo.ctx.FullVisionDoor.signOut(true);
   demo.close();
 
-  [host.session, host.signedIn] = [session, true];
+  firstAgain();
   const ctx = await open();
   await expect.poll(() => sent('finish_work_upload').length, { timeout: 8000 }).toBe(1);
   await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
   expect(sent('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
+});
+
+it('sends what one teacher left when the next one’s sign-in ended with no sign-out', async () => {
+  await usedBefore(markAndPage);
+  host.online = true;
+  const firstAgain = anotherSignsIn();
+  await open();
+  await settle(500);
+  storage.set('gb-students-theirs', '[]');
+  firstAgain();
+  const ctx = await open();
+  await expect.poll(() => sent('finish_work_upload').length, { timeout: 8000 }).toBe(1);
+  await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
+  expect(sent('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
+  expect(storage.has('gb-students-theirs')).toBe(false);
+});
+
+it('puts one teacher’s bulletin and handout back too, with no internet', async () => {
+  await usedBefore(async ctx => {
+    goOffline(ctx);
+    const page = () => ({ blob: fileFor(ctx, 'a page'), thumb: fileFor(ctx, 'small'), width: 10, height: 10 });
+    await ctx._bltQueuedPost(classId, { body: 'Lab today' }, [{ kind: 'photo', title: 'Lab', pages: [page()] }]);
+    const resource = ctx._resLocalId();
+    const pages = await ctx.PhotoQueue.addHandout({ course: classId, assessment: cell.aid, resource }, [page()]);
+    expect(pages).toMatchObject({ ok: true });
+    ctx._handoutStart(classId, cell.aid, resource, 'Lab', pages);
+  });
+  const theirs = [`gb-bulletins-pending-${classId}`, 'gb-handout-uploads'].map(name => [name, storage.get(name)]);
+  for (const [name, text] of theirs) expect(text, name).toContain('Lab');
+  const firstAgain = anotherSignsIn();
+  ({ close } = await runPack({ host, storage, pack: updated }));
+  close();
+  for (const [name] of theirs) expect(storage.has(name), name).toBe(false);
+  firstAgain();
+  const { ctx, close: closeIt } = await runPack({ host, storage, pack: updated });
+  close = closeIt;
+  await settle(200);
+  for (const [name, text] of theirs) expect(storage.get(name), name).toBe(text);
+  expect(ctx.PhotoQueue.stats().queued).toBe(2);
+});
+
+it('does not open for the next teacher on a full phone that has no room to put the first one’s work aside', async () => {
+  await usedBefore(markAndPage);
+  [host.online, host.rows.isFull] = [true, true];
+  const firstAgain = anotherSignsIn();
+  await expect(open()).rejects.toMatchObject({ name: 'QuotaExceededError' });
+
+  host.rows.isFull = false;
+  firstAgain();
+  const ctx = await open();
+  await expect.poll(() => sent('finish_work_upload').length, { timeout: 8000 }).toBe(1);
+  await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
+  expect(sent('upsert_tag_score')).toMatchObject([{ p_value: 3 }]);
+
+  // With nothing to put aside, it is not kept from opening.
+  host.rows.isFull = true;
+  anotherSignsIn();
+  close();
+  ({ close } = await runPack({ host, storage, pack: updated }));
 });
 
 it('sends what waited when the phone says it is online only as it opens', async () => {
