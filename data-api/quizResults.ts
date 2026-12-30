@@ -7,12 +7,14 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, PictureId, QuestionId } from './ids.ts';
 import { toPictureId, toQuestionId } from './ids.ts';
 import './layer.ts';
-import { quizBlanksRight, quizByLevel, quizMatchRight, quizOrderRight, quizSpelled } from '../shared/calc.ts';
+import { isByLevel as isLevelled } from '../layer/grades/quiz.ts';
+import { partsRight, spelled } from '../layer/grades/quiz-key.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems, quizMatchWords } from '../shared/quiz-match.ts';
 import { quizOrderForm, quizOrderText } from '../shared/quiz-order.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
+import { askedOf, saidOf } from './quizAsked.ts';
 import { questionsOf } from './quizMarks.ts';
 import { modelOf, passagesOf, plainMark } from './quizModel.ts';
 import type { Entry, Row } from './quizRows.ts';
@@ -84,7 +86,7 @@ function wrongSteps(question: Fields, { answer }: Entry) {
   const { choices } = question;
   const said = listOf(quizOrderForm({ choices }, answer?.['answer'])).map(textOf);
   if (!said.length) return [];
-  const right = listOf(fieldsOf(quizOrderRight(question, said, fieldsOf(question['key'])))['ids']);
+  const right = partsRight(askedOf(question), said)?.right ?? [];
   return said.slice(0, -1).flatMap((id, at) => {
     const next = said[at + 1] ?? '';
     if (right.includes(id)) return [];
@@ -96,15 +98,15 @@ function wrongSteps(question: Fields, { answer }: Entry) {
 function wrongParts(question: Fields, { answer }: Entry) {
   const { kind, body, choices } = question;
   const isMatch = kind === 'match';
-  const [given, key] = [fieldsOf(answer?.['answer']), fieldsOf(question['key'])];
+  const [given, asked] = [fieldsOf(answer?.['answer']), askedOf(question)];
   if (!answer?.['answer']) return [];
-  const right = listOf(fieldsOf((isMatch ? quizMatchRight : quizBlanksRight)(question, given, key))['ids']);
+  const right = partsRight(asked, saidOf(answer['answer']))?.right ?? [];
   const items = listOf(quizMatchItems(body)).map(fieldsOf);
   const ids = isMatch ? items.map(({ id }) => textOf(id)) : listOf(quizBlankIds(body)).map(textOf);
   return ids.flatMap(id => {
     const said = isMatch ? textOf(given[id]) : textOf(quizAnswerText(given[id]));
     if (!said || right.includes(id)) return [];
-    if (!isMatch) return { key: `${id}|${quizSpelled(said, fieldsOf(key['rules']))}`, words: said };
+    if (!isMatch) return { key: `${id}|${spelled(said, asked)}`, words: said };
     const own = items.filter(item => item['id'] === id).map(item => ({ id, text: textOf(item['text']) }));
     return { key: `${id}|${said}`, words: textOf(quizMatchWords({ choices, body: { items: own } }, { [id]: said })) };
   });
@@ -135,7 +137,7 @@ function resultFor(model: Fields, question: Fields, place: number): QuestionResu
   const known = ['right', 'partly', 'waiting', 'level', 'out'];
   const [right, partly, waiting] = [count('right'), count('partly'), count('waiting')];
   const wrong = entries.length - count(...known);
-  const isByLevel = quizByLevel(question);
+  const isByLevel = isLevelled(askedOf(question));
   const atLevel = (level: number) => entries.filter(({ mark }) => numberOf(mark['level']) === level).length;
   const named = (list: unknown, id: unknown) =>
     listOf(list)
