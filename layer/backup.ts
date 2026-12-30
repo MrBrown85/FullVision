@@ -6,12 +6,16 @@ import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
 import type { ThingName } from './fields.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import { droppedPoints, totalLess } from './grades/quiz.ts';
+import { withIds, workNames } from './new-ids.ts';
 import { progressIdOf, selfIdOf } from './progress.ts';
+import { questionsOf } from './quizzes.ts';
 import { isFields, number, text } from './reads.ts';
 import type { Put } from './reads.ts';
 import { reportIdOf } from './reports.ts';
 import { slotId } from './slot.ts';
-import { editsOf, isHere } from './things.ts';
+import { editsOf, isHere, openThings } from './things.ts';
+import { madeAt } from './view.ts';
 
 /** In the order they are made in: what a thing is of comes before it. */
 const KINDS = [
@@ -33,6 +37,8 @@ const OF_QUIZZES_AND_REVISIONS = new Set(['assessed', 'review', 'remark', 'quiz'
 interface SavedThing {
   readonly thing: Kind;
   readonly id: string;
+  /** On work: when it was made. Null: it wasn't sent yet. A file saved before December 30 2026 has it on none. */
+  readonly madeAt?: string | null;
   readonly fields: Readonly<Record<string, Json>>;
 }
 interface SavedMark {
@@ -47,8 +53,21 @@ export interface ClassFile {
   readonly marks: readonly SavedMark[];
 }
 
+/** The total of each quiz with questions dropped for everyone. The questions stay out, so the file has what is left. */
+function totalsLeft(changes: Changes, classId: ClassId): ReadonlyMap<string, number> {
+  const things = openThings(changes);
+  const quizzes = things.list(classId, 'assessment').filter(({ quiz, outOf }) => quiz && outOf !== null);
+  return new Map(
+    quizzes.map(({ id, outOf }) => [
+      id,
+      totalLess(outOf ?? 0, droppedPoints(questionsOf(things, classId, id).questions)),
+    ]),
+  );
+}
+
 /** Everything the class holds that a backup keeps. */
 export function classFile(changes: Changes, classId: ClassId): ClassFile {
+  const totals = totalsLeft(changes, classId);
   const kept = changes.keys(classId).map(key => ({ key, state: changes.read(classId, key) }));
   const all = KINDS.flatMap(thing =>
     kept.flatMap(({ key, state }): readonly SavedThing[] => {
@@ -57,7 +76,11 @@ export function classFile(changes: Changes, classId: ClassId): ClassFile {
         const put = LEFT_OUT[thing]?.includes(field) ? null : (state.parts[`${field}/`]?.put ?? null);
         return put === null ? [] : [[field, put] as const];
       });
-      return [{ thing, id: key.slice(thing.length + 1), fields: Object.fromEntries(fields) }];
+      const id = key.slice(thing.length + 1);
+      if (thing !== 'assessment') return [{ thing, id, fields: Object.fromEntries(fields) }];
+      const outOf = totals.get(id);
+      const own = { ...Object.fromEntries(fields), ...(outOf !== undefined && { outOf }) };
+      return [{ thing, id, madeAt: madeAt(state), fields: own }];
     }),
   );
   const [people, students, work] = [
@@ -148,8 +171,6 @@ function onlyWhatIsHere(file: ClassFile): ClassFile {
   return { ...file, things, marks };
 }
 
-const ANY_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-
 interface About {
   readonly classId: ClassId;
   readonly name: string;
@@ -160,7 +181,9 @@ interface About {
 
 /** The file with a new id for each it holds. A row that was first another's, which is gone, is now the first itself. */
 function renamed(file: ClassFile, { classId, newId, isKnown }: About): ClassFile {
-  const names = new Map([[file.course, classId as string]]);
+  const work = file.things.filter(({ thing }) => thing === 'assessment');
+  const saved = work.map(({ id, madeAt: at, fields }) => ({ id, madeAt: at, position: number(fields['position']) }));
+  const names = new Map<string, string>([[file.course, classId], ...workNames(saved, newId)]);
   const nameOf = (id: string): string => {
     const name = names.get(id) ?? (isKnown(id) ? id : newId());
     names.set(id, name);
@@ -171,8 +194,7 @@ function renamed(file: ClassFile, { classId, newId, isKnown }: About): ClassFile
     const first = text(fields['copyOf']);
     if (first && !here.has(first) && !names.has(first)) names.set(first, nameOf(id));
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same file, but for its ids
-  return JSON.parse(JSON.stringify(file).replaceAll(ANY_ID, nameOf)) as ClassFile;
+  return withIds(file, nameOf);
 }
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an id from the file, of the kind its field keeps

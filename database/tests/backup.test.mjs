@@ -3,8 +3,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
+import { setTimeout } from 'node:timers/promises';
 import { classFile, editsFromFile } from '../../layer/backup.ts';
 import { editsFromRows } from '../../layer/from-rows.ts';
+import { doorFile, openDoor } from './door-app.mjs';
 import { server } from './server.mjs';
 import { addClass, addTeacher, stored, storedThing } from './world.mjs';
 import { workApp } from './work-app.mjs';
@@ -323,4 +325,111 @@ test('a file today’s app made with a student who has only a last name, or no n
   const [okonkwo] = device.things.list(id, 'student');
   const quiz = named(device, id, 'assessment', 'Map Quiz');
   assert.equal((await stored({ ...mine, id }, okonkwo.id, 'score', { work: quiz.id })).points, 17.5);
+});
+
+/* The one made later counts later (docs/DECISIONS.md, "Student page build rulings", 3). These are all of one day, so only
+   when each was made tells their order. */
+const ONE_DAY = [4, 1, 3, 4, 1, 2, 4, 2, 1, 3];
+const later = async (device, method) => {
+  device.things.set(device.of, 'class', device.of, { method });
+  const [student] = device.things.list(device.of, 'student').filter(({ person }) => person === mine.adaPerson);
+  return device.grades().overall(student.id);
+};
+async function addOneDay() {
+  for (const [at, number] of ONE_DAY.entries()) {
+    const { id: work } = laptop.work.make(mine.id, {
+      ...{ title: `Check ${at + 1}`, scoring: 'levels', assigned: '2026-11-01', competencies: [mine.competency] },
+    });
+    onAda(work, 'level', level(number), { competency: mine.competency });
+    await laptop.app.send();
+    await setTimeout(5); // nobody makes two in one millisecond
+  }
+}
+const onAda = (work, part, put, about = {}) =>
+  laptop.marks.give(mine.id, [{ student: mine.ada, work, part, put, ...about }]);
+
+/** The class a file makes, as a device of its owner's opens it. */
+async function restored(file) {
+  const id = randomUUID();
+  const isKnown = person => [mine.adaPerson, mine.benPerson].includes(person);
+  const about = { classId: id, name: 'Again', newId: randomUUID, isKnown };
+  return Object.assign(await make(id, editsFromFile(JSON.parse(JSON.stringify(file)), about)), { of: id });
+}
+/** As the app saved one before December 30 2026: with nothing of when each was made. */
+const fromBefore = file => ({ ...file, things: file.things.map(({ madeAt: _, ...thing }) => thing) });
+
+test('work of one day counts in the order it was made in a restored class, and in a class restored from that one', async () => {
+  await addOneDay();
+  laptop.of = mine.id;
+  const file = classFile((await workApp(mine)).app, mine.id);
+  const again = await restored(file);
+  const third = await restored(classFile(again.app, again.of));
+  // Its list is in the order it was made in, which nobody has changed.
+  const old = await restored(fromBefore(file));
+  assert.equal(await later(laptop, 'mostRecent'), ONE_DAY.at(-1));
+  for (const method of ['mostRecent', 'decayingAvg'])
+    for (const device of [again, third, old]) assert.equal(await later(device, method), await later(laptop, method));
+});
+
+test('a quiz with a question dropped for everyone is out of the same total in a restored class', async () => {
+  const question = (prompt, forEveryone) => ({
+    ...{ id: randomUUID(), kind: 'short', prompt, points: 5, isMultiple: false, competency: null, passage: null },
+    ...{ choices: null, body: null, answer: null, forEveryone },
+  });
+  const quiz = {
+    ...{ shufflesQuestions: false, shufflesChoices: false, tries: 1, counts: 'best', shows: 'grade', showsTotal: true },
+    ...{ afterDue: 'keep', openUntil: null, corrections: 'nothing' },
+  };
+  laptop.things.set(mine.id, 'class', mine.id, { gradingStyle: 'both' });
+  const { id: work } = laptop.work.make(
+    mine.id,
+    { title: 'Map Quiz', scoring: 'points', assigned: '2026-10-01', outOf: 10, quiz },
+    { questions: [question('Name the river', null), question('Name the sea', 'dropped')], passages: [] },
+  );
+  onAda(work, 'score', { points: 4, outOf: null });
+  await laptop.app.send();
+  const again = await restored(classFile((await workApp(mine)).app, mine.id));
+  const [ada] = again.things.list(again.of, 'student').filter(({ person }) => person === mine.adaPerson);
+  // 4 of the 5 points left. Of all 10 it would be 40%.
+  assert.equal(again.grades().course(ada.id).percent, 80);
+  assert.equal(laptop.grades().course(mine.ada).percent, 80);
+});
+
+/** A class made of the old app's file as Restore Class from Backup makes it. */
+async function restoredOld(file) {
+  const { changes } = await openDoor(mine);
+  const { restoreClass } = await doorFile('restore');
+  const { classId: id } = await restoreClass(JSON.stringify(file), 'Again');
+  await changes.send();
+  const device = await workApp({ ...mine, id });
+  assert.ok(device.things.read(id, 'class', id), 'the server refused it');
+  const placeOf = first => {
+    const { id: person } = named(device, id, 'person', first);
+    return device.things.list(id, 'student').find(each => each.person === person).id;
+  };
+  return { device, id, ada: placeOf('Ada'), ben: placeOf('Ben') };
+}
+
+test('a file today’s app made keeps the order of work of one day, and a quiz’s total without its dropped question', async () => {
+  // When each was made, which is neither their order in the file nor their order by id.
+  const made = [3, 9, 1, 7, 5, 2, 8, 4, 10, 6];
+  const work = made.map((minute, at) => ({
+    ...{ id: uuid(50 + at), title: `Check ${minute}`, date: '2026-11-01', scoreMode: 'proficiency', tagIds: [TAG] },
+    created_at: `2026-11-02T18:${String(minute).padStart(2, '0')}:00.123456+00:00`,
+  }));
+  const levels = work.map(({ id }, at) => ({ assessmentId: id, tagId: TAG, score: (made[at] % 4) + 1 }));
+  const quiz = { ...{ id: QUIZ, title: 'Map Quiz', date: '2026-10-06', scoreMode: 'points' }, maxPoints: 10 };
+  const file = {
+    ...structuredClone(TODAYS),
+    assessments: [...work, { ...quiz, quizDroppedPoints: 5 }],
+    scores: { [ADA]: [...levels, { assessmentId: QUIZ, tagId: 'overall', score: 4 }] },
+    config: { calcMethod: 'mostRecent' },
+  };
+  const { device, id, ada } = await restoredOld(file);
+  // The one made at ten past: 10 % 4 + 1.
+  assert.equal(device.grades().overall(ada), 3);
+  // 4 of the 5 points left.
+  assert.equal(named(device, id, 'assessment', 'Map Quiz').outOf, 5);
+  const quizzed = device.grades().of.work.filter(({ outOf }) => outOf === 5);
+  assert.equal(device.grades().percentOf(ada, quizzed), 80);
 });
