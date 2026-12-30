@@ -50,10 +50,8 @@ async function openLayer(teacher: TeacherId): Promise<void> {
     tellPages(parts.changes),
     parts.changes.onNews(bringShown),
     parts.changes.onNews(({ classId, isElsewhere }) => {
-      const isLate = broken.has(classId) && isHere(classId);
-      if (isLate) broken.delete(classId);
-      // The phone stays on one that didn't come, and says it will try again: it is drawn when it does.
-      if (isElsewhere && (isLate || classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
+      if (isHere(classId)) broken.delete(classId); // it came late
+      if (isElsewhere && (classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
     }),
   ];
   stopTelling = () => stops.forEach(stop => stop());
@@ -148,11 +146,11 @@ async function arrive(classId: ClassId): Promise<boolean> {
   noteChoice();
   try {
     await bring(classId);
-    if (arriving !== call) return false;
-    keepOpen(classId);
-    return true;
+    return arriving === call;
   } finally {
     if (arriving === call) {
+      // One that didn't come is the one open too: its pages say so, with Try Again, not the class before's.
+      keepOpen(classId);
       arriving = null;
       noteChoice();
     }
