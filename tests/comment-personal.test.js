@@ -1,15 +1,3 @@
-/**
- * The personal bank (plan PR 10, shared/comment-personal.ts): after a
- * comment is approved, each sentence the teacher wrote or changed is split
- * out, the student's details become slots, and the template is bound to the
- * condition that was true. Filters leave out another student's name, a
- * date, a quotation, a one-time marker, a capitalised word FullVision does
- * not know, a health or designation word, under 6 or over 20 words, the
- * lint's findings, and near-duplicates. Nothing enters the bank until the
- * teacher keeps it; kept sentences rank above the shared bank when their
- * condition holds, pass verify(), and show as "Yours" in Browse Sentences.
- */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -537,16 +525,6 @@ describe('kept sentences in Generate', () => {
     expect(CommentBank.CLAIMS.notHandedIn(pv, later)).toBe(false);
   });
 
-  it('shows as Yours in Browse Sentences', () => {
-    keepFromGabriel(homeText, 'home', 'f03');
-    const ctx = CommentBank.context(ameliaFacts(), {});
-    const list = ReportQuestionnaire.browseList('nextStep', ctx, { fits: true });
-    const mine = list.rows.filter(r => r.mine);
-    expect(mine.length).toBe(1);
-    expect(mine[0].text).toBe('At home, you could ask her which map in her notes she would redraw and why.');
-    expect(list.rows.filter(r => !r.mine).length).toBeGreaterThan(0);
-  });
-
   it('passes the vocabulary lint, every one', () => {
     keepFromGabriel(homeText, 'home', 'f03');
     PB.sentences().forEach(s => expect(CommentLint.findings(s.text)).toEqual([]));
@@ -573,37 +551,6 @@ describe('the bank on the device and the server', () => {
     await Promise.resolve();
     expect(PB.list()[0].id).toBe('11111111-1111-4111-8111-111111111111');
     expect(JSON.parse(localStorage.getItem('gb-comment-templates'))[0].id).toBe('11111111-1111-4111-8111-111111111111');
-  });
-
-  it('finds a sentence by the id it was kept under after the server’s id lands (Step 4 group 2 #54)', async () => {
-    window.v2 = Object.assign({}, originalV2, {
-      saveCommentTemplate: () => Promise.resolve({ data: { id: '22222222-2222-4222-8222-222222222222' }, error: null }),
-    });
-    const f = facts();
-    const out = PB.compose(
-      'Gabriel checks each graph twice before he hands it in.',
-      { step: 'habits' },
-      CommentBank.context(f, {}),
-      f,
-      GABRIEL,
-      {
-        others: [],
-      },
-    );
-    const e = PB.keep(out.template);
-    const drawn = 'mine:' + e.id;
-    expect(COMMENT_BANK.sentences.some(x => x.id === drawn)).toBe(true);
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(COMMENT_BANK.sentences.some(x => x.id === drawn)).toBe(false);
-    expect(PB.currentId(drawn)).toBe('mine:22222222-2222-4222-8222-222222222222');
-    expect(COMMENT_BANK.sentences.some(x => x.id === PB.currentId(drawn))).toBe(true);
-    // Browse Sentences' Use looks the row's id up this way.
-    const src = require('node:fs').readFileSync(
-      require('node:path').join(__dirname, '../teacher/report-questionnaire.ts'),
-      'utf8',
-    );
-    expect(src).toMatch(/PersonalBank\.currentId\(id\)/);
   });
 
   it('keeps the device copy when the list fails (no table yet, offline): an empty bank to start', async () => {
@@ -868,13 +815,6 @@ describe('Suggested for Your Bank', () => {
       window.isDemoMode = was;
       PB._reset();
     }
-  });
-
-  it('is wired into approval: suggestions are noted on Approve and Next and offered after the last one', () => {
-    const src = appSource('teacher/report-questionnaire.ts');
-    const approve = src.slice(src.indexOf('function tqApproveNext'), src.indexOf('function _noteForBank'));
-    expect(approve).toMatch(/_noteForBank\(st, true\);[\s\S]*_nextUnapproved\(\);[\s\S]*_offerBank\(true\);/);
-    expect(src).toMatch(/PersonalBank\.load\(\);/);
   });
 });
 

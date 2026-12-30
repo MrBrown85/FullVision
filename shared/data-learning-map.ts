@@ -701,11 +701,6 @@ export function _persistLearningMapToCanonical(
   _learningMapSaveQueue[cid] = _trackPendingSync(
     next.catch(function (err) {
       console.warn('Learning map sync to canonical RPCs failed:', err);
-      // old-app-only: start
-      if (typeof showSyncToast === 'function') {
-        showSyncToast('Learning map saved locally. Cloud sync needs attention.', 'error');
-      }
-      // old-app-only: end
       return false;
     }),
   );

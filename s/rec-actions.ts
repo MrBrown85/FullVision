@@ -140,6 +140,7 @@ export const RecActions = (function () {
 
   /** Withdraw: the recording is the student's again.*/
   function unsend(R: RecScreen) {
+    window.RecLink.keep(R.aid, R.rec.link);
     return window.RecData.unsend(R.aid).then(
       function () {
         R.step = 'home';

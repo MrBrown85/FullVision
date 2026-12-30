@@ -3,7 +3,7 @@
  * once the file arrives) is a plain page in a page's shape, not the
  * browser's broken-picture mark with its alt text (Colin, Nov 16), and not
  * the grey of "No work sent" (Colin, Dec 10). One rule in
- * shared/styles.css, which the desktop and phone apps both load.
+ * shared/styles.css, which the phone app loads.
  * e2e/work-waiting-page.spec.js checks it on screen.
  */
 import { appSource } from './helpers/app-source.js';
@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 const root = resolve(import.meta.dirname, '..');
 const css = readFileSync(resolve(root, 'shared/styles.css'), 'utf-8');
 const thumbs = appSource(resolve(root, 'shared/work-thumbs.ts'));
-const wall = appSource(resolve(root, 'shared/work-wall.ts'));
+const look = appSource(resolve(root, 'teacher-mobile/grade-look.ts'));
 
 describe('a work picture still on its way', () => {
   const at = css.indexOf('img[data-work-pic]:not([src]) {');
@@ -31,8 +31,8 @@ describe('a work picture still on its way', () => {
   });
 
   it('matches how the pictures are drawn: no source until the file arrives', () => {
-    expect(wall).toMatch(/<img class="ww-img" data-work-pic data-aid="/);
-    expect(wall).not.toMatch(/data-work-pic[^>]*\bsrc=/);
+    expect(look).toMatch(/data-work-pic data-work-which="page"/);
+    expect(look).not.toMatch(/data-work-pic[^>]*\bsrc=/);
     expect(thumbs).toContain("img.setAttribute('src', slot.pic.page.url);");
   });
 });

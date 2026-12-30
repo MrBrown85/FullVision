@@ -42,7 +42,8 @@ describe('extractRpcNames', () => {
 
   it('finds the RPCs the app actually calls', () => {
     const names = new Set();
-    for (const entry of CLIENT_SOURCES) {
+    // The old computer app's folder, out of use, adds none of these.
+    for (const entry of CLIENT_SOURCES.filter(folder => folder !== 'teacher')) {
       const full = join(root, entry);
       const files = /\.(js|ts)$/.test(entry)
         ? [full]

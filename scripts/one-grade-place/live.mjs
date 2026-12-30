@@ -3,7 +3,7 @@
 //   the computer app and its worker, the phone page, the student page    vite.app.config.mjs, vite.config.mjs
 //   the teacher's iPhone pack                                            scripts/build-teacher-pack.mjs
 //   the student math student-submit is given, and the edge functions     scripts/build-student-math.mjs, supabase/functions
-import { existsSync, globSync, readFileSync } from 'node:fs';
+import { globSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { parseSync } from '@babel/core';
 import { twinOf } from '../new-door.mjs';
@@ -13,7 +13,8 @@ const PACK = 'scripts/build-teacher-pack.mjs';
 const CODE = /\.(?:[mc]?js|tsx?)$/;
 
 /** @typedef {{ from: string, names: string[] }} Import `names`: '*' is all of it, and none is only loading it. */
-/** @typedef {{ file: string, text: string, tree: any, imports: Import[] }} Source */
+/** @typedef {{ file: string, text: string, tree: any, imports: Import[], unread: string[] }} Source `unread`: imports whose
+    path isn't written out */
 
 /** @param {string} text @param {string} file */
 export const parse = (text, file) =>
@@ -57,22 +58,40 @@ function namesIn(node) {
   );
 }
 
-/** @param {any} tree @returns {Import[]} */
-function importsOf(tree) {
+/** A path written out, in quotes or in backticks. @param {any} node */
+const written = node =>
+  node?.type === 'TemplateLiteral' && !node.expressions.length ? node.quasis[0].value.cooked : node?.value;
+
+/** The paths a node loads code from, beside an import line: import('./x.ts'), import.meta.glob('./*.ts') and new URL('./x.ts',
+    import.meta.url), which is how a worker is named. Null: it loads none. @param {any} node @returns {any[] | null} */
+function loadedBy(node) {
+  if (node.type === 'ImportExpression') return [node.source];
+  const { callee, arguments: given } = node;
+  if (callee?.type === 'Import') return [given[0]];
+  if (callee?.object?.type === 'MetaProperty' && callee.property.name === 'glob')
+    return given[0].elements ?? [given[0]];
+  const isHere = given?.[1]?.object?.type === 'MetaProperty';
+  return node.type === 'NewExpression' && callee.name === 'URL' && isHere ? [given[0]] : null;
+}
+
+/** @param {any} tree @param {string} text */
+function importsOf(tree, text) {
   /** @type {Import[]} */
-  const found = [];
+  const imports = [];
+  /** @type {string[]} */
+  const unread = [];
   walk(tree, node => {
     if (/^(?:Import|ExportNamed|ExportAll)Declaration$/.test(node.type) && node.source) {
       const names = namesIn(node);
-      if (names) found.push({ from: node.source.value, names });
+      if (names) imports.push({ from: node.source.value, names });
     }
-    const asked = node.type === 'ImportExpression' ? node.source : node.callee?.type === 'Import' && node.arguments[0];
-    if (asked?.type === 'StringLiteral') found.push({ from: asked.value, names: ['*'] });
-    // import.meta.glob('../../features/*/mac/rules.ts')
-    if (node.callee?.property?.name === 'glob' && node.callee.object.type === 'MetaProperty')
-      found.push({ from: node.arguments[0].value, names: ['*'] });
+    for (const asked of loadedBy(node) ?? []) {
+      const from = written(asked);
+      if (typeof from === 'string') imports.push({ from, names: ['*'] });
+      else unread.push(text.slice(node.start, node.end).replace(/\s+/g, ' '));
+    }
   });
-  return found;
+  return { imports, unread };
 }
 
 /** The files the iPhone pack runs, as its own script lists them. @param {string} root */
@@ -103,7 +122,7 @@ export function once(find) {
   };
 }
 export const readOnce = once((/** @type {string} */ path) => readFileSync(path, 'utf8'));
-const isThere = once((/** @type {string} */ path) => existsSync(path));
+const isThere = once((/** @type {string} */ path) => statSync(path, { throwIfNoEntry: false })?.isFile() ?? false);
 
 /** @type {Map<string, Source>} */
 const parsed = new Map();
@@ -113,7 +132,7 @@ function sourceOf(root, file, edits) {
   const had = parsed.get(file);
   if (had?.text === text) return had;
   const tree = parse(text, file);
-  const source = { file, text, tree, imports: importsOf(tree) };
+  const source = { file, text, tree, ...importsOf(tree, text) };
   parsed.set(file, source);
   return source;
 }
@@ -131,7 +150,7 @@ export function liveFiles(root = ROOT, edits = {}) {
       const source = sourceOf(root, file, edits);
       read.set(file, source);
       for (const each of source.imports)
-        for (const next of filesAt(root, file, each.from, { isApp, edits })) {
+        for (const next of filesAt(root, file, each.from, { isApp, edits }) ?? []) {
           if (!seen.has(next)) waiting.push(next);
           seen.add(next);
         }
@@ -140,16 +159,38 @@ export function liveFiles(root = ROOT, edits = {}) {
   return read;
 }
 
+/** The endings vite tries, after the path as it is written. */
+const ENDINGS = ['', '.ts', '.tsx', '.js', '.mjs', '.jsx', '/index.ts', '/index.tsx', '/index.js'];
+const NOT_CODE = /\.(?!ts$|tsx$|[mc]?js$|jsx$)[a-z][a-z0-9]*$/i;
+
+/** Built, not kept: what goes into it is read from scripts/student-math/entry.mjs. */
+const PACKED = 'supabase/functions/_shared/student-math.gen.js';
+/** @type {Map<string, string[] | null>} */
+const reached = new Map();
 /** The files an import reaches: in door/ for one in data-api/, and in layer/app/ in the iPhone's pack (scripts/new-door.mjs).
-    @param {string} root @param {string} asker @param {string} asked
-    @param {{ isApp?: boolean, edits?: Record<string, string> }} [as] */
+    Null: it is of code, and there is none there. @param {string} root @param {string} asker @param {string} asked
+    @param {{ isApp?: boolean, edits?: Record<string, string> }} [as] @returns {string[] | null} */
 export function filesAt(root, asker, asked, { isApp = false, edits = {} } = {}) {
   if (!asked.startsWith('.')) return [];
+  const added = Object.keys(edits).filter(file => !isThere(resolve(root, file)));
+  const key = [root, asker, asked, isApp, ...added].join(' ');
+  if (!reached.has(key)) reached.set(key, find(root, asker, asked, isApp, added));
+  return reached.get(key) ?? null;
+}
+
+/** @param {string} root @param {string} asker @param {string} asked @param {boolean} isApp @param {string[]} added */
+function find(root, asker, asked, isApp, added) {
   const path = relative(root, resolve(root, dirname(asker), asked.split('?')[0] ?? ''));
-  return (path.includes('*') ? globSync(path, { cwd: root }) : [path])
+  if (path === PACKED) return [];
+  const isFile = (/** @type {string} */ file) => added.includes(file) || isThere(resolve(root, file));
+  const found = path.includes('*')
+    ? globSync(path, { cwd: root })
+    : [path, path.replace(/\.js(x?)$/, '.ts$1')].flatMap(each => ENDINGS.map(ending => each + ending)).filter(isFile);
+  const files = (path.includes('*') ? found : found.slice(0, 1))
     .map(file => twin(file, asker))
     .map(file => (isApp && isThere(resolve(root, inApp(file))) ? inApp(file) : file))
-    .filter(file => CODE.test(file) && (file in edits || isThere(resolve(root, file))));
+    .filter(file => CODE.test(file));
+  return files.length || path.includes('*') || NOT_CODE.test(path) ? files : null;
 }
 
 const inApp = (/** @type {string} */ file) =>

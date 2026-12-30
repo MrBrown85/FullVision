@@ -36,13 +36,6 @@ function pointsClass() {
 
 const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);
 
-/* One sentence as a draft, filled from ctx, to verify against facts. */
-function one(id, ctx) {
-  const s = byId(id);
-  const text = CommentBank.fill(s, ctx);
-  return { text, ids: [id], sentences: [{ id, part: s.part, text }], provenance: [CommentBank.provenance(s, ctx)] };
-}
-
 function owen() {
   const run = generateClass(pointsClass());
   const d = run.drafts.find(x => x.student.firstName === 'Owen');
@@ -107,28 +100,5 @@ describe('points work in a Letter class', () => {
     const r = runAccuracy({ classData: pointsClass() });
     expect(r.summary.generated.total).toBe(0);
     expect(r.summary.verifierReplaced).toBe(0);
-  });
-});
-
-describe('the Term Questionnaire’s best piece (At a Glance)', () => {
-  it('shows the same % as the comment, not the level as a %', () => {
-    const run = generateClass(pointsClass());
-    const st = run.students.find(s => s.firstName === 'Owen');
-    const hadDoc = 'document' in globalThis;
-    const oldDoc = globalThis.document;
-    // The page reads the report picker's label through the document.
-    globalThis.document = { getElementById: () => null, querySelectorAll: () => [] };
-    try {
-      ReportQuestionnaire.configure({ activeCourse: run.cid, renderReports: () => {} });
-      ReportQuestionnaire.tqStudentIndex = ReportQuestionnaire.getTqStudents().findIndex(s => s.id === st.id);
-      const html = ReportQuestionnaire.renderTermQuestionnaire(run.cid);
-      const best = html.match(/aria-label="Best Piece"[\s\S]*?<\/section>/)[0];
-      expect(best).toContain('>Primary Source Analysis</span>');
-      expect(best).toContain('<span class="wc-val">90%</span>');
-      expect(best).not.toContain('100%');
-    } finally {
-      if (hadDoc) globalThis.document = oldDoc;
-      else delete globalThis.document;
-    }
   });
 });

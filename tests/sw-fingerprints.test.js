@@ -9,18 +9,11 @@
  * fingerprint). e2e/sw-keep-unchanged.spec.js runs it on a real dist/.
  */
 import { describe, expect, it } from 'vitest';
-import { createHash, webcrypto } from 'crypto';
+import { webcrypto } from 'crypto';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import {
-  fileFor,
-  fingerprint,
-  fingerprintsIn,
-  isPage,
-  precacheUrls,
-  withFingerprints,
-} from '../scripts/sw-fingerprints.mjs';
+import { fileFor, fingerprint, fingerprintsIn, precacheUrls, withFingerprints } from '../scripts/sw-fingerprints.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // sw.js with a versioned address on its list, as the build adds one from a page's tag (scripts/sw-precache.mjs).
@@ -53,21 +46,6 @@ describe('service worker fingerprints', () => {
   it('scripts/build.sh, which Netlify runs, is the Vite build', () => {
     expect(readFileSync(resolve(root, 'scripts/build.sh'), 'utf-8')).toContain('bash scripts/build-vite.sh "$OUT"');
     expect(readFileSync(resolve(root, 'netlify.toml'), 'utf-8')).toContain('command = "bash scripts/build.sh"');
-  });
-
-  it('every precached file but the HTML pages has one, matching its bytes', () => {
-    const files = urls.filter(url => !isPage(url));
-    expect(Object.keys(prints).sort()).toEqual(files.sort());
-    for (const url of files) {
-      const sha = createHash('sha256')
-        .update(read(fileFor(url)))
-        .digest('base64');
-      expect(prints[url], url).toBe(sha);
-    }
-    for (const url of ['/', '/login.html', '/launch.html', '/teacher/app.html', '/teacher-mobile/index.html']) {
-      expect(urls).toContain(url);
-      expect(prints[url]).toBeUndefined();
-    }
   });
 
   it('an address with a query string is keyed exactly and hashed from the file without it', () => {

@@ -10,11 +10,11 @@
  *   waiting for its own create (rule 6).
  * - Teacher-only: no report, Comment Bank, export or student page reader
  *   sees one, and only the files below name them.
- * - The pieces on screen and the delete question.
+ * - A Concern stays open until a Resolved follow-up.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import { resolve, dirname, join, relative } from 'path';
 import { fileURLToPath } from 'url';
@@ -335,25 +335,13 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
     addObservationFollowUp(CID, OB, 'spoke_with_student', 'FOLLOW-UP WORDS');
   });
 
-  it('report blocks, Feedback Pages and the card readers leave them out', () => {
-    var st = students()[0];
-    expect(ReportBlocks.renderBlockObservations(CID, st)).toContain('Helped a classmate');
-    expect(ReportBlocks.renderBlockObservations(CID, st)).not.toContain('FOLLOW-UP WORDS');
-    expect(JSON.stringify(ReportFeedback.observations(CID, st, null))).not.toContain('FOLLOW-UP WORDS');
-    var ctx = ObsCard.context(CID);
-    var card = Object.assign({ studentId: E1 }, getStudentQuickObs(CID, E1)[0]);
-    // Every list but the Observations page's log draws the card without them.
-    expect(ObsCard.html(card, ctx)).not.toContain('FOLLOW-UP WORDS');
-    expect(ObsCard.html(card, ctx, { followUps: true })).toContain('1 follow-up');
-  });
-
   it('only these files name follow-ups; anything new that does is a decision to make here', () => {
     var named = [];
     function walk(dir) {
       readdirSync(dir).forEach(name => {
         var p = join(dir, name);
-        if (statSync(p).isDirectory()) return walk(p);
-        if (!/\.(js|ts)$/.test(name)) return;
+        if (statSync(p).isDirectory()) return name === 'tests' ? undefined : walk(p);
+        if (!/\.(js|tsx?)$/.test(name)) return;
         if (
           /followUps|follow_ups|follow_up_of|ObsFollowUps|getObservationFollowUps|getOpenConcerns|isOpenConcern/.test(
             readFileSync(p, 'utf-8'),
@@ -362,14 +350,32 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
           named.push(relative(root, p));
       });
     }
-    ['shared', 'teacher', 'teacher-mobile', 's', 'supabase'].forEach(d => walk(join(root, d)));
-    expect(named.sort()).toEqual([
+    ['shared', 'data-api', 'features', 'teacher-mobile', 's', 'supabase'].forEach(d => walk(join(root, d)));
+    // The old computer app's own drawing of them goes with teacher/ (observation-follow-ups-old-page.test.js).
+    const drawnThere = ['shared/obs-card.ts', 'shared/obs-follow-ups.ts'];
+    expect(named.filter(f => !drawnThere.includes(f)).sort()).toEqual([
+      'data-api/classObservations.ts', // the Observations page reads them
+      'data-api/followUps.ts', // it saves and deletes them
+      'features/class-results/model/lists.ts', // students to follow up with, not an observation's
+      'features/class-results/model/shown.ts', // the same
+      'features/observations/mac/door.ts', // the Mac app's Observations page
+      'features/observations/mac/rules.ts',
+      'features/observations/model/edit.ts', // the Observations page (teacher-only)
+      'features/observations/model/feed.ts',
+      'features/observations/model/filters.ts',
+      'features/observations/model/followUps.ts',
+      'features/observations/model/labels.ts',
+      'features/observations/model/onStudent.ts', // a student's page as the teacher sees it
+      'features/observations/web/EditObservation.tsx',
+      'features/observations/web/FollowUpBox.tsx',
+      'features/observations/web/FollowUps.tsx',
+      'features/observations/web/ObservationCard.tsx',
+      'features/observations/web/Observations.tsx',
+      'features/observations/web/useEditObservation.tsx',
       'shared/backup-restore.ts', // the class backup keeps them, and a restore puts them back
       'shared/data-id-kinds.ts', // which parameter holds a follow-up's id
       'shared/data-observations.ts',
       'shared/data-rekey.ts', // re-keying a follow-up's id
-      'shared/obs-card.ts', // the log's strip, only with opts.followUps
-      'shared/obs-follow-ups.ts',
       'shared/offline-queue.ts', // a follow-up queues behind its observation; a change to a deleted one is done
       'shared/seed-data.js',
       'shared/student-records-sync.ts', // a class made offline sends them to the teacher's own account
@@ -377,9 +383,6 @@ describe('teacher-only: no report, Comment Bank, export or student page reader s
       'teacher-mobile/shell.ts', // the delete question
       'teacher-mobile/student-detail.ts', // the phone profile's Open Concerns chip and its follow-ups (teacher-only)
       'teacher-mobile/tab-observe.ts',
-      'teacher/assign-comment-popover.ts', // the delete question
-      'teacher/page-observations.ts',
-      'teacher/student-evidence.ts', // the delete question
     ]);
   });
 });
@@ -389,86 +392,6 @@ describe('the pieces on screen', () => {
     reset();
     seed('students', students());
     seed('observations', { [E1]: [ob(OB)] });
-  });
-
-  it('"2 follow-ups · last Nov 15" names how many and the last date', () => {
-    var now = new Date('2026-11-17T12:00:00');
-    expect(ObsFollowUps.summaryText([], now)).toBe('');
-    expect(ObsFollowUps.summaryText([{ date: '2026-11-15' }], now)).toBe('1 follow-up · last Nov 15');
-    expect(ObsFollowUps.summaryText([{ date: '2026-11-03' }, { date: '2026-11-15' }], now)).toBe(
-      '2 follow-ups · last Nov 15',
-    );
-    expect(ObsFollowUps.shortDate({ date: '2025-11-15' }, now)).toBe('Nov 15, 2025');
-  });
-
-  it("a card's strip: + Follow Up always; the count, the timeline when open, Resolved on a closed concern", () => {
-    var card = Object.assign({ studentId: E1 }, getStudentQuickObs(CID, E1)[0]);
-    var html = ObsFollowUps.cardHtml(CID, card);
-    expect(html).toContain('+ Follow Up');
-    expect(html).not.toContain('obs-fu-toggle');
-    addObservationFollowUp(CID, OB, 'called_home', '<b>not bold</b>');
-    addObservationFollowUp(CID, OB, 'resolved', '');
-    card = Object.assign({ studentId: E1 }, getStudentQuickObs(CID, E1)[0]);
-    html = ObsFollowUps.cardHtml(CID, card);
-    expect(html).toMatch(/aria-expanded="false"[^>]*>.*2 follow-ups · last/);
-    expect(html).toContain('obs-fu-closed');
-    expect(html).not.toContain('obs-fu-list');
-    ObsFollowUps.reveal(OB);
-    html = ObsFollowUps.cardHtml(CID, card);
-    expect(html).toContain('obs-fu-list');
-    expect(html).toContain('Called Home');
-    expect(html).toContain('&lt;b&gt;not bold&lt;/b&gt;');
-    expect(html).not.toContain('<b>not bold</b>');
-  });
-
-  it("the edit window's panel lists them, or says none yet", () => {
-    var card = Object.assign({ studentId: E1 }, getStudentQuickObs(CID, E1)[0]);
-    expect(ObsFollowUps.panelHtml(CID, card)).toContain('None yet.');
-    addObservationFollowUp(CID, OB, 'spoke_with_student', 'Talked at lunch');
-    var html = ObsFollowUps.panelHtml(CID, card);
-    expect(html).toContain('Follow-Ups');
-    expect(html).toContain('Spoke With Student');
-    expect(html).toContain('Talked at lunch');
-  });
-
-  it('deleting an observation with follow-ups asks first, saying how many', () => {
-    var proceed = vi.fn();
-    var asked = vi.fn();
-    var original = globalThis.showConfirm;
-    globalThis.showConfirm = asked;
-    try {
-      ObsFollowUps.confirmDelete(CID, OB, proceed);
-      expect(proceed).toHaveBeenCalledTimes(1);
-      expect(asked).not.toHaveBeenCalled();
-      addObservationFollowUp(CID, OB, 'called_home', '');
-      addObservationFollowUp(CID, OB, 'resolved', '');
-      ObsFollowUps.confirmDelete(CID, OB, proceed);
-      expect(asked).toHaveBeenCalledTimes(1);
-      expect(asked.mock.calls[0][0]).toBe('Delete this observation and its 2 follow-ups?');
-      expect(proceed).toHaveBeenCalledTimes(1);
-      asked.mock.calls[0][4]();
-      expect(proceed).toHaveBeenCalledTimes(2);
-    } finally {
-      globalThis.showConfirm = original;
-    }
-  });
-
-  it('the phone sheet that asks about deleting is given the control that opened it, so Cancel returns focus there', () => {
-    var sheet = vi.fn();
-    var original = window.MComponents;
-    var opener = { focus() {} };
-    var focused = document.activeElement;
-    document.activeElement = opener;
-    window.MComponents = { confirmSheet: sheet };
-    try {
-      addObservationFollowUp(CID, OB, 'called_home', '');
-      ObsFollowUps.confirmDelete(CID, OB, vi.fn());
-      expect(sheet).toHaveBeenCalledTimes(1);
-      expect(sheet.mock.calls[0][4]).toBe(opener);
-    } finally {
-      window.MComponents = original;
-      document.activeElement = focused;
-    }
   });
 
   it("the Observations page's open concerns: a Concern stays open until a Resolved follow-up", () => {

@@ -9,8 +9,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { U, seedClass, clearClass, openGrader, closePages, settle } from './helpers/pin-save-paths.js';
-import { click } from './helpers/gradebook-dom.js';
+import { U, seedClass, clearClass, closePages } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const PIECE = U(31);
@@ -113,92 +112,5 @@ describe('the one count', () => {
   it('the group’s own pages are not "the same photo" as a group-mate’s', () => {
     seed();
     expect(GraderWork.samePhotoAs(CID, PIECE, S[1])).toEqual([]);
-  });
-});
-
-describe('the grader on a group', () => {
-  it('one work pane for the group, whoever sent it, with the board’s words', async () => {
-    const overlay = openGrader(seed, CID, PIECE, S[1]);
-    await settle();
-    // The chip on the top bar, its whole line on hover.
-    expect(overlay.querySelector('.grader-work-what').textContent).toBe('Sent by Priya A. Nov 3');
-    expect(overlay.querySelector('.grader-work-what').getAttribute('title')).toBe(
-      'Sent by Priya A. for the group, Nov 3 · 2 photos',
-    );
-    expect(overlay.querySelector('.grader-work-sheet').getAttribute('aria-label')).toBe('Page 1 of 2');
-    expect(overlay.querySelector('.grader-work-note-title').textContent).toBe('Priya’s Note, Sent for the Group');
-    expect(overlay.querySelector('.grader-work-unsubmit')).toBeNull();
-    // The groups whose work waits, by name, in Show's menu (the strip of faces moved there); a name opens one.
-    const who = [...overlay.querySelectorAll('.grader-show-menu .grader-work-who')];
-    expect(overlay.querySelector('.grader-show-menu .grader-menu-head').textContent).toBe('Groups to Grade');
-    expect(who.map(b => b.textContent)).toEqual(['Group 1', 'Group 2', 'Group 3', 'Group 4']);
-    expect(overlay.querySelector('.grader-show-menu [aria-current="true"]').textContent).toBe('Group 1');
-    click(who[2]);
-    expect(overlay.querySelector('.grader-work-what').getAttribute('title')).toMatch(/^Sent by Eli G\. for the group/);
-  });
-
-  it('Students in This Group: one grade for all three, each Same as group', () => {
-    const overlay = openGrader(seed, CID, PIECE, S[0]);
-    const card = overlay.querySelector('.grader-members');
-    expect(card.querySelector('.grader-members-title').textContent).toBe('Students in This Group');
-    expect(card.querySelector('.grader-members-hint').textContent).toBe(
-      'One grade for all three. Change one student only when their part was different.',
-    );
-    expect([...card.querySelectorAll('.grader-member-same')].map(p => p.textContent)).toEqual([
-      'Same as group',
-      'Same as group',
-      'Same as group',
-    ]);
-  });
-
-  it('Change One Student: the member keeps the group’s grade as their own, opens, and the change is named', () => {
-    const overlay = openGrader(seed, CID, PIECE, S[0]);
-    Grader.setLevel(CID, S[0], PIECE, Q, 3);
-    window.PageAssignments.render();
-    click(overlay.querySelector('.grader-change-one-btn'));
-    const items = [...overlay.querySelectorAll('[data-grader="change-one"]')];
-    expect(items.map(b => b.textContent)).toEqual(['Priya Ason', 'Ava Bson', 'Leo Cson']);
-    click(items[2]);
-    const a = getAssessments(CID).find(x => x.id === PIECE);
-    expect(isGradedSeparately(a, S[2])).toBe(true);
-    expect(overlay.querySelector('.grader-separate-line').textContent).toMatch(/^Graded Separately From Group 1/);
-    // Leo's own grade starts as the group's: nothing is named as changed.
-    click(overlay.querySelector('[data-grader="prev"]'));
-    expect(overlay.querySelector('.grader-member-same.is-changed')).toBeNull();
-    // Then it changes.
-    Grader.setLevel(CID, S[2], PIECE, Q, 1);
-    window.PageAssignments.render();
-    const card = overlay.querySelector('.grader-members');
-    expect(card.querySelector('.grader-members-title').textContent).toBe('Students in This Group');
-    expect(card.querySelector('.grader-member-same.is-changed').textContent).toBe(
-      'Manor Layout: Emerging · changed for Leo',
-    );
-  });
-
-  it('without Send Work or work in, the members card is the same board card, after the criteria', () => {
-    const overlay = openGrader(
-      () => {
-        seed({ sendWork: false });
-        const work = getCourseSubmissions(CID);
-        work.submissions = [];
-        saveDemoStudentWork(CID, work);
-      },
-      CID,
-      PIECE,
-      S[0],
-    );
-    const card = overlay.querySelector('.grader-members');
-    expect(card.querySelector('.grader-members-title').textContent).toBe('Students in This Group');
-    expect(card.querySelector('.grader-members-hint').textContent).toBe(
-      'One grade for all three. Change one student only when their part was different.',
-    );
-    expect(card.querySelectorAll('.grader-member-same')).toHaveLength(3);
-    expect(overlay.querySelector('.grader-change-one-btn')).not.toBeNull();
-    // Criteria, then Students in This Group, then the Overall Comment.
-    const order = [...overlay.querySelectorAll('.grdl-card[data-tag], .grader-members, .grdt-overall')].map(el =>
-      el.className.split(' ').pop(),
-    );
-    expect(order).toEqual(['grdl-card', 'grader-members', 'grdt-overall']);
-    expect(overlay.querySelector('.grader-work') === null).toBe(true);
   });
 });

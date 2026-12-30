@@ -6,7 +6,7 @@
  * first, like a new method. migrations/20261022_course_recent_score_limit.sql.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const CID = 'e0000000-0000-4000-8000-00000000r3c7';
 const TAG = 'tag-1';
@@ -95,56 +95,5 @@ describe('the class setting', () => {
   it('the Grading tab examples follow the limit', () => {
     expect(calcMethodExample([1, 2, 2, 3, 4], 'average', 0.65, 3)).toBeCloseTo(3);
     expect(calcMethodExample([1, 2, 2, 3, 4], 'average', 0.65, null)).toBeCloseTo(2.4);
-  });
-
-  describe('on the Grading tab', () => {
-    var confirms;
-    var originalConfirm;
-    var originalGetElementById;
-    var main;
-    beforeEach(() => {
-      confirms = [];
-      originalConfirm = globalThis.showConfirm;
-      globalThis.showConfirm = function (title, message, okLabel, okStyle, onConfirm) {
-        confirms.push({ title, message, run: onConfirm });
-      };
-      main = { innerHTML: '' };
-      originalGetElementById = document.getElementById;
-      document.getElementById = function (id) {
-        return id === 'main' ? main : originalGetElementById(id);
-      };
-      DashClassManager.resetState();
-      DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-      DashClassManager.openClassManager();
-      DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
-    });
-    afterEach(() => {
-      globalThis.showConfirm = originalConfirm;
-      document.getElementById = originalGetElementById;
-    });
-
-    it('offers All Scores, 3 Scores and 5 Scores, and asks before changing grades', () => {
-      expect(main.innerHTML).toContain('Count Only the Most Recent');
-      expect(main.innerHTML).toContain('Older scores beyond this number are left out.');
-      expect(main.innerHTML).toContain('<option value="" selected>All Scores</option>');
-      DashClassManager.handleChange({ dataset: { actionChange: 'cmRecentLimit' }, value: '3' });
-      expect(confirms).toHaveLength(1);
-      expect(confirms[0].title).toBe('Count Only the Most Recent 3 Scores?');
-      expect(confirms[0].message).toContain('1 of your 1 students');
-      expect(getRecentScoreLimit(CID)).toBeNull();
-      confirms[0].run();
-      expect(getRecentScoreLimit(CID)).toBe(3);
-      expect(main.innerHTML).toContain('Only the most recent 3 scores count.');
-      expect(main.innerHTML).toContain('<option value="3" selected>3 Scores</option>');
-      // Check With a Student lists only the scores that count.
-      expect(main.innerHTML).toContain('Last 3 of 5 scores: 2, 3, 4');
-    });
-
-    it('is off with Most Recent Score', () => {
-      _cache.courseConfigs[CID].calcMethod = 'mostRecent';
-      DashClassManager.handleAction('cmSetTab', { dataset: { tab: 'grading' } });
-      expect(main.innerHTML).toContain('Not used with Most Recent Score.');
-      expect(main.innerHTML).toMatch(/id="cm-recent-limit"[^>]* disabled/);
-    });
   });
 });

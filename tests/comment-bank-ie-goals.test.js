@@ -11,12 +11,17 @@
  * - ELL offers Language Goals, an IEP offers IEP Goals: no letter prints
  *   and a fixed statement replaces the grade sentence.
  * - The report and the gradebook read the stored basis (calc.js).
+ *
+ * How the basis is saved: tests/comment-saved-fields.test.js.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { basisSwitch } from '../features/reporting/model/basis.ts';
 
+beforeAll(loadCommentEngine);
 // The deadlines below fall in this school year: today is pinned to
 // November 1, 2026 (a saved deadline that has passed counts as none).
 beforeAll(() => {
@@ -109,6 +114,12 @@ function seed(opts) {
 const student = () => getStudents(CID).find(s => s.id === NOOR.id);
 const factsNow = () => CommentBank.facts(CID, student(), TERM);
 const rate = data => upsertTermRating(CID, NOOR.id, TERM, data);
+/* What Write Comments offers to report her on, and which is chosen. Null when there is no choice. */
+function choicesFor(facts) {
+  const place = { classId: CID, studentId: NOOR.id, report: 1 };
+  const offer = basisSwitch({ facts, place, path: CommentBank.reportPath(facts) });
+  return offer && { offered: offer.choices.map(({ id }) => id), chosen: offer.chosen };
+}
 
 beforeEach(() => localStorage.clear());
 afterEach(() => {
@@ -191,7 +202,7 @@ describe('Letter Grade | IE: the teacher’s choice', () => {
     expect(f.grade.letter).toBe('B');
     expect(CommentBank.ieOffered(f)).toBe(true);
     expect(CommentBank.reportPath(f)).toBe('');
-    expect(ReportQuestionnaire.basisChoices(f)).toMatchObject({ ie: true, goals: [], basis: 'grade' });
+    expect(choicesFor(f)).toEqual({ offered: ['grade', 'ie'], chosen: 'grade' });
     // Letter Grade is the default: the letter sentence still leads (in one
     // of its frames; the grade step mixes them by seed).
     const d = CommentBank.draft(CommentBank.context(f, {}), { seed: 1 });
@@ -296,7 +307,7 @@ describe('Automatic IE: under 50% before the course ends', () => {
     expect(f.grade.letter).toBe('IE');
     expect(CommentBank.reportPath(f)).toBe('ie');
     expect(CommentBank.ieSource(f)).toBe('calc');
-    expect(ReportQuestionnaire.basisChoices(f).ie).toBe(false);
+    expect(choicesFor(f)).toBeNull();
     expect(CommentBank.ieProblemOf(f)).toBe('low');
     const d = CommentBank.draft(CommentBank.context(f, {}), { seed: 1 });
     expect(required(d)).toEqual(requiredFor('low', false));
@@ -326,7 +337,7 @@ describe('Letter Grade | Language Goals and IEP Goals', () => {
     seed({ noor: [3, 3, 3, 3, 3, 3, 3, 3], designations: ['ELL'] });
     let f = factsNow();
     expect(CommentBank.goalsOffered(f)).toEqual(['language_goals']);
-    expect(ReportQuestionnaire.basisChoices(f)).toMatchObject({ ie: false, goals: ['language_goals'] });
+    expect(choicesFor(f)).toEqual({ offered: ['grade', 'language_goals'], chosen: 'grade' });
     rate({ reportingBasis: 'language_goals' });
     f = factsNow();
     expect(CommentBank.reportPath(f)).toBe('language_goals');
@@ -422,190 +433,6 @@ describe('the report and the gradebook read the reporting basis (calc.js)', () =
     } finally {
       setActiveTerm(CID, null);
     }
-  });
-
-  it('the Academic Summary block prints IE or No Letter Grade with its line', () => {
-    seed();
-    rate({ reportingBasis: 'ie', ieDeadline: '2026-12-18' });
-    let html = ReportBlocks.renderBlockAcademicSummary(CID, student(), { termId: TERM });
-    expect(html).toContain('>IE<');
-    expect(html).toContain('Insufficient Evidence');
-    // The overall grade prints IE, not the course %. Competencies still
-    // print their own % in a Letter class (Colin, 2026-11-01).
-    const overall = html.slice(html.indexOf('report-overall-main'), html.indexOf('report-overall-sections'));
-    expect(overall).not.toContain('75%');
-    rate({ reportingBasis: 'iep_goals' });
-    html = ReportBlocks.renderBlockAcademicSummary(CID, student(), { termId: TERM });
-    expect(html).toContain('No Letter Grade');
-    expect(html).toContain('Assessed on IEP goals');
-    // Another report prints the letter.
-    expect(ReportBlocks.renderBlockAcademicSummary(CID, student(), { termId: 'term-2' })).toContain('B (75%)');
-  });
-});
-
-describe('saving the reporting basis (shared/data.ts)', () => {
-  it('sends the basis and the deadline together, an IE without a deadline too (Step 1b)', () => {
-    expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: '2026-12-18' })).toEqual({
-      reportingBasis: 'ie',
-      ieDeadline: '2026-12-18',
-    });
-    expect(_termRatingPatch({ reportingBasis: 'ie', ieDeadline: null })).toEqual({
-      reportingBasis: 'ie',
-      ieDeadline: null,
-    });
-    expect(_termRatingPatch({ reportingBasis: 'language_goals', ieDeadline: null })).toEqual({
-      reportingBasis: 'language_goals',
-      ieDeadline: null,
-    });
-  });
-
-  it('writes reporting_basis and ie_deadline on the wire', async () => {
-    const calls = [];
-    const was = { getSupabase: globalThis.getSupabase, use: _useSupabase };
-    _useSupabase = true;
-    globalThis.getSupabase = () => ({
-      rpc(name, payload) {
-        calls.push({ name, payload });
-        return Promise.resolve({ data: null, error: null });
-      },
-    });
-    try {
-      await window.v2.saveTermRating('11111111-1111-1111-1111-111111111111', 1, {
-        reportingBasis: 'ie',
-        ieDeadline: '2026-12-18',
-      });
-    } finally {
-      globalThis.getSupabase = was.getSupabase;
-      _useSupabase = was.use;
-    }
-    const call = calls.find(c => c.name === 'save_term_rating');
-    expect(call.payload.p_payload).toEqual({ reporting_basis: 'ie', ie_deadline: '2026-12-18' });
-  });
-
-  it('reads the columns from the class bundle, and keeps this device’s copy when they are missing', () => {
-    const ENR = '22222222-2222-2222-2222-222222222222';
-    const cid = 'course-bundle-basis';
-    _cache.termRatings[cid] = { [ENR]: { 'term-1': { reportingBasis: 'iep_goals', ieDeadline: null } } };
-    _applyBundleTermRatings(cid, [{ enrollment_id: ENR, term: 1, narrative_html: 'x' }]);
-    expect(getStudentTermRating(cid, ENR, 'term-1')).toMatchObject({ reportingBasis: 'iep_goals', ieDeadline: null });
-    _applyBundleTermRatings(cid, [
-      { enrollment_id: ENR, term: 1, narrative_html: 'x', reporting_basis: 'ie', ie_deadline: '2026-12-18' },
-    ]);
-    expect(getStudentTermRating(cid, ENR, 'term-1')).toMatchObject({
-      reportingBasis: 'ie',
-      ieDeadline: '2026-12-18',
-    });
-    delete _cache.termRatings[cid];
-  });
-});
-
-describe('the review screen (teacher/report-questionnaire.ts)', () => {
-  const RQ = ReportQuestionnaire;
-  let hadDoc, oldDoc, btn;
-  beforeAll(() => {
-    hadDoc = 'document' in globalThis;
-    oldDoc = globalThis.document;
-    btn = { disabled: false, title: '' };
-    globalThis.document = {
-      getElementById: id => (id === 'tq-approve-next' ? btn : null),
-      querySelector: () => null,
-      querySelectorAll: () => [],
-    };
-  });
-  afterAll(() => {
-    if (hadDoc) globalThis.document = oldDoc;
-    else delete globalThis.document;
-  });
-  function open() {
-    RQ.configure({ activeCourse: CID, renderReports: () => {} });
-    RQ.tqStudentIndex = RQ.getTqStudents().findIndex(s => s.id === NOOR.id);
-    return RQ.renderTermQuestionnaire(CID);
-  }
-
-  it('says "Only N of M are marked" only while IE is on offer, not when IE was only chosen before', () => {
-    const line = 'assignments are marked. You can report IE (Insufficient Evidence)';
-    // Offered (3 of 8 marked) and chosen: the line stays.
-    seed();
-    rate({ reportingBasis: 'ie' });
-    expect(open()).toContain(line);
-    // Chosen, but every assignment is marked: the switch stays, the claim goes.
-    seed({ noor: [3, 3, 3, 3, 3, 3, 3, 3] });
-    rate({ reportingBasis: 'ie' });
-    const html = open();
-    expect(html).toContain('data-basis="ie"');
-    expect(html).not.toContain(line);
-    expect(html).not.toContain('Only 8 of 8');
-  });
-
-  it('shows Letter Grade | IE with the mockup’s line when IE is on offer', () => {
-    seed();
-    const html = open();
-    expect(html).toContain(
-      'Only 3 of 8 assignments are marked. You can report IE (Insufficient Evidence) instead of a letter grade.',
-    );
-    expect(html).toContain('role="radiogroup" aria-label="Report this term as"');
-    expect(html).toContain('data-basis="grade"');
-    expect(html).toContain('data-basis="ie"');
-    expect(html).toContain('title="Report B 75% from the 3 marked assignments."');
-    expect(html).not.toContain('qn-required');
-  });
-
-  it('chosen IE: the header says IE, the Required rows show, Approve and Next goes to the date', () => {
-    seed({ missing: [3] });
-    rate({ reportingBasis: 'ie' });
-    const html = open();
-    expect(html).toContain('<span class="wc-val">IE</span>');
-    expect(html).toContain('Insufficient Evidence');
-    ['Grade', 'Problem', 'Plan', 'Deadline', 'Meeting'].forEach(l =>
-      expect(html).toContain('<span class="qn-req-label">' + l + '</span>'),
-    );
-    expect(html).not.toContain('I checked this');
-    expect(html).toContain('Pick a Date');
-    expect(html).toContain('Pick the date by which the IE must become a grade.');
-    const st = RQ.getTqStudents()[RQ.tqStudentIndex];
-    expect(RQ.approveBlockers(st)).toEqual(['deadline']);
-    RQ.syncApprove();
-    // The button is never off; pressing it goes to the deadline.
-    expect(btn.disabled).toBe(false);
-    expect(btn.title).toBe('Saves this comment to the report card and opens the next student. ⌘ Return');
-    rate({ reportingBasis: 'ie', ieDeadline: '2026-12-18' });
-    open();
-    expect(RQ.approveBlockers(st)).toEqual([]);
-  });
-
-  it('goals: the header says No Letter Grade and the Statement row is Required', () => {
-    seed({ noor: [3, 3, 3, 3, 3, 3, 3, 3], designations: ['ELL'] });
-    let html = open();
-    expect(html).toContain('Noor has an ELL designation.');
-    expect(html).toContain('role="radiogroup" aria-label="Assess this student against"');
-    expect(html).toContain('>Language Goals<');
-    expect(html).toContain('she/her · ELL · ');
-    rate({ reportingBasis: 'language_goals' });
-    html = open();
-    expect(html).toContain('<span class="wc-val">No Letter Grade</span>');
-    expect(html).toContain('Assessed on language goals');
-    expect(html).toContain('Required when Language Goals is chosen. Fixed wording; it cannot be reworded.');
-    expect(RQ.approveBlockers(RQ.getTqStudents()[RQ.tqStudentIndex])).toEqual([]);
-  });
-
-  it('no switch for a student with nothing to offer', () => {
-    seed({ noor: [3, 3, 3, 3, 3, 3, 3, 3] });
-    const html = open();
-    expect(html).not.toContain('qn-basis');
-    expect(html).not.toContain('qn-required');
-  });
-
-  it('limits the deadline to the school year', () => {
-    seed();
-    expect(RQ.schoolYear(CID, '2026-10-30')).toEqual({ start: '2026-09-01', end: '2027-06-30' });
-    expect(RQ.schoolYear(CID, '2027-02-10')).toEqual({ start: '2026-09-01', end: '2027-06-30' });
-    _cache.courseConfigs[CID] = {
-      reportingTerms: [
-        { ordinal: 1, label: 'Term 1', starts_on: '2026-09-03', ends_on: '2026-11-27' },
-        { ordinal: 3, label: 'Term 3', starts_on: '2027-03-01', ends_on: '2027-06-25' },
-      ],
-    };
-    expect(RQ.schoolYear(CID, '2026-10-30')).toEqual({ start: '2026-09-03', end: '2027-06-25' });
   });
 });
 

@@ -181,25 +181,6 @@ describe('Generate in a course set’s own words', () => {
       window.BANK_SETS = saved;
     }
   });
-
-  it('Browse offers the set sentences under each of the student’s competencies, by name', () => {
-    const f = student('Food Studies 10', 'adst', [
-      comp('ws', 'Workspace Capacity', 3.7, 'bc.fs10.cc.5'),
-      comp('pv', 'Points of View', 3.1, 'bc.fs10.cc.2'),
-      comp('cf', 'Competing Factors', 2.1, 'bc.fs10.cc.7'),
-    ]);
-    const ctx = CommentBank.context(f, {});
-    const strengths = ReportQuestionnaire.browseList('strengths', ctx, {});
-    const ws = strengths.groups.find(g => g.label === 'Workspace Capacity');
-    expect(ws.rows.length).toBe(2);
-    expect(strengths.groups.find(g => g.label === 'Points of View').rows.length).toBe(2);
-    // No strength for the competency at Developing; its next step and home.
-    expect(strengths.groups.find(g => g.label === 'Competing Factors')).toBeUndefined();
-    const next = ReportQuestionnaire.browseList('nextStep', ctx, {});
-    expect(next.groups.find(g => g.label === 'Competing Factors').rows.length).toBe(1);
-    expect(next.groups.find(g => g.label === 'Competing Factors · For the Family').rows.length).toBe(1);
-    expect(next.rows.filter(r => /^set:cf:/.test(r.id)).every(r => r.fits)).toBe(true);
-  });
 });
 
 describe('a sensitive set (abuse and exploitation) is never drafted from', () => {

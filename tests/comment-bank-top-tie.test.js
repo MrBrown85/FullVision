@@ -18,7 +18,6 @@ import './setup.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
-const RQ = ReportQuestionnaire;
 
 function day(n) {
   const d = new Date(2026, 8, 1 + n);
@@ -314,18 +313,6 @@ describe('the per-skill frames under a tie', () => {
       values: Object.assign({}, pv.values, { 'when.topSkill': 'inquiry', topSkill: 'inquiry' }),
     });
     expect(verified(s, text, other, f, 'overall').replaced.length).toBe(1);
-  });
-
-  it('Browse Sentences files a tie frame under its skill, and the student’s own case names the skill', () => {
-    expect(
-      RQ.browseCase('strengths', { when: { topSkill: 'evidence' }, needs: ['topSkill'], subjects: ['socials'] }),
-    ).toEqual(['skill:socials:evidence']);
-    const ctx = CommentBank.context(facts(tieComps(), { cid: 'c-tie-browse' }), {});
-    expect(RQ.browseOwn('strengths', ctx)[0]).toBe('skill:socials:' + ctx._topSkill);
-  });
-
-  it('the At a Glance tag still means strongest: none under a tie', () => {
-    expect(RQ.skillTags(tieComps())).toEqual({ d: 'Next step' });
   });
 
   it('when every frame of the top tier runs past 20 words, the next tier is tried before nothing', () => {

@@ -194,25 +194,7 @@
   "shared/data-shape-upgrades.ts": { "calc": ["courseGradeMode", "getCourseLetterData", "getOverallProficiency"] },
   "shared/data-state.ts": { "calc": ["bumpGradeData"] },
   "shared/data.ts": { "calc": ["bumpGradeData"] },
-  "shared/grade-report.ts": {
-    "calc": [
-      "_assessmentDate",
-      "assessmentCellValue",
-      "assessmentGroupGrade",
-      "assessmentInTermWindow",
-      "assessmentInYearToDate",
-      "courseGradeMode",
-      "formatLevelAs",
-      "formatPointsPercent",
-      "getAssessmentGroupPercentage",
-      "levelFigure",
-      "nearestScoreLevelName",
-      "pieceTotal",
-      "studentGradeText",
-      "studentGroupGradeText",
-      "tagMarksByAssessment"
-    ]
-  },
+  "shared/grade-report.ts": { "calc": ["(nothing by name)"] },
   "shared/preview-replies.ts": { "calc": ["(nothing by name)"] },
   "shared/quiz-model.ts": { "calc": ["assessmentCellValue", "pieceTotal", "quizSuggestions"] },
   "shared/quiz-piece.ts": { "calc": ["quizDroppedPoints"] },
@@ -309,7 +291,8 @@
       "studentMarkText",
       "tagMarksByAssessment",
       "withReturnedOnly"
-    ]
+    ],
+    "sums": ["Number(cell.value) / max"]
   },
   "teacher-mobile/components.ts": { "calc": ["levelCode", "roundLevel"] },
   "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] },
