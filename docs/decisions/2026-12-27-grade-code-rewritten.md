@@ -1,5 +1,7 @@
 # The New Data Layer Has Grade Code of Its Own (2026-12-27)
 
+Point 2: superseded by `2026-12-30-one-place-for-grade-math.md`.
+
 Changes point 1 of `2026-12-26-a-new-data-layer-and-database.md`, which kept `shared/calc.ts`. Colin, Dec 27: "Then write the grade code."
 
 1. **The rules are the same; the code is new.** `layer/grades/` works out every grade on the new data layer, small and in one place. `shared/calc.ts` was built in several layers over a short time.
