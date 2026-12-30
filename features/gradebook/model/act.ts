@@ -21,7 +21,16 @@ import type { Place, Way } from './moves.ts';
 import { moved, NAME, wayOf } from './moves.ts';
 import type { RowTyped } from './rowTyping.ts';
 import { rowEdited, rowTyped } from './rowTyping.ts';
-import { boxStart, clearedWords, digitTyped, isForGrader, numberTyped, refusedWords, scoreTyped } from './typing.ts';
+import {
+  boxStart,
+  clearedWords,
+  digitTyped,
+  isForGrader,
+  numberTyped,
+  refusedWords,
+  scoreTyped,
+  whyKept,
+} from './typing.ts';
 
 const DOOR = {
   readAssessment,
@@ -137,24 +146,34 @@ function after(saved: Saved | null, goesDown: boolean): Pressed {
   return { ...TAKEN, words, isRefusal: words !== '', goesDown: goesDown && saved?.saved === true };
 }
 
-/** In Scores a digit opens the box, or the cell says what to press. No key means Edit Score: the box opens on the score. */
+const DELETES: readonly (string | null)[] = ['Backspace', 'Delete'];
+
+/** In Scores a digit opens the box, or the cell says what to press, and Delete clears the score. No key means Edit Score: the
+    box opens on the score. */
 function inScores(cell: Cell, assessment: Assessment, key: string | null, door: Acts): Pressed {
   if (key === null && isForGrader(assessment)) return GRADER;
+  const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
+  if (DELETES.includes(key)) {
+    const words = whyKept(assessment, shown);
+    return words ? { ...TAKEN, words } : clear({ ...cell, rowId: null }, assessment, door);
+  }
   const digit = key ?? '1';
   if (!/^[0-9]$/.test(digit)) return NOTHING;
-  const shown = door.readCellShown(cell.classId, cell.studentId, cell.assessmentId);
   const typed = digitTyped(digit, assessment, shown);
   return 'tip' in typed ? { ...TAKEN, words: typed.tip } : { ...TAKEN, box: boxOf(assessment, shown, key, false) };
 }
 
-function clear(at: RowCell, row: Column, assessment: Assessment, door: Acts): Pressed {
+/** `row`: only its level. None: every level the work has. */
+function clear(at: RowCell, assessment: Assessment, door: Acts, row: Column | null = null): Pressed {
   if (!door.hasScore(at)) return TAKEN;
   const clears = () =>
     assessment.scoring === 'points'
       ? door.typePoints(at, null)
       : assessment.scoring === 'complete'
         ? door.typeComplete(at, null)
-        : door.typeRowLevel(at, row.rowId, null);
+        : row
+          ? door.typeRowLevel(at, row.rowId, null)
+          : door.typeLevel(at, null);
   const { saved, told } = clearedBy(at, clears, door);
   return { ...after(saved, false), told };
 }
@@ -179,7 +198,7 @@ function inCompetencies(cell: Cell, assessment: Assessment, row: Column, key: st
   if ('tip' in typed) return { ...TAKEN, words: typed.tip };
   if ('opensWith' in typed) return { ...TAKEN, box: boxOf(assessment, shown, key, true) };
   const at = { ...cell, rowId: row.takes === 'piece' ? null : row.rowId };
-  return 'clears' in typed ? clear(at, row, assessment, door) : saved(typed, at, row, door);
+  return 'clears' in typed ? clear(at, assessment, door, row) : saved(typed, at, row, door);
 }
 
 /** Why a score takes no typing, for a column typed down from its title. '1' is a score on any work that can be typed. */

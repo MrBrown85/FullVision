@@ -39,15 +39,18 @@ function averageOf(grades: Grades, students: readonly StudentId[], piece: Piece)
   const average = columnAverage(grades, students, { piece });
   if (!average) return '';
   if (piece.scoring === 'complete' || average.isMixed) return percentText(average.percent);
-  return average.isPoints ? pointsText(oneDecimal(average.value)) : figure(average.value);
+  if (average.isPoints) return pointsText(oneDecimal(average.value));
+  // All Missing in a Letter class: it has no 0.0 level (Colin, 2026-11-03).
+  return average.value > 0 ? figure(average.value) : percentText(average.percent);
 }
 
-/** The course percent, or in a class without one, what the Overall level counts as. */
+/** The course percent, or for a student without one, what their Overall level counts as: in a Proficiency class, or where
+    their only grade is a level set by hand. */
 function finalOf(grades: Grades, studentId: StudentId) {
   const { percent, letter } = grades.course(studentId);
   const overall = grades.overall(studentId);
   const isProficiency = grades.of.style === 'proficiency';
-  const own = percent ?? (isProficiency && overall > 0 ? grades.shown(percentOf(overall, grades.of.scale)) : null);
+  const own = percent ?? (overall > 0 ? grades.shown(percentOf(overall, grades.of.scale)) : null);
   return {
     finalPercent: own === null ? '' : `${own}%`,
     letter: !isProficiency && letter ? `${letter} (${percent}%)` : '',
