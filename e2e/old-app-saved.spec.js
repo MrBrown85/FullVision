@@ -67,9 +67,15 @@ test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server?.clos
 const caches_ = page => page.evaluate(() => caches.keys()).catch(() => []); // while the page reloads
 const oldCopies = async page => (await caches_(page)).filter(name => /^fullvision-/.test(name)).length;
 
-/** Goes to an address. Asked while the page is on its way somewhere itself (to sign in, or onto the new worker), the browser
-    drops the visit: it is asked for again. */
-const visit = (page, at) => expect(() => page.goto(server.origin + at)).toPass(INSTALL);
+/** Goes to an address. Never from a page that may be on its way somewhere itself, as the new app is to Sign In: the browser
+    then drops the visit, and `goto` waits for ever. Such a page is left for a new tab. */
+const visit = (page, at) => page.goto(server.origin + at, { waitUntil: 'commit' });
+async function visitInNewTab(page, at) {
+  const tab = await page.context().newPage();
+  await page.close();
+  await visit(tab, at);
+  return tab;
+}
 
 /** The old app has been opened here: its worker runs the page, its files are saved, and a mark waits to be sent. */
 async function leaveTheOldAppHere(page) {
@@ -104,9 +110,10 @@ const stillKept = page =>
     return [localStorage.getItem('kept-by-the-old-app'), marks];
   });
 
-/** The new app drew a page of its own: Demo Mode's Dashboard, or its sign-in page. */
-async function expectNewApp(page) {
-  await expect(page.locator('#root')).not.toBeEmpty();
+/** The new app drew a page of its own: its sign-in page, or, for someone signed in, any. */
+async function expectNewApp(page, { isSignedIn = !!process.env.FV_UPGRADE_FROM } = {}) {
+  if (isSignedIn) await expect(page.locator('#root')).not.toBeEmpty();
+  else await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
   await expect(page.locator('script[src*="/teacher"], #app-loading')).toHaveCount(0);
   await expect(page).not.toHaveTitle('The Old App');
 }
@@ -122,11 +129,12 @@ for (const address of ['/dashboard', '/teacher/app.html', '/gradebook', '/studen
     await expect.poll(() => oldCopies(page), INSTALL).toBe(0);
     await page.evaluate(() => navigator.serviceWorker.ready);
     server.state.down = true;
+    let tab = page;
     for (const at of [address, '/dashboard']) {
-      await visit(page, at);
-      await expectNewApp(page);
+      tab = await visitInNewTab(tab, at);
+      await expectNewApp(tab);
     }
-    expect(await stillKept(page)).toEqual(['a class', ['a mark']]);
+    expect(await stillKept(tab)).toEqual(['a class', ['a mark']]);
   });
 
 test('with no internet before the new release has come, the old copy still opens, and the next visit is new', async ({
@@ -178,7 +186,7 @@ test('a mark the old app left waiting stays until the server has it, and is sent
 
   server.state.root = NEW;
   await visit(page, '/dashboard');
-  await expectNewApp(page);
+  await expectNewApp(page, { isSignedIn: true });
   await expect.poll(() => tried.length, INSTALL).toBeGreaterThan(0);
   expect(await waits()).toEqual([['upsert_tag_score', MARK]]);
   expect(taken).toEqual([]);
