@@ -4,7 +4,8 @@ import type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/
 import type { Marked } from '../layer/grades/marked.ts';
 import type { Give } from '../layer/limits.ts';
 import { isWithheld } from '../layer/limits.ts';
-import { text } from '../layer/reads.ts';
+import { amount, text } from '../layer/reads.ts';
+import { fieldIn } from '../layer/view.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
 import { may } from './access.ts';
 import { readAssessment, readAssessments } from './assessments.ts';
@@ -59,12 +60,20 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
 
 export const readMark = (cell: Cell): Mark => readCell(cell.classId, cell.studentId, cell.assessmentId);
 
-/** Who has a level or a score on each piece, as the phone app's list counts them: one under Missing or Excused is there, and
- * so is one kept on a row the piece no longer has. */
+/** Whether the student has a level or a score on the work, on a row it no longer has too. A Complete or Incomplete is none
+    on work that is scored in points now. */
+export function isGraded(cell: Cell): boolean {
+  const isPoints = readAssessment(cell.classId, cell.assessmentId)?.scoring === 'points';
+  return Object.values(markOn(cell).parts).some(
+    ({ part, put }) =>
+      put !== null &&
+      (part === 'level' || (part === 'score' && (!isPoints || amount(fieldIn(put, 'points')) !== null))),
+  );
+}
+
+/** Who has one on each piece, as the phone app's list counts them: one under Missing or Excused is there. */
 export const readGraded = kept((classId: ClassId): Readonly<Record<AssessmentId, readonly StudentId[]>> => {
   const students = readStudents(classId, 'lastName').map(({ id }) => id);
-  const isGraded = (cell: Cell): boolean =>
-    Object.values(markOn(cell).parts).some(({ part, put }) => (part === 'level' || part === 'score') && put !== null);
   return Object.fromEntries(
     readAssessments(classId).map(({ id: assessmentId }) => [
       assessmentId,

@@ -6,10 +6,10 @@ import { readAssessment } from './assessments.ts';
 import type { RowId } from './ids.ts';
 import type { Cell, Level, Saved } from './marks.ts';
 import { giveTo, readMark, refusal } from './marks.ts';
-import { markOn } from './separate.ts';
 import { undoably } from './typed.ts';
 
 export { readCompetencyRows as readPhoneRows } from './byCompetency.ts';
+export { isGraded as isGradedOnPhone } from './marks.ts';
 export { typeTick as typePhoneTick } from './marking.ts';
 
 export const readPhoneMark = (cell: Cell, rowId: RowId): CompetencyMark =>
@@ -18,10 +18,6 @@ export const readPhoneMark = (cell: Cell, rowId: RowId): CompetencyMark =>
     plusMinus: 0,
     isMixed: false,
   };
-
-/** Whether the student has a level or a score on the work, on a row it no longer has too. */
-export const isGradedOnPhone = (cell: Cell): boolean =>
-  Object.values(markOn(cell).parts).some(({ part, put }) => (part === 'level' || part === 'score') && put !== null);
 
 function rowRefusal(cell: Cell, rowId: RowId) {
   const { classId, assessmentId } = cell;

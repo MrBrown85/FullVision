@@ -49,10 +49,17 @@ const readingsIn = (parts: readonly Held[]): Marked['readings'] =>
     ),
   );
 
-function scoreIn({ scoring }: Piece, parts: readonly Held[]): Pick<Marked, 'score' | 'ownOutOf'> {
+/** What was given stays as it was when the work is scored another way. Points above 0 are Complete and a 0 is Incomplete.
+    A Complete or Incomplete is no points: the work has no grade until some are given. */
+export function scoreIn(
+  { scoring }: Pick<Piece, 'scoring'>,
+  parts: readonly Held[],
+): Pick<Marked, 'score' | 'ownOutOf'> {
   const put = parts.find(({ part }) => part === 'score')?.put;
-  if (scoring === 'complete') return { score: put ? Number(isOn(fieldIn(put, 'complete'))) : null, ownOutOf: null };
-  return { score: put ? number(fieldIn(put, 'points')) : null, ownOutOf: number(fieldIn(put, 'outOf')) || null };
+  const points = amount(fieldIn(put, 'points'));
+  if (scoring === 'complete')
+    return { score: put ? Number(isOn(fieldIn(put, 'complete')) || (points ?? 0) > 0) : null, ownOutOf: null };
+  return { score: points, ownOutOf: number(fieldIn(put, 'outOf')) || null };
 }
 
 /** returned: only what the student has been given, so a Draft is never in it. Missing and Excused are never Drafts. */
