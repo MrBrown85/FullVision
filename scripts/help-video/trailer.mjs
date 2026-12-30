@@ -41,6 +41,7 @@ import {
   clickSound,
   remotion,
   length,
+  SMALLER,
 } from './build.mjs';
 import { musicTrack } from './music.mjs';
 
@@ -408,12 +409,18 @@ function assemble() {
 
   const mp4 = join(WORK, 'video.mp4');
   const png = join(WORK, 'poster.png');
-  // Smaller than the help videos (crf 26 in build.mjs), as it runs twice as long: under 12 MB, and small text still reads.
+  // 1280 wide like the help videos, and a little smaller again (crf 28), as it runs twice as long.
   remotion(
     WORK,
     'render',
     mp4,
-    ['--codec=h264', '--crf=' + (process.env.HELP_VIDEO_CRF || '30'), '--x264-preset=slow', '--audio-bitrate=128k'],
+    [
+      ...SMALLER,
+      '--codec=h264',
+      '--crf=' + (process.env.HELP_VIDEO_CRF || '28'),
+      '--x264-preset=slow',
+      '--audio-bitrate=128k',
+    ],
     'Trailer',
   );
   remotion(WORK, 'still', png, ['--frame=60'], 'Trailer');

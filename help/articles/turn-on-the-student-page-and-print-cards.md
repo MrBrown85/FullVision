@@ -134,6 +134,7 @@ scenes:
       - point role=region[name="Preview as Student"] >> role=combobox[name="Student"] @pick
       - click role=button[name="Open Preview"]
   - say: 'This is what Cece Adeyemi sees. Nothing is sent.'
+    speak: 'This is what Ceecee Adeh-yemmy sees. Nothing is sent.'
 ---
 
 1. On the Dashboard, choose **Class Settings**.

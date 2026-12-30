@@ -74,6 +74,30 @@ walk:
       - click role=region[name="Science 8"] >> button[aria-haspopup]
       - click role=menuitem[name="Unarchive Class"]
     alt: The ⋯ menu of the archived class, with Unarchive Class ringed.
+video: change-a-class-details.mp4
+length: 0:57
+scenes:
+  - say: "A class's name, block and description can be changed at any time. Open Class Settings, select the class, here Science 8, then open the Details tab."
+    steps:
+      - click role=link[name="Class Settings"]
+      - click role=button[name=/^Science 8/]
+      - click role=tab[name="Details"] @Details
+  - say: 'To rename the class, type in Class Name. For a line about the course, type in Description.'
+    steps:
+      - point role=textbox[name="Class Name"] @rename
+      - fill role=textbox[name="Description"] | Grade 8 science, semester one.
+      - press Tab
+  - say: 'Late Work Policy is the place for your rules on late work. Printed reports show it if they have a Score Distribution block.'
+    steps:
+      - point role=textbox[name="Late Work Policy"] @Policy
+  - say: 'Under Block, choose the letter. Here it is B. The list of classes shows the new block at once.'
+    steps:
+      - click role=group[name="Block"] >> role=button[name="B"] @B
+      - point role=button[name=/^Science 8 Block B/] @list
+  - say: 'There is no Save button. Each change is saved as it is made.'
+  - say: 'When the course is over, the class can be archived. Archive Class is in the menu beside Open Gradebook. An archived class keeps its students and scores.'
+    steps:
+      - point role=region[name="Science 8"] >> button[aria-haspopup] @menu
 ---
 
 ## Change the Details
