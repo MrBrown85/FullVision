@@ -140,7 +140,9 @@ export async function openPage(classes, how, { store = memoryStore('made-up'), g
   sending.startSending();
   return Object.assign(page, {
     layer,
+    store,
     sendNow: sending.sendNow,
+    isInStep: sending.isInStep,
     at,
     mark: (classId, put) => layer.changes.add(classId, [{ student: 'ada', work: 'lab', part: 'comment', put }]),
     addFile: async (classId, id) => {

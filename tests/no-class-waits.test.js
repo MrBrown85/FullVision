@@ -1,5 +1,5 @@
 /**
- * One class's trouble holds up no other's marks (S13), nor does a photo (LB12). The reviewer's scenarios: a teacher's
+ * One class's trouble holds up no other's marks (S13), nor does a photo (LB13). The reviewer's scenarios: a teacher's
  * classes, where some get no answer, a late one, or one a little at a time. The words on the sync dot are the app's own
  * (CLAUDE.md, rule 5). A limit in seconds is what a teacher is to wait at most: a request that hangs is given up after 30.
  */
@@ -108,6 +108,19 @@ it('a class asked for in one that hangs is not said to be up to date, and one be
   const said = Promise.allSettled([page.sendNow('X'), page.sendNow('Y')]);
   await page.go(70);
   expect((await said).map(({ status }) => status)).toEqual(['rejected', 'fulfilled']);
+});
+
+it('a class is not said to be up to date when this device’s own store can’t be read, and nobody was asked', async () => {
+  const { classesWaiting } = page.store;
+  page.store.classesWaiting = () => Promise.reject(new Error('The store is broken'));
+  const from = page.at();
+  const said = page.isInStep('X');
+  await page.go(5);
+  expect([await said, page.timesAsked('X', from)]).toEqual([false, 0]);
+  page.store.classesWaiting = classesWaiting;
+  const then = page.isInStep('X');
+  await page.go(5);
+  expect(await then).toBe(true);
 });
 
 it('marks don’t wait for a photo that hangs, and it is tried again', async () => {
