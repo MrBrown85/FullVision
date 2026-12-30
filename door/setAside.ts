@@ -49,7 +49,7 @@ function back(aside: string, name: string): void {
 /** What the last teacher here left, now that someone else is: to `putBy` once their place is cleared, which makes the room. */
 export function leftByAnother(teacherId: TeacherId): Kept {
   const last = lastHere();
-  return last && last !== teacherId ? copied(last, UNFINISHED) : [];
+  return last && last !== teacherId ? [...copied(last, UNFINISHED), ...copied('class', OF_A_CLASS)] : [];
 }
 
 /** This teacher is here again. One whose place has been taken since stays put by. */

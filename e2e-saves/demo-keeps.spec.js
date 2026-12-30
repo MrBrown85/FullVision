@@ -1,7 +1,7 @@
 // Demo Mode on a computer that still holds what a teacher hasn't finished or sent. None of it is in the demo, none of it is
 // the next teacher's, and all of it is there when its own teacher signs in again. The new layer only.
 import { randomUUID } from 'node:crypto';
-import { ask, quoted } from './local-database.js';
+import { printCard } from './printed-card.js';
 import { expect, test } from './saves.js';
 import { endSignIn, leftSignedOut, secondTeacher, signIn } from './second-teacher.js';
 import { IS_NEW, TEACHER } from './where.js';
@@ -18,19 +18,6 @@ const leavePage = (page, name) =>
     const ref = { course: 'c-not-made-yet', assessment: 'a-not-made-yet', resource: 'r-not-made-yet' };
     await window._wireWorkQueue().addHandout(ref, [{ blob: new Blob(['a page']), name }]);
   }, name);
-
-/** Ben's card, printed with no internet: this computer knows it, and the server doesn't yet. Answers with what the server
-    says. */
-async function printCard(page, database) {
-  const [id, ben] = [randomUUID(), await database.student('Ben')];
-  await ask(`insert into fv.card_key (key_id) values ('abcdef01') on conflict (is_only) do update set key_id = 'abcdef01';
-    delete from fv.card where student_id = ${quoted(ben)};
-    insert into fv.card (id, class_id, student_id, seq, code_tag, key_id, works_until)
-    values (${quoted(id)}, ${quoted(database.course)}, ${quoted(ben)}, 1,
-            md5(random()::text) || md5(random()::text), 'abcdef01', current_date + 60)`);
-  await page.evaluate(([at, id]) => localStorage.setItem(at, id), [`fv-cards-printed-${database.course}`, id]);
-  return () => ask(`select printed_at is not null from fv.card where id = ${quoted(id)}`);
-}
 
 /** A bulletin and a class are half made on their own pages. The rest is as the old app left it: a reflection half made, and a
     bulletin, a handout and a piece of work waiting to go up, with the handout's page. Said in `said`, to know it by. */

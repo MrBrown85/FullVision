@@ -1452,8 +1452,9 @@ export const PhotoQueue = (function () {
     _sendingId = null;
     var error: string | null = null;
     try {
-      const gone = opts?.keep && (await _getStore().list()).filter(m => !(m.owner && opts.keep?.(m.owner)));
-      await (gone ? _getStore().remove(gone.map(m => m.id)) : _getStore().clear());
+      const all = opts?.keep ? await _getStore().list() : [];
+      const gone = all.filter(m => !(m.owner && opts?.keep?.(m.owner)));
+      await (gone.length < all.length ? _getStore().remove(gone.map(m => m.id)) : _getStore().clear());
     } catch (err) {
       error = _message(err);
     }
@@ -1466,8 +1467,7 @@ export const PhotoQueue = (function () {
     return { ok: !error, error: error };
   }
 
-  /* The page is going away: stop timers, stop work in progress, close the
-     channel. A test loading this file again stands for a reload. */
+  /* The page goes away: stop timers and work in progress, close the channel. A test loading this again is a reload. */
   function release() {
     _released = true;
     _epoch++;

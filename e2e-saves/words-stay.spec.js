@@ -2,6 +2,7 @@
 // when they sign in again, and the next teacher on the computer sees none of it. Pressing Sign Out takes it, as it always
 // has. The new layer only.
 import { randomUUID } from 'node:crypto';
+import { printCard } from './printed-card.js';
 import { expect, test } from './saves.js';
 import { endSignIn, leftSignedOut, secondTeacher, signIn } from './second-teacher.js';
 import { IS_NEW, TEACHER } from './where.js';
@@ -85,3 +86,17 @@ for (const [how, leave] of [
     const left = await page.evaluate(said => Object.values(localStorage).filter(each => each.includes(said)), said);
     expect(left).toEqual([]);
   });
+
+test('a card printed with no internet still is after the sign-in has ended and someone else has signed out here', async ({
+  page,
+  database,
+}) => {
+  const isPrinted = await printCard(page, database);
+  await leftSignedOut(page);
+  await signIn(page, await secondTeacher());
+  await signOut(page);
+  expect(await isPrinted()).toBe('f');
+  await signIn(page, TEACHER);
+  await page.goto('/class-settings?manage=student-page');
+  await expect.poll(isPrinted).toBe('t');
+});
