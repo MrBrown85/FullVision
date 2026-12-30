@@ -42,10 +42,10 @@ const choice = async key => {
 };
 
 const FUNCTIONS = {
-  create_course: async ({ p_name: name, p_grade_level: grade }) => {
+  create_course: async ({ p_name: name, p_grade_level: grade, p_grading_system: gradingStyle }) => {
     const id = randomUUID();
     const { things, send } = await deviceOn(await teacherId(), id);
-    things.make(id, [{ thing: 'class', id, fields: { name, grade } }]);
+    things.make(id, [{ thing: 'class', id, fields: { name, grade, gradingStyle } }]);
     await send();
     return id;
   },
