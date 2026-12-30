@@ -58,7 +58,7 @@ function todays(opened) {
   return bases.get(days);
 }
 
-/** In the page: everything the visitor did, once all of it has been taken in. Null outside Demo Mode. */
+/** In the page: everything the visitor did, and what is still on its way. Null outside Demo Mode. */
 async function logIn() {
   if (localStorage.getItem('gb-demo-mode') !== '1') return null;
   const names = (await indexedDB.databases()).map(({ name }) => name);
@@ -69,11 +69,10 @@ async function logIn() {
         (asked.onerror = () => reject(asked.error))
       ),
     );
+  let waiting = [];
   if (names.includes('fullvision demo')) {
     const device = await done(indexedDB.open('fullvision demo'));
-    const end = Date.now() + 4000;
-    while (Date.now() < end && (await done(device.transaction('waiting').objectStore('waiting').count())))
-      await new Promise(go => setTimeout(go, 30));
+    waiting = await done(device.transaction('waiting').objectStore('waiting').getAll());
     device.close();
   }
   const asked = indexedDB.open('fullvision demo log', 1);
@@ -91,9 +90,25 @@ async function logIn() {
   return {
     opened,
     entries,
+    waiting,
     now: Date.now(),
     kept: Object.fromEntries(Object.entries({ ...localStorage }).filter(([name]) => name.startsWith('gb-'))),
   };
+}
+
+const pause = ms => new Promise(go => setTimeout(go, ms));
+/** The same, once all of it has been taken in. The wait is here, as a test may have stopped the page's clock: there nothing more
+    is taken in, and what was on its way is played after the rest. */
+async function lookIn(evaluate, room) {
+  for (let tries = room.isStopped ? 1 : 100; ; tries -= 1) {
+    const log = await evaluate(logIn);
+    if (!log?.waiting.length) return log;
+    if (tries <= 1) {
+      room.isStopped = true;
+      return log;
+    }
+    await pause(30);
+  }
 }
 
 function serverOf({ opened }) {
@@ -145,6 +160,11 @@ async function asToday(log, since, room) {
   }
   const { at, first } = room;
   for (; room.played < log.entries.length; room.played += 1) await at.play(log.entries[room.played]);
+  // One that lands later has the same id, and is known by it.
+  for (const { id, classId, madeAt, undoes, edits } of log.waiting) {
+    const change = { id, age: 0, edits, ...(undoes && { undoes }) };
+    await at.play({ classId, at: madeAt, sent: { device: 'a-test', changes: [change] } });
+  }
   const now = await at.all();
   const [base, was] = since ? [since.kept, since.now] : [todays(log.opened), first];
   return { at, now, kept: todayFrom(base, now, was, isDraftOf) };
@@ -399,28 +419,30 @@ const wrapped = what =>
     : what;
 
 /** In the page: it is told as if another tab had changed it. */
-const tellPage = async () => {
-  document.dispatchEvent(new Event('visibilitychange'));
-  if (!(await indexedDB.databases()).some(({ name }) => name === 'fullvision demo')) return;
-  // What was planted took this device's copy of its class with it. A page with that class open soon has it again.
-  const isBack = () =>
-    new Promise(go => {
-      const asked = indexedDB.open('fullvision demo');
-      asked.onerror = () => go(true);
-      asked.onsuccess = () => {
-        const found = asked.result.transaction('classes').objectStore('classes').getKey('sci8');
-        found.onsuccess = () => (asked.result.close(), go(found.result !== undefined));
-      };
-    });
-  for (let tries = 0; tries < 12 && !(await isBack()); tries += 1) await new Promise(go => setTimeout(go, 40));
+const tellPage = () => document.dispatchEvent(new Event('visibilitychange'));
+/** In the page: whether this device has its copy of Science 8. What was planted took it, and a page open on it soon has it again. */
+const hasCopy = async () => {
+  if (!(await indexedDB.databases()).some(({ name }) => name === 'fullvision demo')) return true;
+  return new Promise(go => {
+    const asked = indexedDB.open('fullvision demo');
+    asked.onerror = () => go(true);
+    asked.onsuccess = () => {
+      const found = asked.result.transaction('classes').objectStore('classes').getKey('sci8');
+      found.onsuccess = () => (asked.result.close(), go(found.result !== undefined));
+    };
+  });
 };
+async function tell(evaluate) {
+  await evaluate(tellPage);
+  for (let tries = 0; tries < 12 && !(await evaluate(hasCopy)); tries += 1) await pause(40);
+}
 
 /** @param {(page: import('@playwright/test').Page) => boolean} isOurs whether this is a page of the new app */
 export function between(page, signed, isOurs) {
   const evaluate = page.evaluate.bind(page);
   page.evaluate = async (what, arg) => {
     if (!isOurs(page) || !isAbout(what, arg)) return evaluate(what, arg);
-    const log = await evaluate(logIn).catch(() => null);
+    const log = await lookIn(evaluate, signed.room).catch(() => null);
     if (!log && !signed.begun) return evaluate(what, arg);
     // Once a test has put its own there, what the app does is laid over that: `signed` is one for every page of a test.
     if (signed.planted && signed.planted.opened !== log?.opened) signed.planted = null;
@@ -437,7 +459,9 @@ export function between(page, signed, isOurs) {
     );
     if (!isChanged) return said;
     await plant(evaluate, at, before, after, log?.now, signed.room);
-    const then = log ? await asToday(await evaluate(logIn), signed.planted) : await signedToday(signed, signed.planted);
+    const landed = log && (await lookIn(evaluate, signed.room));
+    if (log && !landed) return said; // the test left Demo Mode
+    const then = log ? await asToday(landed, signed.planted, signed.room) : await signedToday(signed, signed.planted);
     const missing = notCarried(before, after, then.kept);
     if (missing.length)
       throw new Error(
@@ -448,7 +472,7 @@ export function between(page, signed, isOurs) {
       now: then.now,
       kept: Object.fromEntries(Object.entries(after).filter(([name]) => !NOT_A_CLASS.test(name))),
     };
-    await evaluate(tellPage).catch(() => undefined);
+    await tell(evaluate).catch(() => undefined);
     return said;
   };
   return page;
