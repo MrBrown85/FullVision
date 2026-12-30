@@ -1,5 +1,6 @@
 // Import Roster: who each row of a class list is. By student number first, among the class and those withdrawn from it.
-// Then by name, unless the two have different numbers: only the teacher knows whether that is one student or two.
+// Then by name, unless the two have different numbers, or the row has only a last name and the one in the class has more:
+// only the teacher knows whether that is one student or two.
 import type { StudentRow } from '../../../data-api/classStudents.ts';
 import type { Withdrawn } from '../../../data-api/enrolment.ts';
 import type { ListedStudent } from './listStudents.ts';
@@ -22,8 +23,10 @@ export interface MatchedRow {
   readonly student: ListedStudent;
   readonly known: Known;
 }
-/** The same name with a different number. Until it is answered, nothing is done with the row. */
+/** Until it is answered, nothing is done with the row. */
 export interface AskedRow extends MatchedRow {
+  /** With a different number. Not: the row has only their last name. */
+  readonly isSameName: boolean;
   readonly answer: 'same' | 'new' | null;
 }
 
@@ -39,6 +42,10 @@ export const nameSaid = ({
 /** One a list gave only a last name was saved by it, or with what they are called as their first name. */
 const onlyName = ({ firstName, lastName, preferred }: StudentRow): string =>
   !lastName ? firstName : firstName === preferred ? lastName : '';
+
+/** One with only a last name, who goes by another name than a classmate with it, or was born another day. */
+const isSomeoneElse = ({ preferred, born }: ListedStudent, { name, only, row }: Known): boolean =>
+  plain(name) !== plain(only) && (preferred !== '' || Boolean(born && row?.born && born !== row.born));
 
 const knownIn = (roster: readonly StudentRow[], withdrawn: readonly Withdrawn[]): readonly Known[] => [
   ...roster.map(row => ({
@@ -69,12 +76,15 @@ export function matchRows(
     if (known && !matched.has(known)) matched.set(known, student);
   }
   const isFree = (each: Known): boolean => !matched.has(each) && !asked.some(row => row.known === each);
-  const settle = (student: ListedStudent, known: Known): void => {
-    if (!student.number || !known.number) return void matched.set(known, student);
+  const ask = (student: ListedStudent, known: Known, isSameName: boolean): void => {
     const answer = answers.get(student.line) ?? null;
-    asked.push({ student, known, answer });
+    asked.push({ student, known, isSameName, answer });
     if (answer === 'same') matched.set(known, student);
     if (answer === 'new') fresh.push(student);
+  };
+  const settle = (student: ListedStudent, known: Known): void => {
+    if (student.number && known.number) ask(student, known, true);
+    else matched.set(known, student);
   };
   const unknown: ListedStudent[] = [];
   for (const student of students) {
@@ -90,8 +100,10 @@ export function matchRows(
     const isOnly = ({ only }: Known): boolean => only !== '' && plain(only) === plain(student.lastName);
     const [known, another] = student.firstName ? [] : all.filter(each => isFree(each) && isOnly(each));
     // With two it could be, a guess could put one student's details on the other.
-    if (known && !another) settle(student, known);
-    else fresh.push(student);
+    if (!known || another || isSomeoneElse(student, known)) fresh.push(student);
+    else if (plain(known.name) === plain(known.only)) settle(student, known);
+    // Many are called by their first name, so this may be them, listed without it now, or a new student.
+    else ask(student, known, false);
   }
   const inOrder = students.filter(student => fresh.includes(student));
   return { matched: [...matched].map(([known, student]): MatchedRow => ({ known, student })), asked, fresh: inOrder };

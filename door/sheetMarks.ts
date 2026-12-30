@@ -2,6 +2,7 @@
 // grades it is what they have been given, and never a draft.
 import type { Held } from '../layer/change.ts';
 import { givenOn } from '../layer/grades/cell.ts';
+import { signOn } from '../layer/grades/scale.ts';
 import { text } from '../layer/reads.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { classGrades, keyOf } from './classGrades.ts';
@@ -66,7 +67,7 @@ function givenIn(classId: ClassId, rubric: Shown, { level, mod }: Given): Pick<S
   const isOwn = RubricScale.has(rubric);
   const key = level && isOwn ? RubricScale.fromStored(rubric, level, mod) : level;
   const found = levelsOf(classId, rubric).find(each => each.key === key);
-  const sign = isOwn ? '' : plusMinus(mod);
+  const sign = isOwn ? '' : plusMinus(signOn(level, mod));
   const name = found && (isOwn ? RubricScale.label(rubric, key) : found.name);
   return { key, given: name ? [name, sign].filter(Boolean).join(' ') : '', mark: key ? `✓${sign}` : '' };
 }
@@ -79,7 +80,7 @@ export function workedOut(cell: Cell, rubric: Shown, { marked, cell: grade }: Ma
   return {
     rows: rubric.rows.map(row => {
       const on = marked.levels.get(keyOf(row.id));
-      const given = { level: on?.level ?? 0, mod: on?.sign ?? 0 };
+      const given = { level: on?.level ?? 0, mod: on?.kept ?? 0 };
       const said = rubric.is === 'overall' ? {} : commentsOn(parts, row.id);
       const shown = { ...bareRow(classId, rubric, row, ticked), ...said, ...givenIn(classId, rubric, given) };
       return { ...given, row: shown };

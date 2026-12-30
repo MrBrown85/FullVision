@@ -151,9 +151,7 @@ test('Change opens a setting in place and keeps what was typed (K8, K18, K32)', 
   await expect(button(page, 'Next')).toHaveCount(0);
 });
 
-// Fails since the new wizard was built: Back leaves step one scrolled as far down as step two was, its grades out of sight.
-// The old one opened it at 0. Take .fail off with the fix.
-test.fail('each step opens at its top (K3)', async ({ page }) => {
+test('each step opens at its top (K3)', async ({ page }) => {
   await openWizard(page);
   await toNameYourClass(page, 9, 'Science 9');
   await button(page, 'Change: Competencies').click();
@@ -220,9 +218,7 @@ test('a French Immersion course is in its grade and brings its competencies in, 
   await expect.poll(made).toEqual({ tags: 13, codes: 'CR,ER', ican: true });
 });
 
-// Fails since the new wizard was built: "french" finds nothing, as the subject's own name is in French. The old one found
-// its four courses. Take .fail off with the fix.
-test.fail('"french" finds the French Immersion courses of a long grade (K6, K7)', async ({ page }) => {
+test('"french" finds the French Immersion courses of a long grade (K6, K7)', async ({ page }) => {
   await openWizard(page);
   await button(page, 'Grade 11').click();
   await find(page).fill('french');

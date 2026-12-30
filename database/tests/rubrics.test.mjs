@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { editsOf } from '../../layer/things.ts';
+import { doorFile, openDoor } from './door-app.mjs';
 import { server } from './server.mjs';
-import { addClass, addTeacher, change, deviceFor, stored, storedThing } from './world.mjs';
+import { addClass, addTeacher, change, deviceFor, fields, stored, storedThing } from './world.mjs';
 import { workApp } from './work-app.mjs';
 
 let stop = () => {};
@@ -167,4 +168,86 @@ test('a rubric deleted for good takes its marks, but not while deleted work or a
     assert.equal(app.work.read(mine.id, mine.lab).title, 'Lab 1');
   }
   assert.equal(await stored(mine, mine.ada, 'level', { criterion: mine.method }), null);
+});
+
+// docs/decisions/2026-12-25-a-level-above-extending.md, 2 and 3: "The app remembers which of the two was clicked", it counts
+// as Extending, and one below Emerging works the same way.
+test('a level of the teacher’s own past Extending or Emerging is the one named wherever a mark is read, and counts the same', async () => {
+  const own = ['Not Yet', 'Emerging', 'Developing', 'Proficient', 'Extending', 'Beyond'];
+  const kept = [
+    [1, -1],
+    [1, 0],
+    [2, 0],
+    [3, 0],
+    [4, 0],
+    [4, 1],
+  ];
+  const app = await openDoor(mine);
+  const [grades, marks, marking, pieces, report, returns, revisions, sheets] = await Promise.all(
+    ['grades', 'marks', 'marking', 'pieceFeedback', 'reportFeedback', 'returns', 'revisions', 'rubricSheets'].map(
+      doorFile,
+    ),
+  );
+  app.changes.add(mine.id, [
+    ...fields('class', mine.id, { studentPage: true, sendWork: true }),
+    ...fields('assessment', mine.lab, { assigned: '2026-11-10' }),
+  ]);
+  const levels = own.map((name, at) => ({ k: at + 1, name, level: kept[at][0], sign: kept[at][1] }));
+  app.rubrics.save(mine.id, { ...app.rubrics.read(mine.id, mine.rubric), levels });
+  const { levels: shown, rows } = marking.readMarking(mine.id, mine.lab);
+  const cellOf = studentId => ({ classId: mine.id, studentId, assessmentId: mine.lab });
+  const giveRows = (student, names) =>
+    rows.forEach(({ id }, at) => {
+      const { level, plusMinus } = shown.find(({ name }) => name === names[at]);
+      marking.giveRowLevel(cellOf(student), id, { level, plusMinus });
+    });
+  giveRows(mine.ada, ['Beyond', 'Not Yet']);
+  giveRows(mine.ben, ['Extending', 'Emerging']);
+  for (const student of [mine.ada, mine.ben]) returns.returnGrade(cellOf(student));
+  await app.changes.send();
+  assert.deepEqual(await stored(mine, mine.ada, 'level', { criterion: mine.method }), { level: 4, sign: 1 });
+
+  const told = student => {
+    const [{ rubric }] = report.readReportFeedback(mine.id, student, 1).pieces;
+    const [sheet] = sheets.readSheets(mine.id, mine.lab, [student], 'preferred');
+    return {
+      page: pieces.readPieceFeedback(mine.id, student, mine.lab).rows.map(({ score }) => score),
+      report: rubric.rows.map(row => rubric.levels[row.levels.findIndex(({ isChosen }) => isChosen)]),
+      printed: sheet.rows.map(({ given }) => given),
+      signs: Object.values(marks.readMark(cellOf(student)).levels).map(({ plusMinus }) => plusMinus),
+    };
+  };
+  assert.deepEqual(told(mine.ada), {
+    page: ['6 Beyond · Extending', '1 Not Yet · Emerging'],
+    report: ['6 Beyond', '1 Not Yet'],
+    printed: ['6 Beyond', '1 Not Yet'],
+    signs: [1, -1],
+  });
+  assert.deepEqual(told(mine.ben).printed, ['5 Extending', '2 Emerging']);
+  const [hers, his] = [mine.ada, mine.ben].map(student => grades.readCellShown(mine.id, student, mine.lab));
+  assert.ok(hers.text);
+  assert.deepEqual(hers, his);
+
+  // Another try: what the first one was given is said beside the new one.
+  assert.equal(
+    await revisions.askForRevision(cellOf(mine.ada), { whatToFix: 'Label it.', reviseBy: '', rowId: null }),
+    '',
+  );
+  await app.changes.send();
+  await server.addHandin(mine, { id: randomUUID(), file: randomUUID(), student: mine.ada, version: 2 });
+  await app.changes.send();
+  const again = revisions.readRevision(mine.id, mine.ada, mine.lab);
+  assert.deepEqual(
+    again.rows.map(({ before, after }) => [before, after]),
+    [
+      ['Beyond', 'Beyond'],
+      ['Not Yet', 'Not Yet'],
+    ],
+  );
+
+  // With its own levels taken off, it is a plain Extending: there is no Extending +.
+  app.rubrics.save(mine.id, { ...app.rubrics.read(mine.id, mine.rubric), levels: null });
+  (await doorFile('changes')).noteChoice();
+  assert.deepEqual(told(mine.ada).signs, [0, 0]);
+  assert.deepEqual(told(mine.ada).printed, ['Extending', 'Emerging']);
 });
