@@ -3,6 +3,7 @@
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
 import {
   asGroups,
+  hasJoined,
   isAlone,
   isNotedGroups,
   isWords,
@@ -59,6 +60,12 @@ export class GroupPress {
 
   #give(edit: MarkEdit, whose?: Whose): void {
     this.#settle();
+    const isForAll = isShared(edit) && whose !== 'student' && !this.#ownRows().has(this.#rowOf(edit));
+    if (isForAll && this.#isWaiting()) {
+      // Emptying what is empty takes nothing off the others.
+      if (!edit.put || (isWords(edit) && wordsIn(edit.put) === null)) return;
+      this.#join();
+    }
     const was = this.#read();
     if (edit.part === 'status') {
       this.#press.put(edit);
@@ -81,6 +88,35 @@ export class GroupPress {
         this.#putOn(peer, edit);
         this.#bring(this.#read(), peer, apart);
       }
+    }
+  }
+
+  /** What one is to a group as it is saved. `mates`: those who were together before, or everyone, where nobody was. */
+  comesTo(mates: readonly StudentId[], isNewGroup: boolean): 'own' | 'new' | null {
+    if (!this.#isLinked()) return null;
+    const graded = this.#peers().filter(peer => mates.includes(peer) && this.#hasGrade(peer));
+    // What only one of them has can be from before they were a group.
+    if (!this.#hasGrade(this.#cell.student)) return isNewGroup && graded.length < 2 ? null : 'new';
+    // Who is out can have a grade the group no longer has.
+    const now = graded.filter(peer => !isWithheld(this.#read(peer)));
+    const isSame = (now.length ? now : graded).every(peer => this.#isAsMine(peer, this.#read()));
+    return isSame && (isNewGroup || graded.length) ? null : 'own';
+  }
+
+  /** One who joined the group and has none of its grade yet. */
+  #isWaiting = (student: StudentId = this.#cell.student): boolean =>
+    hasJoined(this.#read(student)) && !isWithheld(this.#read(student)) && !this.#hasGrade(student);
+
+  /** A mark on one who is waiting is the whole group's, so they take what the group has first: then it goes to everyone, and
+      sets nobody apart. COLIN'S REVIEW: only this says so. */
+  #join(): void {
+    const from = this.#isLinked() && this.#source();
+    if (!from) return;
+    this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from));
+    // The rows they are on their own for there come from someone who is with the group on them.
+    for (const row of this.#ownRows(from)) {
+      const other = this.#receivers().find(peer => this.#hasGrade(peer) && !this.#ownRows(peer).has(row));
+      if (other) this.#bring(this.#read(other), this.#cell.student, this.#apartFrom(other), row);
     }
   }
 
@@ -198,7 +234,7 @@ export class GroupPress {
   #settle(): void {
     if (!this.#isLinked()) return;
     const here = [this.#cell.student, ...this.#peers()].filter(member => !isWithheld(this.#read(member)));
-    for (const student of here) {
+    for (const student of here.filter(member => !this.#isWaiting(member))) {
       const { parts } = this.#read(student);
       for (const held of Object.values(parts).filter(each => isAlone(parts, partKey(each)))) {
         const [key, row] = [partKey(held), this.#rowOf(held)];

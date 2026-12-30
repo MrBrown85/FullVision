@@ -1,7 +1,7 @@
 // One student of a pair or group on their own: graded separately on the whole piece, or apart on one row of it; and the
 // rows graded for each of them. What is copied to whom is layer/group.ts's.
 import type { GroupOf } from '../data-api/groupRows.ts';
-import { asGroups, isAlone } from '../layer/alone.ts';
+import { asGroups, hasJoined, isAlone } from '../layer/alone.ts';
 import { isAlike, partKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -79,6 +79,14 @@ export function holdsOnlyGroups(cell: Cell): boolean {
   for (const row of rowsSeparate(from)) apart.add(row);
   const shared = (each: Cell): readonly Held[] => gradeOf(each).filter(held => !isApart(held));
   return isAlike(shared(cell), shared(from));
+}
+
+/** One who joined a graded group and has none of its grade yet: a mark for blank cells passes over them. */
+export function isWaiting(cell: Cell): boolean {
+  const { classId, studentId, assessmentId } = cell;
+  if (!hasJoined(markOn(cell)) || gradeOf(cell).length) return false;
+  const source = readGroupSource(classId, studentId, assessmentId);
+  return source !== null && gradeOf({ ...cell, studentId: source }).length > 0;
 }
 
 /** What a mark holds on one row: its level, its comments and its ticks. */

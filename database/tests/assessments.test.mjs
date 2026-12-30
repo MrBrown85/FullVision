@@ -287,3 +287,52 @@ test('a No School day marked on two devices offline is one day, kept with the du
   await other.app.send();
   assert.equal(noSchoolOn(await workApp(mine)).days(mine.id).size, 0);
 });
+
+test('one device saves the groups while another marks: the newcomer’s next mark is the whole group’s, and nobody’s own grade is lost', async () => {
+  const cal = await addStudent(mine, 'Cal');
+  const both = async (...devices) => {
+    for (const device of [...devices, ...devices]) await device.app.send();
+  };
+  const levels = () =>
+    Promise.all(
+      [mine.ada, mine.ben, cal].map(async who => (await stored(mine, who, 'level', { work: mine.lab }))?.level ?? null),
+    );
+  const apart = () =>
+    Promise.all([mine.ada, mine.ben, cal].map(who => stored(mine, who, 'separate', { work: mine.lab })));
+  await both(laptop, phone);
+  laptop.work.set(mine.id, mine.lab, { way: 'group', groups: [[mine.ada, mine.ben]] });
+  await both(laptop, phone);
+  // The phone marks the pair before it hears that Cal is in it.
+  laptop.work.set(mine.id, mine.lab, { way: 'group', groups: [[mine.ada, mine.ben, cal]] });
+  phone.level(mine.ada, mine.method, 3);
+  await both(phone, laptop);
+  assert.deepEqual(
+    [await levels(), await stored(mine, cal, 'wrote', { work: mine.lab })],
+    [[3, 3, null], { joined: true }],
+  );
+  laptop.level(cal, mine.method, 4);
+  await both(laptop, phone);
+  assert.deepEqual(
+    [await levels(), await apart()],
+    [
+      [4, 4, 4],
+      [null, null, null],
+    ],
+  );
+  // The other way round: the phone marks Cal alone while the laptop puts him in.
+  laptop.work.set(mine.id, mine.lab, { way: 'group', groups: [[mine.ada, mine.ben]] });
+  laptop.marks.clear(mine.id, [{ student: cal, work: mine.lab }], 'everything');
+  await both(laptop, phone);
+  laptop.work.set(mine.id, mine.lab, { way: 'group', groups: [[mine.ada, mine.ben, cal]] });
+  phone.level(cal, mine.method, 1);
+  await both(phone, laptop);
+  laptop.level(mine.ada, mine.method, 2);
+  await both(laptop);
+  assert.deepEqual(
+    [await levels(), await apart()],
+    [
+      [2, 2, 1],
+      [null, null, true],
+    ],
+  );
+});

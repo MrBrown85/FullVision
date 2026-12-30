@@ -7,6 +7,7 @@ import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import type { Block } from './blocks.ts';
 import { readGivenTo, readRowLines } from './blocks.ts';
+import { isWaiting } from './groupRows.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { readMarking } from './marking.ts';
 import type { Level } from './marks.ts';
@@ -42,7 +43,8 @@ function filled(
 function unmarked(classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] {
   return readGivenTo(classId, assessmentId).filter(studentId => {
     const { points, complete, status } = readMark({ classId, studentId, assessmentId });
-    return points === null && complete === null && status === null;
+    const isBlank = points === null && complete === null && status === null;
+    return isBlank && !isWaiting({ classId, studentId, assessmentId });
   });
 }
 
@@ -79,7 +81,8 @@ const levelOf = (classId: ClassId, assessmentId: AssessmentId, level: Level | nu
 /** Each cell with no score, of those that can take one. */
 function emptyCells(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): readonly RowOf[] {
   const rows = readMarking(classId, assessmentId)?.rows ?? [];
-  return students.flatMap(studentId => {
+  const open = students.filter(studentId => !isWaiting({ classId, studentId, assessmentId }));
+  return open.flatMap(studentId => {
     const { levels } = readMark({ classId, studentId, assessmentId });
     return rows.flatMap(({ id }) => (levels[id] ? [] : [{ studentId, rowId: id }]));
   });

@@ -45,11 +45,12 @@ export interface Teams {
   /** Whether something was given back on a student's work, or is waiting to be: Change Groups leaves them where they are. */
   isBegun(classId: ClassId, student: StudentId, work: AssessmentId): boolean;
   /** Change Groups. A student whose marking has begun stays with those they were with: `stayed`. A group of students' own
-      that is left as it was stays theirs. */
+      that is left as it was stays theirs. `marksFor`: what goes on the marks with the teacher's new groups. */
   regroup(
     classId: ClassId,
     work: AssessmentId,
     groups: readonly Group[],
+    marksFor?: (groups: readonly Group[]) => readonly MarkEdit[],
   ): { readonly change: string; readonly stayed: readonly StudentId[] } | null;
 }
 
@@ -165,7 +166,7 @@ class OpenTeams implements Teams {
     return team ? this.#needs.changes.add(classId, editsOf('team', id, { answer: { said, of: team.askedAt } })) : null;
   }
 
-  regroup(classId: ClassId, work: AssessmentId, asked: readonly Group[]): ReturnType<Teams['regroup']> {
+  regroup(...[classId, work, asked, marksFor]: Parameters<Teams['regroup']>): ReturnType<Teams['regroup']> {
     if (!this.#needs.things.read(classId, 'assessment', work)) return null;
     const was = this.on(classId, work).map(({ members }) => members);
     const { groups, stayed } = planned(was, asked, student => this.isBegun(classId, student, work));
@@ -180,6 +181,7 @@ class OpenTeams implements Teams {
     const isTogether = taken.some(({ members }) => members.length > 1);
     const change = this.#needs.changes.add(classId, [
       ...this.#toldApart(classId, work),
+      ...(marksFor?.(theirs) ?? []),
       ...editsOf('assessment', work, {
         way: theirs.length ? 'group' : 'alone',
         groups: theirs,

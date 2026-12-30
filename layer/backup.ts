@@ -123,7 +123,7 @@ export function classFile(changes: Changes, classId: ClassId): ClassFile {
       ({ part, put }) => put !== null && !OF_QUIZZES_AND_REVISIONS.has(part),
     );
     const notes = notesKept(state.parts);
-    return parts.length ? [{ student, work: piece, parts: [...parts, ...(notes ? [notes] : [])] }] : [];
+    return parts.length || notes ? [{ student, work: piece, parts: [...parts, ...(notes ? [notes] : [])] }] : [];
   });
   return { fullvision: 2, course: classId, things: all.filter(isOfHere), marks };
 }

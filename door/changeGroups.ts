@@ -55,6 +55,7 @@ export async function saveTeams(classId: ClassId, id: AssessmentId, teams: Teams
       classId,
       id,
       teams.filter(({ length }) => length > 1),
+      groups => layer().work.regrouped(classId, id, groups),
     );
   return Promise.resolve(Boolean(isSaved));
 }

@@ -22,6 +22,15 @@ export const isWords = ({ part }: Held): boolean => WORDS.has(part);
 const isOfWords = (key: string): boolean => WORDS.has(key.split('/')[0] ?? '');
 const notesOn = (parts: Parts) => whole(parts['wrote/']?.put) ?? {};
 
+/** Noted on one with nothing who comes into a group that was there, as the teacher saves it. */
+const JOINED = 'joined';
+export const hasJoined = ({ parts }: MarkState): boolean => notesOn(parts)[JOINED] === true;
+export function noteJoined({ parts }: MarkState, isNew: boolean): Held {
+  const { [JOINED]: _was, ...rest } = notesOn(parts);
+  const notes = isNew ? { ...rest, [JOINED]: true } : rest;
+  return { part: 'wrote', put: Object.keys(notes).length ? notes : null };
+}
+
 /** The words in an edit. Blank is none. */
 export const wordsIn = (put: Json | undefined): string | null => (typeof put === 'string' && put.trim() ? put : null);
 
@@ -194,9 +203,9 @@ export function lineLeft(parts: Parts, key: string): string | null {
   return own !== null && (GAP + text + GAP).includes(GAP + own + GAP) ? own : null;
 }
 
-/** The notes on words, for a class's backup: `wrote` has what Confirm wrote of a quiz too, which stays out of it. */
+/** The notes on words, and on who joined, for a class's backup: `wrote` has what Confirm wrote of a quiz too, which stays out of it. */
 export function notesKept(parts: Parts): Held | null {
-  const notes = Object.entries(notesOn(parts)).filter(([key]) => isOfWords(key));
+  const notes = Object.entries(notesOn(parts)).filter(([key]) => isOfWords(key) || key === JOINED);
   return notes.length ? { part: 'wrote', put: Object.fromEntries(notes) } : null;
 }
 

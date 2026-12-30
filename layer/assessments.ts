@@ -2,12 +2,14 @@
 // answers what the marks need to know of each piece.
 import { noteAllOwn, notesApart, notesCarried, notesFor } from './alone.ts';
 import { isSame, markKey, partKey } from './change.ts';
-import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
+import type { Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
+import { settled } from './joining.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
+import { Press } from './press.ts';
 import type { Rubrics } from './rubrics.ts';
 import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
@@ -17,6 +19,7 @@ import type { Work } from './work.ts';
 import { newestFirst } from './when.ts';
 
 type Puts = Partial<Fields<'assessment'>>;
+const NO_EDITS: readonly MarkEdit[] = [];
 
 interface Assessment extends Thing<'assessment'> {
   /** By the server's clock: of two on one day, the later made counts later. Null: not sent yet. */
@@ -35,6 +38,8 @@ export interface Assessments {
   /** As the teacher put them, then the first made first. */
   list(classId: ClassId): readonly Assessment[];
   read(classId: ClassId, id: AssessmentId): Assessment | null;
+  /** What Change Groups gives the marks, for these groups of the teacher's. */
+  regrouped(classId: ClassId, id: AssessmentId, groups: Assessment['groups']): readonly MarkEdit[];
   /** The latest first. */
   deleted(classId: ClassId): readonly (Assessment & { readonly goneAt: string | null })[];
   questions(classId: ClassId, id: AssessmentId): Questions;
@@ -246,14 +251,11 @@ class OpenAssessments implements Assessments {
 
   /** What was written for a student while they worked alone, noted as theirs when they are put in a group: with what the
       same save `carried` under another row. */
-  #kept(
-    classId: ClassId,
-    { id, way, groups, selfGroups }: Assessment,
-    after: Assessment,
-    carried: readonly MarkEdit[],
-  ): readonly Edit[] {
+  #kept(classId: ClassId, before: Assessment, after: Assessment, carried: readonly MarkEdit[]): readonly MarkEdit[] {
+    const { id, way, groups, selfGroups } = before;
     const opens = selfGroups === 'no' && after.selfGroups !== 'no' ? this.#ownOnly(classId, id) : [];
-    if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return opens;
+    if (way === after.way && isSame(groups, after.groups)) return opens;
+    if (after.way === 'alone') return this.#settled(classId, before, after, opens);
     const { things, changes, teams } = this.#needs;
     const was = teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
     const work = this.workOf(classId, id);
@@ -267,7 +269,26 @@ class OpenAssessments implements Assessments {
       });
       return notesFor(id, marks, ({ student }) => !was.includes(student));
     });
-    return [...opens, ...told, ...kept];
+    return this.#settled(classId, before, after, [...opens, ...told, ...kept], carried);
+  }
+
+  /** `edits`, and what settles whose grade is the group's, with the row changes the same save `carried`. */
+  #settled(classId: ClassId, before: Assessment, after: Assessment, edits: readonly MarkEdit[], carried = NO_EDITS) {
+    const { things, changes, teams } = this.#needs;
+    const press = new Press(key =>
+      [...carried, ...edits].filter(edit => markKey(edit) === key).reduce(layEdit, changes.read(classId, key)),
+    );
+    const now = { ...this.workAs(classId, after), groups: after.way === 'alone' ? [] : after.groups };
+    const own = teams.on(classId, before.id).map(({ members }) => members);
+    const was = before.way === 'alone' ? own : [...before.groups, ...own];
+    const here = things.list(classId, 'student').map(({ id }) => id);
+    settled(press, before.id, now, was, here);
+    return [...edits, ...press.edits];
+  }
+
+  regrouped(classId: ClassId, id: AssessmentId, groups: Assessment['groups']): readonly MarkEdit[] {
+    const before = this.read(classId, id);
+    return before ? this.#kept(classId, before, { ...before, way: groups.length ? 'group' : 'alone', groups }, []) : [];
   }
 
   /** From here on students can make groups by themselves: what each who works alone was told is theirs. */
