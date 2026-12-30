@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { testsIn } from './browser-results.mjs';
+import { saysWhy } from './skipped-tests.mjs';
 
 const [result, ...asked] = process.argv.slice(2);
 // oxlint-disable-next-line no-control-regex -- the colours a terminal would show
@@ -16,7 +17,7 @@ const cell = said =>
 const table = (heads, rows) =>
   [heads, heads.map(() => '---'), ...rows].map(row => `| ${row.join(' | ')} |`).join('\n') + '\n';
 
-const [rows, left] = [[], new Map()];
+const [rows, skips, left] = [[], [], new Map()];
 let summary = '## Browser tests\n\n';
 for (const [name, folder] of asked.map(each => each.split('='))) {
   // Not asked for on a pull request.
@@ -43,6 +44,15 @@ for (const [name, folder] of asked.map(each => each.split('='))) {
       annotations.flatMap(({ type, description }) => (type === 'not carried' ? description : [])),
     ))
       left.set(what, [...(left.get(what) ?? []), `${file}:${line} ${title}`]);
+    // Safari's machines run a test that the others do too, so there one may skip.
+    if (name !== 'WebKit' && results.at(-1)?.status === 'skipped' && !saysWhy(file, title))
+      skips.push([
+        'Failed',
+        name,
+        `\`${file}:${line}\``,
+        cell(title),
+        'Skipped itself, and e2e/skipped.js doesn’t say why',
+      ]);
     if (status !== 'unexpected' && status !== 'flaky') continue;
     const said = results.find(({ error }) => error)?.error.message ?? '';
     rows.push([
@@ -56,6 +66,8 @@ for (const [name, folder] of asked.map(each => each.split('='))) {
 }
 
 const outside = 'No failing spec was recorded: a shard failed outside the tests. Open the shard logs.\n';
+// In a run that failed otherwise too, a test that never got its turn says it was skipped.
+if (result === 'red' && !rows.some(([how]) => how === 'Failed')) rows.push(...skips);
 rows.sort((one, other) => one.join().localeCompare(other.join()));
 const failed = rows.filter(([how]) => how === 'Failed');
 if (rows.length) summary += table(['Result', 'Run', 'Spec', 'Test', 'Error'], rows);

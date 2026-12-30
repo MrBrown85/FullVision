@@ -171,7 +171,7 @@ describe('a test that skips itself as it runs', () => {
     mkdirSync(here);
     symlinkSync(path.resolve('node_modules'), path.join(here, 'node_modules'));
     writeFileSync(path.join(here, file), `import { test } from '@playwright/test';\n${tests}`);
-    writeFileSync(path.join(here, 'playwright.config.mjs'), 'export default {};');
+    writeFileSync(path.join(here, 'playwright.config.mjs'), 'export default { retries: 1 };');
     const args = ['playwright', 'test', `--reporter=list,${path.resolve(SKIPS)}`];
     const { status, stdout } = spawnSync('npx', args, { cwd: here, encoding: 'utf8' });
     return { isGreen: status === 0, said: stdout };
@@ -185,6 +185,11 @@ describe('a test that skips itself as it runs', () => {
     );
     expect(said).toContain('nothing ran it: a.spec.js › b › c');
     expect(isGreen).toBe(false);
+  });
+
+  it('fails it on a retry too', () => {
+    const fails = "test('c', ({}, { retry }) => { test.skip(retry > 0); throw new Error(); });";
+    expect(runOf('d.spec.js', `${PASSES} ${fails}`).isGreen).toBe(false);
   });
 
   it('is let by when e2e/skipped.js does, by its title or its group', () => {

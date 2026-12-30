@@ -4,7 +4,7 @@ import { basename } from 'node:path';
 import { SKIPPED } from '../e2e/skipped.js';
 
 /** @param {string} file @param {string} title "group › title" inside a describe */
-const isKnown = (file, title) =>
+export const saysWhy = (file, title) =>
   Object.keys(SKIPPED[file] ?? {}).some(known => title === known || title.startsWith(`${known} › `));
 
 export default class SkippedTests {
@@ -17,9 +17,9 @@ export default class SkippedTests {
   onEnd({ status }) {
     if (status !== 'passed') return undefined; // red already, and what never got its turn counts as skipped
     const found = (this.suite?.allTests() ?? [])
-      .filter(test => test.outcome() === 'skipped')
+      .filter(test => test.outcome() === 'skipped' || test.results.at(-1)?.status === 'skipped') // or on its retry
       .map(test => [basename(test.location.file), test.titlePath().slice(3).join(' › ')])
-      .filter(([file, title]) => !isKnown(file, title));
+      .filter(([file, title]) => !saysWhy(file, title));
     if (!found.length) return undefined;
     for (const [file, title] of found)
       console.log(
