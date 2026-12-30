@@ -134,6 +134,10 @@ jobs:
       - name: Check the debt counts did not rise
         run: node scripts/debt-counts.mjs --compare HEAD^1
 
+      # The new app's browser tests left out of its run on the live data layer (e2e/waiting.js).
+      - name: Check that no more browser tests wait
+        run: node scripts/waiting-shrinks.mjs HEAD^1
+
       # ESLint's no-undef and no-unused-vars, warnings everywhere except the
       # covered files above (eslint.config.mjs). It reports and never fails the job.
       - name: Lint (warnings only)
@@ -693,29 +697,95 @@ jobs:
           path: blob-report/
           retention-days: 1
 
+  # The new web app's specs on the data layer fullvision.ca runs on (FV_LAYER=new; docs/testing.md). The shards above still
+  # run them on the layer it replaced. On main after each merge and by hand: a pull request never waits for it (the
+  # `changes` job's webkit output). e2e/waiting.js names those left out.
+  e2e-live:
+    needs: changes
+    if: needs.changes.outputs.webkit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FV_LAYER: new
+    concurrency:
+      group: e2e-live-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # The image has what Chromium needs (the e2e job says more). On a cache hit this downloads nothing.
+      - name: Install Chromium
+        run: npx playwright install chromium
+
+      - name: Pick this shard's tests
+        run: |
+          set -euo pipefail
+          npx playwright test --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
+          got=$(npx playwright test --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
+          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
+          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
+            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
+            exit 1
+          fi
+
+      - name: Run Playwright on the live data layer
+        env:
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: live-report-${{ matrix.shard }}.zip
+        run: npx playwright test --reporter=list,blob $(cat shard-locations.txt)
+
+      - name: Upload this shard's results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
   # The browser tests' one result, the check a pull request needs before it
   # merges (with test-and-format): every shard passed.
   browser-tests:
     runs-on: ubuntu-latest
-    needs: [changes, e2e, e2e-webkit]
+    needs: [changes, e2e, e2e-webkit, e2e-live]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every browser shard passed
         run: |
-          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}"
+          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}, e2e-live: ${{ needs.e2e-live.result }}"
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.browser }}" = false ]; then
             test "${{ needs.e2e.result }}" = skipped
           else
             test "${{ needs.e2e.result }}" = success
           fi
-          # The student page in WebKit runs on main and by hand, never on a pull request
+          # The student page in WebKit, and the new app on the live data layer, run on main and by hand, never on a pull request
           # (the changes job's webkit output), and fails this job there as a Chromium shard does.
           if [ "${{ needs.changes.outputs.webkit }}" = true ]; then
-            test "${{ needs.e2e-webkit.result }}" = success
+            test "${{ needs.e2e-webkit.result }}" = success && test "${{ needs.e2e-live.result }}" = success
           else
-            test "${{ needs.e2e-webkit.result }}" = skipped
+            test "${{ needs.e2e-webkit.result }}" = skipped && test "${{ needs.e2e-live.result }}" = skipped
           fi
 
   # The tests set aside as flaky, run alone. Never blocks a merge; its

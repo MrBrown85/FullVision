@@ -8,12 +8,14 @@ import { expect, it } from 'vitest';
 import { WAITING } from '../e2e/waiting.js';
 
 const REASONS = ['fake', 'store', 'fault', 'slow'];
+/** Failed on the live layer and nobody has said why yet, since that day. */
+const SORTING = /^being sorted since \d{4}-\d{2}-\d{2}$/;
 const all = Object.entries(WAITING).flatMap(([file, titles]) =>
   Object.entries(titles).map(([title, said]) => ({ name: `${file} › ${title}`, said })),
 );
 
 it('every test that waits is there, once', () => {
-  const env = { ...process.env, FV_WAITING: '1', FV_FLAKY: '' };
+  const env = { ...process.env, FV_LAYER: 'new', FV_WAITING: '1', FV_FLAKY: '' };
   const listed = all.length
     ? execFileSync('npx', ['playwright', 'test', '--list', '--reporter=list', '--project=chromium'], {
         env,
@@ -29,7 +31,7 @@ it('every test that waits is there, once', () => {
 it('each says why, and one about a grade, a save or access says what guards it meanwhile', () => {
   for (const { name, said } of all) {
     const [why, about, match = ''] = said;
-    expect(REASONS, name).toContain(why);
+    if (!SORTING.test(why)) expect(REASONS, name).toContain(why);
     if (!about) continue;
     expect(['grade', 'save', 'access'], name).toContain(about);
     const [, file, words] = /^([^:]+): (.+)$/s.exec(match) ?? [];
