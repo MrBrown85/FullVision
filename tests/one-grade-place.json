@@ -76,15 +76,6 @@
     ]
   },
   "data-api/printable.ts": { "calc": ["pieceTotal"] },
-  "data-api/quizGrading.ts": { "calc": ["quizGivenPoints"] },
-  "data-api/quizMarks.ts": { "calc": ["quizByLevel"] },
-  "data-api/quizQuestions.ts": { "calc": ["quizByLevel"] },
-  "data-api/quizResults.ts": {
-    "calc": ["quizBlanksRight", "quizByLevel", "quizMatchRight", "quizOrderRight", "quizSpelled"]
-  },
-  "data-api/quizRows.ts": { "calc": ["quizByLevel", "quizResult", "quizSpelled"] },
-  "data-api/quizTries.ts": { "calc": ["quizCompetencyEvidence"] },
-  "data-api/quizTyped.ts": { "calc": ["quizShortResult"] },
   "data-api/reportComments.ts": { "calc": ["courseGradeMode"] },
   "data-api/rubricSheets.ts": {
     "calc": [
