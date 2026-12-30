@@ -12,8 +12,7 @@ import type { Things } from '../things.ts';
 import type { GradedClass, Piece, Row } from './graded-class.ts';
 import { NOW, openGrades } from './grades.ts';
 import type { Grades, View } from './grades.ts';
-import { onPaper } from './numbers.ts';
-import { droppedPoints } from './quiz.ts';
+import { droppedPoints, totalLess } from './quiz.ts';
 import type { Quiz } from './quiz.ts';
 import { scaleFrom } from './scale.ts';
 
@@ -64,9 +63,13 @@ const settingsOf = (own: Class): Omit<GradedClass, 'today' | 'categories' | 'fol
   terms: own.terms ?? [],
 });
 
+interface Made {
+  readonly id: string;
+  readonly madeAt: string | null;
+}
 /** By the server's clock. Those not sent yet are the last made, in the order they are listed. */
-const madeFirst = (one: Work, other: Work): number => {
-  const at = ({ madeAt }: Work): number => (madeAt === null ? Infinity : Date.parse(madeAt));
+export const madeFirst = (one: Made, other: Made): number => {
+  const at = ({ madeAt }: Made): number => (madeAt === null ? Infinity : Date.parse(madeAt));
   return at(one) === at(other) ? one.id.localeCompare(other.id) : at(one) - at(other);
 };
 
@@ -83,9 +86,7 @@ function rowOf({ origin, weight, points, competencies }: RowTold): Row {
 /** What a quiz's questions dropped for everyone take off its total, unless they are all of it. */
 function outOfFor({ work }: Needs, classId: ClassId, { id, scoring, outOf, quiz }: Told): number {
   if (scoring === 'complete') return 1;
-  const all = outOf ?? 0;
-  const off = quiz ? droppedPoints(work.questions(classId, id).questions) : 0;
-  return off > 0 && off < all ? onPaper(all - off) : all;
+  return totalLess(outOf ?? 0, quiz ? droppedPoints(work.questions(classId, id).questions) : 0);
 }
 
 /** What the grades need of a piece, saved or still being filled in. */
