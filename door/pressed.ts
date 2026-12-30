@@ -25,29 +25,30 @@ interface Press {
 
 export const isLocked = (cell: Cell): boolean => isWithheld(markOn(cell));
 
-/** Undoes each of these, the newest first, and answers with the changes that did. */
+/** Withdraws each of these whole, the newest first: for an Undo that is not a step of ⌘Z, and has its own rule for when. */
 export const turnBack = (changes: readonly string[]): readonly string[] =>
   [...changes].reverse().flatMap(id => layer().changes.undo(id) ?? []);
 
-/** Whether everything the last of them did is as it left it, or some of it. */
+/** Whether some of what the last of them did is as it left it. */
 export const stand = (changes: readonly string[]): boolean => layer().changes.stands(changes.at(-1) ?? '');
 
 /** Keeps the changes one press made, oldest first. */
 export function keepPress(press: Press, changes: readonly string[]): ChangeId {
   const { classId, cell, isScore, key, isApart, holds = () => true } = press;
-  const canTurn = (ids: readonly string[]): boolean => may(classId, 'edit') && stand(ids) && holds();
+  const at = cell && { student: cell.studentId, work: cell.assessmentId };
+  const back = layer().marks.backFrom(classId, changes, at);
   return remember({
     classId,
     cell,
     ...(key && { key }),
     ...(isApart && { isApart }),
-    stands: () => canTurn(changes),
+    stands: () => may(classId, 'edit') && back.stands() && holds(),
     isHeld: () => Boolean(isScore && cell && isLocked(cell)),
     takeBack() {
-      const back = turnBack(changes);
+      const again = layer().marks.backFrom(classId, back.turn(), at);
       return () => {
-        if (!canTurn(back)) return false;
-        keepPress(press, turnBack(back));
+        if (!may(classId, 'edit') || !again.stands() || !holds()) return false;
+        keepPress(press, again.turn());
         return true;
       };
     },

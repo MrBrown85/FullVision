@@ -20,7 +20,7 @@ before(() => {
 after(() => stop());
 
 /** Group work on a rubric of two rows, with four students, and a quiz out of 10 that each does alone. */
-async function groupWork({ eachStudent = [] } = {}) {
+async function groupWork({ eachStudent = [], holds = false } = {}) {
   const room = await addClass(await addTeacher());
   const [cal, dee] = [await addStudent(room, 'Cal'), await addStudent(room, 'Dee')];
   const team = [room.ada, room.ben, cal, dee];
@@ -46,6 +46,7 @@ async function groupWork({ eachStudent = [] } = {}) {
     changes,
     workOf: (_class, id) => ({ [room.lab]: lab, [room.quiz]: quiz })[id] ?? null,
     isOnRoster: (_class, student) => team.includes(student),
+    holdsGrades: () => holds,
   });
   const about = row => (row ? { criterion: room[row] } : {});
   const cell = student => ({ student, work: room.lab });
@@ -355,4 +356,181 @@ test('Undo and Redo go one step at a time, a comment typed in bits is one step, 
   changes.add(room.id, [{ ...cell(team[2]), part: 'status', put: 'missing' }]);
   assert.equal(marks.undo(room.id), null);
   assert.equal(changes.read(room.id, markKey(cell(team[2]))).parts[`level/${room.results}`].put.level, 2);
+});
+
+/* Undo after something else has happened (docs/decisions/2026-12-29-undo-after-something-changed.md). */
+/** Grade Separately, which the pages make no step to undo. */
+const alone = ({ room, changes, cell }, student, put = true, about = {}) =>
+  changes.add(room.id, [{ ...cell(student), part: 'separate', ...about, put }]);
+const levelOn = async (all, row = 'method') => all('level', row);
+
+test('Undo of a group’s score: whoever is graded separately since keeps it, and the rest go back', async () => {
+  for (const apart of ['the one it was typed on', 'another']) {
+    const work = await groupWork();
+    const { room, team, marks, level, comment, all } = work;
+    const [ada, ben] = team;
+    level(ada, 'method', 2);
+    level(ada, 'method', 3);
+    alone(work, apart === 'another' ? ben : ada);
+    marks.undo(room.id);
+    const back = apart === 'another' ? [2, 3, 2, 2] : [3, 2, 2, 2];
+    assert.deepEqual(await levelOn(all), back, apart);
+    marks.redo(room.id);
+    assert.deepEqual(await levelOn(all), [3, 3, 3, 3], apart);
+    marks.undo(room.id);
+    assert.deepEqual(await levelOn(all), back, apart);
+    // A score typed once they are on their own is theirs, and goes back alone.
+    const own = apart === 'another' ? ben : ada;
+    level(own, 'method', 1);
+    comment(team[2], 'Clear steps');
+    marks.undo(room.id);
+    marks.undo(room.id);
+    assert.deepEqual(await levelOn(all), back, apart);
+  }
+});
+
+test('Undo of a group’s score on one row: graded separately on that row keeps it, on another row does not', async () => {
+  const work = await groupWork();
+  const { room, team, marks, level, all } = work;
+  const [ada, ben, cal] = team;
+  level(ada, 'method', 2);
+  level(ada, 'method', 3);
+  alone(work, ben, true, { criterion: room.method });
+  alone(work, cal, true, { criterion: room.results });
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [2, 3, 2, 2]);
+});
+
+test('Undo of a group’s score reaches one who was Missing, or on their own, and is back with the group since', async () => {
+  const { room, team, marks, cell, level, status, changes, all } = await groupWork();
+  const [ada, ben, cal] = team;
+  level(ada, 'method', 2);
+  status(ben, 'missing');
+  marks.separate(room.id, cell(cal), true);
+  const quietly = (student, held) => changes.add(room.id, [{ ...cell(student), ...held }]);
+  level(ada, 'method', 3);
+  // Both come back on another device, and have what the group has.
+  const three = { part: 'level', criterion: room.method, put: { level: 3, sign: 0 } };
+  quietly(ben, { part: 'status', put: null });
+  quietly(ben, three);
+  quietly(cal, { part: 'separate', put: null });
+  quietly(cal, three);
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [2, 2, 2, 2]);
+});
+
+test('Undo of Missing gives the group’s grade as it is now, and their own where it was their own', async () => {
+  const { room, team, marks, changes, cell, level, status, all } = await groupWork();
+  const [ada, ben] = team;
+  level(ada, 'method', 2);
+  status(ada, 'missing');
+  for (const student of team.slice(1))
+    changes.add(room.id, [{ ...cell(student), part: 'level', criterion: room.method, put: { level: 4, sign: 0 } }]);
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [4, 4, 4, 4]);
+  assert.deepEqual(await all('status'), [null, null, null, null]);
+  marks.redo(room.id);
+  assert.deepEqual(await levelOn(all), [null, 4, 4, 4]);
+  marks.undo(room.id);
+  // Nobody else has it: theirs comes back as it was.
+  marks.separate(room.id, cell(ben), true);
+  level(ben, 'method', 1);
+  status(ben, 'excused');
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [4, 1, 4, 4]);
+});
+
+test('a grade returned since, to anyone the press reached, is not undone; taken back again it is', async () => {
+  const { room, team, marks, changes, cell, level, all } = await groupWork({ holds: true });
+  changes.add(room.id, [
+    { thing: 'class', id: room.id, part: 'studentPage', put: true },
+    { thing: 'class', id: room.id, part: 'returns', put: 'on_return' },
+  ]);
+  const [ada, ben] = team;
+  level(ada, 'method', 2);
+  level(ada, 'method', 3);
+  const give = put => changes.add(room.id, [{ ...cell(ben), part: 'return', put }]);
+  give(true);
+  assert.equal(marks.undo(room.id), null);
+  assert.deepEqual(await levelOn(all), [3, 3, 3, 3]);
+  level(ada, 'method', 4);
+  give(true);
+  give(false);
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [3, 3, 3, 3]);
+});
+
+test('Back to Group Grade is not undone once the group has another grade', async () => {
+  const { room, team, marks, changes, cell, level, all } = await groupWork();
+  const [ada] = team;
+  level(ada, 'method', 2);
+  marks.separate(room.id, cell(ada), true);
+  level(ada, 'method', 1);
+  marks.separate(room.id, cell(ada), false);
+  for (const student of team)
+    changes.add(room.id, [{ ...cell(student), part: 'level', criterion: room.method, put: { level: 4, sign: 0 } }]);
+  marks.undo(room.id);
+  assert.deepEqual(await levelOn(all), [4, 4, 4, 4]);
+  assert.deepEqual(await all('separate'), [null, null, null, null]);
+});
+
+test('a score given twice, or cleared twice, and undone stays undone once the server has answered', async () => {
+  const { room, team, marks, changes, cell, all } = await groupWork();
+  const [ada] = team;
+  const at = { student: ada, work: room.quiz };
+  const points = put => marks.give(room.id, [{ ...at, part: 'score', put: put && { points: put, outOf: null } }]);
+  const kept = async () => {
+    await changes.send();
+    return (await stored(room, ada, 'score', { work: room.quiz }))?.points ?? null;
+  };
+  points(8);
+  points(3);
+  await changes.send();
+  points(3);
+  marks.undo(room.id);
+  assert.equal(await kept(), 8);
+  marks.redo(room.id);
+  assert.equal(await kept(), 3);
+  marks.undo(room.id);
+  assert.equal(await kept(), 8);
+  marks.clear(room.id, [at], 'score');
+  marks.clear(room.id, [at], 'score');
+  marks.undo(room.id);
+  assert.equal(await kept(), 8);
+  marks.undo(room.id);
+  assert.equal(await kept(), null);
+  assert.deepEqual(await all('status'), [null, null, null, null]);
+  assert.equal(changes.read(room.id, markKey(cell(ada))).parts['score/'], undefined);
+});
+
+test('Undo leaves a newer score from another device that this one has not seen', async () => {
+  const { room, team, marks, changes } = await groupWork();
+  const at = { student: team[0], work: room.quiz };
+  const points = put => marks.give(room.id, [{ ...at, part: 'score', put: { points: put, outOf: null } }]);
+  points(8);
+  points(3);
+  await changes.send();
+  const phone = openChanges({
+    store: memoryStore(randomUUID()),
+    now: fineClock,
+    newId: randomUUID,
+    server: { exchange: sent => server.exchange(room.owner, sent) },
+  });
+  await phone.open(room.id);
+  phone.add(room.id, [{ ...at, part: 'score', put: { points: 5, outOf: null } }]);
+  await phone.send();
+  marks.undo(room.id);
+  await changes.send();
+  assert.equal((await stored(room, team[0], 'score', { work: room.quiz })).points, 5);
+});
+
+test('nothing is undone on work, or for a student, no longer here', async () => {
+  const { room, team, marks, level, all } = await groupWork();
+  const ada = team[0];
+  level(ada, 'method', 2);
+  level(ada, 'method', 3);
+  team.shift();
+  assert.equal(marks.undo(room.id), null);
+  team.unshift(ada);
+  assert.deepEqual(await levelOn(all), [3, 3, 3, 3]);
 });

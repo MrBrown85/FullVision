@@ -13,11 +13,19 @@ import type { Cell, Work } from './work.ts';
 /** What makes two members' grades the same. */
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'comment']);
 const SCORES = new Set(['score', 'level', 'line', 'beyond']);
-const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick';
+export const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick';
 
 /** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
 const rowsApart = ({ parts }: MarkState): readonly string[] =>
   Object.values(parts).flatMap(held => (held.part === 'separate' ? [held.criterion ?? held.competency ?? ''] : []));
+
+/** Whether the student is on their own for a row, or for the whole work. */
+export const isApartOn = (mark: MarkState, row: string): boolean =>
+  rowsApart(mark).some(each => each === '' || each === row);
+
+/** The row a part is about, or - for the whole work. */
+export const rowIn = ({ boxes }: Work, held: Held): string =>
+  held.criterion ?? held.competency ?? (held.checkbox && boxes[held.checkbox]) ?? '-';
 
 /** The work of one press on one piece, for the group `cell`'s student is in. */
 export class GroupPress {
@@ -92,6 +100,13 @@ export class GroupPress {
     if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from), only);
   }
 
+  /** After Undo of Missing or Excused: the group's grade as it is now, where theirs was the group's (`hadIt`) or they had none. */
+  comeBack(hadIt: boolean): void {
+    if (!this.#isLinked() || (!hadIt && this.#hasGrade(this.#cell.student))) return;
+    const from = this.#source();
+    if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from));
+  }
+
   #read = (student: StudentId = this.#cell.student): MarkState => this.#press.read({ ...this.#cell, student });
 
   #edit(student: StudentId, held: Held): void {
@@ -103,8 +118,7 @@ export class GroupPress {
     if (held) this.#edit(student, held);
   }
 
-  #rowOf = (held: Held): string =>
-    held.criterion ?? held.competency ?? (held.checkbox && this.#work.boxes[held.checkbox]) ?? '-';
+  #rowOf = (held: Held): string => rowIn(this.#work, held);
 
   #isLinked = (student: StudentId = this.#cell.student): boolean =>
     this.#members.includes(student) && !rowsApart(this.#read(student)).includes('');

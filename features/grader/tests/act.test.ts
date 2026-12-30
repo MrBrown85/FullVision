@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { toAssessmentId } from '../../../data-api/ids.ts';
+import { toAssessmentId, toChangeId } from '../../../data-api/ids.ts';
 import type { GraderActs } from '../model/act.ts';
 import {
   boxTicked,
@@ -31,7 +31,8 @@ it('picks a level, and clears the one chosen, with Undo for five seconds (L27, U
   const giveRowLevel = taking();
   expect(levelPicked(cell, ROW, 3, madeDoor({ ...onLevel(2, 1), giveRowLevel }))).toBe(null);
   expect(giveRowLevel).toHaveBeenLastCalledWith(cell, ROW, { level: 3, plusMinus: 0 });
-  expect(levelPicked(cell, ROW, 2, madeDoor({ ...onLevel(2, 1), giveRowLevel }))).toEqual({
+  const lastChange = vi.fn(() => toChangeId('change-1')).mockReturnValueOnce(toChangeId('change-0'));
+  expect(levelPicked(cell, ROW, 2, madeDoor({ ...onLevel(2, 1), giveRowLevel, lastChange }))).toEqual({
     words: 'Score cleared',
     lasts: 5000,
     change: 'change-1',

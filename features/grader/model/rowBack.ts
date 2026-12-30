@@ -3,7 +3,7 @@ import { backToGroupOnRow, gradeRowSeparately, readRowSource } from '../../../da
 import type { RowId, StudentId } from '../../../data-api/ids.ts';
 import type { Marking, MarkingRow } from '../../../data-api/marking.ts';
 import type { Cell } from '../../../data-api/marks.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import { told } from './act.ts';
 import { cardOf } from './cards.ts';
@@ -96,8 +96,11 @@ export function rowBackQuestion(
 /** Back to Group Grade on one row, once agreed. Its message has an Undo. */
 export function rowRejoined(cell: Cell, rowId: RowId, door: MemberActs = ACTS): GraderTold | null {
   const name = nameOf(cell, door);
-  if (!door.backToGroupOnRow(cell, rowId))
-    return told(`${name} could not go back to the group’s grade. Close the grader and try again.`);
+  const { did, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.backToGroupOnRow(cell, rowId),
+  );
+  if (!did) return told(`${name} could not go back to the group’s grade. Close the grader and try again.`);
   const words = `${name} ${LABELS.backToGroup} on ${rowNamed(cell, rowId, door)}`;
-  return { words, lasts: 5000, change: door.lastChange(cell.classId) };
+  return { words, lasts: 5000, change };
 }

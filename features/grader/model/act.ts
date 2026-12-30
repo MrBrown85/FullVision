@@ -13,7 +13,7 @@ import { typeReading } from '../../../data-api/readings.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { typeComment, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
 import type { Undone } from '../../../data-api/undo.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, QueueReads } from './queue.ts';
 import { openUnit } from './queue.ts';
@@ -64,9 +64,10 @@ export function levelPicked(cell: Cell, rowId: RowId, key: number, door: GraderA
   if (!picked) return null;
   const clears = door.readMarked(classId, studentId, assessmentId).keys[rowId] === key;
   const { level, plusMinus } = picked;
-  const saved = door.giveRowLevel(cell, rowId, clears ? null : { level, plusMinus });
+  const give = () => door.giveRowLevel(cell, rowId, clears ? null : { level, plusMinus });
+  const { did: saved, change } = changeIn(() => door.lastChange(classId), give);
   if (!saved.saved || !clears) return refusedOf(saved);
-  return { words: LABELS.scoreCleared, lasts: CLEARED_LASTS, change: door.lastChange(classId) };
+  return { words: LABELS.scoreCleared, lasts: CLEARED_LASTS, change };
 }
 
 /** Puts − (-1) or + (1) on the chosen level, or takes it off. It does nothing where the level can't have it. */
@@ -89,13 +90,16 @@ export const boxTicked = (
 
 /** Set Dee To: a level for each row with none, for work graded from paper. */
 export function setToPicked(cell: Cell, level: LevelNumber, door: GraderActs = DOOR): GraderTold | null {
-  const saved = door.setFromPaper(cell, level);
+  const { did: saved, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.setFromPaper(cell, level),
+  );
   if (!saved.saved) return refusedOf(saved);
   const name = door
     .readPaperLevels(cell.classId, cell.studentId, cell.assessmentId)
     .find(at => at.level === level)?.name;
   const words = `${calledOf(cell, door)} set to ${name ?? ''}`;
-  return { words, lasts: CLEARED_LASTS, change: door.lastChange(cell.classId) };
+  return { words, lasts: CLEARED_LASTS, change };
 }
 
 /** Complete or Incomplete. The one that is on comes off. */

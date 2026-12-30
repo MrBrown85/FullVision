@@ -84,6 +84,18 @@ const lastOf = (list: readonly Kept[], classId: ClassId, since = 0): number =>
 /** The last change made in this class, to offer it back by name. Null when there is none. */
 export const lastChange = (classId: ClassId): ChangeId | null => done[lastOf(done, classId)]?.id ?? null;
 
+/** Does something, and answers with what it changed, to offer back. Null: it changed nothing, and an Undo beside it would
+    take back what was done before it. `last`: lastChange. */
+export function changeIn<T>(
+  last: () => ChangeId | null,
+  act: () => T,
+): { readonly did: T; readonly change: ChangeId | null } {
+  const before = last();
+  const did = act();
+  const change = last();
+  return { did, change: change === before ? null : change };
+}
+
 /** Whether a change can still be taken back. */
 export const canUndo = kept((id: ChangeId): boolean =>
   done.some(each => each.id === id && !each.change.isHeld?.() && each.change.stands()),

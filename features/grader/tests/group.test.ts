@@ -35,7 +35,7 @@ it('asks before Back to Group Grade, saying what stays theirs, and not where not
     backToGroup: vi.fn(() => true),
     gradeSeparately: () => true,
     readGroupSource: (): StudentId | null => ana.id,
-    lastChange: () => toChangeId('change-9'),
+    lastChange: vi.fn(() => toChangeId('change-9')).mockReturnValueOnce(toChangeId('change-8')),
   };
   const theirs = { ...cell, studentId: cy.id };
   expect(backQuestion(theirs, door)).toMatchObject({

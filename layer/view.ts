@@ -21,6 +21,10 @@ export const fieldIn = (put: Json | undefined, name: string): Json | undefined =
 export const isCleared = (clear: string, part: string): boolean =>
   SCORES.has(part) || (clear === 'cleared_all' && WORDS.has(part));
 
+/** Whether an edit is a Clear that empties this part. */
+export const isClearOf = ({ part: clear }: Edit, part: string): boolean =>
+  (clear === 'cleared' || clear === 'cleared_all') && isCleared(clear, part);
+
 /** Whether an edit empties the part instead of filling it. Off and blank are nothing in a mark, and a choice in a thing. */
 const isEmpty = (edit: Edit): boolean =>
   edit.put === null ||

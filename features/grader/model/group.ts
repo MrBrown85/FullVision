@@ -14,7 +14,7 @@ import type { RowsApart } from '../../../data-api/rowsApart.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import type { GraderTold } from './act.ts';
 import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
@@ -159,9 +159,13 @@ export function backQuestion(cell: Cell, door: GroupActs = ACTS): GraderQuestion
 
 /** Back to Group Grade, once agreed. Its message has an Undo. */
 export function rejoined(cell: Cell, door: GroupActs = ACTS): GraderTold | null {
-  if (!door.backToGroup(cell)) return null;
+  const { did, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.backToGroup(cell),
+  );
+  if (!did) return null;
   const name = door.readStudents(cell.classId, 'lastName').find(({ id }) => id === cell.studentId)?.name;
-  return { words: `${name ?? ''} ${LABELS.backToGroup}`, lasts: 5000, change: door.lastChange(cell.classId) };
+  return { words: `${name ?? ''} ${LABELS.backToGroup}`, lasts: 5000, change };
 }
 
 /** Grade Separately: the student keeps the group's grade as their own. */
