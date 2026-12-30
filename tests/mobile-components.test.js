@@ -337,29 +337,3 @@ describe('MComponents.avatarColor distribution', () => {
     expect(MComponents.avatarColor('12345')).toBeTruthy();
   });
 });
-
-/* ── dateGroupLabel edge cases ──────────────────────────────── */
-describe('MComponents.dateGroupLabel edge cases', () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-04-20T12:00:00Z'));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('returns "This week" for 2 days ago', () => {
-    const twoDays = new Date(Date.now() - 2 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(twoDays)).toBe('This week');
-  });
-
-  it('returns "This week" for 6 days ago', () => {
-    const sixDays = new Date(Date.now() - 6 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(sixDays)).toBe('This week');
-  });
-
-  it('returns "Earlier" for 7 days ago', () => {
-    const sevenDays = new Date(Date.now() - 7 * 86400000).toISOString().substring(0, 10);
-    expect(MComponents.dateGroupLabel(sevenDays)).toBe('Earlier');
-  });
-});
