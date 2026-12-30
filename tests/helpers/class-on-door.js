@@ -2,7 +2,7 @@
  * Made-up classes on the new data layer, with door/<name>.ts in the place of data-api/<name>.ts as the live site has it
  * (scripts/new-door.mjs): a test asks the pages' own files, and nothing is kept or sent.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { vi } from 'vitest';
 import { memoryStore } from '../../layer/memory-store.ts';
@@ -28,12 +28,36 @@ function inPlace(todays, own) {
   );
 }
 
-/** Call it first, then import the pages' files (`await import`). */
-export function useDoor() {
+const loading = [];
+/** Once every file `useDoor` was told builds on today's is there. */
+export const doorReady = () => Promise.all(loading);
+
+/** For a door/ file that uses its twin in data-api/, which isn't there until this answers: its own names are read once it
+    has loaded, and all it takes from its twin is today's. */
+function onTodays(todays, file) {
+  let own = null;
+  loading.push(import(file).then(loaded => (own = loaded)));
+  const its = [...readFileSync(file, 'utf8').matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(
+    at => at[1],
+  );
+  const read = name => (its.includes(name) ? own : todays)[name];
+  const names = [...new Set([...Object.keys(todays), ...its])];
+  return Object.defineProperties(
+    {},
+    Object.fromEntries(names.map(name => [name, { enumerable: true, get: () => read(name) }])),
+  );
+}
+
+/** Call it first, then import the pages' files (`await import`). `buildsOnTodays`: door/ files a test goes through that
+    call a function of their twin in data-api/. Then `await doorReady()` too. */
+export function useDoor(...buildsOnTodays) {
   for (const file of readdirSync('door')) {
-    const todays = resolve('data-api', file);
+    const [todays, own] = [resolve('data-api', file), resolve('door', file)];
     if (!file.endsWith('.ts') || !existsSync(todays)) continue;
-    vi.doMock(todays, async original => inPlace(await original(), await import(resolve('door', file))));
+    const isOnTodays = buildsOnTodays.includes(file.replace('.ts', ''));
+    vi.doMock(todays, async original =>
+      isOnTodays ? onTodays(await original(), own) : inPlace(await original(), await import(own)),
+    );
   }
 }
 
