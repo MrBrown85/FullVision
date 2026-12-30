@@ -47,8 +47,16 @@ nonisolated struct SharedShelf: Sendable {
       to: list, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
   }
 
-  /// `teacher` signed out: the list and anything waiting go.
-  func forget(_ teacher: String?) { try? FileManager.default.removeItem(at: folder) }
+  /// Nobody is signed in: the share sheet has no classes to show. What was shared already waits for its teacher.
+  func hideCourses() { try? FileManager.default.removeItem(at: list) }
+
+  /// `teacher` signed out: the list and anything of theirs waiting go. Another teacher's waits for them.
+  func forget(_ teacher: String?) {
+    hideCourses()
+    let others = Set(waiting().filter { $0.teacher != nil && $0.teacher != teacher }.map(\.id))
+    let all = (try? FileManager.default.contentsOfDirectory(atPath: inbox.path())) ?? []
+    for id in all where !others.contains(id) { drop(id) }
+  }
 
   // MARK: One share
 

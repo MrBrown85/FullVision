@@ -35,6 +35,7 @@ struct GraderView: View {
       let new = Grading(teacher: teacher)
       await new.open(assessment, at: student, waiting: waiting, order: order, pieces: pieces)
       grading = new
+      teacher.saveTyped["grader"] = { [weak new] in await new?.leave() }
     }
     .task(id: teacher.version) { await grading?.readPages() }
     .onDisappear {

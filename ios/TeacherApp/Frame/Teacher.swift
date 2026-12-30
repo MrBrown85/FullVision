@@ -47,6 +47,8 @@ final class Teacher {
   @ObservationIgnored private var watching: Task<Void, Never>?
   /// The app is opening, or a sign-in is about to open it, so the loading screen shown meanwhile must not open it too.
   @ObservationIgnored private var isStarting = false
+  /// The classes the server closed, until the last of them is saved. Nobody else is let in before that.
+  @ObservationIgnored var closing: Task<Void, Never>?
   /// The picker's list as it was last read.
   @ObservationIgnored private var listed: [Door.ClassChoice] = []
   @ObservationIgnored private let connection = NWPathMonitor()
@@ -60,8 +62,8 @@ final class Teacher {
   var userID: String? { if case .signedIn(let session) = account.state { session.userID } else { nil } }
   /// The class on screen, for the door.
   var openClass: Door.ClassId? { classID.map(Door.ClassId.init(rawValue:)) }
-  /// Words begun in Observe and not sent. Signing out drops them.
-  var unsent = ""
+  /// Words begun in Observe and not sent, by who began them: no other teacher is to see them.
+  var unsent: [String: String] = [:]
   var className: String { classes.first { $0.id == classID }?.name ?? "" }
 
   /// `shelf`: tests hand over one of their own, by path (TeacherAppUITests).
@@ -76,6 +78,7 @@ final class Teacher {
     self.resources = resources
     engine = makeEngine()
     phase = account.state == .signedOut ? .signIn : .opening
+    account.onNews = { [weak self] news in if news == .ended { Task { await self?.signInEnded() } } }
     connection.pathUpdateHandler = { [weak self] path in
       let online = path.status == .satisfied
       Task { @MainActor in
@@ -118,9 +121,11 @@ final class Teacher {
 
   /// Opens the data layer on the class last open, as the phone page does when it loads.
   func open() async {
+    guard account.state != .signedOut else { return }
     isStarting = true
     defer { isStarting = false }
     phase = .opening
+    let opening = engine
     do {
       try await engine.start()
       // Without setOnline's event: nothing waiting is sent before the classes are open.
@@ -129,12 +134,15 @@ final class Teacher {
         if !isDemo { try await door.openSignedIn() } else if try await door.isDemo() {
           try await door.openFullVision()
         } else { try await door.openDemo() }
+      guard engine === opening else { return }  // the server ended the sign-in first
       classID = opened?.rawValue
       _ = try? await engine.call("FullVisionTeacher.opened()")
       await read()
+      guard engine === opening else { return }
       phase = .open
       watch()
     } catch {
+      guard engine === opening else { return }
       phase = (error as? Engine.Failure)?.isFull == true ? .full : .failed(Self.didNotOpen)
     }
   }
@@ -142,9 +150,12 @@ final class Teacher {
   func signedIn(_ session: TeacherSession) async {
     isStarting = true
     defer { isStarting = false }
+    await closing?.value
     account.signedIn(session)
     phase = .opening
-    if let day = await deletionDay() {
+    let day = await deletionDay()
+    guard userID == session.userID else { return }
+    if let day {
       phase = .restore(day)
       return
     }
@@ -152,6 +163,7 @@ final class Teacher {
   }
 
   func startDemo() async {
+    await closing?.value
     account.startDemo()
     await open()
   }
@@ -179,19 +191,23 @@ final class Teacher {
 
   /// What the screens show, read again.
   func read() async {
+    let reading = engine
     guard let frame = try? await door.readFrame() else { return }
     await take(frame.classes ?? [])
+    guard engine === reading else { return }
     if saving != frame.saving { saving = frame.saving }
     // Opened the first time with no internet, the app had no classes to open one of.
     if classID == nil { classID = frame.classId?.rawValue }
     guard let classID else { return }
     let work = try? await door.readWorkSummary(Door.ClassId(rawValue: classID))
+    guard engine === reading else { return }
     toGrade = (work ?? nil).map { Int($0.toGrade) } ?? 0
   }
 
   /// The classes in use, by their own names: the bar has no room for the block before each.
   private func take(_ choices: [Door.ClassChoice]) async {
-    guard choices != listed, let all = try? await door.readEveryClass() else { return }
+    let reading = engine
+    guard choices != listed, let all = try? await door.readEveryClass(), engine === reading else { return }
     classes = all.filter { !$0.archived }.map { Course(id: $0.id.rawValue, name: $0.name) }
     listed = choices
   }
@@ -211,7 +227,7 @@ final class Teacher {
   func reset() {
     watching?.cancel()
     engine = makeEngine()
-    (rekeyed, unsent) = ([:], "")
+    (rekeyed, saveTyped) = ([:], [:])
     version += 1
     (classes, listed) = ([], [])
     classID = nil

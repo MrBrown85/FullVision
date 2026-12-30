@@ -21,7 +21,11 @@ struct SharedWork: ViewModifier {
     content
       .task(id: "\(teacher.classID ?? "") \(teacher.version) \(teacher.phase == .open)") { await list() }
       .onChange(of: scene) { if scene == .active { Task { await pickUp() } } }
-      .onChange(of: teacher.phase) { if teacher.phase == .open { Task { await pickUp() } } }
+      .onChange(of: teacher.phase) {
+        if teacher.phase == .open { Task { await pickUp() } }
+        // Closed by the app and not by the teacher, so it stays on the shelf.
+        if teacher.phase == .signIn { (using, open) = (nil, nil) }
+      }
       .sheet(item: $open) {
         if let using { shelf.drop(using) }
         using = nil

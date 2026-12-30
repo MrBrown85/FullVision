@@ -160,8 +160,11 @@ async function endedWithWorkWaiting() {
   await settle(300);
   expect(ctx.FullVisionDoor.readSaving().state).toBe('problem');
   expect(sent).toEqual([]);
-  ctx.dispatchEvent(new ctx.Event('pagehide')); // the last thing said to it (Teacher+Leaving.swift, signInEnded)
+  // The last things asked of it (Teacher+Leaving.swift, signInEnded). The class goes from the phone, and what waits doesn't.
+  ctx.dispatchEvent(new ctx.Event('pagehide'));
+  await ctx.FullVisionDoor.forgetClasses();
   close();
+  expect(host.rows.read(`fullvision ${TEACHER.id} marks ${classId}`)).toBe('[]');
   [host.request, host.refresh] = [request, refresh];
   return { row, level, student };
 }
@@ -184,9 +187,19 @@ it('sends what waited, once, when the same teacher signs in again after the serv
   const before = await inServer(left);
   expect(before.pages).toEqual([]);
 
+  // Demo Mode in between, from the same Sign In.
+  const session = host.session;
+  host.session = () => null;
+  const demo = await runPack({ host, storage: host.storage, pack: packForPhone });
+  demo.ctx.crypto.randomUUID = () => randomUUID();
+  await demo.ctx.FullVisionDoor.openDemo();
+  await demo.ctx.FullVisionDoor.signOut(true);
+  demo.close();
+  [host.session, host.signedIn] = [session, true];
+
   const again = await open();
-  expect(levelIn(again)[left.row].level).toBe(left.level);
   await comeBackOnline(again);
+  expect(levelIn(again)[left.row].level).toBe(left.level);
   await comeBackOnline(await open());
   expect(new Set(sent).size).toBe(sent.length);
   const after = await inServer(left);
@@ -228,8 +241,8 @@ it('shows and sends none of it to another teacher who signs in there, and keeps 
   Object.assign(host.answers, { my_classes: classes, exchange });
   [host.session, host.signedIn] = [session, true];
   const back = await open();
-  expect(levelIn(back)[left.row].level).toBe(left.level);
   await comeBackOnline(back);
+  expect(levelIn(back)[left.row].level).toBe(left.level);
   expect((await inServer(left)).level).not.toBe(before.level);
   expect((await inServer(left)).pages).toEqual(['the page']);
 });

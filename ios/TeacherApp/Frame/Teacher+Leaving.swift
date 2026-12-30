@@ -19,8 +19,28 @@ extension Teacher {
 
   private func leave(_ teacher: String?) {
     shelf.forget(teacher)
+    unsent[teacher ?? ""] = nil
     account.signOutHere()
     reset()
+    Task { await IconCount.clear() }
+  }
+
+  /// The server ended the sign-in, so Sign In comes up, as on the phone page. The classes go from this phone. What waits to
+  /// be sent stays, with what was still in a box, for this teacher's next sign-in and nobody else's.
+  func signInEnded() async {
+    let (left, teacher) = (engine!, userID)
+    for save in saveTyped.values { await save() }
+    // Signed out meanwhile, or the server took them back.
+    guard engine === left, teacher != nil, userID == teacher, account.hasEnded else { return }
+    shelf.hideCourses()
+    account.signOutHere()
+    reset()
+    closing = Task {
+      _ = try? await left.call("dispatchEvent(new Event('pagehide'))")
+      try? await Door(left).forgetClasses()
+      await left.stop()
+      await IconCount.clear()
+    }
   }
 
   func resetDemo() async {
