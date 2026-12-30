@@ -1,80 +1,115 @@
 ---
 title: Reporting Terms
+kind: job
 section: Class Settings
 order: 1
-summary: Reporting terms divide a class's school year into report periods. Each term ends on its report date, and a report shows the year to date as of that date.
-checked: 2026-12-04
+summary: Reporting terms divide the school year into report periods. Each term ends on a report date, and a report shows the year to date as of that date.
+checked: 2026-12-30
 pages:
-  - /dashboard
+  - /class-settings
 demo: /dashboard
 labels:
   - Class Settings
   - Reporting Terms
   - Dates From
   - Create New
-  - Your Own Dates
   - Start With
-  - This Class’s Dates
-  - 4 Terms
   - 3 Terms
-  - 2 Semesters
-  - Blank
-  - Also Use In
-  - Use These Dates
   - Replace With This School’s Dates
   - Use This School’s Dates
-  - This Class Runs
-  - Full Year
-  - Semester 1
-  - Semester 2
   - Save Terms
+  - Change
   - Edit Dates
   - + Add Term
-  - Cancel
 next:
   - print-report-cards
   - getting-ready-for-report-cards
-shots:
-  - file: reporting-terms.jpg
-    route: /dashboard
-    steps:
-      - click role=button[name="Class Settings"]
-      - click main >> text="Reporting Terms" >> nth=0
-      - select main >> select.cm-term-school-select | Salish Secondary
+walk:
+  - do:
+      - click role=link[name="Class Settings"]
+    alt: The Dashboard, with Class Settings ringed above the class's figures.
+  - do:
+      - click role=tab[name="Reporting Terms"]
+    alt: Class Settings for Science 8, with the Reporting Terms tab ringed.
+  - do:
+      - click role=button[name="Create New"]
+    alt: The Reporting Terms tab, with Create New ringed beside Dates From.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="3 Terms"]
+    alt: The class's own dates open to change, with 3 Terms ringed beside Start With.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="Save Terms"]
+    alt: Three terms with their dates filled in, and Save Terms ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="Change"]
+    alt: The message Change the Terms, saying how many students' grades would change, with Change ringed.
+    done:
+      see: strong:text-is("Term 3")
+      alt: The Reporting Terms tab with the three terms saved.
+      crop: role=tabpanel[name="Reporting Terms"]
+  - fresh: true
+    do:
+      - click role=link[name="Class Settings"]
+      - click role=tab[name="Reporting Terms"]
+      - select role=combobox[name="Dates From"] | Salish Secondary
+    alt: The Reporting Terms tab, with the Dates From menu ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
       - click role=button[name="Replace With This School’s Dates"]
-    clip: 252,200,920,530
+    alt: Salish Secondary chosen, with Replace With This School’s Dates ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="Save Terms"]
+    alt: The school's four terms filled in, with Save Terms ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="Change"]
+    alt: The message Change the Terms, saying how many students' grades would change, with Change ringed.
+    done:
+      see: role=tabpanel[name="Reporting Terms"] >> strong:text-is("Term 4")
+      alt: The Reporting Terms tab with the school's four terms saved.
+      crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - click role=button[name="Edit Dates"]
+    alt: The saved terms, with Edit Dates ringed at the bottom right.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
+      - fill role=tabpanel[name="Reporting Terms"] >> role=textbox >> nth=0 | Fall Term
+      - click role=button[name="Save Terms"]
+    alt: The first term renamed Fall Term, with Save Terms ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
 ---
 
-## Make Your Own Dates
+1. On the Dashboard, choose **Class Settings**.
+2. Open the **Reporting Terms** tab.
+3. Choose **Create New**.
+4. Beside **Start With**, choose the closest match, here **3 Terms**.
+5. Correct any name or date that differs from the school's. Then choose **Save Terms**.
+6. If grades would change, a message gives the number of students. Choose **Change**.
 
-Any teacher can set their own reporting periods, whatever their district, without picking a school.
+The message counts students whose grade on a report changes because the report now ends on another date. No score changes.
 
-1. Open **Class Settings** from the Dashboard, select the class, then open the **Reporting Terms** tab.
-2. Choose **Create New**, beside **Dates From**. **Your Own Dates** opens with a copy of the class's dates.
-3. To start from something else, choose under **Start With**: **4 Terms**, **3 Terms**, **2 Semesters** or **Blank**. **This Class’s Dates** goes back to the copy.
-4. Name each term and give it a start date and an end date. Choose **+ Add Term** to add a term, up to six, or ✕ to remove one. The bar under the terms shows each one across the school year.
-5. To give your other classes the same terms, choose them under **Also Use In**.
-6. Choose **Save Terms**. **Cancel** keeps the saved dates.
+In a class with letter grades, a grade under 50% shows IE (Insufficient Evidence) until the last day of the last term, then F. Check that date before saving.
 
-Your other classes' own dates are listed under **Dates From**, under Your Classes. Choose one to see its dates, then **Use These Dates**.
+A class has up to six terms. **+ Add Term** adds one.
 
 ## Use a School's Dates
 
-1. On the **Reporting Terms** tab, choose the school under **Dates From**. Schools are grouped by district: Surrey and Campbell River. Its term dates are listed under the menu.
-2. Choose **Replace With This School’s Dates**. A class with no terms shows **Use This School’s Dates** instead.
-3. Under **This Class Runs**, choose **Full Year**, **Semester 1** or **Semester 2**. A semester class keeps only that semester's terms, with the school's report numbers.
-4. Choose **Save Terms**.
+1. Open **Class Settings**, then **Reporting Terms**. Choose the school under **Dates From**.
+2. Choose **Replace With This School’s Dates**.
+3. Choose **Save Terms**.
+4. In the message, choose **Change**.
 
-![The Reporting Terms tab with Salish Secondary's four terms filled in](img/reporting-terms.jpg 'The Reporting Terms tab after Replace With This School’s Dates.')
+In a class with no terms, the button reads **Use This School’s Dates**. If the school is not in the list, make the dates with **Create New**.
 
-## Edit the Dates
+Reporting then lists each report under the school's name for it, not the term's name.
 
-1. On the **Reporting Terms** tab, choose **Edit Dates**.
-2. Change a term's name, start date or end date. Choose **+ Add Term** to add a term, up to six, or ✕ to remove one.
-3. Choose **Save Terms**. **Cancel** keeps the saved dates.
+## Change a Term Later
 
-If two terms overlap, or a term ends before it starts, that term's row turns red and says why, and the terms cannot be saved until it is fixed. Terms may leave a gap between them.
+1. Open the **Reporting Terms** tab and choose **Edit Dates**.
+2. Change the name or date, then choose **Save Terms**.
 
-## Saved Reports Stay Saved
-
-Report comments and ratings are saved under their report number: Report 1 is Term 1, and so on. Changing a term's dates keeps them. If you remove a term that has saved reports, the editor says how many; they stay saved and come back if the class has that term again.
+Comments stay with their report: the first term's stay with the first term when its dates change.

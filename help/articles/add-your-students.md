@@ -2,112 +2,190 @@
 title: Add Your Students
 section: Getting Started
 order: 2
-summary: Students are added to a class one at a time or from a roster file. Their details can be edited later in the student table.
+summary: Students are added to a class from a class list, or typed in one at a time. Their details are edited in the student table.
 keywords:
   - CSV
   - roster
   - import
   - class list
   - MyEducation BC
-checked: 2026-11-29
+checked: 2026-12-29
 pages:
   - /dashboard
+  - /class-settings
 demo: /dashboard
 labels:
   - Class Settings
+  - Humanities 8
   - Students
-  - Add Student
-  - First Name
-  - Save
-  - Save and Add Another
   - Add Your Students
   - Choose File
-  - Download Template
+  - Add
+  - Add Student
+  - First name
+  - Last name
+  - Save
+  - Save and Add Another
   - Import Roster
-  - Pronouns From Gender
-  - Change What's Kept
-  - Check How Your File Was Read
-  - Read
-  - Best Guess
   - What This File Will Change
   - In Your Class, Not in This File
   - Save Changes
+  - Preferred
+  - Download Template
+  - Check How Your File Was Read
+  - Pronouns From Gender
   - Show Them
   - Undo This Import
-video: add-your-students.mp4
-length: 1:15
-# Narration and steps for the video: scripts/help-video/build.mjs
-scenes:
-  - say: 'Each class keeps its own list of students. On the Dashboard, open Class Settings, then choose the Students tab.'
-    steps:
-      - click role=button[name="Class Settings"]
-      - click role=tab[name="Students"] @tab
-  - say: 'Science 8 already has twenty-seven students. To add one more, choose Add Student.'
-    steps:
-      - click role=button[name="Add Student"]
-  - say: 'Type a First Name, and a Last Name if you have it. Only the first name is required.'
-    steps:
-      - fill role=textbox[name=/^First Name/] | Rowan
-      - fill role=textbox[name="Last Name"] | Fairweather
-  - say: 'Pronouns, Student Number and Designations are optional. Add them now, or later in the student table.'
-    steps:
-      - point role=textbox[name="Student Number"] @Number
-      - point .cm-field:has(> label:text-is("Designations")) @Designations
-  - say: 'Press Enter, or choose Save and Add Another, to save the student and start the next one.'
-    steps:
-      - press Enter @Enter
-      - point role=textbox[name=/^First Name/] @one
-  - say: 'When you are done, press Escape to close the form. The new student is now in the table, sorted by last name.'
-    steps:
-      - press Escape @Escape
-      - point .cm-rs-row:has(input[aria-label="First name, Rowan Fairweather"]) @table
-  - say: 'To bring in a whole class list, choose Import Roster. Drop a class list from MyEducation BC, or any CSV file, on the strip, or use Choose File.'
-    steps:
-      - click role=button[name="Import Roster"]
-      - point .cm-import-strip @strip
-      - point role=button[name="Choose File"]
-  - say: 'To change a detail later, select any field in the student table and type. Press Enter to move down a column, or Tab to move across.'
-    steps:
-      - click role=combobox[name="Pronouns, Rowan Fairweather"] @field
-      - fill role=combobox[name="Pronouns, Rowan Fairweather"] | they/them @type
-      - press Tab @across
 next:
   - set-up-grading
   - create-your-first-assessment
-shots:
-  - file: add-your-students.jpg
-    route: /dashboard
-    steps:
-      - click role=button[name="Class Settings"]
-      - click main >> text=/^Students/
+setup:
+  - click role=link[name="Class Settings"]
+  - click role=button[name="+ New Class"]
+  - click role=button[name="Grade 8"]
+  - click role=checkbox[name=/^Humanities 8/]
+  - click role=button[name="Next"]
+  - click role=button[name="B"]
+  - click role=button[name="Create Class"]
+  - click role=navigation[name="Breadcrumb"] >> role=link[name="Dashboard"]
+walk:
+  - do:
+      - click role=link[name="Class Settings"]
+    alt: The Dashboard of a class with no students, with Class Settings ringed.
+  - do:
+      - click role=button[name=/^Humanities 8/]
+      - click role=tab[name="Students"]
+    alt: Class Settings with Humanities 8 chosen, and the Students tab ringed.
+    crop: main
+  - do:
+      - upload input[type=file] | features/class-settings/web/roster-template.csv
+    ring: role=button[name="Choose File"]
+    alt: The Add Your Students panel, with Choose File ringed.
+    crop: role=region[name="Humanities 8"]
+  - do:
+      - click role=checkbox[name="Add Liam Chen"]
+      - click role=button[name=/^Add \d+ Students/]
+    alt: The five students in the file, with Liam Chen unticked and the button Add 4 Students ringed.
+    crop: role=region[name="Humanities 8"]
+    done:
+      see: role=heading[name=/4 Students Added to Humanities 8/]
+      alt: The message 4 Students Added to Humanities 8, with the students in the table under it.
+      crop: role=region[name="Humanities 8"]
+  - do:
       - click role=button[name="Add Student"]
-    height: 1200
-    clip: 252,256,1176,712
+    alt: The top of the Students tab, with Add Student ringed.
+    crop: role=region[name="Humanities 8"]
+  - do:
+      - fill role=form[name="Add Student"] >> role=textbox[name="Last name"] | Al-Rashid
+      - fill role=form[name="Add Student"] >> role=textbox[name="First name"] | Noor
+      - point role=form[name="Add Student"] >> role=textbox[name="First name"]
+    alt: The Add Student form with Noor Al-Rashid typed in, and First name ringed.
+    crop: role=form[name="Add Student"]
+  - do:
+      - click role=form[name="Add Student"] >> role=button[name="Save"]
+    alt: The Add Student form with Noor Al-Rashid typed in, and Save ringed.
+    crop: role=form[name="Add Student"]
+    done:
+      see: role=textbox[name="First name, Noor Al-Rashid"]
+      alt: Noor Al-Rashid in the student table, in order of last name.
+      crop: role=region[name="Humanities 8"]
+  - do:
+      - click role=button[name="Import Roster"]
+      - upload input[type=file] | features/class-settings/web/roster-template.csv
+    ring: role=button[name="Choose File"]
+    alt: The Import Roster strip above the student table, with Choose File ringed.
+    crop: role=region[name="Humanities 8"]
+  - do:
+      - click role=button[name="Save Changes"]
+    alt: What This File Will Change, listing Liam Chen as new and Noor Al-Rashid as not in the file, with Save Changes ringed.
+    crop: role=region[name="What This File Will Change"]
+    done:
+      see: role=heading[name=/1 Student Added to Humanities 8/]
+      alt: The message 1 Student Added to Humanities 8, above the student table.
+      crop: role=region[name="Humanities 8"]
+  - do:
+      - scroll role=textbox[name="Preferred name, Liam Chen"]
+      - hover role=textbox[name="Preferred name, Liam Chen"]
+      - fill role=textbox[name="Preferred name, Liam Chen"] | Li
+      - press Enter
+    ring: role=textbox[name="Preferred name, Liam Chen"]
+    alt: The student table, with Li typed in the Preferred box in Liam Chen's row and the box ringed.
+    crop: role=region[name="Humanities 8"]
+    done:
+      see: input[aria-label="Preferred name, Liam Chen"][value="Li"]
+      alt: The student table with Li as Liam Chen's preferred name.
+      crop: role=region[name="Humanities 8"]
+video: add-your-students.mp4
+length: 1:00
+scenes:
+  - say: 'Every class starts with no students. Open Class Settings, select Humanities 8, then choose the Students tab.'
+    steps:
+      - click role=link[name="Class Settings"]
+      - click role=button[name=/^Humanities 8/]
+      - click role=tab[name="Students"] @tab
+  - say: 'For a whole class, drop the class list on Add Your Students, or use Choose File. A list from MyEducation BC goes in as it is.'
+    steps:
+      - point role=region[name="Add Your Students"] >> role=heading[name="Add Your Students"] @drop
+      - point role=button[name="Choose File"]
+      - point role=heading[name="Get the List From MyEducation BC"] @MyEducation
+  - say: 'The names are shown first, so anyone not in the class can be unticked.'
+  - say: 'To type in one student, choose Add Student.'
+    steps:
+      - click role=button[name="Add Student"] @choose
+  - say: 'Type a last name and a first name. Only the first name is required.'
+    steps:
+      - fill role=form[name="Add Student"] >> role=textbox[name="Last name"] | Al-Rashid
+      - fill role=form[name="Add Student"] >> role=textbox[name="First name"] | Noor
+  - say: 'Save and Add Another starts the next student. For the last one, choose Save.'
+    steps:
+      - point role=form[name="Add Student"] >> role=button[name="Save and Add Another"] @Another
+      - click role=form[name="Add Student"] >> role=button[name="Save"] @choose
+  - say: 'The student is now in the table. To change a detail, select any box and type.'
+    steps:
+      - point role=textbox[name="First name, Noor Al-Rashid"] @now
+      - point role=textbox[name="Preferred name, Noor Al-Rashid"] @detail
+  - say: 'For a newer class list, choose Import Roster. Every change is shown before anything is saved.'
+    steps:
+      - click role=button[name="Import Roster"]
+      - point role=region[name="Import Roster"] @change
 ---
+
+This page follows [Create a Class](create-a-class), which makes the class used here, Humanities 8. A new class opens on its Students tab, so its steps start at step 3.
+
+[Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find the file. Any spreadsheet saved as CSV works too. To try the steps without one, use the file from **Download Template**: it holds five sample students.
+
+1. On the Dashboard, choose **Class Settings**.
+2. Select the class, here **Humanities 8**, then the **Students** tab.
+3. Under **Add Your Students**, choose **Choose File**, or drop the file there.
+4. Untick anyone not in the class, here Liam Chen. Then choose **Add**. The button gives the number of students.
+
+The file is not uploaded. It is read on the computer, and only the students added are saved.
+
+A student whose birthday in the file is not a real date is still added, with that box blank. **Show Them** lists these students.
+
+**Undo This Import** takes the added students out again.
 
 ## Add One Student
 
-1. Open **Class Settings** from the Dashboard, select the class, then open the **Students** tab. A new class opens on this tab.
-2. Choose **Add Student**.
-3. Enter a **First Name** and any other details. Only the first name is required.
-4. Choose **Save and Add Another**, or press Enter, to save and start the next student. Choose **Save** to save and close the form, or press Escape to close it once the last student is saved.
+1. On the **Students** tab, choose **Add Student**.
+2. Type a **First name** and a **Last name**, here Noor Al-Rashid. Only the first name is required.
+3. Choose **Save**. For several students, choose **Save and Add Another**, or press Enter.
 
-![The Add Student form on the Students tab](img/add-your-students.jpg 'The Add Student form. Only First Name is required.')
+## Bring In a Newer List
 
-## Import a Roster
+1. Choose **Import Roster**, then **Choose File**.
+2. Check **What This File Will Change**, then choose **Save Changes**.
 
-A class list from MyEducation BC goes in as it is: [Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find it. Any spreadsheet saved as CSV works too. FullVision reads the file on the computer; the file isn't uploaded.
+Students are matched by student number, then by name, so no one is added twice. Check any name change: a student whose number is in the file takes the name in the file, and keeps the scores.
 
-1. Open the **Students** tab. A class with no students shows **Add Your Students**: choose **Choose File**, or drop the file there. A class that has students has **Import Roster**, which opens a strip to drop the file on, with **Choose File** and **Download Template**.
-2. A file whose columns FullVision all knows, such as a MyEd class list or the template, goes straight to Ready to Add, with nothing to match. It names the columns it leaves out, such as Grade and Homeroom. A Gender column suggests pronouns (M he/him, F she/her, X they/them), shown under **Pronouns From Gender** beside each name to change before adding; it never replaces pronouns already on file, and Gender itself is not kept. **Change What's Kept** shows its columns.
-3. Any other file opens **Check How Your File Was Read**. Above each of the file's columns is what FullVision will do with it, over the first rows: **Read** when its heading was known, **Best Guess** when it was read from the values. Choose a column's button to change it; each choice says what it takes. A column that looks like designations is left out unless it is chosen.
-4. Rows with a date that isn't real, a student number used twice, or no name are listed under the columns. Nothing there stops the import: the student is added with that field blank. Type a fix in the row's box, or fill it in later in the student table. A row with no name is left out until a name is typed.
-5. Untick anyone who shouldn't be added, then choose the button that adds them, such as Add 27 Students.
+Anyone under **In Your Class, Not in This File** stays unless ticked. A student who is withdrawn keeps their scores and can be re-enrolled: see [Withdraw a Student](withdraw-a-student).
 
-Importing into a class that has students opens **What This File Will Change**: new students, name changes and updated details. Students are matched by student number, then by name. Students in the class but not in the file are listed under **In Your Class, Not in This File**; they stay enrolled unless ticked. Nothing changes until **Save Changes**.
+## Edit a Student's Details
 
-After an import, a panel says what changed. If a student was added with a blank, **Show Them** lists only those students. **Undo This Import** removes the students the import added, while the panel is open, unless something has already been recorded for them.
+1. Select any box in the table and type, here **Preferred** for Liam Chen. Press Enter to finish and move down a row.
 
-## Edit Student Details
+## When the File Is Not From MyEducation BC
 
-Select any field in the student table to edit it. Press Enter or ↓ to move down a column, or Tab to move across.
+**Download Template** gives a spreadsheet with every column FullVision keeps. Replace its sample students with the class. For other files, **Check How Your File Was Read** may open first: above each column is what it was read as, and it can be changed there.
+
+A Gender column suggests pronouns, under **Pronouns From Gender**. Gender is not kept, and pronouns already entered stay as they are.
