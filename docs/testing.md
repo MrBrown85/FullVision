@@ -115,6 +115,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 ### Unit-test traps
 
+- Unit tests run on the live data layer: an import of `data-api/x.ts` gives `door/x.ts`, and so does a `vi.mock` of it (`scripts/old-layer-tests.mjs`). Those in `tests/on-the-old-layer.json` still run on the old one. That list only gets shorter: `node scripts/old-layer-tests.mjs --try <the test files>` takes off each that passes.
 - linkedom has no capture phase, so a menu opened in a click handler is closed by its own click. Open it with `contextmenu` in a unit test; test the click in Playwright.
 - A CSS `var()` does not work in an SVG `stroke` attribute; use `style`.
 

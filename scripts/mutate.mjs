@@ -156,10 +156,12 @@ function parseArgs(argv) {
 async function worker() {
   const { createVitest } = await import('vitest/node');
   const vitest = await createVitest({ config: path.join(ROOT, 'scripts/mutate/vitest.config.mjs'), watch: false });
-  const project = vitest.getRootProject();
   const textFile = /** @type {string} */ (process.env.FV_MUTATE_TEXT);
   const runFile = async file => {
     const id = path.join(ROOT, file);
+    // The live data layer's group or the old one's (scripts/old-layer-tests.mjs).
+    const project = vitest.projects.find(each => each.matchesTestGlob(id));
+    if (!project) throw new Error(`${file} is not a unit test.`);
     const spec = project.createSpecification(id);
     const started = Date.now();
     const result = await vitest.runTestSpecifications([spec]);

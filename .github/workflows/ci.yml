@@ -138,6 +138,10 @@ jobs:
       - name: Check that no more browser tests wait
         run: node scripts/waiting-shrinks.mjs HEAD^1
 
+      # The unit tests still on the old data layer (tests/on-the-old-layer.json).
+      - name: Check that no more unit tests are on the old layer
+        run: node scripts/old-layer-tests.mjs HEAD^1
+
       # Only layer/grades/ works out a grade. What still does elsewhere is listed in tests/one-grade-place.json, which
       # tests/one-grade-place.test.js holds to the code; this fails when the list has a name or a sum more.
       - name: Check that no more grade math is outside its one place

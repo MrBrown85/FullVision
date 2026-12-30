@@ -7,6 +7,7 @@ import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
+import { testGroups } from '../old-layer-tests.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 process.env.TZ = 'America/Vancouver';
@@ -31,7 +32,7 @@ export default defineConfig({
     root,
     setupFiles: ['./scripts/mutate/setup.mjs', './tests/setup.js'],
     globals: true,
-    include: ['tests/**/*.test.js'],
+    projects: testGroups(['tests/**/*.test.js']),
     testTimeout: 20000,
     // The repo's own pool: a test that sets the time zone mid-run (bulletins-data) needs a process of its own.
     pool: 'forks',
