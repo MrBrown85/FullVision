@@ -2,7 +2,7 @@
 import type { BackupFile } from '../data-api/backup.ts';
 import { markKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
-import { given } from '../layer/grades/marked.ts';
+import { given, scoreIn } from '../layer/grades/marked.ts';
 import { pointsText, stepText } from '../layer/grades/words.ts';
 import { amount, isOn, number, text } from '../layer/reads.ts';
 import { fieldIn } from '../layer/view.ts';
@@ -24,28 +24,34 @@ interface Piece {
   readonly title: string;
   readonly date: string;
   readonly outOf: number;
+  readonly scoring: 'levels' | 'points' | 'complete' | 'reading';
 }
 
-/** "8 / 10", "Complete" or "3+". */
-function scoreText({ part, put }: Held, outOf: number): string {
+/** "8 / 10", "Complete" or "3+". '' for one that is no score as the work is scored now. */
+function scoreText(held: Held, { outOf, scoring }: Pick<Piece, 'outOf' | 'scoring'>): string {
+  const { part, put } = held;
   if (part === 'level') return stepText(given(number(fieldIn(put, 'level')), number(fieldIn(put, 'sign'))).value);
+  if (scoring === 'complete') return scoreIn({ scoring }, [held]).score ? 'Complete' : 'Incomplete';
   const points = amount(fieldIn(put, 'points'));
   if (points !== null) return `${pointsText(points)} / ${pointsText(amount(fieldIn(put, 'outOf')) ?? outOf)}`;
+  if (scoring === 'points') return '';
   return isOn(fieldIn(put, 'complete')) ? 'Complete' : 'Incomplete';
 }
 
 /** The work itself first, with its status and comment, then each competency and rubric row that has a level. */
-function linesOn({ title, date, outOf }: Piece, parts: readonly Held[], nameOf: (key: string) => string) {
+function linesOn(piece: Piece, parts: readonly Held[], nameOf: (key: string) => string) {
+  const { title, date } = piece;
   const levels = parts.filter(({ part, criterion, competency }) => part === 'level' && (criterion ?? competency));
   const own = parts.find(held => (held.part === 'score' || held.part === 'level') && !levels.includes(held));
   const said = (name: string): string => text(parts.find(({ part }) => part === name)?.put);
   const [status, comment] = [STATUSES.get(said('status')) ?? '', said('comment')];
-  const whole: Line = ['Score', date, title, '', own ? scoreText(own, outOf) : '', status, comment];
+  const score = own ? scoreText(own, piece) : '';
+  const whole: Line = ['Score', date, title, '', score, status, comment];
   const line = (held: Held): Line => {
     const kind = held.criterion ? 'Rubric Score' : 'Competency Score';
-    return [kind, date, title, nameOf(held.criterion ?? held.competency ?? ''), scoreText(held, outOf), '', ''];
+    return [kind, date, title, nameOf(held.criterion ?? held.competency ?? ''), scoreText(held, piece), '', ''];
   };
-  return [...(own || status || comment ? [whole] : []), ...levels.map(line)];
+  return [...(score || status || comment ? [whole] : []), ...levels.map(line)];
 }
 
 function linesFor(classId: ClassId, student: StudentId): readonly Line[] {
@@ -60,6 +66,7 @@ function linesFor(classId: ClassId, student: StudentId): readonly Line[] {
     const piece = {
       id,
       title,
+      scoring: each.scoring,
       date: each.assigned ?? firstDay ?? '',
       outOf: onPiece(classId, id, null, (_grades, { outOf }) => outOf) ?? 0,
     };

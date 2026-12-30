@@ -5,15 +5,22 @@ import { readGradeUnits } from '../../../data-api/groups.ts';
 import { readPaperLevels, setFromPaper } from '../../../data-api/handIn.ts';
 import type { ChangeId, CheckId, RowId, StudentId } from '../../../data-api/ids.ts';
 import type { RowComment } from '../../../data-api/marking.ts';
-import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
+import {
+  giveRowComment,
+  giveRowLevel,
+  readBoxes,
+  readMarked,
+  readMarking,
+  typeTick,
+} from '../../../data-api/marking.ts';
 import type { Cell, LevelNumber, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark, refusedWords } from '../../../data-api/marks.ts';
 import type { ReadingField, WindowKey } from '../../../data-api/readings.ts';
 import { typeReading } from '../../../data-api/readings.ts';
 import { readStudents } from '../../../data-api/students.ts';
-import { typeComment, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
+import { typeInBox, typeComplete, typeOwnLine, typePoints, typeStatus } from '../../../data-api/typed.ts';
 import type { Undone } from '../../../data-api/undo.ts';
-import { lastChange } from '../../../data-api/undo.ts';
+import { changeIn, lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
 import type { GraderPlace, QueueReads } from './queue.ts';
 import { openUnit } from './queue.ts';
@@ -24,14 +31,16 @@ const DOOR = {
   lastChange,
   readGradeUnits,
   readMark,
+  readBoxes,
   readMarked,
   readMarking,
   readPaperLevels,
   readPoints,
   readStudents,
   setFromPaper,
-  typeComment,
+  typeComment: typeInBox,
   typeComplete,
+  typeOwnLine,
   typePoints,
   typeReading,
   typeStatus,
@@ -47,6 +56,9 @@ export interface GraderTold {
   /** What its Undo takes back (undoChange). Null for no Undo. */
   readonly change: ChangeId | null;
 }
+
+/** How long after the last key an Overall Comment saves, in milliseconds. It saves when it is left too. */
+export const SAVES_AFTER = 800;
 
 const CLEARED_LASTS = 5000;
 const REFUSED_LASTS = 6000;
@@ -64,9 +76,10 @@ export function levelPicked(cell: Cell, rowId: RowId, key: number, door: GraderA
   if (!picked) return null;
   const clears = door.readMarked(classId, studentId, assessmentId).keys[rowId] === key;
   const { level, plusMinus } = picked;
-  const saved = door.giveRowLevel(cell, rowId, clears ? null : { level, plusMinus });
+  const give = () => door.giveRowLevel(cell, rowId, clears ? null : { level, plusMinus });
+  const { did: saved, change } = changeIn(() => door.lastChange(classId), give);
   if (!saved.saved || !clears) return refusedOf(saved);
-  return { words: LABELS.scoreCleared, lasts: CLEARED_LASTS, change: door.lastChange(classId) };
+  return { words: LABELS.scoreCleared, lasts: CLEARED_LASTS, change };
 }
 
 /** Puts − (-1) or + (1) on the chosen level, or takes it off. It does nothing where the level can't have it. */
@@ -89,13 +102,16 @@ export const boxTicked = (
 
 /** Set Dee To: a level for each row with none, for work graded from paper. */
 export function setToPicked(cell: Cell, level: LevelNumber, door: GraderActs = DOOR): GraderTold | null {
-  const saved = door.setFromPaper(cell, level);
+  const { did: saved, change } = changeIn(
+    () => door.lastChange(cell.classId),
+    () => door.setFromPaper(cell, level),
+  );
   if (!saved.saved) return refusedOf(saved);
   const name = door
     .readPaperLevels(cell.classId, cell.studentId, cell.assessmentId)
     .find(at => at.level === level)?.name;
   const words = `${calledOf(cell, door)} set to ${name ?? ''}`;
-  return { words, lasts: CLEARED_LASTS, change: door.lastChange(cell.classId) };
+  return { words, lasts: CLEARED_LASTS, change };
 }
 
 /** Complete or Incomplete. The one that is on comes off. */
@@ -143,7 +159,18 @@ export const numberLeft = (
 /** Saves the Overall Comment, when it is left and when typing in it rests. */
 export function commentLeft(cell: Cell, text: string, door: GraderActs = DOOR): GraderTold | null {
   const comment = text.trim();
-  return comment === door.readMark(cell).comment ? null : refusedOf(door.typeComment(cell, comment));
+  return comment === door.readBoxes(cell.classId, cell.studentId, cell.assessmentId).comment
+    ? null
+    : refusedOf(door.typeComment(cell, comment));
+}
+
+/** Saves the line for one student of a group alone, as the Overall Comment is saved. Graded separately by then, they have no
+    such line. */
+export function ownLineLeft(cell: Cell, text: string, door: GraderActs = DOOR): GraderTold | null {
+  const { own } = door.readBoxes(cell.classId, cell.studentId, cell.assessmentId);
+  const words = text.trim();
+  if (own === null) return notSaved();
+  return words === own ? null : refusedOf(door.typeOwnLine(cell, words));
 }
 
 /** Saves a comment on a criterion or a competency, when it is left. Emptied, it is taken off. */
@@ -156,7 +183,7 @@ export function rowCommentLeft(
 ): GraderTold | null {
   const { classId, studentId, assessmentId } = cell;
   const comment = text.trim();
-  const saved = door.readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
+  const saved = door.readBoxes(classId, studentId, assessmentId).rows[rowId]?.[which] ?? '';
   return comment === saved ? null : refusedOf(door.giveRowComment(cell, rowId, which, comment));
 }
 

@@ -1,6 +1,6 @@
 // The cards that open a student's page. A code is made once, printed or shown, and never kept: no screen can read it again.
 import type { CardAsk, MadeCard, PageCard, UntilDays } from '../data-api/cards.ts';
-import { fieldsOf, numberOf, textOf } from '../data-api/check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
 import { may } from './access.ts';
 import { readTerms } from './classes.ts';
 import { keepHere, readHere } from './device.ts';
@@ -45,8 +45,12 @@ function cardOf(row: unknown, isPrinted: boolean, chosen: string | null): PageCa
   };
 }
 
-/** The class's cards, from the server. Null when they couldn't be read. */
+/** By class, the unlocks asked for so far. It is done once each has an answer, a refusal or none coming. */
+const unlocking = new Map<ClassId, Promise<unknown>>();
+
+/** The class's cards, from the server, once it has answered any Unlock. Null when they couldn't be read. */
 export async function readCards(classId: ClassId): Promise<readonly PageCard[] | null> {
+  await unlocking.get(classId);
   const here = printedHere(classId);
   const said = await cards.read(classId).catch(() => null);
   if (!Array.isArray(said)) return null;
@@ -114,19 +118,28 @@ export function markPrinted(classId: ClassId, printed: readonly MadeCard[]): voi
   tellPrinted(classId, ids);
 }
 
-/** `onRefused`: the server said no, or gave no answer, so the list should be read again. */
-export function unlockCard(classId: ClassId, id: string, onRefused: () => void): void {
-  if (may(classId, 'manage')) cards.unlock(classId, [id]).catch(onRefused);
-}
-export function unlockCards(classId: ClassId, onRefused: () => void): void {
+/** Not kept to be sent later: with no answer the card is as locked as it was, and the next list read says so. */
+function unlock(classId: ClassId, which: () => Promise<readonly string[]>, onRefused: () => void): void {
   if (!may(classId, 'manage')) return;
-  readCards(classId)
-    .then(all => {
-      const locked = (all ?? []).filter(card => card.locked).map(({ id }) => id);
-      return cards.unlock(classId, locked);
-    })
+  const asked = which()
+    .then(ids => cards.unlock(classId, ids))
     .catch(onRefused);
+  unlocking.set(classId, Promise.all([unlocking.get(classId), asked]));
 }
+
+/** `onRefused`: the server said no, or gave no answer, so the list should be read again. */
+export const unlockCard = (classId: ClassId, id: string, onRefused: () => void): void =>
+  unlock(classId, async () => [id], onRefused);
+
+export const unlockCards = (classId: ClassId, onRefused: () => void): void =>
+  unlock(
+    classId,
+    async () => {
+      const said = await cards.read(classId);
+      return listOf(said).flatMap(row => (textOf(fieldsOf(row)['lockedAt']) ? textOf(fieldsOf(row)['id']) : []));
+    },
+    onRefused,
+  );
 
 /** The next June 30. */
 const summer = (today: string): string => {

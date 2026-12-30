@@ -3,8 +3,8 @@
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { readGradeUnits } from '../../../data-api/groups.ts';
 import type { RowId, StudentId } from '../../../data-api/ids.ts';
-import type { Marking, MarkingRow } from '../../../data-api/marking.ts';
-import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import type { Marked, Marking, MarkingRow } from '../../../data-api/marking.ts';
+import { readBoxes, readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import type { RowsApart } from '../../../data-api/rowsApart.ts';
@@ -17,9 +17,15 @@ import { LABELS } from './labels.ts';
 import type { GraderPlace } from './queue.ts';
 import { openUnit } from './queue.ts';
 
-const MARKS = { readMark, readMarked };
+const MARKS = { readBoxes, readMark, readMarked };
 export const MEMBERS_DOOR = { ...MARKS, readGradeUnits, readMarking, readRowsApart, readStudents };
 type MemberReads = typeof MARKS;
+
+/** What is given on the rows of whoever is graded together, with what the boxes under them hold. */
+export const boxesOn = ({ classId, studentId, assessmentId }: Cell, door: MemberReads): Marked => ({
+  ...door.readMarked(classId, studentId, assessmentId),
+  comments: door.readBoxes(classId, studentId, assessmentId).rows,
+});
 
 /** One student graded on a row on their own. */
 export interface MemberLine {
@@ -135,7 +141,7 @@ export function rowCard(at: RowAt, row: MarkingRow, door: MemberReads): GraderCa
   const isEach = rows.each.includes(row.id);
   const savesFor = isEach ? null : savedFor(cell, unit, rows, row.id, door);
   const from = { ...cell, studentId: savesFor ?? unit.studentId };
-  const marked = door.readMarked(from.classId, from.studentId, from.assessmentId);
+  const marked = boxesOn(from, door);
   const own = students.filter(({ id }) => unit.members.includes(id) && (isEach || isApart(rows, id, row.id)));
   const withGroup = students.filter(({ id }) => unit.members.includes(id) && !isEach && !isApart(rows, id, row.id));
   const card = cardOf(row, marking, door.readMark(from), marked, unit.group);

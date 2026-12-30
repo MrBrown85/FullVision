@@ -22,14 +22,20 @@ const given = name => {
   return file ? { status: 200, type: file.type, body: file.bytes } : missing();
 };
 
+let opened;
+/** Once: two files that come together would each change the table. */
+const openRows = () => (opened ??= ask('grant select, insert, update on storage.objects to authenticated'));
+
 /** `putRow` adds the file's row, for the rule on who may read it and the check on what came. False when that is refused. */
 async function keep(name, file, putRow, isAgain = false) {
   if (files.has(name) && !isAgain)
     return said(409, { statusCode: '409', error: 'Duplicate', message: 'Already exists' });
   const [bucket, ...path] = name.split('/');
   const about = { size: file.bytes.length, mimetype: file.type };
-  await ask(`grant select, insert, update on storage.objects to authenticated;
-    insert into storage.buckets (id, name) values (${quoted(bucket)}, ${quoted(bucket)}) on conflict do nothing`);
+  await openRows();
+  await ask(
+    `insert into storage.buckets (id, name) values (${quoted(bucket)}, ${quoted(bucket)}) on conflict do nothing`,
+  );
   const [at, holds] = [quoted(path.join('/')), quoted(JSON.stringify(about))];
   const row = files.has(name)
     ? `update storage.objects set metadata = ${holds} where bucket_id = ${quoted(bucket)} and name = ${at}`
@@ -100,6 +106,11 @@ export async function serverFetch(url, { method, body }) {
       );
     }
     if (method === 'GET') return given(at.replace('authenticated/', ''));
+    // The photo as it was checked, over the one that came.
+    if (method === 'PUT') {
+      files.set(at, { type: files.get(at)?.type ?? 'image/jpeg', bytes: Buffer.from(body) });
+      return said(200, { Key: at });
+    }
     for (const path of JSON.parse(body).prefixes) files.delete(`${at}/${path}`);
     return said(200, []);
   };

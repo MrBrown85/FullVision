@@ -9,6 +9,7 @@ import { openStickers } from '../../layer/stickers.ts';
 import { openStudents } from '../../layer/students.ts';
 import { openThings } from '../../layer/things.ts';
 import { appFor } from './app.mjs';
+import { doorFile, openDoor } from './door-app.mjs';
 import { server } from './server.mjs';
 import {
   addClass,
@@ -74,6 +75,52 @@ test('a student added with no internet is in the list after the app is closed, a
   assert.deepEqual(more, []);
   const { firstName, schoolNumber, born, designations } = cal;
   assert.deepEqual([cal.id, { firstName, schoolNumber, born, designations }], [ids[0], typed]);
+});
+
+const listed = (firstName, lastName, more) => ({
+  ...{ firstName, lastName, preferred: '', pronouns: '', number: '', born: '', codes: [], ...more },
+});
+
+/* Today's app added everyone (public.create_student_and_enroll takes a blank first name). The database keeps nobody without
+   one, so the one name a student has is their first name. */
+test('a class list with a student who has only a last name adds everyone in it', async () => {
+  const { students } = await openDoor(mine);
+  const { saveImport } = await doorFile('importRoster');
+  const added = [
+    listed('Ada', 'Moss', { number: '71' }),
+    listed('', 'Okonkwo', { number: '72', born: '2012-03-04' }),
+    listed(' ', 'Adeyemi', { preferred: 'Tobi' }),
+  ];
+  const ids = saveImport(mine.id, { added, changed: [], returned: [], withdrawn: [] });
+  assert.equal(ids?.length, 3);
+  // The same list has no first name for one already in the class, who keeps theirs.
+  const changed = [{ id: mine.ben, details: { firstName: '', lastName: 'Tan' }, codes: [] }];
+  saveImport(mine.id, { added: [], changed, returned: [], withdrawn: [] });
+  assert.equal(students.list(mine.id).length, 5);
+  await (await doorFile('parts')).layer().changes.send();
+  const other = await openApp();
+  await other.app.send();
+  const now = new Map(other.students.list(mine.id).map(each => [each.id, each]));
+  const said = id => ['firstName', 'lastName', 'preferred', 'schoolNumber', 'born'].map(field => now.get(id)[field]);
+  assert.deepEqual(ids.map(said), [
+    ['Ada', 'Moss', '', '71', null],
+    ['Okonkwo', '', '', '72', '2012-03-04'],
+    ['Tobi', 'Adeyemi', 'Tobi', '', null],
+  ]);
+  assert.deepEqual(said(mine.ben).slice(0, 2), ['Ben', 'Tan']);
+});
+
+test('a student with one name is listed by it among the last names', async () => {
+  const { students } = await openDoor(mine);
+  const { readStudents } = await doorFile('students');
+  students.add(mine.id, [
+    { firstName: 'Zoe', lastName: 'Adeyemi' },
+    { firstName: 'Okonkwo' },
+    { firstName: 'Cy', lastName: 'Tan' },
+    { firstName: 'Lee', lastName: 'Moss' },
+  ]);
+  const names = readStudents(mine.id, 'lastName').map(({ name }) => name);
+  assert.deepEqual(names, ['Ada', 'Zoe Adeyemi', 'Ben', 'Lee Moss', 'Okonkwo', 'Cy Tan']);
 });
 
 test('a withdrawn student keeps every mark, one still on its way too, and comes back with them to the same place', async () => {

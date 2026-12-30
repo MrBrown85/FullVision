@@ -9,9 +9,10 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import * as appLevel from '../shared/app-level.ts';
+import * as authCheck from '../shared/auth-check.ts';
 
 // shared/supabase.ts imports these; run as text here, it reads them as globals.
-Object.assign(globalThis, appLevel);
+Object.assign(globalThis, appLevel, authCheck);
 import { ClassCopies, sweepDatabase } from '../shared/class-copies.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +97,7 @@ describe('shared/supabase.ts', () => {
           signOut: async () => ({ error: null }),
           getSession: async () => ({ data: { session: null } }),
           getUser: () => getUser(),
+          refreshSession: async () => ({ data: { session: null }, error: { status: 400, message: 'Not found' } }),
           onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         },
       }),

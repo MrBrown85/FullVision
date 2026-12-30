@@ -358,6 +358,38 @@ it('opens on a phone that is full, still says the mark waits, and sends it', asy
   await expect.poll(() => sent('upsert_tag_score'), { timeout: 4000 }).toMatchObject([{ p_value: 3 }]);
 });
 
+it.each(['upsert_tag_score', 'submit_support_report'])(
+  'never says all is saved, nor signs out without a word, while only the %s waits',
+  async endpoint => {
+    await usedBefore(ctx => {
+      goOffline(ctx);
+      mark(ctx, 3);
+    });
+    host.online = true;
+    const { request } = host;
+    host.request = (json, done, file) =>
+      JSON.parse(json).path.endsWith('/' + endpoint)
+        ? setTimeout(() => done(503, '{}'), 0) // today's server is in trouble with this one, so it goes on waiting
+        : request(json, done, file);
+    const ctx = await open();
+    if (endpoint === 'submit_support_report') {
+      await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(SAVED);
+      ctx.submitSupportReport({ page: 'Grades', message: 'Sideways', browser: '', appVersion: '' });
+    }
+    await settle(300);
+    expect(saving(ctx)).toMatchObject({ state: 'saving' });
+    expect(String(await ctx.FullVisionDoor.signOut(false))).toMatch(/^1 change hasn’t reached the server yet/);
+
+    host.signedIn = false; // the server ended the sign-in
+    host.request = (_json, done) =>
+      setTimeout(() => done(401, JSON.stringify({ code: 'PGRST301', message: 'JWT expired' })), 0);
+    ctx.FullVisionDoor.trySavingAgain();
+    const ended = { state: 'problem', words: 'Signed out — changes are waiting until you sign in' };
+    await expect.poll(() => saving(ctx), { timeout: 4000 }).toEqual(ended);
+    expect(String(await ctx.FullVisionDoor.signOut(false))).toMatch(/^1 change hasn’t reached the server yet/);
+  },
+);
+
 it('keeps what one teacher left apart from the next one’s, and sends it when they are back', async () => {
   await usedBefore(markAndPage);
   host.online = true;

@@ -266,6 +266,24 @@ export const readMarked = keptForStudent(
   },
 );
 
+/** What the boxes for comments hold. A pair's or group's are filled from one member's mark, and hold only what is the
+    group's: what was written for that student alone is never in them. */
+export interface Boxes {
+  /** The Overall Comment's. */
+  readonly comment: string;
+  /** Beside it, the line for this student alone. Null for one who has none to write: not graded with a group. */
+  readonly own: string | null;
+  readonly rows: Marked['comments'];
+}
+
+export const readBoxes = keptForStudent(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Boxes => ({
+    comment: readMark({ classId, studentId, assessmentId }).comment,
+    own: null,
+    rows: readMarked(classId, studentId, assessmentId).comments,
+  }),
+);
+
 /** Gives a row a level, with its + or −, or clears it. */
 export const giveRowLevel = (cell: Cell, rowId: RowId, level: Level | null): Saved =>
   undoably(cell, () => setLevel(cell, rowId, level), rowId);

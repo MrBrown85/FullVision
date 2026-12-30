@@ -5,11 +5,16 @@ language sql set search_path = '' as $$
     insert into fv_move.stored (bucket, path, bytes, sha256) values (p_bucket, p_path, p_bytes, p_sha256) on conflict do nothing;
 $$;
 
+-- Which file a name in the bucket "work" is, <class>/<id> or its small copy.
+create or replace function fv_move.file_of(p_name text) returns uuid
+language sql immutable set search_path = '' as $$ select substr(p_name, 38, 36)::uuid $$;
+
 -- For the storage key alone: what is still to be copied back for a class.
 create or replace function public.move_files_back(p_class uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
     select coalesce(jsonb_agg(jsonb_build_object('bucket', t.bucket, 'path', t.path, 'name', t.name)), '[]') from fv_move.to_send t
-     where t.class_id = p_class and exists (select 1 from storage.objects o where o.bucket_id = 'work' and o.name = t.name)
+     where t.class_id = p_class and fv.file_is_used(fv_move.file_of(t.name))   -- one deleted may still be in storage a while
+       and exists (select 1 from storage.objects o where o.bucket_id = 'work' and o.name = t.name)
        and not exists (select 1 from storage.objects o where (o.bucket_id, o.name) = (t.bucket, t.path))
 $$;
 revoke all on function public.move_files_back(uuid) from public, anon, authenticated;

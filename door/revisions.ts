@@ -63,7 +63,7 @@ function rowsOf(cell: Cell, { asked }: Again, isGradedAgain: boolean): readonly 
   const now = readMark(cell).levels;
   return marking.rows.map(({ id, name }) => {
     const was = before?.levels.get(keyOf(id));
-    const given = [was?.level ?? 0, was?.sign ?? 0] as const;
+    const given = [was?.level ?? 0, was?.kept ?? 0] as const;
     const isAsked = !asked.criteria.length || asked.criteria.includes(keyOf(id));
     return {
       rowId: id,

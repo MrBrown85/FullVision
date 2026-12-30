@@ -2,10 +2,12 @@
 // read this way, and so is the sample class. What no screen shows any more is left behind.
 import type { Edit, Json, MarkEdit } from './change.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import { idOfNote } from './new-ids.ts';
 import { progressIdOf } from './progress.ts';
 import { isFields, list, number, text } from './reads.ts';
 import type { Put } from './reads.ts';
 import { reportIdOf } from './reports.ts';
+import { withFirstName } from './students.ts';
 import { editsOf } from './things.ts';
 import type { ThingName } from './fields.ts';
 
@@ -189,18 +191,16 @@ function studentEdits(rows: Rows, { personOf }: About): readonly Edit[] {
   return (rows['enrollments'] ?? []).flatMap((row, at) => {
     const who = people.get(row['student_id']) ?? {};
     const known = personOf(who);
+    const named = withFirstName({
+      firstName: text(who['first_name']),
+      lastName: text(who['last_name']),
+      preferred: text(who['preferred_name']),
+      pronouns: text(who['pronouns']),
+      schoolNumber: text(who['student_number']),
+      born: orNull(who['date_of_birth']),
+    });
     return [
-      // Someone they have already keeps the name they have.
-      ...(known
-        ? []
-        : make('person', row['student_id'], {
-            firstName: text(who['first_name']),
-            lastName: text(who['last_name']),
-            preferred: text(who['preferred_name']),
-            pronouns: text(who['pronouns']),
-            schoolNumber: text(who['student_number']),
-            born: orNull(who['date_of_birth']),
-          })),
+      ...(known ? [] : make('person', row['student_id'], named)), // someone they have already keeps the name they have
       ...make('student', row['id'], {
         person: known ?? text(row['student_id']),
         position: number(row['roster_position'] ?? at),
@@ -330,7 +330,6 @@ function progressEdits(rows: Rows, now: string): readonly Edit[] {
   ];
 }
 
-/** One written about several students is one for each here. The first keeps its id. */
 function observationEdits(rows: Rows, { newId, dayOf, now }: About): readonly Edit[] {
   const all = rows['observations'] ?? [];
   const followUpsOf = by(all, 'follow_up_of');
@@ -338,7 +337,7 @@ function observationEdits(rows: Rows, { newId, dayOf, now }: About): readonly Ed
     .filter(row => !row['follow_up_of'])
     .flatMap(row =>
       list(row['enrollment_ids']).flatMap((student, at) => {
-        const id = at ? newId() : text(row['id']);
+        const id = idOfNote(row, student);
         return [
           ...make('observation', id, {
             student,
@@ -363,6 +362,7 @@ function observationEdits(rows: Rows, { newId, dayOf, now }: About): readonly Ed
 }
 
 function reportEdits(rows: Rows, plain: (saved: string) => string): readonly Edit[] {
+  const noteOf = by(rows['observations'], 'id');
   return (rows['term_ratings'] ?? []).flatMap(row => {
     const place = { student: as<StudentId>(row['enrollment_id']), report: number(row['term']) };
     const words = plain(text(row['narrative_html']));
@@ -377,7 +377,9 @@ function reportEdits(rows: Rows, plain: (saved: string) => string): readonly Edi
       absences: orNull(row['absences']),
       lates: orNull(row['lates']),
       piece: list(row['mention_assessment_ids'])[0] ?? null,
-      quotes: list(row['mention_observation_ids']),
+      quotes: list(row['mention_observation_ids'])
+        .flatMap(noteOf)
+        .map(note => idOfNote(note, place.student)),
       ...(isFields(row['habits']) && row['habits']),
     });
   });
