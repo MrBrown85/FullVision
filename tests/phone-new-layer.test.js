@@ -140,3 +140,109 @@ it('keeps nothing of a class on the phone when its answer comes after the teache
   const spaces = ['about', 'classes', 'waiting', `marks ${classId}`, `marks ${TEACHER.id}`];
   for (const space of spaces) expect(host.rows.read(`fullvision ${TEACHER.id} ${space}`), space).toBe('[]');
 });
+
+/** The server ends the sign-in, a mark and a page of work are done after that, and the app puts Sign In up. */
+async function endedWithWorkWaiting() {
+  const ctx = await open();
+  await comeBackOnline(ctx);
+  sent.length = 0;
+  const [request, refresh] = [host.request, host.refresh];
+  host.request = (json, done) => setTimeout(() => done(401, '{"code":"PGRST301","message":"JWT expired"}'), 0);
+  host.refresh = done => done(null);
+  const [row] = Object.keys(levelIn(ctx));
+  const level = levelIn(ctx)[row].level === 1 ? 2 : 1;
+  ctx.FullVisionDoor.setLevel(cell, row, { level, plusMinus: 0 });
+  const student = plain(ctx.FullVisionRules.readPhoneNotIn(classId, 'sci8a21'))[0];
+  const at = { classId, studentId: student, assessmentId: 'sci8a21' };
+  const [photo, thumb] = ['the page', 'small'].map(words => host.files.put(Buffer.from(words).toString('base64'), ''));
+  const page = { photo, photoBytes: 8, thumb, thumbBytes: 5, hash: host.files.hash(photo), width: 10, height: 10 };
+  expect(plain(await ctx.FullVisionRules.phoneOneSaved(at, 'new', '', [page]))).toMatchObject({ isSaved: true });
+  await settle(300);
+  expect(ctx.FullVisionDoor.readSaving().state).toBe('problem');
+  expect(sent).toEqual([]);
+  // The last things asked of it (Teacher+Leaving.swift, signInEnded). The class goes from the phone, and what waits doesn't.
+  ctx.dispatchEvent(new ctx.Event('pagehide'));
+  await ctx.FullVisionDoor.forgetClasses();
+  close();
+  expect(host.rows.read(`fullvision ${TEACHER.id} marks ${classId}`)).toBe('[]');
+  [host.request, host.refresh] = [request, refresh];
+  return { row, level, student };
+}
+
+/** The mark and the page, as the server has them. */
+async function inServer({ row, student }) {
+  const { marks, things } = await server.exchange({ device: randomUUID(), classId, since: null, changes: [] });
+  const mark = marks.find(each => each.student === cell.studentId && each.work === cell.assessmentId);
+  const handins = things.filter(({ thing, fields }) => thing === 'handin' && fields.student === student);
+  const mine = new Set(handins.filter(({ fields }) => fields.work === 'sci8a21').map(({ id }) => id));
+  const files = things.filter(({ thing, fields }) => thing === 'file' && mine.has(fields.handin));
+  return {
+    level: JSON.stringify(mark.parts.filter(part => JSON.stringify(part).includes(row))),
+    pages: await Promise.all(files.map(async ({ id }) => (await server.stored(`${classId}/${id}`)).text())),
+  };
+}
+
+it('sends what waited, once, when the same teacher signs in again after the server ended their sign-in', async () => {
+  const left = await endedWithWorkWaiting();
+  const before = await inServer(left);
+  expect(before.pages).toEqual([]);
+
+  // Demo Mode in between, from the same Sign In.
+  const session = host.session;
+  host.session = () => null;
+  const demo = await runPack({ host, storage: host.storage, pack: packForPhone });
+  demo.ctx.crypto.randomUUID = () => randomUUID();
+  await demo.ctx.FullVisionDoor.openDemo();
+  await demo.ctx.FullVisionDoor.signOut(true);
+  demo.close();
+  [host.session, host.signedIn] = [session, true];
+
+  const again = await open();
+  await comeBackOnline(again);
+  expect(levelIn(again)[left.row].level).toBe(left.level);
+  await comeBackOnline(await open());
+  expect(new Set(sent).size).toBe(sent.length);
+  const after = await inServer(left);
+  expect(after.level).not.toBe(before.level);
+  expect(after.pages).toEqual(['the page']);
+  expect(host.files.waiting()).toBe('[]');
+});
+
+it('shows and sends none of it to another teacher who signs in there, and keeps it through their Sign Out', async () => {
+  const left = await endedWithWorkWaiting();
+  const before = await inServer(left);
+  const session = host.session;
+  const other = { id: 'bbbbbbbb-0000-4000-8000-00000000000b', email: 'other@example.ca' };
+  host.session = () =>
+    host.signedIn
+      ? JSON.stringify({ access_token: 'theirs', expires_at: Date.now() / 1000 + 3600, user: other })
+      : null;
+  const { my_classes: classes, exchange } = host.answers;
+  const asked = [];
+  host.answers.my_classes = () => [];
+  host.answers.exchange = given => {
+    asked.push(given);
+    return { number: 1, whole: true, outcomes: [], things: [], marks: [], returns: [] };
+  };
+  host.requests.length = 0;
+  const run = await runPack({ host, storage: host.storage, pack: packForPhone });
+  run.ctx.crypto.randomUUID = () => randomUUID();
+  run.ctx.FullVisionTeacher.setOnline(true);
+  expect(await run.ctx.FullVisionDoor.openSignedIn()).toBe(null);
+  await comeBackOnline(run.ctx);
+  expect(plain(run.ctx.FullVisionDoor.readEveryClass())).toEqual([]);
+  expect(asked.flatMap(given => given.p_changes)).toEqual([]);
+  expect(asked.filter(given => given.p_class === classId)).toEqual([]);
+  expect(host.requests.filter(({ path }) => path.startsWith('/storage/'))).toEqual([]);
+  expect(await run.ctx.FullVisionDoor.signOut(true)).toBe(null);
+  run.close();
+  expect(await inServer(left)).toEqual(before);
+
+  Object.assign(host.answers, { my_classes: classes, exchange });
+  [host.session, host.signedIn] = [session, true];
+  const back = await open();
+  await comeBackOnline(back);
+  expect(levelIn(back)[left.row].level).toBe(left.level);
+  expect((await inServer(left)).level).not.toBe(before.level);
+  expect((await inServer(left)).pages).toEqual(['the page']);
+});

@@ -19,6 +19,8 @@ import { isHereNow } from './setAside.ts';
 import { countGivenUp } from './todaysWaiting.ts';
 
 export * from '../data-api/account.ts';
+// Not today's, which takes the photos still waiting for today's tables too.
+export { forgetClasses } from '../layer/browser-store.ts';
 
 /** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
 export async function signOut(force: boolean): Promise<string | null> {
