@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -24,7 +24,8 @@ const MADE_UP = [
     sentiment: 'strength',
     context: 'small-group',
     dims: ['respect'],
-    uses: 12,
+    // The live layer counts these itself, from the notes a starter began.
+    uses: ON_LIVE_LAYER ? 0 : 12,
   }),
   starter('s2', 'Rushed the write-up', { sentiment: 'growth' }),
   starter('s3', 'Checked the answer twice'),

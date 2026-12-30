@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
+import { changesMade } from './new-changes.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -357,7 +358,7 @@ test('Escape puts back what was saved and leaves the box (D6)', async ({ page })
   await page.keyboard.press('Escape');
   await expect(last).toHaveValue('Zimmer');
   await expect(last).not.toBeFocused();
-  expect(await calls(page, 'update_student')).toEqual([]);
+  expect(await changesMade(page, 'update_student')).toEqual([]);
 });
 
 test('a blank first name is refused: the saved one returns, with a red edge for a moment (D7)', async ({ page }) => {
