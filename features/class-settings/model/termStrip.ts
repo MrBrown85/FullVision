@@ -36,11 +36,9 @@ export function termStrip(terms: readonly TermDates[]): TermStrip | null {
   const whole = terms
     .filter(({ starts, ends }) => isDay(starts) && isDay(ends) && starts <= ends)
     .map(term => ({ ...term, from: dayNumber(term.starts), to: dayNumber(term.ends) }));
-  const starts = whole.map(term => term.starts).sort();
-  const [first, last] = [starts[0], starts.at(-1)];
-  if (first === undefined || last === undefined) return null;
-  // By the last to start: a first term from before the summer, as Demo Mode's can be, is still this year's.
-  const year = schoolYearOf(last);
+  const first = whole.map(({ starts }) => starts).sort()[0];
+  if (first === undefined) return null;
+  const year = schoolYearOf(first);
   const from = Math.min(dayNumber(`${year}-09-01`), dayNumber(first));
   const to = Math.max(dayNumber(`${year + 1}-06-30`), ...whole.map(term => term.to));
   const leftOf = (day: number) => ((day - from) / (to - from + 1)) * 100;
