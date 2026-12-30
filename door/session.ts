@@ -1,7 +1,7 @@
 // Who is signed in, and what is asked of the new database for them. The sign-in itself is today's until everyone has moved,
 // so this is the one file of door/ that touches it (shared/session-calls.ts).
 import '../data-api/layer.ts';
-import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
 import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
@@ -34,11 +34,10 @@ export function savedTeacher(): { readonly id: TeacherId; readonly name: string 
   return id ? { id: id as TeacherId, name: textOf(fieldsOf(user['user_metadata'])['display_name']) } : null;
 }
 
-/** Not to be asked again as it is: the server heard, and won't. */
+/** The sign-in is over, and nothing is to be asked until there is another. */
 export class Refused extends Error {}
-const NOT_ALLOWED = '42501';
-/** Of one class alone (database/functions/exchange.sql), so the sign-in is good. */
-const NOT_THIS_CLASS = 'not your class';
+/** What the new database's own functions say to a visitor. Its other refusals are of one class or change. */
+const NOBODY = 'not signed in';
 
 /** The server was there, and couldn't do it. `status` is the web server's own, for who is at fault. */
 class Answered extends Error {
@@ -60,10 +59,16 @@ function renewed(): Promise<boolean> {
   return renewing;
 }
 
+/** As long as the server is given to answer before the connection is called silent. The answer may still come. */
+const SILENT_AFTER = 30_000;
+let hearSilence = (): void => undefined;
+export const onSilence = (hear: () => void): void => void (hearSilence = hear);
+
 async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
   const send = async () => {
-    const answer = await session.client()?.rpc(name, asks);
+    const silence = setTimeout(hearSilence, SILENT_AFTER);
+    const answer = await Promise.resolve(session.client()?.rpc(name, asks)).finally(() => clearTimeout(silence));
     if (!answer) throw new Error('There is no server to ask.');
     const { error, status = 0 } = answer;
     return { ...answer, status, hasEnded: Boolean(error) && _isSessionExpiredRpcError(error, status) };
@@ -74,7 +79,7 @@ async function ask(name: string, asks: object): Promise<unknown> {
   if (!error) return data;
   const { message } = error;
   const code = textOf(fieldsOf(error)['code']);
-  if (hasEnded || (code === NOT_ALLOWED && message !== NOT_THIS_CLASS)) throw new Refused(message);
+  if (hasEnded || message === NOBODY) throw new Refused(message);
   throw code ? new Answered(message, code, status) : error;
 }
 
@@ -128,12 +133,19 @@ function bucket() {
   return client.storage.from('work');
 }
 
+/** The storage says why by a number, its own or the web server's. With none, there was no answer. */
+function storageFault(error: Error): Error {
+  const { status, statusCode } = fieldsOf(error);
+  const own = numberOf(status) ?? 0;
+  return own ? new Answered(error.message, textOf(statusCode) || String(own), own) : error;
+}
+
 export const files: FileDoor = {
   async put(name, data) {
     if (standIn) return standIn.put(name, data);
     // One that came broken goes up again over itself. The server refuses any that it has whole.
     const { error } = await bucket().upload(name, data, { contentType: data.type, upsert: true });
-    if (error) throw error;
+    if (error) throw storageFault(error);
   },
   async get(name) {
     if (standIn) return standIn.get(name);

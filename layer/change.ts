@@ -73,6 +73,9 @@ export interface Change {
   readonly touched: readonly Touched[];
   /** Refused, it stays on the device for the teacher to deal with. */
   readonly staysIfRefused?: true;
+  /** The server couldn't take it, or it needs one that is so (aside.ts). `covered`: by the place of its edit, the change
+      that has done it over since, here. `makes`: the ids that are nowhere until it is in. */
+  readonly aside?: { readonly covered: Readonly<Record<number, string>>; readonly makes: readonly string[] };
 }
 
 /** A change the server would not take, and why. */
@@ -173,5 +176,5 @@ export const isAlike = (some: readonly Held[], others: readonly Held[]): boolean
   some.every(held => isSame(held.put, others.find(other => partKey(other) === partKey(held))?.put));
 
 /** Whether the server was there and couldn't do what it was asked: the database's errors have a code, and no internet has none. */
-export const wasAnswered = (failure: unknown): boolean =>
+export const wasAnswered = (failure: unknown): failure is { readonly code: unknown } =>
   typeof failure === 'object' && failure !== null && 'code' in failure && Boolean(failure.code);

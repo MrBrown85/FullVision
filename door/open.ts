@@ -41,7 +41,9 @@ async function openLayer(teacher: TeacherId): Promise<void> {
   const store = await browserStore(teacher);
   const parts = putTogether({ teacher, server, store, door: files, changed: sendSoon });
   await parts.changes.open(placeOf(teacher));
-  await parts.files.waiting(); // the sync dot says so from the start
+  // The sync dot and Sign Out say what waits from the start, in the classes not shown too.
+  for (const classId of await store.classesWaiting()) await parts.changes.open(classId);
+  await parts.files.waiting();
   const classes = await openClassList({ teacher, server, store, changes: parts.changes });
   stopTelling();
   openFor({ ...parts, classes });

@@ -20,12 +20,14 @@ export function memoryStore(device: string): Store {
       const kept = at(change.classId);
       classes.set(change.classId, { ...kept, waiting: [...kept.waiting, change] });
     },
-    async land({ classId, number, marks, whole, answered, refused }: Landing) {
+    async land({ classId, number, marks, whole, answered, refused, moved }: Landing) {
       const kept = at(classId);
       classes.set(classId, {
         number,
         marks: whole ? marks : { ...kept.marks, ...marks },
-        waiting: kept.waiting.filter(change => !answered.includes(change.id)),
+        waiting: kept.waiting
+          .filter(change => !answered.includes(change.id))
+          .map(change => moved.find(({ id }) => id === change.id) ?? change),
         refused: [...kept.refused, ...refused],
       });
     },

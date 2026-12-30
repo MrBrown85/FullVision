@@ -82,12 +82,13 @@ class AppStore implements Store {
     this.#write([row(this.#waiting, change.id, change)]); // before anything waits
   }
 
-  async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
+  async land({ classId, number, marks, whole, answered, refused, moved }: Landing): Promise<void> {
     const space = this.#marks(classId);
     this.#write([
       ...(whole ? [{ space }] : []),
       ...Object.entries(marks).map(([key, mark]) => row(space, key, mark)),
       row(this.#numbers, classId, number),
+      ...moved.map(change => row(this.#waiting, change.id, change)),
       ...answered.map(key => ({ space: this.#waiting, key })),
       ...refused.map(refusal => row(this.#refused(classId), refusal.change.id, refusal)),
     ]);

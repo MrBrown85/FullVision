@@ -123,7 +123,7 @@ class BrowserStore implements Store {
     await Promise.all(this.#notes.left().map(change => this.#write(change)));
   }
 
-  async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
+  async land({ classId, number, marks, whole, answered, refused, moved }: Landing): Promise<void> {
     const stores = ['classes', 'marks', 'waiting', 'refused'];
     const work = this.#database.transaction(stores, 'readwrite', { durability: 'strict' });
     const rows = work.objectStore('marks');
@@ -134,6 +134,10 @@ class BrowserStore implements Store {
     for (const id of answered) {
       const found = waiting.index('id').getKey(id);
       found.onsuccess = () => found.result !== undefined && waiting.delete(found.result);
+    }
+    for (const change of moved) {
+      const found = waiting.index('id').getKey(change.id);
+      found.onsuccess = () => found.result !== undefined && waiting.put(change, found.result);
     }
     for (const { change, why } of refused)
       work.objectStore('refused').put({ classId, id: change.id, change, why } satisfies RefusalRow);

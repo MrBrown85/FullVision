@@ -28,7 +28,7 @@ export interface Files {
   isLeft(id: FileId): boolean;
   /** Takes these off the device, though the server never had them. */
   drop(ids: readonly FileId[]): Promise<void>;
-  /** Those still here. `isHeld`: the change that named it was refused, so it can't go up and stays here. */
+  /** Those still here. `isHeld`: the change that named it was refused, or can't be taken, so it can't go up and stays here. */
   waiting(): Promise<readonly { readonly id: FileId; readonly classId: ClassId; readonly isHeld: boolean }[]>;
 }
 
@@ -43,6 +43,12 @@ interface Needs {
 
 const fileName = (classId: ClassId, id: FileId): string => `${classId}/${id}`;
 const smallName = (classId: ClassId, id: FileId): string => `${fileName(classId, id)}-small`;
+
+/** The server answered, so it isn't the connection's fault. Passing: it goes up again. */
+class NotWhole extends Error {
+  readonly code = 'not whole';
+  readonly status = 500;
+}
 
 class OpenFiles implements Files {
   readonly #needs: Needs;
@@ -102,15 +108,16 @@ class OpenFiles implements Files {
     await changes.send([...new Set(ready.map(({ classId }) => classId))]);
   }
 
-  /** The server has no row for it, and no change that would make one waits. */
+  /** The server has no row for it, and no change that would make one is on its way. */
   #isHeld = (classId: ClassId, id: FileId): boolean =>
-    !Object.keys(this.#needs.changes.read(classId, `file/${id}`).parts).length;
+    !Object.keys(this.#needs.changes.read(classId, `file/${id}`).parts).length ||
+    this.#needs.changes.isAside(classId, `file/${id}`);
 
   async #sendOne(classId: ClassId, id: FileId): Promise<void> {
     const { store, door } = this.#needs;
     const kept = await store.file(id);
     if (!kept) return;
-    let fault = new Error('The file did not arrive whole.');
+    let fault: Error = new NotWhole('The file did not arrive whole.');
     try {
       await door.put(fileName(classId, id), kept.data);
       if (kept.small) await door.put(smallName(classId, id), kept.small);

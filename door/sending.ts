@@ -1,11 +1,12 @@
 // When what waits is sent, and the server asked for what is new: a moment after each change, again and again while there is
 // no answer, when the internet is back, when the page is looked at again, and now and then while it is open.
 import { note } from '../data-api/news.ts';
+import { isOwnFault } from '../layer/aside.ts';
 import { wasAnswered } from '../layer/change.ts';
 import type { ClassId } from './ids.ts';
 import { tellElsewhere } from './changes.ts';
 import { layer } from './parts.ts';
-import { meet, Refused, savedTeacher } from './session.ts';
+import { meet, onSilence, Refused, savedTeacher } from './session.ts';
 
 /** Long enough for one press's changes to go together. */
 const SOON = 50;
@@ -14,9 +15,13 @@ const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 30_000;
 /** While nothing is wrong, for what was done on another device. */
 const LOOK_AGAIN = 60_000;
+/** How long it may go on failing before the sync dot says so. */
+const SAID_AFTER = 30_000;
 
-type Line = 'fine' | 'no answer' | 'signed out';
+/** 'no answer': not for long yet. 'silent': the connection gives none. 'trouble': the server answers, and can't. */
+type Line = 'fine' | 'no answer' | 'silent' | 'trouble' | 'signed out';
 let line: Line = 'fine';
+let failingSince: number | null = null;
 let isAllowed = false;
 let allow = (): void => undefined;
 let allowed = new Promise<void>(resolve => (allow = resolve));
@@ -43,6 +48,16 @@ function setLine(now: Line): void {
   line = now;
   note({ data: true, saving: true }); // a page says of its class whether it could be checked
 }
+
+function lineAfter(failure: unknown): Line {
+  if (failure instanceof Refused) return 'signed out';
+  failingSince ??= Date.now();
+  // What was sent is at fault, so time won't mend it.
+  if (isOwnFault(failure)) return 'trouble';
+  if (Date.now() - failingSince < SAID_AFTER) return 'no answer';
+  return wasAnswered(failure) ? 'trouble' : 'silent';
+}
+onSilence(() => line !== 'signed out' && setLine('silent'));
 
 function sendIn(milliseconds: number, go = tryAgain): void {
   clearTimeout(timer);
@@ -86,13 +101,14 @@ async function sendAll(): Promise<void> {
     } while (asked);
     if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
-    lastAnswer = new Date().toISOString();
+    failingSince = null;
+    if (!layer().changes.saving().waiting) lastAnswer = new Date().toISOString();
     setLine('fine');
     sendIn(LOOK_AGAIN);
   } catch (failure) {
-    const isOver = failure instanceof Refused;
-    setLine(isOver ? 'signed out' : 'no answer');
-    if (!isOver) sendIn(wait);
+    const now = lineAfter(failure);
+    setLine(now);
+    if (now !== 'signed out') sendIn(wait);
     wait = Math.min(wait * 2, LONGEST_WAIT);
     throw failure;
   } finally {

@@ -4,6 +4,7 @@ What the screens read and save through, on the new database (`database/`), live 
 
 - `change.ts`: what a change is, and what the server is sent and answers.
 - `view.ts`: the server's copy with the waiting changes laid over it.
+- `aside.ts`: a change the server can't take: how it is told from the server's own trouble, what waits with it, when it is let go.
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
 - `things.ts`: everything of a class that isn't a mark: the class and its settings, categories, units, courses, folders and competencies. `fields.ts` lists what each holds, with `work-fields.ts` for students' work; the database's list is `database/tables/095-field.sql`.
 - `no-school.ts`: a class's No School days, and the dates each one moved.
@@ -44,3 +45,5 @@ What the screens read and save through, on the new database (`database/`), live 
   - `steps.ts`: the steps to undo and redo.
 
 A change comes off the list only when the server has answered for it. One that put files in and was refused is kept beside it, with why, until the teacher has dealt with it. No answer, a fault or being signed out all mean: send it again.
+
+An error of the server's own that is about what was sent is different (`aside.ts`). The changes are sent in halves until the one at fault is found, the rest go in, and that one is set aside. It stays on the device and on screen, the sync dot says so, Sign Out counts it, and it is tried again at each opening, every ten minutes and when the dot is pressed. Whatever needs it (a mark for a student it makes, its Undo) waits with it. It is let go only when later changes made here have set everything it set. Tried again, it goes as a device of its own with its own time, so it never comes back over a newer mark, and it isn't shown over one either.

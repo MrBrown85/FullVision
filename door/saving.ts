@@ -10,17 +10,19 @@ export type { Saving };
 
 const SAVED: Saving = { state: 'saved', words: 'All changes saved' };
 const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
+const NOT_SAVED = "Some changes couldn't be saved";
 const NOT_LOADED = "Couldn't load this class.";
 
 function problem(): string {
   const { hasProblem, isDeviceFull } = layer().changes.saving();
   if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
-  if (hasProblem) return "Some changes couldn't be saved";
+  if (hasProblem) return NOT_SAVED;
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
   if (!countWaiting()) return '';
   if (isSignedOut()) return 'Signed out — changes are waiting until you sign in';
-  return isOffline() ? 'Offline — changes are saved on this device' : '';
+  if (isOffline() || readLine() === 'silent') return 'Offline — changes are saved on this device';
+  return readLine() === 'trouble' ? NOT_SAVED : '';
 }
 
 /** How much has yet to reach the server: changes, and files. */
@@ -50,6 +52,7 @@ export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 
 /** A click on the dot when there is a problem, or Try Again on a page. */
 export const trySavingAgain = (): void => {
+  layer().changes.tryAside();
   const open = openClassId();
   const again = open && !isHere(open) ? readClassAgain(open) : sendNow();
   again.catch(() => undefined); // the dot says so
