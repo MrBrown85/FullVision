@@ -1,0 +1,188 @@
+// Writing a student handed in, once they press Replace Photos or Withdraw: their words are never lost to it. The student's
+// page and the server's function are the real ones, on a local database (student.js). The new layer only.
+import { openGrader } from '../e2e/new-grader.js';
+import { madeUpPage } from '../e2e/student-photo.js';
+import { ask, quoted } from './local-database.js';
+import { expect, test } from './saves.js';
+import { openStudent } from './student.js';
+import { IS_NEW, SERVER } from './where.js';
+
+test.skip(!IS_NEW, 'The new layer only');
+
+const OLD = 'The bean plant leaned toward the window for nine days.';
+const SLOW = { timeout: 30_000 };
+
+const shown = (on, name) => on.getByRole('button', { name, exact: true }).filter({ visible: true });
+const card = (phone, title) => phone.getByRole('article', { name: title });
+const act = (phone, what) => phone.locator(`[data-act="${what}"]:visible`).first();
+const sheet = phone => phone.getByRole('textbox', { name: 'Your writing' });
+/** Its words, a line to a paragraph. */
+const lines = async phone => (await sheet(phone).innerText()).split('\n').filter(line => line.trim());
+
+/** A piece that takes this, and Ada's phone, on Assignments. */
+async function start({ page, database, browser }, title, takes) {
+  const lab = await database.call('create_assessment', {
+    p_course_id: database.course,
+    p_title: title,
+    p_score_mode: 'points',
+    p_max_points: 10,
+  });
+  await ask(`update fv.class set student_page = true, send_work = true where id = ${quoted(database.course)};
+    update fv.assessment set takes = ${quoted(`{${takes}}`)}::text[] where id = ${quoted(lab)}`);
+  const phone = await openStudent(browser, database, { first: 'Ada', number: '9000001' });
+  await expect(card(phone, title)).toBeVisible();
+  return { page, course: database.course, lab, title, phone };
+}
+
+/** The words in now, and how many photos. */
+const isIn = async lab => {
+  const rows = await ask(`select coalesce(json_agg(json_build_array(fv.writing_words(h.writing),
+      (select count(*) from fv.file f where f.handin_id = h.id and f.gone_at is null))), '[]')
+    from fv.handin h where h.assessment_id = ${quoted(lab)} and h.gone_at is null`);
+  return JSON.parse(rows);
+};
+const draftOf = lab => ask(`select fv.writing_words(body) from fv.draft where assessment_id = ${quoted(lab)}`);
+
+async function pressHandIn(phone) {
+  await shown(phone, 'Hand In').click();
+  await expect(
+    phone.getByRole('heading', { name: 'Handed In', exact: true }).filter({ visible: true }).first(),
+  ).toBeVisible(SLOW);
+}
+
+/** Hands in OLD, and opens the page again. */
+async function handInOld({ phone, title, lab }) {
+  await shown(card(phone, title), 'Hand In Work').click();
+  await shown(phone, 'Write in FullVision').click();
+  await sheet(phone).pressSequentially(OLD);
+  await expect.poll(() => draftOf(lab), SLOW).toBe(OLD);
+  await act(phone, 'writing-back').click();
+  await pressHandIn(phone);
+  expect(await isIn(lab)).toEqual([[OLD, 0]]);
+  await phone.reload();
+}
+
+/** The card's own Replace Photos and Withdraw. */
+async function openCard({ phone, title }) {
+  await shown(card(phone, title), 'View or Change Work').click();
+  await expect(act(phone, 'send-replace')).toBeVisible();
+}
+async function pressReplace(at) {
+  await openCard(at);
+  await act(at.phone, 'send-replace').click();
+  await act(at.phone, 'send-ask-yes').click();
+  await expect(at.phone.locator('#sp-send-title')).toBeVisible();
+}
+async function pressWithdraw(at) {
+  await openCard(at);
+  await act(at.phone, 'send-unsend').click();
+  await act(at.phone, 'send-ask-yes').click();
+  await expect(shown(card(at.phone, at.title), 'Hand In Work')).toBeVisible(SLOW);
+  expect(await isIn(at.lab)).toEqual([]);
+}
+const openWriting = phone => shown(phone, 'Edit Your Writing').click();
+
+/** What today's page left behind before Replace opened with the writing: a draft with none of it. */
+async function strayDraft({ phone, lab }, text) {
+  const body = { v: 1, blocks: text ? [{ t: 'p', c: [{ x: text }] }] : [] };
+  const saved = await phone.evaluate(
+    ([assessment_id, words]) =>
+      window.StudentPage.askClass('writing-save', { assessment_id, body: words, base_rev: 0 }),
+    [lab, body],
+  );
+  expect(saved.ok).toBe(true);
+  await ask(`update fv.draft set saved_at = '2026-12-30T12:00:00-08:00' where assessment_id = ${quoted(lab)}`);
+}
+
+/** What the teacher reads on the student's work. */
+async function teacherReads({ page, course, title }, ...said) {
+  await page.goto(`/gradebook?course=${course}`);
+  await openGrader(page, 'Ada Birch', title);
+  for (const words of said) await expect(page.getByRole('region', { name: 'Student Work' })).toContainText(words, SLOW);
+}
+
+test('Replace opens with the writing that was handed in, and the teacher reads it with what was added', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean Added To', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  await openWriting(at.phone);
+  expect(await lines(at.phone)).toEqual([OLD]);
+  await sheet(at.phone).press('End');
+  await at.phone.keyboard.type(' Then it stopped.');
+  const both = `${OLD} Then it stopped.`;
+  await expect.poll(() => draftOf(at.lab), SLOW).toBe(both);
+  await act(at.phone, 'writing-back').click();
+  await pressHandIn(at.phone);
+  expect(await isIn(at.lab)).toEqual([[both, 0]]);
+  await teacherReads(at, both);
+  await at.phone.context().close();
+});
+
+test('a photo handed in with Replace goes beside the writing, not in place of it', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean and a Photo', 'photos,writing');
+  await handInOld(at);
+  await pressReplace(at);
+  const { file } = await madeUpPage(at.phone);
+  await at.phone.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
+  await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD);
+  await expect(shown(at.phone, 'Hand In')).toBeEnabled();
+  await pressHandIn(at.phone);
+  await expect.poll(() => isIn(at.lab), SLOW).toEqual([[OLD, 1]]);
+  await teacherReads(at, OLD);
+  await at.phone.context().close();
+});
+
+test('with no internet as Replace opens, nothing can be handed in until the writing is there', async ({
+  page,
+  database,
+  browser,
+}) => {
+  const at = await start({ page, database, browser }, 'Bean Offline', 'photos,writing');
+  await handInOld(at);
+  await openCard(at);
+  const cut = SERVER.url + '/functions/**';
+  const refuse = route => route.abort('internetdisconnected');
+  await at.phone.context().route(cut, refuse);
+  await act(at.phone, 'send-replace').click();
+  await act(at.phone, 'send-ask-yes').click();
+  const { file } = await madeUpPage(at.phone);
+  await at.phone.locator('input.sp-send-input:not([capture])').first().setInputFiles(file);
+  await expect(at.phone.locator('.sp-send-page, [data-act="send-remove"]').first()).toBeAttached();
+  await expect(at.phone.getByText('The writing did not load.')).toBeVisible();
+  await expect(shown(at.phone, 'Hand In')).toBeDisabled();
+  await at.phone.context().unroute(cut, refuse);
+  await expect(at.phone.locator('.sp-wr-card')).toContainText(OLD, SLOW);
+  await pressHandIn(at.phone);
+  await expect.poll(() => isIn(at.lab), SLOW).toEqual([[OLD, 1]]);
+  await at.phone.context().close();
+});
+
+for (const [what, text, kept] of [
+  ['one letter', 'x', [OLD, 'x']],
+  ['nothing in it', '', [OLD]],
+])
+  for (const way of ['Replace', 'Withdraw'])
+    test(`${way} keeps the writing beside a draft begun before with ${what}`, async ({ page, database, browser }) => {
+      const at = await start({ page, database, browser }, `Bean ${way} ${what}`, 'photos,writing');
+      await handInOld(at);
+      await strayDraft(at, text);
+      if (way === 'Replace') await pressReplace(at);
+      else {
+        await pressWithdraw(at);
+        await shown(card(at.phone, at.title), 'Hand In Work').click();
+      }
+      await openWriting(at.phone);
+      expect(await lines(at.phone)).toEqual(kept);
+      await act(at.phone, 'writing-back').click();
+      await pressHandIn(at.phone);
+      expect(await isIn(at.lab)).toEqual([[kept.join('\n'), 0]]);
+      await at.phone.context().close();
+    });
