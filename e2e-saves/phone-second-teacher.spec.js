@@ -185,3 +185,33 @@ for (const [how, site] of COMES_BACK)
     await leaveOneWaiting(phone, saves, words);
     await goesFrom(phone, words, 35);
   });
+
+test('on the phone, the same teacher signing in twice in one page is back the second time too', async ({ phone }) => {
+  test.skip(!IS_NEW, 'The new layer only');
+  const saves = { sent: [], onSave: null };
+  const words = `Seen in the gym ${randomUUID()}`;
+  await onDay(phone, -10);
+  await answerPage(phone, saves);
+  await phone.goto(APP);
+  await signIn(phone, TEACHER);
+  await shut(phone, STUDENT_PAGE);
+  // They are in as the page opens. The server takes a moment to say that is over, and the form comes up in the same page.
+  const letSignIn = await endSignIn(phone);
+  const slowly = async route => {
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    await route.fallback();
+  };
+  await phone.context().route('**/auth/v1/**', slowly);
+  await open(phone, APP);
+  await expect(phone.locator('#m-form-signin')).toBeVisible();
+  await phone.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // back from another app
+  await expect.poll(() => isCounting(phone)).toBe(true);
+  await phone.context().unroute('**/auth/v1/**', slowly);
+  await letSignIn();
+
+  await onDay(phone, 0);
+  await signIn(phone, TEACHER);
+  expect(await isCounting(phone)).toBe(false);
+  await leaveOneWaiting(phone, saves, words);
+  await goesFrom(phone, words, 35);
+});
