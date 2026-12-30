@@ -2,7 +2,9 @@
 // sign-in page is tested with. Emails, Google and Sign Out all come back to /login.html, at this app's own address.
 import { expect, test } from '@playwright/test';
 import { mockAuth, mockPersistentAuthFlow, seedAssessments, seedCourse, seedStudents, TEACHER } from './helpers.js';
-import { isBrowsersOwn, NEW_APP } from './new-app.js';
+import { isBrowsersOwn, NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { editsWaiting } from './new-changes.js';
+import { chooseCell } from './new-grader.js';
 
 const PASSWORD = 'test1234!';
 const SIGN_IN = NEW_APP + '/login.html';
@@ -321,19 +323,38 @@ test('the Demo Mode link keeps a score not sent yet unless the teacher says to g
   await signedIn(page, 'waits@example.com');
   await page.addInitScript(() => {
     const ask = window._supabase.rpc;
-    window._supabase.rpc = (name, ...rest) =>
-      sessionStorage.getItem('e2e-holds') === name ? new Promise(() => {}) : ask(name, ...rest);
+    // The live layer's one call has every change in it. A score's names the work.
+    const isScore = (name, asks) =>
+      name === 'upsert_score' || asks?.p_changes?.some(({ edits }) => edits.some(edit => 'work' in edit));
+    window._supabase.rpc = (name, asks, ...rest) =>
+      sessionStorage.getItem('e2e-holds') && isScore(name, asks) ? new Promise(() => {}) : ask(name, asks, ...rest);
   });
-  await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'upsert_score'));
+  await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'scores'));
   await page.goto(NEW_APP + '/dashboard');
   await expect(roster(page)).not.toHaveCount(0);
-  const score = { p_enrollment_id: 'e0000000-0000-4000-8000-000000000001', p_assessment_id: 'a0', p_value: 3 };
-  await page.evaluate(each => window.v2Queue.enqueue('upsert_score', each), score);
-  const waiting = () =>
-    page.evaluate(async () => {
+  // Each layer keeps what waits in a place of its own.
+  if (ON_LIVE_LAYER) {
+    await page.goto(NEW_APP + '/gradebook');
+    await chooseCell(
+      page
+        .getByRole('row', { name: /Avery Adams/ })
+        .locator('[data-column]')
+        .first(),
+    );
+    await page.keyboard.type('3');
+    await page.keyboard.press('Enter');
+  } else {
+    const score = { p_enrollment_id: 'e0000000-0000-4000-8000-000000000001', p_assessment_id: 'a0', p_value: 3 };
+    await page.evaluate(each => window.v2Queue.enqueue('upsert_score', each), score);
+  }
+  const waiting = async () => {
+    if (ON_LIVE_LAYER)
+      return (await editsWaiting(page)).filter(({ part }) => part === 'level').map(({ put }) => put.level);
+    return page.evaluate(async () => {
       await window.v2Queue.ready();
       return window.v2Queue.queued('upsert_score').map(({ payload }) => payload.p_value);
     });
+  };
   await expect.poll(waiting).toEqual([3]);
 
   await page.goto(SIGN_IN + '?demo=1');

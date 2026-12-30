@@ -4,6 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { changesMade } from './new-changes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 // The wide font is a style the page's own rules would refuse.
@@ -264,7 +265,7 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await expect(name(page)).toHaveCSS('border-color', red);
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
-  expect(await calls(page, 'update_course')).toEqual([]);
+  expect(await changesMade(page, 'update_course')).toEqual([]);
   await name(page).fill('S');
   await expect(name(page)).toHaveAccessibleDescription('');
   await expect(name(page)).not.toHaveCSS('border-color', red);
@@ -284,7 +285,7 @@ test('looking and leaving writes nothing, whatever spaces are stored (O6)', asyn
   await row(page, 'Chess').click();
   await expect(heading(page, 'Chess')).toBeVisible();
   expect(await page.evaluate(cid => window.COURSES[cid].description, ART)).toBe('Room 101\n');
-  expect(await calls(page, 'update_course')).toEqual([]);
+  expect(await changesMade(page, 'update_course')).toEqual([]);
 });
 
 test('changes the description on leaving it (O6)', async ({ page }) => {
