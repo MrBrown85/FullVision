@@ -36,9 +36,9 @@ const runOut = page =>
     localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1 }));
   });
 
-for (const [how, name, says] of [
-  ['plane', 'with no internet', 'Offline — changes are saved on this device'],
-  ['silent', 'on Wi-Fi that never answers', 'Syncing...'],
+for (const [how, name, says, givenUp] of [
+  ['plane', 'with no internet', 'Offline — changes are saved on this device', 4000],
+  ['silent', 'on Wi-Fi that never answers', 'Syncing...', 13_000],
 ])
   test(`the sign-in has run out: ${name} the class opens, and a mark goes once the server answers`, async ({
     page,
@@ -57,6 +57,8 @@ for (const [how, name, says] of [
     await page.keyboard.type(String(fresh));
     await page.keyboard.press('Enter');
     await expect(dot(page, says)).toBeAttached();
+    await page.waitForTimeout(givenUp); // asking about the sign-in has been given up, and the teacher is not sent to Sign In
+    await expect(student(page)).toBeVisible({ timeout: 1000 });
     expect(await stored()).toBe(before);
 
     await bringBack();

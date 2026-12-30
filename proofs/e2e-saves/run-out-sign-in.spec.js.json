@@ -1,37 +1,38 @@
 {
   "proofs": {
     "the sign-in has run out: on Wi-Fi that never answers the class opens, and a mark goes once the server answers": {
-      "commit": "8a2f34959",
+      "commit": "1a43eca3a",
       "config": "playwright.saves.config.js",
       "date": "2026-12-29",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toBeVisible() failed; Locator: getByRole('rowheader').getByRole('link', { name: 'Cleo Dale', exact: true }); Expected: visible; Error: element(s) not found",
       "fault": {
-        "find": "if (res.timedOut) throw new Error('The session check timed out');",
-        "replace": "if (res.timedOut) return _leaveSignedOut();"
+        "find": "else begun.catch(reportError);",
+        "replace": "else await begun;"
       },
-      "line": 634,
-      "reason": "the test stayed green",
-      "result": "not proved",
+      "line": 71,
+      "result": "proved",
       "runner": "playwright",
-      "source": "shared/supabase.ts",
-      "sourceHash": "5e4389436696893d",
-      "testHash": "f5e92f4e6ee54daa",
-      "why": "On Wi-Fi that never answers, a teacher is sent to Sign In from their own class."
+      "source": "door/open.ts",
+      "sourceHash": "faec96eb2467a008",
+      "testHash": "82c6be599a2bb072",
+      "why": "On Wi-Fi that never answers, the class saved on the computer doesn't open until the sign-in check gives up."
     },
     "the sign-in has run out: with no internet the class opens, and a mark goes once the server answers": {
-      "commit": "8a2f34959",
+      "commit": "1a43eca3a",
       "config": "playwright.saves.config.js",
       "date": "2026-12-29",
       "fault": {
-        "find": "if (res.timedOut) throw new Error('The session check timed out');",
-        "replace": "if (res.timedOut) return _leaveSignedOut();"
+        "find": "            console.warn('Session check could not tell after retries:', passing);\n            break;",
+        "replace": "            return _leaveSignedOut();"
       },
-      "line": 634,
+      "line": 649,
       "reason": "the test stayed green",
       "result": "not proved",
       "runner": "playwright",
       "source": "shared/supabase.ts",
       "sourceHash": "5e4389436696893d",
-      "testHash": "f5e92f4e6ee54daa",
+      "testHash": "82c6be599a2bb072",
       "why": "A teacher with no internet is sent to Sign In and can't open their class."
     }
   },

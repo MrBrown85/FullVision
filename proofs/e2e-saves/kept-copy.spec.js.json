@@ -1,7 +1,7 @@
 {
   "proofs": {
     "a printed copy from the database shows the report, and nothing in it loads or runs": {
-      "commit": "cee055bec",
+      "commit": "1a43eca3a",
       "config": "playwright.saves.config.js",
       "date": "2026-12-29",
       "fault": {
@@ -14,7 +14,7 @@
       "runner": "playwright",
       "source": "ui/RawHtml.tsx",
       "sourceHash": "ab794916af678397",
-      "testHash": "1dee7a4650431f1c",
+      "testHash": "3f01575d7b3152fc",
       "why": "A kept report can tell another site who opened it, or run what was put in it."
     }
   },

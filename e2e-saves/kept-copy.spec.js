@@ -36,8 +36,8 @@ test('a printed copy from the database shows the report, and nothing in it loads
   const [made] = (await copies()).filter(id => !before.includes(id));
   await ask(`update fv.printed set pages = ${quoted(PLANTED)} || pages where id = ${quoted(made)}`);
 
-  // On another device: this one shows the copy it made itself.
-  const context = await browser.newContext({ ...contextOptions, baseURL, serviceWorkers: 'block' });
+  // On another device: this one shows the copy it made itself. The page's own policy would stop most of it too, and is off here.
+  const context = await browser.newContext({ ...contextOptions, baseURL, serviceWorkers: 'block', bypassCSP: true });
   const asked = [];
   await context.route(EVIL + '/**', route => (asked.push(route.request().url()), route.fulfill({ status: 204 })));
   const other = await context.newPage();
