@@ -1,34 +1,34 @@
 {
   "proofs": {
     "a re-check that fails after the saved class was drawn > does the same, and removes the saved sign-in, when the server names another user": {
-      "commit": "29cc8d96a",
+      "commit": "793277870",
       "date": "2026-12-30",
       "failure": "expected [ 'gb-courses' ] to deeply equal []",
       "fault": {
         "find": "if (goesWithSignIn(key) ||",
         "replace": "if ((goesWithSignIn(key) && key !== 'gb-courses') ||"
       },
-      "line": 288,
+      "line": 289,
       "result": "proved",
       "runner": "vitest",
       "source": "shared/supabase.ts",
-      "sourceHash": "168be5ad10af134b",
+      "sourceHash": "188624637660c77e",
       "testHash": "407825ed2511d855",
       "why": "The class list stays on a shared computer once the sign-in ends"
     },
     "a re-check that fails after the saved class was drawn > removes again whatever the page saves on its way out": {
-      "commit": "29cc8d96a",
+      "commit": "793277870",
       "date": "2026-12-30",
       "failure": "expected [ 'gb-courses' ] to deeply equal []",
       "fault": {
         "find": "if (goesWithSignIn(key) ||",
         "replace": "if ((goesWithSignIn(key) && key !== 'gb-courses') ||"
       },
-      "line": 288,
+      "line": 289,
       "result": "proved",
       "runner": "vitest",
       "source": "shared/supabase.ts",
-      "sourceHash": "168be5ad10af134b",
+      "sourceHash": "188624637660c77e",
       "testHash": "407825ed2511d855",
       "why": "The class list stays on a shared computer once the sign-in ends"
     },
@@ -49,18 +49,18 @@
       "why": "More than an id is left on a shared computer once the sign-in ends"
     },
     "with no class list saved for this teacher, start-up is as it was > goes to Sign In without asking the server when no session is saved at all": {
-      "commit": "29cc8d96a",
+      "commit": "793277870",
       "date": "2026-12-30",
       "failure": "expected [ 'gb-courses' ] to deeply equal []",
       "fault": {
         "find": "if (goesWithSignIn(key) ||",
         "replace": "if ((goesWithSignIn(key) && key !== 'gb-courses') ||"
       },
-      "line": 288,
+      "line": 289,
       "result": "proved",
       "runner": "vitest",
       "source": "shared/supabase.ts",
-      "sourceHash": "168be5ad10af134b",
+      "sourceHash": "188624637660c77e",
       "testHash": "407825ed2511d855",
       "why": "The class list stays on a shared computer once the sign-in ends"
     }

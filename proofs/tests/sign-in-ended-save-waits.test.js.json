@@ -1,8 +1,8 @@
 {
   "proofs": {
     "a save answered \"Auth session missing!\" > a new bulletin > goes once the teacher signs in again": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'post_bulletin', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -12,13 +12,13 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     },
     "a save answered \"Auth session missing!\" > a new bulletin > is still here after two page loads signed out, and goes after signing in": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'post_bulletin', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -28,13 +28,13 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     },
     "a save answered \"Auth session missing!\" > a new observation > goes once the teacher signs in again": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'create_observation', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -44,13 +44,13 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     },
     "a save answered \"Auth session missing!\" > a new observation > is still here after two page loads signed out, and goes after signing in": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'create_observation', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -60,13 +60,13 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     },
     "a save answered \"Auth session missing!\" > a score > goes once the teacher signs in again": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'upsert_score', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -76,13 +76,13 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     },
     "a save answered \"Auth session missing!\" > a score > is still here after two page loads signed out, and goes after signing in": {
-      "commit": "a823f97dc",
-      "date": "2026-12-29",
+      "commit": "793277870",
+      "date": "2026-12-30",
       "failure": "expected [] to deeply equal [ [ 'upsert_score', …(1) ] ]",
       "fault": {
         "find": "_isSessionExpiredRpcError(err, (res as QueueResult).status)",
@@ -92,7 +92,7 @@
       "result": "proved",
       "runner": "vitest",
       "source": "shared/offline-queue.ts",
-      "sourceHash": "3464f5fc8110c4b2",
+      "sourceHash": "f41f6fa0a95c9ad9",
       "testHash": "8eb7176894786c09",
       "why": "A save answered with the bare words that the sign-in has ended is set aside as failed, and a new observation is dropped at the next page load."
     }
