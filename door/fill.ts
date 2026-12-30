@@ -15,8 +15,9 @@ import { layer } from './parts.ts';
 import { keepPress, stand, turnBack } from './pressed.ts';
 import { markOn } from './separate.ts';
 
-/** What a teacher or student would lose sight of under a status. */
-const SAYS = new Set(['score', 'level', 'line', 'beyond', 'own', 'tick', 'comment', 'reading']);
+/** What a teacher or student would lose sight of under a status. A score that shows is a grade, below, and one that doesn't,
+    from before the work was scored another way, isn't seen. */
+const SAYS = new Set(['level', 'line', 'beyond', 'own', 'tick', 'comment', 'reading']);
 
 /** The grade the cell shows, a group's as much as the student's own. */
 const isGraded = (cell: Cell): boolean => {

@@ -1,5 +1,6 @@
 // What a printed rubric or score sheet shows, for each student and blank.
 import type { NameOnSheet, Sheet } from '../data-api/rubricSheets.ts';
+import { outOfFor } from '../layer/grades/piece.ts';
 import { forStudents, percentText, pointsText } from '../layer/grades/words.ts';
 import { courseDisplayName } from '../shared/data-courses-terms.ts';
 import { formatDate, printedStudentName } from '../shared/data-utilities.ts';
@@ -25,10 +26,11 @@ function rubricMark(rubric: Shown, { rows, value }: Worked, { of, cell }: Marked
   return isOwn ? { text: only.row.given, word: words } : { text: words, word: '' };
 }
 
-function scoreMark({ piece, marked: { score } }: Marked): Sheet['mark'] {
+function scoreMark({ piece, marked }: Marked): Sheet['mark'] {
+  const { score } = marked;
   if (score === null) return null;
   if (piece.scoring === 'complete') return { text: score ? 'Complete' : 'Incomplete', word: '' };
-  const { outOf } = piece;
+  const outOf = outOfFor(piece, marked);
   if (outOf <= 0) return { text: pointsText(score), word: '' };
   return { text: `${pointsText(score)} / ${pointsText(outOf)}`, word: percentText((score / outOf) * 100) };
 }
