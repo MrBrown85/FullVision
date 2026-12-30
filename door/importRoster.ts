@@ -14,7 +14,8 @@ export type * from '../data-api/importRoster.ts';
 function saveChange(classId: ClassId, { id, details, codes }: RosterChange): void {
   const was = readStudentDetails(classId, id);
   if (!was) return;
-  const now = withFirstName({ ...was, ...details });
+  // A list with no first name for them takes none away.
+  const now = { ...was, ...details, firstName: details.firstName?.trim() || was.firstName };
   saveStudentDetails(classId, id, { ...now, codes: [...new Set([...was.codes, ...codes])] }, was);
 }
 
