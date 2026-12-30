@@ -68,15 +68,12 @@ export const WAITING = {
     'asks once on opening and once each turn, and for the new class alone once another is opened': ['fake'],
     'asks for nothing once the page is left, and once again on coming back': ['fake'],
     'asks for nothing while the page is locked, and once when it opens': [
-      'fault',
+      'fake',
       'access',
-      'none: the page while the sign-in check is on its way (LB1)',
+      'e2e-saves/start-up-checked.spec.js: a mark tried before the sign-in is known to have ended is never sent; one from before the opening is',
     ],
   },
   'new-bulletins-write.spec.js': {
-    'in Demo Mode › links from the Dashboard open the box, a bulletin, or who has seen it, once (M3 M4 M5 M6)': [
-      'fault',
-    ],
     'in Demo Mode › an open list is read again when a student opens the bulletin (W10)': ['carry'],
     'signed in › one the server turns down comes back into the empty box with why, or waits under a full one (R7 R9 R10 R11)':
       [
@@ -201,7 +198,6 @@ export const WAITING = {
     'a class the address names is read before the others, and one that arrives later is read too (B5, B7)': ['fake'],
     'a class made a moment ago keeps what is being typed as the server names it (A17)': ['never'],
     'a class picked before it is read says it is loading, with nothing to edit (B5, B7)': ['fake'],
-    'a class that did not load says so, and Try Again reads it (B5)': ['fault'],
     'the name, block and late work policy save as they are left, and the list follows (O3, O7-O11)': [
       'fake',
       'save',
@@ -231,11 +227,6 @@ export const WAITING = {
       'wanted',
       'access',
       'database/tests/access.test.mjs: a setting that is not possible is refused, and the one before it stays',
-    ],
-    'drafts the server can’t count change nothing, nor does a count that comes after the teacher has gone (H9, H10)': [
-      'fault',
-      'grade',
-      'none: the Student Page turned off while drafts can’t be counted (LA3)',
     ],
     'a reflection that can’t be saved stays as it was typed (M20)': [
       'fake',
@@ -352,7 +343,7 @@ export const WAITING = {
     'a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in': [
       'fake',
       'save',
-      'none: the dot’s words when the sign-in is refused as a mark waits (LB2)',
+      'e2e-saves/ended-sign-in.spec.js: one that can’t be renewed is said on the dot, and the mark waits for its teacher',
     ],
     'too old to save: a card says so, Later puts it away, and the dot still brings the new one (J5)': ['never'],
     'too old to save, with a note half written: Reload asks for it to be finished first (J5)': ['never'],
@@ -579,13 +570,6 @@ export const WAITING = {
       'e2e-saves/quiz.spec.js: a quiz is made, taken, marked, returned, read by each student and printed',
     ],
   },
-  'new-report.spec.js': {
-    'with no internet it is kept here, and goes when there is some (F5)': [
-      'fault',
-      'save',
-      'none: a problem report waiting, counted by the dot (LA4)',
-    ],
-  },
   'new-reporting.spec.js': {
     'signed in › never shows another class’s, student’s or report’s words while one is loading': [
       'fake',
@@ -605,13 +589,6 @@ export const WAITING = {
   },
   'new-sign-in.spec.js': {
     'never says No Classes when the classes could not be read': ['fake'],
-  },
-  'new-start-up.spec.js': {
-    'is locked until the check passes': [
-      'fault',
-      'access',
-      'none: a mark made before the sign-in check has failed (LB1)',
-    ],
   },
   'new-starters.spec.js': {
     'in Demo Mode › says where starters are used, and each row says what it sets and its Times Used (K3, K4, K6, K8)': [
@@ -674,11 +651,6 @@ export const WAITING = {
     'Work shows while the class takes work, and Overview opens when it goes (D7 D8 D9)': ['fake'],
     'says a student isn’t in the class only once the class is known to be whole (A5)': ['fake'],
     'signed in, a tab press asks again for what students sent, once it is old (A10 D7)': ['fake'],
-    'a save the server refuses shows on the sync dot and nowhere else, and stays on the page (AC4)': [
-      'fault',
-      'save',
-      'none: what the dot says when the server refuses a save (LA2)',
-    ],
   },
   'new-whole-app.spec.js': {
     'view choices come back after signing out, from what the server was sent (J2)': [

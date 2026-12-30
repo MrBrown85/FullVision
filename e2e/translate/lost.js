@@ -2,8 +2,8 @@
 // for, so page.js fails it. What is excused here on purpose is written on the test's own record ("not carried").
 import { fieldsIn } from './small.js';
 
-/** What the page keeps for itself under these names, in either layer. */
-export const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/;
+/** What the page keeps for itself under these names, in either layer, and the old app's note of the copy it kept here. */
+export const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar|bundle-meta)/;
 
 /** What the old app worked out for itself (from a quiz's answers too), the moments it wrote things at, and where it kept a
     picture. A hand-in comes in here at the moment it is planted, whenever the test says it was sent. A test that looks for one of
