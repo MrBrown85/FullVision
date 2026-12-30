@@ -660,8 +660,6 @@ export function addedAssessmentTypes(assessments: Array<{ evidenceType?: string 
 export const NEEDS_CATEGORY_LABEL = 'Needs a Category';
 export const NEEDS_CATEGORY_TIP =
   'This class has categories, so this work needs one. Edit the assignment to choose one.';
-if (typeof window !== 'undefined') {
-}
 export const PROF_COLORS: Record<number, string> = {
   0: '#bbb',
   1: 'var(--score-1)',
