@@ -77,10 +77,15 @@ test('a mark tried before the sign-in is known to have ended is never sent; one 
   await context.setOffline(true);
   await type(page, 'Ben Cedar', 15);
   await expect.poll(async () => (await kept(page)).waiting).toBe(1);
+  // The page before must not send it as the internet comes back: that is no part of this.
+  const saves = SERVER.url + '/rest/v1/**';
+  const cut = route => route.abort('connectionfailed');
+  await context.route(saves, cut);
   await context.setOffline(false);
   const check = await holdCheck(page);
   await page.reload();
   await check.isAsked();
+  await context.unroute(saves, cut);
   await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText('15');
   await press(page, 'Cleo Dale', 3);
   expect(await read('Ben')).toBe(ben); // nothing goes yet
