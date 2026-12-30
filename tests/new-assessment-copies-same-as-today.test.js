@@ -6,10 +6,7 @@
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { clearClass, seedClass, settle, U } from './helpers/pin-save-paths.js';
-import { AssessmentCopy } from '../teacher/assessment-copy.ts';
-import '../teacher/rubric-library.ts';
-import { addCopy, duplicateWork, planCopy } from '../data-api/classCopies.ts';
-import { makeLinkedChanges, readLinkedChanges } from '../data-api/linkedCopies.ts';
+import { duplicateWork } from '../data-api/classCopies.ts';
 
 vi.mock('../shared/data-class-loading.ts', async actual => ({ ...(await actual()), loadClass: async () => {} }));
 
@@ -97,55 +94,6 @@ afterEach(() => {
   window.isDemoMode = wasDemo;
 });
 
-/** What the other class has after, without ids and times that differ each time. A rubric's rows are named in their place. */
-function outcome() {
-  const rubrics = getRubrics(B);
-  const names = new Map(
-    rubrics.flatMap(({ id, name, criteria }) => [[id, name], ...criteria.map(c => [c.id, c.name])]),
-  );
-  const same = value =>
-    JSON.parse(
-      JSON.stringify(value, (key, held) => {
-        if (key === 'created' || (key === 'id' && !names.has(held))) return '<new>';
-        return names.get(held) ?? held;
-      }),
-    );
-  const bare = ({ id, name, tagIds, criteria }) => ({
-    id,
-    name,
-    tagIds: tagIds ?? [],
-    criteria: criteria.map(c => [c.name, c.tagIds, c.levels]),
-  });
-  return { work: same(getAssessments(B)), rubrics: same(rubrics.map(bare)), scores: getScores(B) };
-}
-
-it.each([
-  ['on a rubric', {}],
-  [
-    'for points, as a Draft',
-    { rubricId: undefined, scoreMode: 'points', maxPoints: 20, studentsSeeFactored: true, isDraft: true },
-  ],
-])('copies work %s as today does, and no score', async (_name, more) => {
-  const dates = { assigned: '2026-10-07', due: '' };
-  seedBoth([], more);
-  const today = AssessmentCopy.planCopy(A, getAssessments(A)[0], B);
-  AssessmentCopy.applyCopy(getAssessments(A)[0], today, { dateAssigned: dates.assigned, dueDate: '' }, GROUP);
-  const expected = outcome();
-  localStorage.clear();
-  seedBoth([], more);
-  const plan = planCopy(A, getAssessments(A)[0], { classId: B, ...dates });
-  expect(plan).toMatchObject({
-    categoryId: 'b-tests',
-    dropped: ['Reason'],
-    rubricCopied: more.scoreMode ? '' : 'Lab Report',
-  });
-  await addCopy(A, getAssessments(A)[0], plan, Promise.resolve());
-  const now = outcome();
-  expect(now).toEqual(expected);
-  expect(now.work).toHaveLength(1);
-  expect(Object.values(now.scores).flat()).toEqual([]);
-});
-
 it('duplicates work with its students and groups, linked to nothing (E14)', async () => {
   seedBoth();
   duplicateWork(A, LAB);
@@ -154,42 +102,4 @@ it('duplicates work with its students and groups, linked to nothing (E14)', asyn
   const { copyGroup: _link, ...rest } = first;
   expect(copy).toEqual({ ...rest, id: copy.id, created: copy.created, title: 'Lab (Copy)' });
   expect(getScores(A)[U(11)].filter(({ assessmentId }) => assessmentId === copy.id)).toEqual([]);
-});
-
-it('makes the same change where the copy still matched, and one Undo puts back what moved grades (N11, N12)', async () => {
-  const copy = {
-    ...lab,
-    id: U(32),
-    categoryId: 'b-tests',
-    category_id: 'b-tests',
-    moduleId: undefined,
-    rubricId: undefined,
-    tagIds: ['b-plan'],
-    dueDate: '2026-10-20', // its own
-    eachStudent: undefined,
-  };
-  const before = { ...lab, rubricId: undefined };
-  const after = {
-    ...before,
-    title: 'Lab 2',
-    dueDate: '2026-10-15',
-    weight: 1,
-    tagIds: ['a-reason'],
-    evidenceType: 'oral',
-  };
-  seedBoth([copy], after);
-  const today = AssessmentCopy.planLinkedEdit(A, before, after, B, getAssessments(B)[0]);
-  AssessmentCopy.applyLinkedEdit(B, copy.id, today.patch);
-  const expected = JSON.parse(JSON.stringify(getAssessments(B)[0]));
-  localStorage.clear();
-  seedBoth([copy], after);
-  const [change] = await readLinkedChanges(A, before, after);
-  expect(change.keeps).toEqual(today.skipped);
-  expect(change.says).toEqual(['Title → Lab 2', 'Factor → 1×', 'Type → Oral', 'Competencies → none']);
-  expect(change.moves.map(({ what }) => what)).toContain('factor');
-  const undo = makeLinkedChanges(A, before, after, [change.copy]);
-  const { tagIds, weight = 1, ...made } = JSON.parse(JSON.stringify(getAssessments(B)[0]));
-  expect({ ...made, tagIds, weight }).toEqual(expected);
-  undo();
-  expect(getAssessments(B)[0]).toMatchObject({ title: 'Lab 2', weight: 2 });
 });

@@ -19,9 +19,6 @@ describe('which specs need today’s app', () => {
     expect(alone.filter(file => !text(file).includes("from './new-app"))).toEqual([]);
     expect(SPECS.filter(file => text(file).includes("from './new-app") && !alone.includes(file))).toEqual([
       'new-app-demo-left-early.spec.js',
-      'new-download-all-my-data.spec.js',
-      'new-gradebook-scores.spec.js',
-      'new-grader-levels.spec.js',
       'new-student.spec.js',
     ]);
   });
@@ -85,8 +82,8 @@ describe('which runs build the new app alone', () => {
       ['e2e/new-help.spec.js', '--workers', '2'],
       ['e2e/new-help.spec.js', '--ui'],
       ['e2e/new-help.spec.js', 'e2e/smoke.spec.js'],
-      ['e2e/new-help.spec.js', 'e2e/new-gradebook-scores.spec.js'],
-      ['report.spec.js'],
+      ['e2e/new-help.spec.js', 'e2e/new-student.spec.js'],
+      ['student.spec.js'],
       ['e2e/no-such.spec.js'],
     ])
       expect(ask(...args), args.join(' ')).toBe(false);

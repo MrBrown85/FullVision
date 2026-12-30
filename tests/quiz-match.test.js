@@ -105,102 +105,6 @@ describe('the matches, body and key, as save_quiz checks them', () => {
   });
 });
 
-describe('the Quiz Creator’s Matching, reopened with a match two pairs share (Matches Can Repeat)', () => {
-  // Ruler and Tape measure both match Length (M1); Balance matches Mass; Volume is an Extra Match.
-  const I4 = id(8);
-  const shared = {
-    kind: 'match',
-    choices: [CHOICES[0], CHOICES[2], CHOICES[3]],
-    body: { items: [BODY.items[0], { id: I4, text: 'Tape measure' }, BODY.items[2]], reuse: true },
-    key: { answer: { [I1]: M1, [I4]: M1, [I3]: M3 }, rules: { score: 'each' } },
-  };
-  const opened = answered => {
-    const q = { answered: answered };
-    QuizCreatorMatch.fromSaved(q, shared);
-    return q;
-  };
-  const saved = q => QuizCreatorMatch.toSave(q, { key: {} });
-  const problems = q => {
-    const out = [];
-    QuizCreatorMatch.problems(q, out);
-    return out;
-  };
-  const checks = q => {
-    const out = saved(q);
-    const payload = {
-      updated_at: null,
-      shuffle_questions: false,
-      shuffle_choices: false,
-      tries: 1,
-      counts: 'best',
-      shows: 'answers',
-      add_total: false,
-      after_due: 'keep',
-      accept_until: null,
-      questions: [
-        { kind: 'match', prompt: 'Match each tool.', multiple: false, points: 3, tag_id: null, ...out, key: out.key },
-      ],
-    };
-    return QuizData.problem(payload, []);
-  };
-
-  it('saved again untouched: the same matches and key, which save_quiz takes', () => {
-    const q = opened(false);
-    expect(saved(q).choices).toEqual(shared.choices);
-    expect(saved(q).key.answer).toEqual(shared.key.answer);
-    expect(checks(q)).toBeNull();
-  });
-
-  it('one pair’s shared match reworded: two matches, each with an id of its own, which save_quiz takes', () => {
-    const q = opened(false);
-    q.pairs[1].r = 'Distance';
-    const out = saved(q);
-    const ids = out.choices.map(c => c.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(out.choices.map(c => c.text)).toEqual(['Length', 'Distance', 'Mass', 'Volume']);
-    expect(out.key.answer[I1]).toBe(M1);
-    expect(out.key.answer[I4]).not.toBe(M1);
-    expect(checks(q)).toBeNull();
-    expect(problems(q)).toEqual([]);
-    // Stable: the new match keeps its id through another read (the Undo bar's key, the next save).
-    expect(saved(q).key.answer[I4]).toBe(out.key.answer[I4]);
-    // Worded the same again: one match once more, the one saved.
-    q.pairs[1].r = 'Length';
-    expect(saved(q).choices.map(c => c.id)).toEqual([M1, M3, M4]);
-    expect(saved(q).key.answer[I4]).toBe(M1);
-  });
-
-  it('the first pair reworded instead, or Matches Can Repeat turned off: still no two matches with one id', () => {
-    const q = opened(false);
-    q.pairs[0].r = 'Distance';
-    let ids = saved(q).choices.map(c => c.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(checks(q)).toBeNull();
-    const off = opened(false);
-    off.reuse = false;
-    ids = saved(off).choices.map(c => c.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    expect(problems(off)).toEqual([
-      { field: 'pairs', text: 'Each match is used once. Turn on Matches Can Repeat to use one for two prompts.' },
-    ]);
-  });
-
-  it('once answered, rewording one of a shared match says why beside the pairs; rewording both is a reword', () => {
-    const q = opened(true);
-    q.pairs[1].r = 'Distance';
-    expect(problems(q)).toEqual([
-      {
-        field: 'pairs',
-        text: 'Students have answered this question, so pairs 1 and 2 keep the match they share. Word both matches the same.',
-      },
-    ]);
-    q.pairs[0].r = 'Distance';
-    expect(problems(q)).toEqual([]);
-    expect(saved(q).choices.map(c => c.id)).toEqual([M1, M3, M4]);
-    expect(checks(q)).toBeNull();
-  });
-});
-
 describe('a matching answer in words', () => {
   it('item by item, a dash for an item not matched; the key reads the same way', () => {
     expect(quizMatchWords(Q, { [I2]: M2, [I1]: M4 })).toBe('Ruler → Volume; Thermometer → Temperature; Balance → —');
@@ -301,24 +205,6 @@ describe('Demo Mode’s sample quiz with Matching', () => {
     clearProfCache();
   });
 
-  it('is made with the switch on; Each Pair earns a share for each pair, All or Nothing only every pair', () => {
-    const quiz = QuizData.get('sci8', AID);
-    expect(quiz.questions.map(x => x.kind)).toEqual(['match', 'match', 'choice']);
-    expect(quiz.questions.map(x => quizKeyProblem(x))).toEqual([null, null, null]);
-    const m = QuizResults.model('sci8', AID);
-    const [cell, tool] = quiz.questions.map(x => x.id);
-    const got = first => {
-      const s = m.students.find(x => x.first === first).sug.counted.questions;
-      return [s[cell].earned, s[tool].earned];
-    };
-    expect(got('Cece')).toEqual([2, 1]);
-    expect(got('Noor')).toEqual([1.5, 1]);
-    expect(got('Sam')).toEqual([1, 0]);
-    expect(got('Liam')).toEqual([2, 0]);
-    expect(got('Mateo')).toEqual([1, 1]);
-    expect(got('Priya')).toEqual([2, 0]);
-  });
-
   it('each try carries a seed and its matches in the order that seed draws, as a live try does', () => {
     const quiz = QuizData.get('sci8', AID);
     const tries = getQuizTries('sci8', AID).students.flatMap(s => s.tries || []);
@@ -330,34 +216,5 @@ describe('Demo Mode’s sample quiz with Matching', () => {
         expect(quizTryChoices(q, t.question_order).map(c => c.id)).toEqual(t.question_order.choices[q.id]);
       }
     }
-  });
-
-  it('By Question folds the same pairs into one row and reads them item by item', () => {
-    const m = QuizResults.model('sci8', AID);
-    const rows = QuizCardGroups.layout(m, m.questions[0]).rows;
-    const right = rows.find(r => r.right);
-    expect(right.who.map(x => x.s.first).sort()).toEqual(['Cece', 'Liam', 'Priya']);
-    expect(right.text).toBe(
-      'Nucleus → Holds the cell’s instructions; Mitochondria → Releases energy from food; ' +
-        'Cell membrane → Controls what enters and leaves; Chloroplast → Makes food from light',
-    );
-    const q = m.questions[0];
-    const [a, b] = quizMatchItems(q.body).map(x => x.id);
-    const [c1, c2] = q.choices.map(c => c.id);
-    expect(QuizCardGroups.keyOf(q, { answer: { [b]: c2, [a]: c1 } })).toBe(
-      QuizCardGroups.keyOf(q, { answer: { [a]: c1, [b]: c2 } }),
-    );
-    expect(QuizCardGroups.formOf(q, { answer: { [b]: c2, [a]: c1 } })).toEqual({ [a]: c1, [b]: c2 });
-  });
-
-  it('Class Results names the pair picked most that the key does not take', () => {
-    const rows = ClassResultsQuiz.stats(QuizResults.model('sci8', AID));
-    expect(rows.map(r => [r.right, r.partly, r.wrong])).toEqual([
-      [3, 3, 0],
-      [3, 0, 3],
-      [4, 0, 2],
-    ]);
-    expect(rows[0].top).toEqual({ text: 'Chloroplast → Stores water for the whole plant', count: 2 });
-    expect(rows[1].top.count).toBe(1);
   });
 });

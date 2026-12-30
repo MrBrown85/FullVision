@@ -4,11 +4,11 @@ FullVision is a teacher-facing web application for standards-based grading, clas
 
 The repository ships three production runtimes:
 
-- a desktop single-page app at `teacher/app.html`
+- the computer app at `app/index.html`, with its screens in `features/`
 - a mobile PWA at `teacher-mobile/index.html`
 - the student page at `s/index.html`
 
-The desktop and phone apps share the same authentication, data, offline queue, and grading logic. The student page has no sign-in of its own: a student opens it with a printed card, and it talks to the server through the `student-submit` edge function.
+The computer and phone apps share the same authentication, data, offline queue, and grading logic. The student page has no sign-in of its own: a student opens it with a printed card, and it talks to the server through the `student-submit` edge function.
 
 Production is deployed at [fullvision.ca](https://fullvision.ca). For engineering work, treat local runs as the reliable verification path: the live site can temporarily return `503 usage_exceeded` when Netlify quota is exhausted.
 
@@ -58,9 +58,9 @@ Shared runtime:
 
 Desktop runtime:
 
-- entry point: `teacher/app.html`
-- router: `teacher/router.js`
-- page modules in `teacher/`
+- entry point: `app/main.tsx`
+- routes: `app/routes.tsx`
+- screens in `features/`, over `door/` and `layer/`
 
 Mobile runtime:
 
@@ -179,7 +179,9 @@ The exact schema is [docs/schema.generated.sql](docs/schema.generated.sql). CI f
 
 ```text
 FullVision/
-├── teacher/                 desktop SPA
+├── app/                     the computer app: its start and routes
+├── features/                the computer app: a folder a screen
+├── door/, layer/            the data the screens read and save
 ├── teacher-mobile/          mobile PWA
 ├── s/                       student page
 ├── shared/                  shared runtime modules

@@ -31,6 +31,8 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
 };
+// The old computer app's addresses, for a device that still holds it (e2e/old-app-saved.spec.js). A build's own
+// _redirects come first.
 const APP_ROUTES = [
   '/dashboard',
   '/assignments',
@@ -65,8 +67,7 @@ export const distSw = () => readFileSync(join(DIST, 'sw.js'), 'utf-8');
 /** Where the build under test serves a source file ('shared/calc.ts'), as a path in DIST: its chunk,
     or, for a file inside a bigger chunk, `page`'s entry file, which runs on the same page.
     Call it in a test or a hook, never as the spec loads: the tests are listed before any build exists. */
-export const servedAt = (src, page = 'teacher/app.html') =>
-  (builtFile(src, DIST) || entryFile(page, DIST)).replace(/^\//, '');
+export const servedAt = (src, page) => (builtFile(src, DIST) || entryFile(page, DIST)).replace(/^\//, '');
 
 /**
  * The sw.js of a version named `name` whose files differ from dist/ by

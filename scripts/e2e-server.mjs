@@ -50,19 +50,8 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-// netlify.toml's rewrites the tests use, including the desktop app's pages.
-const APP_ROUTES = [
-  '/dashboard',
-  '/assignments',
-  '/student',
-  '/gradebook',
-  '/bulletins',
-  '/observations',
-  '/observations/starters',
-  '/reports',
-];
-const REWRITES = { '/': '/login.html', '/app.html': '/teacher/app.html', '/health': '/health.html' };
-for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
+// netlify.toml's rewrites the tests use.
+const REWRITES = { '/': '/login.html', '/health': '/health.html' };
 
 async function staticResponse(urlPath) {
   const bare = urlPath.length > 1 ? urlPath.replace(/\/$/, '') : urlPath;

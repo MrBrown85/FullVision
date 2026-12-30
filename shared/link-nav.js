@@ -31,13 +31,6 @@
       window.open(url.href, '_blank', 'noopener');
       return;
     }
-    // old-app-only: start
-    // A page of the desktop app opens in place through its router; going there by location.assign would reload it all.
-    if (url.origin === location.origin && window.Router && window.Router.isRoute(url.pathname)) {
-      window.Router.navigate(url.pathname + url.search);
-      return;
-    }
-    // old-app-only: end
     location.assign(url.href);
   }
 

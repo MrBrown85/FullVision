@@ -12,7 +12,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { U, seedClass, clearClass, openGrader, closePages } from './helpers/pin-save-paths.js';
+import { U, seedClass, clearClass, closePages } from './helpers/pin-save-paths.js';
 
 const CID = U(1);
 const PIECE = U(31); // 2.6 The Conscription Crisis: Students Send Photos
@@ -222,51 +222,5 @@ describe('Same photo as: an exact match only', () => {
     expect(GraderWork.samePhotoAs(CID, PIECE, IDS[5])).toEqual([IDS[1]]);
     expect(GraderWork.samePhotoAs(CID, PIECE, IDS[2])).toEqual([]);
     expect(GraderWork.samePhotoAs(CID, PIECE, NOTHING[0])).toEqual([]);
-  });
-});
-
-describe('the grader dialog says the same numbers', () => {
-  const showBar = overlay =>
-    Object.fromEntries(
-      Array.from(overlay.querySelectorAll('.grader-show [data-show]')).map(b => [
-        b.dataset.show,
-        parseInt(b.querySelector('.grader-show-n').textContent, 10),
-      ]),
-    );
-
-  it('To Grade 7, To Return 3, Returned 14, Not In 4, All 28', () => {
-    const overlay = openGrader(seed, CID, PIECE, IDS[0]);
-    const c = GraderWork.workCounts(CID, PIECE);
-    expect(showBar(overlay)).toEqual({ tograde: 7, toreturn: 3, returned: 14, notin: 4, all: 28 });
-    expect(showBar(overlay)).toEqual({
-      tograde: c.tograde,
-      toreturn: c.toreturn,
-      returned: c.returned,
-      notin: c.notin,
-      all: c.all,
-    });
-    const labels = Array.from(overlay.querySelectorAll('.grader-show [data-show]')).map(b =>
-      b.textContent.replace(/\s+/g, ' ').trim(),
-    );
-    expect(labels).toEqual(['To Grade 7', 'To Return 3', 'Returned 14', 'Not In 4', 'All 28']);
-  });
-
-  it('a piece that takes no work keeps the bar it had', () => {
-    const overlay = openGrader(seed, CID, PAPER, IDS[0]);
-    expect(Array.from(overlay.querySelectorAll('.grader-show [data-show]')).map(b => b.dataset.show)).toEqual([
-      'toreturn',
-      'returned',
-      'all',
-    ]);
-  });
-
-  it('Not In steps through the students with nothing in', () => {
-    const overlay = openGrader(seed, CID, PIECE, IDS[0]);
-    overlay.querySelector('.grader-show [data-show="notin"]').click();
-    expect(overlay.querySelector('.grader-student').textContent).toBe('S24 L24');
-    overlay.querySelector('[data-grader="next"]').click();
-    expect(overlay.querySelector('.grader-student').textContent).toBe('S25 L25');
-    overlay.querySelector('.grader-show [data-show="tograde"]').click();
-    expect(overlay.querySelector('.grader-student').textContent).toBe('S00 L00');
   });
 });

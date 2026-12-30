@@ -5,51 +5,6 @@
 // FvObservation, FvScoreEntry) are in data-shapes.d.ts. A field a file reads in two spellings
 // is declared in both, optional, as the code reads it. No running code reads this file.
 
-/** A question of a questionnaire, as the Learner Profile reads it. */
-interface SdQuestion {
-  id: string;
-  kind: string;
-  prompt?: string;
-  core_ids?: string[];
-  teacher_only?: boolean;
-}
-
-/** A student's answer: words, a number, or JSON (a list, or a scale's levels and reasons). */
-interface SdAnswer {
-  text?: string | null;
-  num?: number | null;
-  json?: string[] | import('./strict/L1-09').SvJsonObject | null;
-}
-
-/** One question with the answer to it (null when skipped). */
-interface SdItem {
-  q: SdQuestion;
-  v: SdAnswer | null;
-}
-
-/** About Me, placed by name; `rest` holds the answers nothing places. */
-interface SdAbout {
-  at?: string;
-  say?: SdItem;
-  languages?: SdItem;
-  learns?: SdItem;
-  goodAt?: SdItem;
-  hard?: SdItem;
-  goal?: SdItem;
-  outside?: SdItem;
-  note?: SdItem;
-  rest?: SdItem[];
-}
-
-/** The newest Goal Check-In. */
-interface SdCheckin {
-  at?: string;
-  status: SdItem | null;
-  next: SdItem | null;
-  core: SdItem | null;
-  coreGoal: SdItem | null;
-}
-
 /** A reporting term as the class's settings hold it: either spelling of its dates. */
 interface SdSettingsTerm {
   ordinal?: unknown;

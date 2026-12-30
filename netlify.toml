@@ -9,7 +9,8 @@
   ignore = "if [ \"$CONTEXT\" = \"production\" ]; then exit 1; else exit 0; fi"
 
 [build.environment]
-  # The new app on the new data layer, beside the pages that stay (scripts/build-new-site.sh). Without it, today's app.
+  # The new app on the new data layer, beside the pages that stay (scripts/build-new-site.sh). Without it
+  # there is no computer app, and scripts/build.sh stops a build here.
   FV_SITE = "new"
 
 # Sentry build plugin config:
@@ -129,7 +130,7 @@
   [headers.values]
     Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'"
 
-# The desktop app's pages are app.html under other names; like every HTML
+# The teacher's pages are one page under other names; like every HTML
 # page they must never be served stale (shared/auto-update.ts relies on it).
 [[headers]]
   for = "/dashboard"
@@ -239,49 +240,8 @@
   to = "/s/"
   status = 301
 
-# Desktop app pages. Each address serves the app shell; teacher/router.ts
-# draws the page. Keep this list in step with _routes in teacher/router.ts
-# (tests/app-routes.test.js checks). Netlify matches these with or without
-# a trailing slash, and keeps the query string.
-[[redirects]]
-  from = "/dashboard"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/assignments"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/student"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/gradebook"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/bulletins"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/observations"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/observations/starters"
-  to = "/teacher/app.html"
-  status = 200
-
-[[redirects]]
-  from = "/reports"
-  to = "/teacher/app.html"
-  status = 200
+# The teacher's pages for a computer are in _redirects, which the build writes and Netlify reads before this file
+# (scripts/new-app-site.mjs, APP_PAGES).
 
 # The help site. scripts/build-help.mjs writes help/<slug>.html; these give
 # each page an address without .html. A real file (index.json, img/…) is

@@ -9,7 +9,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - **Database:** Supabase `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). The live tables are in the schema `fv`, which no signed-in user can touch: every save to a class goes through `public.exchange`. The old tables, in `public`, are kept until after July 2027; until they are locked, `fv-move-keep` copies changes both ways each minute. The anon role can run no functions. Student data stays in Canada.
 - **Front end:** strict TypeScript (types Node can strip: no enums or namespaces), ES modules, built by Vite (`scripts/build.sh`). React on the computer; no framework on the phone and student pages. Netlify serves the `production` branch; `netlify/edge-functions/inject-env.js` sets a CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
-- **Live since Dec 29 2026:** the React app, a new data layer and new tables (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). `teacher/` is out of use. The Mac and iPad apps are set aside; the Mac app stays closed, as it saves to the old tables. Code rules: `docs/new-code.md` (`npm run check:new`).
+- **Live since Dec 29 2026:** the React app, a new data layer and new tables (`docs/decisions/2026-12-26-a-new-data-layer-and-database.md`). The Mac and iPad apps are set aside; the Mac app stays closed, as it saves to the old tables. Code rules: `docs/new-code.md` (`npm run check:new`).
 
 ## Where things live
 
@@ -19,7 +19,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `layer/grades/`: every grade a teacher sees. `shared/calc.ts`: every grade a student sees. Same rules, so change both.
 - `door/sampleClass.json`: Demo Mode's class, the only sample data (`shared/seed-data.js` on the old data layer).
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
-- `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`). `teacher/`: the old computer app.
+- `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`).
 - `supabase/functions/`: the edge functions, deployed apart from Netlify.
 - `database/`: the live tables and functions, one file each (`database/README.md`).
 - `migrations/`: SQL applied to the old tables, one file per change, each saying what broke and why. `schema.sql`: a readable snapshot, not a replayable log.

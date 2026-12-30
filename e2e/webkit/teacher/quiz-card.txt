@@ -1,4 +1,0 @@
-quiz-card
-quiz-card-question
-quiz-card-competency
-quiz-card-look
