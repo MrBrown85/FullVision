@@ -1356,6 +1356,7 @@ export interface StudentSendState {
   var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
   var NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
   var NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
+  const whyNotIn = (e: string, tried?: boolean) => ((tried || e === 'server') && !offline() ? NOT_UNDERSTOOD : '');
   // The sign-in has ended, not the work: it is back on Check and Hand In, to go in under the student's next one.
   function signInEnded(send: StudentSendJob, e: string) {
     delete pageState.running[send.student + ':' + send.id];
@@ -1433,8 +1434,7 @@ export interface StudentSendState {
     }
     // An answer the page doesn't understand, from a connection that works: not Not Handed In, which waits for one.
     var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Held.refusal(send, e); // their own
-    if (words) return stop(send, 'check', words);
-    return stop(send, 'notsent', (triedAgain || e === 'server') && !offline() ? NOT_UNDERSTOOD : '');
+    return words ? stop(send, 'check', words) : stop(send, 'notsent', whyNotIn(e, triedAgain));
   }
 
   // What the teacher asks of a revision may have changed: s/feedback.js asks `feedback` again.
