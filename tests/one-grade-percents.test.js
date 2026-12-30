@@ -7,6 +7,7 @@ import { rowSource } from '../door/allMyDataRows.ts';
 import { readStudentCard } from '../door/card.ts';
 import { noteChoice } from '../door/changes.ts';
 import { levelBar } from '../door/commentFacts.ts';
+import { readCellShown } from '../door/grades.ts';
 import { readScoreBox, scoreTyped } from '../door/grading.ts';
 import { readLedger } from '../door/ledger.ts';
 import { readRowAverage } from '../door/overall.ts';
@@ -18,6 +19,7 @@ import { pointsRead } from '../door/quizModel.ts';
 import { readReportCard } from '../door/reportCard.ts';
 import { readReportFeedback } from '../door/reportFeedback.ts';
 import { readResultRows } from '../door/resultRows.ts';
+import { readRevision } from '../door/revisions.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../door/rowGrades.ts';
 import { readSheets } from '../door/rubricSheets.ts';
 import { workedOn } from '../door/sheetMarks.ts';
@@ -41,7 +43,7 @@ const marked = (...given) => {
   return { parts: Object.fromEntries(all.map((each, at) => [at, each])), returned: { given: all } };
 };
 
-async function open(style, pieces, marks) {
+async function open(style, pieces, marks, { scale, handedIn = [] } = {}) {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-15T12:00:00-08:00') });
   onTestFinished(() => vi.useRealTimers());
   const { settings } = oddClass(dice(1));
@@ -51,10 +53,11 @@ async function open(style, pieces, marks) {
       categories: [{ id: 'k0', weight: 100, counting: 'points' }],
       competencies: [{ id: 't0', folder: null, course: 'c1' }],
     },
-    ...{ pieces, marks, set: {}, scale: undefined },
+    ...{ pieces, marks, set: {}, scale },
   });
   for (const { thing, fields } of held.things) if (thing === 'assessment') fields.takes = ['photo'];
   held.things.find(({ thing }) => thing === 'class').fields.sendWork = true;
+  held.things.push(...handedIn);
   openFor({ ...(await openClass(CID, held)), classes: { read: () => [], refresh: async () => {} } });
   noteChoice();
 }
@@ -125,5 +128,26 @@ it.each([
   }).toEqual({
     ...{ grader: word, report: word, printedRubric: name, overview: word, rubricsTab: [name, figure, figure] },
     ...{ workWall: [name, figure], classResults: name, classAverages: [figure, figure], download: word },
+  });
+});
+
+/** The BC letter bands, worked by hand: a 4 is 100, a 2 is 63 and a 1 is 45, so 4 and 2 come to 81.5. Of the levels' own mean, 3,
+    the band says 80. */
+it.each([
+  ['2 and 1, then 4 and 2', [2, 1], [4, 2], '54%', '82%'],
+  ['4 and 2, then 4 and 4', [4, 2], [4, 4], '82%', '100%'],
+])('Before and After on a second try are the Gradebook’s percents: %s', async (_, first, now, before, after) => {
+  const on = levels => levels.map((each, at) => level(`r${at}`, each));
+  const mark = marked(...on(now));
+  const asked = { whatToFix: 'x', reviseBy: null, criteria: [], version: 1, first: on(first), isDone: true };
+  mark.parts.revision = { part: 'revision', put: asked };
+  const handedIn = [1, 2].map(version => ({
+    ...{ thing: 'handin', id: `h${version}` },
+    fields: { student: 's1', work: 'a0', isByStudent: true, version },
+  }));
+  const scale = { percents: { 1: 45, 2: 63, 3: 80, 4: 100 } };
+  await open('letter', [work('a0', { rows: [row('r0'), row('r1')] })], { 's1/a0': mark }, { scale, handedIn });
+  expect({ ...readRevision(CID, 's1', 'a0').result, gradebook: readCellShown(CID, 's1', 'a0').text }).toEqual({
+    ...{ before, after, gradebook: after, isDraft: false },
   });
 });
