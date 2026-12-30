@@ -61,6 +61,7 @@ function reading(changes: Changes, changed: () => void): Changes {
       return id;
     },
     isWaiting: (classId, id) => isOpen(classId) && changes.isWaiting(classId, id),
+    waitingOn: (classId, key) => (isOpen(classId) ? changes.waitingOn(classId, key) : []),
     refused: classId => (isOpen(classId) ? changes.refused(classId) : []),
     letGo: (classId, ids) => changes.letGo(classId, ids),
     stands: id => changes.stands(id),

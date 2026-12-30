@@ -95,7 +95,7 @@ export function OnMac({ classId, asked, tell, onDoing, onCopies }: OnMacProps) {
         </CanvasPages>
       </div>
       {tools.boxes}
-      {box && <Paper page={page} printing={printing} />}
+      {box && <Paper page={page} printing={{ paper: printing.paper, onPaper: printing.students }} />}
       {copy && <CopyPaper copy={copy} />}
     </div>
   );
