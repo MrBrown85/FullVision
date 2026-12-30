@@ -106,6 +106,13 @@ export const PLANTS = [
     "Cannot find name 'document'",
   ),
   plant(
+    'a page rule that uses the browser through the layer',
+    'layer/titled.ts',
+    `export const title = (): string => document.title;\n`,
+    "Cannot find name 'document'",
+    { 'features/sample/model/usesLayer.ts': `export { title } from '../../../layer/titled.ts';\n` },
+  ),
+  plant(
     'a page rule that imports a screen',
     'features/sample/model/usesScreen.ts',
     `export { Rows } from '../web/Rows.tsx';\n`,

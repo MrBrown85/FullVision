@@ -710,19 +710,17 @@ export var StudentQuizModel = (function () {
       return {};
     }
   }
-  // Every quiz answer kept on this tab, at every sign-out and when no one is signed in.
-  function wipeKept() {
+  // Every quiz answer kept on this tab, at every sign-out and when no one is signed in; or only those `mine` says yes to.
+  function wipeKept(mine: (enrollment: string) => boolean = () => true) {
     try {
       var names = [];
       for (var i = 0; i < sessionStorage.length; i++) {
         var k = sessionStorage.key(i);
         if (k && k.indexOf(KEPT) === 0) names.push(k);
       }
-      Object.keys(written).forEach(function (k) {
-        names.push(k);
-      });
-      written = {};
-      names.forEach(function (k) {
+      names.concat(Object.keys(written)).forEach(function (k) {
+        if (!mine(k.slice(KEPT.length, KEPT.length + 36))) return; // the enrollment, a UUID
+        delete written[k];
         sessionStorage.removeItem(k);
       });
     } catch (e) {

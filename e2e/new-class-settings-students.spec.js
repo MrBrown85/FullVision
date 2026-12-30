@@ -6,6 +6,7 @@ import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
 import { changesMade } from './new-changes.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -180,6 +181,7 @@ test('a class with no students says how to add them', async ({ page }) => {
 });
 
 test('a class that did not load never says it has no students', async ({ page }) => {
+  await holdClock(page);
   await signIn(page, []);
   await expect(page.getByText('Add Your Students')).toBeVisible();
   await page.addInitScript(() => (window.__e2eFailReads = true));
@@ -191,8 +193,7 @@ test('a class that did not load never says it has no students', async ({ page })
   await page.getByRole('tab', { name: 'Details' }).click();
   await expect(page.getByRole('textbox', { name: 'Class Name' })).toHaveValue('Science 8');
   await page.getByRole('tab', { name: 'Students' }).click();
-  await page.evaluate(() => (window.__e2eFailReads = false));
-  await bar(page).getByRole('button', { name: 'Try Again' }).click();
+  await pressTryAgain(page, bar(page).getByRole('button', { name: 'Try Again' }));
   await expect(bar(page).getByText('Add Your Students')).toBeVisible();
 });
 

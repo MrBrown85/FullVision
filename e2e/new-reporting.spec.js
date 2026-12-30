@@ -6,6 +6,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const rows = page => roster(page).getByRole('listitem');
@@ -434,13 +435,13 @@ test.describe('signed in', () => {
   });
 
   test('says a class did not load, never that a comment was not written, and Try Again brings it', async ({ page }) => {
+    await holdClock(page);
     await openSignedIn(page, '/reports', true);
     await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
     // Whoever is in the copy saved on this device still shows, as on every page. Their comment isn't known.
     await expect(student(page)).toHaveText('Ana Ruiz');
     await expect(page.getByText(/No Comment|No comment yet|No students|Ready/)).toHaveCount(0);
-    await page.evaluate(() => (window.__e2eFailReads = false));
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
+    await pressTryAgain(page);
     await expect(main(page)).toContainText('ana-sci8 in 1');
     await expect(page.getByRole('alert')).toHaveCount(0);
   });
