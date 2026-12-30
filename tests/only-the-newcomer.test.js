@@ -42,11 +42,11 @@ const all = () =>
     return `${on('plan')}${on('ask')}${held['separate/'] ? 'S' : ''}`;
   }).join(' ');
 const comments = () => NAMES.map(who => api.marks.readMark(cell(who)).comment);
-/** Ana and Ben have a 3 on both, and "Good group"; Cal comes in with his own, or with nothing. */
-function calJoins(own) {
+/** Ana and Ben have a 3 on both, or on Planning only, and "Good group"; Cal comes in with his own, or with nothing. */
+function calJoins(own, asking = 3) {
   group(['ana', 'ben']);
   level('ana', 3);
-  level('ana', 3, 'ask');
+  if (asking) level('ana', asking, 'ask');
   api.typed.typeInBox(cell('ana'), 'Good group');
   if (own) level('cal', own);
   group(['ana', 'ben', 'cal']);
@@ -112,4 +112,26 @@ it('a mark on one of the others, and one against one or two against two, are as 
   group(NAMES);
   level('cal', 4);
   expect(all()).toBe('3-S 3-S 4- 4-');
+});
+
+it('given the very grade the others have, he is with the group: nobody is set apart, and he has their comment beside his own', () => {
+  for (const own of [null, 1]) {
+    group();
+    for (const who of NAMES) {
+      api.typed.clearScore(cell(who));
+      api.typed.typeComment(cell(who), '');
+    }
+    if (own) api.typed.typeComment(cell('cal'), 'See me, Cal');
+    calJoins(own, null);
+    expect(all()).toBe(`3- 3- ${own ? '1-' : '--'} --`);
+    const before = [all(), comments()];
+    level('cal', 3);
+    const words = ['Good group', 'Good group', own ? 'Good group\n\nSee me, Cal' : 'Good group', ''];
+    expect([all(), comments()]).toEqual(['3- 3- 3- --', words]);
+    api.undo.undoLast(ID);
+    expect([all(), comments()]).toEqual(before);
+    api.undo.redoLast(ID);
+    level('ana', 4);
+    expect([all(), comments()]).toEqual(['4- 4- 4- --', words]);
+  }
 });
