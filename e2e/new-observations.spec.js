@@ -5,6 +5,7 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { keptHere, NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 
 const cards = page => page.getByRole('article');
 const card = (page, words) => cards(page).filter({ hasText: words });
@@ -318,11 +319,11 @@ test.describe('signed in', () => {
   });
 
   test('never calls notes that did not load none, and Try Again brings them (E6)', async ({ page }) => {
+    await holdClock(page);
     await openSignedIn(page, LATE, true);
     await expect(page.getByRole('alert')).toContainText('Didn’t Load');
     await expect(page.getByText('No Observations Yet')).toHaveCount(0);
-    await page.evaluate(() => (window.__e2eFailReads = false));
-    await button(page, 'Try Again').click();
+    await pressTryAgain(page);
     await expect(cards(page)).toContainText('From the server');
     await expect(page.getByRole('alert')).toHaveCount(0);
   });

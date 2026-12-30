@@ -180,6 +180,20 @@ struct QuizItemQuestion: Identifiable, Hashable, Sendable {
   }
   func isAnswered(_ v: JSON?) -> Bool { kept(v) != nil }
 
+  /// An answer in the form the server keeps it (fv.quiz_answer), to tell whether two are the same one: words trimmed,
+  /// empty blanks left out, and choices in one order whatever order they were pressed in.
+  func asStored(_ v: JSON?) -> JSON? {
+    switch kind {
+    case .choice: return v?.strings.map { .array($0.sorted().map(JSON.string)) } ?? v
+    case .blanks:
+      let said = (v?.pairs ?? [:]).compactMapValues { $0.string?.answerTrimmed }.filter { !$0.value.isEmpty }
+      return said.isEmpty ? nil : .object(said.mapValues(JSON.string))
+    default:
+      guard let words = v?.string?.answerTrimmed else { return v }
+      return words.isEmpty ? nil : .string(words)
+    }
+  }
+
   /// The blanks' words, each to 200 letters, when at least one is filled in.
   private func keptBlanks(_ v: JSON) -> JSON? {
     guard let said = v.pairs else { return nil }

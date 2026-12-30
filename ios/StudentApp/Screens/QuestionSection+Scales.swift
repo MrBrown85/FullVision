@@ -70,10 +70,13 @@ extension QuestionSection {
     }
   }
 
+  /// Read when it is needed, never kept from the last time the screen was drawn: a letter typed since would be lost.
+  var scaled: (levels: [String: Int], why: [String: String]) {
+    if case .scale(let levels, let why) = answering.answer(question) { (levels, why) } else { ([:], [:]) }
+  }
+
   var scales: some View {
-    let (levels, why): ([String: Int], [String: String]) =
-      if case .scale(let levels, let why) = answering.answer(question) { (levels, why) } else { ([:], [:]) }
-    return ForEach(question.cores, id: \.self) { id in
+    ForEach(question.cores, id: \.self) { id in
       VStack(alignment: .leading, spacing: 8) {
         if let core = Core.named(id) {
           Text(core.name).fontWeight(.semibold).accessibilityAddTraits(.isHeader)
@@ -81,10 +84,10 @@ extension QuestionSection {
         }
         Columns(spacing: 6) {
           ForEach(Array(question.steps.enumerated()), id: \.offset) { at, step in
-            tile(step, isOn: levels[id] == at + 1, look: LevelLook(at + 1)) {
-              var levels = levels
-              levels[id] = levels[id] == at + 1 ? nil : at + 1
-              answering.set(.scale(levels, why: why), for: question)
+            tile(step, isOn: scaled.levels[id] == at + 1, look: LevelLook(at + 1)) {
+              var now = scaled
+              now.levels[id] = now.levels[id] == at + 1 ? nil : at + 1
+              answering.set(.scale(now.levels, why: now.why), for: question)
             }
           }
         }
@@ -94,11 +97,11 @@ extension QuestionSection {
         box(
           "Why? One sentence.",
           Binding {
-            why[id] ?? ""
+            scaled.why[id] ?? ""
           } set: { new in
-            var why = why
-            why[id] = new
-            answering.set(.scale(levels, why: why), for: question)
+            var now = scaled
+            now.why[id] = new
+            answering.set(.scale(now.levels, why: now.why), for: question)
           }, most: 1000)
       }
       .padding(.vertical, 4)
