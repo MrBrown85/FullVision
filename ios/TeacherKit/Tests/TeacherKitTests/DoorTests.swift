@@ -4,15 +4,15 @@ import Testing
 
 @testable import TeacherKit
 
-/// The door (data-api/) in the Mac's own engine. tests/door.test.js proves what it does; these prove that Swift asks it
-/// rightly and reads what it answers, and that what a teacher did outlives the app.
+/// The door the teachers' iPhone app carries, in Apple's own engine. tests/phone-new-layer.test.js proves what it does; these
+/// prove that Swift asks it rightly and reads what it answers, and that what a teacher did outlives the app.
 @Suite(.inTime)
 struct DoorTests {
   @Test(.timeLimit(.minutes(1))) func aMarkIsSavedOnceAndIsThereAfterARestartWithNoInternet() async throws {
     let (store, server) = (Pack.freshStore(), try OneClass())
     let (changes, tell) = AsyncStream.makeStream(of: Void.self)
     let door = try await Pack.open(store, host: server) { _, _ in tell.yield() }
-    let classId = try #require(try await door.openFullVision())
+    let classId = try #require(try await door.openSignedIn())
     let student = try #require(try await door.readStudents(classId, order: .lastName).first)
     let piece = try #require(try await door.readAssessments(classId).first)
     let row = try #require(piece.rows.first).id
@@ -22,13 +22,21 @@ struct DoorTests {
     // Nothing here asks again on a timer: the one signal says when to look.
     for await _ in changes where try await door.readSaving().state == .saved && !server.marks.isEmpty { break }
     #expect(server.marks.count == 1)
-    #expect(server.marks.first?["p_value"] as? Int == 2)
+    let sent = try #require(server.marks.first)
+    #expect(sent["student"] as? String == student.id.rawValue && sent["work"] as? String == piece.id.rawValue)
+    #expect(sent["put"] as? [String: Int] == ["level": 2, "sign": 1])
 
     server.goOffline()
     let again = try await Pack.open(store, host: server)
-    #expect(try await again.openFullVision() == classId)
+    #expect(try await again.openSignedIn() == classId)
     #expect(try await again.readMark(cell).levels[row] == level)
+    // The server has all of it, so the dot has nothing to say until there is something it can't send.
+    #expect(try await again.readSaving().state == .saved)
+    let next = Door.Level(level: 4, plusMinus: 0)
+    #expect(try await again.setLevel(cell, rowId: row, level: next).saved)
+    #expect(try await again.readMark(cell).levels[row] == next)
     #expect(try await again.readSaving().state == .problem)
+    #expect(server.marks.count == 1)
   }
 
   @Test func aSaveThatIsRefusedSaysWhy() async throws {
@@ -63,7 +71,7 @@ struct DoorTests {
   @Test func theDataLayersReportsReachTheApp() async throws {
     let (words, tell) = AsyncStream.makeStream(of: String.self)
     let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name,
       failed: { tell.yield($0) })
     try await engine.start()
     _ = try await engine.call("window.Sentry.captureMessage('Missing RPC: x', 'error')")
@@ -77,7 +85,7 @@ struct DoorTests {
   @Test(.timeLimit(.minutes(1))) func aCallThatFailsReachesTheAppByItsNameAndASaveSaysSo() async throws {
     let (words, tell) = AsyncStream.makeStream(of: String.self)
     let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name,
       failed: { tell.yield($0) }, saved: { tell.yield("\($0) \($1 ? "kept" : "lost")") })
     try await engine.start()
     _ = try await engine.call(
@@ -102,7 +110,7 @@ struct DoorTests {
   @Test(.timeLimit(.minutes(1))) func aTimerThatFailsLeavesTheNextQuestionAlone() async throws {
     let (words, tell) = AsyncStream.makeStream(of: String.self)
     let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack",
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name,
       failed: { tell.yield($0) })
     try await engine.start()
     _ = try await engine.call("setTimeout(() => { throw new Error('late') }, 0)")

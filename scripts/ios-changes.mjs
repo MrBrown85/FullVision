@@ -1,32 +1,28 @@
-// Which apps a change can reach, for .github/workflows/ios.yml. The teacher apps are packed from the web's own files, so
-// what counts is what the packs hold, asked of the packs themselves: a file that goes into one is never missed.
+// Which apps a change can reach, for .github/workflows/ios.yml. The teachers' iPhone app is packed from the web's
+// own files, so what counts is what its pack holds, asked of the pack itself: a file that goes into it is never missed. The
+// Mac app's pack isn't asked: nothing builds or tests that app (docs/decisions/2026-12-29-mac-app-on-ice.md).
 //
 //   git diff --name-only … | node scripts/ios-changes.mjs     prints students= and teacher=, each true|false
 import { fileURLToPath } from 'node:url';
-import { packDoorForMac } from './build-door-pack.mjs';
 import { packForPhone } from './build-teacher-pack.mjs';
 import { madeSwift } from './door-swift.mjs';
 
 /* The apps themselves, what the students' app links to, and the sample class every app carries. */
 const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$|scripts\/ios-changes\.mjs$)/;
-/* What makes the packs (Vite reads tsconfig.json), and what the apps' tests read (ios/test-mac.sh, EngineTests.swift). */
+/* What makes the pack (Vite reads tsconfig.json), and what the app's tests read (EngineTests.swift). */
 const TEACHER = new Set([
   'scripts/build-teacher-pack.mjs',
-  'scripts/build-door-pack.mjs',
+  'scripts/new-door.mjs',
   'scripts/door-swift.mjs',
   'package-lock.json',
   'tsconfig.json',
-  'tests/eval-fixture.js',
   'tests/fixtures/golden-grades.json',
-  'features/print-reports/tests/madePaper.ts',
-  'features/print-reports/tests/sides.json',
 ]);
 
-/** Every file of the web's that a teacher app is packed from, or its Swift made from. */
+/** Every file of the web's that the teachers' iPhone app is packed from, or its Swift made from. */
 export async function packedFrom() {
-  // One after the other: they are on different data layers.
-  const packs = [await packForPhone(), await packDoorForMac()];
-  return new Set([...packs.flatMap(({ sources }) => sources), ...madeSwift().from]);
+  const { sources } = await packForPhone();
+  return new Set([...sources, ...madeSwift().from]);
 }
 
 export function reached(changed, held) {

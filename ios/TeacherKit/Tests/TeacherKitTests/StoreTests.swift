@@ -153,7 +153,7 @@ struct StoreTests {
     #expect(store.get("mark") == "3")
 
     let engine = Engine(
-      store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: "door-pack")
+      store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: Pack.name)
     try? await engine.start()
     let name = try await engine.call(
       "(() => { try { localStorage.setItem('mark', 'x'.repeat(100000)); } catch (e) { return e.name; } })()")
@@ -164,7 +164,7 @@ struct StoreTests {
   @Test func javaScriptAndTheStoreAgreeWhoeverChangesIt() async throws {
     let store = try #require(Store(url: url, locksWithScreen: false))
     let engine = Engine(
-      store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: "door-pack")
+      store: store, host: nil, resources: try #require(Bundle(path: Pack.folder.path)), pack: Pack.name)
     try? await engine.start()
     store.clear()
     func run(_ script: String) async throws { _ = try await engine.call("(() => { \(script) })()") }
