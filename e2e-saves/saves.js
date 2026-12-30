@@ -48,10 +48,15 @@ async function openDatabase() {
     call,
     /** An assessment's id, by its title. */
     work: async title => (await only('assessment', { course_id: course, title })).id,
-    /** A student's place in the class, by their first name. */
+    /** A student's place in the class, by their first name. Another test's class can have someone of that name too. */
     student: async first => {
-      const { id } = await only('student', { first_name: first });
-      return (await only('enrollment', { course_id: course, student_id: id })).id;
+      const [named, places] = [
+        await rows('student', { first_name: first }),
+        await rows('enrollment', { course_id: course }),
+      ];
+      const found = places.filter(({ student_id }) => named.some(({ id }) => id === student_id));
+      if (found.length !== 1) throw new Error(`${CLASS} has ${found.length} students called ${first}, not one`);
+      return found[0].id;
     },
   };
 }
