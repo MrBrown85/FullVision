@@ -21,9 +21,9 @@ const saying = list => {
   const set = new Set(list.split(' '));
   return (/** @type {string} */ name) => words(name).some(word => set.has(word));
 };
-const LEVEL = saying('level levels average averages avg mean median proficiency');
-const PERCENT = saying('percent percents pct');
-const POINTS = saying('points score scores');
+const LEVEL = saying('level levels average averages avg mean median overall proficiency');
+const PERCENT = saying('percent percents percentage pct');
+const POINTS = saying('points score scores earned');
 /** "grade" and "mark" alone: gradesIn and marksLeft are counts. */
 const isGrade = (/** @type {string} */ name) =>
   /^(?:grades?|marks?)$/.test(name) || LEVEL(name) || PERCENT(name) || POINTS(name);
@@ -31,7 +31,10 @@ const isGrade = (/** @type {string} */ name) =>
 /** Points alone have no cut-off: they need a total first. */
 const isOutOf100 = (/** @type {string} */ name) => name === 'score' || (isGrade(name) && !POINTS(name));
 
-const bare = (/** @type {any} */ node) => {
+/** A list of points may be places on a page. */
+const isOfLevels = (/** @type {string} */ name) => name === 'scores' || (isGrade(name) && !POINTS(name));
+
+export const bare = (/** @type {any} */ node) => {
   while (/^(?:TS(?:As|NonNull|Satisfies)Expression|ParenthesizedExpression)$/.test(node?.type)) node = node.expression;
   return node;
 };
@@ -45,6 +48,7 @@ function called(node, says) {
       return says(node.name);
     case 'MemberExpression':
     case 'OptionalMemberExpression':
+      if (node.property.name === 'value' && bare(node.object).name === 'cell') return true;
       if (node.computed || node.property.name === 'value') return any(node.object);
       return any(node.property);
     case 'LogicalExpression':
@@ -99,6 +103,10 @@ const standsIn = above =>
 /** The levels or the scores added up and divided. @param {any} node @param {any[]} above */
 function isMean(node, above) {
   if (node.type !== 'BinaryExpression' || node.operator !== '/' || isRounding(number(node.right))) return false;
+  const over = bare(node.right);
+  // all / levels.length, after a loop
+  if (over.property?.name === 'length' && called(over.object, isOfLevels) && bare(node.left).type === 'Identifier')
+    return true;
   if (!addsUp(node.left)) return false;
   let isOfGrades = standsIn(above).some(isGrade);
   walk(node.left, each => void (isOfGrades ||= each.type === 'Identifier' && isGrade(each.name)));
@@ -160,16 +168,21 @@ export function sumsIn(tree) {
   return found;
 }
 
-// Swift and SQL are read a line at a time: only a grade over something, and an average.
+// Swift and SQL are read a line at a time: a grade over something, an average, and a cut-off.
+const NAMED = '\\w*(?:level|points|score|average|earned|percentage|percent|pct|grade)';
+const OVER = `\\b${NAMED}(?:::\\w+)?\\)*\\s*\\/(?!\\s*(?:2\\b|\\d{2}))`;
+const CUT = `\\b${NAMED}\\)*\\s*[<>]=?\\s*[4-9]\\d\\b|[<>]=?\\s*[4-9]\\d\\b[^\\n]*['"](?:A|B|C\\+|C|C-)['"]`;
 const OTHER = {
-  swift:
-    /\b(?:\w*(?:[lL]evel|[pP]oints|[sS]core|[aA]verage|[pP]ercent|[gG]rade))\)* \/ (?!2\b|\d{2})|(?:level|score|points|grade)\w*[^\n]*\.reduce\(0(?:\.0)?, \+\)[^\n]* \/ /i,
-  sql: /\bavg\s*\(|\bpercentile_|\b\w*(?:level|points|score|percent)(?:::\w+)?\)*\s*\/\s*(?!2\b|\d{2})/i,
+  swift: new RegExp(
+    `${OVER}|${CUT}|(?:level|score|points|grade)\\w*[^\\n]*\\.reduce\\(0(?:\\.0)?, \\+\\)[^\\n]* \\/ `,
+    'i',
+  ),
+  sql: new RegExp(`${OVER}|${CUT}|\\bavg\\s*\\(|\\bsum\\([^)]*${NAMED}\\b[^)]*\\)\\s*\\/|\\bpercentile_`, 'i'),
 };
 const REMARK = { swift: /\/\/.*$/, sql: /--.*$/ };
 /** @param {string} source @param {'swift' | 'sql'} kind @returns {{ line: number, text: string }[]} */
 export const sumLines = (source, kind) =>
   source.split('\n').flatMap((line, at) => {
-    const code = line.replace(/"[^"]*"/g, '""').replace(REMARK[kind], '');
-    return OTHER[kind].test(code) ? [{ line: at + 1, text: line.trim() }] : [];
+    const code = line.replace(REMARK[kind], '');
+    return OTHER[kind].test(code) ? [{ line: at + 1, text: code.trim() }] : [];
   });

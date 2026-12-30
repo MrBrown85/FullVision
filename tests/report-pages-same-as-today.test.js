@@ -6,16 +6,13 @@
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
 import { noteChoice } from '../data-api/changes.ts';
 import { readReportCard } from '../data-api/reportCard.ts';
-import { readReportFeedback } from '../data-api/reportFeedback.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
 import { nextSteps, progress } from '../features/print-reports/model/said.ts';
 import { choose } from '../features/print-reports/model/setup.ts';
 import { madeSetup } from '../features/print-reports/tests/made.ts';
-import { Card } from '../features/print-reports/web/Cards.tsx';
 import { chance, makeClass, STYLES } from './helpers/report-card-classes.js';
 import { text } from './helpers/report-card-drawn.js';
 
@@ -70,52 +67,6 @@ function writeOn(CID, seed) {
   clearProfCache();
   noteChoice();
 }
-
-/** Without spaces: the two pages part their words with different elements. */
-const close = html => {
-  const at = document.createElement('div');
-  at.innerHTML = html;
-  return text(at).replace(/\s/g, '');
-};
-
-const seen = [];
-const saw = name => seen.push(name);
-
-it('a card for each piece today’s page prints one for, saying the same, in its order (Y3 Y4 Y5 Y6 Y7 Y9 Y24 S34)', () => {
-  for (let seed = 1; seed <= 90; seed++) {
-    const CID = makeClass(seed, { style: STYLES[seed % 3], drafts: seed % 4 ? null : 'both' });
-    writeOn(CID, seed);
-    for (const report of [1, 2]) {
-      const mine = getStudents(CID).map(({ id }) => {
-        const feedback = readReportFeedback(CID, id, report);
-        return feedback.pieces.map((piece, at) => {
-          const cut = { from: 0, to: piece.rubric?.rows.length ?? 0 };
-          return [piece.id, close(renderToStaticMarkup(createElement(Card, { feedback, at, cut, type: 9 })))];
-        });
-      });
-      setActiveTerm(CID, report);
-      const today = getStudents(CID).map(student =>
-        ReportFeedback.forStudent(CID, student, {}).map(item => [item.id, close(ReportFeedback.cardHtml(item, {}))]),
-      );
-      setActiveTerm(CID, null);
-      expect(mine, `class ${seed}, report ${report}`).toEqual(today);
-      saw(JSON.stringify(mine));
-    }
-  }
-  const all = seen.join('');
-  const wanted = ['Missing', 'Excused', 'Late', '✓+', '✓−', '✓Box', 'WorkOnProficientStandardWentBeyond', '6Superior'];
-  const marks = [
-    'outof',
-    '%·Points',
-    '✓Complete',
-    'Incomplete',
-    'CommentSaymore',
-    'IE4',
-    'Proficient·B',
-    'Extending·A',
-  ];
-  expect([...wanted, ...marks].filter(words => !all.includes(words))).toEqual([]);
-});
 
 /** The words of each line of one of today's parts, as the new page has them. */
 const linesOf = (html, ...kinds) => {

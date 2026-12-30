@@ -102,6 +102,11 @@ export function strictGlobals(file, byFile, pages) {
   return out;
 }
 
+/** Names only the new app has. It is one bundle, with no script tags to read, so they are written here. */
+const NEW_APP_ONLY = {
+  'shared/data-courses-terms.ts': { reportingTermsSchoolMatch: 'shared/reporting-term-presets.ts' },
+};
+
 // The names some page loading the file defines but not every page's tags:
 // each with a sentence on where it comes from, for the rule's message.
 export function guardedWhere(file, byFile, pages) {
@@ -132,6 +137,8 @@ export function guardedWhere(file, byFile, pages) {
     }
     where[name] = parts.join('; ') + '.';
   }
+  for (const [name, from] of Object.entries(NEW_APP_ONLY[file] ?? {}))
+    if (!(name in strict)) where[name] ??= `Of the pages, none loads it: only the new app does, from ${from}.`;
   return where;
 }
 

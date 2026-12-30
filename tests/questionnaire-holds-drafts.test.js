@@ -20,7 +20,7 @@
 import './setup.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
-import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js';
+import { freshGenerate } from './helpers/report-surfaces.js';
 
 const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 
@@ -113,51 +113,6 @@ describe('the Term Questionnaire and what a family reads in a class that holds g
     freshGenerate();
     expect(JSON.stringify(CommentBank.facts(cid, st, ctx.termId))).not.toBe(before.facts);
     expect(familyReads(cid, st)).not.toBe(before.family);
-  });
-
-  it('a class with drafts: no questionnaire part or Generate draft holds a draft’s value until it is returned', () => {
-    const cid = freshClass(HELD);
-    const cell = ungradedCell(cid);
-    expect(cell, 'a piece a student has no grade on').toBeTruthy();
-    Grader.setLevel(cid, cell.sid, cell.aid, cell.key, 4, 0);
-    Grader.setOverallComment(cid, cell.sid, cell.aid, 'ZZDRAFT new piece comment');
-    Grader.setReportNote(cid, cell.sid, cell.aid, 'ZZDRAFT linked the piece to the Act');
-    // A returned piece changed since, with a new comment and note.
-    const other = sortStudents(getStudents(cid), 'lastName').find(s => s.id !== cell.sid);
-    const piece = getAssessments(cid).find(
-      a =>
-        !isPointsScored(a) &&
-        a.id !== cell.aid &&
-        (getScores(cid)[other.id] || []).some(e => e.assessmentId === a.id && e.score > 0),
-    );
-    Grader.setOverallComment(cid, other.id, piece.id, 'ZZDRAFT changed comment');
-    expect(GradeState.draftsWaiting(cid)).toBe(2);
-
-    // The two with drafts and one without: every student took minutes on a slow computer (issue 2585).
-    const third = sortStudents(getStudents(cid), 'lastName').find(s => s.id !== cell.sid && s.id !== other.id);
-    const students = [cell.sid, other.id, third.id];
-    const draw = () => {
-      clearProfCache();
-      freshGenerate();
-      return surfaces(cid, ['questionnaire', 'export'], { students });
-    };
-    const holding = (drawn, names, needle) =>
-      Object.keys(drawn).filter(k => names.indexOf(surfaceOf(k)) >= 0 && drawn[k].indexOf(needle) >= 0);
-
-    const held = draw();
-    expect(holding(held, ['questionnaire'], 'ZZDRAFT')).toEqual([]);
-    // The piece itself is not in the student's facts: its grade was never returned.
-    const facts = CommentBank.facts(cid, student(cid, cell.sid), ctx.termId);
-    expect((facts.work || []).some(w => w.id === cell.aid)).toBe(false);
-    // The teacher's own record keeps them.
-    expect(holding(held, ['export'], 'ZZDRAFT linked the piece to the Act').length).toBe(1);
-
-    Grader.returnGrades(cid, cell.aid, [cell.sid]);
-    Grader.returnGrades(cid, piece.id, [other.id]);
-    const given = draw();
-    expect(holding(given, ['questionnaire'], 'ZZDRAFT linked the piece to the Act').length).toBeGreaterThan(0);
-    const after = CommentBank.facts(cid, student(cid, cell.sid), ctx.termId);
-    expect((after.work || []).some(w => w.id === cell.aid)).toBe(true);
   });
 
   it('a Note for the Report is in the questionnaire’s facts only once that piece’s grade is returned (ruling 11)', () => {

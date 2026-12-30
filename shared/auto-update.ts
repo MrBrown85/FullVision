@@ -85,10 +85,6 @@ export function _autoUpdateEditing() {
   var doc = document;
   if (_autoUpdateIsField(doc.activeElement)) return true;
   if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible, [data-rac][role$="dialog"]')) return true;
-  // old-app-only: start
-  var rq = window.ReportQuestionnaire;
-  if (rq && rq.tqNarrativeDirty) return true;
-  // old-app-only: end
   var fields = doc.querySelectorAll('input, textarea');
   for (var i = 0; i < fields.length; i++) {
     if (_autoUpdateIsDirtyField(fields[i])) return true;

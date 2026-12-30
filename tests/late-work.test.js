@@ -51,24 +51,6 @@ afterEach(() => {
   window.isDemoMode = wasDemo;
 });
 
-describe('the choices', () => {
-  it('are named once, in order, each with a line icon', () => {
-    expect(LateWork.CHOICES.map(c => [c.value, c.label])).toEqual([
-      ['keep', 'Yes, Marked Late'],
-      ['term', 'Until End of Term'],
-      ['until', 'Until a Day…'],
-      ['stop', 'No'],
-    ]);
-    LateWork.CHOICES.forEach(c => expect(LateWork.icon(c)).toMatch(/^<svg aria-hidden="true"[^>]*>.+<\/svg>$/));
-    // A clock, a calendar and a lock; the calendar and Reopen's open lock join LINE_ICONS.
-    expect(LateWork.icon(LateWork.CHOICES[0])).toBe(LINE_ICONS.late);
-    expect(LateWork.icon(LateWork.CHOICES[1])).toBe(LINE_ICONS.termEnd);
-    expect(LateWork.icon(LateWork.CHOICES[2])).toBe(LINE_ICONS.calendar);
-    expect(LateWork.icon(LateWork.CHOICES[3])).toBe(LINE_ICONS.lock);
-    expect(LateWork.icon('unlock')).toBe(LINE_ICONS.unlock);
-  });
-});
-
 describe('words', () => {
   it('say the setting: Yes, Marked Late, Until a day, or No', () => {
     expect(LateWork.words(CID, B)).toBe('Yes, Marked Late');

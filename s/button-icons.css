@@ -1,6 +1,6 @@
 /* An icon on every worded button on the student's page (Colin's rule: an icon on every worded button). The buttons
    whose HTML draws none get one here, by what the button does (its data-act), drawn before the words in the words'
-   colour, as s/rec.css draws Send Your Work's and s/quiz.css Send Answers'. A button that already holds an icon
+   colour, as s/quiz.css draws Send Answers'. A button that already holds an icon
    (an <svg> or <img>) is left as it is. The icons are the page's own 24 px line icons (s/page-view.js PILL_ICON and
    their family): 20 px on a button, 16 px on a link-like button.
 
@@ -188,7 +188,7 @@
 
 /* The icon itself, before the words, on a button given one above (--sp-ic) that holds none of its own. A button with
    no --sp-ic draws nothing here. 16 px on a link-like button. Of no weight (:where), and never on a button whose icon
-   another sheet draws (Next Unanswered and Send Answers in s/quiz.css, Write It Here in s/rec.css), so nothing of it
+   another sheet draws (Next Unanswered and Send Answers in s/quiz.css), so nothing of it
    reaches theirs. */
 :where(
     .sp-btn,
@@ -205,12 +205,7 @@
     .sp-bulletin-react,
     .sp-link-btn
   ):where(
-    :not(
-      :has(svg, img),
-      #sp-quiz-next,
-      .sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send']),
-      .sp-wr-start
-    )
+    :not(:has(svg, img), #sp-quiz-next, .sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send']))
   )::before {
   content: var(--sp-ic-on, none);
   flex: none;

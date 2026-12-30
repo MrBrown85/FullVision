@@ -24,16 +24,6 @@ export type CategoryKept = {
   calcMode: string;
 };
 
-/** A category row to compare (_categoryRowsInOrder). */
-export interface CategoryOrdered {
-  id: string | null;
-  name: string;
-  weight: number;
-  mode: string;
-  at: number;
-  order: number;
-}
-
 /** What Class Settings keeps on this device for a class's categories (gb-category-draft-<cid>). */
 export interface CategoryDraft {
   version?: number | null;

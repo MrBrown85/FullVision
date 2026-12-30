@@ -18,7 +18,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import { parseHTML } from 'linkedom';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -63,112 +62,6 @@ describe('factoredPoints', () => {
     expect(factoredPoints(quiz, '')).toBe(null);
     expect(factoredPoints(quiz, 'abc')).toBe(null);
     expect(factoredPoints(null, 5)).toBe(null);
-  });
-});
-
-describe('the form switch', () => {
-  let doc;
-  // The form's parts the switch reads: scoring, Max Points, Factor, and the share bar it sits under.
-  function form(mode, max, weight, on) {
-    doc = parseHTML(
-      '<!DOCTYPE html><html><body><input id="af-scoremode" value="' +
-        mode +
-        '"><input id="af-maxpoints" value="' +
-        max +
-        '"><div id="m"></div><div class="af-counts-as" id="af-counts-as"></div>' +
-        FactorField.factoredHtml(mode, max, weight, on) +
-        '</body></html>',
-    ).document;
-    doc.getElementById('m').innerHTML = FactorField.fieldHtml(weight);
-    return doc;
-  }
-  const setWeight = v => {
-    const el = doc.getElementById('af-weight');
-    el.value = String(v);
-    FactorField.track(el);
-  };
-
-  it('is on the form only for points work at a Factor other than 1×', () => {
-    expect(FactorField.factoredHtml('points', 6, 1, false)).toBe('');
-    expect(FactorField.factoredHtml('proficiency', 0, 4, false)).toBe('');
-    expect(FactorField.factoredHtml('complete', 1, 4, false)).toBe('');
-    const html = FactorField.factoredHtml('points', 6, 4, true);
-    expect(html).toContain('Show Students the Factored Score');
-    expect(html).toContain('Students see it out of 24. You still grade it out of 6.');
-    expect(html).toContain('role="switch"');
-    expect(html).toContain(' checked');
-  });
-
-  it('comes in when the Factor leaves 1×, and hides (keeping its value) when it goes back', () => {
-    form('points', 6, 1, false);
-    expect(doc.getElementById('af-factored-wrap')).toBe(null);
-    setWeight(4);
-    FactorField.renderBar(doc.getElementById('af-counts-as'), null);
-    const wrap = doc.getElementById('af-factored-wrap');
-    expect(wrap).not.toBe(null);
-    expect(wrap.hidden).toBe(false);
-    expect(doc.getElementById('af-factored-hint').textContent).toBe(
-      'Students see it out of 24. You still grade it out of 6.',
-    );
-    doc.getElementById('af-factored').checked = true;
-    expect(FactorField.factoredOn(doc)).toBe(true);
-    setWeight(1);
-    FactorField.refreshFactored(doc);
-    expect(wrap.hidden).toBe(true);
-    expect(doc.getElementById('af-factored').checked).toBe(true);
-    // Hidden, it saves as off.
-    expect(FactorField.factoredOn(doc)).toBe(false);
-  });
-
-  it('follows the Max Points in its hint, and saves as off on other scoring', () => {
-    form('points', 6, 4, true);
-    doc.getElementById('af-maxpoints').value = '10';
-    FactorField.refreshFactored(doc);
-    expect(doc.getElementById('af-factored-hint').textContent).toBe(
-      'Students see it out of 40. You still grade it out of 10.',
-    );
-    doc.getElementById('af-scoremode').value = 'proficiency';
-    FactorField.refreshFactored(doc);
-    expect(doc.getElementById('af-factored-wrap').hidden).toBe(true);
-    expect(FactorField.factoredOn(doc)).toBe(false);
-  });
-
-  it('is set from a past assessment', () => {
-    form('points', 6, 4, false);
-    FactorField.setFactored(doc, true);
-    expect(FactorField.factoredOn(doc)).toBe(true);
-    FactorField.setFactored(doc, false);
-    expect(FactorField.factoredOn(doc)).toBe(false);
-  });
-});
-
-describe('the grader chip', () => {
-  it('shows the score times the Factor beside the box', () => {
-    const a = { scoreMode: 'points', maxPoints: 6, weight: 4 };
-    const html = FactorField.chipHtml(a, 5, 6);
-    expect(html).toContain('class="gb-pts-factored"');
-    expect(html).toContain('>= 20 / 24<');
-    expect(html).toContain('title="Times its Factor, 4×"');
-    // Unscored: the chip is there, empty, ready for the first score.
-    expect(FactorField.chipHtml(a, null, 6)).toContain('></span>');
-  });
-
-  it('is not drawn at 1×', () => {
-    expect(FactorField.chipHtml({ scoreMode: 'points', maxPoints: 6, weight: 1 }, 5, 6)).toBe('');
-    expect(FactorField.chipHtml({ scoreMode: 'points', maxPoints: 6 }, 5, 6)).toBe('');
-  });
-
-  it('follows the box as the teacher types', () => {
-    const { document } = parseHTML(
-      '<!DOCTYPE html><html><body><div class="score-row">' +
-        FactorField.chipHtml({ scoreMode: 'points', maxPoints: 6, weight: 2.5 }, null, 6) +
-        '</div></body></html>',
-    );
-    const row = document.querySelector('.score-row');
-    FactorField.refreshChip(row, 4, 6);
-    expect(row.querySelector('.gb-pts-factored').textContent).toBe('= 10 / 15');
-    FactorField.refreshChip(row, null, 6);
-    expect(row.querySelector('.gb-pts-factored').textContent).toBe('');
   });
 });
 

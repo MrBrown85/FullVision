@@ -15,7 +15,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PAGES = ['login.html', 'teacher/app.html', 'teacher-mobile/index.html'];
+export const PAGES = ['login.html', 'teacher-mobile/index.html'];
 const LIST = /const PRECACHE_URLS = (\[[\s\S]*?\n\]);/;
 
 /** The local files `html` (the page at `page`) loads by a tag, as absolute addresses. */

@@ -93,6 +93,7 @@ export interface StudentPageState {
   demoGroup: boolean;
   demoReflections: Record<string, FbReflection> | null;
   demoRevise: boolean;
+  demoFix?: boolean;
   demoRevisions: Record<string, FbDemoRevision> | null;
   compare: boolean;
   reflect: RflState | null;
@@ -224,8 +225,7 @@ export var StudentPage = (function () {
       demoReflect: false,
       demoGroup: false, // #demo-card-group: a piece sent as One per Group (s/feedback.js, S12-F1)
       demoReflections: null,
-      // Revisions (S11-F2): #demo-card-revise, and what the sample has asked and been sent (s/feedback.js).
-      demoRevise: false,
+      demoRevise: false, // Revisions (S11-F2): #demo-card-revise, and what it has asked and been sent (s/feedback.js)
       demoRevisions: null,
       compare: false, // Compare Versions is open on the piece Your Feedback names
       reflect: null,

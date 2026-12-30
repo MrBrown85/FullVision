@@ -41,7 +41,6 @@ const AVA = U(11);
 const QUESTION = U(41);
 const ESSAY = U(31); // has a Description
 const QUIZ = U(32); // has none
-const HINT = 'Students see this on their page.';
 
 function seedWith(config) {
   return () => {
@@ -119,64 +118,5 @@ describe('with the Student Page off the assessment form is what it was', () => {
 
   it('has the snapshot', () => {
     expect(Object.keys(before)).toEqual(['Essay, with a Description', 'Quiz, no Description']);
-  });
-
-  it('in Demo Mode', async () => {
-    const now = await walk();
-    Object.keys(before).forEach(name => expect(now[name], name).toBe(before[name]));
-    Object.values(now).forEach(html => expect(html).not.toContain(HINT));
-  });
-
-  it('signed in, with the switch saved but the server not agreeing', async () => {
-    const session = signIn();
-    try {
-      const now = await walk({ student_page_enabled: true });
-      Object.keys(before).forEach(name => expect(now[name], name).toBe(before[name]));
-    } finally {
-      session.signOut();
-    }
-  });
-});
-
-describe('with the Student Page on the form says students see the Description', () => {
-  const before = existsSync(SNAPSHOT) ? JSON.parse(readFileSync(SNAPSHOT, 'utf-8')) : {};
-  const HINT_HTML = '<p class="af-category-hint" id="af-desc-hint">' + HINT + '</p>';
-  // The form with the hint taken out is the form with the page off. Handouts and Links
-  // (assessment-handouts.test.js) is the other field a class whose students read the page has.
-  const RES_FIELD = /<div class="af-field af-res" id="af-res"[\s\S]*?<p class="af-res-msg"[^>]*>[^<]*<\/p><\/div>/;
-  // And the Quiz card's place (Quizzes, on since Q6), which a class with its Student Page on draws: empty until New
-  // Quiz since its own Student Work card left (docs/status/student-work-card.md).
-  const QUIZ_MOUNT = /<div id="quiz-mount" class="quiz-mount">(?:[\s\S]*?<\/section>)?<\/div>/;
-  const withoutHint = html =>
-    html
-      .replace(RES_FIELD, '')
-      .replace(QUIZ_MOUNT, '')
-      .replace(HINT_HTML, '')
-      .replace(' aria-describedby="af-desc-hint"', '');
-
-  async function check(config) {
-    const now = await walk(config);
-    Object.keys(before).forEach(name => {
-      const html = now[name];
-      expect(html.split(HINT).length - 1, name).toBe(1);
-      // Right under the box, inside the Description's field, read with it.
-      expect(html, name).toMatch(/<textarea class="af-textarea" id="af-desc"[^>]*aria-describedby="af-desc-hint"/);
-      expect(html, name).toContain('</textarea>' + HINT_HTML + '</div>');
-      expect(withoutHint(html), name).toBe(before[name]);
-    });
-  }
-
-  it('in Demo Mode', async () => {
-    await check({ student_page_enabled: true });
-  });
-
-  it('signed in, with the server agreeing', async () => {
-    const session = signIn();
-    try {
-      serverSaysStudentPageOn(CID, true);
-      await check({ student_page_enabled: true });
-    } finally {
-      session.signOut();
-    }
   });
 });

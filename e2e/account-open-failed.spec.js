@@ -1,5 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { dashboardAskedFor } from './dashboard-asked-for.js';
 import { mockPersistentAuthFlow } from './helpers.js';
+
+test.use({ serviceWorkers: 'block' });
 
 // Signed in, but bootstrap_teacher refuses, so there is no account to open.
 // Nov 7 2026: a teacher record left by a deleted sign-in account held the
@@ -25,10 +28,11 @@ test.describe('An account that will not open', () => {
 
   test('a returning visit with a session says so on Sign In', async ({ page }) => {
     const email = `stuck-${Date.now()}@example.com`;
+    const sentToTheDashboard = await dashboardAskedFor(page);
     await makeAccount(page, email);
     await page.locator('#si-password').fill(PASSWORD);
     await page.locator('#si-submit').click();
-    await page.waitForURL(/\/dashboard/);
+    await sentToTheDashboard();
 
     await page.evaluate(() => localStorage.setItem('e2e-bootstrap-fails', '1'));
     await page.goto('/login.html');

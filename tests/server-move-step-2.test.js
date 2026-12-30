@@ -16,6 +16,8 @@ import { PLAIN_CLASS_COPIES, storageRowOf } from '../shared/storage-kinds.ts';
 import { deviceOnlyCounts } from '../shared/device-only-held.ts';
 import { FV_AGED_RPCS } from '../shared/change-age.ts';
 import { appSource } from './helpers/app-source.js';
+import { markNoSchool, markSchool } from '../data-api/noSchool.ts';
+import { ClassCopies } from '../shared/class-copies.ts';
 
 const id = n => 'e0000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const AID = id(300); // '1.1 Causes of the War', scored on the first two competencies
@@ -83,13 +85,22 @@ describe('the lists', () => {
 
 describe('D: No School days', () => {
   const KEY = 'gb-assign-cal-noschool-' + CID;
-  const MOVE = { aid: AID, from: { a: DAY - 7, d: DAY }, to: { a: DAY - 7, d: DAY + 3 } };
+  const dates = d => ({ a: DAY - 7, d, late: 'keep', until: null });
+  const MOVE = { aid: AID, from: dates(DAY), to: dates(DAY + 3) }; // due Friday the 18th, moved to Monday the 21st
+  const kept = () => ClassCopies.parsed('assign-cal-noschool', CID, {});
+  // One piece is due that Friday. Marking the day moves it.
+  beforeEach(() => {
+    saveAssessments(
+      CID,
+      getAssessments(CID).map(a => (a.id === AID ? { ...a, date: '2026-12-11', dueDate: '2026-12-18' } : a)),
+    );
+  });
   const days = (answer = {}) => s.fake.on('list_no_school_days', () => ({ data: answer, error: null }));
   const readDays = () =>
     new Promise(done => NoSchoolDays.readDays(CID, true, () => done(true)).then(() => done(false)));
 
   it('marking a day queues its date, its pieces and its moves, under the day’s key; School Is On empties it', async () => {
-    AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+    markNoSchool([CID], DAY);
     expect(read(KEY)).toEqual({ [DAY]: [MOVE] });
     const entry = stored('set_no_school_day')[0];
     expect(entry.key).toBe('noschool:' + CID + ':' + DAY);
@@ -100,7 +111,7 @@ describe('D: No School days', () => {
       p_assessment_ids: [AID],
       p_moves: [MOVE],
     });
-    AssignCalendarKeep.setNoSchool(CID, DAY, null);
+    markSchool(CID, DAY);
     expect(localStorage.getItem(KEY)).toBeNull();
     await s.sendAll();
     const sent = s.callsTo('set_no_school_day');
@@ -120,10 +131,21 @@ describe('D: No School days', () => {
     setOnline(false);
     saveAssessments(
       CID,
-      getAssessments(CID).concat([{ id: local, title: 'Made Offline', tagIds: [TAG], type: 'summative' }]),
+      getAssessments(CID)
+        .map(a => (a.id === AID ? { ...a, dueDate: '2026-12-17' } : a))
+        .concat([
+          {
+            id: local,
+            title: 'Made Offline',
+            tagIds: [TAG],
+            type: 'summative',
+            date: '2026-12-11',
+            dueDate: '2026-12-18',
+          },
+        ]),
     );
     await settle();
-    AssignCalendarKeep.setNoSchool(CID, DAY, [{ aid: local, from: MOVE.from, to: MOVE.to }]);
+    markNoSchool([CID], DAY);
     expect(stored('set_no_school_day')[0].blocked_on).toEqual([local]);
     await s.sendAll();
     await s.sendAll();
@@ -136,7 +158,7 @@ describe('D: No School days', () => {
     );
     _noSchoolRekeyed({ detail: { cid: CID, kind: 'assessment', from: local, to: made } });
     expect(read(KEY)[DAY][0].aid).toBe(made);
-    expect(AssignCalendarKeep.noSchool(CID)[DAY][0].from).toEqual(MOVE.from);
+    expect(kept()[DAY][0].from).toEqual(MOVE.from);
   });
 
   it('a read replaces the device’s copy, by the calendar’s day number, and says it changed', async () => {
@@ -144,7 +166,7 @@ describe('D: No School days', () => {
     put(KEY, { [DAY + 1]: [] });
     days({ '2026-12-18': [MOVE] });
     expect(await readDays()).toBe(true);
-    expect(AssignCalendarKeep.noSchool(CID)).toEqual({ [DAY]: [MOVE] });
+    expect(kept()).toEqual({ [DAY]: [MOVE] });
     expect(await readDays()).toBe(false); // the same answer: nothing to redraw
     days({});
     expect(await readDays()).toBe(true);
@@ -155,7 +177,7 @@ describe('D: No School days', () => {
     localStorage.setItem('fv-sent-up:' + CID + ':noschool', '1');
     days({});
     setOnline(false);
-    AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+    markNoSchool([CID], DAY);
     expect(await readDays()).toBe(false);
     expect(s.callsTo('list_no_school_days')).toHaveLength(0); // offline: not asked
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
@@ -202,7 +224,7 @@ describe('D: No School days', () => {
     let answer;
     s.fake.on('list_no_school_days', () => new Promise(done => (answer = done)));
     setOnline(false);
-    AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+    markNoSchool([CID], DAY);
     Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
     const reading = readDays();
     await settle();
@@ -222,7 +244,7 @@ describe('D: No School days', () => {
   it('a step 2 save keeps its age after the page has stopped sending ages to the older saves', async () => {
     ChangeAge.refused = true;
     try {
-      AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]);
+      markNoSchool([CID], DAY);
       await s.sendAll();
     } finally {
       ChangeAge.refused = false;
@@ -231,9 +253,18 @@ describe('D: No School days', () => {
   });
 
   it('Demo Mode keeps the day under the same key and sends nothing', async () => {
-    inDemoMode(() => AssignCalendarKeep.setNoSchool(CID, DAY, [MOVE]));
-    expect(AssignCalendarKeep.noSchool(CID)).toEqual({ [DAY]: [MOVE] });
-    expect(await inDemoMode(readDays)).toBe(false);
+    await s.sendAll(); // the piece's own dates
+    s.fake.calls.length = 0;
+    const was = globalThis.isDemoMode;
+    globalThis.isDemoMode = () => true;
+    try {
+      markNoSchool([CID], DAY);
+      expect(kept()).toEqual({ [DAY]: [MOVE] });
+      expect(await readDays()).toBe(false);
+      await settle(); // the piece's new date is saved a moment after
+    } finally {
+      globalThis.isDemoMode = was;
+    }
     await s.sendAll();
     expect(stored('set_no_school_day')).toEqual([]);
     expect(s.fake.calls).toEqual([]);

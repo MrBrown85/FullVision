@@ -13,18 +13,14 @@ Every app file is type-checked and strict mode is at 0 errors (Dec 2026); the fi
 
 A section leaves its file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (`node scripts/split/map.mjs <file>`; measured Dec 2 2026, measure again first). A piece cut from a closure file is handed the main file's functions through `configure(h)`, and the checker no longer catches a wrong call across the cut.
 
-| File                            | Lines that leave | Sections                                                                  |
-| ------------------------------- | ---------------: | ------------------------------------------------------------------------- |
-| `shared/comment-bank-engine.ts` |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file  |
-| `teacher/ui.ts`                 |            1,302 | Colour Popover, Help Panel, Report a Problem, Sidebar, Roster Annotations |
-| `s/app.ts`                      |              745 | Demo Mode's three answers                                                 |
-| `shared/report-blocks.ts`       |              650 | Curricular Competencies table, Proficiency                                |
-| `teacher/page-student.ts`       |              497 | Overview tab                                                              |
-| `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                    |
+| File                            | Lines that leave | Sections                                                                 |
+| ------------------------------- | ---------------: | ------------------------------------------------------------------------ |
+| `shared/comment-bank-engine.ts` |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file |
+| `s/app.ts`                      |              745 | Demo Mode's three answers                                                |
+| `shared/report-blocks.ts`       |              650 | Curricular Competencies table, Proficiency                               |
+| `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                   |
 
-`teacher/page-gradebook.ts` (177 lines) and `s/page-view.ts` (153) have one loose section each; they leave when someone next works in the file. `teacher/page-reports.ts` is too tangled to cut without changing running code.
-
-**`teacher/report-questionnaire.ts`** (7,377 lines) gave up Browse Sentences' cases (`report-qn-browse-cases.ts`) and Observations and Voice (`report-qn-voice-observations.ts`). Next, one move each: At a Glance, then the student drawer, and Attendance and Where This Information Comes From. The rest (moving rows, the sentence menus, the Browse sheet, the class's lines, In Their Words, the IE deadline) first need its eleven "what is open" variables made one object, which changes running code and waits for Colin's review. Pieces that touch marks or term ratings need an independent reviewer and the full browser suite.
+`s/page-view.ts` (153) has one loose section; it leaves when someone next works in the file.
 
 ## Also Open
 

@@ -121,8 +121,8 @@ function loadPage(gateNames) {
   (gateNames || GATED).forEach(name => (gates[name] = gate()));
 }
 
-/* What teacher/router.ts boot() does up to its first draw. Resolves when
-   the router would draw; `page` then says what it would draw from. */
+/* What a page's start-up does up to its first draw. Resolves when
+   the page would draw; `page` then says what it would draw from. */
 function boot() {
   const page = { drawn: false, redraws: 0 };
   page.done = (async function () {
@@ -815,14 +815,6 @@ describe('bootstrap_teacher and list_teacher_courses', () => {
     await done;
     expect(Object.keys(COURSES)).toEqual([CID]);
     expect(_signInWait).toBeNull();
-  });
-});
-
-describe('teacher/router.ts', () => {
-  it('hands the re-check to initAllCourses instead of waiting for it', () => {
-    const src = read('teacher/router.ts');
-    expect(src).not.toMatch(/await\s+requireAuth\(\)/);
-    expect(src).toMatch(/await initAllCourses\(\{\s*signInCheck: requireAuth\(\),/);
   });
 });
 

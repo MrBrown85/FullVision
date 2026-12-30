@@ -18,16 +18,14 @@
  *    caps only go down.
  * 2. The output. Demo Mode's Science 8 is drawn as a Proficiency, a Both and
  *    a Letter class, every student-facing surface (every Progress Reports
- *    block, the Assessments list with its Feedback Pages and rubric sheets, the
- *    phone report view, the student page): no figure for a level in a Proficiency
+ *    block and the student page): no figure for a level in a Proficiency
  *    or Both class, the proficiency words there, and a Letter class's output
  *    and every points or Complete/Incomplete score exactly what main gave
  *    before this change (tests/fixtures/student-facing-unchanged.json,
  *    written by this file in a checkout of the commit before it:
  *    UPDATE_STUDENT_FACING=1 npx vitest run tests/student-facing-proficiency.test.js).
  * 3. Overrides. A student whose competency the teacher set by hand reads the
- *    teacher's level on the Assessments list, a Progress Report, the student
- *    page, and nothing there shows the calculated figure.
+ *    teacher's level on a Progress Report and the student page, and nothing there shows the calculated figure.
  */
 import './setup.js';
 import { createHash } from 'crypto';
@@ -37,6 +35,7 @@ import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { surfaces } from './helpers/report-surfaces.js';
+import { keptSource } from './helpers/kept-source.js';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -57,15 +56,18 @@ const STUDENT_FACING = [
   'shared/report-legend.ts',
   'shared/report-student-page.ts',
   'shared/grade-report.ts',
-  'teacher/report-feedback.ts',
-  'teacher/report-feedback-cards.ts',
-  'teacher/rubric-print.ts',
   'shared/student-view.ts',
-].concat(
-  readdirSync(join(ROOT, 's'))
-    .filter(f => f.endsWith('.js'))
+  // The new app's report cards, their feedback, and the rubric handout.
+  ...readdirSync(join(ROOT, 'data-api'))
+    .filter(f => /^(report.*|rubricSheets)\.ts$/.test(f))
+    .map(f => 'data-api/' + f),
+  ...['report', 'print-reports', 'rubric-print']
+    .flatMap(name => readdirSync(join(ROOT, 'features', name), { recursive: true }).map(f => `features/${name}/${f}`))
+    .filter(f => /\.tsx?$/.test(f) && !f.includes('/tests/')),
+  ...readdirSync(join(ROOT, 's'))
+    .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
     .map(f => 's/' + f),
-);
+];
 
 const FIGURE_CALLS = [
   "' / 4'",
@@ -90,13 +92,11 @@ const ALLOWED = {
   ],
   'shared/report-legend.ts formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
   'shared/report-blocks.ts formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
-  'shared/grade-report.ts levelFigure(': [
-    2,
-    'the Assessments list in a Letter class: a piece, and a piece’s mark on one competency (By Competency)',
-  ],
-  'shared/grade-report.ts formatLevelAs(': [2, "always 'percent': a piece's % on one competency, Letter or Both class"],
   'shared/student-view.ts formatLevel(': [2, 'My Learning in a Letter class: the %'],
   'shared/student-view.ts studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
+  'data-api/reportCard.ts levelFigure(': [1, 'a piece’s mark in a Letter class only (markOf)'],
+  'data-api/reportStandings.ts levelFigure(': [1, 'a piece’s mark on one competency in a Letter class only'],
+  'data-api/reportStandings.ts formatLevelAs(': [1, "always 'percent', in a Letter or Both class"],
 };
 
 /* Comments blanked, so a comment can name what it must not call. */
@@ -118,7 +118,7 @@ function figureCalls(files) {
 }
 
 describe('the guard: student-facing files build no level as a figure', () => {
-  const files = STUDENT_FACING.map(rel => ({ rel, src: readFileSync(join(ROOT, rel), 'utf-8') }));
+  const files = STUDENT_FACING.map(rel => ({ rel, src: keptSource(readFileSync(join(ROOT, rel), 'utf-8')) }));
 
   it('has no more figure calls than the Letter-class ones listed', () => {
     const found = figureCalls(files);
@@ -223,7 +223,7 @@ function asBefore(view) {
 /* The student-facing surfaces of the class as it is graded now. */
 function draw(cid) {
   clearProfCache();
-  const out = surfaces(cid, ['progress', 'quick'], { students: DRAWN });
+  const out = surfaces(cid, ['progress'], { students: DRAWN });
   DRAWN.forEach(sid => {
     const v = StudentView.fromCache(cid, sid, { learning: true });
     out['student page › ' + sid] = JSON.stringify(asBefore(v.view));
@@ -250,45 +250,17 @@ function pageScreens(view) {
   return uis.map(ui => StudentPageView.html(view, ui)).join('\n');
 }
 
-/* Every points and Complete/Incomplete score a student or family reads in
-   a Proficiency class: the Assessments list's rows and score cards, the
-   Assignment Grades rows, the student page's results, the printed score
-   sheet. Each as it is shown. */
-function pointsWork(cid, drawn) {
-  const points = getAssessments(cid).filter(a => isPointsScored(a));
-  const titles = points.map(a => a.title);
-  const out = {};
-  Object.keys(drawn).forEach(key => {
-    const v = drawn[key];
-    if (/ › quick › /.test(key)) {
-      const q = JSON.parse(v);
-      out[key + ' › rows'] = JSON.stringify(
-        q.rows.filter(r => titles.indexOf(r.title) >= 0).map(r => [r.title, r.score, r.outOf, r.percent, r.note]),
-      );
-      out[key + ' › cards'] = JSON.stringify(q.cards.filter(c => /fb-score|fb-complete/.test(c)));
-    } else if (/ › progress › grade-table/.test(key)) {
-      const rows = v.match(/<div class="report-grades-row">[\s\S]*?<\/div>/g) || [];
-      out[key] = JSON.stringify(rows.filter(r => titles.some(t => r.indexOf('>' + t + '<') >= 0)));
-    } else if (/^student page › /.test(key)) {
-      const view = JSON.parse(v);
-      out[key] = JSON.stringify(
-        ((view && view.work) || [])
-          .filter(p => p.result && (p.result.kind === 'points' || p.result.kind === 'complete'))
-          .map(p => [p.title, p.result]),
-      );
-    }
-  });
-  DRAWN.forEach(sid => {
-    out['score sheets › ' + sid] = JSON.stringify(
-      ReportScores.withReportScores('handout', () =>
-        points.map(a => {
-          const d = RubricPrint.sheetData(cid, a.id, sid);
-          return d && d.overall;
-        }),
-      ),
-    );
-  });
-  return out;
+/* Every points and Complete/Incomplete score a student reads on their page
+   in a Proficiency class, as it is shown. */
+function pointsWork(drawn) {
+  const pages = Object.keys(drawn).filter(key => /^student page › /.test(key));
+  return Object.fromEntries(
+    pages.map(key => {
+      const { work = [] } = JSON.parse(drawn[key]) || {};
+      const scored = work.filter(p => p.result && (p.result.kind === 'points' || p.result.kind === 'complete'));
+      return [key, JSON.stringify(scored.map(p => [p.title, p.result]))];
+    }),
+  );
 }
 
 describe('every student-facing surface of the Demo class', { timeout: 120000 }, () => {
@@ -310,7 +282,7 @@ describe('every student-facing surface of the Demo class', { timeout: 120000 }, 
       drawn[system] = draw(cid);
     }
     COURSES[cid].gradingSystem = 'proficiency';
-    const points = pointsWork(cid, drawn.proficiency);
+    const points = pointsWork(drawn.proficiency);
     const now = {};
     Object.keys(drawn.letter).forEach(k => (now['letter › ' + k] = fingerprint(drawn.letter[k])));
     Object.keys(points).forEach(k => (now['points › ' + k] = fingerprint(points[k])));
@@ -341,45 +313,28 @@ describe('every student-facing surface of the Demo class', { timeout: 120000 }, 
 
   it.each(['proficiency', 'both'])('a %s class names the proficiency on every surface', system => {
     const d = drawn[system];
-    ['quick', 'progress › proficiency (row)'].forEach(part => {
-      const key = Object.keys(d).find(k => k.indexOf('year › ' + part) === 0);
-      expect(d[key], part).toMatch(WORD);
-    });
+    expect(d['year › progress › proficiency (row)']).toMatch(WORD);
     expect(d['student page › st1']).toMatch(WORD);
     // The page as drawn: My Learning's grade card and Your Work, and each piece's feedback, by the proficiency.
     expect(shownOf(d['student page drawn › st1'])).toMatch(WORD);
     expect(d['student page drawn › st1']).toContain('sp-ml-overall');
     expect(d['student page drawn › st1']).toContain('sp-fb-crits');
-    // The Assessments list: a level's Score is its proficiency, Out Of empty.
-    const q = JSON.parse(d['year › quick › st1']);
-    const levels = q.rows.filter(r => WORD.test(r.score));
-    expect(levels.length).toBeGreaterThan(5);
-    levels.forEach(r => expect(r.outOf).toBe(''));
-    expect(q.categories.every(c => WORD.test(c.grade))).toBe(true);
-  });
-
-  it('a Both class keeps its %: the proficiency and the percent', () => {
-    const q = JSON.parse(drawn.both['year › quick › st1']);
-    expect(q.rows.find(r => WORD.test(r.score)).percent).toMatch(/^\d+%$/);
-    expect(q.categories[0].grade).toMatch(/^(Emerging|Developing|Proficient|Extending) · [A-F][+-]? [\d.]+%$/);
   });
 
   it('a Letter class gives exactly what it gave before', () => {
-    const letter = Object.keys(unchanged.was).filter(k => k.indexOf('letter › ') === 0);
+    const letter = Object.keys(unchanged.was).filter(k => k.indexOf('letter › ') === 0 && !/ › quick › /.test(k));
     expect(letter.length).toBeGreaterThan(100);
     expect(letter.filter(k => unchanged.now[k] !== unchanged.was[k])).toEqual([]);
   });
 
   it('a points or Complete/Incomplete score in a Proficiency class is shown exactly as before', () => {
-    const points = Object.keys(unchanged.was).filter(k => k.indexOf('points › ') === 0);
-    expect(points.length).toBeGreaterThan(40);
+    const points = Object.keys(unchanged.was).filter(k => k.indexOf('points › student page › ') === 0);
+    expect(points).toHaveLength(DRAWN.length);
     expect(points.filter(k => unchanged.now[k] !== unchanged.was[k])).toEqual([]);
-    // And there are such scores: a 7/10 still reads 7 out of 10, with nothing out of 4 beside it.
-    const q = JSON.parse(drawn.proficiency['year › quick › st1']);
-    const scored = q.rows.filter(r => /^\d+(\.\d+)?$/.test(r.score) && r.outOf !== '');
-    expect(scored.length).toBeGreaterThan(3);
-    scored.forEach(r => expect(r.outOf).not.toBe('4'));
-    expect(q.rows.some(r => r.score === 'Complete')).toBe(true);
+    // And there are such scores: a 7/10 still reads as points, never out of 4.
+    const results = JSON.parse(drawn.proficiency['student page › st1']).work.flatMap(p => p.result ?? []);
+    expect(results.filter(r => r.kind === 'points').length).toBeGreaterThan(3);
+    expect(results.some(r => r.kind === 'complete')).toBe(true);
   });
 });
 

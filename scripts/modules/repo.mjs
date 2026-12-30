@@ -322,6 +322,7 @@ export function readPages(repo) {
 
 /* ── Files the router loads on demand ───────────────────────── */
 
+// The old computer app's, deleted on Dec 29 2026. A checkout without them has no such lists, and what follows gives none.
 export const ROUTER = 'teacher/router.ts';
 export const ROUTER_IMPORTS = 'teacher/router-imports.ts';
 

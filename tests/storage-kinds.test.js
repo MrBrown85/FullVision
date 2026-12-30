@@ -20,6 +20,7 @@ const BY_HAND = {
   'shared/data-local-copies.ts: _readCopy': [1, 'the key is the doorway’s, and so is the read'],
   'shared/data-local-copies.ts: _saveCopy': [1, 'the key is the doorway’s, and so is the write'],
   'shared/data-utilities.ts: _read': [1, 'its callers are the grader’s and the calendar’s view settings'],
+  'shared/data-term-ratings.ts: getViewPref': [1, 'the new app’s view settings, each by its whole name (data-api/)'],
   'shared/data-courses-terms.ts: _clearCourseLocalState': [
     1,
     'CLASS_ONLY_HERE in shared/storage-kinds.ts, held to the table below',
@@ -59,12 +60,8 @@ const BY_HAND = {
   'shared/outbox-store.ts: readText': [2, 'the outbox'],
   'shared/outbox-store.ts: writeList': [1, 'the outbox'],
   'shared/outbox-store.ts: clearLocal': [1, 'the outbox'],
-  'teacher/ui.ts: _getLocalStorageKeys': [8, 'for _getStoredAuthEmail: sb-…-auth-token'],
-  'teacher/ui.ts: _getStoredAuthEmail': [1, 'sb-…-auth-token'],
   'index.html: (top)': [1, 'is anyone signed in: sb-…-auth-token or gb-demo-mode'],
   // View settings.
-  'teacher/report-one-zoom.ts: readChoice': [1, 'gb-report-zoom-'],
-  'teacher/report-one-zoom.ts: saveChoice': [1, 'gb-report-zoom-'],
   'teacher-mobile/sweep.ts: readSkipped': [1, 'gb-sweep-skipped-'],
   'teacher-mobile/sweep.ts: writeSkipped': [5, 'gb-sweep-skipped-'],
   // Demo Mode's student page is handed localStorage; s/student-data.ts reads two keys of it, found there.
@@ -74,6 +71,17 @@ const BY_HAND = {
   's/bulletins-demo.ts: demoList': [1, 'gb-bulletins-sci8'],
   's/home-screen-card.ts: draw': [1, 'sp-a2hs-dismissed'],
 };
+
+/* View settings only the old computer app kept, in teacher/. Their rows can leave shared/storage-kinds.ts with it, and
+   this list then empties; a device that ran it may still hold them. */
+const OLD_PAGE_ONLY = [
+  'fv-add-from-',
+  'fv-obs-view',
+  'fv-tq-habit-keep',
+  'gb-client-errors',
+  'rubric-bank-selected',
+  'td-help-open',
+];
 
 /** Can this key, or how it starts, be a copy's? */
 const mayBeCopy = ({ text, whole }) =>
@@ -122,8 +130,14 @@ describe('the table of what the app keeps in localStorage', () => {
       .join('\n');
     // comment-personal.js writes -demo and the colon apart from the key's start.
     const start = key => key.replace(/(-demo)?:?$/, '');
-    const used = row => (row.part ? source.includes("'" + row.part + "'") : source.includes(start(row.key)));
-    expect(STORAGE_KINDS.filter(row => !used(row)).map(row => row.key)).toEqual([]);
+    // data-api/dashboardChoices.ts puts fv-dash- before the choice's own name.
+    const names = row => (row.key?.startsWith('fv-dash-') ? "'" + start(row.key).slice(8) + "'" : start(row.key));
+    const used = row => source.includes(row.part ? "'" + row.part + "'" : names(row));
+    expect(
+      STORAGE_KINDS.filter(row => !used(row))
+        .map(row => row.key)
+        .sort(),
+    ).toEqual(OLD_PAGE_ONLY);
   });
 
   it('has each key once, and finds the longest', () => {

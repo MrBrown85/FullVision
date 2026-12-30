@@ -3,53 +3,8 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { dirname, resolve } from 'path';
-import { fileURLToPath } from 'url';
-import { assignAll } from './helpers/assign-sources.js';
-
-describe('ui-account-menu', () => {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-  describe('account menu', () => {
-    it('has Sign Out and no Delete Account', () => {
-      var html = renderDock('dashboard');
-      expect(html).toContain('Sign Out');
-      expect(html).not.toContain('Delete Account');
-      expect(html).not.toContain('data-action="deleteAccount"');
-    });
-
-    it('shows Reset Demo Data only in Demo Mode', () => {
-      var original = window.isDemoMode;
-      try {
-        window.isDemoMode = function () {
-          return false;
-        };
-        expect(renderDock('dashboard')).not.toContain('data-action="resetDemoData"');
-        window.isDemoMode = function () {
-          return true;
-        };
-        expect(renderDock('dashboard')).toContain('data-action="resetDemoData"');
-      } finally {
-        window.isDemoMode = original;
-      }
-    });
-  });
-
-  describe('Assignments toolbar', () => {
-    it('has a Rubrics button and no Advanced menu', () => {
-      var src = assignAll();
-      var bar = appSource(resolve(root, 'teacher/assign-toolbar.ts'));
-      // Rubrics is the last item of the toolbar's ⋯ menu.
-      expect(bar).toContain("_item('openRubricBank', LINE_ICONS.rubric, 'Rubrics')");
-      expect(src).not.toContain('>Advanced</button>');
-      expect(src).not.toContain('tb-advanced-panel');
-      expect(src).not.toContain('data-action="deleteAccount"');
-    });
-  });
-});
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('date-only birth dates in Pacific time', () => {
   // new Date('YYYY-MM-DD') parses as UTC midnight, which is the previous
@@ -76,284 +31,44 @@ describe('date-only birth dates in Pacific time', () => {
   });
 });
 
-describe('ui-roster-scroll', () => {
-  /**
-   * The roster keeps its scroll position when the sidebar is drawn again
-   * (teacher/ui.ts). Clicking a student low in the list on Assignments redraws
-   * the whole sidebar, and the new list used to start at the top.
-   */
-
-  describe('roster scroll position', () => {
-    var originalGetElementById;
-    var list;
-    var select;
-
-    function roster(course) {
-      select = { value: course };
-      list = {
-        id: 'gb-roster-list',
-        scrollTop: 0,
-        // Like a real element, the list matches its own selector.
-        closest: function (sel) {
-          return sel === '#gb-roster-list' ? list : null;
-        },
-      };
-    }
-    function rowIn(theList) {
-      return {
-        closest: function (sel) {
-          return sel === '#gb-roster-list' ? theList : null;
-        },
-      };
-    }
-
-    beforeEach(() => {
-      originalGetElementById = document.getElementById;
-      document.getElementById = function (id) {
-        if (id === 'gb-roster-list') return list;
-        if (id === 'gb-course-select') return select;
-        return null;
-      };
-      _rosterScroll = { course: null, top: 0 };
-    });
-
-    afterEach(() => {
-      document.getElementById = originalGetElementById;
-    });
-
-    it('puts the list back where it was when the same class is redrawn', () => {
-      roster('class-a');
-      list.scrollTop = 686;
-      // The teacher clicks a student low in the list.
-      _rememberRosterScroll({ target: rowIn(list) });
-      // The page redraws the sidebar: a new list, at the top.
-      roster('class-a');
-      _restoreRosterScroll();
-      expect(list.scrollTop).toBe(686);
-    });
-
-    it('remembers a scroll of the list itself', () => {
-      roster('class-a');
-      list.scrollTop = 240;
-      _rememberRosterScroll({ target: list });
-      roster('class-a');
-      _restoreRosterScroll();
-      expect(list.scrollTop).toBe(240);
-    });
-
-    it('starts at the top for a different class', () => {
-      roster('class-a');
-      list.scrollTop = 686;
-      _rememberRosterScroll({ target: rowIn(list) });
-      roster('class-b');
-      _restoreRosterScroll();
-      expect(list.scrollTop).toBe(0);
-    });
-
-    it('ignores clicks and scrolls outside the roster', () => {
-      roster('class-a');
-      list.scrollTop = 686;
-      _rememberRosterScroll({ target: rowIn(null) });
-      roster('class-a');
-      _restoreRosterScroll();
-      expect(list.scrollTop).toBe(0);
-    });
+describe('the sync dot: what it says of the outbox', () => {
+  let dot;
+  let was;
+  beforeEach(() => {
+    was = { getElementById: document.getElementById, queue: window.v2Queue, problem: globalThis.getSaveProblem };
+    dot = { className: '', title: '', setAttribute() {} };
+    document.getElementById = id => (id === 'sync-indicator-dot' ? dot : null);
   });
-});
-
-describe('ui-sync-status', () => {
-  function createClassList() {
-    var names = new Set();
-    return {
-      add(name) {
-        names.add(name);
-      },
-      remove(name) {
-        names.delete(name);
-      },
-      toggle(name, force) {
-        if (typeof force === 'boolean') {
-          if (force) names.add(name);
-          else names.delete(name);
-          return force;
-        }
-        if (names.has(name)) {
-          names.delete(name);
-          return false;
-        }
-        names.add(name);
-        return true;
-      },
-      contains(name) {
-        return names.has(name);
-      },
+  afterEach(() => {
+    document.getElementById = was.getElementById;
+    window.v2Queue = was.queue;
+    globalThis.getSaveProblem = was.problem;
+  });
+  function shows(stats) {
+    window.v2Queue = {
+      stats: () => ({ queued: 0, deadLettered: 0, lastFlushAt: null, online: true, flushing: false, ...stats }),
+      deadLetter: () => (stats.deadLettered ? [{ id: 'dead-1', endpoint: 'upsert_score' }] : []),
     };
+    _updateSyncIndicator();
+    return [dot.className, dot.title];
   }
 
-  function createElementStub() {
-    var attrs = {};
-    return {
-      hidden: true,
-      textContent: '',
-      innerHTML: '',
-      title: '',
-      className: '',
-      classList: createClassList(),
-      setAttribute(name, value) {
-        attrs[name] = String(value);
-      },
-      getAttribute(name) {
-        return attrs[name] || null;
-      },
-    };
-  }
+  it('shows queued and failed sync state from the offline queue', () => {
+    expect(shows({ queued: 2, deadLettered: 1, online: false })[0]).toBe('tb-sync-dot error');
+  });
 
-  describe('desktop sync status UI', () => {
-    var originalGetElementById;
-    var originalBody;
-    var originalQueue;
+  it('turns the dot red while a write the server rejected remains', () => {
+    expect(shows({ deadLettered: 1 })).toEqual(['tb-sync-dot error', "Some changes couldn't be saved"]);
+  });
 
-    beforeEach(() => {
-      originalGetElementById = document.getElementById;
-      originalBody = document.body;
-      originalQueue = window.v2Queue;
-    });
+  it('turns the dot red with the reason while this device cannot save', () => {
+    const full = "This device's storage is full, so recent changes may not be saved";
+    globalThis.getSaveProblem = () => full;
+    expect(shows({})).toEqual(['tb-sync-dot error', full]);
+  });
 
-    afterEach(() => {
-      document.getElementById = originalGetElementById;
-      document.body = originalBody;
-      window.v2Queue = originalQueue;
-      vi.restoreAllMocks();
-    });
-
-    // Sync shows only as the dot: a count next to the teacher's name confused people.
-    it('renders the offline banner and the sync dot, with no count or popover', () => {
-      var html = renderDock('dashboard');
-      expect(html).toContain('offline-banner');
-      expect(html).toContain('sync-indicator-dot');
-      expect(html).not.toContain('tb-sync-badge');
-      expect(html).not.toContain('tb-sync-popover');
-    });
-
-    it('shows queued and failed sync state from the offline queue', () => {
-      var elements = {
-        'offline-banner': createElementStub(),
-        'sync-indicator-dot': createElementStub(),
-      };
-      document.getElementById = function (id) {
-        return elements[id] || null;
-      };
-      document.body = { classList: createClassList() };
-      window.v2Queue = {
-        stats() {
-          return {
-            queued: 2,
-            deadLettered: 1,
-            lastFlushAt: '2026-04-21T19:58:00.000Z',
-            online: false,
-            flushing: false,
-          };
-        },
-        deadLetter() {
-          return [{ id: 'dead-1', endpoint: 'upsert_score', last_error: 'assessment not found' }];
-        },
-      };
-      vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-04-21T20:00:00.000Z'));
-
-      refreshSyncStatusUI();
-
-      expect(elements['offline-banner'].hidden).toBe(false);
-      expect(document.body.classList.contains('offline-active')).toBe(true);
-      expect(elements['sync-indicator-dot'].className).toBe('tb-sync-dot error');
-    });
-
-    it('turns the dot red while a write the server rejected remains', () => {
-      var elements = {
-        'offline-banner': createElementStub(),
-        'sync-indicator-dot': createElementStub(),
-      };
-      document.getElementById = function (id) {
-        return elements[id] || null;
-      };
-      document.body = { classList: createClassList() };
-      window.v2Queue = {
-        stats() {
-          return { queued: 0, deadLettered: 1, lastFlushAt: null, online: true, flushing: false };
-        },
-        deadLetter() {
-          return [{ id: 'dead-1', endpoint: 'update_assessment', last_error: 'assessment not found' }];
-        },
-      };
-
-      refreshSyncStatusUI();
-
-      expect(elements['offline-banner'].hidden).toBe(true);
-      expect(elements['sync-indicator-dot'].className).toBe('tb-sync-dot error');
-      expect(elements['sync-indicator-dot'].title).toBe("Some changes couldn't be saved");
-    });
-
-    it('turns the dot red with the reason while this device cannot save', () => {
-      var elements = {
-        'offline-banner': createElementStub(),
-        'sync-indicator-dot': createElementStub(),
-      };
-      document.getElementById = function (id) {
-        return elements[id] || null;
-      };
-      document.body = { classList: createClassList() };
-      window.v2Queue = {
-        stats() {
-          return { queued: 0, deadLettered: 0, lastFlushAt: null, online: true, flushing: false };
-        },
-        deadLetter() {
-          return [];
-        },
-      };
-      var originalProblem = globalThis.getSaveProblem;
-      globalThis.getSaveProblem = () => "This device's storage is full, so recent changes may not be saved";
-      try {
-        refreshSyncStatusUI();
-      } finally {
-        globalThis.getSaveProblem = originalProblem;
-      }
-
-      expect(elements['sync-indicator-dot'].className).toBe('tb-sync-dot error');
-      expect(elements['sync-indicator-dot'].title).toBe(
-        "This device's storage is full, so recent changes may not be saved",
-      );
-    });
-
-    it('returns to the idle state when no sync work remains', () => {
-      var elements = {
-        'offline-banner': createElementStub(),
-        'sync-indicator-dot': createElementStub(),
-      };
-      document.getElementById = function (id) {
-        return elements[id] || null;
-      };
-      document.body = { classList: createClassList() };
-      window.v2Queue = {
-        stats() {
-          return {
-            queued: 0,
-            deadLettered: 0,
-            lastFlushAt: '2026-04-21T19:58:00.000Z',
-            online: true,
-            flushing: false,
-          };
-        },
-        deadLetter() {
-          return [];
-        },
-      };
-      vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-04-21T20:00:00.000Z'));
-
-      refreshSyncStatusUI();
-
-      expect(elements['offline-banner'].hidden).toBe(true);
-      expect(document.body.classList.contains('offline-active')).toBe(false);
-      expect(elements['sync-indicator-dot'].className).toBe('tb-sync-dot idle');
-      expect(elements['sync-indicator-dot'].title).toBe('All changes saved');
-    });
+  it('returns to the idle state when no sync work remains', () => {
+    shows({ queued: 1 });
+    expect(shows({})[0]).toBe('tb-sync-dot idle');
   });
 });

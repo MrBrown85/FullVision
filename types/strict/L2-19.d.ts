@@ -15,12 +15,6 @@ export interface ReturnSettings {
   return_grades: ReturnChoice;
 }
 
-/** What saveReturnSettings answers with. */
-export interface ReturnAnswer {
-  ok: boolean;
-  error?: unknown;
-}
-
 /** The params of an outgoing write the Draft and Returned rule looks into (update_course's patch). */
 export interface UpdateCourseParams {
   p_patch?: Record<string, unknown>;

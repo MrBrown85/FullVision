@@ -8,7 +8,7 @@
 // hold the code to them.
 //
 // The baseline is one small file per source file, in tests/size-baseline/ at
-// the source's own path plus .json (tests/size-baseline/teacher/ui.ts.json):
+// the source's own path plus .json (tests/size-baseline/shared/calc.ts.json):
 // { "lines": the file's limit, "functions": { name: limit } }, either part
 // left out when it has none. Two pull requests that change limits in two
 // different source files never touch the same file here
@@ -175,8 +175,7 @@ export function measure(root = ROOT) {
   const functions = {};
   const generated = [];
   for (const rel of sourceFiles(root)) {
-    // The marks round what goes with teacher/ (scripts/delete-old-app.mjs) are not counted.
-    const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^ *\/\/ old-app-only: (start|end)\n/gm, '');
+    const src = fs.readFileSync(path.join(root, rel), 'utf8');
     files[rel] = lineCount(src);
     if (isGeneratedList(src)) generated.push(rel);
     for (const [name, f] of Object.entries(longFunctions(codeOf(rel, src))))

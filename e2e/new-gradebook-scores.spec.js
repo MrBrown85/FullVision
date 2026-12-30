@@ -1,5 +1,6 @@
 // What a score looks like and how one is typed in the rebuilt Gradebook's Scores view (features/gradebook/), in Demo Mode.
 // Each test names the lines of docs/plans/gradebook-parity.md it holds.
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';
@@ -90,43 +91,15 @@ test('a title slants, and says its date, its total, Pair or Group, and Needs a C
   expect(Math.min(width, height)).toBeGreaterThan(80);
 });
 
-/** What today's page hands over for every student and piece: the export's rows, then the printed sheet's. */
-async function todaysSheets(page) {
-  await page.goto('/gradebook?course=sci8');
-  const more = async name => {
-    await page.locator('.gb-toolbar [data-atb="more"]').click();
-    await page.getByRole('menuitem', { name }).click();
-  };
-  const downloaded = page.waitForEvent('download');
-  await more('Export');
-  const file = await (await downloaded).createReadStream();
-  const [heads, ...lines] = Buffer.concat(await file.toArray())
-    .toString()
-    .split('\n')
-    .map(line => line.slice(1, -1).split('","'));
-  const exported = lines.map(line =>
-    Object.fromEntries(line.map((text, at) => [heads[at].replace(/ \(\d{4}-\d\d-\d\d\)$/, ''), text])),
-  );
+/** What the old computer app handed over for every student and piece of this class, on Dec 29, 2026, before it was deleted:
+    its export's rows, then its printed sheet's. A line a student, a piece between bars. */
+const OLD = JSON.parse(readFileSync('e2e/fixtures/gradebook-scores-kept.json', 'utf8'));
+const oldRow = line => {
+  const texts = line.split('|');
+  return name => texts[OLD.works.indexOf(name)];
+};
 
-  await page.evaluate(() => {
-    window.print = () => {
-      window.printed = [...document.querySelectorAll('#grades-print-root .gp-page')].map(sheet => ({
-        heads: [...sheet.querySelectorAll('th.gp-ch[data-col]')].map(head => head.title),
-        rows: [...sheet.querySelectorAll('.gp-row')].map(row =>
-          [...row.querySelectorAll('td.gp-cell')].map(each => each.textContent),
-        ),
-      }));
-    };
-  });
-  await more('Print Grades');
-  await page.getByRole('button', { name: /^Scores / }).click();
-  await page.getByRole('menuitemradio', { name: 'Points' }).click();
-  await page.locator('[data-pb="print"]').click();
-  await expect.poll(() => page.evaluate(() => window.printed?.length ?? 0)).toBeGreaterThan(0);
-  return { exported, printed: await page.evaluate(() => window.printed) };
-}
-
-test('every cell shows what today’s export and printed sheet show, a new score too (E2)', async ({ page }) => {
+test('every cell shows what the old app’s export and printed sheet showed, a new score too (E2)', async ({ page }) => {
   test.slow();
   await chooseCell(await cell(page, CECE, POINTS));
   await page.keyboard.type('4.5');
@@ -145,28 +118,18 @@ test('every cell shows what today’s export and printed sheet show, a new score
         .map(row => [...row.querySelectorAll('[role=gridcell]')].map(each => each.innerText.replace(/\s/g, ''))),
     );
   expect(shown).toHaveLength(27);
-  const copy = await page.evaluate(() => ({ ...localStorage }));
-
-  await page.goto('/login.html');
-  await page.evaluate(all => {
-    localStorage.clear();
-    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
-  }, copy);
-  const { exported, printed } = await todaysSheets(page);
+  expect([...titles].sort()).toEqual([...OLD.works].sort());
   const spelled = { '—': '', '✓': 'Complete', '✗': 'Incomplete', M: 'NS' };
   const asFile = text => spelled[text] ?? text.replace(/L$/, '');
   shown.forEach((row, at) => {
-    const line = exported[at];
-    expect(row.map(asFile), line.Student).toEqual(titles.map(name => line[name]));
+    const { name, exported, printed } = OLD.students[at];
+    expect(row.map(asFile), name).toEqual(titles.map(oldRow(exported)));
+    // Work waiting to be graded has the tray on screen, where paper has the dash.
+    expect(
+      row.map(text => text || '—'),
+      name,
+    ).toEqual(titles.map(oldRow(printed)));
   });
-  const onPaper = shown.map((_, at) =>
-    Object.assign(
-      {},
-      ...printed.map(({ heads, rows }) => Object.fromEntries(heads.map((name, i) => [name, rows[at][i]]))),
-    ),
-  );
-  // Work waiting to be graded has the tray on screen, where paper has the dash.
-  shown.forEach((row, at) => expect(row.map(text => text || '—')).toEqual(titles.map(name => onPaper[at][name])));
 });
 
 test('a class that shows both grades stacks the level over its % (E3)', async ({ page }) => {
@@ -271,9 +234,8 @@ const drawnWidth = async cells => {
   return cells.first().evaluate(each => Math.round(each.getBoundingClientRect().width));
 };
 
-test('a benchmark’s column is as wide as today’s, whichever levels are in it (E5)', async ({ page }) => {
-  test.slow();
-  const [mine, today] = [{}, {}];
+test('a benchmark’s column is as wide as the old app’s, whichever levels are in it (E5)', async ({ page }) => {
+  const widths = {};
   for (const [longest, readings] of Object.entries({
     Intensive: [30, 200],
     Strategic: [115],
@@ -281,17 +243,12 @@ test('a benchmark’s column is as wide as today’s, whichever levels are in it
     None: [],
   })) {
     await withReadings(page, readings);
-    mine[longest] = await drawnWidth(await column(page, 'Reading Check'));
-    const copy = await page.evaluate(() => ({ ...localStorage }));
-    await page.goto('/login.html');
-    await page.evaluate(all => Object.assign(localStorage, all), copy);
-    await page.goto('/gradebook?course=sci8');
-    today[longest] = await drawnWidth(page.locator('td.gb-scores-cell[aria-label*="Reading Check"]'));
-    await openScores(page);
+    widths[longest] = await drawnWidth(await column(page, 'Reading Check'));
   }
-  // One wide width, the longer word's: the column does not move by a pixel when its lowest level changes.
-  const wide = Math.max(today.Intensive, today.Strategic);
-  expect(mine).toEqual({ ...today, Intensive: wide, Strategic: wide });
+  // The old app's, on Dec 29, 2026, where a Mac's letters are narrower than Linux's. One wide width: the column does not
+  // move by a pixel when its lowest level changes.
+  const wide = process.platform === 'darwin' ? 58 : 61;
+  expect(widths).toEqual({ Intensive: wide, Strategic: wide, Above: 48, None: 48 });
 });
 
 test.describe('with the page’s own fonts late', () => {

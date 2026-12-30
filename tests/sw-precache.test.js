@@ -45,7 +45,7 @@ function pageAssets(page) {
 describe('service worker precache list', () => {
   const urls = precacheUrls();
 
-  for (const page of ['login.html', 'teacher/app.html', 'teacher-mobile/index.html']) {
+  for (const page of ['login.html', 'teacher-mobile/index.html']) {
     it('covers every local file ' + page + ' loads', () => {
       const missing = pageAssets(page).filter(ref => !urls.includes(ref));
       expect(missing).toEqual([]);
@@ -81,9 +81,12 @@ describe('service worker precache list', () => {
       '/shared/transcribe-worker.js': 'on first transcript',
       '/vendor/transformers/transformers.min.js': 'on first transcript',
       '/vendor/transformers/ort-wasm-simd-threaded.js': 'on first transcript',
+      // Named by the sticker worker alone, which only the new app runs: its own worker keeps every file it is built with
+      // (scripts/new-app-worker.mjs, filesToKeep).
+      '/shared/scan-label-look.js': 'the new app’s',
     };
     const named = new Set();
-    for (const dir of ['teacher', 'teacher-mobile', 'shared'])
+    for (const dir of ['teacher-mobile', 'shared'])
       for (const file of readdirSync(resolve(root, dir)).filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts')))
         for (const m of readFileSync(resolve(root, dir, file), 'utf-8').matchAll(
           /'(\/[\w./-]+\.(?:js|css)(?:\?[^']*)?)'/g,
@@ -98,15 +101,7 @@ describe('service worker precache list', () => {
    PRECACHE_URLS names whatever address the page is opened by. */
 describe('service worker page addresses', () => {
   const origin = 'https://fullvision.ca';
-  const source = ['APP_SHELL', 'APP_ROUTES', 'isAppRoute', 'pageKey']
-    .map(
-      name =>
-        swSource.match(
-          new RegExp('^(const ' + name + ' = [\\s\\S]*?;|function ' + name + '\\([\\s\\S]*?\\n\\})$', 'm'),
-        )[0],
-    )
-    .join('\n');
-  const pageKey = new Function('self', source + '\nreturn pageKey;')({ location: { origin } });
+  const pageKey = new Function('self', swSource + '\nreturn pageKey;')({ location: { origin }, addEventListener() {} });
   const key = address => pageKey(new URL(address, origin));
   const urls = precacheUrls();
 
@@ -121,14 +116,8 @@ describe('service worker page addresses', () => {
     expect(key('/?demo=1')).toBe('/');
   });
 
-  it("keeps the desktop app's routes on app.html", () => {
-    for (const route of ['/dashboard', '/gradebook?course=sci8', '/reports/', '/observations/starters']) {
-      expect(key(route)).toBe('/teacher/app.html');
-    }
-  });
-
   it('gives every way into the apps an address the precache holds', () => {
-    for (const address of ['/', '/login.html?demo=1', '/launch.html', '/teacher-mobile/', '/dashboard']) {
+    for (const address of ['/', '/login.html?demo=1', '/launch.html', '/teacher-mobile/']) {
       expect(urls).toContain(key(address));
     }
   });
@@ -144,25 +133,34 @@ describe("the list from Vite's manifest", () => {
   const sw = "const PRECACHE_URLS = [\n  '/login.html',\n  '/shared/worker.js',\n  '/vendor/gone.js',\n];";
   const files = {
     'login.html': '<script type="module" src="/bundle/login-1.js"></script><link rel="icon" href="/favicon.svg">',
-    'teacher/app.html': '<script type="module" src="/bundle/app-1.js"></script>',
-    'teacher-mobile/index.html': '<link rel="modulepreload" href="/bundle/shared-1.js">',
+    'teacher-mobile/index.html':
+      '<script type="module" src="/bundle/phone-1.js"></script><link rel="modulepreload" href="/bundle/shared-1.js">',
     'shared/worker.js': '',
   };
   const read = path => files[path] ?? /** @type {never} */ (null).text;
   const manifest = {
     'login.html': { file: 'bundle/login-1.js', imports: ['_shared.js'] },
-    'teacher/app.html': { file: 'bundle/app-1.js', css: ['bundle/app-1.css'], dynamicImports: ['teacher/reports.js'] },
-    'teacher-mobile/index.html': { file: 'bundle/phone-1.js', imports: ['_shared.js'] },
+    'teacher-mobile/index.html': {
+      file: 'bundle/phone-1.js',
+      css: ['bundle/phone-1.css'],
+      imports: ['_shared.js'],
+      dynamicImports: ['teacher-mobile/reports.js'],
+    },
     's/index.html': { file: 'bundle/student-1.js' },
     '_shared.js': { file: 'bundle/shared-1.js' },
-    'teacher/reports.js': {
+    'teacher-mobile/reports.js': {
       file: 'bundle/reports-1.js',
       imports: ['_shared.js'],
-      dynamicImports: ['teacher/app.html'],
+      dynamicImports: ['teacher-mobile/index.html'],
     },
   };
+  // Any other page the script reads adds nothing of its own here.
+  for (const page of PAGES) {
+    files[page] ??= '';
+    manifest[page] ??= { file: 'bundle/login-1.js' };
+  }
 
-  it('takes in every file the three pages reach, after what sw.js names', () => {
+  it('takes in every file the pages reach, after what sw.js names', () => {
     expect(fullUrls(sw, read, manifest)).toEqual([
       '/login.html',
       '/shared/worker.js',
@@ -170,11 +168,10 @@ describe("the list from Vite's manifest", () => {
       '/vendor/gone.js',
       '/bundle/login-1.js',
       '/favicon.svg',
-      '/bundle/app-1.js',
-      '/bundle/shared-1.js',
-      '/bundle/app-1.css',
-      '/bundle/reports-1.js',
       '/bundle/phone-1.js',
+      '/bundle/shared-1.js',
+      '/bundle/phone-1.css',
+      '/bundle/reports-1.js',
     ]);
   });
 });

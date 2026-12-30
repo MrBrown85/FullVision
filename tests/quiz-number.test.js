@@ -10,8 +10,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+import { describe, expect, it } from 'vitest';
 
 const BODY = { unit: 'cups', fractions: true };
 const read = (t, b = BODY) => quizNumberRead(t, b);
@@ -88,16 +87,6 @@ describe('a number typed as text', () => {
     expect(quizNumberFractions(-1.5)).toEqual({ improper: '-3/2', mixed: '-1 1/2' });
     expect(quizNumberFractions(3)).toBeNull();
     expect(quizNumberFractions(0.123)).toBeNull();
-  });
-
-  it('as words: the text as typed, or the key’s number with its unit', () => {
-    const q = { kind: 'number', body: { unit: 'cups' } };
-    expect(quizNumberWords(q, '2 1/4')).toBe('2 1/4');
-    expect(quizNumberWords(q, 2.25)).toBe('2.25 cups');
-    expect(quizNumberWords({ kind: 'number' }, 12.5)).toBe('12.5');
-    expect(QuizResults.parts.rightText({ ...q, key: { answer: 2.25, tolerance: 0.1 } })).toBe(
-      '2.25 cups, give or take 0.1',
-    );
   });
 });
 
@@ -280,111 +269,5 @@ describe('a Number With a Unit on the student’s page', () => {
       { scoreMode: 'points', tries: 1, counts: 'best' },
     ).marked.questions.dq10;
     expect(marked).toEqual({ earned: 1, result: 'right' });
-  });
-});
-
-describe('Demo Mode’s sample quiz with Numbers With a Unit', () => {
-  const AID = 'sci8-quiz-measuring';
-  let realOn;
-  let wasDemo;
-  let stubDocument;
-  beforeAll(() => {
-    // A real document, and the card loaded again so its listeners are on it.
-    stubDocument = globalThis.document;
-    globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
-    globalThis.CSS = { escape: s => String(s) };
-    runInThisContext(appSource('teacher/quiz-card-grade.ts'), { filename: 'teacher/quiz-card-grade.ts' });
-    wasDemo = window.isDemoMode;
-    realOn = BuildFlags.on;
-    BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    loadDemoClass({ quizzes: true });
-    saveReturnSettings('sci8', { student_page_enabled: true });
-  });
-  afterAll(() => {
-    globalThis.document = stubDocument;
-    delete globalThis.CSS;
-    vi.useRealTimers();
-    BuildFlags.on = realOn;
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
-  const results = () => {
-    const m = QuizResults.model('sci8', AID);
-    const ids = QuizData.get('sci8', AID).questions.map(x => x.id);
-    return first => {
-      const s = m.students.find(x => x.first === first).sug.counted.questions;
-      return ids.slice(0, 2).map(id => s[id].result);
-    };
-  };
-
-  it('is made with the switch on; the unit and Fractions as written, two answers To Assess', () => {
-    const quiz = QuizData.get('sci8', AID);
-    expect(quiz.questions.map(x => x.kind)).toEqual(['number', 'number', 'choice']);
-    expect(quiz.questions.map(x => quizKeyProblem(x))).toEqual([null, null, null]);
-    expect(quiz.questions[0].body).toEqual({ unit: 'cm', fractions: true });
-    const got = results();
-    expect(got('Cece')).toEqual(['right', 'right']);
-    expect(got('Noor')).toEqual(['right', 'right']); // 9/4 cm, and 2,7 with a decimal comma
-    expect(got('Sam')).toEqual(['waiting', 'right']); // 2 1/4 with no unit; 2.75 is within 0.05
-    expect(got('Liam')).toEqual(['right', 'wrong']);
-    expect(got('Mateo')).toEqual(['wrong', 'wrong']);
-    expect(got('Priya')).toEqual(['waiting', 'right']); // 2.25 mm, another unit
-  });
-
-  it('By Question folds answers by what they read as; a waiting row’s points go by hand, as By Student gives them', async () => {
-    const m = QuizResults.model('sci8', AID);
-    const q = m.questions[0];
-    const rows = QuizCardGroups.layout(m, q).rows;
-    const right = rows.find(r => r.right);
-    expect(right.who.map(x => x.s.first).sort()).toEqual(['Cece', 'Liam', 'Noor']);
-    expect(QuizCardGroups.keyOf(q, { answer: '9/4 CM' })).toBe(QuizCardGroups.keyOf(q, { answer: '2.25 cm' }));
-    expect(QuizCardGroups.keyOf(q, { answer: '2.25' })).not.toBe(QuizCardGroups.keyOf(q, { answer: '2.25 cm' }));
-    expect(QuizCardGroups.formOf(q, { answer: '2 1/4' })).toBe('2 1/4');
-    // Sam's 2 1/4 with no unit: given 1 point, by hand, and the row no longer waits.
-    const sam = rows.flatMap(r => (r.other ? r.others : [r])).find(r => r.who.some(x => x.s.first === 'Sam'));
-    expect(sam.who.map(x => x.s.first)).toEqual(['Sam']);
-    await QuizCardOverride.points(m, q, sam.who, 1);
-    const after = QuizResults.model('sci8', AID);
-    const s = after.students.find(x => x.first === 'Sam');
-    expect(s.sug.counted.questions[q.id]).toEqual({ earned: 1, result: 'right' });
-    const kept = QuizTries.get('sci8', AID).students.find(x => x.enrollment_id === s.sid).tries[0].answers;
-    expect(kept.find(a => a.question_id === q.id).given_points).toBe(1);
-    // The box emptied takes the points away again.
-    const now = QuizCardGroups.layout(after, q).rows.flatMap(r => (r.other ? r.others : [r]));
-    await QuizCardOverride.points(after, q, now.find(r => r.who.some(x => x.s.first === 'Sam')).who, null);
-    const again = QuizResults.model('sci8', AID).students.find(x => x.first === 'Sam');
-    expect(again.sug.counted.questions[q.id].result).toBe('waiting');
-  });
-
-  it('By Student: a waiting one has its points box; one the key marked has Change Points', () => {
-    const sid = QuizResults.model('sci8', AID).students.find(x => x.first === 'Priya').sid;
-    const piece = getAssessments('sci8').find(a => a.id === AID);
-    QuizCardGrade.state(AID) || QuizCardGrade.bodyHtml('sci8', piece);
-    QuizCardGrade.state(AID).view = 'student';
-    document.body.innerHTML = QuizCardGrade.bodyHtml(
-      'sci8',
-      getAssessments('sci8').find(a => a.id === AID),
-    );
-    document.querySelector('[data-qg="student"][data-sid="' + sid + '"]').click();
-    const [cups, grew] = QuizData.get('sci8', AID).questions.map(x => x.id);
-    expect(document.querySelector('.quiz-grade-pts-box[data-q="' + cups + '"]')).not.toBeNull();
-    expect(document.querySelector('.quiz-grade-pts-box[data-q="' + grew + '"]')).toBeNull();
-    expect(document.querySelector('[data-q="' + cups + '"][data-qq="edit"]')).toBeNull();
-    expect(document.querySelector('[data-q="' + grew + '"][data-qq="edit"]')).not.toBeNull();
-    expect(document.body.textContent).toContain('2.25 mm');
-    expect(document.body.textContent).toContain('2.25 cm');
-  });
-
-  it('Class Results counts each and names the wrong answer given most', () => {
-    const rows = ClassResultsQuiz.stats(QuizResults.model('sci8', AID));
-    expect(rows.slice(0, 2).map(r => [r.right, r.partly, r.wrong, r.waiting])).toEqual([
-      [3, 0, 1, 2],
-      [4, 0, 2, 0],
-    ]);
-    expect(rows[1].top).toEqual({ text: '3 cm', count: 1 });
   });
 });

@@ -12,6 +12,7 @@ import { openGrades } from '../layer/grades/grades.ts';
 const { paper } = shown;
 const RUNS = Number(process.env.FC_RUNS || 150);
 const SEED = Number(process.env.FC_SEED || 20261227);
+const LIMIT = { timeout: 20000 + RUNS * 50 };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
@@ -80,7 +81,7 @@ function* bothOf(odd, grades, term) {
   yield ['class', shown.todaysClass(odd, term), shown.newClass(odd, grades, term)];
 }
 
-it('every figure and word shown of a class is the one today’s app shows', () => {
+it('every figure and word shown of a class is the one today’s app shows', LIMIT, () => {
   const d = dice(SEED + 1);
   for (let run = 0; run < RUNS; run++) {
     const odd = oddClass(d);
@@ -95,7 +96,7 @@ it('every figure and word shown of a class is the one today’s app shows', () =
   }
 });
 
-it('every grade is the one today’s app gives', () => {
+it('every grade is the one today’s app gives', LIMIT, () => {
   const d = dice(SEED);
   for (let run = 0; run < RUNS; run++) {
     const odd = oddClass(d);

@@ -7,7 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { placeProblems, readList, updated, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
+import { grown, placeProblems, readList, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
 
 const said = edits => placeProblems(whatIsLeft(undefined, edits), readList()).join('\n');
 /** A live file with a line more at its end. */
@@ -115,6 +115,82 @@ describe('grade math is in one place', () => {
       withLine('ios/StudentApp/Server/SessionStore.swift', 'let percent = (result.points / result.total) * 100'),
       'ios/StudentApp/Server/SessionStore.swift works out a grade itself: let percent',
     ],
+    // The ways past it that its review found (Dec 30).
+    ...["'../shared/calc'", "'../shared/calc.js'"].map(from => [
+      `calc.ts asked for as ${from}`,
+      withImport('door/glance.ts', `import { getOverallProficiency } from ${from};`),
+      'door/glance.ts takes getOverallProficiency from shared/calc.ts',
+    ]),
+    [
+      'calc.ts fetched by a path in backticks',
+      withLine('door/glance.ts', 'export const later = () => import(`../shared/calc.ts`);'),
+      'door/glance.ts takes (everything) from shared/calc.ts',
+    ],
+    [
+      'an import by a path that is worked out',
+      withLine('door/glance.ts', "const at = '../shared/calc.ts';\nexport const later = () => import(at);"),
+      "door/glance.ts import(at): this import can't be followed",
+    ],
+    [
+      'an import of a file that is not there',
+      withImport('door/glance.ts', "import './noSuchFile.ts';"),
+      "door/glance.ts ./noSuchFile.ts: this import can't be followed",
+    ],
+    [
+      'a new file asked for without its ending',
+      {
+        ...withImport('door/glance.ts', "import '../sums/own';"),
+        'sums/own.ts': 'export const own = (points: number, total: number) => points / total;',
+      },
+      'sums/own.ts works out a grade itself: points / total',
+    ],
+    ...['(window as any).getOverallProficiency("c", "s")', "window['getOverallProficiency']('c', 's')"].map(asked => [
+      `the window asked as ${asked}`,
+      withLine('teacher-mobile/level-sheet.ts', `export const own = () => ${asked};`),
+      'teacher-mobile/level-sheet.ts takes getOverallProficiency from shared/calc.ts',
+    ]),
+    [
+      'a name taken out of the window',
+      withLine(
+        'teacher-mobile/level-sheet.ts',
+        'const { getOverallProficiency: own } = window as any;\nexport { own };',
+      ),
+      'teacher-mobile/level-sheet.ts takes getOverallProficiency from shared/calc.ts',
+    ],
+    ...[
+      ['earned over possible', '(each: { earned: number; possible: number }) => each.earned / each.possible'],
+      ['an overall over 4', '(grades: { overall: (of: string) => number }) => grades.overall("s") / 4'],
+      ["a cell's level over 4", '(cell: { value: number }) => (cell.value / 4) * 100'],
+      ['a percentage cut off', '(percentage: number) => percentage >= 86'],
+      ['levels added in a loop', '(levels: number[], all: number) => all / levels.length'],
+    ].map(([name, sum]) => [
+      name,
+      withLine('door/glance.ts', `export const own = ${sum};`),
+      'door/glance.ts works out a grade itself',
+    ]),
+    [
+      "a letter's cut-off in the database",
+      withLine('database/functions/student-page.sql', "select case when pct >= 86 then 'A' end;"),
+      'database/functions/student-page.sql works out a grade itself',
+    ],
+    [
+      'an average in a table’s file',
+      withLine('database/tables/110-mark-part.sql', 'create view fv.own as select avg(level) from fv.mark_part;'),
+      'database/tables/110-mark-part.sql works out a grade itself',
+    ],
+    [
+      "a letter's cut-off in an iPhone app",
+      withLine('ios/StudentApp/Server/SessionStore.swift', 'let letter = percent >= 86 ? "A" : "B"'),
+      'ios/StudentApp/Server/SessionStore.swift works out a grade itself',
+    ],
+    [
+      'a second sum under one note',
+      withLine(
+        'door/glance.ts',
+        '// Not a grade: how wide the bars are.\nexport const own = (points: number, level: number, all: number) => [points / all, level / 4];',
+      ),
+      'door/glance.ts works out a grade itself: level / 4',
+    ],
   ])('catches %s', (_, edits, words) => {
     expect(said(edits)).toContain(words);
   });
@@ -136,17 +212,52 @@ describe('grade math is in one place', () => {
     expect(said(withLine('door/glance.ts', line))).toBe('');
   });
 
-  it('a line on the list that is no longer true fails, and the list is written again only when it is no longer', () => {
-    const { left } = whatIsLeft();
+  it.each([
+    ['ios/StudentApp/Server/SessionStore.swift', 'let bar = level / loudest // Not a grade: how loud the sound is.'],
+    ['database/functions/student-page.sql', '-- Not a grade: where a line goes.\nselect points / width from x;'],
+  ])('a note clears a sum in %s', (file, line) => {
+    expect(said(withLine(file, line))).toBe('');
+    expect(said(withLine(file, line.replace(/(?:\/\/|--) Not a grade.*\.\n?/, '')))).toContain(
+      'works out a grade itself',
+    );
+  });
+
+  it('a line on the list that is no longer true fails', () => {
     const list = { ...readList(), 'door/gone.ts': { sums: ['points / total'] } };
-    expect(placeProblems({ left, idle: [] }, list).join('\n')).toContain('door/gone.ts (sums): points / total');
-    expect(updated(list, left)).toEqual(left);
-    expect(updated(left, list)).toBeNull();
+    expect(placeProblems(whatIsLeft(), list).join('\n')).toContain('door/gone.ts (sums): points / total');
   });
 
   it('a "Not a grade" note with no sum beside it fails', () => {
     expect(said(withLine('door/glance.ts', '// Not a grade: nothing is worked out here.'))).toContain(
       'Take the note out',
     );
+  });
+});
+
+/* What a pull request may do to the list: only take from it (ci.yml, against main). */
+describe('the list only gets shorter', () => {
+  const before = {
+    'a.ts': { calc: ['formatLevel', 'levelCode'] },
+    'b.ts': { calc: ['formatShare'], sums: ['points / total'] },
+  };
+  const isThere = () => true;
+  it.each([
+    ['one name out and another in', { ...before, 'a.ts': { calc: ['formatLevel', 'getOverallProficiency'] } }],
+    [
+      'one name out of a file and into another',
+      { 'a.ts': before['a.ts'], 'b.ts': { sums: ['points / total'] }, 'c.ts': { calc: ['formatShare'] } },
+    ],
+    ['names out and a sum in', { 'b.ts': { sums: ['points / total', 'level / 4'] } }],
+    ['a part of the calculator', { ...before, 'b.ts': { ...before['b.ts'], insides: ['mean'] } }],
+  ])('%s fails', (_, now) => {
+    expect(grown(before, now, isThere)).not.toEqual([]);
+  });
+  it('what went, a sum reworded, and a file that became another are fine', () => {
+    expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, isThere)).toEqual([]);
+    expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, isThere)).toEqual(
+      [],
+    );
+    const moved = { 'a.ts': before['a.ts'], 'c.ts': before['b.ts'] };
+    expect(grown(before, moved, file => file !== 'b.ts')).toEqual([]);
   });
 });
