@@ -1,0 +1,1509 @@
+{
+  "recorded": "The file Download Class Backup saved from the old computer app for each of these classes, recorded Dec 29, 2026, before it was deleted.",
+  "now": "2026-12-24T05:30:00Z",
+  "classes": {
+    "a Both class with everything in it": {
+      "course": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "name": "Science <8> “A”",
+        "gradeLevel": "8",
+        "block": "A",
+        "description": "Room 204",
+        "color": "#336699",
+        "timezone": "America/Vancouver",
+        "lateWorkPolicy": "A week.",
+        "curriculumTags": ["SCI8"],
+        "gradingSystem": "both",
+        "calcMethod": "mostRecent"
+      },
+      "held": {
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000012",
+            "firstName": "Ben",
+            "lastName": "O’Brien",
+            "preferred": "Benji",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "O’Brien Ben"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "firstName": "Cy",
+            "lastName": "Ng",
+            "preferred": "Cy",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Ng Cy"
+          }
+        ],
+        "categories": [
+          {
+            "id": "00000000-0000-4000-8000-000000000061",
+            "name": "Tests",
+            "weight": 60,
+            "displayOrder": 0,
+            "calcMode": "percent"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000062",
+            "name": "Tasks",
+            "weight": 40,
+            "displayOrder": 1,
+            "calcMode": "points"
+          }
+        ],
+        "modules": [
+          { "id": "00000000-0000-4000-8000-000000000065", "name": "Unit 1", "color": "#0891b2", "sortOrder": 0 }
+        ],
+        "learningMaps": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "rubrics": [
+          {
+            "id": "00000000-0000-4000-8000-000000000071",
+            "name": "Lab Report",
+            "style": "advanced",
+            "criteria": [
+              {
+                "id": "00000000-0000-4000-8000-000000000072",
+                "name": "Question",
+                "tagIds": ["00000000-0000-4000-8000-000000000041"],
+                "weight": 2,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [{ "id": "00000000-0000-4000-8000-000000000074", "level": 3, "label": "Cites" }]
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000073",
+                "name": "Plan",
+                "tagIds": ["00000000-0000-4000-8000-000000000042"],
+                "weight": 1,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [],
+                "gradeIndividually": true
+              }
+            ]
+          }
+        ],
+        "assessments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000031",
+            "title": "Lab “One”",
+            "description": "Bring goggles.",
+            "date": "2026-10-05",
+            "dateAssigned": "2026-10-05",
+            "dueDate": "2026-10-12",
+            "type": "summative",
+            "evidenceType": "lab",
+            "categoryId": "00000000-0000-4000-8000-000000000061",
+            "category_id": "00000000-0000-4000-8000-000000000061",
+            "moduleId": "00000000-0000-4000-8000-000000000065",
+            "rubricId": "00000000-0000-4000-8000-000000000071",
+            "tagIds": ["00000000-0000-4000-8000-000000000041", "00000000-0000-4000-8000-000000000042"],
+            "coreCompetencyIds": ["CT"],
+            "weight": 2,
+            "collaboration": "pair",
+            "pairs": [["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012"]],
+            "eachStudent": ["00000000-0000-4000-8000-000000000072"],
+            "excludedStudents": [],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000032",
+            "title": "Quiz",
+            "date": "2026-10-07",
+            "dateAssigned": "2026-10-07",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": [],
+            "scoreMode": "points",
+            "maxPoints": 20,
+            "studentsSeeFactored": true,
+            "weight": 0.5,
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000033",
+            "title": "Essay",
+            "date": "2026-10-09",
+            "dateAssigned": "2026-10-09",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": ["00000000-0000-4000-8000-000000000041"],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000034",
+            "title": "Not yet",
+            "date": "2026-12-01",
+            "dateAssigned": "2026-12-01",
+            "type": "summative",
+            "evidenceType": "written",
+            "isDraft": true,
+            "tagIds": ["00000000-0000-4000-8000-000000000042"],
+            "scoreMode": "complete",
+            "maxPoints": 1,
+            "notes": ""
+          }
+        ],
+        "scores": {
+          "00000000-0000-4000-8000-000000000011": [
+            {
+              "id": "00000000-0000-4000-8000-000000000081",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000072",
+              "score": 3,
+              "mod": 1,
+              "critNote": "Good notes.",
+              "critBeyond": "Went further.",
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": "Overall words."
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000082",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000073",
+              "score": 2,
+              "mod": -1,
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000083",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 14.5,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": "Show the units.",
+              "reportNote": "Explained density."
+            }
+          ],
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000084",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 12,
+              "outOf": 16,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000085",
+              "assessmentId": "00000000-0000-4000-8000-000000000033",
+              "tagId": "00000000-0000-4000-8000-000000000041",
+              "score": 4,
+              "mod": 0,
+              "critNote": "Clear.",
+              "date": "2026-10-09",
+              "type": "summative",
+              "note": ""
+            }
+          ],
+          "00000000-0000-4000-8000-000000000013": []
+        },
+        "statuses": {
+          "00000000-0000-4000-8000-000000000012:00000000-0000-4000-8000-000000000031": "LATE",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000032": "NS",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000033": "EXC"
+        },
+        "rubricChecks": {
+          "00000000-0000-4000-8000-000000000011:00000000-0000-4000-8000-000000000031": [
+            "00000000-0000-4000-8000-000000000074"
+          ]
+        },
+        "overrides": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "level": 4, "reason": "Seen in class.", "date": "2026-10-20" }
+          }
+        },
+        "notes": {
+          "00000000-0000-4000-8000-000000000011": "Sits at the front.",
+          "00000000-0000-4000-8000-000000000012": "Call home on Fridays."
+        },
+        "flags": { "00000000-0000-4000-8000-000000000013": true },
+        "goals": {
+          "00000000-0000-4000-8000-000000000011": { "00000000-0000-4000-8000-000000000051": "Ask one question a day." }
+        },
+        "reflections": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "confidence": 3, "text": "I ask more now.", "date": "2026-10-21" }
+          }
+        },
+        "observations": {
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000091",
+              "text": "Helped a new student.",
+              "dims": ["engagement"],
+              "sentiment": "strength",
+              "context": "whole-class",
+              "created": "2026-10-08T18:00:00.000Z",
+              "date": "2026-10-08"
+            }
+          ]
+        },
+        "termRatings": {
+          "00000000-0000-4000-8000-000000000011": {
+            "term-1": {
+              "dims": { "engagement": 4 },
+              "narrative": "<p>Ava asks good questions.</p>",
+              "socialTraits": ["selfRegulation"],
+              "workHabits": 4,
+              "participation": 3,
+              "reportingBasis": null,
+              "strengths": ["00000000-0000-4000-8000-000000000041"],
+              "growthAreas": ["00000000-0000-4000-8000-000000000042"],
+              "mentionAssessments": ["00000000-0000-4000-8000-000000000031"],
+              "mentionObs": [],
+              "modified": "2026-11-20T18:00:00.000Z"
+            }
+          },
+          "00000000-0000-4000-8000-000000000012": {
+            "term-1": { "narrative": "", "reportingBasis": "ie", "workHabits": 2 }
+          }
+        },
+        "customTags": ["lab safety", "leadership"],
+        "reportConfig": {
+          "version": 3,
+          "blocks": [
+            { "id": "header", "enabled": true },
+            { "id": "comment", "enabled": false }
+          ]
+        },
+        "courseConfigs": {
+          "calcMethod": "mostRecent",
+          "recentScoreLimit": 3,
+          "levelOrder": "desc",
+          "roundPercent": true,
+          "student_page_enabled": true,
+          "return_grades": "on_return",
+          "foldersCountAsOne": false,
+          "reportingTerms": [{ "ordinal": 1, "label": "Term 1", "starts_on": "2026-09-02", "ends_on": "2026-11-27" }]
+        }
+      },
+      "onDevice": { "gb-student-work-00000000-0000-4000-8000-000000000001": { "course": { "send_work": true } } },
+      "name": "gradebook-00000000-0000-4000-8000-000000000001-2026-12-23.json",
+      "file": {
+        "course": "00000000-0000-4000-8000-000000000001",
+        "savedAt": "2026-12-24T05:30:00.000Z",
+        "photos": "Photos of student work are not in this file.",
+        "bulletins": "Bulletins are not in this file.",
+        "quizzes": "Quizzes are not in this file.",
+        "courseInfo": {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "name": "Science <8> “A”",
+          "gradeLevel": "8",
+          "block": "A",
+          "description": "Room 204",
+          "color": "#336699",
+          "timezone": "America/Vancouver",
+          "lateWorkPolicy": "A week.",
+          "curriculumTags": ["SCI8"],
+          "gradingSystem": "both",
+          "calcMethod": "mostRecent"
+        },
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000012",
+            "firstName": "Ben",
+            "lastName": "O’Brien",
+            "preferred": "Benji",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "O’Brien Ben"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "firstName": "Cy",
+            "lastName": "Ng",
+            "preferred": "Cy",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Ng Cy"
+          }
+        ],
+        "categories": [
+          {
+            "id": "00000000-0000-4000-8000-000000000061",
+            "name": "Tests",
+            "weight": 60,
+            "displayOrder": 0,
+            "calcMode": "percent"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000062",
+            "name": "Tasks",
+            "weight": 40,
+            "displayOrder": 1,
+            "calcMode": "points"
+          }
+        ],
+        "assessments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000031",
+            "title": "Lab “One”",
+            "description": "Bring goggles.",
+            "date": "2026-10-05",
+            "dateAssigned": "2026-10-05",
+            "dueDate": "2026-10-12",
+            "type": "summative",
+            "evidenceType": "lab",
+            "categoryId": "00000000-0000-4000-8000-000000000061",
+            "category_id": "00000000-0000-4000-8000-000000000061",
+            "moduleId": "00000000-0000-4000-8000-000000000065",
+            "rubricId": "00000000-0000-4000-8000-000000000071",
+            "tagIds": ["00000000-0000-4000-8000-000000000041", "00000000-0000-4000-8000-000000000042"],
+            "coreCompetencyIds": ["CT"],
+            "weight": 2,
+            "collaboration": "pair",
+            "pairs": [["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012"]],
+            "eachStudent": ["00000000-0000-4000-8000-000000000072"],
+            "excludedStudents": [],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000032",
+            "title": "Quiz",
+            "date": "2026-10-07",
+            "dateAssigned": "2026-10-07",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": [],
+            "scoreMode": "points",
+            "maxPoints": 20,
+            "studentsSeeFactored": true,
+            "weight": 0.5,
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000033",
+            "title": "Essay",
+            "date": "2026-10-09",
+            "dateAssigned": "2026-10-09",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": ["00000000-0000-4000-8000-000000000041"],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000034",
+            "title": "Not yet",
+            "date": "2026-12-01",
+            "dateAssigned": "2026-12-01",
+            "type": "summative",
+            "evidenceType": "written",
+            "isDraft": true,
+            "tagIds": ["00000000-0000-4000-8000-000000000042"],
+            "scoreMode": "complete",
+            "maxPoints": 1,
+            "notes": ""
+          }
+        ],
+        "scores": {
+          "00000000-0000-4000-8000-000000000011": [
+            {
+              "id": "00000000-0000-4000-8000-000000000081",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000072",
+              "score": 3,
+              "mod": 1,
+              "critNote": "Good notes.",
+              "critBeyond": "Went further.",
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": "Overall words."
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000082",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000073",
+              "score": 2,
+              "mod": -1,
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000083",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 14.5,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": "Show the units.",
+              "reportNote": "Explained density."
+            }
+          ],
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000084",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 12,
+              "outOf": 16,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000085",
+              "assessmentId": "00000000-0000-4000-8000-000000000033",
+              "tagId": "00000000-0000-4000-8000-000000000041",
+              "score": 4,
+              "mod": 0,
+              "critNote": "Clear.",
+              "date": "2026-10-09",
+              "type": "summative",
+              "note": ""
+            }
+          ],
+          "00000000-0000-4000-8000-000000000013": []
+        },
+        "overrides": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "level": 4, "reason": "Seen in class.", "date": "2026-10-20" }
+          }
+        },
+        "notes": {
+          "00000000-0000-4000-8000-000000000011": "Sits at the front.",
+          "00000000-0000-4000-8000-000000000012": "Call home on Fridays."
+        },
+        "config": {
+          "calcMethod": "mostRecent",
+          "recentScoreLimit": 3,
+          "levelOrder": "desc",
+          "roundPercent": true,
+          "student_page_enabled": true,
+          "return_grades": "on_return",
+          "foldersCountAsOne": false,
+          "reportingTerms": [{ "ordinal": 1, "label": "Term 1", "starts_on": "2026-09-02", "ends_on": "2026-11-27" }]
+        },
+        "learningMap": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "modules": [
+          { "id": "00000000-0000-4000-8000-000000000065", "name": "Unit 1", "color": "#0891b2", "sortOrder": 0 }
+        ],
+        "rubrics": [
+          {
+            "id": "00000000-0000-4000-8000-000000000071",
+            "name": "Lab Report",
+            "style": "advanced",
+            "criteria": [
+              {
+                "id": "00000000-0000-4000-8000-000000000072",
+                "name": "Question",
+                "tagIds": ["00000000-0000-4000-8000-000000000041"],
+                "weight": 2,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [{ "id": "00000000-0000-4000-8000-000000000074", "level": 3, "label": "Cites" }]
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000073",
+                "name": "Plan",
+                "tagIds": ["00000000-0000-4000-8000-000000000042"],
+                "weight": 1,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [],
+                "gradeIndividually": true
+              }
+            ]
+          }
+        ],
+        "rubricChecks": {
+          "00000000-0000-4000-8000-000000000011:00000000-0000-4000-8000-000000000031": [
+            "00000000-0000-4000-8000-000000000074"
+          ]
+        },
+        "statuses": {
+          "00000000-0000-4000-8000-000000000012:00000000-0000-4000-8000-000000000031": "LATE",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000032": "NS",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000033": "EXC"
+        },
+        "flags": { "00000000-0000-4000-8000-000000000013": true },
+        "goals": {
+          "00000000-0000-4000-8000-000000000011": { "00000000-0000-4000-8000-000000000051": "Ask one question a day." }
+        },
+        "reflections": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "confidence": 3, "text": "I ask more now.", "date": "2026-10-21" }
+          }
+        },
+        "observations": {
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000091",
+              "text": "Helped a new student.",
+              "dims": ["engagement"],
+              "sentiment": "strength",
+              "context": "whole-class",
+              "created": "2026-10-08T18:00:00.000Z",
+              "date": "2026-10-08"
+            }
+          ]
+        },
+        "termRatings": {
+          "00000000-0000-4000-8000-000000000011": {
+            "term-1": {
+              "dims": { "engagement": 4 },
+              "narrative": "<p>Ava asks good questions.</p>",
+              "socialTraits": ["selfRegulation"],
+              "workHabits": 4,
+              "participation": 3,
+              "reportingBasis": null,
+              "strengths": ["00000000-0000-4000-8000-000000000041"],
+              "growthAreas": ["00000000-0000-4000-8000-000000000042"],
+              "mentionAssessments": ["00000000-0000-4000-8000-000000000031"],
+              "mentionObs": [],
+              "modified": "2026-11-20T18:00:00.000Z"
+            }
+          },
+          "00000000-0000-4000-8000-000000000012": {
+            "term-1": { "narrative": "", "reportingBasis": "ie", "workHabits": 2 }
+          }
+        },
+        "customTags": ["lab safety", "leadership"],
+        "reportConfig": {
+          "version": 3,
+          "blocks": [
+            { "id": "header", "enabled": true },
+            { "id": "comment", "enabled": false }
+          ]
+        }
+      }
+    },
+    "a Letter class with its Student Page off": {
+      "course": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "name": "Science <8> “A”",
+        "gradeLevel": "11",
+        "block": "A",
+        "description": "Room 204",
+        "color": "#336699",
+        "timezone": "America/Vancouver",
+        "lateWorkPolicy": "A week.",
+        "curriculumTags": ["SCI8"],
+        "gradingSystem": "letter",
+        "calcMethod": "average"
+      },
+      "held": {
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000012",
+            "firstName": "Ben",
+            "lastName": "O’Brien",
+            "preferred": "Benji",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "O’Brien Ben"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "firstName": "Cy",
+            "lastName": "Ng",
+            "preferred": "Cy",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Ng Cy"
+          }
+        ],
+        "categories": [
+          {
+            "id": "00000000-0000-4000-8000-000000000061",
+            "name": "Tests",
+            "weight": 60,
+            "displayOrder": 0,
+            "calcMode": "percent"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000062",
+            "name": "Tasks",
+            "weight": 40,
+            "displayOrder": 1,
+            "calcMode": "points"
+          }
+        ],
+        "modules": [
+          { "id": "00000000-0000-4000-8000-000000000065", "name": "Unit 1", "color": "#0891b2", "sortOrder": 0 }
+        ],
+        "learningMaps": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "rubrics": [
+          {
+            "id": "00000000-0000-4000-8000-000000000071",
+            "name": "Lab Report",
+            "style": "advanced",
+            "criteria": [
+              {
+                "id": "00000000-0000-4000-8000-000000000072",
+                "name": "Question",
+                "tagIds": ["00000000-0000-4000-8000-000000000041"],
+                "weight": 2,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [{ "id": "00000000-0000-4000-8000-000000000074", "level": 3, "label": "Cites" }]
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000073",
+                "name": "Plan",
+                "tagIds": ["00000000-0000-4000-8000-000000000042"],
+                "weight": 1,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [],
+                "gradeIndividually": true
+              }
+            ]
+          }
+        ],
+        "assessments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000031",
+            "title": "Lab “One”",
+            "description": "Bring goggles.",
+            "date": "2026-10-05",
+            "dateAssigned": "2026-10-05",
+            "dueDate": "2026-10-12",
+            "type": "summative",
+            "evidenceType": "lab",
+            "categoryId": "00000000-0000-4000-8000-000000000061",
+            "category_id": "00000000-0000-4000-8000-000000000061",
+            "moduleId": "00000000-0000-4000-8000-000000000065",
+            "rubricId": "00000000-0000-4000-8000-000000000071",
+            "tagIds": ["00000000-0000-4000-8000-000000000041", "00000000-0000-4000-8000-000000000042"],
+            "coreCompetencyIds": ["CT"],
+            "weight": 2,
+            "collaboration": "pair",
+            "pairs": [["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012"]],
+            "eachStudent": ["00000000-0000-4000-8000-000000000072"],
+            "excludedStudents": [],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000032",
+            "title": "Quiz",
+            "date": "2026-10-07",
+            "dateAssigned": "2026-10-07",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": [],
+            "scoreMode": "points",
+            "maxPoints": 20,
+            "studentsSeeFactored": true,
+            "weight": 0.5,
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000033",
+            "title": "Essay",
+            "date": "2026-10-09",
+            "dateAssigned": "2026-10-09",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": ["00000000-0000-4000-8000-000000000041"],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000034",
+            "title": "Not yet",
+            "date": "2026-12-01",
+            "dateAssigned": "2026-12-01",
+            "type": "summative",
+            "evidenceType": "written",
+            "isDraft": true,
+            "tagIds": ["00000000-0000-4000-8000-000000000042"],
+            "scoreMode": "complete",
+            "maxPoints": 1,
+            "notes": ""
+          }
+        ],
+        "scores": {
+          "00000000-0000-4000-8000-000000000011": [
+            {
+              "id": "00000000-0000-4000-8000-000000000081",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000072",
+              "score": 3,
+              "mod": 1,
+              "critNote": "Good notes.",
+              "critBeyond": "Went further.",
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": "Overall words."
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000082",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000073",
+              "score": 2,
+              "mod": -1,
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000083",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 14.5,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": "Show the units.",
+              "reportNote": "Explained density."
+            }
+          ],
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000084",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 12,
+              "outOf": 16,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000085",
+              "assessmentId": "00000000-0000-4000-8000-000000000033",
+              "tagId": "00000000-0000-4000-8000-000000000041",
+              "score": 4,
+              "mod": 0,
+              "critNote": "Clear.",
+              "date": "2026-10-09",
+              "type": "summative",
+              "note": ""
+            }
+          ],
+          "00000000-0000-4000-8000-000000000013": []
+        },
+        "statuses": {
+          "00000000-0000-4000-8000-000000000012:00000000-0000-4000-8000-000000000031": "LATE",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000032": "NS",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000033": "EXC"
+        },
+        "rubricChecks": {
+          "00000000-0000-4000-8000-000000000011:00000000-0000-4000-8000-000000000031": [
+            "00000000-0000-4000-8000-000000000074"
+          ]
+        },
+        "overrides": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "level": 4, "reason": "Seen in class.", "date": "2026-10-20" }
+          }
+        },
+        "notes": {
+          "00000000-0000-4000-8000-000000000011": "Sits at the front.",
+          "00000000-0000-4000-8000-000000000012": "Call home on Fridays."
+        },
+        "flags": { "00000000-0000-4000-8000-000000000013": true },
+        "goals": {
+          "00000000-0000-4000-8000-000000000011": { "00000000-0000-4000-8000-000000000051": "Ask one question a day." }
+        },
+        "reflections": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "confidence": 3, "text": "I ask more now.", "date": "2026-10-21" }
+          }
+        },
+        "observations": {},
+        "termRatings": {
+          "00000000-0000-4000-8000-000000000013": { "term-1": { "narrative": "No mark yet.", "reportingBasis": "nlg" } }
+        },
+        "customTags": ["lab safety", "leadership"],
+        "reportConfig": {
+          "version": 3,
+          "blocks": [
+            { "id": "header", "enabled": true },
+            { "id": "comment", "enabled": false }
+          ]
+        },
+        "courseConfigs": { "calcMethod": "average", "roundPercent": true }
+      },
+      "onDevice": {},
+      "name": "gradebook-00000000-0000-4000-8000-000000000002-2026-12-23.json",
+      "file": {
+        "course": "00000000-0000-4000-8000-000000000002",
+        "savedAt": "2026-12-24T05:30:00.000Z",
+        "bulletins": "Bulletins are not in this file.",
+        "quizzes": "Quizzes are not in this file.",
+        "courseInfo": {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "name": "Science <8> “A”",
+          "gradeLevel": "11",
+          "block": "A",
+          "description": "Room 204",
+          "color": "#336699",
+          "timezone": "America/Vancouver",
+          "lateWorkPolicy": "A week.",
+          "curriculumTags": ["SCI8"],
+          "gradingSystem": "letter",
+          "calcMethod": "average"
+        },
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000012",
+            "firstName": "Ben",
+            "lastName": "O’Brien",
+            "preferred": "Benji",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "O’Brien Ben"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000013",
+            "firstName": "Cy",
+            "lastName": "Ng",
+            "preferred": "Cy",
+            "pronouns": "",
+            "studentNumber": "",
+            "dateOfBirth": "",
+            "designations": [],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Ng Cy"
+          }
+        ],
+        "categories": [
+          {
+            "id": "00000000-0000-4000-8000-000000000061",
+            "name": "Tests",
+            "weight": 60,
+            "displayOrder": 0,
+            "calcMode": "percent"
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000062",
+            "name": "Tasks",
+            "weight": 40,
+            "displayOrder": 1,
+            "calcMode": "points"
+          }
+        ],
+        "assessments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000031",
+            "title": "Lab “One”",
+            "description": "Bring goggles.",
+            "date": "2026-10-05",
+            "dateAssigned": "2026-10-05",
+            "dueDate": "2026-10-12",
+            "type": "summative",
+            "evidenceType": "lab",
+            "categoryId": "00000000-0000-4000-8000-000000000061",
+            "category_id": "00000000-0000-4000-8000-000000000061",
+            "moduleId": "00000000-0000-4000-8000-000000000065",
+            "rubricId": "00000000-0000-4000-8000-000000000071",
+            "tagIds": ["00000000-0000-4000-8000-000000000041", "00000000-0000-4000-8000-000000000042"],
+            "coreCompetencyIds": ["CT"],
+            "weight": 2,
+            "collaboration": "pair",
+            "pairs": [["00000000-0000-4000-8000-000000000011", "00000000-0000-4000-8000-000000000012"]],
+            "eachStudent": ["00000000-0000-4000-8000-000000000072"],
+            "excludedStudents": [],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000032",
+            "title": "Quiz",
+            "date": "2026-10-07",
+            "dateAssigned": "2026-10-07",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": [],
+            "scoreMode": "points",
+            "maxPoints": 20,
+            "studentsSeeFactored": true,
+            "weight": 0.5,
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000033",
+            "title": "Essay",
+            "date": "2026-10-09",
+            "dateAssigned": "2026-10-09",
+            "type": "summative",
+            "evidenceType": "written",
+            "categoryId": "00000000-0000-4000-8000-000000000062",
+            "category_id": "00000000-0000-4000-8000-000000000062",
+            "tagIds": ["00000000-0000-4000-8000-000000000041"],
+            "notes": ""
+          },
+          {
+            "id": "00000000-0000-4000-8000-000000000034",
+            "title": "Not yet",
+            "date": "2026-12-01",
+            "dateAssigned": "2026-12-01",
+            "type": "summative",
+            "evidenceType": "written",
+            "isDraft": true,
+            "tagIds": ["00000000-0000-4000-8000-000000000042"],
+            "scoreMode": "complete",
+            "maxPoints": 1,
+            "notes": ""
+          }
+        ],
+        "scores": {
+          "00000000-0000-4000-8000-000000000011": [
+            {
+              "id": "00000000-0000-4000-8000-000000000081",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000072",
+              "score": 3,
+              "mod": 1,
+              "critNote": "Good notes.",
+              "critBeyond": "Went further.",
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": "Overall words."
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000082",
+              "assessmentId": "00000000-0000-4000-8000-000000000031",
+              "tagId": "00000000-0000-4000-8000-000000000073",
+              "score": 2,
+              "mod": -1,
+              "date": "2026-10-05",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000083",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 14.5,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": "Show the units.",
+              "reportNote": "Explained density."
+            }
+          ],
+          "00000000-0000-4000-8000-000000000012": [
+            {
+              "id": "00000000-0000-4000-8000-000000000084",
+              "assessmentId": "00000000-0000-4000-8000-000000000032",
+              "tagId": "overall",
+              "score": 12,
+              "outOf": 16,
+              "date": "2026-10-07",
+              "type": "summative",
+              "note": ""
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000085",
+              "assessmentId": "00000000-0000-4000-8000-000000000033",
+              "tagId": "00000000-0000-4000-8000-000000000041",
+              "score": 4,
+              "mod": 0,
+              "critNote": "Clear.",
+              "date": "2026-10-09",
+              "type": "summative",
+              "note": ""
+            }
+          ],
+          "00000000-0000-4000-8000-000000000013": []
+        },
+        "overrides": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "level": 4, "reason": "Seen in class.", "date": "2026-10-20" }
+          }
+        },
+        "notes": {
+          "00000000-0000-4000-8000-000000000011": "Sits at the front.",
+          "00000000-0000-4000-8000-000000000012": "Call home on Fridays."
+        },
+        "config": { "calcMethod": "average", "roundPercent": true },
+        "learningMap": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "modules": [
+          { "id": "00000000-0000-4000-8000-000000000065", "name": "Unit 1", "color": "#0891b2", "sortOrder": 0 }
+        ],
+        "rubrics": [
+          {
+            "id": "00000000-0000-4000-8000-000000000071",
+            "name": "Lab Report",
+            "style": "advanced",
+            "criteria": [
+              {
+                "id": "00000000-0000-4000-8000-000000000072",
+                "name": "Question",
+                "tagIds": ["00000000-0000-4000-8000-000000000041"],
+                "weight": 2,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [{ "id": "00000000-0000-4000-8000-000000000074", "level": 3, "label": "Cites" }]
+              },
+              {
+                "id": "00000000-0000-4000-8000-000000000073",
+                "name": "Plan",
+                "tagIds": ["00000000-0000-4000-8000-000000000042"],
+                "weight": 1,
+                "levels": { "1": "d", "2": "c", "3": "b", "4": "a" },
+                "checks": [],
+                "gradeIndividually": true
+              }
+            ]
+          }
+        ],
+        "rubricChecks": {
+          "00000000-0000-4000-8000-000000000011:00000000-0000-4000-8000-000000000031": [
+            "00000000-0000-4000-8000-000000000074"
+          ]
+        },
+        "statuses": {
+          "00000000-0000-4000-8000-000000000012:00000000-0000-4000-8000-000000000031": "LATE",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000032": "NS",
+          "00000000-0000-4000-8000-000000000013:00000000-0000-4000-8000-000000000033": "EXC"
+        },
+        "flags": { "00000000-0000-4000-8000-000000000013": true },
+        "goals": {
+          "00000000-0000-4000-8000-000000000011": { "00000000-0000-4000-8000-000000000051": "Ask one question a day." }
+        },
+        "reflections": {
+          "00000000-0000-4000-8000-000000000011": {
+            "00000000-0000-4000-8000-000000000051": { "confidence": 3, "text": "I ask more now.", "date": "2026-10-21" }
+          }
+        },
+        "observations": {},
+        "termRatings": {
+          "00000000-0000-4000-8000-000000000013": { "term-1": { "narrative": "No mark yet.", "reportingBasis": "nlg" } }
+        },
+        "customTags": ["lab safety", "leadership"],
+        "reportConfig": {
+          "version": 3,
+          "blocks": [
+            { "id": "header", "enabled": true },
+            { "id": "comment", "enabled": false }
+          ]
+        }
+      }
+    },
+    "a new Proficiency class": {
+      "course": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "name": "Science <8> “A”",
+        "gradeLevel": "8",
+        "block": "A",
+        "description": "",
+        "color": "#336699",
+        "timezone": "America/Vancouver",
+        "lateWorkPolicy": "A week.",
+        "curriculumTags": ["SCI8"],
+        "gradingSystem": "proficiency"
+      },
+      "held": {
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          }
+        ],
+        "learningMaps": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "courseConfigs": {}
+      },
+      "onDevice": {},
+      "name": "gradebook-00000000-0000-4000-8000-000000000003-2026-12-23.json",
+      "file": {
+        "course": "00000000-0000-4000-8000-000000000003",
+        "savedAt": "2026-12-24T05:30:00.000Z",
+        "bulletins": "Bulletins are not in this file.",
+        "quizzes": "Quizzes are not in this file.",
+        "courseInfo": {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "name": "Science <8> “A”",
+          "gradeLevel": "8",
+          "block": "A",
+          "description": "",
+          "color": "#336699",
+          "timezone": "America/Vancouver",
+          "lateWorkPolicy": "A week.",
+          "curriculumTags": ["SCI8"],
+          "gradingSystem": "proficiency"
+        },
+        "students": [
+          {
+            "id": "00000000-0000-4000-8000-000000000011",
+            "firstName": "Ava",
+            "lastName": "Lee",
+            "preferred": "Ava",
+            "pronouns": "she/her",
+            "studentNumber": "1000001",
+            "dateOfBirth": "",
+            "designations": ["G"],
+            "enrolledDate": "2026-09-08",
+            "attendance": [],
+            "sortName": "Lee Ava"
+          }
+        ],
+        "categories": [],
+        "assessments": [],
+        "scores": {},
+        "overrides": {},
+        "notes": {},
+        "config": {},
+        "learningMap": {
+          "subjects": [{ "id": "SCI", "name": "Science", "color": "#0891b2" }],
+          "sections": [
+            {
+              "id": "00000000-0000-4000-8000-000000000051",
+              "subject": "SCI",
+              "name": "Question",
+              "groupId": "00000000-0000-4000-8000-000000000056",
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000041",
+                  "code": "Q1",
+                  "label": "Question",
+                  "text": "Ask a question.",
+                  "i_can_statements": ["I can ask a question"]
+                }
+              ]
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000052",
+              "subject": "SCI",
+              "name": "Plan",
+              "groupId": null,
+              "color": "#0891b2",
+              "tags": [
+                {
+                  "id": "00000000-0000-4000-8000-000000000042",
+                  "code": "P1",
+                  "label": "Plan",
+                  "text": "Plan a fair test.",
+                  "i_can_statements": []
+                }
+              ]
+            }
+          ],
+          "competencyGroups": [
+            { "id": "00000000-0000-4000-8000-000000000056", "name": "Inquiry", "color": "#aa3300", "sortOrder": 0 }
+          ],
+          "_customized": true,
+          "_version": 1,
+          "_flatVersion": 2
+        },
+        "modules": [],
+        "rubrics": [],
+        "rubricChecks": {},
+        "statuses": {},
+        "flags": {},
+        "goals": {},
+        "reflections": {},
+        "observations": {},
+        "termRatings": {},
+        "customTags": [],
+        "reportConfig": null
+      }
+    }
+  }
+}

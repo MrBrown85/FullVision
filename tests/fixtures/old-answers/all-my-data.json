@@ -1,0 +1,979 @@
+{
+  "classes": [
+    {
+      "id": "sci7",
+      "name": "Science 7",
+      "style": "proficiency",
+      "isArchived": true,
+      "returns": "on_save",
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Planning"]
+      ],
+      "categories": [["j1", "Classwork", 100]],
+      "students": [
+        ["sci7-ola", "Ola", "Berg"],
+        ["sci7-pim", "Pim", "Ames"]
+      ],
+      "work": [
+        {
+          "id": "x1",
+          "title": "Rocks",
+          "date": "2026-09-15",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "category": "j1"
+        },
+        {
+          "id": "x2",
+          "title": "Soil Notes",
+          "date": "2026-09-22",
+          "scoring": "complete",
+          "competencies": ["t1", "t2"],
+          "category": "j1",
+          "outOf": 1
+        }
+      ],
+      "marks": [
+        { "student": "sci7-ola", "work": "x1", "levels": { "t1": "3-", "t2": "2" } },
+        { "student": "sci7-ola", "work": "x2", "points": 1 },
+        { "student": "sci7-pim", "work": "x1", "levels": { "t1": "4" } },
+        { "student": "sci7-pim", "work": "x2", "points": 0 }
+      ],
+      "tries": []
+    },
+    {
+      "id": "sci9",
+      "name": "Science 9",
+      "block": "B",
+      "style": "letter",
+      "returns": "on_save",
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Planning"]
+      ],
+      "categories": [
+        ["h1", "Tests", 70],
+        ["h2", "Labs", 30]
+      ],
+      "students": [
+        ["sci9-uma", "Uma", "Reyes"],
+        ["sci9-vik", "Vik", "Dahl"],
+        ["sci9-wen", "Wen", "Cole"]
+      ],
+      "work": [
+        {
+          "id": "y2",
+          "title": "Unit Test",
+          "date": "2026-10-05",
+          "scoring": "points",
+          "competencies": ["t1"],
+          "category": "h1",
+          "outOf": 20
+        },
+        {
+          "id": "y1",
+          "title": "Lab",
+          "date": "2026-09-18",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "category": "h2"
+        }
+      ],
+      "marks": [
+        { "student": "sci9-uma", "work": "y1", "levels": { "t1": "3+", "t2": "4" } },
+        { "student": "sci9-uma", "work": "y2", "points": 13.5, "status": "late" },
+        { "student": "sci9-vik", "work": "y2", "status": "missing" },
+        { "student": "sci9-vik", "work": "y1", "levels": { "t1": "1", "t2": "2" } },
+        { "student": "sci9-wen", "work": "y2", "points": 9, "outOf": 12 }
+      ],
+      "tries": []
+    },
+    {
+      "id": "sci8",
+      "name": "Science 8",
+      "block": "A",
+      "style": "both",
+      "returns": "on_save",
+      "sendWork": true,
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Planning"]
+      ],
+      "terms": [
+        [1, "Term 1", "2026-09-01", "2026-11-30"],
+        [2, "Term 2", "2026-12-01", "2027-03-12"]
+      ],
+      "categories": [
+        ["k1", "Quizzes", 40],
+        ["k2", "Labs", 60]
+      ],
+      "rubrics": [
+        {
+          "id": "r1",
+          "name": "Lab Rubric",
+          "rows": [
+            ["c1", "Method", ["t1"]],
+            ["c2", "Analysis", ["t2"]]
+          ]
+        }
+      ],
+      "students": [
+        ["sci8-ada", "Ada", "Young"],
+        ["sci8-bo", "Bo", "Adler"],
+        ["sci8-cy", "Cy", "Moss"],
+        ["sci8-dee", "Dee", "Frost"]
+      ],
+      "withdrawn": [["sci8-eve", "Eve", "Hale"]],
+      "work": [
+        {
+          "id": "p1",
+          "title": "Light Lab",
+          "date": "2026-10-01",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "category": "k2",
+          "rubric": "r1"
+        },
+        {
+          "id": "p2",
+          "title": "Growth Test",
+          "date": "2026-10-08",
+          "scoring": "points",
+          "competencies": ["t1"],
+          "category": "k1",
+          "outOf": 8
+        },
+        {
+          "id": "p3",
+          "title": "Safety Sheet",
+          "date": "2026-10-09",
+          "scoring": "complete",
+          "competencies": ["t1", "t2"],
+          "category": "k1",
+          "outOf": 1
+        },
+        {
+          "id": "p4",
+          "title": "Plan Notes",
+          "date": "2026-10-15",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "category": "k2"
+        },
+        {
+          "id": "p5",
+          "title": "Light Check",
+          "date": "2026-11-10",
+          "scoring": "points",
+          "competencies": ["t1"],
+          "category": "k1",
+          "outOf": 8,
+          "quiz": { "tries": 2, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "choice",
+              "prompt": "Which one bends light?",
+              "points": 2,
+              "competency": "t1",
+              "choices": [
+                { "id": "c0", "text": "A lens" },
+                { "id": "c1", "text": "A brick" },
+                { "id": "c2", "text": "A nail" }
+              ],
+              "key": { "answer": ["c0"], "why": "A lens bends it." }
+            },
+            {
+              "id": "q2",
+              "kind": "true_false",
+              "prompt": "Light bends in water.",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": true }
+            },
+            {
+              "id": "q3",
+              "kind": "number",
+              "prompt": "How many metres?",
+              "points": 3,
+              "competency": null,
+              "key": { "answer": 12, "tolerance": 0.5 }
+            },
+            { "id": "q4", "kind": "text", "prompt": "Say why.", "points": 2, "competency": "t1", "key": {} }
+          ]
+        }
+      ],
+      "marks": [
+        {
+          "student": "sci8-ada",
+          "work": "p1",
+          "levels": { "c1": "3+", "c2": "1" },
+          "lines": { "c1": "Label the axes." },
+          "beyond": { "c2": "Ran an extra trial." },
+          "comment": "Clear reasoning.",
+          "note": "Linked cause and effect."
+        },
+        { "student": "sci8-bo", "work": "p1", "levels": { "c1": "2-", "c2": "4" } },
+        { "student": "sci8-cy", "work": "p1", "status": "missing" },
+        { "student": "sci8-dee", "work": "p1", "levels": { "c1": "3" }, "status": "late" },
+        { "student": "sci8-ada", "work": "p2", "points": 6.5 },
+        { "student": "sci8-bo", "work": "p2", "points": 4, "outOf": 7, "status": "late" },
+        { "student": "sci8-cy", "work": "p2", "points": 9 },
+        { "student": "sci8-dee", "work": "p2", "status": "excused" },
+        { "student": "sci8-ada", "work": "p3", "points": 1 },
+        { "student": "sci8-bo", "work": "p3", "points": 0 },
+        {
+          "student": "sci8-ada",
+          "work": "p4",
+          "levels": { "t1": "3", "t2": "2+" },
+          "lines": { "t2": "Name each step." }
+        },
+        { "student": "sci8-cy", "work": "p4", "levels": { "t1": "4-", "t2": "3" }, "comment": "A full plan." },
+        { "student": "sci8-dee", "work": "p4", "status": "missing" }
+      ],
+      "tries": [
+        {
+          "id": "ta2",
+          "student": "sci8-ada",
+          "work": "p5",
+          "number": 2,
+          "answers": {
+            "q1": [["c0"]],
+            "q2": [false],
+            "q3": [12.5],
+            "q4": ["It slows down in water.", 2, null, "Well said."]
+          }
+        },
+        {
+          "id": "ta1",
+          "student": "sci8-ada",
+          "work": "p5",
+          "number": 1,
+          "answers": { "q1": [["c1"]], "q2": [true], "q3": [12.4], "q4": ["It slows down.", 1.5] }
+        },
+        {
+          "id": "tb1",
+          "student": "sci8-bo",
+          "work": "p5",
+          "number": 1,
+          "answers": { "q1": [["c2"]], "q3": [14], "q4": ["Glass is thick.", 0.5] },
+          "reviews": { "q3": ["changed", 1] }
+        },
+        {
+          "id": "tc1",
+          "student": "sci8-cy",
+          "work": "p5",
+          "number": 1,
+          "answers": { "q1": [["c0"]], "q2": [true], "q3": [12], "q4": ["Because it does."] }
+        }
+      ],
+      "observations": [
+        { "student": "sci8-ada", "words": "Led the group.", "type": "strength", "day": "2026-10-12" },
+        { "student": "sci8-ada", "words": "Left early.", "type": "concern", "day": "2026-10-02", "work": "p1" },
+        {
+          "student": "sci8-bo",
+          "words": "Asks before starting.",
+          "type": "growth",
+          "day": "2026-10-20",
+          "competency": "t1"
+        },
+        {
+          "student": "sci8-cy",
+          "words": "I like labs best.",
+          "type": "note",
+          "day": "2026-10-21",
+          "context": "reflection"
+        }
+      ],
+      "reports": [
+        {
+          "student": "sci8-ada",
+          "report": 1,
+          "words": "Ada asks good questions.\nNext: show the work.",
+          "habits": { "completes": 4, "ready": 2, "others": 5 },
+          "absences": 3,
+          "lates": 0,
+          "approved": "2026-11-20"
+        },
+        {
+          "student": "sci8-ada",
+          "report": 2,
+          "words": "Ada plans well.",
+          "habits": {},
+          "absences": null,
+          "lates": null
+        },
+        {
+          "student": "sci8-dee",
+          "report": 1,
+          "words": "",
+          "habits": { "feedback": 1, "devices": 3 },
+          "absences": null,
+          "lates": 2
+        }
+      ],
+      "progress": [
+        {
+          "student": "sci8-ada",
+          "competency": "t1",
+          "goal": ["Ask one question a day.", "2026-09-20"],
+          "said": ["I planned my test first.", 3, "2026-11-02"]
+        },
+        {
+          "student": "sci8-bo",
+          "competency": "t2",
+          "said": ["", 2, "2026-11-03"],
+          "level": [4, "Oral evidence.", "2026-11-04", 2.5]
+        },
+        { "student": "sci8-cy", "competency": "t2", "level": [2.5, "Missed the lab.", "2026-11-05", 3] }
+      ],
+      "forms": [
+        {
+          "id": "f1",
+          "title": "About Me",
+          "asks": [
+            ["a1", "What should I call you?"],
+            ["a2", "Pick any", "choice"],
+            ["a3", "How was it?", "scale4"]
+          ],
+          "replies": [
+            [
+              "sci8-bo",
+              "2026-09-15",
+              { "a1": { "text": "Bo" }, "a2": { "json": ["Reading", "Art"] }, "a3": { "num": 3 } }
+            ],
+            ["sci8-ada", "2026-09-16", { "a1": { "text": "Ada, please" } }]
+          ]
+        }
+      ],
+      "bulletins": [
+        {
+          "id": "b1",
+          "kind": "announcement",
+          "words": "Lab coats on Monday.",
+          "link": ["https://example.com/lab", "Lab Rules"],
+          "isPinned": true,
+          "day": "2026-10-01",
+          "seen": [
+            ["sci8-ada", "heart"],
+            ["sci8-cy", null]
+          ]
+        },
+        { "id": "b2", "kind": "reminder", "words": "Quiz tomorrow.", "day": "2026-11-09", "seen": [] }
+      ],
+      "links": [{ "work": "p1", "title": "Lab Safety", "url": "https://example.com/safety" }]
+    }
+  ],
+  "file": {
+    "name": "FullVision – Robin Vale – 2026-12-02.xlsx",
+    "sheets": [
+      {
+        "name": "Contents",
+        "stays": [0, 5],
+        "filter": null,
+        "rows": [
+          ["FullVision: All My Data", ""],
+          ["Teacher", "Robin Vale"],
+          ["Exported", "2026-12-02"],
+          ["", ""],
+          ["Sheet", "What It Holds"],
+          [
+            "Summary",
+            "Every student in every class, with the course grade as FullVision shows it and how many pieces are Missing or Late."
+          ],
+          [
+            "A · Science 8",
+            "A · Science 8: the gradebook, one row per student and one column per assessment, oldest first."
+          ],
+          [
+            "B · Science 9",
+            "B · Science 9: the gradebook, one row per student and one column per assessment, oldest first."
+          ],
+          [
+            "Science 7 (Archived)",
+            "Science 7 (Archived): the gradebook, one row per student and one column per assessment, oldest first."
+          ],
+          ["Rubric Levels", "Each criterion level on rubric work, with its Work On and Went Beyond notes."],
+          [
+            "Feedback",
+            "Overall comments and Notes for the Report on each piece of work; a row with a Competency is feedback on that competency."
+          ],
+          [
+            "Observations",
+            "Every observation, oldest first, with its type, the work or competency it is linked to, and the text."
+          ],
+          [
+            "Reports",
+            "Report comments by reporting term, with work habits, attendance to date and whether the comment was approved."
+          ],
+          ["Reflections", "Each answer a student gave on a reflection, one row per question."],
+          [
+            "Goals & Reflections",
+            "Student goals and reflections by competency area, with the confidence a reflection gave."
+          ],
+          [
+            "Grade Overrides",
+            "Where a teacher set a competency area level by hand, the level set, the level calculated, and why."
+          ],
+          [
+            "Handouts and Links",
+            "The handouts and links on each assessment. A handout’s pages and a handout file (a web page, a text file or an EPUB) are not in this file."
+          ],
+          [
+            "Bulletins",
+            "Each bulletin posted, oldest first, with its link, the names of its files and how many students have seen it. A bulletin’s files are not in this file."
+          ],
+          ["Bulletins Seen", "Each student who has seen a bulletin, and their reaction where reactions are on."],
+          [
+            "Quizzes",
+            "Each question of each quiz, with its competency, its right answer and the reason given for it. This file is yours alone: the right answers never reach a student before their quiz is returned."
+          ],
+          [
+            "Quiz Answers",
+            "Each answer a student sent, by try, with the points and result you confirmed and the note on a written answer. A try you have not confirmed has no result."
+          ],
+          ["", ""],
+          ["", "Grades read exactly as FullVision shows them, following each class’s grading style."],
+          [
+            "",
+            "Withdrawn students are listed on the Summary sheet. Their records are in Class Settings, under Withdrawn, with Download Records."
+          ],
+          ["", "Deleted classes are not included."],
+          ["", "Photos of student work are not in this file."]
+        ]
+      },
+      {
+        "name": "Summary",
+        "stays": [0, 1],
+        "filter": "A1:F1",
+        "rows": [
+          ["Class", "Student", "Course Grade", "Missing", "Late", "Withdrawn"],
+          ["A · Science 8", "Bo Adler", "2.7 · C- 56.3%", 0, 1, ""],
+          ["A · Science 8", "Dee Frost", "3.0 · IE 37.5%", 1, 1, ""],
+          ["A · Science 8", "Cy Moss", "3.2 · C 61.7%", 1, 0, ""],
+          ["A · Science 8", "Ada Young", "3.0 · C+ 69.1%", 0, 0, ""],
+          ["A · Science 8", "Eve Hale", "", "", "", "Yes"],
+          ["B · Science 9", "Wen Cole", "B 75%", 0, 0, ""],
+          ["B · Science 9", "Vik Dahl", "IE 11.3%", 1, 0, ""],
+          ["B · Science 9", "Uma Reyes", "B 74.8%", 0, 1, ""],
+          ["Science 7 (Archived)", "Pim Ames", "1.8", 0, 0, ""],
+          ["Science 7 (Archived)", "Ola Berg", "3.2", 0, 0, ""]
+        ]
+      },
+      {
+        "name": "A · Science 8",
+        "stays": [1, 3],
+        "filter": "A3:G3",
+        "rows": [
+          ["Date", "", "2026-10-01", "2026-10-08", "2026-10-09", "2026-10-15", "2026-11-10"],
+          ["Category", "", "Labs", "Quizzes", "Quizzes", "Labs", "Quizzes"],
+          ["Student", "Course Grade", "Light Lab", "Growth Test", "Safety Sheet", "Plan Notes", "Light Check"],
+          ["Bo Adler", "2.7 · C- 56.3%", "2.8 · 71% #DDE9DE", "4/7 (Late) #F3ECDA", "Incomplete", "", "1.5/8 #FEE2E2"],
+          ["Dee Frost", "3.0 · IE 37.5%", "3.0 · 75% (Late) #DDE9DE", "Excused", "", "Missing #FEE2E2", ""],
+          ["Cy Moss", "3.2 · C 61.7%", "Missing #FEE2E2", "9/8 #DAEAEE", "", "3.3 · 83% #DDE9DE", ""],
+          [
+            "Ada Young",
+            "3.0 · C+ 69.1%",
+            "2.2 · 54% #F3ECDA",
+            "6.5/8 #DDE9DE",
+            "Complete",
+            "2.7 · 67% #DDE9DE",
+            "7/8 #DAEAEE"
+          ],
+          ["Class Average", "", "2.7 · 67%", "85%", "50%", "3.0 · 75%", "4.3/8 · 53%"]
+        ]
+      },
+      {
+        "name": "B · Science 9",
+        "stays": [1, 3],
+        "filter": "A3:D3",
+        "rows": [
+          ["Date", "", "2026-09-18", "2026-10-05"],
+          ["Category", "", "Labs", "Tests"],
+          ["Student", "Course Grade", "Lab", "Unit Test"],
+          ["Wen Cole", "B 75%", "", "9/12 #DDE9DE"],
+          ["Vik Dahl", "IE 11.3%", "38% #F3ECDA", "Missing #FEE2E2"],
+          ["Uma Reyes", "B 74.8%", "92% #DAEAEE", "13.5/20 (Late) #F3ECDA"],
+          ["Class Average", "", "65%", "43%"]
+        ]
+      },
+      {
+        "name": "Science 7 (Archived)",
+        "stays": [1, 3],
+        "filter": "A3:D3",
+        "rows": [
+          ["Date", "Archived", "2026-09-15", "2026-09-22"],
+          ["Category", "", "Classwork", "Classwork"],
+          ["Student", "Course Grade", "Rocks", "Soil Notes"],
+          ["Pim Ames", "1.8", "4.0 #DAEAEE", "Incomplete"],
+          ["Ola Berg", "3.2", "2.3 #F3ECDA", "Complete"],
+          ["Class Average", "", "3.2", "50%"]
+        ]
+      },
+      {
+        "name": "Rubric Levels",
+        "stays": [0, 1],
+        "filter": "A1:I1",
+        "rows": [
+          ["Class", "Assessment", "Date", "Student", "Criterion", "Level", "Figure", "Work On", "Went Beyond"],
+          ["A · Science 8", "Light Lab", "2026-10-01", "Bo Adler", "Method", "Developing −", "2−", "", ""],
+          ["A · Science 8", "Light Lab", "2026-10-01", "Bo Adler", "Analysis", "Extending", "4", "", ""],
+          ["A · Science 8", "Light Lab", "2026-10-01", "Dee Frost", "Method", "Proficient", "3", "", ""],
+          [
+            "A · Science 8",
+            "Light Lab",
+            "2026-10-01",
+            "Ada Young",
+            "Method",
+            "Proficient +",
+            "3+",
+            "Label the axes.",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Lab",
+            "2026-10-01",
+            "Ada Young",
+            "Analysis",
+            "Emerging",
+            "1",
+            "",
+            "Ran an extra trial."
+          ]
+        ]
+      },
+      {
+        "name": "Feedback",
+        "stays": [0, 1],
+        "filter": "A1:G1",
+        "rows": [
+          ["Class", "Assessment", "Date", "Student", "Competency", "Comment", "Note for the Report"],
+          ["A · Science 8", "Light Lab", "2026-10-01", "Ada Young", "", "Clear reasoning.", "Linked cause and effect."],
+          ["A · Science 8", "Light Lab", "2026-10-01", "Ada Young", "c1", "Label the axes.", ""],
+          ["A · Science 8", "Plan Notes", "2026-10-15", "Cy Moss", "", "A full plan.", ""],
+          ["A · Science 8", "Plan Notes", "2026-10-15", "Ada Young", "Planning", "Name each step.", ""]
+        ]
+      },
+      {
+        "name": "Observations",
+        "stays": [0, 1],
+        "filter": "A1:G1",
+        "rows": [
+          ["Date", "Class", "Student", "Type", "Linked Work", "Competency", "Text"],
+          ["2026-10-02", "A · Science 8", "Ada Young", "Concern", "Light Lab", "", "Left early."],
+          ["2026-10-12", "A · Science 8", "Ada Young", "Strength", "", "", "Led the group."],
+          ["2026-10-20", "A · Science 8", "Bo Adler", "Growth", "", "Questioning", "Asks before starting."],
+          [
+            "2026-10-21",
+            "A · Science 8",
+            "Cy Moss",
+            "Note · From a reflection. Not used in reports.",
+            "",
+            "",
+            "I like labs best."
+          ]
+        ]
+      },
+      {
+        "name": "Reports",
+        "stays": [0, 1],
+        "filter": "A1:H1",
+        "rows": [
+          ["Class", "Term", "Student", "Report Comment", "Work Habits", "Absences", "Lates", "Approved"],
+          ["A · Science 8", "Term 1", "Dee Frost", "", "Uses Feedback: Rarely; Uses Devices Well: Usually", "", 2, ""],
+          [
+            "A · Science 8",
+            "Term 1",
+            "Ada Young",
+            "Ada asks good questions.\nNext: show the work.",
+            "Completes Work: Consistently; Comes Ready, Uses Class Time: Sometimes; Works With Others: Not Seen",
+            3,
+            0,
+            "Yes"
+          ],
+          ["A · Science 8", "Term 2", "Ada Young", "Ada plans well.", "", "", "", ""]
+        ]
+      },
+      {
+        "name": "Reflections",
+        "stays": [0, 1],
+        "filter": "A1:F1",
+        "rows": [
+          ["Class", "Student", "Questionnaire", "Submitted", "Question", "Answer"],
+          ["A · Science 8", "Bo Adler", "About Me", "2026-09-15", "What should I call you?", "Bo"],
+          ["A · Science 8", "Bo Adler", "About Me", "2026-09-15", "Pick any", "Reading, Art"],
+          ["A · Science 8", "Bo Adler", "About Me", "2026-09-15", "How was it?", "3"],
+          ["A · Science 8", "Ada Young", "About Me", "2026-09-16", "What should I call you?", "Ada, please"]
+        ]
+      },
+      {
+        "name": "Goals & Reflections",
+        "stays": [0, 1],
+        "filter": "A1:G1",
+        "rows": [
+          ["Class", "Student", "Date", "Kind", "Competency Area", "Text", "Confidence"],
+          ["A · Science 8", "Bo Adler", "2026-11-03", "Reflection", "Planning", "", 2],
+          ["A · Science 8", "Ada Young", "2026-09-20", "Goal", "Questioning", "Ask one question a day.", ""],
+          ["A · Science 8", "Ada Young", "2026-11-02", "Reflection", "Questioning", "I planned my test first.", 3]
+        ]
+      },
+      {
+        "name": "Grade Overrides",
+        "stays": [0, 1],
+        "filter": "A1:G1",
+        "rows": [
+          ["Class", "Student", "Competency Area", "Level", "Calculated", "Reason", "Date"],
+          ["A · Science 8", "Bo Adler", "Planning", "4.0 · 100%", "2.5 · 63%", "Oral evidence.", "2026-11-04"],
+          ["A · Science 8", "Cy Moss", "Planning", "2.5 · 63%", "3.0 · 75%", "Missed the lab.", "2026-11-05"]
+        ]
+      },
+      {
+        "name": "Handouts and Links",
+        "stays": [0, 1],
+        "filter": "A1:E1",
+        "rows": [
+          ["Class", "Assessment", "Kind", "Name", "Address, Pages or Size"],
+          ["A · Science 8", "Light Lab", "Link", "Lab Safety", "https://example.com/safety"]
+        ]
+      },
+      {
+        "name": "Bulletins",
+        "stays": [0, 1],
+        "filter": "A1:H1",
+        "rows": [
+          ["Class", "Posted", "Kind", "Words", "Link", "Files", "Pinned", "Seen By"],
+          [
+            "A · Science 8",
+            "2026-10-01",
+            "Announcement",
+            "Lab coats on Monday.",
+            "Lab Rules (https://example.com/lab)",
+            "",
+            "Yes",
+            "2 of 4"
+          ],
+          ["A · Science 8", "2026-11-09", "Reminder", "Quiz tomorrow.", "", "", "", "0 of 4"]
+        ]
+      },
+      {
+        "name": "Bulletins Seen",
+        "stays": [0, 1],
+        "filter": "A1:F1",
+        "rows": [
+          ["Class", "Posted", "Bulletin", "Student", "Seen", "Reaction"],
+          ["A · Science 8", "2026-10-01", "Lab coats on Monday.", "Cy Moss", "Yes", ""],
+          ["A · Science 8", "2026-10-01", "Lab coats on Monday.", "Ada Young", "Yes", "Heart"]
+        ]
+      },
+      {
+        "name": "Quizzes",
+        "stays": [0, 1],
+        "filter": "A1:K1",
+        "rows": [
+          [
+            "Class",
+            "Assessment",
+            "Question",
+            "Kind",
+            "Question Words",
+            "Choices",
+            "Points",
+            "Competency",
+            "Right Answer",
+            "Tolerance",
+            "Why"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            1,
+            "Choice",
+            "Which one bends light?",
+            "A lens; A brick; A nail",
+            2,
+            "Questioning",
+            "A lens",
+            "",
+            "A lens bends it."
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            2,
+            "True or False",
+            "Light bends in water.",
+            "",
+            1,
+            "Questioning",
+            "True",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            3,
+            "Number",
+            "How many metres?",
+            "",
+            3,
+            "Counts Toward No Competency",
+            "12",
+            0.5,
+            ""
+          ],
+          ["A · Science 8", "Light Check", 4, "Text", "Say why.", "", 2, "Questioning", "", "", ""]
+        ]
+      },
+      {
+        "name": "Quiz Answers",
+        "stays": [0, 1],
+        "filter": "A1:M1",
+        "rows": [
+          [
+            "Class",
+            "Assessment",
+            "Student",
+            "Try",
+            "Started",
+            "Sent",
+            "Question",
+            "Question Words",
+            "Answer",
+            "Points",
+            "Result",
+            "Note",
+            "Confirmed Total"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Bo Adler",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            1,
+            "Which one bends light?",
+            "A nail",
+            0,
+            "Not Right",
+            "",
+            "1.5 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Bo Adler",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            3,
+            "How many metres?",
+            "14",
+            1,
+            "Partly Right",
+            "",
+            "1.5 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Bo Adler",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            4,
+            "Say why.",
+            "Glass is thick.",
+            0.5,
+            "Partly Right",
+            "",
+            "1.5 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Cy Moss",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            1,
+            "Which one bends light?",
+            "A lens",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Cy Moss",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            2,
+            "Light bends in water.",
+            "True",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Cy Moss",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            3,
+            "How many metres?",
+            "12",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Cy Moss",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            4,
+            "Say why.",
+            "Because it does.",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            1,
+            "Which one bends light?",
+            "A brick",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            2,
+            "Light bends in water.",
+            "True",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            3,
+            "How many metres?",
+            "12.4",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            1,
+            "2026-11-11",
+            "2026-11-11",
+            4,
+            "Say why.",
+            "It slows down.",
+            1.5,
+            "",
+            "",
+            ""
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            2,
+            "2026-11-12",
+            "2026-11-12",
+            1,
+            "Which one bends light?",
+            "A lens",
+            2,
+            "Right",
+            "",
+            "7 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            2,
+            "2026-11-12",
+            "2026-11-12",
+            2,
+            "Light bends in water.",
+            "False",
+            0,
+            "Not Right",
+            "",
+            "7 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            2,
+            "2026-11-12",
+            "2026-11-12",
+            3,
+            "How many metres?",
+            "12.5",
+            3,
+            "Right",
+            "",
+            "7 of 8"
+          ],
+          [
+            "A · Science 8",
+            "Light Check",
+            "Ada Young",
+            2,
+            "2026-11-12",
+            "2026-11-12",
+            4,
+            "Say why.",
+            "It slows down in water.",
+            2,
+            "Right",
+            "Well said.",
+            "7 of 8"
+          ]
+        ]
+      }
+    ]
+  }
+}
