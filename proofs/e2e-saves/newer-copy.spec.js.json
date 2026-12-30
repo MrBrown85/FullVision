@@ -1,5 +1,56 @@
 {
   "proofs": {
+    "Edit Student saves only what was changed in it, over the other device’s newer copy": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -   \"NEWER my9iykle\",; +   \"OLD-1\",",
+      "fault": {
+        "find": "typed[detail] !== from?.[detail]",
+        "replace": "from !== null"
+      },
+      "line": 109,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "door/classStudents.ts",
+      "sourceHash": "bd6947a6e56720d2",
+      "testHash": "c512cd7887eb70bb",
+      "why": "Edit Student saved with nothing changed puts the old student number back over the newer one."
+    },
+    "a follow-up opened and saved with nothing changed leaves the other device’s newer one": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"{\\\"id\\\": \\\"95d4013a-e6f4-4062-baf1-ffa2589eb43f\\\", \\\"kind\\\": null, \\\"words\\\": \\\"The newer words my9j11mj\\\", \\\"gone_at\\\": null, \\\"class_id\\\": \\\"23d510a1-3571-4a87-a02c-8ea2f0e5ee4a\\\", \\\"created_at\\\": \\\"2026-12-29T19:39:26.605756-07:00\\",
+      "fault": {
+        "find": "(isSame ? onClose() : canSave && onSave(now))",
+        "replace": "(canSave && onSave(now))"
+      },
+      "line": 33,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/observations/web/FollowUpBox.tsx",
+      "sourceHash": "502ec1656bd06e49",
+      "testHash": "c512cd7887eb70bb",
+      "why": "A follow-up opened and saved unchanged puts the old words back over the newer ones."
+    },
+    "a goal being typed stays when a newer one comes, and is what is saved": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Half a thought my9jh2ha\"; Received string:    \"{\\\"id\\\": \\\"1a7480fe-cc2c-84e6-8dde-82e34d5c1e28\\\", \\\"goal\\\": {\\\"at\\\": \\\"2026-12-30T02:51:55.681Z\\\", \\\"words\\\": \\\"From the other computer my9jh2ha\\\"}, \\\"said\\\": null, \\\"level\\\": null, ",
+      "fault": {
+        "find": "const [text, setText] = useState(was);",
+        "replace": "const [typedText, setText] = useState(was);\n  const text = card.goal === was ? typedText : card.goal;"
+      },
+      "line": 83,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/GoalWords.tsx",
+      "sourceHash": "b026211bf5ed41fb",
+      "testHash": "ba2eb7dbfe759b0c",
+      "why": "A goal being typed is lost when a newer one comes from another device."
+    },
     "a goal opened and saved with nothing typed leaves the other device’s newer one": {
       "commit": "b08b86895",
       "config": "playwright.saves.config.js",
@@ -17,6 +68,40 @@
       "testHash": "c512cd7887eb70bb",
       "why": "A goal box opened and saved with nothing typed puts the old goal back over the one set on another device."
     },
+    "a level set by hand opened and saved with nothing typed leaves the other device’s newer one": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"{\\\"id\\\": \\\"fe422729-0a79-847e-8ec1-d16baefea764\\\", \\\"goal\\\": null, \\\"said\\\": null, \\\"level\\\": {\\\"at\\\": \\\"2026-12-30T02:27:51.010Z\\\", \\\"level\\\": 3, \\\"reason\\\": \\\"The newer words my9im3ta\\\"}, \\\"gone_at\\\": null, \\\"class_id\\\": \\\"101c6800-",
+      "fault": {
+        "find": "if (was && level === was.level && reason === was.reason) return onClose();",
+        "replace": ""
+      },
+      "line": 54,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/LevelByHand.tsx",
+      "sourceHash": "237c63a6295b70f2",
+      "testHash": "c512cd7887eb70bb",
+      "why": "A level set by hand, opened and saved unchanged, puts the old reason back over the newer one from another device."
+    },
+    "a reflection being typed stays when a newer one comes, and is what is saved": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toContain(expected) // indexOf; Expected substring: \"Half a thought my9ji237\"; Received string:    \"{\\\"id\\\": \\\"fa248083-7afa-85e4-8b90-0b5628b94609\\\", \\\"goal\\\": null, \\\"said\\\": {\\\"at\\\": \\\"2026-12-30T02:52:41.484Z\\\", \\\"words\\\": \\\"From the other computer my9ji237\\\", \\\"confidence\\\": nu",
+      "fault": {
+        "find": "const [words, setWords] = useState(was.words);",
+        "replace": "const [typedWords, setWords] = useState(was.words);\n  const words = card.words === was.words ? typedWords : card.words;"
+      },
+      "line": 157,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/GoalWords.tsx",
+      "sourceHash": "b026211bf5ed41fb",
+      "testHash": "ba2eb7dbfe759b0c",
+      "why": "A reflection being typed is lost when a newer one comes from another device."
+    },
     "a reflection opened and saved with nothing typed leaves the other device’s newer one": {
       "commit": "b08b86895",
       "config": "playwright.saves.config.js",
@@ -33,6 +118,40 @@
       "sourceHash": "b026211bf5ed41fb",
       "testHash": "c512cd7887eb70bb",
       "why": "A reflection opened and saved with nothing typed puts the old words back over the newer ones from another device."
+    },
+    "a self-assessment opened and saved with nothing typed leaves the other device’s newer one": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toBe(expected) // Object.is equality; Expected: \"{\\\"ct\\\": null, \\\"id\\\": \\\"772c42a7-2966-841c-8322-f0bbf6f872d6\\\", \\\"col\\\": null, \\\"com\\\": {\\\"at\\\": \\\"2026-12-30T02:24:53.495Z\\\", \\\"goal\\\": \\\"\\\", \\\"step\\\": null, \\\"words\\\": \\\"The newer words my9iiatu\\\"}, \\\"crt\\\": null, \\\"par\\\": null, \\\"",
+      "fault": {
+        "find": "(isChanged ? save(said) : onClose())",
+        "replace": "save(said)"
+      },
+      "line": 193,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/student/web/CoreSelf.tsx",
+      "sourceHash": "4dfc2f3c3809887e",
+      "testHash": "c512cd7887eb70bb",
+      "why": "A self-assessment opened and saved with nothing typed puts the old one back over the newer one from another device."
+    },
+    "words typed in Class Settings give way to newer ones for the same box, and stay when another box changes": {
+      "commit": "b5062f9c2",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -   \"Room 204 my9j2i8h\",; +   \"Half a thought\",",
+      "fault": {
+        "find": "if (typed && typed.over !== saved) setTyped(null);",
+        "replace": ""
+      },
+      "line": 18,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "features/class-settings/web/useSavedOnLeaving.ts",
+      "sourceHash": "c797ff557753d2b6",
+      "testHash": "c512cd7887eb70bb",
+      "why": "Half-typed words in Class Settings go over newer ones saved on another device."
     }
   },
   "test": "e2e-saves/newer-copy.spec.js"

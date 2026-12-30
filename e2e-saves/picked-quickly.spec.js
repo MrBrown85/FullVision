@@ -18,10 +18,7 @@ async function commented(name, lastName) {
   return { id, words, stored };
 }
 
-test('a class that arrives late never shows over the one picked after it, and takes none of its comments', async ({
-  page,
-  saves,
-}) => {
+test('a class that arrives late never shows over the one picked after it', async ({ page, saves }) => {
   const [first, slow, last] = [
     await commented('First Picked', 'Ash'),
     await commented('Slow to Come', 'Beech'),

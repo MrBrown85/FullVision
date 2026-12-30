@@ -117,6 +117,8 @@ for (const name of ['goal', 'reflection'])
     await openTab(page, made, box.tab);
     await box.open(page);
     await box.words(page).fill(typed);
+    // With the cursor in the box the page takes nothing in. The words must stay once it has left, too.
+    await box.words(page).blur();
     const other = await otherDevice();
     await openTab(other, made, box.tab);
     await box.open(other);
