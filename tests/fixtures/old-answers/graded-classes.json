@@ -1,0 +1,2889 @@
+{
+  "the arrow": {
+    "name": "Science 8",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["SCI"],
+    "competencies": [
+      { "id": "ask", "name": "Inquiry" },
+      { "id": "plan", "name": "Design" }
+    ],
+    "work": [
+      { "id": "a", "date": "2026-09-01", "made": 1, "scoring": "points", "outOf": 10, "competencies": ["ask"] },
+      { "id": "b", "date": "2026-09-08", "made": 2, "scoring": "points", "outOf": 10, "competencies": ["ask"] },
+      { "id": "c", "date": "2026-09-15", "made": 3, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "d", "date": "2026-09-22", "made": 4, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "e", "date": "2026-09-29", "made": 5, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "f", "date": "2026-10-02", "made": 6, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "made3", "date": "2026-10-05", "made": 9, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "made4", "date": "2026-10-05", "made": 10, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "made1", "date": "2026-10-05", "made": 7, "scoring": "levels", "competencies": ["plan"] },
+      { "id": "made2", "date": "2026-10-05", "made": 8, "scoring": "levels", "competencies": ["plan"] }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Rae", "lastName": "Points", "marks": { "a": 5, "b": 6, "c": "3", "d": "3" } },
+      {
+        "id": "s2",
+        "firstName": "Exa",
+        "lastName": "Cused",
+        "marks": { "a": 5, "b": 6, "c": "3", "d": "3", "e": ["Excused", "1"], "f": ["Excused", "1"] }
+      },
+      {
+        "id": "s3",
+        "firstName": "Mia",
+        "lastName": "Ssing",
+        "marks": { "a": 5, "b": 6, "c": "3", "d": "3", "e": ["Missing", "1"], "f": ["Missing", "1"] }
+      },
+      { "id": "s4", "firstName": "Fal", "lastName": "Ling", "marks": { "a": 10, "b": 10, "c": "2", "d": "2" } },
+      { "id": "s5", "firstName": "Ona", "lastName": "Mark", "marks": { "c": "3" } },
+      {
+        "id": "s6",
+        "firstName": "Sam",
+        "lastName": "Day",
+        "marks": { "made3": "4", "made4": "4", "made1": "1", "made2": "1" }
+      },
+      { "id": "s7", "firstName": "Bar", "lastName": "Ely", "marks": { "c": "3-", "d": "3", "e": "3", "f": "3" } },
+      { "id": "s8", "firstName": "Nob", "lastName": "Ody", "marks": {} },
+      { "id": "s9", "firstName": "Plu", "lastName": "Sign", "marks": { "c": "3-", "d": "3-", "e": "3+", "f": "3+" } }
+    ]
+  },
+  "chips, Proficiency": {
+    "name": "Science 8",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["SCI"],
+    "folders": [
+      { "id": "qp", "name": "Questioning and Predicting", "isOne": true },
+      { "id": "empty", "name": "Nothing in It" }
+    ],
+    "competencies": [
+      { "id": "ask", "name": "Curiosity", "folder": "qp" },
+      { "id": "plan", "name": "Wonder", "folder": "qp" },
+      { "id": "judge", "name": "Evaluating" }
+    ],
+    "work": [
+      { "id": "a1", "date": "2026-09-02", "made": 1, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a2", "date": "2026-09-03", "made": 2, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a3", "date": "2026-09-04", "made": 3, "scoring": "levels", "competencies": ["judge", "plan"] }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Noor", "lastName": "Khan", "marks": { "a1": "3", "a2": "3" } },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Khan",
+        "marks": { "a1": "2-", "a3": { "judge": "4", "plan": "1+" } }
+      },
+      { "id": "s3", "firstName": "Zed", "lastName": "Abe", "marks": { "a1": "Missing" } }
+    ]
+  },
+  "chips, Letter": {
+    "name": "Science 8",
+    "style": "letter",
+    "method": "average",
+    "courses": ["SCI"],
+    "folders": [
+      { "id": "qp", "name": "Questioning and Predicting", "isOne": true },
+      { "id": "empty", "name": "Nothing in It" }
+    ],
+    "competencies": [
+      { "id": "ask", "name": "Curiosity", "folder": "qp" },
+      { "id": "plan", "name": "Wonder", "folder": "qp" },
+      { "id": "judge", "name": "Evaluating" }
+    ],
+    "work": [
+      { "id": "a1", "date": "2026-09-02", "made": 1, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a2", "date": "2026-09-03", "made": 2, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a3", "date": "2026-09-04", "made": 3, "scoring": "levels", "competencies": ["judge", "plan"] }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Noor", "lastName": "Khan", "marks": { "a1": "3", "a2": "3" } },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Khan",
+        "marks": { "a1": "2-", "a3": { "judge": "4", "plan": "1+" } }
+      },
+      { "id": "s3", "firstName": "Zed", "lastName": "Abe", "marks": { "a1": "Missing" } }
+    ]
+  },
+  "chips, folder not one": {
+    "name": "Science 8",
+    "style": "both",
+    "method": "average",
+    "courses": ["SCI"],
+    "folders": [
+      { "id": "qp", "name": "Questioning and Predicting", "isOne": false },
+      { "id": "empty", "name": "Nothing in It" }
+    ],
+    "competencies": [
+      { "id": "ask", "name": "Curiosity", "folder": "qp" },
+      { "id": "plan", "name": "Wonder", "folder": "qp" },
+      { "id": "judge", "name": "Evaluating" }
+    ],
+    "work": [
+      { "id": "a1", "date": "2026-09-02", "made": 1, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a2", "date": "2026-09-03", "made": 2, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a3", "date": "2026-09-04", "made": 3, "scoring": "levels", "competencies": ["judge", "plan"] }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Noor", "lastName": "Khan", "marks": { "a1": "3", "a2": "3" } },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Khan",
+        "marks": { "a1": "2-", "a3": { "judge": "4", "plan": "1+" } }
+      },
+      { "id": "s3", "firstName": "Zed", "lastName": "Abe", "marks": { "a1": "Missing" } }
+    ]
+  },
+  "missing work, letter": {
+    "name": "History 12",
+    "style": "letter",
+    "method": "average",
+    "courses": ["HIS"],
+    "isWholePercent": true,
+    "competencies": [{ "id": "ask", "name": "Argument" }],
+    "work": [
+      {
+        "id": "q1",
+        "date": "2026-10-16",
+        "made": 1,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz One"
+      },
+      {
+        "id": "q2",
+        "date": "2026-10-31",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz Two"
+      },
+      {
+        "id": "m1",
+        "date": "2026-12-05",
+        "made": 3,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Short Response"
+      },
+      {
+        "id": "m2",
+        "date": "2026-12-10",
+        "made": 4,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": ["ask"],
+        "title": "Source Essay"
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ava",
+        "lastName": "Adams",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Blake",
+        "marks": { "q1": 9, "q2": "Missing", "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s3",
+        "firstName": "Cara",
+        "lastName": "Chan",
+        "marks": { "q1": 4, "q2": 5, "m1": 9, "m2": ["Late", 18.5] }
+      },
+      {
+        "id": "s4",
+        "firstName": "Dee",
+        "lastName": "Diaz",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": ["Excused", 3] }
+      },
+      { "id": "s5", "firstName": "Eve", "lastName": "Evans", "marks": {} }
+    ]
+  },
+  "missing work, proficiency": {
+    "name": "History 12",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["HIS"],
+    "isWholePercent": false,
+    "competencies": [{ "id": "ask", "name": "Argument" }],
+    "work": [
+      {
+        "id": "q1",
+        "date": "2026-10-16",
+        "made": 1,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz One"
+      },
+      {
+        "id": "q2",
+        "date": "2026-10-31",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz Two"
+      },
+      {
+        "id": "m1",
+        "date": "2026-12-05",
+        "made": 3,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Short Response"
+      },
+      {
+        "id": "m2",
+        "date": "2026-12-10",
+        "made": 4,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": ["ask"],
+        "title": "Source Essay"
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ava",
+        "lastName": "Adams",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Blake",
+        "marks": { "q1": 9, "q2": "Missing", "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s3",
+        "firstName": "Cara",
+        "lastName": "Chan",
+        "marks": { "q1": 4, "q2": 5, "m1": 9, "m2": ["Late", 18.5] }
+      },
+      {
+        "id": "s4",
+        "firstName": "Dee",
+        "lastName": "Diaz",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": ["Excused", 3] }
+      },
+      { "id": "s5", "firstName": "Eve", "lastName": "Evans", "marks": {} }
+    ]
+  },
+  "missing work, both": {
+    "name": "History 12",
+    "style": "both",
+    "method": "average",
+    "courses": ["HIS"],
+    "isWholePercent": false,
+    "competencies": [{ "id": "ask", "name": "Argument" }],
+    "work": [
+      {
+        "id": "q1",
+        "date": "2026-10-16",
+        "made": 1,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz One"
+      },
+      {
+        "id": "q2",
+        "date": "2026-10-31",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Quiz Two"
+      },
+      {
+        "id": "m1",
+        "date": "2026-12-05",
+        "made": 3,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Short Response"
+      },
+      {
+        "id": "m2",
+        "date": "2026-12-10",
+        "made": 4,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": ["ask"],
+        "title": "Source Essay"
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ava",
+        "lastName": "Adams",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Blake",
+        "marks": { "q1": 9, "q2": "Missing", "m1": "Missing", "m2": "Missing" }
+      },
+      {
+        "id": "s3",
+        "firstName": "Cara",
+        "lastName": "Chan",
+        "marks": { "q1": 4, "q2": 5, "m1": 9, "m2": ["Late", 18.5] }
+      },
+      {
+        "id": "s4",
+        "firstName": "Dee",
+        "lastName": "Diaz",
+        "marks": { "q1": 9, "q2": 7, "m1": "Missing", "m2": ["Excused", 3] }
+      },
+      { "id": "s5", "firstName": "Eve", "lastName": "Evans", "marks": {} }
+    ]
+  },
+  "shares of the grade": {
+    "name": "History 12",
+    "style": "letter",
+    "method": "average",
+    "courses": ["HIS"],
+    "isWholePercent": true,
+    "competencies": [{ "id": "ask", "name": "Argument" }],
+    "categories": [
+      { "id": "p", "name": "Projects & Papers", "weight": 70 },
+      { "id": "t", "name": "Tests", "weight": 30, "counting": "percent" },
+      { "id": "x", "name": "Practice", "weight": 0 }
+    ],
+    "work": [
+      {
+        "id": "p1",
+        "date": "2026-10-16",
+        "made": 1,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Essay",
+        "category": "p"
+      },
+      {
+        "id": "t1",
+        "date": "2026-10-31",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Test",
+        "category": "t"
+      },
+      {
+        "id": "t2",
+        "date": "2026-11-20",
+        "made": 3,
+        "scoring": "points",
+        "outOf": 50,
+        "competencies": ["ask"],
+        "title": "Big Test",
+        "category": "t"
+      },
+      {
+        "id": "x1",
+        "date": "2026-11-05",
+        "made": 4,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "Practice",
+        "category": "x"
+      }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Ava", "lastName": "Adams", "marks": { "p1": 9, "t1": 6, "x1": 2 } },
+      { "id": "s2", "firstName": "Ben", "lastName": "Blake", "marks": { "p1": 9, "t1": 6, "t2": 45, "x1": "Missing" } },
+      { "id": "s3", "firstName": "Cara", "lastName": "Chan", "marks": { "t1": "Missing", "x1": 9 } },
+      { "id": "s4", "firstName": "Dee", "lastName": "Diaz", "marks": { "p1": 5, "t1": "Missing", "t2": 20 } }
+    ]
+  },
+  "class averages, proficiency": {
+    "name": "Math 9, \"Block 2\"",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["MA"],
+    "isWholePercent": true,
+    "competencies": [
+      { "id": "ask", "name": "Reasoning" },
+      { "id": "plan", "name": "Modelling" }
+    ],
+    "work": [
+      {
+        "id": "lab",
+        "date": "2026-10-01",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Lab Report"
+      },
+      {
+        "id": "quiz",
+        "date": "2026-10-02",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["plan"],
+        "title": "Quiz"
+      },
+      {
+        "id": "hw",
+        "title": "Homework",
+        "date": "2026-10-03",
+        "made": 3,
+        "scoring": "complete",
+        "competencies": ["ask"]
+      },
+      {
+        "id": "none",
+        "title": "Nobody Did It",
+        "date": "2026-10-04",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": []
+      },
+      {
+        "id": "zero",
+        "date": "2026-10-05",
+        "made": 5,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": [],
+        "title": "The \"Big\" One, Again"
+      },
+      {
+        "id": "blank",
+        "date": "2026-10-05",
+        "made": 6,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Not Yet"
+      },
+      {
+        "id": "own",
+        "date": "2026-10-06",
+        "made": 7,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "A Question Dropped"
+      },
+      { "id": "draft", "date": "2026-10-07", "made": 8, "scoring": "levels", "competencies": ["ask"], "isDraft": true }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Alice",
+        "lastName": "O\"Neil, Jr",
+        "preferred": "Kit",
+        "marks": {
+          "lab": "3+",
+          "quiz": 8,
+          "hw": true,
+          "none": "Missing",
+          "zero": "Missing",
+          "own": { "points": 8, "outOf": 9 },
+          "draft": "1"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Bob",
+        "lastName": "Ng",
+        "marks": { "lab": "Missing", "quiz": "Missing", "hw": "Missing", "none": "Missing", "zero": 0, "own": 6.5 }
+      },
+      {
+        "id": "s3",
+        "firstName": "Carol",
+        "lastName": "Ng",
+        "marks": {
+          "lab": ["Excused", "1"],
+          "quiz": ["Excused", 2],
+          "hw": ["Excused", false],
+          "none": "Excused",
+          "zero": "Missing",
+          "own": "Excused"
+        }
+      },
+      { "id": "s4", "firstName": "Dan", "lastName": "Ab", "marks": {} }
+    ]
+  },
+  "class averages, letter": {
+    "name": "Math 9, \"Block 2\"",
+    "style": "letter",
+    "method": "average",
+    "courses": ["MA"],
+    "isWholePercent": false,
+    "competencies": [
+      { "id": "ask", "name": "Reasoning" },
+      { "id": "plan", "name": "Modelling" }
+    ],
+    "work": [
+      {
+        "id": "lab",
+        "date": "2026-10-01",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Lab Report"
+      },
+      {
+        "id": "quiz",
+        "date": "2026-10-02",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["plan"],
+        "title": "Quiz"
+      },
+      {
+        "id": "hw",
+        "title": "Homework",
+        "date": "2026-10-03",
+        "made": 3,
+        "scoring": "complete",
+        "competencies": ["ask"]
+      },
+      {
+        "id": "none",
+        "title": "Nobody Did It",
+        "date": "2026-10-04",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": []
+      },
+      {
+        "id": "zero",
+        "date": "2026-10-05",
+        "made": 5,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": [],
+        "title": "The \"Big\" One, Again"
+      },
+      {
+        "id": "blank",
+        "date": "2026-10-05",
+        "made": 6,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Not Yet"
+      },
+      {
+        "id": "own",
+        "date": "2026-10-06",
+        "made": 7,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "A Question Dropped"
+      },
+      { "id": "draft", "date": "2026-10-07", "made": 8, "scoring": "levels", "competencies": ["ask"], "isDraft": true }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Alice",
+        "lastName": "O\"Neil, Jr",
+        "preferred": "Kit",
+        "marks": {
+          "lab": "3+",
+          "quiz": 8,
+          "hw": true,
+          "none": "Missing",
+          "zero": "Missing",
+          "own": { "points": 8, "outOf": 9 },
+          "draft": "1"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Bob",
+        "lastName": "Ng",
+        "marks": { "lab": "Missing", "quiz": "Missing", "hw": "Missing", "none": "Missing", "zero": 0, "own": 6.5 }
+      },
+      {
+        "id": "s3",
+        "firstName": "Carol",
+        "lastName": "Ng",
+        "marks": {
+          "lab": ["Excused", "1"],
+          "quiz": ["Excused", 2],
+          "hw": ["Excused", false],
+          "none": "Excused",
+          "zero": "Missing",
+          "own": "Excused"
+        }
+      },
+      { "id": "s4", "firstName": "Dan", "lastName": "Ab", "marks": {} }
+    ]
+  },
+  "class averages, both": {
+    "name": "Math 9, \"Block 2\"",
+    "style": "both",
+    "method": "average",
+    "courses": ["MA"],
+    "isWholePercent": true,
+    "competencies": [
+      { "id": "ask", "name": "Reasoning" },
+      { "id": "plan", "name": "Modelling" }
+    ],
+    "work": [
+      {
+        "id": "lab",
+        "date": "2026-10-01",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Lab Report"
+      },
+      {
+        "id": "quiz",
+        "date": "2026-10-02",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["plan"],
+        "title": "Quiz"
+      },
+      {
+        "id": "hw",
+        "title": "Homework",
+        "date": "2026-10-03",
+        "made": 3,
+        "scoring": "complete",
+        "competencies": ["ask"]
+      },
+      {
+        "id": "none",
+        "title": "Nobody Did It",
+        "date": "2026-10-04",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": []
+      },
+      {
+        "id": "zero",
+        "date": "2026-10-05",
+        "made": 5,
+        "scoring": "points",
+        "outOf": 20,
+        "competencies": [],
+        "title": "The \"Big\" One, Again"
+      },
+      {
+        "id": "blank",
+        "date": "2026-10-05",
+        "made": 6,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Not Yet"
+      },
+      {
+        "id": "own",
+        "date": "2026-10-06",
+        "made": 7,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "A Question Dropped"
+      },
+      { "id": "draft", "date": "2026-10-07", "made": 8, "scoring": "levels", "competencies": ["ask"], "isDraft": true }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Alice",
+        "lastName": "O\"Neil, Jr",
+        "preferred": "Kit",
+        "marks": {
+          "lab": "3+",
+          "quiz": 8,
+          "hw": true,
+          "none": "Missing",
+          "zero": "Missing",
+          "own": { "points": 8, "outOf": 9 },
+          "draft": "1"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Bob",
+        "lastName": "Ng",
+        "marks": { "lab": "Missing", "quiz": "Missing", "hw": "Missing", "none": "Missing", "zero": 0, "own": 6.5 }
+      },
+      {
+        "id": "s3",
+        "firstName": "Carol",
+        "lastName": "Ng",
+        "marks": {
+          "lab": ["Excused", "1"],
+          "quiz": ["Excused", 2],
+          "hw": ["Excused", false],
+          "none": "Excused",
+          "zero": "Missing",
+          "own": "Excused"
+        }
+      },
+      { "id": "s4", "firstName": "Dan", "lastName": "Ab", "marks": {} }
+    ]
+  },
+  "a rubric, Proficiency": {
+    "name": "Science 8",
+    "style": "proficiency",
+    "method": "mostRecent",
+    "courses": ["SCI"],
+    "competencies": [
+      { "id": "ask", "name": "Questioning" },
+      { "id": "plan", "name": "Planning" }
+    ],
+    "rubrics": [
+      {
+        "id": "lab",
+        "name": "Lab Rubric",
+        "rows": [
+          { "id": "rA", "name": "Asks", "competencies": ["ask"] },
+          { "id": "rB", "name": "Plans", "competencies": ["plan"], "weight": 2 },
+          { "id": "rC", "name": "Tidies Up", "competencies": [] }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "one",
+        "date": "2026-09-10",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "First Lab"
+      },
+      {
+        "id": "two",
+        "date": "2026-10-10",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Second Lab",
+        "factor": 0.5
+      },
+      {
+        "id": "three",
+        "date": "2026-11-10",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Third Lab",
+        "factor": 4
+      },
+      {
+        "id": "four",
+        "date": "2026-12-01",
+        "made": 4,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Fourth Lab"
+      },
+      { "id": "talk", "date": "2026-11-01", "made": 5, "scoring": "levels", "competencies": ["ask"], "title": "Talk" }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Cece",
+        "lastName": "Adey",
+        "marks": {
+          "one": { "rA": "2", "rB": "3", "rC": "1" },
+          "two": { "rA": "2+", "rB": "4-" },
+          "three": { "rA": "4", "rB": "1", "rC": "3-" },
+          "four": "Missing",
+          "talk": "2"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Finn",
+        "lastName": "Bell",
+        "marks": {
+          "one": "2-",
+          "two": "Missing",
+          "three": ["Late", { "rA": "3", "rB": "3+", "rC": "4" }],
+          "four": ["Excused", "1"]
+        }
+      },
+      { "id": "s3", "firstName": "Gus", "lastName": "Cole", "marks": { "talk": "4" } }
+    ]
+  },
+  "a rubric, Letter": {
+    "name": "Science 8",
+    "style": "letter",
+    "method": "mostRecent",
+    "courses": ["SCI"],
+    "competencies": [
+      { "id": "ask", "name": "Questioning" },
+      { "id": "plan", "name": "Planning" }
+    ],
+    "rubrics": [
+      {
+        "id": "lab",
+        "name": "Lab Rubric",
+        "rows": [
+          { "id": "rA", "name": "Asks", "competencies": ["ask"] },
+          { "id": "rB", "name": "Plans", "competencies": ["plan"], "weight": 2 },
+          { "id": "rC", "name": "Tidies Up", "competencies": [] }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "one",
+        "date": "2026-09-10",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "First Lab"
+      },
+      {
+        "id": "two",
+        "date": "2026-10-10",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Second Lab",
+        "factor": 0.5
+      },
+      {
+        "id": "three",
+        "date": "2026-11-10",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Third Lab",
+        "factor": 4
+      },
+      {
+        "id": "four",
+        "date": "2026-12-01",
+        "made": 4,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Fourth Lab"
+      },
+      { "id": "talk", "date": "2026-11-01", "made": 5, "scoring": "levels", "competencies": ["ask"], "title": "Talk" }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Cece",
+        "lastName": "Adey",
+        "marks": {
+          "one": { "rA": "2", "rB": "3", "rC": "1" },
+          "two": { "rA": "2+", "rB": "4-" },
+          "three": { "rA": "4", "rB": "1", "rC": "3-" },
+          "four": "Missing",
+          "talk": "2"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Finn",
+        "lastName": "Bell",
+        "marks": {
+          "one": "2-",
+          "two": "Missing",
+          "three": ["Late", { "rA": "3", "rB": "3+", "rC": "4" }],
+          "four": ["Excused", "1"]
+        }
+      },
+      { "id": "s3", "firstName": "Gus", "lastName": "Cole", "marks": { "talk": "4" } }
+    ],
+    "scale": {
+      "boundaries": [
+        { "min": 86, "proficiency": 4 },
+        { "min": 73, "proficiency": 3 },
+        { "min": 50, "proficiency": 2 },
+        { "min": 0, "proficiency": 1 }
+      ],
+      "percents": { "1": 45, "2": 63, "3": 80, "4": 100, "4-": 92, "3+": 86, "3-": 73, "2+": 67, "2-": 55, "1+": 50 }
+    }
+  },
+  "a rubric, Both": {
+    "name": "Science 8",
+    "style": "both",
+    "method": "mostRecent",
+    "courses": ["SCI"],
+    "competencies": [
+      { "id": "ask", "name": "Questioning" },
+      { "id": "plan", "name": "Planning" }
+    ],
+    "rubrics": [
+      {
+        "id": "lab",
+        "name": "Lab Rubric",
+        "rows": [
+          { "id": "rA", "name": "Asks", "competencies": ["ask"] },
+          { "id": "rB", "name": "Plans", "competencies": ["plan"], "weight": 2 },
+          { "id": "rC", "name": "Tidies Up", "competencies": [] }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "one",
+        "date": "2026-09-10",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "First Lab"
+      },
+      {
+        "id": "two",
+        "date": "2026-10-10",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Second Lab",
+        "factor": 0.5
+      },
+      {
+        "id": "three",
+        "date": "2026-11-10",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Third Lab",
+        "factor": 4
+      },
+      {
+        "id": "four",
+        "date": "2026-12-01",
+        "made": 4,
+        "scoring": "levels",
+        "competencies": ["ask", "plan"],
+        "rubric": "lab",
+        "title": "Fourth Lab"
+      },
+      { "id": "talk", "date": "2026-11-01", "made": 5, "scoring": "levels", "competencies": ["ask"], "title": "Talk" }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Cece",
+        "lastName": "Adey",
+        "marks": {
+          "one": { "rA": "2", "rB": "3", "rC": "1" },
+          "two": { "rA": "2+", "rB": "4-" },
+          "three": { "rA": "4", "rB": "1", "rC": "3-" },
+          "four": "Missing",
+          "talk": "2"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Finn",
+        "lastName": "Bell",
+        "marks": {
+          "one": "2-",
+          "two": "Missing",
+          "three": ["Late", { "rA": "3", "rB": "3+", "rC": "4" }],
+          "four": ["Excused", "1"]
+        }
+      },
+      { "id": "s3", "firstName": "Gus", "lastName": "Cole", "marks": { "talk": "4" } }
+    ]
+  },
+  "a reading and no date": {
+    "name": "English 8",
+    "style": "both",
+    "method": "average",
+    "courses": ["EN"],
+    "competencies": [
+      { "id": "ask", "name": "Reading" },
+      { "id": "plan", "name": "Writing" }
+    ],
+    "work": [
+      { "id": "read", "title": "Reading", "date": "2026-10-05", "made": 1, "scoring": "reading", "competencies": [] },
+      {
+        "id": "old",
+        "date": "",
+        "made": 2,
+        "scoring": "points",
+        "outOf": 10,
+        "competencies": ["ask"],
+        "title": "No Date"
+      },
+      {
+        "id": "same1",
+        "date": "2026-10-05",
+        "made": 4,
+        "scoring": "levels",
+        "competencies": ["ask"],
+        "title": "Same Day"
+      },
+      {
+        "id": "same2",
+        "date": "2026-10-05",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["plan"],
+        "title": "Same Day Too"
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "read": { "reading": { "start": [100, 5], "middle": [140, 2] } },
+          "old": 7.5,
+          "same1": "3",
+          "same2": "2+"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Shah",
+        "marks": { "read": { "reading": { "start": [150, 1] } }, "old": "Missing", "same1": "Missing" }
+      },
+      { "id": "s3", "firstName": "Ivy", "lastName": "Wong", "marks": { "read": "Excused", "old": "Excused" } }
+    ]
+  },
+  "work since deleted": {
+    "name": "Science 8",
+    "style": "both",
+    "method": "average",
+    "courses": ["SCI"],
+    "folders": [
+      { "id": "qp", "name": "Questioning and Predicting", "isOne": true },
+      { "id": "empty", "name": "Nothing in It" }
+    ],
+    "competencies": [
+      { "id": "ask", "name": "Curiosity", "folder": "qp" },
+      { "id": "plan", "name": "Wonder", "folder": "qp" },
+      { "id": "judge", "name": "Evaluating" }
+    ],
+    "work": [
+      { "id": "a1", "date": "2026-09-02", "made": 1, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a2", "date": "2026-09-03", "made": 2, "scoring": "levels", "competencies": ["ask"] },
+      { "id": "a3", "date": "2026-09-04", "made": 3, "scoring": "levels", "competencies": ["judge", "plan"] }
+    ],
+    "students": [
+      { "id": "s1", "firstName": "Noor", "lastName": "Khan", "marks": { "a1": "3", "a2": "3" }, "leftover": 17 },
+      {
+        "id": "s2",
+        "firstName": "Ben",
+        "lastName": "Khan",
+        "marks": { "a1": "2-", "a3": { "judge": "4", "plan": "1+" } }
+      },
+      { "id": "s3", "firstName": "Zed", "lastName": "Abe", "marks": { "a1": "Missing" }, "leftover": 17 }
+    ],
+    "isTodaysOnly": true
+  },
+  "by dice 1, Proficiency": {
+    "name": "Humanities 1",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["SCI"],
+    "coursesEqual": false,
+    "foldersAsOne": true,
+    "isWholePercent": true,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": true }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SCI" },
+      { "id": "c4", "name": "Communicating", "course": "SCI" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "percent" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "points" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-12-04",
+        "made": 9,
+        "scoring": "points",
+        "competencies": ["c2", "c4"],
+        "category": "k1",
+        "factor": 1,
+        "outOf": 43
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-10-01",
+        "made": 8,
+        "scoring": "points",
+        "competencies": ["c2", "c3"],
+        "category": "k0",
+        "factor": 1,
+        "outOf": 20
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-10-01",
+        "made": 7,
+        "scoring": "levels",
+        "competencies": ["c4"],
+        "category": null,
+        "factor": 0.5
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-11-30",
+        "made": 6,
+        "scoring": "complete",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k0",
+        "factor": 1
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-10-15",
+        "made": 5,
+        "scoring": "complete",
+        "competencies": ["c3"],
+        "category": "k0",
+        "factor": 1
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-12-04",
+        "made": 4,
+        "scoring": "points",
+        "competencies": ["c2"],
+        "category": "k2",
+        "factor": 0.5,
+        "outOf": 25
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-10-15",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 1
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-12-04",
+        "made": 2,
+        "scoring": "points",
+        "competencies": ["c1", "c3"],
+        "category": null,
+        "factor": 1,
+        "outOf": 10
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-11-05",
+        "made": 1,
+        "scoring": "points",
+        "competencies": ["c2", "c3", "c4"],
+        "category": "k1",
+        "factor": 1,
+        "outOf": 25
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": "Excused",
+          "w2": 18.25,
+          "w3": "2",
+          "w4": ["Late", false],
+          "w5": true,
+          "w6": "Excused",
+          "w7": { "c1": "3", "c2": "2", "c3": "2+" },
+          "w8": 7.5,
+          "w9": 9.5
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "set": { "c1": 3 },
+        "marks": {
+          "w1": 32,
+          "w2": ["Missing", 18.75],
+          "w3": "1",
+          "w6": 12.25,
+          "w7": { "c1": "3-", "c2": "1+", "c3": "4" },
+          "w8": ["Late", 5.75],
+          "w9": ["Excused", 16]
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w1": 40.5,
+          "w2": 1.5,
+          "w3": "2+",
+          "w4": true,
+          "w5": true,
+          "w6": 12.75,
+          "w7": { "c1": "4", "c2": "2", "c3": "1" },
+          "w8": 9.25,
+          "w9": ["Excused", 20.25]
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "marks": {
+          "w1": "Missing",
+          "w2": 6.75,
+          "w3": "1+",
+          "w4": false,
+          "w5": true,
+          "w6": 2,
+          "w7": { "c1": "2+", "c2": "1", "c3": "3+" },
+          "w8": 2.75,
+          "w9": 23
+        }
+      },
+      {
+        "id": "s5",
+        "firstName": "Ivy",
+        "lastName": "Moss",
+        "marks": {
+          "w1": 1.25,
+          "w2": "Missing",
+          "w3": "3",
+          "w4": ["Late", true],
+          "w5": "Missing",
+          "w6": 5.25,
+          "w9": "Missing"
+        }
+      }
+    ]
+  },
+  "by dice 2, Letter": {
+    "name": "Humanities 2",
+    "style": "letter",
+    "method": "median",
+    "courses": ["SCI", "SOC"],
+    "coursesEqual": true,
+    "foldersAsOne": true,
+    "isWholePercent": false,
+    "scale": {
+      "boundaries": [
+        { "min": 86, "proficiency": 4 },
+        { "min": 73, "proficiency": 3 },
+        { "min": 50, "proficiency": 2 },
+        { "min": 0, "proficiency": 1 }
+      ],
+      "percents": { "1": 45, "2": 63, "3": 80, "4": 100, "4-": 92, "3+": 86, "3-": 73, "2+": 67, "2-": 55, "1+": 50 }
+    },
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": false }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SOC" },
+      { "id": "c4", "name": "Communicating", "course": "SOC" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "percent" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "percent" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "rubrics": [
+      {
+        "id": "r",
+        "name": "Shared Rubric",
+        "rows": [
+          { "id": "r1", "name": "Idea", "competencies": ["c1"] },
+          { "id": "r2", "name": "Method", "competencies": ["c2", "c3"] },
+          { "id": "r3", "name": "Finish", "competencies": [], "weight": 0.5 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-11-20",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k0",
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-10-01",
+        "made": 8,
+        "scoring": "complete",
+        "competencies": [],
+        "category": "k0",
+        "factor": 1
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-12-10",
+        "made": 7,
+        "scoring": "complete",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k0",
+        "factor": 1
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-12-04",
+        "made": 6,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 0.5,
+        "rubric": "r"
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-11-20",
+        "made": 5,
+        "scoring": "levels",
+        "competencies": ["c1", "c2"],
+        "category": "k1",
+        "factor": 1
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-12-10",
+        "made": 4,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-10-01",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 0.5,
+        "rubric": "r"
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-11-30",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 4,
+        "rubric": "r"
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-10-15",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["c1", "c2"],
+        "category": "k0",
+        "factor": 1
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "1+", "r2": "3", "r3": "2+" },
+          "w2": "Missing",
+          "w3": "Missing",
+          "w4": { "r3": "4-" },
+          "w5": { "c1": "2+", "c2": "2-" },
+          "w7": { "r1": "4-", "r2": "4", "r3": "2" },
+          "w8": { "r1": "1+", "r2": "3-", "r3": "3" },
+          "w9": { "c1": "2+", "c2": "3" }
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "1", "r2": "3", "r3": "3-" },
+          "w3": false,
+          "w4": { "r1": "3-", "r2": "2-" },
+          "w5": { "c1": "1", "c2": "3-" },
+          "w6": { "r3": "4" },
+          "w7": { "r1": "3-", "r2": "4", "r3": "1+" },
+          "w9": { "c1": "3-", "c2": "1+" }
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w1": { "r1": "3", "r2": "3+" },
+          "w2": true,
+          "w3": ["Excused", true],
+          "w4": { "r1": "3+", "r2": "1", "r3": "2" },
+          "w5": { "c1": "3-", "c2": "1+" },
+          "w6": { "r1": "2", "r2": "3+", "r3": "4" },
+          "w7": { "r1": "3+", "r2": "2+", "r3": "3+" },
+          "w8": ["Missing", { "r1": "2+", "r2": "4-", "r3": "4" }],
+          "w9": { "c1": "1+", "c2": "3+" }
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "set": { "c1": 1 },
+        "marks": {
+          "w1": { "r1": "3", "r2": "3", "r3": "3" },
+          "w2": true,
+          "w3": true,
+          "w4": { "r1": "3-", "r2": "2-", "r3": "2-" },
+          "w5": { "c1": "4", "c2": "4-" },
+          "w6": { "r1": "4-", "r2": "2+", "r3": "2+" },
+          "w7": { "r1": "3+", "r2": "2", "r3": "3" },
+          "w8": ["Late", { "r3": "4-" }],
+          "w9": { "c1": "1+", "c2": "2" }
+        }
+      },
+      { "id": "s5", "firstName": "Ivy", "lastName": "Moss", "marks": {} }
+    ]
+  },
+  "by dice 3, Both": {
+    "name": "Humanities 3",
+    "style": "both",
+    "method": "mostRecent",
+    "courses": ["SCI"],
+    "coursesEqual": false,
+    "foldersAsOne": false,
+    "isWholePercent": true,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": true }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SCI" },
+      { "id": "c4", "name": "Communicating", "course": "SCI" }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-09-15",
+        "made": 9,
+        "scoring": "complete",
+        "competencies": ["c2"],
+        "category": null,
+        "factor": 2
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-12-04",
+        "made": 8,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c4"],
+        "category": null,
+        "factor": 2,
+        "outOf": 25
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-11-20",
+        "made": 7,
+        "scoring": "complete",
+        "competencies": ["c4"],
+        "category": null,
+        "factor": 1
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-12-04",
+        "made": 6,
+        "scoring": "points",
+        "competencies": [],
+        "category": null,
+        "factor": 2,
+        "outOf": 25
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-10-15",
+        "made": 5,
+        "scoring": "levels",
+        "competencies": [],
+        "category": null,
+        "factor": 4
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-11-05",
+        "made": 4,
+        "scoring": "points",
+        "competencies": ["c4"],
+        "category": null,
+        "factor": 0.5,
+        "outOf": 43,
+        "isDraft": true
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-12-04",
+        "made": 3,
+        "scoring": "points",
+        "competencies": [],
+        "category": null,
+        "factor": 2,
+        "outOf": 25
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-11-05",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": [],
+        "category": null,
+        "factor": 1
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-10-01",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["c2"],
+        "category": null,
+        "factor": 1
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "set": { "c1": 2 },
+        "marks": {
+          "w1": true,
+          "w3": true,
+          "w4": 24.5,
+          "w5": "1+",
+          "w6": 0.5,
+          "w7": 25,
+          "w8": ["Late", "1+"],
+          "w9": "4-"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": true,
+          "w2": 13.75,
+          "w3": false,
+          "w4": 12.25,
+          "w5": "1+",
+          "w6": 3.75,
+          "w7": 3,
+          "w8": "Missing",
+          "w9": "4"
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": { "w1": false, "w3": true, "w4": 8.75, "w5": "3+", "w6": 7.75, "w7": 23.5, "w8": "3" }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "set": { "c1": 1 },
+        "marks": { "w2": 7.5, "w4": 12.25, "w5": "3-", "w6": 43, "w9": "3-" }
+      },
+      {
+        "id": "s5",
+        "firstName": "Ivy",
+        "lastName": "Moss",
+        "marks": { "w1": ["Late", false], "w2": 8.5, "w4": 1.25, "w7": 22.75, "w8": "2+", "w9": "3-" }
+      }
+    ]
+  },
+  "by dice 4, Proficiency": {
+    "name": "Humanities 4",
+    "style": "proficiency",
+    "method": "highest",
+    "courses": ["SCI", "SOC"],
+    "coursesEqual": false,
+    "foldersAsOne": true,
+    "isWholePercent": false,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "termShown": 1,
+    "folders": [],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "course": "SOC" },
+      { "id": "c4", "name": "Communicating", "course": "SOC" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "percent" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "points" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "rubrics": [
+      {
+        "id": "r",
+        "name": "Shared Rubric",
+        "rows": [
+          { "id": "r1", "name": "Idea", "competencies": ["c1"] },
+          { "id": "r2", "name": "Method", "competencies": ["c2", "c3"] },
+          { "id": "r3", "name": "Finish", "competencies": [], "weight": 0.5 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-11-20",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k0",
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-11-20",
+        "made": 8,
+        "scoring": "levels",
+        "competencies": ["c3"],
+        "category": "k1",
+        "factor": 1
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-10-15",
+        "made": 7,
+        "scoring": "points",
+        "competencies": ["c2"],
+        "category": null,
+        "factor": 1,
+        "outOf": 10
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-11-20",
+        "made": 6,
+        "scoring": "points",
+        "competencies": ["c1"],
+        "category": "k1",
+        "factor": 2,
+        "outOf": 20
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-11-05",
+        "made": 5,
+        "scoring": "points",
+        "competencies": ["c2"],
+        "category": "k1",
+        "factor": 2,
+        "outOf": 10
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-12-10",
+        "made": 4,
+        "scoring": "points",
+        "competencies": [],
+        "category": "k0",
+        "factor": 1,
+        "outOf": 20
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-11-20",
+        "made": 3,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c3", "c4"],
+        "category": "k0",
+        "factor": 1,
+        "outOf": 43
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-10-01",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["c3"],
+        "category": "k0",
+        "factor": 2
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-10-15",
+        "made": 1,
+        "scoring": "points",
+        "competencies": ["c1", "c3", "c4"],
+        "category": "k1",
+        "factor": 0.5,
+        "outOf": 25
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "2", "r2": "2+", "r3": "2+" },
+          "w2": ["Excused", "2+"],
+          "w3": 4.25,
+          "w4": 9.5,
+          "w6": "Excused",
+          "w7": 36.98,
+          "w8": "3-",
+          "w9": 22
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": { "w2": "3-", "w3": 8.5, "w4": 13.5, "w5": 0.75, "w7": ["Excused", 22.75], "w8": "2-", "w9": 1.25 }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w1": { "r1": "4-", "r2": "2+", "r3": "2-" },
+          "w2": "4",
+          "w3": 9,
+          "w4": 14.75,
+          "w5": 8,
+          "w6": 8.5,
+          "w7": 36.98,
+          "w8": "3-",
+          "w9": ["Late", 3]
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "set": { "c1": 1 },
+        "marks": {
+          "w1": { "r1": "2-", "r3": "1" },
+          "w2": "1+",
+          "w3": 1.75,
+          "w4": 0.25,
+          "w5": ["Excused", 6.75],
+          "w6": ["Missing", 16.5],
+          "w7": 36.98,
+          "w8": "Missing",
+          "w9": 10.75
+        }
+      },
+      { "id": "s5", "firstName": "Ivy", "lastName": "Moss", "marks": {} }
+    ]
+  },
+  "by dice 5, Letter": {
+    "name": "Humanities 5",
+    "style": "letter",
+    "method": "mode",
+    "courses": ["SCI"],
+    "coursesEqual": false,
+    "foldersAsOne": true,
+    "isWholePercent": true,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": true }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SCI" },
+      { "id": "c4", "name": "Communicating", "course": "SCI" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "points" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "points" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-11-20",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c3", "c4"],
+        "category": "k1",
+        "factor": 2
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-12-10",
+        "made": 8,
+        "scoring": "levels",
+        "competencies": ["c2"],
+        "category": "k0",
+        "factor": 4
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-10-15",
+        "made": 7,
+        "scoring": "points",
+        "competencies": ["c3"],
+        "category": null,
+        "factor": 2,
+        "outOf": 43
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-10-15",
+        "made": 6,
+        "scoring": "points",
+        "competencies": ["c2"],
+        "category": "k1",
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-12-10",
+        "made": 5,
+        "scoring": "levels",
+        "competencies": ["c2", "c3", "c4"],
+        "category": "k0",
+        "factor": 1
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-10-01",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": ["c3"],
+        "category": "k1",
+        "factor": 1
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-11-30",
+        "made": 3,
+        "scoring": "complete",
+        "competencies": ["c2", "c4"],
+        "category": "k1",
+        "factor": 4
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-12-10",
+        "made": 2,
+        "scoring": "points",
+        "competencies": ["c4"],
+        "category": "k1",
+        "factor": 0.5,
+        "outOf": 43
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-12-10",
+        "made": 1,
+        "scoring": "levels",
+        "competencies": ["c3"],
+        "category": "k0",
+        "factor": 1,
+        "isDraft": true
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "c3": "2", "c4": "2-" },
+          "w2": "3+",
+          "w3": 17.25,
+          "w4": 18,
+          "w5": ["Excused", { "c2": "1", "c3": "3+", "c4": "1" }],
+          "w6": true,
+          "w8": 36.98,
+          "w9": ["Excused", "1"]
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w2": "4-",
+          "w3": 5.75,
+          "w4": ["Late", 11.75],
+          "w5": { "c2": "1+", "c3": "2-", "c4": "2-" },
+          "w6": true,
+          "w7": true,
+          "w8": 27.25,
+          "w9": "3"
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "set": { "c1": 4 },
+        "marks": {
+          "w1": { "c3": "4-", "c4": "2+" },
+          "w3": "Excused",
+          "w6": ["Late", false],
+          "w7": ["Excused", true],
+          "w8": 36.98,
+          "w9": "Missing"
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "marks": {
+          "w1": ["Late", { "c3": "4", "c4": "3+" }],
+          "w2": "2",
+          "w3": 36.98,
+          "w4": 2.75,
+          "w5": { "c2": "4", "c3": "3+", "c4": "2+" },
+          "w6": ["Late", true],
+          "w7": true,
+          "w8": 36.98,
+          "w9": "Missing"
+        }
+      },
+      {
+        "id": "s5",
+        "firstName": "Ivy",
+        "lastName": "Moss",
+        "marks": {
+          "w1": ["Excused", { "c3": "3+", "c4": "4" }],
+          "w2": ["Excused", "1"],
+          "w3": ["Excused", 23.5],
+          "w4": ["Missing", 5.75],
+          "w5": { "c2": "3", "c3": "3", "c4": "2-" },
+          "w6": false,
+          "w7": true
+        }
+      }
+    ]
+  },
+  "by dice 6, Both": {
+    "name": "Humanities 6",
+    "style": "both",
+    "method": "decayingAvg",
+    "courses": ["SCI", "SOC"],
+    "coursesEqual": true,
+    "foldersAsOne": false,
+    "isWholePercent": false,
+    "scale": {
+      "boundaries": [
+        { "min": 86, "proficiency": 4 },
+        { "min": 73, "proficiency": 3 },
+        { "min": 50, "proficiency": 2 },
+        { "min": 0, "proficiency": 1 }
+      ],
+      "percents": { "1": 45, "2": 63, "3": 80, "4": 100, "4-": 92, "3+": 86, "3-": 73, "2+": 67, "2-": 55, "1+": 50 }
+    },
+    "terms": [{ "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" }],
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": false }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SOC" },
+      { "id": "c4", "name": "Communicating", "course": "SOC" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "points" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "points" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-10-01",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 2
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-09-15",
+        "made": 8,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3", "c4"],
+        "category": "k0",
+        "factor": 0.5,
+        "isDraft": true
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-11-20",
+        "made": 7,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 1,
+        "outOf": 43
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-11-30",
+        "made": 6,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k2",
+        "factor": 1,
+        "outOf": 43
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-12-10",
+        "made": 5,
+        "scoring": "points",
+        "competencies": ["c4"],
+        "category": "k0",
+        "factor": 2,
+        "outOf": 10
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-11-30",
+        "made": 4,
+        "scoring": "points",
+        "competencies": ["c1", "c4"],
+        "category": "k0",
+        "factor": 1,
+        "outOf": 10
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-12-10",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": [],
+        "category": null,
+        "factor": 0.5
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-10-15",
+        "made": 2,
+        "scoring": "points",
+        "competencies": ["c3", "c4"],
+        "category": "k2",
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-09-15",
+        "made": 1,
+        "scoring": "points",
+        "competencies": ["c1", "c2"],
+        "category": "k2",
+        "factor": 1,
+        "outOf": 43
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "c1": "1", "c2": "1+", "c3": "3-" },
+          "w2": { "c1": "3", "c2": "2-", "c3": "2+", "c4": "4-" },
+          "w3": 36.98,
+          "w5": 1,
+          "w6": 9.5,
+          "w7": "3-",
+          "w8": 14,
+          "w9": "Missing"
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "c1": "2", "c2": "4-", "c3": "4-" },
+          "w2": { "c1": "4", "c2": "4", "c3": "4-", "c4": "4" },
+          "w4": 36.98,
+          "w6": 5,
+          "w7": "Excused",
+          "w8": 20,
+          "w9": 14.5
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "set": { "c1": 3 },
+        "marks": {
+          "w1": ["Late", { "c1": "3+", "c2": "3-", "c3": "3" }],
+          "w2": { "c1": "4-", "c2": "2-", "c3": "1+", "c4": "4" },
+          "w3": ["Excused", 19],
+          "w4": 36.5,
+          "w5": "Excused",
+          "w6": 2.75,
+          "w7": "3",
+          "w9": 2.25
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "set": { "c1": 1 },
+        "marks": {
+          "w1": { "c1": "1", "c2": "3", "c3": "1" },
+          "w2": ["Late", { "c1": "1+", "c2": "4", "c3": "2", "c4": "3" }],
+          "w4": "Missing",
+          "w5": 7.75,
+          "w6": ["Excused", 3.5],
+          "w7": "4",
+          "w8": 12
+        }
+      },
+      { "id": "s5", "firstName": "Ivy", "lastName": "Moss", "set": { "c1": 3 }, "marks": {} }
+    ]
+  },
+  "by dice 7, Proficiency": {
+    "name": "Humanities 7",
+    "style": "proficiency",
+    "method": "average",
+    "courses": ["SCI"],
+    "coursesEqual": false,
+    "foldersAsOne": true,
+    "isWholePercent": true,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": true }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SCI" },
+      { "id": "c4", "name": "Communicating", "course": "SCI" }
+    ],
+    "rubrics": [
+      {
+        "id": "r",
+        "name": "Shared Rubric",
+        "rows": [
+          { "id": "r1", "name": "Idea", "competencies": ["c1"] },
+          { "id": "r2", "name": "Method", "competencies": ["c2", "c3"] },
+          { "id": "r3", "name": "Finish", "competencies": [], "weight": 0.5 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-10-15",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-10-15",
+        "made": 8,
+        "scoring": "levels",
+        "competencies": ["c1"],
+        "category": null,
+        "factor": 2
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-10-01",
+        "made": 7,
+        "scoring": "levels",
+        "competencies": ["c2", "c3"],
+        "category": null,
+        "factor": 0.5
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-09-15",
+        "made": 6,
+        "scoring": "points",
+        "competencies": ["c2"],
+        "category": null,
+        "factor": 1,
+        "outOf": 43
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-11-30",
+        "made": 5,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c3", "c4"],
+        "category": null,
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-11-05",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": ["c2"],
+        "category": null,
+        "factor": 2,
+        "isDraft": true
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-11-05",
+        "made": 3,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 2,
+        "rubric": "r"
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-10-15",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": null,
+        "factor": 1,
+        "rubric": "r",
+        "isDraft": true
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-10-15",
+        "made": 1,
+        "scoring": "complete",
+        "competencies": ["c3"],
+        "category": null,
+        "factor": 1
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "2-" },
+          "w2": "2-",
+          "w3": { "c2": "1+", "c3": "1+" },
+          "w4": 13.5,
+          "w6": true,
+          "w7": "Missing",
+          "w8": { "r1": "3-", "r2": "3", "r3": "3+" },
+          "w9": ["Excused", true]
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "3", "r2": "4-", "r3": "1" },
+          "w2": "2-",
+          "w3": { "c2": "3+", "c3": "3-" },
+          "w4": 9,
+          "w8": ["Late", { "r2": "4-", "r3": "4" }],
+          "w9": true
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w1": "Missing",
+          "w2": "2",
+          "w3": { "c2": "1", "c3": "3+" },
+          "w4": 36.98,
+          "w5": 4.25,
+          "w6": false,
+          "w7": { "r1": "2-", "r2": "3" },
+          "w8": "Excused",
+          "w9": true
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "marks": {
+          "w1": { "r1": "3+", "r2": "3+", "r3": "2+" },
+          "w2": "4",
+          "w3": { "c2": "2-", "c3": "4" },
+          "w4": ["Late", 41.5],
+          "w5": 9.5,
+          "w7": { "r2": "1", "r3": "1" },
+          "w9": true
+        }
+      },
+      {
+        "id": "s5",
+        "firstName": "Ivy",
+        "lastName": "Moss",
+        "marks": {
+          "w1": { "r2": "2+", "r3": "3-" },
+          "w2": "3-",
+          "w3": { "c2": "3-", "c3": "1" },
+          "w4": 36.98,
+          "w5": 8.25,
+          "w6": true,
+          "w7": { "r1": "3", "r2": "1", "r3": "2-" },
+          "w8": { "r1": "2+", "r2": "4-", "r3": "1" },
+          "w9": true
+        }
+      }
+    ]
+  },
+  "by dice 8, Letter": {
+    "name": "Humanities 8",
+    "style": "letter",
+    "method": "median",
+    "courses": ["SCI", "SOC"],
+    "coursesEqual": false,
+    "foldersAsOne": true,
+    "isWholePercent": false,
+    "folders": [],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "course": "SOC" },
+      { "id": "c4", "name": "Communicating", "course": "SOC" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "points" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "percent" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "rubrics": [
+      {
+        "id": "r",
+        "name": "Shared Rubric",
+        "rows": [
+          { "id": "r1", "name": "Idea", "competencies": ["c1"] },
+          { "id": "r2", "name": "Method", "competencies": ["c2", "c3"] },
+          { "id": "r3", "name": "Finish", "competencies": [], "weight": 0.5 }
+        ]
+      }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-09-15",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-11-20",
+        "made": 8,
+        "scoring": "points",
+        "competencies": ["c4"],
+        "category": null,
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-09-15",
+        "made": 7,
+        "scoring": "levels",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k2",
+        "factor": 1,
+        "rubric": "r"
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-10-15",
+        "made": 6,
+        "scoring": "levels",
+        "competencies": [],
+        "category": null,
+        "factor": 0.5
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-10-15",
+        "made": 5,
+        "scoring": "points",
+        "competencies": ["c1", "c2", "c3"],
+        "category": "k1",
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-12-04",
+        "made": 4,
+        "scoring": "points",
+        "competencies": ["c1", "c3", "c4"],
+        "category": null,
+        "factor": 0.5,
+        "outOf": 25
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-12-04",
+        "made": 3,
+        "scoring": "points",
+        "competencies": ["c2", "c4"],
+        "category": "k0",
+        "factor": 1,
+        "outOf": 25
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-11-05",
+        "made": 2,
+        "scoring": "points",
+        "competencies": ["c1"],
+        "category": "k1",
+        "factor": 0.5,
+        "outOf": 10
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-09-15",
+        "made": 1,
+        "scoring": "points",
+        "competencies": ["c1", "c3", "c4"],
+        "category": "k2",
+        "factor": 0.5,
+        "outOf": 20
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "3", "r2": "1+", "r3": "2" },
+          "w2": 7.5,
+          "w3": "Excused",
+          "w4": "4",
+          "w5": ["Missing", 2],
+          "w6": 12,
+          "w7": 16.25,
+          "w8": "Excused",
+          "w9": ["Missing", 11]
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": { "r1": "2+", "r2": "1+", "r3": "4" },
+          "w2": 24,
+          "w3": { "r1": "1", "r2": "4", "r3": "1+" },
+          "w4": "3+",
+          "w6": 9.75,
+          "w7": 5.5,
+          "w8": 2.75,
+          "w9": ["Late", 7.5]
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w2": "Missing",
+          "w3": { "r1": "4-", "r2": "3-", "r3": "3" },
+          "w4": "3+",
+          "w6": 18,
+          "w7": 12.5,
+          "w8": 0.25,
+          "w9": 7.75
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "marks": {
+          "w1": { "r2": "3-", "r3": "3" },
+          "w2": ["Missing", 23.5],
+          "w3": "Excused",
+          "w4": "3+",
+          "w5": 9,
+          "w6": 24,
+          "w7": ["Excused", 8],
+          "w8": "Excused",
+          "w9": ["Excused", 3.75]
+        }
+      },
+      { "id": "s5", "firstName": "Ivy", "lastName": "Moss", "marks": {} }
+    ]
+  },
+  "by dice 9, Both": {
+    "name": "Humanities 9",
+    "style": "both",
+    "method": "mostRecent",
+    "courses": ["SCI"],
+    "coursesEqual": false,
+    "foldersAsOne": false,
+    "isWholePercent": true,
+    "terms": [
+      { "number": 1, "starts": "2026-09-02", "ends": "2026-11-27" },
+      { "number": 2, "starts": "2026-11-30", "ends": "2027-01-29" }
+    ],
+    "termShown": 1,
+    "folders": [
+      { "id": "f1", "name": "Inquiry" },
+      { "id": "f2", "name": "Judgement", "isOne": true }
+    ],
+    "competencies": [
+      { "id": "c1", "name": "Questioning", "folder": "f1", "course": "SCI" },
+      { "id": "c2", "name": "Planning", "folder": "f1", "course": "SCI" },
+      { "id": "c3", "name": "Evaluating", "folder": "f2", "course": "SCI" },
+      { "id": "c4", "name": "Communicating", "course": "SCI" }
+    ],
+    "categories": [
+      { "id": "k0", "name": "Tests", "weight": 60, "counting": "points" },
+      { "id": "k1", "name": "Labs", "weight": 40, "counting": "points" },
+      { "id": "k2", "name": "Practice", "weight": 0 }
+    ],
+    "work": [
+      {
+        "id": "w1",
+        "title": "Work 1",
+        "date": "2026-10-15",
+        "made": 9,
+        "scoring": "levels",
+        "competencies": [],
+        "category": "k0",
+        "factor": 2
+      },
+      {
+        "id": "w2",
+        "title": "Work 2",
+        "date": "2026-10-15",
+        "made": 8,
+        "scoring": "levels",
+        "competencies": ["c2"],
+        "category": "k1",
+        "factor": 4
+      },
+      {
+        "id": "w3",
+        "title": "Work 3",
+        "date": "2026-11-30",
+        "made": 7,
+        "scoring": "levels",
+        "competencies": ["c2", "c4"],
+        "category": "k0",
+        "factor": 4,
+        "isDraft": true
+      },
+      {
+        "id": "w4",
+        "title": "Work 4",
+        "date": "2026-11-05",
+        "made": 6,
+        "scoring": "complete",
+        "competencies": ["c1", "c4"],
+        "category": "k1",
+        "factor": 2
+      },
+      {
+        "id": "w5",
+        "title": "Work 5",
+        "date": "2026-12-10",
+        "made": 5,
+        "scoring": "levels",
+        "competencies": ["c2"],
+        "category": "k1",
+        "factor": 0.5
+      },
+      {
+        "id": "w6",
+        "title": "Work 6",
+        "date": "2026-11-05",
+        "made": 4,
+        "scoring": "complete",
+        "competencies": ["c2", "c3", "c4"],
+        "category": "k1",
+        "factor": 4
+      },
+      {
+        "id": "w7",
+        "title": "Work 7",
+        "date": "2026-12-04",
+        "made": 3,
+        "scoring": "points",
+        "competencies": ["c1", "c3"],
+        "category": "k1",
+        "factor": 1,
+        "outOf": 10
+      },
+      {
+        "id": "w8",
+        "title": "Work 8",
+        "date": "2026-10-15",
+        "made": 2,
+        "scoring": "levels",
+        "competencies": ["c2"],
+        "category": "k0",
+        "factor": 0.5
+      },
+      {
+        "id": "w9",
+        "title": "Work 9",
+        "date": "2026-12-10",
+        "made": 1,
+        "scoring": "complete",
+        "competencies": ["c1", "c2"],
+        "category": "k0",
+        "factor": 1
+      }
+    ],
+    "students": [
+      {
+        "id": "s1",
+        "firstName": "Ana",
+        "lastName": "Lee",
+        "marks": {
+          "w1": "2",
+          "w3": { "c2": "4", "c4": "1" },
+          "w4": ["Missing", true],
+          "w5": ["Excused", "3"],
+          "w6": false,
+          "w9": true
+        }
+      },
+      {
+        "id": "s2",
+        "firstName": "Omar",
+        "lastName": "Lee",
+        "marks": {
+          "w1": "2+",
+          "w2": "4-",
+          "w3": { "c2": "4", "c4": "3+" },
+          "w4": true,
+          "w5": ["Missing", "2+"],
+          "w6": true,
+          "w7": 8.5,
+          "w9": true
+        }
+      },
+      {
+        "id": "s3",
+        "firstName": "Priya",
+        "lastName": "Shah",
+        "marks": {
+          "w1": "1",
+          "w2": "4",
+          "w3": { "c2": "3-", "c4": "1" },
+          "w4": true,
+          "w5": ["Excused", "4-"],
+          "w6": false,
+          "w7": 6,
+          "w8": "2-",
+          "w9": true
+        }
+      },
+      {
+        "id": "s4",
+        "firstName": "Theo",
+        "lastName": "Wong",
+        "set": { "c1": 2 },
+        "marks": {
+          "w1": "3",
+          "w2": "4-",
+          "w4": "Excused",
+          "w5": "4",
+          "w6": false,
+          "w7": ["Missing", 7.5],
+          "w8": ["Missing", "3"],
+          "w9": false
+        }
+      },
+      {
+        "id": "s5",
+        "firstName": "Ivy",
+        "lastName": "Moss",
+        "marks": {
+          "w1": "3+",
+          "w2": "4-",
+          "w4": "Missing",
+          "w5": "2+",
+          "w6": true,
+          "w7": ["Excused", 4],
+          "w8": "3+",
+          "w9": ["Excused", false]
+        }
+      }
+    ]
+  }
+}
