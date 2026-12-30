@@ -324,13 +324,12 @@ export const RecStudent = (function () {
       (state.demo && ['home', 'done', 'mic', 'error'].indexOf(R.step) >= 0
         ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>'
         : '') +
-      '</main>'
+      '</main>' +
+      (StudentPage as StudentPageFull).sendDialog(state) // Withdraw Work? (s/send.ts)
     );
   }
 
-  /**
-   * A press, as the act's name says.
-   **/
+  /** A press, as the act's name says. */
   function click(act: string, el: Element) {
     if (act.indexOf('rec-') !== 0 || !S) return;
     if (act === 'rec-start') return start(el.getAttribute('data-piece') || '');
