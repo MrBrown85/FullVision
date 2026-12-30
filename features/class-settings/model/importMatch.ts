@@ -89,8 +89,10 @@ export function matchRows(
   for (const student of unknown) {
     const isOnly = ({ only }: Known): boolean => only !== '' && plain(only) === plain(student.lastName);
     const [known, another] = student.firstName ? [] : all.filter(each => isFree(each) && isOnly(each));
-    // With two it could be, a guess could put one student's details on the other.
-    if (known && !another) settle(student, known);
+    // Many are called by their first name, so one last name can be two students, and a guess would put one's details on
+    // the other. Two different numbers ask. Otherwise only one with no other name is surely the same.
+    const isSure = known && plain(known.name) === plain(known.only);
+    if (known && !another && (isSure || (student.number && known.number))) settle(student, known);
     else fresh.push(student);
   }
   const inOrder = students.filter(student => fresh.includes(student));

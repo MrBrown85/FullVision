@@ -85,20 +85,37 @@ it('knows a student with only a last name again, by the name they were saved und
   expect(again.missing).toEqual([]);
 });
 
-it.each([
-  ['came', row('Okonkwo', '', ''), ',Okonkwo,Tobi'],
-  ['went', { ...row('Tobi', 'Okonkwo', ''), preferred: 'Tobi' }, ',Okonkwo,'],
-])('adds a student with only a last name once, though a preferred name %s since', (_, saved, line) => {
-  const read = (...lines: readonly string[]) =>
-    planImport(
-      readColumns(rowsIn(`First Name,Last Name,Preferred Name\n${lines.join('\n')}\n`)),
-      new Map(),
-      { roster: [saved], withdrawn: [] },
-      new Map(),
-      new Map(),
-    );
-  expect(read(line).added).toEqual([]);
-  expect(read(line).missing).toEqual([]);
+const NAMES = 'Student Number,First Name,Last Name,Preferred Name';
+const planOf = (saved: StudentRow, ...lines: readonly string[]) =>
+  planImport(
+    readColumns(rowsIn(`${NAMES}\n${lines.join('\n')}\n`)),
+    new Map(),
+    { roster: [saved], withdrawn: [] },
+    new Map(),
+    new Map(),
+  );
+
+it('adds a student whose only name is their last name once, though a preferred name came since', () => {
+  const again = planOf(row('Okonkwo', '', ''), ',,Okonkwo,Tobi');
+  expect([again.added, again.missing]).toEqual([[], []]);
+});
+
+it('never takes a row with only a last name for a classmate with a first name, who may be someone else', () => {
+  const tobi = { ...row('Tobi', 'Adeyemi', ''), preferred: 'Tobi' };
+  for (const saved of [tobi, { ...tobi, number: '12' }]) {
+    const other = planOf(saved, `${saved.number ? '' : '40'},,Adeyemi,`);
+    expect(wantedOf(other)).toMatchObject({
+      added: [{ firstName: '', lastName: 'Adeyemi', number: saved.number ? '' : '40' }],
+      changed: [],
+    });
+    expect(other.missing.map(each => [each.row.firstName, each.isOn])).toEqual([['Tobi', false]]);
+  }
+  // Each with a number of their own: asked about, as the same name with a different number is.
+  const asked = planOf({ ...tobi, number: '12' }, '40,,Adeyemi,');
+  expect(asked.asked.map(({ student }) => student.number)).toEqual(['40']);
+  expect(wantedOf(asked)).toEqual(NOBODY);
+  // Their own number says who they are.
+  expect(planOf({ ...tobi, number: '12' }, '12,,Adeyemi,')).toMatchObject({ added: [], asked: [], missing: [] });
 });
 
 it('still adds one with only a last name beside a classmate who has it too and is in the list', () => {
