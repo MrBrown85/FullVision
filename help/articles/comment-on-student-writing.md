@@ -83,6 +83,35 @@ walk:
 done:
   see: role=dialog >> text="Marcus Lee"
   alt: The next student in the class, Marcus Lee, open in the same window.
+video: comment-on-student-writing.mp4
+length: 0:53
+scenes:
+  - say: 'Writing that students hand in opens beside its rubric, ready for comments. Choose Assignments, then select the assessment.'
+    steps:
+      - click role=link[name="Assignments"] @Assignments
+      - scroll main >> role=button[name="KMT & States of Matter Lab"]
+      - click main >> role=button[name="KMT & States of Matter Lab"] @assessment
+  - say: 'Beside the student, choose the tray button, See the Work.'
+    steps:
+      - scroll role=button[name=/^See the Work, Ines/] @student
+      - click role=button[name=/^See the Work, Ines/] @Work
+  - say: 'Above the writing, choose Comment. Then select a sentence. It is lit and numbered, and a card opens beside it.'
+    steps:
+      - click role=dialog >> role=toolbar >> role=button[name="Comment"]
+      - click [data-sheet="writing"] li + li:has(+ li) span[data-at] @sentence
+  - say: 'Type what you want to say about it. Then choose Comment.'
+    steps:
+      - fill [data-pin="new"] >> textarea | Say how many minutes this took. @Type
+      - click [data-pin="new"] >> role=button[name="Comment"]
+  - say: 'The comment stays beside its sentence. To comment on a few words instead, drag over them.'
+    steps:
+      - point role=dialog >> [data-pin] @stays
+      - point role=dialog >> [data-sheet="writing"] @words
+  - say: 'The student does not see the comment yet, as it is a draft. When you are ready to send it, choose Return & Next. The student can read it, and the next student in the class opens.'
+    speak: 'The student does not see the comment yet, as it is a draft. When you are ready to send it, choose Return and Next. The student can read it, and the next student in the class opens.'
+    steps:
+      - point role=dialog >> text="Draft" @draft
+      - click role=dialog >> role=button[name="Return & Next"]
 ---
 
 1. Choose **Assignments**.

@@ -100,6 +100,35 @@ walk:
       - click role=complementary[name="Mid-Year Comprehensive Exam"] >> button:has-text("9")
     alt: Score Spread, a bar chart of the scores, with the bar for 64 to 71 ringed.
     crop: role=complementary[name="Mid-Year Comprehensive Exam"]
+video: view-class-results.mp4
+length: 0:57
+scenes:
+  - say: 'To see how the whole class did on one assessment, start in the Gradebook.'
+    steps:
+      - click role=link[name="Gradebook"] @Gradebook
+  - say: 'Go to the Class Average row, at the foot of the grid. Select the average under an assessment, here Mid-Year Lab Skills Check. The results open beside the grid.'
+    steps:
+      - scroll role=button[name=/^Class Results for Mid-Year Lab Skills Check/] @row
+      - point role=rowheader[name=/^Class Average/] @grid
+      - click role=button[name=/^Class Results for Mid-Year Lab Skills Check/] @Check
+  - say: 'At the top are the Class Average, the Median, the Range from lowest to highest, and how many students are Scored.'
+    steps:
+      - point role=complementary[name="Mid-Year Lab Skills Check"] >> text="Class Average" >> xpath=.. @Average
+      - point text="Median" >> xpath=.. @Median
+      - point text="Range" >> xpath=.. @Range
+      - point text="Scored" >> xpath=.. @Scored
+  - say: 'The bar counts the students at each level.'
+    steps:
+      - point [role=img][aria-label$="3 Extending"] @bar
+  - say: 'Results has a row for each competency: how many students are at each level, and the Average.'
+    steps:
+      - point role=table @Results
+  - say: "Below Proficient lists the students to follow up with, lowest first. Select a name to open that student's record."
+    steps:
+      - scroll role=heading[name=/^Below Proficient/] >> xpath=../.. @Below
+      - point role=heading[name=/^Below Proficient/] >> xpath=../.. @students
+      - point role=link[name="Caleb Firth"] @name
+  - say: 'Every figure is for the whole class, even while the grid is searched or filtered.'
 ---
 
 1. Choose **Gradebook**.

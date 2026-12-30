@@ -106,6 +106,35 @@ walk:
       - wait 800
       - point role=columnheader >> text="Science Fair Proposal"
     alt: The Competencies view, with the columns for Science Fair Proposal under its title.
+video: read-the-gradebook.mp4
+length: 0:52
+scenes:
+  - say: 'Choose Gradebook to see one class as a grid. Each row is a student, and each column is an assessment.'
+    steps:
+      - click role=link[name="Gradebook"] @Gradebook
+      - point role=rowheader[name=/^Cece Adeyemi/] @row
+      - point role=columnheader >> text="Science Fair Proposal" @column
+  - say: 'Beside each name is the Overall grade so far this year. The first student here is at 3.1, Proficient.'
+    steps:
+      - point role=button[name="Overall"] @name
+      - point role=rowheader[name=/^Cece Adeyemi/] @first
+  - say: 'Over each column are the title and the date. Points work also shows its total, here out of 12.'
+    steps:
+      - point role=columnheader >> text="Measuring Growth Points Check" @title
+      - point text=/· Out of 12/ @total
+  - say: 'The score is where a row and a column meet. It is a level from 1 to 4, or the points earned. A dash means no score yet.'
+    steps:
+      - point role=gridcell[name=/^Cece Adeyemi, Science Fair Proposal/] @where
+      - point role=gridcell[name=/^Cece Adeyemi, Measuring Growth Points Check/] @points
+      - point role=gridcell[name=/^Cece Adeyemi, Reading a Plant Trial/] @dash
+  - say: 'The key under the grid explains the colours and marks. A dashed outline is a Draft: graded, not returned.'
+    steps:
+      - point text="Draft:\ graded, not returned" >> xpath=.. @key
+      - point text="Draft:\ graded, not returned" @outline
+  - say: 'At the foot of the grid is the Class Average. It averages each column.'
+    steps:
+      - scroll role=rowheader[name=/^Class Average/] @foot
+      - point role=rowheader[name=/^Class Average/] >> xpath=.. @Average
 ---
 
 1. Choose **Gradebook**.

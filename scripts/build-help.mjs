@@ -386,6 +386,15 @@ export const sectionId = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 // The article body shared by the page and the fragment: lead sentence, Try It,
 // steps and the Next box. Links and pictures are absolute so the fragment works
 // inside the app at any address.
+// The videos are not in this repository: they have a site of their own (scripts/help-video/publish.mjs), and
+// help/video/videos.json names it and what each video is called there. A name not in the list keeps its old address,
+// which netlify.toml sends on to that site.
+let videos;
+export function videoAddress(name) {
+  videos ??= JSON.parse(readFileSync(join(HELP, 'video', 'videos.json'), 'utf-8'));
+  return videos.files[name] ? `${videos.site}/${videos.files[name]}` : `/help/video/${name}`;
+}
+
 // A video plays on the help site at the full width of the page (see
 // theatre), where the app on screen is large enough to read. The in-app Help
 // panel is 400px wide, so there the poster links to the page instead.
@@ -400,7 +409,7 @@ function videoBlock(a, tryIt, { fragment }) {
     );
   const videoLine = ['Video', a.length, 'Narrated and captioned'].filter(Boolean).join(' · ');
   return (
-    `<div class="media"><video controls preload="none" poster="${poster}" src="/help/video/${esc(a.video)}"></video>` +
+    `<div class="media"><video controls preload="none" poster="${poster}" src="${esc(videoAddress(a.video))}"></video>` +
     `<div class="media-row"><span>${esc(videoLine)}</span>${tryIt}</div></div>`
   );
 }
@@ -431,7 +440,7 @@ export function trailerCard() {
   return (
     `<section class="card theatre">\n<h2>FullVision in Two Minutes</h2>\n` +
     `<p class="lead">What FullVision does, from a new class to printed report cards.</p>\n` +
-    `<div class="media"><video controls preload="none" poster="${poster}" src="/help/video/${TRAILER.video}"></video>` +
+    `<div class="media"><video controls preload="none" poster="${poster}" src="${esc(videoAddress(TRAILER.video))}"></video>` +
     `<div class="media-row"><span>Video · ${TRAILER.length} · Narrated and captioned</span>` +
     `${tryItLink({ demo: '/dashboard' })}</div></div>\n</section>`
   );

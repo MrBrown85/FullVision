@@ -64,6 +64,33 @@ walk:
     done:
       see: role=list[name="Students"] >> role=button[name="Hannah Berg Excused"]
       alt: Hannah Berg's row reads Excused, and the answers now wait only for Ethan.
+video: let-a-student-write-a-quiz-later.mp4
+length: 1:00
+scenes:
+  - say: 'A student who was away can have their own day to write a quiz. In Assignments, select the quiz, here Plant Growth Quick Check.'
+    steps:
+      - point role=link[name="Assignments"] @Assignments
+      - scroll main >> role=button[name="Plant Growth Quick Check"] @select
+      - click main >> role=button[name="Plant Growth Quick Check"] @Check
+  - say: 'Choose Grade Submissions. The quiz opens on a screen of its own.'
+    steps:
+      - click role=button[name="Grade Submissions"]
+  - say: 'In the list, select a student who reads Not Sent. Here it is Hannah.'
+    steps:
+      - click role=button[name=/^Hannah Berg/] @Hannah
+  - say: 'Then choose Writes Later. The day starts as tomorrow. To change it, pick a day beside On.'
+    steps:
+      - click role=region[name="Hannah Berg"] >> role=button[name="Writes Later"] @Later
+      - point role=region[name="Hannah Berg"] >> input[type="date"] @change
+  - say: 'The list now shows the day. Until then, the quiz is under Coming Up on the Student Page and cannot be started. On the day, it opens for that student.'
+    steps:
+      - point role=list[name="Students"] >> role=button[name=/^Hannah Berg Writes/] @list
+  - say: 'The rest of the class cannot see the right answers until everyone with a day has written the quiz. The button at the top names who the answers wait for.'
+    steps:
+      - point role=button[name=/^Answers Wait for/] @button
+  - say: 'To take the day off again, choose Writes Later a second time.'
+    steps:
+      - point role=region[name="Hannah Berg"] >> role=button[name="Writes Later"] @choose
 ---
 
 1. Choose **Assignments**.
