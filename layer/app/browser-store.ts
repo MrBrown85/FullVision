@@ -156,6 +156,9 @@ export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   if (theirs.length) await shelf().files.remove(theirs.map(({ id }) => id));
 }
 
+/** The name of every account whose data this phone has, as each of its rows' spaces begins. */
+export const accountsHere = async (): Promise<readonly string[]> => shelf().spaces();
+
 /** Nobody is signed in: the classes of whoever was go from the phone, and an answer still on its way brings none back. What had
     yet to be sent stays for that teacher's next sign-in. */
 export async function forgetClasses(): Promise<void> {

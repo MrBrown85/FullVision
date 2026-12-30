@@ -24,6 +24,8 @@ interface FileKept {
 interface Shelf {
   /** A space's rows in the order first written. Whoever asks is the one that wrote them. */
   read<T>(space: string): readonly (readonly [string, T])[];
+  /** The name of every space that has a row. */
+  spaces(): readonly string[];
   /** All of them or none. Throws when there is no room. */
   write(writes: readonly Write[]): void;
   readonly files: {

@@ -22,6 +22,15 @@ extension Store {
     }
   }
 
+  /// The name of every space that has a row, as a JSON list. Nil when they can't be read.
+  func spaces() -> String? {
+    lock.withLock {
+      var found: [String] = []
+      let answer = query("SELECT DISTINCT space FROM rows") { found.append(Self.quoted(text($0, 0))) }
+      return answer == SQLITE_DONE ? "[" + found.joined(separator: ",") + "]" : nil
+    }
+  }
+
   /// Several writes, all or none, in the file before this returns: '' once they are, 'full' when there is no room. Each is
   /// `{ space, key, value }`, `{ space, key }` to take one out, `{ space }` for all of a space, or `{ start }` for every
   /// space whose name starts so.

@@ -12,18 +12,6 @@ extension Teacher {
     return nil
   }
 
-  /// What a sign-in that ended by itself left on this phone goes once its teacher has been away more than 30 days: all that
-  /// Sign Out takes, and Sign In is up (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md).
-  func letOldWorkGo() async {
-    let opened = engine
-    guard await account.isAwayTooLong() else { return }
-    do { _ = try await door.signOut(true) } catch { return }  // nothing is half gone: the next opening tries again
-    guard engine === opened else { return }  // they signed out themselves meanwhile, and may be in again
-    if account.hasEnded { account.signOutHere() }  // a sign-in made meanwhile stays, and opens the app anew
-    reset()
-    if phase == .opening { await open() }
-  }
-
   func leaveDemo() async {
     _ = try? await door.signOut(true)
     leave(nil)
@@ -53,6 +41,25 @@ extension Teacher {
       await left.stop()
       await IconCount.clear()
     }
+  }
+
+  /// What a teacher left on this phone and never came back for goes after 30 days. It is the web's rule, and counts the days
+  /// itself (door/keptTooLong.ts). Asked as the app opens, and each time it is on screen again.
+  func letOldWorkGo() async {
+    guard !isDemo, await account.isClockRight() else { return }
+    let rule = "FullVisionTeacher.letOldWorkGo()"
+    if phase == .open { _ = try? await engine.call(rule) }
+    guard phase == .signIn, account.state == .signedOut else { return }
+    // A data layer with nobody in it, gone before anyone is let in.
+    let last = closing
+    closing = Task {
+      await last?.value
+      let nobodys = makeEngine()
+      try? await nobodys.start()
+      _ = try? await nobodys.call(rule)
+      await nobodys.stop()
+    }
+    await closing?.value
   }
 
   func resetDemo() async {

@@ -2,7 +2,7 @@
 // (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md): saves, photos, words half written, and the marks the new
 // layer has yet to send. The days count from the first one they were found not signed in, so a sign-in that ends while
 // FullVision is closed leaves them all 30 to come back in. What is nobody's counts from the day it was first seen.
-import { forgetAccount } from '../layer/browser-store.ts';
+import { accountsHere, forgetAccount } from '../layer/browser-store.ts';
 import type { TeacherId } from '../layer/ids.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
@@ -19,31 +19,26 @@ type Whose = TeacherId | typeof NOBODY;
 
 const TEACHERS = /^(?:fullvision |fv-outbox-aside-)([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})/;
 
-/** The day it is, where this device is. Null unless the site's own clock says the same, to within a day: a device whose
-    clock is wrong notes nothing and deletes nothing, and so does one with no internet. The iPhone app has no
-    such file to ask, and does this itself (TeacherKit's Account+Away.swift). */
-async function knownDay(): Promise<string | null> {
+/** Whether the site's own clock says the same as this device's, to within a day. One whose clock is wrong notes nothing and
+    deletes nothing, and so does one with no internet. */
+async function isClockRight(): Promise<boolean> {
   // oxlint-disable-next-line no-restricted-globals -- no data: only the clock of the site this page came from
   const answer = await fetch('/sw.js', { method: 'HEAD', cache: 'no-store' }).catch(() => null);
   // Netlify's date is now, however old its own copy of the file is: the answer's age isn't to be added.
-  const [said, here] = [Date.parse(answer?.headers.get('date') ?? ''), Date.now()];
-  return Math.abs(said - here) < DAY ? new Intl.DateTimeFormat('sv-SE').format(here) : null;
+  return Math.abs(Date.parse(answer?.headers.get('date') ?? '') - Date.now()) < DAY;
 }
+/** Where this device is. */
+const today = (): string => new Intl.DateTimeFormat('sv-SE').format(Date.now());
 const daysFrom = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 
 const isSignedIn = (whose: Whose): boolean => savedTeacher()?.id === whose;
 /** Whose what is in its own place is, with nobody signed in. */
 const inPlace = (): Whose => lastHere() ?? NOBODY;
 
-async function databases(): Promise<readonly string[]> {
-  // oxlint-disable-next-line eslint/no-restricted-globals -- only their names, which say whose each is
-  return (await indexedDB.databases().catch(() => [])).map(({ name }) => name ?? '');
-}
-
 /** Everyone something is kept for here, but whoever is signed in. */
 async function whoLeft(): Promise<readonly Whose[]> {
   await v2Queue.ready();
-  const names = [...namesFrom(['fullvision ', ASIDE]), ...(await databases())];
+  const names = [...namesFrom(['fullvision ', ASIDE]), ...(await accountsHere().catch(() => []))];
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id is a teacher's: each name is made of one
   const named = names.flatMap(name => (TEACHERS.exec(name)?.[1] as TeacherId | undefined) ?? []);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each is a teacher's id, as the queues keep them
@@ -69,13 +64,14 @@ async function forget(whose: Whose): Promise<void> {
   dropHere(awaySince(whose));
 }
 
-/** As FullVision opens, and again while it stays open: deletes what has waited too long for whoever isn't signed in. */
-export async function letOldWorkGo(): Promise<void> {
+/** As FullVision opens, and again while it stays open: deletes what has waited too long for whoever isn't signed in. The
+    iPhone app has no such file to ask for the time, and looks at the server's clock itself (Teacher+Leaving.swift). */
+export async function letOldWorkGo(isRight = isClockRight): Promise<void> {
   if (inDemoMode()) return;
   const teacher = savedTeacher();
   if (teacher) isHereNow(teacher.id);
-  const day = await knownDay();
-  if (!day || inDemoMode()) return;
+  if (!(await isRight()) || inDemoMode()) return;
+  const day = today();
   const left = await whoLeft();
   // Its days were of something that has gone: what is found next has its own.
   if (!left.includes(NOBODY)) dropHere(awaySince(NOBODY));

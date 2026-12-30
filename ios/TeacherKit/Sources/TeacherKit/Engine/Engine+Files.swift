@@ -66,9 +66,10 @@ extension Engine {
   private func rows() -> JSValue? {
     let store = self.store
     let read: @convention(block) (String) -> Any = { store.rows(in: $0) ?? NSNull() }
+    let spaces: @convention(block) () -> Any = { store.spaces() ?? NSNull() }
     let write: @convention(block) (String) -> String = { store.write(rows: $0) }
     let rows = JSValue(newObjectIn: context)
-    for (name, block) in ["read": read, "write": write] as [String: Any] {
+    for (name, block) in ["read": read, "spaces": spaces, "write": write] as [String: Any] {
       rows?.setObject(block, forKeyedSubscript: name as NSString)
     }
     return rows

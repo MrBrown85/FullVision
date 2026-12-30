@@ -36,7 +36,7 @@ public final class Account: EngineHost {
   @ObservationIgnored public var onNews: (News) -> Void = { _ in }
   @ObservationIgnored private nonisolated let current = Locked<TeacherSession?>(nil)
   @ObservationIgnored private let keeper: any SessionKeeper
-  @ObservationIgnored let defaults: UserDefaults
+  @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private nonisolated let newLine: @Sendable (URL) -> (any LiveLine)?
   @ObservationIgnored private let demoKey = "teacher-demo-mode"
   /// Signed in, and still signed in when the app is opened again.
@@ -82,7 +82,6 @@ public final class Account: EngineHost {
     current.set(session)
     defaults.set(false, forKey: demoKey)
     hasEnded = false
-    noteEnded(nil)
     state = .signedIn(session)
   }
 
@@ -102,7 +101,6 @@ public final class Account: EngineHost {
     current.set(nil)
     defaults.set(false, forKey: demoKey)
     hasEnded = false
-    noteEnded(nil)
     state = .signedOut
   }
 
@@ -182,7 +180,6 @@ public final class Account: EngineHost {
     case .failure(let problem):
       guard problem.isRefusal else { return nil }
       hasEnded = true
-      noteEnded(session.userID)
       onNews(.ended)
       return nil
     }

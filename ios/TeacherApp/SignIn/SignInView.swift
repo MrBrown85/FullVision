@@ -6,6 +6,7 @@ import TeacherKit
 /// with Google, Create Account and Try Demo Mode.
 struct SignInView: View {
   @Environment(Teacher.self) private var teacher
+  @Environment(\.scenePhase) private var scene
   @State private var email = ""
   @State private var password = ""
   @State private var busy = false
@@ -40,6 +41,7 @@ struct SignInView: View {
         }
       }
       .navigationDestination(isPresented: $creating) { CreateAccountView(email: email) }
+      .task(id: scene) { if scene == .active { await teacher.letOldWorkGo() } }
     }
   }
 

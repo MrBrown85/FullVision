@@ -237,12 +237,16 @@ export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   openNotes(nameFor(teacherId)).forget();
 }
 
+/** The name of every account whose data this browser has. Each is made of its teacher's id. */
+export async function accountsHere(): Promise<readonly string[]> {
+  // oxlint-disable-next-line eslint/no-restricted-globals -- they are this file's own databases
+  return (await indexedDB.databases()).flatMap(({ name }) => (name && isAccounts(name) ? [name] : []));
+}
+
 /** Nobody is signed in here: every account's classes go from this browser, so none is left on a shared computer. What had yet
     to be sent stays for that teacher's next sign-in. */
 export async function forgetClasses(): Promise<void> {
-  // oxlint-disable-next-line eslint/no-restricted-globals -- they are this file's own databases
-  const names = (await indexedDB.databases()).flatMap(({ name }) => (name && isAccounts(name) ? [name] : []));
-  for (const name of names) {
+  for (const name of await accountsHere()) {
     const database = await openDatabase(name);
     const work = database.transaction(['classes', 'marks', 'about'], 'readwrite');
     for (const store of ['classes', 'marks']) work.objectStore(store).clear();

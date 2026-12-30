@@ -1,5 +1,7 @@
 // What the app asks of the data layer beside the door: that it is on screen again, and that it has opened. The tests open
 // today's layer by its own names here (open, startDemo). Loaded last, after every file it calls.
+import { letOldWorkGo } from '../../data-api/keptTooLong.ts';
+
 const g = globalThis;
 
 // Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB. The new layer has no
@@ -40,6 +42,9 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
   shown() {
     g.document.dispatchEvent(new g.Event('visibilitychange'));
   },
+
+  /** What a teacher left here too long goes. The app asks once it knows the phone's clock is right. */
+  letOldWorkGo: () => letOldWorkGo(async () => true),
 
   /** Demo Mode, as the web's Try Demo Mode button starts it (shared/sign-in.ts): this device's data wiped and the
       sample class made by the web's own seed (CLAUDE.md rule 4). */

@@ -31,6 +31,7 @@ function fakeRows() {
     isFull: false,
     read: space =>
       `[${[...kept.values()].filter(r => r.space === space).map(r => `[${JSON.stringify(r.key)},${r.value}]`)}]`,
+    spaces: () => JSON.stringify([...new Set([...kept.values()].map(({ space }) => space))]),
     write(json) {
       if (this.isFull) return 'full';
       const next = new Map(kept);

@@ -4,9 +4,9 @@ import Testing
 @testable import TeacherApp
 @testable import TeacherKit
 
-/// What a sign-in that ended by itself left on this phone goes once its teacher hasn't been signed in here for 30 days, and
-/// nothing goes before that, or by a clock that is wrong (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md). The
-/// web's are e2e-saves/kept-too-long.spec.js.
+/// What a teacher left on this phone goes once they haven't been signed in here for 30 days, and nothing goes before that, or
+/// by a clock that is wrong (docs/decisions/2026-12-30-kept-work-goes-after-30-days.md). The days themselves are held by
+/// tests/phone-kept-too-long.test.js: here it is that the app asks, and when it may.
 @MainActor @Suite(.serialized, .noInternet)
 final class KeptWorkTests {
   private final class Keeper: SessionKeeper, @unchecked Sendable {
@@ -24,10 +24,10 @@ final class KeptWorkTests {
     url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
   private var waiting: String { "fullvision \(Self.teacher) waiting" }
 
-  /// A mark and a photo wait to be sent, and the sign-in kept here has run out.
+  /// A mark and a photo wait to be sent. Nobody is signed in.
   init() throws {
-    keeper.kept = .found(try Self.session(seconds: -10))
-    let change = #"{"id":"c1","classId":"k1","madeAt":1,"edits":[]}"#
+    let edits = #"[{"student":"s1","work":"a1","part":"note","put":"Good"}]"#
+    let change = #"{"id":"c1","classId":"k1","madeAt":1,"edits":\#(edits),"shows":\#(edits),"touched":[]}"#
     let row = ["space": waiting, "key": "c1", "value": change]
     let rows = try #require(String(bytes: try JSONEncoder().encode([row]), encoding: .utf8))
     #expect(store.write(rows: rows) == "")
@@ -41,7 +41,7 @@ final class KeptWorkTests {
     try #require(TeacherSession(answer: Data(answer(seconds).utf8)))
   }
 
-  private static func answer(_ seconds: Int) -> String {
+  private nonisolated static func answer(_ seconds: Int) -> String {
     """
     {"access_token":"a","refresh_token":"r","expires_in":\(seconds),"user":{"id":"\(teacher)","email":"t@example.ca"}}
     """
@@ -50,110 +50,112 @@ final class KeptWorkTests {
   private var isAllHere: Bool { store.rows(in: waiting)?.contains("c1") == true && store.waiting().contains("f1") }
   private var isAllGone: Bool { store.rows(in: waiting) == "[]" && store.waiting() == "[]" }
 
-  /// The server has said the sign-in is over, and the app has known it for so many `days`: nil, it has noted no day.
-  private func away(_ days: Double?) {
-    settings.set(Self.teacher, forKey: "teacher-ended")
-    settings.set(days.map { Date(timeIntervalSinceNow: -$0 * Self.day) }, forKey: "teacher-away-since")
+  private static let note = "fullvision \(teacher) away since"
+  private var noted: String? { store.get(Self.note) }
+
+  /// The day it was so many `days` ago, as the count writes it.
+  private static func date(_ days: Int) throws -> String {
+    let calendar = Calendar(identifier: .gregorian)
+    let parts = calendar.dateComponents(
+      [.year, .month, .day], from: try #require(calendar.date(byAdding: .day, value: -days, to: Date())))
+    return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
   }
 
-  /// The app opened, by which time it has looked.
-  @discardableResult
-  private func open(_ server: Wire.Server) async -> Teacher {
+  private func away(_ days: Int) throws { #expect(store.set(Self.note, try Self.date(days))) }
+
+  private func app(_ server: Wire.Server) -> Teacher {
     Wire.server.set(server)
     let wires = URLSessionConfiguration.ephemeral
     wires.protocolClasses = [Wire.self]
     let account = Account(keeper: keeper, defaults: settings, server: URLSession(configuration: wires)) { _ in nil }
-    let teacher = Teacher(account: account, store: store)
-    await teacher.openOnce()
-    return teacher
+    return Teacher(account: account, store: store)
   }
 
-  private var awaySince: Date? { settings.object(forKey: "teacher-away-since") as? Date }
-  private var isAwayFromToday: Bool { awaySince.map(Calendar.current.isDateInToday) == true }
-
-  @Test func after31DaysItIsAllGoneAndSignInIsUp() async {
-    away(31)
-    let app = await open(.init(isOver: true))
+  @Test func after31DaysItIsAllGoneAtSignIn() async throws {
+    try away(31)
+    let app = app(.init())
+    await app.letOldWorkGo()
     #expect(isAllGone)
     #expect(app.phase == .signIn)
-    #expect(keeper.kept == .nothing)
   }
 
-  @Test func on30DaysItIsAllHere() async {
-    away(30)
-    let app = await open(.init(isOver: true))
+  @Test func on30DaysItIsAllHere() async throws {
+    try away(30)
+    await app(.init()).letOldWorkGo()
     #expect(isAllHere)
-    #expect(app.account.state != .signedOut)
   }
 
-  /// However long ago they typed their password, nothing says they are away.
-  @Test func oneSignedInLosesNothingAndIsNotCounted() async {
-    await open(.init())
+  /// The server ended it while the app was closed, however long that was: the days begin once Sign In is up.
+  @Test func oneFoundToHaveEndedIsAskedToSignInAndCountsFromThatDay() async throws {
+    keeper.kept = .found(try Self.session(seconds: -10))
+    let app = app(.init(isOver: true))
+    await app.openOnce()
+    for _ in 0..<150 where app.phase != .signIn { try await Task.sleep(for: .milliseconds(100)) }
+    #expect(app.phase == .signIn)
+    #expect(noted == nil)
+    await app.letOldWorkGo()
     #expect(isAllHere)
-    #expect(awaySince == nil)
+    #expect(noted == (try Self.date(0)))
   }
 
-  /// The server ended it while the app was closed, however long that was.
-  @Test func oneFoundToHaveEndedCountsFromThatDay() async {
-    await open(.init(isOver: true))
+  @Test func oneSignedInLosesNothingAndIsNotCounted() async throws {
+    try away(80)
+    keeper.kept = .found(try Self.session(seconds: 3600))
+    let app = app(.init())
+    await app.openOnce()
+    #expect(app.phase == .open)
     #expect(isAllHere)
-    #expect(isAwayFromToday)
+    #expect(noted == nil)
   }
 
-  @Test func oneTheServerTakesBackLosesNothingAndIsNotCounted() async {
-    away(80)
-    await open(.init())
+  /// They type their password as the app asks whether the phone's clock is right.
+  @Test func oneWhoSignsInMeanwhileLosesNothing() async throws {
+    try away(80)
+    let app = app(.init(clockTakes: 2))
+    let asking = Task { await app.letOldWorkGo() }
+    try await Task.sleep(for: .milliseconds(300))
+    await app.signedIn(try Self.session(seconds: 3600))
+    await asking.value
+    #expect(app.phase == .open)
     #expect(isAllHere)
-    #expect(awaySince == nil)
-    #expect(settings.string(forKey: "teacher-ended") == nil)
   }
 
-  /// Back at the last moment, once all else has said that it goes.
-  @Test func theLookJustBeforeTheDeleteFindsThemBack() async {
-    away(80)
-    let app = await open(.init(isOver: true, takesBackOnceAskedTheDay: true))
+  @Test(arguments: [-400.0, -2, 2, 400]) func aPhoneWhoseClockIsWrongDeletesAndNotesNothing(_ days: Double) async throws
+  {
+    try away(80)
+    await app(.init(days: days)).letOldWorkGo()
     #expect(isAllHere)
-    #expect(awaySince == nil)
-    #expect(app.account.state != .signedOut)
-    #expect(app.phase != .signIn)
+    #expect(noted == (try Self.date(80)))
+    store.remove(Self.note)
+    await app(.init(days: days)).letOldWorkGo()
+    #expect(noted == nil)
   }
 
-  @Test(arguments: [-400.0, -2, 2, 400]) func aPhoneWhoseClockIsWrongDeletesAndNotesNothing(_ days: Double) async {
-    away(80)
-    let noted = awaySince
-    await open(.init(isOver: true, days: days))
-    #expect(isAllHere)
-    #expect(awaySince == noted)
-    away(nil)
-    await open(.init(isOver: true, days: days))
-    #expect(awaySince == nil)
-  }
-
-  @Test func withNoInternetNothingGoes() async {
-    away(80)
-    await open(.init(isGone: true))
+  @Test func withNoInternetNothingGoes() async throws {
+    try away(80)
+    await app(.init(isGone: true)).letOldWorkGo()
     #expect(isAllHere)
   }
 
   @Test func inDemoModeNothingGoes() async throws {
-    away(80)
-    keeper.kept = .nothing
+    try away(80)
     settings.set(true, forKey: "teacher-demo-mode")
-    let app = await open(.init(isOver: true))
+    let app = app(.init())
+    await app.openOnce()
     #expect(app.isDemo && app.phase == .open)
     #expect(isAllHere)
   }
 
-  /// FullVision's server, as far as this rule asks it. It keeps no class: every save is told to come back later.
+  /// FullVision's server, as far as this rule asks it. It has no class, and every save is told to come back later.
   private final class Wire: URLProtocol, @unchecked Sendable {
     struct Server: Sendable {
       /// The sign-in is over: it gives no new token.
       var isOver = false
-      /// Until the app has asked what day it is.
-      var takesBackOnceAskedTheDay = false
       /// How far its clock is from the phone's.
       var days = 0.0
       var isGone = false
+      /// The seconds it takes to say what day it is.
+      var clockTakes = 0.0
     }
     static let server = Locked(Server())
 
@@ -162,27 +164,31 @@ final class KeptWorkTests {
     override func stopLoading() {}
 
     override func startLoading() {
-      var server = Self.server.get()
-      if server.takesBackOnceAskedTheDay, request.url?.lastPathComponent == "health" {
-        server.isOver = false
-        Self.server.set(server)
-      }
+      let server = Self.server.get()
       guard let url = request.url, !server.isGone else {
         client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
         return
       }
       let ended = (400, #"{"error_code":"refresh_token_not_found","msg":"Refresh Token Not Found"}"#)
       let (status, body) =
-        url.lastPathComponent != "token" ? (503, "{}") : server.isOver ? ended : (200, KeptWorkTests.answer(3600))
+        switch url.lastPathComponent {
+        case "token": server.isOver ? ended : (200, KeptWorkTests.answer(3600))
+        case "my_classes": (200, "[]")
+        default: (503, "{}")
+        }
       let dates = DateFormatter()
       (dates.locale, dates.timeZone) = (Locale(identifier: "en_US_POSIX"), TimeZone(identifier: "GMT"))
       dates.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
       let now = Date(timeIntervalSinceNow: server.days * KeptWorkTests.day)
-      let answer = HTTPURLResponse(
+      let head = HTTPURLResponse(
         url: url, statusCode: status, httpVersion: nil, headerFields: ["Date": dates.string(from: now)])!
-      client?.urlProtocol(self, didReceive: answer, cacheStoragePolicy: .notAllowed)
-      client?.urlProtocol(self, didLoad: Data(body.utf8))
-      client?.urlProtocolDidFinishLoading(self)
+      let answer: @Sendable () -> Void = { [self] in
+        client?.urlProtocol(self, didReceive: head, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+      }
+      guard url.lastPathComponent == "health", server.clockTakes > 0 else { return answer() }
+      DispatchQueue.global().asyncAfter(deadline: .now() + server.clockTakes, execute: answer)
     }
   }
 }

@@ -7,5 +7,5 @@ When a teacher's sign-in ends by itself, what they hadn't sent or finished stays
 3. A teacher who is signed in, or has been within 30 days, loses nothing. Each teacher on a shared device has their own count. What nothing says whose it is counts from the day it is first found.
 4. A day counts only when the device's clock and the site's say the same. With no internet, or a clock that is wrong, nothing is deleted.
 5. Signing out still removes everything at once. Demo Mode deletes nothing, and the student page is not part of this.
-6. The iPhone app does it too. Nobody else can sign in there before that teacher signs out, so what goes is all that Sign Out takes, and Sign In is up.
+6. The iPhone app does it too, by the same count. Its Sign In comes up when the server ends a sign-in, so nobody is counted who was not asked to sign in.
 7. The Privacy Policy says it, in words Colin approved. There is no message in the app.

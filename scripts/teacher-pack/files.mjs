@@ -19,6 +19,7 @@
 //
 // FullVisionHost.rows, from the app: what the new data layer keeps (layer/app/), in the app's own database.
 //   read(space)         its rows in the order first written, JSON [[key, value], …], or null when they can't be read
+//   spaces()            the name of every space that has a row, JSON, or null when they can't be read
 //   write(json)         [{ space, key, value }, { space, key }, { space }, { start }], all or none → '' or what went
 //                       wrong ('full': no room). `value` is JSON text. The last three take out a row, a space, and
 //                       every space whose name starts so.
@@ -140,6 +141,7 @@ const shelf = {
     if (text == null) throw new Error('What this device kept can’t be read');
     return JSON.parse(text);
   },
+  spaces: () => JSON.parse(g.FullVisionHost.rows.spaces() ?? '[]'),
   write(writes) {
     const problem = g.FullVisionHost.rows.write(JSON.stringify(writes));
     if (problem) throw notKept(problem);

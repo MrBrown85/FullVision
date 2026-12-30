@@ -89,7 +89,7 @@ final class Teacher {
     connection.start(queue: .main)
   }
 
-  private func makeEngine() -> Engine {
+  func makeEngine() -> Engine {
     Engine(
       store: store, host: account, resources: resources,
       changed: { [weak self] from, to in Task { @MainActor in self?.changed(from, to) } },
@@ -152,7 +152,7 @@ final class Teacher {
   func signedIn(_ session: TeacherSession) async {
     isStarting = true
     defer { isStarting = false }
-    await closing?.value
+    await closed()
     account.signedIn(session)
     phase = .opening
     let day = await deletionDay()
@@ -164,8 +164,16 @@ final class Teacher {
     await open()
   }
 
+  /// Waits for what is still being closed.
+  private func closed() async {
+    while let closing {
+      await closing.value
+      if self.closing == closing { self.closing = nil }
+    }
+  }
+
   func startDemo() async {
-    await closing?.value
+    await closed()
     account.startDemo()
     await open()
   }
