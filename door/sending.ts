@@ -6,7 +6,7 @@ import type { ClassId } from './ids.ts';
 import { tellElsewhere } from './changes.ts';
 import { layer } from './parts.ts';
 import { meet, onSilence, Refused, savedTeacher } from './session.ts';
-import { CutOff } from './timeLimit.ts';
+import { CutOff, makeWay } from './timeLimit.ts';
 
 /** Long enough for one press's changes to go together. */
 const SOON = 50;
@@ -32,6 +32,8 @@ let hasList = false;
 let sending: Promise<void> | null = null;
 /** Whether the last round got through all it was asked for, though some classes may have failed in it. */
 let isRoundWhole = false;
+/** Whether the last failure was followed by another try at once. */
+let isHurried = false;
 type About = readonly ClassId[] | 'every class';
 /** What the next round is to ask for news of, beside those with something to send. Null: nobody has asked for a round. */
 let asked: About | null = null;
@@ -76,6 +78,14 @@ function sendIn(milliseconds: number, go = tryAgain): void {
   clearTimeout(timer);
   timer = setTimeout(go, milliseconds);
 }
+
+/** Whether something can go though a class got no good answer: it is another's. */
+function canGoNow(): boolean {
+  const { changes } = layer();
+  const isAsked = asked !== null && asked !== 'every class' && asked.some(id => !changes.hasFailed(id));
+  return line !== 'signed out' && (isAsked || changes.canGo());
+}
+const sendAsked = (): void => void send([]).catch(() => undefined);
 
 /** Whether the class list has come from the server since FullVision opened. */
 export const hasListCome = (): boolean => hasList;
@@ -123,7 +133,10 @@ async function sendAll(): Promise<void> {
   } catch (failure) {
     const now = lineAfter(failure);
     setLine(now);
-    if (now !== 'signed out') sendIn(wait);
+    // At once only once in a row, unless classes were got through: what can't even be begun isn't asked over and over.
+    isHurried = canGoNow() && (isRoundWhole || !isHurried);
+    if (isHurried) sendIn(SOON, sendAsked);
+    else if (now !== 'signed out') sendIn(wait);
     wait = Math.min(wait * 2, LONGEST_WAIT);
     throw failure;
   } finally {
@@ -138,6 +151,7 @@ function ask(about: About): void {
 async function send(about: About): Promise<void> {
   await allowed; // nothing is sent until the sign-in is checked
   ask(about);
+  if (sending && canGoNow()) makeWay();
   sending ??= sendAll();
   return sending;
 }
@@ -157,11 +171,11 @@ export async function isInStep(classId: ClassId): Promise<boolean> {
   }
 }
 
-/** After a change, or to hear what is new in a class. While there is no answer the next try is already set. */
+/** After a change, or to hear what is new in a class. While a class gets no answer its next try is already set. */
 export function sendSoon(classId?: ClassId): void {
-  const about = classId ? [classId] : [];
-  if (isAllowed && line === 'fine' && !sending) sendIn(SOON, () => void send(about).catch(() => undefined));
-  ask(about);
+  ask(classId ? [classId] : []);
+  if (sending && canGoNow()) makeWay();
+  if (isAllowed && !sending && (line === 'fine' || canGoNow())) sendIn(SOON, sendAsked);
 }
 
 /** The sign-in is good, so what waits may go. */

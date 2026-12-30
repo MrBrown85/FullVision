@@ -59,6 +59,8 @@ export interface Changes {
   send(about?: readonly ClassId[]): Promise<void>;
   /** Whether the last `send` that was to ask about this class got no good answer for it. */
   hasFailed(classId: ClassId): boolean;
+  /** Whether something waits in a class that didn't fail so. */
+  canGo(): boolean;
   /** Whether the last `send` ended for want of any answer: there is no internet, or no server. */
   isOut(): boolean;
   saving(): Saving;
@@ -203,6 +205,9 @@ class OneList implements Changes {
   }
 
   isOut = (): boolean => this.#isOut;
+
+  canGo = (): boolean =>
+    [...this.#classes].some(([classId, { kept }]) => kept.waiting.length > 0 && !this.hasFailed(classId));
 
   hasFailed = (classId: ClassId): boolean => this.#failed.has(classId);
 

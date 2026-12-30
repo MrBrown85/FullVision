@@ -7,8 +7,16 @@ const LIMIT = 30_000;
 /** One cut off is given twice as long the next time, up to this: on slower internet still, it comes in the end. */
 const LONGEST = 120_000;
 
+/** What is left of that once something else waits to go: a mark in another class isn't kept two minutes by one that hangs. */
+const WHILE_OTHERS_WAIT = 5_000;
+
 /** How often each has been cut off since it last came. */
 const cuts = new Map<string, number>();
+
+/** Those on their way that were cut off the last time. */
+const slow = new Map<string, () => void>();
+/** Something else waits to go: what was cut off before is soon cut off again. The first time, each has its whole limit. */
+export const makeWay = (): void => slow.forEach(hurry => hurry());
 
 export class CutOff extends Error {
   readonly took: number;
@@ -24,19 +32,25 @@ export async function inTime<T>(key: string, ask: (cut?: AbortSignal) => Promise
   const limit = Math.min(LIMIT * 2 ** before, LONGEST);
   // The iPhone app's engine has none: there the request is left to itself, and what it says is not heard.
   const cut = typeof AbortController === 'function' ? new AbortController() : null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timers: ReturnType<typeof setTimeout>[] = [];
   const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      cuts.set(key, before + 1);
-      reject(new CutOff(limit)); // before the request says it was cut
-      cut?.abort();
-    }, limit);
+    const stopIn = (milliseconds: number, times: number): void => {
+      const stop = (): void => {
+        cuts.set(key, times);
+        reject(new CutOff(limit)); // before the request says it was cut
+        cut?.abort();
+      };
+      timers.push(setTimeout(stop, milliseconds));
+    };
+    stopIn(limit, before + 1);
+    if (before) slow.set(key, () => stopIn(WHILE_OTHERS_WAIT, before));
   });
   try {
     const answer = await Promise.race([ask(cut?.signal), late]);
     cuts.delete(key);
     return answer;
   } finally {
-    clearTimeout(timer);
+    slow.delete(key);
+    timers.forEach(clearTimeout);
   }
 }
