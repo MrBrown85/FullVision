@@ -4,22 +4,22 @@ import type { AssessmentId, ChangeId, ClassId } from '../../../data-api/ids.ts';
 import type { PrintedWork } from '../../../data-api/printable.ts';
 import { keepRubricPrinting, readKeptRubricPrinting, readPrintable } from '../../../data-api/printable.ts';
 import { readPrintableRubric, readPrintedWork } from '../../../data-api/printable.ts';
-import type { DraftsLeftOut, PrintedStudent } from '../../../data-api/rubricPrints.ts';
-import { markPrinted, readDraftsLeftOut, readPrints, returnLeftOut } from '../../../data-api/rubricPrints.ts';
+import type { PrintedStudent } from '../../../data-api/rubricPrints.ts';
+import { markPrinted, readPrints } from '../../../data-api/rubricPrints.ts';
 import type { Sheet } from '../../../data-api/rubricSheets.ts';
 import { readBlankRubric, readBlankSheet, readSheets } from '../../../data-api/rubricSheets.ts';
 import { loadLevelWords } from '../../../data-api/rubricShown.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { print as printPage, PrintBox } from '../../../ui/PrintBox.tsx';
 import type { PrintAsked, RubricChoices } from '../model/choices.ts';
-import { chosenStudents, firstChoices, mayBePrinted, SIZES } from '../model/choices.ts';
+import { chosenStudents, firstChoices, SIZES } from '../model/choices.ts';
 import { LABELS } from '../model/labels.ts';
 import { fileParts, footWords, markedWords, printButton } from '../model/words.ts';
-import type { DraftsAnswer } from './Drafts.tsx';
 import { Drafts } from './Drafts.tsx';
 import { Pages } from './Pages.tsx';
 import { SheetPaper } from './RubricSheet.tsx';
 import { Settings } from './Settings.tsx';
+import { useDrafts } from './useDrafts.ts';
 import { useFit } from './useFit.ts';
 
 interface Props {
@@ -79,7 +79,7 @@ export function PrintRubrics(props: Props) {
         foot={draftsFirst.failed || footWords(sheets.length, isBlank, printable.kind, fit)}
         printWords={printButton(pages.length)}
         cancelWords={LABELS.cancel}
-        isOff={!sheets.length}
+        isOff={!sheets.length || draftsFirst.isWaiting}
         paper={
           <div ref={paper} lang="en">
             {pages}
@@ -92,6 +92,7 @@ export function PrintRubrics(props: Props) {
       {draftsFirst.drafts && (
         <Drafts drafts={draftsFirst.drafts} title={printable.title} onAnswer={draftsFirst.answer} />
       )}
+      {draftsFirst.question}
     </>
   );
 }
@@ -140,31 +141,6 @@ function useNow(run: () => void): () => void {
     if (asks) go();
   }, [asks]);
   return () => setTimeout(() => setAsks(was => was + 1));
-}
-
-/** In a class that holds grades, Print asks first about any draft it would leave out. */
-function useDrafts(classId: ClassId, choices: RubricChoices, students: readonly PrintedStudent[], onReady: () => void) {
-  const { assessmentId, isBlank } = choices;
-  const [drafts, setDrafts] = useState<DraftsLeftOut | null>(null);
-  const [failed, setFailed] = useState('');
-  return {
-    drafts,
-    failed,
-    forget: () => setFailed(''),
-    ask: () => {
-      const ids = mayBePrinted(choices, students);
-      const found = assessmentId && !isBlank ? readDraftsLeftOut(classId, assessmentId, ids) : null;
-      if (found) setDrafts(found);
-      else onReady();
-    },
-    answer: (answer: DraftsAnswer) => {
-      setDrafts(null);
-      if (answer === 'cancel' || !drafts || !assessmentId) return;
-      const isReady = answer === 'without' || returnLeftOut(classId, assessmentId, drafts);
-      if (isReady) onReady();
-      else setFailed(LABELS.returnFailed);
-    },
-  };
 }
 
 function inPages(sheets: readonly Sheet[], perPage: number): readonly (readonly Sheet[])[] {
