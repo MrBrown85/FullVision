@@ -11,9 +11,10 @@ import {
 import { PHOTO } from './send-screens.js';
 import { KEY, PHONE, SIGNED_OUT, TODAY, logOut, serve, signIn } from './student-card-fake.js';
 
-/* Who can see what, and a save. Cece leaves a tab open and signs out in another; Omar signs in there. The old tab
-   never signs Omar out, and never takes work of his waiting on the device (live-faults.md, G34). A browser puts a
-   tab nobody looks at to sleep: it hears of the sign-out only once it is looked at again (sleepy). */
+/* Who can see what, and a save. Cece leaves a tab open and signs out in another; Omar signs in there.
+   - The old tab never signs Omar out, and never takes work of his waiting on the device (live-faults.md, G34).
+     A browser puts a tab nobody looks at to sleep: it hears of the sign-out only once it is looked at again (sleepy).
+   - The old tab closes, whatever she was working on in it (G29). A sign-in that ends by itself closes no work. */
 
 test.use({ ...PHONE, serviceWorkers: 'block' });
 
@@ -33,9 +34,10 @@ const humanities = () => {
   const student = { enrollment_id: id(3), first_name: 'Cece' };
   return sampleCard(TODAY, { code: 'K7M4QX2P', enrollment: id(3), course, page: { ...base, student, course } });
 };
-const TICKS = { photos: true, files: true, writing: true, recording: false, link: false };
-const school = () =>
+const TICKS = { photos: true, files: true, writing: true, recording: true, link: false };
+const school = more =>
   fakeStudentSubmit({
+    ...more,
     cards: [sampleCard(TODAY), omar(), humanities()],
     sendWork: { [WORK.fair]: { open: true, students_send: 'photos_files', takes: TICKS } },
   });
@@ -73,17 +75,17 @@ async function addPhoto(page) {
 }
 
 /* Cece's tab, and another on the same browser with her page open. */
-async function twoTabs(page) {
+async function twoTabs(page, { answer, lost = [] } = {}) {
   const fn = school();
   await sleepy(page);
-  await serve(page, fn);
+  const posts = await serve(page, fn, { answer });
   await signIn(page);
   const other = await page.context().newPage();
   let down = false;
-  await serve(other, fn, { fail: body => down && body.route === 'send-start' });
+  await serve(other, fn, { fail: body => lost.includes(body.route) || (down && body.route === 'send-start') });
   await other.goto('/s/');
   await expect(other.getByRole('heading', { name: 'Assignments' })).toBeAttached();
-  return { fn, other, cut: on => (down = on) };
+  return { fn, other, posts, cut: on => (down = on) };
 }
 async function omarSignsIn(tab) {
   await tab.goto('/s/#ABCD-EFGH');
@@ -205,4 +207,142 @@ test('another class opened in Cece’s old tab never puts her sign-in back over 
   expect(await holds(other)).toBe(OMAR);
   await other.goto('/s/');
   await expect(other.getByRole('heading', { name: 'Assignments' })).toBeAttached();
+});
+
+const HERS = /Science Fair|My note|Saved words|Cece/;
+const settings = { takes_recording: true, takes_link: false, minutes: null, per: 'all', open: true };
+const ANSWERS = {
+  team: {
+    ok: true,
+    team: { state: 'none', members: [], can_start: true, needs_ok: false, max: null, by_teacher: false },
+  },
+  rec: { ok: true, assessment_id: WORK.fair, status: 'none', settings, me: 'cece', members: [], parts: [] },
+  'rec-list': {
+    ok: true,
+    recordings: [
+      {
+        assessment_id: WORK.fair,
+        settings,
+        summary: { status: 'none', parts: 0, ms: 0, last_at: null, new_from_partner: 0 },
+      },
+    ],
+  },
+};
+const answer = body => (ANSWERS[body.route] ? { status: 200, json: ANSWERS[body.route] } : null);
+
+/* Each screen a student works on, opened from Check and Hand In. */
+const SCREENS = {
+  'Check and Hand In': async page => {
+    await page.locator('#sp-send-note').fill('My note.');
+    await addPhoto(page);
+  },
+  'Write in FullVision': async page => {
+    await page.getByRole('button', { name: 'Write in FullVision' }).click();
+    await page.getByRole('textbox', { name: 'Your writing' }).click();
+    await page.keyboard.type('Saved words.');
+  },
+  'a group’s screen': async page => {
+    await page.getByRole('button', { name: 'Join Group' }).click();
+    await expect(page.locator('.sp-tm-foot, .sp-tm-text-btn').first()).toBeVisible();
+  },
+  'a recording': async page => {
+    await page
+      .getByRole('button', { name: /Record/ })
+      .first()
+      .click();
+    await expect(page.locator('#sp-rec-title')).toBeVisible();
+  },
+};
+
+for (const [name, work] of Object.entries(SCREENS))
+  test(`Cece signs out in another tab: ${name} closes, and Omar never sees it there`, async ({ page }) => {
+    const { other } = await twoTabs(page, { answer });
+    await openWork(page);
+    await work(page);
+    await logOut(other);
+    await closed(page);
+    expect(await page.locator('body').innerText()).not.toMatch(HERS);
+    // Omar signs in on that same tab, and opens the same work.
+    await omarSignsIn(page);
+    await openWork(page);
+    await expect(page.locator('#sp-send-note')).toHaveValue('');
+    await expect(page.locator('.sp-send-page')).toHaveCount(0);
+    expect(await page.locator('body').innerText()).not.toMatch(/My note|Saved words|Cece/);
+  });
+
+test('Cece’s last words go to the server before the tab closes, while it still knows her', async ({ page }) => {
+  // Her Sign Out hasn't reached the server.
+  const { other, posts } = await twoTabs(page, { lost: ['done'] });
+  await openWork(page);
+  await SCREENS['Write in FullVision'](page);
+  const saved = () =>
+    posts.filter(p => p.body.route === 'writing-save').map(p => JSON.stringify(p.body.body).replace(/\W+/g, ' '));
+  await expect.poll(() => saved().join()).toContain('Saved words');
+  await other.locator('.sp-head [data-act="settings-open"]').click();
+  await other.locator('.sp-set [data-act="logout-ask"]').click();
+  await other.waitForTimeout(450);
+  await page.keyboard.type(' Last words.');
+  await other.locator('.sp-logout [data-act="card-done"]').click();
+  await closed(page);
+  await expect.poll(() => saved().pop()).toContain('Saved words Last words');
+});
+
+test('Cece’s recording not sent yet stays on the device for her when the tab closes', async ({ page }) => {
+  const { other } = await twoTabs(page);
+  await openWork(page);
+  // One piece the server hasn't had (s/take-sync-device.ts: the student, the take, the piece, its number).
+  const key = 'take|' + [CECE, 't1', WORK.fair, '0'].map(encodeURIComponent).join('|');
+  await other.evaluate(k => window.AudioRecStore.put(k, 0, new Blob(['sound']), 'audio/mp4', 3000), key);
+  await logOut(other);
+  await closed(page);
+  await page.waitForTimeout(1000); // longer than the tab takes to tidy up
+  // Another student's sign-in here would take it away (docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md).
+  expect(await other.evaluate(() => window.AudioRecStore.keys())).toEqual([key]);
+});
+
+test('the server ends Cece’s sign-in, and another tab says so: her note and photo stay, till Omar signs in', async ({
+  page,
+}) => {
+  const { fn, other } = await twoTabs(page);
+  await openWork(page);
+  await SCREENS['Check and Hand In'](page);
+  fn.state.sessions = {};
+  await other.goto('/s/');
+  await closed(other);
+  expect(await holds(other)).toBe('');
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#sp-send-note')).toHaveValue('My note.');
+  await expect(page.locator('.sp-send-page')).toHaveCount(1);
+  await omarSignsIn(other);
+  await closed(page);
+  await expect(page.locator('#sp-send-note')).toHaveCount(0);
+});
+
+test('Cece signs in again after the server ended her sign-in: her note and photo go in from the old tab', async ({
+  page,
+}) => {
+  const { fn, other, posts } = await twoTabs(page);
+  await openWork(page);
+  await SCREENS['Check and Hand In'](page);
+  fn.state.sessions = {};
+  await other.goto('/s/');
+  await closed(other);
+  await signIn(other);
+  await expect(page.locator('#sp-send-note')).toHaveValue('My note.');
+  await page.getByRole('button', { name: 'Hand In', exact: true }).click();
+  const start = () => posts.find(p => p.body.route === 'send-start')?.body;
+  const now = await other.evaluate(key => JSON.parse(localStorage.getItem(key)).t, KEY);
+  await expect.poll(start).toMatchObject({ enrollment_id: CECE, session: now });
+  await expect.poll(() => [...fn.world.subs.values()].map(s => s.enrollment)).toEqual([CECE]);
+});
+
+test('Cece’s sign-in runs out of time with her writing: her words stay', async ({ page }) => {
+  await page.clock.install();
+  await serve(page, school({ lasts: 10 * 60 * 1000 }));
+  await signIn(page);
+  await openWork(page);
+  await SCREENS['Write in FullVision'](page);
+  await page.clock.fastForward(11 * 60 * 1000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.getByRole('textbox', { name: 'Your writing' })).toHaveText('Saved words.');
 });

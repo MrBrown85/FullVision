@@ -107,10 +107,8 @@ import type { StudentWriting } from './student.ts';
   }
 
   function back() {
-    var w = S!.writing;
+    var w = lastWords();
     if (!w) return;
-    takeFromPage(w);
-    if (w.dirty) save(w);
     D.remember(w);
     S!.writing = null;
     sheet = null;
@@ -123,6 +121,14 @@ import type { StudentWriting } from './student.ts';
   /** The page read into the writing, if it is on screen.*/
   function takeFromPage(w: StudentWriting) {
     if (sheet && current(w)) w.doc = E.read(sheet);
+  }
+
+  /** The editor is closing: what is unsaved goes to the server first. */
+  function lastWords() {
+    var w = S && S.writing;
+    if (w) takeFromPage(w);
+    if (w && w.dirty) save(w);
+    return w;
   }
 
   function schedule(w: StudentWriting) {
@@ -204,9 +210,7 @@ import type { StudentWriting } from './student.ts';
     status(w, 'saved');
   }
 
-  /**
-   * The status, changed in place.
-   **/
+  /** The status, changed in place. */
   function status(w: StudentWriting, s: string) {
     w.status = s;
     var el = root && current(w) ? root.querySelector('.sp-wr-status') : null;
@@ -329,16 +333,12 @@ import type { StudentWriting } from './student.ts';
         });
       }
     });
-    // Done: what is unsaved goes first, before app.js signs out and the editor empties (a capturing listener
-    // runs ahead of the page's own).
+    // Done: before app.js signs out and the editor empties (a capturing listener runs ahead of the page's own).
     document.addEventListener(
       'click',
       function (e) {
         var t = e.target as HTMLElement | null;
-        var w = S && S.writing;
-        if (!w || !t || !t.closest || !t.closest('[data-act="card-done"]')) return;
-        takeFromPage(w);
-        if (w.dirty) save(w);
+        if (t && t.closest && t.closest('[data-act="card-done"]')) lastWords();
       },
       true,
     );
@@ -373,6 +373,7 @@ import type { StudentWriting } from './student.ts';
 
   window.Writing = {
     open: open,
+    lastWords: lastWords,
     repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paint();
     },
@@ -392,8 +393,7 @@ import type { StudentWriting } from './student.ts';
     click: onClick,
     drawn: drawn,
     share: function (state, el) {
-      // A new state is a sign-out (Log Out, another tab, another card): the editor empties and
-      // nothing of the last student's writing stays on this device.
+      // A new state is a sign-out (Log Out, another tab, another card): nothing of the writing stays on this device.
       if (state !== S) {
         clearTimeout(timer);
         firstUnsaved = 0;

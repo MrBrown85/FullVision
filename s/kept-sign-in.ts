@@ -35,10 +35,40 @@ export function endsAt(s: StudentAppSession): number | null {
   return isFinite(t) ? t : null;
 }
 
-/** Signed out of `mine`: the device forgets it. A newer sign-in, another tab's, stays. */
-export function dropSignIn(mine: StudentAppSession | null): void {
+/** Whether a session's end, one a server gave it, has come. Nothing on the device ends a session with none: only Sign
+    Out, another card recognised, or the server refusing it. The one place that decides it. */
+export function over(s: StudentAppSession, now = Date.now()): boolean {
+  const end = endsAt(s);
+  return end != null && end <= now;
+}
+
+/** Signed out of `mine`: the device forgets it. A newer sign-in, another tab's, stays. `ended`: nobody signed out, it
+    ended by itself (its time, or the server), and the other tabs are told, as they can't tell from its going. They
+    hear each change in turn, so they read this one though it is gone at once. A tab asleep hears neither, and takes
+    it for a sign-out. */
+export function dropSignIn(mine: StudentAppSession | null, ended?: boolean): void {
   const there = readStored();
-  if (!there || there.token === mine?.token) dropAnySignIn();
+  if (there && there.token !== mine?.token) return;
+  if (there && ended) {
+    try {
+      localStorage.setItem(SESSION_KEY, endedMark(there));
+    } catch (e) {
+      /* storage full: taken for a sign-out */
+    }
+  }
+  dropAnySignIn();
+}
+// Eight of the token's 64 characters: enough to know it by, and no use to sign in with.
+const endedMark = (s: StudentAppSession) => JSON.stringify({ ended: s.token.slice(0, 8) });
+/** Another tab's word (a `storage` event) that `mine` ended by itself. */
+export function heardItEnd(e: StorageEvent | undefined, mine: StudentAppSession | null): boolean {
+  return !!mine && e?.key === SESSION_KEY && e.newValue === endedMark(mine);
+}
+
+/** The sign-in a student's open work goes on under: `mine`, or their own new one when `mine` ended by itself and they
+    have signed in again, on another tab. */
+export function goesOn(mine: StudentAppSession, there: StudentAppSession | null, now: number): StudentAppSession {
+  return there && there.enrollment === mine.enrollment && (mine.ended || over(mine, now)) ? there : mine;
 }
 
 /** Any sign-in the device keeps, forgotten: a card has been recognised here. */

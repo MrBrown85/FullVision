@@ -49,7 +49,7 @@
 import { StudentDemoLearning } from './demo-learning.ts';
 import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
-import { dropAnySignIn, dropSignIn, endsAt, readStored } from './kept-sign-in.ts';
+import { dropAnySignIn, dropSignIn, endsAt, goesOn, heardItEnd, over, readStored } from './kept-sign-in.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -70,6 +70,7 @@ export type StudentAppSession = {
   kept: boolean;
   size?: string;
   badge?: boolean;
+  ended?: boolean; // it ended by itself in another tab (s/kept-sign-in.ts)
 };
 /** What the Assignments press hands back (page-view.ts press): the screen's new keys, where to focus, and how it moves. */
 interface PressOut {
@@ -1169,16 +1170,6 @@ export interface StudentAppState {
     return now == null ? Date.now() : now;
   }
 
-  /* Why a session is over at `now`: 'ended' (the end a server gave it has
-     come), or '' while it is live. Nothing on the device ends a session
-     with no end: only Log Out, another card recognised, or the server
-     refusing it. The one place that decides it: the timer, the page being
-     shown again and the page being opened again all ask here. */
-  function over(s: StudentAppSession, now?: number) {
-    var end = endsAt(s);
-    return end != null && end <= clock(now) ? 'ended' : '';
-  }
-
   // Kept with no end, or with one this page can read that is still ahead.
   function keep(s: StudentAppSession) {
     var end = endsAt(s);
@@ -1205,8 +1196,8 @@ export interface StudentAppState {
   }
 
   // This tab's sign-in goes, and what it kept. One another tab has made since stays (s/kept-sign-in.ts).
-  function forget() {
-    dropSignIn(pageState.session);
+  function forget(ended?: boolean) {
+    dropSignIn(pageState.session, ended);
     // A questionnaire's draft from a card's page goes too (student.js): it is this tab's student's.
     StudentPage.wipeCardDrafts();
     // Quiz answers still waiting to be saved are this student's too, and their savers stop (s/quiz.js).
@@ -1280,7 +1271,7 @@ export interface StudentAppState {
     var hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
-    forget();
+    forget(!done);
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     if (done) {
@@ -1323,6 +1314,9 @@ export interface StudentAppState {
       (!!pageState.adding && !!pageState.session && has(ADDING_SCREENS, pageState.S.screen))
     );
   }
+  /* The screens a student works on. A sign-out in another tab closes them, or another student's sign-in. A sign-in
+     that ends by itself doesn't: the student is still here, and keeps their note, photos and words. */
+  var WORK_SCREENS = { send: 1, writing: 1, team: 1, rec: 1, 'rec-listen': 1, 'rec-revise': 1, 'rec-tr': 1 };
   var ADDING_SCREENS = { cardstart: 1, cardscan: 1, cardcheck: 1, cardnotme: 1, cardmessage: 1, loading: 1 };
 
   /* Is the session this tab shows still the device's, and still live?
@@ -1330,15 +1324,20 @@ export interface StudentAppState {
      shown again (the lid opened, the tab switched to, the Back button), so
      a list whose session is over is never drawn or uncovered. */
   function checkSession(now?: number) {
-    if (!pageState.session || pageState.S.demo || !showing()) return;
+    var working = has(WORK_SCREENS, pageState.S.screen);
+    if (!pageState.session || pageState.S.demo || !(working || showing())) return;
     if (pageState.session.kept) {
       var stored = readStored();
+      if (working) pageState.session = goesOn(pageState.session, stored, clock(now));
       // Done in another tab, or another student signed in there.
-      if (!stored || stored.token !== pageState.session.token) return leave(MESSAGES.signed_out);
-      // A Text Size chosen in another tab of this session.
-      adoptSize(stored);
+      if (stored ? stored.token !== pageState.session.token : !(working && pageState.session.ended)) {
+        // The words of the last few seconds go first: taken if the server still knows the sign-in.
+        window.Writing?.lastWords();
+        return leave(MESSAGES.signed_out);
+      }
+      adoptSize(stored); // a Text Size chosen in another tab of this session
     }
-    if (over(pageState.session, now)) return leave(MESSAGES.signed_out);
+    if (over(pageState.session, clock(now))) return working ? undefined : leave(MESSAGES.signed_out);
     return arm(now);
   }
 
@@ -2100,7 +2099,7 @@ export interface StudentAppState {
     var words = has(PAGE_WORDS, e) ? PAGE_WORDS[e as string] : '';
     if (words && pageState.session) {
       endOnServer(pageState.session.token);
-      forget();
+      forget(true);
     }
     pageState.S.page = null;
     pageState.S.reply = null;
@@ -2529,7 +2528,8 @@ export interface StudentAppState {
       window.addEventListener(name, uncover);
     });
     window.addEventListener('pagehide', cover);
-    window.addEventListener('storage', function () {
+    window.addEventListener('storage', function (e) {
+      if (pageState.session && heardItEnd(e, pageState.session)) pageState.session.ended = true;
       checkSession();
     });
     // Escape and Tab over Settings and Sign Out? (s/settings.js).
