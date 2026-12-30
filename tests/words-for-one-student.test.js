@@ -832,3 +832,25 @@ it('the same words told to two, each alone, don’t reach a third once students 
   typed.typeRowLevel(ANA, 'ask', 2);
   expect([comments(), marks.readMark(CAL).comment]).toEqual([['See me.', 'See me.'], '']);
 });
+
+/* Words from before it was noted whose they are, in a group students made. */
+it('hers stays hers in a class restored from a backup, though nothing was given to the group before it', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'comment', 'See me, Ana.');
+  wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
+  makeTeam('ana', 'ben');
+  const { marks: saved } = backup.classFile(parts.changes, ID);
+  expect(saved.find(({ student }) => student === 'ana').parts.find(({ part }) => part === 'wrote').put).toEqual({
+    'comment/': { put: 'See me, Ana.', from: null },
+    'line/plan': { put: 'Ana, plan first.', from: null },
+  });
+});
+
+it('hers stays hers when a row graded for each student is made the group’s again', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
+  makeTeam('ana', 'ben');
+  for (const isEach of [true, false]) parts.eachStudent.set(ID, LAB, [{ row: 'plan', isEach }]);
+  typed.typeRowLevel(BEN, 'plan', 2);
+  expect([levels('plan'), lines(), apart()]).toEqual([[2, 2], ['Ana, plan first.', ''], []]);
+});
