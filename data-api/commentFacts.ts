@@ -11,6 +11,7 @@ import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toAssessmentId, toClassId, toStudentId } from './ids.ts';
 import './layer.ts';
+import { fillOf } from '../layer/grades/scale.ts';
 import {
   _assessmentDate,
   assessmentCellValue,
@@ -157,6 +158,8 @@ export const levelText = (classId: ClassId, level: number): string => formatLeve
 export const levelName = (classId: ClassId, level: number): string => textOf(levelWord(classId, level));
 /** From 1 to 4, for its colour. */
 export const levelStep = (level: number): number => Math.max(1, Math.min(4, roundLevel(level)));
+/** How full a bar of it is, from 0 to 1. */
+export const levelBar = (level: number): number => fillOf(level) / 100;
 
 /** Each competency's folder, by its id. A class with no folders has none. */
 export const readFolderOf = kept((classId: ClassId): Readonly<Record<string, string>> => {
