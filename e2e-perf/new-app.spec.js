@@ -10,7 +10,7 @@
  */
 import { appendFileSync, readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { workIn } from './work-in.js';
+import { PIECE, workIn } from './work-in.js';
 
 const APP = process.env.SPEED_APP;
 const ROUNDS = Number(process.env.SPEED_ROUNDS) || 3;
@@ -18,10 +18,7 @@ const CPU = Number(process.env.PERF_CPU) || 4;
 /** In milliseconds. */
 const LIMITS = {};
 
-const LAB = 'Cell Microscope Lab';
-const THUMB = readFileSync(new URL('../assets/sample-work/cell-lab-cece-1-thumb.jpg', import.meta.url)).toString(
-  'base64',
-);
+const THUMB = readFileSync('assets/sample-work/cell-lab-cece-1-thumb.jpg').toString('base64');
 
 /** Puts the work in Demo Mode's log, its photos beside it, before the next page is opened. */
 async function putIn(page, { entries }) {
@@ -60,15 +57,26 @@ const grid = page => page.getByRole('grid', { name: 'Scores' });
 const grader = page => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Done' }) });
 const go = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 
-/** One round: every step's time, by its name. */
-async function round(page) {
-  const took = {};
+/** The piece's title in the Gradebook, which draws only the columns in sight. */
+async function titleOf(page) {
+  const title = page.getByRole('button', { name: new RegExp(`^${PIECE.title}`) });
+  if (!(await title.count()))
+    await grid(page).evaluate(sheet => {
+      for (const each of [sheet, ...sheet.querySelectorAll('*')]) each.scrollLeft = each.scrollWidth;
+      for (let up = sheet.parentElement; up; up = up.parentElement) up.scrollLeft = up.scrollWidth;
+    });
+  await title.waitFor();
+  return title;
+}
+
+/** One round: every step's time, by its name, into `took`. */
+async function round(page, took) {
   await page.goto(`${APP}/gradebook`);
   await grid(page).waitFor();
   took['Gradebook, opened'] = await page.evaluate(() => Math.round(performance.now()));
 
-  const column = await page.getByRole('button', { name: new RegExp(`^${LAB}`) }).getAttribute('data-title');
-  const cell = grid(page).locator(`[data-row][data-column="${column}"]`).first();
+  const column = await (await titleOf(page)).getAttribute('data-title');
+  const cell = page.locator(`[data-row][data-column="${column}"]`).first();
   const who = grader(page).locator('header p').first();
   took['Grader, from a cell'] = await timed(
     page,
@@ -83,14 +91,14 @@ async function round(page) {
     () => grader(page).getByRole('button', { name: 'Next Student' }).click(),
     () => expect(who).not.toHaveText(was),
   );
-  const levels = grader(page).getByRole('button', { name: /^(Emerging|Developing|Proficient|Extending)( [−+])?$/ });
-  const level = levels.and(page.locator('[aria-pressed="false"]')).first();
-  const name = await level.getAttribute('aria-label').then(said => said ?? level.textContent());
-  const pressed = await grader(page).getByRole('button', { name, exact: true, pressed: true }).count();
+  const levels = grader(page)
+    .getByRole('group', { name: PIECE.row, exact: true })
+    .getByRole('button', { name: /^(Emerging|Extending)( [−+])?$/ });
+  const at = (await levels.first().getAttribute('aria-pressed')) === 'true' ? 1 : 0;
   took['Grader, a level'] = await timed(
     page,
-    () => level.click(),
-    () => expect(grader(page).getByRole('button', { name, exact: true, pressed: true })).toHaveCount(pressed + 1),
+    () => levels.nth(at).click(),
+    () => expect(levels.nth(at)).toHaveAttribute('aria-pressed', 'true'),
   );
   took['Grader, closed'] = await timed(
     page,
@@ -98,7 +106,7 @@ async function round(page) {
     () => expect(grader(page)).toHaveCount(0),
   );
 
-  const card = page.getByRole('article', { name: LAB, exact: true });
+  const card = page.getByRole('article', { name: PIECE.title, exact: true });
   took['Assignments, from the Gradebook'] = await timed(
     page,
     () => go(page, 'Assignments').click(),
@@ -106,7 +114,7 @@ async function round(page) {
   );
   took['Assignments, a piece opened'] = await timed(
     page,
-    () => card.getByRole('button', { name: LAB, exact: true }).click(),
+    () => card.getByRole('button', { name: PIECE.title, exact: true }).click(),
     () => card.locator('section [data-row]').first().waitFor(),
   );
   took['Gradebook, from Assignments'] = await timed(
@@ -114,7 +122,6 @@ async function round(page) {
     () => go(page, 'Gradebook').click(),
     () => grid(page).waitFor(),
   );
-  return took;
 }
 
 const middle = all => [...all].sort((one, other) => one - other)[Math.floor(all.length / 2)];
@@ -129,7 +136,12 @@ test('the Gradebook, the Grader and Assignments are as quick as they were', asyn
     await putIn(page, workIn(Date.now()));
     const slow = await context.newCDPSession(page);
     await slow.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-    rounds.push(await round(page));
+    const took = {};
+    rounds.push(took);
+    await round(page, took).catch(async error => {
+      console.log(took, (await page.locator('body').ariaSnapshot()).slice(0, 6000)); // where it stopped
+      throw error;
+    });
     await context.close();
   }
   const steps = Object.keys(rounds[0]).map(name => {
