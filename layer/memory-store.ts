@@ -5,11 +5,20 @@ import type { KeptClass, KeptFile, Landing, Store } from './store.ts';
 
 const NOTHING: KeptClass = { number: null, marks: {}, waiting: [], refused: [] };
 
+/** One send at a time, in the order they ask. */
+function inTurn(): Store['asOnlySender'] {
+  let turn: Promise<unknown> = Promise.resolve();
+  return send => {
+    const mine = turn.then(send, send);
+    turn = mine.catch(() => undefined);
+    return mine;
+  };
+}
+
 export function memoryStore(device: string): Store {
   const classes = new Map<ClassId, KeptClass>();
   const files = new Map<FileId, KeptFile>();
   let listed: readonly ClassRow[] = [];
-  let turn: Promise<unknown> = Promise.resolve();
   const at = (classId: ClassId): KeptClass => classes.get(classId) ?? NOTHING;
   return {
     device,
@@ -49,10 +58,6 @@ export function memoryStore(device: string): Store {
     files: async () => [...files.values()],
     file: async id => files.get(id) ?? null,
     dropFile: async id => void files.delete(id),
-    asOnlySender(send) {
-      const mine = turn.then(send, send);
-      turn = mine.catch(() => undefined);
-      return mine;
-    },
+    asOnlySender: inTurn(),
   };
 }
