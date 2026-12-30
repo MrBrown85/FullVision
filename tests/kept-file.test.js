@@ -204,4 +204,130 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
       'Hand In File Only The file was not handed in. Check the internet connection, then try again.',
     );
   });
+
+  /* The last call fails while the phone is online: asked again after 2, 5 and 10 seconds. A repeat is answered with the
+     first one's outcome (database/functions/student-document.sql; e2e-saves/student-file.spec.js). */
+  describe('a file-finish the server did not answer', () => {
+    const FAULT = { ok: false, error: 'server' };
+    const tick = () => new Promise(r => setTimeout(r, 0));
+    /** A real card handing in a file. `finishes`: the answers to file-finish, in order, the last for all after it. */
+    async function handIn(finishes, uploads = [{ ok: true }]) {
+      const asked = [];
+      const waits = [];
+      const navigator = { onLine: true };
+      const state = { page: { student: { id: 's1' } } };
+      let puts = 0;
+      const requests = [];
+      const ctx = context(true, {
+        SendWriting,
+        StudentPage: {
+          paint: () => {},
+          whileCurrent: p => p,
+          askClass: async (route, body) => {
+            asked.push(route);
+            if (route === 'file-start') requests.push(body.request_id);
+            if (route === 'file-start') return { ok: true, submission_id: 'sub-1', upload_url: 'https://up.test/1' };
+            return finishes.length > 1 ? finishes.shift() : finishes[0];
+          },
+        },
+      });
+      Object.assign(ctx, {
+        navigator,
+        fetch: async () => (puts++, uploads.length > 1 ? uploads.shift() : uploads[0]),
+        setTimeout: (run, ms) => waits.push({ run, ms }),
+      });
+      runInNewContext(appSource('s/send-again.ts'), ctx);
+      runInNewContext(appSource('s/send-kept.ts'), ctx);
+      const host = { state: () => host.now, now: state, pieceOf: () => null };
+      const s = send({ real: true });
+      const press = async () => {
+        ctx.window.SendKept.press('word-keep-send', s, host);
+        await tick();
+      };
+      await press();
+      const count = route => asked.filter(r => r === route).length;
+      return {
+        s,
+        host,
+        press,
+        requests,
+        navigator,
+        waits,
+        counts: () => ({ starts: count('file-start'), puts, finishes: count('file-finish') }),
+        wait: async () => {
+          waits.at(-1).run();
+          await tick();
+        },
+      };
+    }
+
+    it('once: 2 seconds later it is handed in, with nothing uploaded again', async () => {
+      const t = await handIn([FAULT, { ok: true }]);
+      expect(t.s.busy).toBe(true);
+      expect(t.waits.map(w => w.ms)).toEqual([2000]);
+      await t.wait();
+      expect(t.s.step).toBe('sent');
+      expect(t.counts()).toEqual({ starts: 1, puts: 1, finishes: 2 });
+    });
+
+    it('every time: after 2, 5 and 10 seconds the card says it was not handed in', async () => {
+      const t = await handIn([FAULT]);
+      for (let i = 0; i < 3; i++) {
+        expect(t.s.busy).toBe(true);
+        await t.wait();
+      }
+      expect(t.waits.map(w => w.ms)).toEqual([2000, 5000, 10000]);
+      expect(t.counts()).toEqual({ starts: 1, puts: 1, finishes: 4 });
+      expect(t.s.busy).toBe(false);
+      expect(t.s.keptMessage).toBe('The file was not handed in. Check the internet connection, then try again.');
+    });
+
+    // Storage never puts a second file at one path: it answers 409, or 400 with a body that says 409.
+    it.each([
+      ['409', { ok: false, status: 409 }],
+      ['400 that says 409', { ok: false, status: 400, json: async () => ({ statusCode: '409', error: 'Duplicate' }) }],
+    ])('pressed again after every try failed, the file already up (%s): it is handed in', async (what, already) => {
+      const t = await handIn([FAULT, FAULT, FAULT, FAULT, { ok: true }], [{ ok: true }, already]);
+      for (let i = 0; i < 3; i++) await t.wait();
+      expect(t.s.step).toBeUndefined();
+      await t.press();
+      expect(t.s.step).toBe('sent');
+      expect(t.requests[1]).toBe(t.requests[0]);
+    });
+
+    it('another file chosen after every try failed is a request of its own, never the first file’s', async () => {
+      const t = await handIn([FAULT, FAULT, FAULT, FAULT, { ok: true }]);
+      for (let i = 0; i < 3; i++) await t.wait();
+      t.s.wordCant = { name: 'The Right One.pages', reason: 'pages', file: { size: 6000 } };
+      await t.press();
+      expect(t.s.step).toBe('sent');
+      expect(t.requests[1]).not.toBe(t.requests[0]);
+    });
+
+    it('an upload that is refused is not finished', async () => {
+      const t = await handIn([{ ok: true }], [{ ok: false, status: 403, json: async () => ({ error: 'no' }) }]);
+      expect(t.counts().finishes).toBe(0);
+      expect(t.s.keptMessage).toBe('The file was not handed in. Check the internet connection, then try again.');
+    });
+
+    it('a refusal is not asked again', async () => {
+      const t = await handIn([{ ok: false, error: 'grading_started' }]);
+      expect(t.waits).toEqual([]);
+      expect(t.counts().finishes).toBe(1);
+      expect(t.s.keptMessage).toBe('Grading has started. Ask your teacher.');
+    });
+
+    it('offline, or signed out while it waits: nothing more is asked', async () => {
+      const off = await handIn([FAULT]);
+      off.navigator.onLine = false;
+      await off.wait();
+      expect(off.counts().finishes).toBe(1);
+      expect(off.s.busy).toBe(false);
+      const out = await handIn([FAULT]);
+      out.host.now = { page: null };
+      await out.wait();
+      expect(out.counts().finishes).toBe(1);
+      expect(out.s.keptMessage).toBe('');
+    });
+  });
 });

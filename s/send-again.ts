@@ -1,6 +1,6 @@
 // @ts-check
-/* send-again.ts: the last call of a hand-in, asked again by itself while the phone is online (s/send.ts), and what Not
-   Handed In Yet says. */
+/* send-again.ts: a hand-in tried again. The last call, asked again by itself while the phone is online (s/send.ts,
+   s/send-kept.ts); what an upload's answer means when the file may be up already; and what Not Handed In Yet says. */
 
 const WAITS = [2000, 5000, 10000]; // before the second, third and fourth try
 
@@ -31,6 +31,21 @@ export function askAgain(
       }, WAITS[tries]);
     });
   });
+}
+
+/** An upload's answer: 'up' (the server has the file; one already there is an earlier try that landed), 'refused' or
+    'network'. */
+export function uploadSaid(res: Response): Promise<string> {
+  if (res.ok || res.status === 409) return Promise.resolve('up');
+  if (res.status >= 500) return Promise.resolve('network');
+  // Storage answers a file that is already there with 400 and a body that says 409.
+  return Promise.resolve(res.json()).then(
+    b =>
+      b && (String(b.statusCode) === '409' || /duplicate|already exists/i.test(String(b.error || '')))
+        ? 'up'
+        : 'refused',
+    () => 'refused',
+  );
 }
 
 /** Not Handed In Yet's line. `said`: why it did not go in when the phone was online; '' when it was offline. */

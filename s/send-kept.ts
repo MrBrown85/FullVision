@@ -11,13 +11,14 @@
    - press('word-keep-send', send, host): the file handed in as it is, with no pages and no writing. Demo Mode
      keeps it on the device (nothing is sent); a real card through the edge function: file-start, the file to its
      one-time link, file-finish (supabase/functions/student-submit/kept-routes.ts), which checks the bytes before
-     it is handed in. Then Handed In, as any send.
+     it is handed in, and is asked again when the server faults (s/send-again.ts). Then Handed In, as any send.
    - chosen(send, files, p): a PowerPoint, Excel, Keynote or Numbers file chosen on Check and Send (2026121901;
      Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need
      to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In File and
      Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose File adds for them.
    s/send-word.js and s/send-word-view.js call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
+import { askAgain, uploadSaid } from './send-again.ts';
 
 /** A kind of file kept as it is: what the server calls it, the app that opens it, and its type. */
 interface KeptKind {
@@ -196,6 +197,8 @@ export const SendKept = (function () {
     });
   }
 
+  const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
   /** The device's own day, as YYYY-MM-DD. */
   function today() {
     var d = new Date();
@@ -250,14 +253,26 @@ export const SendKept = (function () {
     done(send);
   }
 
+  /** file-finish, asked again while this student is still signed in to the class and the phone is online.*/
+  function finish(send: StudentSendJob, host: StudentSendHost, ask: () => Promise<StudentRouteReply>) {
+    const S = host.state();
+    return askAgain(ask, function () {
+      const now = host.state();
+      if (now !== S || !now.page || now.page.student.id !== send.student) return 'gone';
+      return offline() ? 'stop' : 'go';
+    });
+  }
+
   /**
    * A real card: file-start, the file to its link, file-finish.
    **/
-  function real(send: StudentSendJob, file: File, k: KeptKind) {
+  function real(send: StudentSendJob, file: File, k: KeptKind, host: StudentSendHost) {
     var ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, body, send.student);
     };
-    send.keptRequest = send.keptRequest || newId();
+    // The same file pressed again is the same request; another file never goes in as the first one.
+    if (!send.keptRequest || send.keptFile !== file) send.keptRequest = newId();
+    send.keptFile = file;
     const start = {
       assessment_id: send.id,
       intent: send.replace ? 'replace' : 'new',
@@ -280,9 +295,13 @@ export const SendKept = (function () {
           credentials: 'omit',
           referrerPolicy: 'no-referrer',
           cache: 'no-store',
-        }).then(function (res) {
-          return res.ok ? ask('file-finish', { submission_id: r.submission_id }) : null;
-        });
+        })
+          .then(uploadSaid)
+          .then(function (got) {
+            return got === 'up'
+              ? finish(send, host, () => ask('file-finish', { submission_id: r.submission_id }))
+              : null;
+          });
       })
       .then(null, function () {
         return null;
@@ -304,8 +323,8 @@ export const SendKept = (function () {
     send.keptMessage = '';
     StudentPage.paint();
     if (!send.real) return Promise.resolve(demo(send, host, k.kind));
-    if (typeof navigator !== 'undefined' && navigator.onLine === false) return Promise.resolve(refused(send, null));
-    return StudentPage.whileCurrent(real(send, c.file, k));
+    if (offline()) return Promise.resolve(refused(send, null));
+    return StudentPage.whileCurrent(real(send, c.file, k, host));
   }
 
   /**

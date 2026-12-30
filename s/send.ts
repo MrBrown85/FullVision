@@ -50,7 +50,7 @@ import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
 import { askHtml } from './send-ask.ts';
-import { askAgain, waitingLine } from './send-again.ts';
+import { askAgain, uploadSaid, waitingLine } from './send-again.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -825,8 +825,7 @@ export interface StudentSendState {
   }
 
   /* One file to its one-time upload link: PUT, the JPEG as the body, its
-     type and nothing else. → 'up' (the server has it; a file already there
-     is an earlier try that landed), 'refused', or 'network'. */
+     type and nothing else. → what uploadSaid (s/send-again.ts) makes of the answer. */
   function put(url: string | undefined, blob: Blob) {
     if (typeof fetch !== 'function' || typeof url !== 'string' || !/^https:\/\//.test(url)) {
       return Promise.resolve('refused');
@@ -838,26 +837,9 @@ export interface StudentSendState {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
-    }).then(
-      function (res) {
-        if (res.ok || res.status === 409) return 'up';
-        if (res.status >= 500) return 'network';
-        // Storage answers a file that is already there with 400 and a body that says 409.
-        return Promise.resolve(res.json()).then(
-          function (b) {
-            return b && (String(b.statusCode) === '409' || /duplicate|already exists/i.test(String(b.error || '')))
-              ? 'up'
-              : 'refused';
-          },
-          function () {
-            return 'refused';
-          },
-        );
-      },
-      function () {
-        return 'network';
-      },
-    );
+    }).then(uploadSaid, function () {
+      return 'network';
+    });
   }
 
   /* ── Where a real send's pages wait (IndexedDB) ──
