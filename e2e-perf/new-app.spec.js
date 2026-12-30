@@ -57,17 +57,8 @@ const grid = page => page.getByRole('grid', { name: 'Scores' });
 const grader = page => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Done' }) });
 const go = (page, name) => page.getByRole('navigation').getByRole('link', { name, exact: true });
 
-/** The piece's title in the Gradebook, which draws only the columns in sight. */
-async function titleOf(page) {
-  const title = page.getByRole('button', { name: new RegExp(`^${PIECE.title}`) });
-  if (!(await title.count()))
-    await grid(page).evaluate(sheet => {
-      for (const each of [sheet, ...sheet.querySelectorAll('*')]) each.scrollLeft = each.scrollWidth;
-      for (let up = sheet.parentElement; up; up = up.parentElement) up.scrollLeft = up.scrollWidth;
-    });
-  await title.waitFor();
-  return title;
-}
+/** The piece's title in the Gradebook. It is the newest, so its column is in sight as the page opens. */
+const titleOf = page => page.getByRole('button', { name: new RegExp(`^${PIECE.title}`) });
 
 /** One round: every step's time, by its name, into `took`. */
 async function round(page, took) {
@@ -75,7 +66,7 @@ async function round(page, took) {
   await grid(page).waitFor();
   took['Gradebook, opened'] = await page.evaluate(() => Math.round(performance.now()));
 
-  const column = await (await titleOf(page)).getAttribute('data-title');
+  const column = await titleOf(page).getAttribute('data-title');
   const cell = page.locator(`[data-row][data-column="${column}"]`).first();
   const who = grader(page).locator('header p').first();
   took['Grader, from a cell'] = await timed(
@@ -134,6 +125,11 @@ test('the Gradebook, the Grader and Assignments are as quick as they were', asyn
     await page.goto(`${APP}/login.html?demo=1`);
     await page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').first().waitFor();
     await putIn(page, workIn(Date.now()));
+    // Opened once with the work in, so this browser keeps the class with it, as a teacher's does.
+    await page.goto(`${APP}/gradebook`);
+    await expect(
+      page.getByRole('gridcell', { name: new RegExp(`, ${PIECE.title}: .*has photos$`) }).first(),
+    ).toBeVisible();
     const slow = await context.newCDPSession(page);
     await slow.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     const took = {};
