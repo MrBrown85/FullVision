@@ -12,17 +12,17 @@
 //          slow    it passes only on a faster machine
 //          being sorted since <day>    it failed, and nobody has said why yet: it may be a fault in the live app
 //   about  grade, save or access. Left out for anything else.
-//   match  for those three, what guards the same on the live layer: 'file: words from its title', or 'none: what is missing'
+//   match  for those three, what guards the same on the live layer: 'file: its test's full title', or 'none: what is missing'
 /** @type {Record<string, Record<string, readonly [why: string, about?: 'grade' | 'save' | 'access', match?: string]>>} */
 export const WAITING = {
   'new-add-work.spec.js': {
     'in Demo Mode › a sticker names its piece and says so, and two on one page name no one (N3 N8)': [
       'store',
       'access',
-      'database/tests/students.test.mjs: a sticker names the same student on every device',
+      'database/tests/students.test.mjs: a sticker names the same student on every device, and one from a sheet that was replaced still says whose it was',
     ],
     'in Demo Mode › one pile, two classes: each file goes to its own class, and a name in both waits (P1 P4 P6 P7 P10 P12)':
-      ['carry', 'access', 'e2e-saves/add-work.spec.js: a pile of files goes to the students it names'],
+      ['carry', 'access', 'none: one pile of files shared out between two classes'],
     'in Demo Mode › a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place':
       ['never'],
     'pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)': [
@@ -61,7 +61,7 @@ export const WAITING = {
     'a folder closed is saved with the teacher’s settings, for every device (F9)': [
       'fake',
       'save',
-      'database/tests/notes.test.mjs: starters, sentences, wording and choices are on every device, whatever class is open',
+      'database/tests/notes.test.mjs: a teacher’s own starters, sentences, wording and choices are on every device, whatever class is open',
     ],
   },
   'new-bulletins-following.spec.js': {
@@ -79,21 +79,25 @@ export const WAITING = {
     ],
     'in Demo Mode › an open list is read again when a student opens the bulletin (W10)': ['carry'],
     'signed in › one the server turns down comes back into the empty box with why, or waits under a full one (R7 R9 R10 R11)':
-      ['fake', 'save', 'database/tests/bulletins.test.mjs: one the server turns down keeps its words on the device'],
+      [
+        'fake',
+        'save',
+        'database/tests/bulletins.test.mjs: one the server turns down keeps its words on the device until the teacher has dealt with it',
+      ],
     'signed in › with no internet, words wait as Not Sent Yet and can be taken back (R3 R4)': [
       'fake',
       'save',
-      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page',
+      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page of its file is stored',
     ],
     'signed in › with no internet a file is refused, and the draft is kept (R5)': [
       'wanted',
       'save',
-      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page',
+      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page of its file is stored',
     ],
     'signed in › a refused edit is back in the box with why, and what was there is back too (V9 V11)': [
       'fake',
       'save',
-      'database/tests/bulletins.test.mjs: one the server turns down keeps its words on the device',
+      'database/tests/bulletins.test.mjs: one the server turns down keeps its words on the device until the teacher has dealt with it',
     ],
     'signed in › goes to the class that is open, and no other (P9)': [
       'fake',
@@ -103,22 +107,22 @@ export const WAITING = {
     'signed in › with a file the box waits until every page is up, and only then is it finished for students (R2)': [
       'wanted',
       'save',
-      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page',
+      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page of its file is stored',
     ],
     'signed in › a page that never goes up is tried again, then nothing is posted and the draft stays (R6)': [
       'wanted',
       'save',
-      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page',
+      'database/tests/bulletins.test.mjs: a bulletin posted with no internet is posted once, and nobody sees it before every page of its file is stored',
     ],
     'signed in › a refused pin goes back by itself, before the server says anything more (U9 T12)': [
       'wanted',
       'save',
-      'database/tests/bulletins.test.mjs: an edit made on one device and a pin on another are both kept',
+      'database/tests/access.test.mjs: a setting that is not possible is refused, and the one before it stays',
     ],
     'signed in › Pin and Delete show at once with no internet and go later (U9)': [
       'fake',
       'save',
-      'database/tests/bulletins.test.mjs: an edit made on one device and a pin on another are both kept',
+      'database/tests/bulletins.test.mjs: an edit made on one device and a pin on another are both kept, and work still a Draft is not named to students',
     ],
     'signed in › says when who has seen it could not be read, and one deleted elsewhere goes when Remind is pressed (W11 W12)':
       ['fake'],
@@ -144,12 +148,12 @@ export const WAITING = {
     'one press makes one set, ticked students are replaced once asked, and locks come off (I11 I14 J9)': [
       'store',
       'access',
-      "database/tests/people.test.mjs: only a class's own adults see, unlock or make its cards",
+      "database/tests/people.test.mjs: only a class's own adults see, unlock or make its cards, and none can read a code's tag",
     ],
     'each student has a sheet of stickers, and one keeps the same code (I21, I24)': [
       'store',
       'access',
-      'database/tests/students.test.mjs: a sticker names the same student on every device',
+      'database/tests/students.test.mjs: a sticker names the same student on every device, and one from a sheet that was replaced still says whose it was',
     ],
   },
   'new-class-settings-students.spec.js': {
@@ -157,7 +161,7 @@ export const WAITING = {
     'a change made offline is kept, and only the sync dot says so': [
       'carry',
       'save',
-      'database/tests/device.test.mjs: a level given offline shows at once, outlives closing the app',
+      'database/tests/device.test.mjs: a level given offline shows at once, outlives closing the app, and is stored when the internet is back',
     ],
     'a change that is refused says so in its row, and the words stay until they are saved': [
       'fake',
@@ -187,7 +191,7 @@ export const WAITING = {
     'Add Student saves one and starts the next, and a blank first name is refused (C5, C6, C8, C9)': [
       'fake',
       'save',
-      'e2e-saves/class-list.spec.js: a class list adds, renames and withdraws who is ticked',
+      'e2e-saves/class-list.spec.js: a class list adds, renames and withdraws who is ticked, every score stays with its student, and a save sent twice adds one student (G14-G18)',
     ],
   },
   'new-class-settings.spec.js': {
@@ -226,7 +230,7 @@ export const WAITING = {
     'the Student Page stays off when the server says no, and the tab says so (H3)': [
       'wanted',
       'access',
-      'database/tests/access.test.mjs: a mark the server refuses comes off, and what is stored shows again',
+      'database/tests/access.test.mjs: a setting that is not possible is refused, and the one before it stays',
     ],
     'drafts the server can’t count change nothing, nor does a count that comes after the teacher has gone (H9, H10)': [
       'fault',
@@ -249,12 +253,12 @@ export const WAITING = {
     'files held over Roll Call: where they go, or that nothing takes them, and never that when others do (N5 N6)': [
       'fake',
       'save',
-      'e2e-saves/add-work.spec.js: a pile of files goes to the students it names',
+      'e2e-saves/add-work.spec.js: a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)',
     ],
     'a folder dropped on Roll Call brings all its files, and nothing is saved before Add Work is pressed there (N8)': [
       'fake',
       'save',
-      'e2e-saves/add-work.spec.js: a pile of files goes to the students it names',
+      'e2e-saves/add-work.spec.js: a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)',
     ],
     'with only a question waiting, files are chosen for one of three, the next one due picked (M6 M7)': ['fake'],
     'Handed In on Paper from an open stack takes the name out of Not In and adds a page (G11)': [
@@ -265,7 +269,7 @@ export const WAITING = {
     'Cards or Grid goes to the account, and a flag is saved with one press (X2 Y9)': [
       'fake',
       'save',
-      'database/tests/notes.test.mjs: starters, sentences, wording and choices are on every device, whatever class is open',
+      'database/tests/notes.test.mjs: a teacher’s own starters, sentences, wording and choices are on every device, whatever class is open',
     ],
   },
   'new-dashboard-many-quizzes.spec.js': {
@@ -324,7 +328,7 @@ export const WAITING = {
     'saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)': [
       'carry',
       'save',
-      'tests/all-my-data-kept-answers-door.test.js: holds the same rows',
+      'tests/all-my-data-kept-answers-door.test.js: %s holds the same rows',
     ],
   },
   'new-expired-sign-in.spec.js': {
@@ -343,7 +347,7 @@ export const WAITING = {
     'a class first opened while a mark was being sent opens on a plane too, once the mark has gone': [
       'fake',
       'save',
-      'database/tests/device.test.mjs: a level given offline shows at once, outlives closing the app',
+      'database/tests/device.test.mjs: a level given offline shows at once, outlives closing the app, and is stored when the internet is back',
     ],
     'a sign-in the server refuses shows on the sync dot alone, whose click goes to sign in': [
       'fake',
@@ -375,17 +379,11 @@ export const WAITING = {
     'a link holds its student and its competency through a reload once the server names them (B19)': ['never'],
   },
   'new-gradebook-opening.spec.js': {
-    'shows the year so far, with no term to pick and none carried over (A3)': [
-      'never',
-      'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
+    'a class not on this device is loading until the server answers, not empty (A8)': [
+      'fake',
+      'access',
+      'none: a class called empty while it is still on its way',
     ],
-    'Back saves the score being typed, once, and not a typo or one left with Escape (part of A6)': [
-      'never',
-      'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
-    ],
-    'a class not on this device is loading until the server answers, not empty (A8)': ['fake'],
     'Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)': ['fake'],
     'Try Again that fails too says so again, and can be pressed again (A8)': ['fake'],
     'an answer to Try Again that comes after another class was picked leaves that class alone (A8)': ['fake'],
@@ -394,25 +392,20 @@ export const WAITING = {
       'save',
       'e2e-saves/offline.spec.js: marks made with no internet all land, though the app was closed before it came back',
     ],
-    'an average counts each student once, Excused never, and Missing by the grading style (L1 L2)': [
-      'never',
-      'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
-    ],
     'a quiz’s answers are counted once its class is here, and new ones at the next change (B13)': ['fake'],
   },
   'new-gradebook-rules.spec.js': {
     'work with no date is scored on the class’s own today (I7)': [
       'wanted',
       'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
+      'database/tests/assessments.test.mjs: a grade on work with no date counts from the day it was first given, whatever is typed later',
     ],
   },
   'new-grader-comment.spec.js': {
     'one status at a time, and Missing or Excused takes no level by key or click (M1 M4 M5 M6)': [
       'store',
       'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
+      'database/tests/marks.test.mjs: Missing work takes no score and says why, while the rest of the press lands; it can still be cleared',
     ],
   },
   'new-grader-levels.spec.js': {
@@ -476,24 +469,24 @@ export const WAITING = {
     'a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)': [
       'carry',
       'save',
-      'database/tests/students.test.mjs: a withdrawn person added again comes back to their place and marks',
+      'database/tests/students.test.mjs: a withdrawn person added again comes back to their place and marks, not to a second one',
     ],
   },
   'new-kept-copy-safe.spec.js': {
     'nothing in a kept copy loads, runs, leads away or covers the page, with the site’s rules off': [
       'store',
       'access',
-      "database/tests/access.test.mjs: a student's report and its printed pages are read by the class's adults",
+      'none: what a kept copy of a printed report could load or run',
     ],
     'nothing in a kept copy loads, runs, leads away or covers the page, with the site’s rules on': [
       'store',
       'access',
-      "database/tests/access.test.mjs: a student's report and its printed pages are read by the class's adults",
+      'none: what a kept copy of a printed report could load or run',
     ],
     'copies already kept show every part, word and style they went home with': [
       'store',
       'access',
-      "database/tests/access.test.mjs: a student's report and its printed pages are read by the class's adults",
+      'database/tests/reports.test.mjs: a printed report stays as it was printed when a mark changes, and opens on another device',
     ],
   },
   'new-observations-filters.spec.js': {
@@ -542,8 +535,16 @@ export const WAITING = {
       ['carry', 'access', 'none: private words kept off a printed report'],
     'each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s':
       ['never', 'access', 'none: a report printing another term’s words'],
-    'Print Reports, opened by its address, waits to hear which grades are returned': ['fake'],
-    'Write Comments, opened by its address, waits to hear which grades are returned': ['fake'],
+    'Print Reports, opened by its address, waits to hear which grades are returned': [
+      'fake',
+      'access',
+      'none: a report opened before its class has come',
+    ],
+    'Write Comments, opened by its address, waits to hear which grades are returned': [
+      'fake',
+      'access',
+      'none: a report opened before its class has come',
+    ],
   },
   'new-quiz-making.spec.js': {
     'signed in, New Quiz makes the form a quiz when the class’s answer comes, but not after 5 seconds (A4)': [
@@ -558,10 +559,14 @@ export const WAITING = {
     'in Demo Mode › a click of its own on a level already saved clears it': [
       'store',
       'grade',
-      'e2e-saves/quiz.spec.js: a quiz is made, taken, marked, returned, read by each student and printed',
+      'none: a level saved from a quiz’s answers, clicked again to clear it',
     ],
     'in Demo Mode › too few questions suggest no level, but one can be picked; an answer from before a change says so (K11 N9)':
-      ['carry'],
+      [
+        'carry',
+        'grade',
+        'tests/new-quiz-scores-same-as-today.test.js: a quiz’s answers come to the same marks and the same scores as in today’s app',
+      ],
     'signed in › answers that arrive late never show under another quiz, nor in another class (M5 X3)': [
       'fake',
       'access',
@@ -595,7 +600,7 @@ export const WAITING = {
     'a teacher with no classes and no password is sent a link to choose one': [
       'fake',
       'access',
-      'e2e-saves/new-teacher.spec.js: a new account makes its first class, and a score in it is stored',
+      'none: a link to choose a password, for an account without one',
     ],
   },
   'new-sign-in.spec.js': {
@@ -663,7 +668,7 @@ export const WAITING = {
     'an archived class’s student has that class’s marks, and changes save to it alone (A1)': [
       'carry',
       'grade',
-      'tests/new-grades-same-as-today.test.js: every grade is the one today’s app gives',
+      'none: an archived class’s student opened, and a level set by hand saved to that class alone',
     ],
     'offers View as Student only with the Student Page on (B3)': ['fake'],
     'Work shows while the class takes work, and Overview opens when it goes (D7 D8 D9)': ['fake'],
@@ -679,7 +684,7 @@ export const WAITING = {
     'view choices come back after signing out, from what the server was sent (J2)': [
       'fake',
       'save',
-      'database/tests/notes.test.mjs: starters, sentences, wording and choices are on every device, whatever class is open',
+      'database/tests/notes.test.mjs: a teacher’s own starters, sentences, wording and choices are on every device, whatever class is open',
     ],
   },
 };

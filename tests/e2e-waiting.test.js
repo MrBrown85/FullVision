@@ -3,9 +3,10 @@
  * leave the list longer than it is, and a grade, a save or who sees what may not wait without saying what guards it meanwhile.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { WAITING } from '../e2e/waiting.js';
+import { titlesIn } from './test-titles.js';
 
 const REASONS = ['fake', 'store', 'fault', 'wanted', 'never', 'carry', 'slow'];
 /** Failed on the live layer and nobody has said why yet, since that day. */
@@ -34,10 +35,11 @@ it('each says why, and one about a grade, a save or access says what guards it m
     if (!SORTING.test(why)) expect(REASONS, name).toContain(why);
     if (!about) continue;
     expect(['grade', 'save', 'access'], name).toContain(about);
-    const [, file, words] = /^([^:]+): (.+)$/s.exec(match) ?? [];
-    expect(words, `${name} names no match`).toBeTruthy();
+    const [, file, title] = /^([^:]+): (.+)$/s.exec(match) ?? [];
+    expect(title, `${name} names no match`).toBeTruthy();
     if (file === 'none') continue;
     expect(existsSync(file), `${name}: ${file}`).toBe(true);
-    expect(readFileSync(file, 'utf8'), name).toContain(words);
+    // The whole title of a test there, so whoever names it has read what it says it holds.
+    expect(titlesIn(file), name).toContain(title);
   }
 });
