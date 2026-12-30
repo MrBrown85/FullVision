@@ -242,7 +242,8 @@ const firstTries = ({ students }) =>
   });
 const answerOf = ({ sent }, { id }) => sent.answers.find(({ question_id: of }) => of === id)?.answer;
 
-/** What answers in one row read: by their points, or, where the question is worth none, by how they were answered. */
+/** What answers in one row read: by their points, or, where the question is worth none, by how they were
+    all answered. Where they were answered differently it reads as it did. */
 function rowReads(question, marks, plain) {
   const live = marks.filter(({ result }) => result !== 'out');
   const points = [...new Set(live.map(({ result, earned }) => (result === 'waiting' ? null : earned)))];
@@ -251,7 +252,7 @@ function rowReads(question, marks, plain) {
   const today = calc.quizByLevel(question) ? marks[0].result : (plain ?? calc.quizResult(shared, question.points));
   if (!live.length) return { points: null, today: 'out', result: 'out' };
   if (!isInParts(question) || plain) return { points: shared, today, result: today };
-  return { points: shared, today, result: results.length === 1 ? results[0] : 'partly' };
+  return { points: shared, today, result: results.length === 1 ? results[0] : today };
 }
 
 /** By Question. */

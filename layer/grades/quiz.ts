@@ -62,13 +62,13 @@ export function keyResult(question: Asked, said: Put): Result {
   return share === null ? 'waiting' : resultOf(share, 1);
 }
 /** What answers shown as one read as. `points`: what they all have, null when they differ or one waits. Points say nothing
-    of a question worth 0, so one answered in parts reads as they were answered. Any other kind reads Right there. */
+    of a question worth 0: one answered in parts reads as its answers do where they all read alike, and all else reads Right. */
 export function resultTogether(question: Asked, points: number | null, results: readonly Result[]): Result {
   if (points === null) return 'waiting';
   const worth = worthOf(question);
   const [first, ...rest] = results;
   if (worth > 0 || !first || !['blanks', 'match', 'order'].includes(question.kind)) return resultOf(points, worth);
-  return rest.every(each => each === first) ? first : 'partly';
+  return rest.every(each => each === first) ? first : resultOf(points, worth);
 }
 function pointsMark(points: number, worth: number): AnswerMark {
   const earned = Math.min(points, worth);

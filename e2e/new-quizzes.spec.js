@@ -648,7 +648,9 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText('Answers Shown to Everyone')).toBeVisible();
   });
 
-  test('a Blanks question worth 0 points still says By Question who had only part of it right', async ({ page }) => {
+  test('a Blanks question worth 0 points still says who had only part of it right, By Question and By Student', async ({
+    page,
+  }) => {
     const CELLS = 'sci8-quiz-plant-cells';
     const PROMPT = 'Fill in the blanks about how plants make food.';
     const question = page.getByRole('region', { name: 'Question 1', exact: true });
@@ -672,6 +674,11 @@ test.describe('in Demo Mode', () => {
     await openQuiz(page, CELLS, '&view=question');
     await expect(question.getByRole('textbox', { name: /^Points for This Answer/ })).toHaveValue('0');
     await isAsAnswered();
+    await button(page, 'Show the 3 other answers').click();
+    await question.locator('li[data-glide]').last().getByRole('listitem').first().getByRole('button').first().click();
+    await expect(answers(page).first()).toContainText(PROMPT);
+    await expect(answers(page).first()).toContainText('0 / 0');
+    await expect(answers(page).first().getByRole('img').first()).toHaveAccessibleName('Partly Right');
   });
 
   test('passes the accessibility check, but for the colours that wait on the owner', async ({ page }) => {
