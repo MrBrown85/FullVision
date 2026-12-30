@@ -92,7 +92,12 @@ const pointsOn = (d, outOf) => (outOf === 43 && d.chance(15) ? 36.98 : d.below(o
 
 /** Levels under the piece's own keys, and now and then under one it isn't about any more. */
 function partsOf(d, piece, competencies) {
-  if (piece.scoring === 'complete') return d.chance(85) ? [{ part: 'score', put: { complete: d.chance(60) } }] : [];
+  if (piece.scoring === 'complete') {
+    // Scored in points, before the work was changed to Complete/Incomplete. (Under 1 point, and with a total of their own,
+    // today's app shows Complete and counts less than all of it.)
+    const old = d.chance(30) && { points: d.of([0, 1, 65]), outOf: null };
+    return d.chance(85) ? [{ part: 'score', put: old || { complete: d.chance(60) } }] : [];
+  }
   if (piece.scoring === 'points') {
     const own = d.chance(12) ? piece.outOf - piece.dropped - 1 : null;
     return d.chance(88) ? [{ part: 'score', put: { points: pointsOn(d, piece.outOf), outOf: own } }] : [];
