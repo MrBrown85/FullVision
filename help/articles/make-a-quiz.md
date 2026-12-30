@@ -30,7 +30,6 @@ labels:
   - Choice
   - Question
   - More hours of light, taller plants
-  - No Competency
   - Points
   - Add Question
   - True or False
@@ -91,9 +90,7 @@ walk:
     alt: Question 1 with its words and two choices typed, and the circle beside the second choice ringed.
     crop: role=region[name="Quiz"]
   - do:
-      - scroll role=group[name=/^Question/] >> role=button[name=/No Competency/]
-      - click role=group[name=/^Question/] >> role=button[name=/No Competency/]
-      - click role=menuitemradio[name=/Data Patterns/]
+      - scroll role=group[name=/^Question/] >> role=button[name=/Data Patterns/]
       - click role=button[name="Done"]
     alt: Question 1 with Data Patterns as its competency and 1 point, and Done ringed.
     crop: role=group[name=/^Question/]
@@ -142,7 +139,7 @@ done:
   see: role=button[name="Back to Questions"]
   alt: The preview, with both questions and their choices as students read them.
 video: make-a-quiz.mp4
-length: 1:19
+length: 1:20
 # Narration and steps for the video: scripts/help-video/build.mjs
 scenes:
   - say: 'A quiz is an assessment that students answer on their own page. Open Assignments, select the arrow beside New Assessment, and choose New Quiz.'
@@ -169,11 +166,10 @@ scenes:
       - fill role=textbox[name=/^Choice A/] | More water, taller plants @Below
       - fill role=textbox[name=/^Choice B/] | More hours of light, taller plants @choice
       - click role=radio[name=/More hours of light, taller plants/] @circle
-  - say: 'Open the menu that reads No Competency and pick Data Patterns, so the answer counts toward it. Then choose Done.'
+  - say: 'The question counts toward Data Patterns, the competency you ticked. Its menu shows that, and changes it. Then choose Done.'
     steps:
-      - scroll role=group[name=/^Question/] >> role=button[name=/No Competency/] @Open
-      - click role=group[name=/^Question/] >> role=button[name=/No Competency/] @Competency
-      - click role=menuitemradio[name=/Data Patterns/] @Patterns
+      - scroll role=group[name=/^Question/] >> role=button[name=/Data Patterns/] @question
+      - point role=group[name=/^Question/] >> role=button[name=/Data Patterns/] @menu
       - click role=button[name="Done"] @Done
   - say: 'Under Add Question, pick another kind. For True or False, type a statement in the box, then choose the right answer below it. Choose Done again.'
     steps:
@@ -198,7 +194,7 @@ A class has quizzes once its Student Page is on: [Turn On the Student Page and P
 3. The form opens at its first question. Scroll up. Replace Quiz in **Assignment Title** with a title, here Plant Patterns Quiz. Then choose a **Category**, here **Quizzes & Checks**.
 4. Choose + **Choose Competencies**. Tick what the quiz assesses, here **Data Patterns**, then choose **Done**.
 5. The first question is a **Choice** question. Type the **Question** and its choices. Then select the circle beside the right answer, here **More hours of light, taller plants**.
-6. Open the menu that reads **No Competency** and choose **Data Patterns**. Set the **Points**, then choose **Done**.
+6. The question counts toward the competency you ticked: its menu reads **Data Patterns**. With more than one ticked, choose there. Set the **Points**, then choose **Done**.
 7. Under **Add Question**, choose a type, here **True or False**. Type the **Question**, choose the **Right Answer**, here **False**, then choose **Done**.
 8. Choose **Create Assessment**. Scroll to the foot of the list: the quiz reads **No Answers Yet**.
 
