@@ -16,7 +16,7 @@ Open `StudentApp.xcodeproj` in Xcode and press Run. The first time, Xcode asks t
 
 ## On a Real iPhone
 
-**Update no phone before `12-late.sql` is live.** It is the server's job that brings over what the old app had yet to send.
+**What the old teacher app had yet to send goes to the old tables, and nothing brings it over to FullVision from there,** though the dot says All changes saved. So before the update, open the old app once with internet and wait for those words. Whoever looks after the database counts what reached the old tables since December 29, before that, after it and after the new app has opened, and what is found is entered again by hand.
 
 1. For the teacher's app, run `npm ci` once in the repository's folder, in Terminal. It downloads the packages the app is built with, and needs Node 24 (nodejs.org) on the Mac.
 2. On the iPhone, turn on Settings › Privacy & Security › Developer Mode. The phone restarts. The switch is there once the phone has been plugged into a Mac with Xcode.

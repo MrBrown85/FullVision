@@ -1,5 +1,6 @@
 // What waited on this device when FullVision moved to the new database, photos and files too: today's code sends it to
-// today's tables, as it did, and a job on the server brings it over from there. This goes when today's database does.
+// today's tables, as it did. Nothing brings it over from there since Dec 29 2026 (docs/ARCHITECTURE.md, The old tables).
+// This goes when today's database does.
 import '../data-api/layer.ts';
 import { resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
 import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';

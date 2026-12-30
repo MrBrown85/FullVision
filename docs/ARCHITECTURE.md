@@ -71,7 +71,7 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 - **Signing out** deletes the account's database from the browser, after saying what would be lost.
 - **Demo Mode** is a server in the page (`layer/demo/`) with the database's own rules, holding `door/sampleClass.json`. The database's tests run on it too (`npm run test:demo-server`).
 
-What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and `fv-move-keep` brings it over (below).
+What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and nothing brings it over from there (below).
 
 ## Grades
 
@@ -97,7 +97,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).
 - **Stored files.** The bucket `work` holds a class's files as `<class>/<file>`, and `student-takes` the pieces of a recording being made. The old buckets stay beside them: `student-photos`, `student-audio`, `work-originals`, `handout-files`, `bulletin-files`, `quiz-pictures`.
 - **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
-- **The old tables.** `fv-move-keep` runs `fv_move.keep_all()` every minute. It brings to the new tables what a device or an older app still saves to the old ones, and copies back what is made on the new side, so FullVision could go back. Stored files are copied by hand (`scripts/copy-class-files.mjs`). This goes on until the old tables are locked, which has no date. They are kept until after July 2027 and deleted only on Colin's word.
+- **The old tables.** `fv-move-keep`, the job that kept the two sides the same, is off since December 29 2026. What a device or an older app still saves to the old tables stays there: it is counted, reading only, and entered again by hand (Colin: "Yes, just check"). The old tables are not locked. They are kept until after July 2027 and deleted only on Colin's word.
 - **The old tables' shape.** [`schema.generated.sql`](schema.generated.sql) is the exact live shape of `public` and `student_submit`; CI fails when it drifts. Every table there has RLS, through the `fv_owns_*` functions, and is written only through `public` RPCs. The file leaves out the new database's own functions. [`../schema.sql`](../schema.sql) is a hand-written reading guide to the old tables.
 - **Still in the old tables:** a teacher's account row, which Delete My Account and Restore Account change, and the app icon count sent to a phone while FullVision is closed (`badge-push`).
 - **Changes:** [`migrations.md`](migrations.md). Nothing is tested against `gradebook-prod`.

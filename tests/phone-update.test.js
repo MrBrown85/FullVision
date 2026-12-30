@@ -1,7 +1,7 @@
 /**
  * The iPhone teacher app updated on a phone whose app, from before FullVision moved, still had a mark and a page of work to
- * send. The updated app sends each once to today's tables, whence a job on the server brings them over. Where those take
- * nothing any more, the dot and Sign Out say so however often the app is opened, and what was refused is still on the phone.
+ * send. The updated app sends each once to today's tables, where they are counted (ios/README.md). Where those take nothing
+ * any more, the dot and Sign Out say so however often the app is opened, and what was refused is still on the phone.
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
