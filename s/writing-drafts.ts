@@ -6,7 +6,10 @@ import type { WritingDoc } from '../types/strict/L0-04'; // @ts-check
    writing-routes.ts), or in Demo Mode in the page's state (S.demoWriting), which every sign-out replaces. This
    file asks for a draft, saves one against the revision it last had, and keeps, in memory only, what Check and
    Send's card shows of the writing on this device: the last draft seen, and whether a save of it is still going
-   in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear). */
+   in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear).
+
+   Writing already handed in is the student's only copy until it is a draft again: Replace hands in the draft in its
+   place, and the server deletes what was replaced. keepSent makes it the draft before either Replace or Withdraw. */
 /** A draft's piece: whose it is and which, and (for a save) the revision it last had. */
 export interface DraftKey {
   id: string;
@@ -27,7 +30,11 @@ export interface DraftSeen {
   savedAt?: string;
   fromSent?: boolean;
   comments: DraftQuote[];
+  /** The writing handed in, beside a draft. */
+  sent?: WritingDoc | null;
 }
+/** What keepSent answers: '' once the writing handed in is safe, or why it isn't yet. */
+export type DraftNotKept = '' | 'unread' | 'unsaved';
 /** What Check and Send's card shows of the writing on this device. */
 export interface DraftHeld {
   doc: WritingDoc;
@@ -40,12 +47,15 @@ export interface DraftHeld {
 /** A piece of the page's state that holds Demo Mode's drafts. */
 /** The writing model's own document type, a little narrower than WritingDoc (its marks are only ever true). */
 type ModelDoc = Parameters<typeof WritingModel.plainText>[0];
-type DraftState = Pick<StudentPageState, 'demoWriting'>;
+type DraftState = Pick<StudentPageState, 'demoWriting'> & Partial<Pick<StudentPageState, 'demoSent'>>;
 
 export const WritingDrafts = (function () {
   'use strict';
   var M = window.WritingModel;
   var StudentPage = window.StudentPage;
+  // Until this day a draft begun after Replace started empty, without the writing handed in. One saved since holds it, or
+  // the student took it out. This and beside() can go after June 2027.
+  var STARTED_EMPTY_UNTIL = Date.parse('2027-01-04T00:00:00-08:00');
   var DEMO_MS = 250; // Demo Mode's save takes a moment, as the server's would
   var drafts: Record<string, DraftHeld> = {}; // 'student:piece' → { doc, rev, chars, waiting }
 
@@ -62,16 +72,18 @@ export const WritingDrafts = (function () {
     return { ...of, ...none, doc, savedText: JSON.stringify(doc), status: 'opening' };
   }
 
-  /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. A revision with no draft
-      yet starts from the writing returned (fromSent).*/
+  /** {doc, rev, fromSent} for the piece, or null when the server could not be asked. With no draft yet it starts from
+      the writing handed in or returned (fromSent).*/
   function fetch(S: DraftState | null, w: DraftKey): Promise<DraftSeen | null> {
     if (!w.real) {
       var kept = (S!.demoWriting || {})[keyOf(w)];
       var sample = w.revision && window.WritingReturned ? window.WritingReturned.demoOf(w.id) : null;
+      var rec = S!.demoSent && S!.demoSent[w.id];
+      var handed = sample ? sample.body : rec && rec.writing ? rec.writing.doc : null;
       var mine = kept
         ? { doc: kept.doc, rev: kept.rev, savedAt: kept.at || '' }
-        : sample
-          ? { doc: sample.body, rev: 0, fromSent: true }
+        : handed
+          ? { doc: handed, rev: 0, fromSent: true }
           : { doc: M.empty(), rev: 0 };
       return Promise.resolve(Object.assign(mine, { comments: quoted(sample) }));
     }
@@ -81,9 +93,15 @@ export const WritingDrafts = (function () {
       // Revising: the comments given on the writing returned, beside the editor (W7).
       var comments = w.revision ? quoted(sent) : [];
       if (res.draft) {
-        return { doc: res.draft.body, rev: res.draft.rev, comments: comments, savedAt: res.draft.saved_at || '' };
+        return {
+          doc: res.draft.body,
+          rev: res.draft.rev,
+          comments: comments,
+          savedAt: res.draft.saved_at || '',
+          sent: (sent && sent.body) || null,
+        };
       }
-      if (w.revision && sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true, comments: comments };
+      if (sent && sent.body) return { doc: sent.body, rev: 0, fromSent: true, comments: comments };
       return { doc: M.empty(), rev: 0, comments: comments };
     });
   }
@@ -180,6 +198,42 @@ export const WritingDrafts = (function () {
     });
   }
 
+  /** A draft that started empty after Replace, with the writing handed in put above it; null when the draft stands. */
+  function beside(got: DraftSeen): WritingDoc | null {
+    if (!got.sent || !(Date.parse(got.savedAt || '') < STARTED_EMPTY_UNTIL)) return null;
+    if (M.plainText(got.doc as ModelDoc).includes(M.plainText(got.sent as ModelDoc))) return null;
+    var typed = M.charCount(got.doc as ModelDoc) > 0 ? got.doc.blocks : [];
+    return { v: 1, blocks: got.sent.blocks.concat(typed) } as WritingDoc;
+  }
+
+  /** The writing handed in made the draft, before Replace or Withdraw can take it away. A draft begun since stands, and
+      so do words here not saved yet. `alive` as for save. */
+  function keepSent(S: DraftState | null, send: DraftKey, alive: () => boolean): Promise<DraftNotKept> {
+    var w = { id: send.id, student: send.student, real: !!send.real, revision: !!send.revision, rev: 0 };
+    var mine = draftOf(w);
+    if (mine && (mine.waiting || mine.other)) return Promise.resolve('');
+    return fetch(S, w).then(function (got): DraftNotKept | Promise<DraftNotKept> {
+      if (!got || !alive()) return 'unread';
+      var doc = got.fromSent ? got.doc : w.revision ? null : beside(got);
+      if (!doc) {
+        remember({ id: w.id, student: w.student, doc: got.doc, rev: got.rev, dirty: false, saving: false });
+        return '';
+      }
+      var whole = doc;
+      w.rev = got.rev;
+      remember({ id: w.id, student: w.student, doc: whole, rev: w.rev, dirty: false, saving: true });
+      return save(S!, w, whole, alive).then(function (res): DraftNotKept | Promise<DraftNotKept> {
+        if (!alive()) return 'unsaved';
+        if (res && res.ok === true) {
+          remember({ id: w.id, student: w.student, doc: whole, rev: res.rev!, dirty: false, saving: false });
+          return '';
+        }
+        delete drafts[keyOf(w)];
+        return res && res.error === 'changed' ? keepSent(S, send, alive) : 'unsaved';
+      });
+    });
+  }
+
   /**
    * Sent: the draft is the server's now (or Demo Mode's sent work).
    **/
@@ -202,6 +256,7 @@ export const WritingDrafts = (function () {
     clash: clash,
     unsaved: unsaved,
     prefetch: prefetch,
+    keepSent: keepSent,
     sent: sent,
     clear: clear,
   };

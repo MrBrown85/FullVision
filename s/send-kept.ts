@@ -176,7 +176,7 @@ export const SendKept = (function () {
       '<button type="button" class="sp-btn ' +
       look +
       ' sp-wd-again sp-wd-keep-send" data-act="word-keep-send"' +
-      (send.busy ? ' disabled' : '') +
+      (send.busy || window.SendWriting.waiting(send) ? ' disabled' : '') +
       '>' +
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" ' +
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +

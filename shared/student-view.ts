@@ -755,7 +755,7 @@ export const StudentView = (function () {
      sent counts work sent and not back yet; it is 0 without a `work` reply
      (S5-F2). A piece's send: null, or { takes, kinds, open, closesOn,
      lateNow, sent: null | { at, pages, late, note, byTeacher, onPaper,
-     grading, canChange, canSend, teacherPages, thumbs } } (sendOf). */
+     grading, canChange, canSend, teacherPages, writing, thumbs } } (sendOf). */
   /* What the `work` reply says about sending one piece (S5-F2; the contract is
      migrations/local-test/batch-b-contract.md, `work`), or null when the class takes no work or the piece takes
      none and has none in. Read as the contract types it; anything else reads as none. kinds is `takes`
@@ -788,9 +788,9 @@ export const StudentView = (function () {
             canChange: sent.can_change === true,
             // Work the teacher added that the student can send onto (ruling 107: their pages go first).
             canSend: sent.sent_by === 'teacher' && sent.can_send === true,
-            // How many of the pages the teacher added. Not in the contract's `work` yet (Demo Mode's own):
-            // the Unsend line that names them needs it from the server.
+            // How many of the pages the teacher added: Demo Mode's own, not in the contract's `work` yet.
             teacherPages: whole(sent.teacher_pages),
+            writing: whole(sent.writing), // characters
             thumbs: list(sent.thumbs).filter(function (u) {
               return typeof u === 'string' && /^(blob:|data:image\/jpeg)/.test(u);
             }),

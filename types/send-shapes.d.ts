@@ -83,6 +83,8 @@ interface StudentSendJob {
   blocked?: string;
   /** The writing editor for the piece has been asked for (s/send-writing.ts). */
   writingAsked?: boolean;
+  /** Replace: the writing handed in isn't the draft yet, so nothing may be handed in over it, and why. */
+  writingHeld?: 'reading' | import('../s/writing-drafts.ts').DraftNotKept;
 }
 
 /** A Word file read into writing, as s/send-word.ts keeps it while the student checks it. */
@@ -227,6 +229,7 @@ interface StudentPageExtras {
   workChanged: (id: string, change: Record<string, unknown> | null) => void;
   workOf: (state: StudentPageState | null) => StudentRouteReply | null;
   sendDialog: (state: StudentSendDialogState) => string;
+  askWithdraw: (id: string, from: string, run: () => unknown) => unknown;
 }
 
 /** What s/send.ts hands s/send-word.ts (its `wordHost`). */
@@ -271,6 +274,9 @@ interface StudentSendAsk {
   busy?: boolean;
   title?: string;
   text?: string;
+  /** A recording's Withdraw: the button that asked, and what Yes does. */
+  from?: string;
+  run?: () => unknown;
 }
 
 /** A file chosen inside the Word flow is marked so (s/send-ways.ts), each file, as it is chosen. */

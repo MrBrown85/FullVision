@@ -327,6 +327,7 @@ test.describe('Include With Recording', () => {
 
     // Sent: nothing is kept for the next time.
     await page.getByRole('button', { name: 'Withdraw' }).click();
+    await page.getByRole('alertdialog', { name: 'Withdraw Work?' }).getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
     await expect(check(page)).toBeVisible();
     await page.getByRole('button', { name: 'Hand In Recording' }).click();

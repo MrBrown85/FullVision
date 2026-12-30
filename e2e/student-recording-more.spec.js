@@ -490,7 +490,11 @@ test.describe('Add Link', () => {
     await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
     await expect(page.getByText('Link · onedrive.live.com')).toBeVisible();
     await page.getByRole('button', { name: 'Withdraw' }).click();
+    await page.getByRole('alertdialog', { name: 'Withdraw Work?' }).getByRole('button', { name: 'Withdraw' }).click();
     await expect(page.getByRole('heading', { name: 'Your Recording' })).toBeVisible();
+    // The link is still the student's to hand in again.
+    await page.getByRole('button', { name: 'Add Link' }).click();
+    await expect(field).toHaveValue('https://onedrive.live.com/recording-ep2');
   });
 
   test('Upload File opens the chooser, and Back returns to Send Your Work', async ({ page }) => {

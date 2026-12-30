@@ -17,6 +17,7 @@ import type { StudentPageState } from './student.ts';
 export const RecLink = (function () {
   'use strict';
   var S: StudentPageState | null = null;
+  var kept: Record<string, string> = {}; // each piece's link as it was withdrawn
   var WORDS = {
     locked: 'This recording is already handed in. Withdraw it to hand in a link.',
     bad_link: window.RecLinkCheck.SAY.bad,
@@ -127,7 +128,14 @@ export const RecLink = (function () {
     R.linkFrom = from;
     R.linkErr = '';
     R.msg = '';
+    R.linkText = R.linkText || kept[R.aid] || '';
     window.RecStudent.paint('#sp-rec-link');
+  }
+
+  /** A link being withdrawn: the server keeps no copy a student can see, so Add Link starts from it while the page is
+      open. */
+  function keep(aid: string, link: Recording['link']) {
+    if (link) kept[aid] = link.url;
   }
 
   /** Back: to where Add Link was opened from.*/
@@ -189,11 +197,19 @@ export const RecLink = (function () {
       if (name === 'rec-link' && R) send(R);
     },
     share: function (state) {
+      if (S && state !== S) kept = {}; // signed out
       S = state;
     },
   });
 
-  return { choiceHtml: choiceHtml, openBtn: openBtn, html: html, allowed: allowed, check: window.RecLinkCheck.check };
+  return {
+    choiceHtml: choiceHtml,
+    openBtn: openBtn,
+    html: html,
+    allowed: allowed,
+    keep: keep,
+    check: window.RecLinkCheck.check,
+  };
 })();
 
 window.RecLink = RecLink; // bridge until the classic files that read it import it
