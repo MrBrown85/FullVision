@@ -1,5 +1,6 @@
 // Pair and group work graded two ways: its rows are the group's, but for those graded for each student. Setting a row
 // back to the group gives its mark to the members with nothing there; members whose marks differ each keep their own.
+import { asGroups } from './alone.ts';
 import { isAlike, markKey } from './change.ts';
 import type { Edit, Held, MarkState } from './change.ts';
 import type { Assessments } from './assessments.ts';
@@ -91,10 +92,10 @@ class OpenEachStudent implements EachStudent {
   #markOf = (classId: ClassId, student: StudentId, id: AssessmentId): MarkState =>
     this.#needs.changes.read(classId, markKey({ student, work: id }));
 
-  /** What a member holds on the row: its level, its comments and its ticks. */
+  /** What a member holds on the row to share: its level, its comments and its ticks, and no line that is theirs alone. */
   #onRow(classId: ClassId, student: StudentId, id: AssessmentId, row: string): readonly Held[] {
     const boxes = this.#needs.work.workOf(classId, id)?.boxes ?? {};
-    return Object.values(this.#markOf(classId, student, id).parts).filter(
+    return Object.values(asGroups(this.#markOf(classId, student, id)).parts).filter(
       ({ part, put, criterion, competency, checkbox }) =>
         ON_ROW.has(part) && put !== null && row === (checkbox ? boxes[checkbox] : (criterion ?? competency)),
     );

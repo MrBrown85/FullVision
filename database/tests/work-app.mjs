@@ -53,7 +53,7 @@ function workOn(room, app) {
   const rubrics = openRubrics({ changes: app, things, newId: randomUUID });
   const teams = openTeams({ changes: app, things });
   const work = openAssessments({ changes: app, things, rubrics, teams, newId: randomUUID, today: () => TODAY });
-  const marks = openMarks({ changes: app, workOf: work.workOf, isOnRoster: () => true });
+  const marks = openMarks({ changes: app, workOf: work.workOf, isOnRoster: () => true, holdsGrades: () => false });
   const door = doorFor(room.owner);
   const files = openFiles({ changes: app, store: app.store, door });
   const handins = openHandins({ changes: app, things, files, teams, newId: randomUUID });

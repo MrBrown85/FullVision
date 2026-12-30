@@ -1,4 +1,5 @@
 // What a student's own mark says of being graded apart from their group.
+import { toldApart } from '../layer/alone.ts';
 import { markKey } from '../layer/change.ts';
 import type { Held, MarkState } from '../layer/change.ts';
 import type { Work } from '../layer/work.ts';
@@ -7,6 +8,13 @@ import { layer } from './parts.ts';
 
 export const markOn = ({ classId, studentId, assessmentId }: Cell): MarkState =>
   layer().changes.read(classId, markKey({ student: studentId, work: assessmentId }));
+
+/** The same, with each member's own words told apart in a group students made. */
+export function saidOn(cell: Cell): MarkState {
+  const work = layer().work.workOf(cell.classId, cell.assessmentId);
+  if (!work?.byStudents?.includes(cell.studentId)) return markOn(cell);
+  return toldApart(work, cell.studentId, studentId => markOn({ ...cell, studentId }));
+}
 
 /** Graded Separately, on the whole work. */
 export const isSeparate = (cell: Cell): boolean => markOn(cell).parts['separate/']?.put === true;

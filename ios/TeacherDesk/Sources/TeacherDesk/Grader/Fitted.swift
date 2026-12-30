@@ -54,7 +54,7 @@ extension Grader.Box {
     case .row: 500
     case .reportNote: 300
     case .answer: 2000
-    case .score, .comment, .number: nil
+    case .score, .comment, .only, .number: nil
     }
   }
 

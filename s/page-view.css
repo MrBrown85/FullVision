@@ -648,6 +648,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #1d4ed8;
 }
 .sp-view .sp-fb-comment {
+  white-space: pre-line;
   margin: 0;
   padding: 14px 16px;
   border-radius: 18px;
@@ -753,6 +754,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #8e8e93;
 }
 .sp-view .sp-fb-note {
+  white-space: pre-line;
   margin: 0;
   padding: 10px 12px;
   border-radius: 12px;

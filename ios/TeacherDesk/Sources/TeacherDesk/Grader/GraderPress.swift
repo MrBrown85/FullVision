@@ -157,7 +157,7 @@ extension Grader {
     case .card, .line: .card
     case .check: .check
     case .box(.score): .score
-    case .box(.comment), .box(.row), .box(.reportNote), .box(.answer): .comment
+    case .box(.comment), .box(.only), .box(.row), .box(.reportNote), .box(.answer): .comment
     case .box(.number): .number
     case .page, .edge, nil: .page
     }
