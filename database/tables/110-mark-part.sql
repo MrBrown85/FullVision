@@ -9,7 +9,8 @@
 --   assessed, review, remark         one question of one try at a quiz: what the teacher gave an answer only they can
 --                                    mark, how they changed what the key gave, and their note on it
 --   quiz                             how the try that counts was marked, once confirmed; the student is given this
---   wrote                            the scores Confirm wrote, to tell them from those given by hand
+--   wrote                            the scores Confirm wrote, to tell them from those given by hand; and a comment
+--                                    written for one student of a group alone, to tell it from the group's (layer/group.ts)
 --   writeOn                          the day this student writes the quiz, when it isn't the class's
 --   revision                         what the student was asked to do again, and whether that is over
 --   cleared, cleared_all             a Clear, kept only among the lines (mark_line)

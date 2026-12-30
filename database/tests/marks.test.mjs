@@ -147,6 +147,70 @@ test('Missing takes a member’s copy; taking it off gives the group’s grade a
   assert.deepEqual(await all('level', 'method'), [4, null, 4, null]);
 });
 
+test('a comment written to one who is Missing is theirs: the others take the group’s grade without it, now or once they are back', async () => {
+  const { team, level, comment, status, all } = await groupWork();
+  const [ada, ben, cal, dee] = team;
+  level(ada, 'method', 3);
+  comment(ada, 'Clear steps');
+  // Dee is the last one marked, and keeps the group's grade and comment.
+  for (const student of team) status(student, 'missing');
+  comment(ada, 'Come and see me, Ada');
+  comment(dee, 'Call home');
+  comment(dee, 'Call home, Dee');
+  status(ben, null);
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', null, 'Call home, Dee']);
+  assert.deepEqual(await all('level', 'method'), [null, 3, null, 3]);
+  // Back herself, Dee has what the group has.
+  status(dee, null);
+  status(cal, null);
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', 'Clear steps', 'Clear steps']);
+  assert.deepEqual(await all('level', 'method'), [null, 3, 3, 3]);
+});
+
+test('from before such comments were told apart, the group’s grade still comes from the one who kept it, not from a comment', async () => {
+  const { team, room, changes, level, status, all } = await groupWork();
+  const [ada, ben] = team;
+  level(ada, 'method', 3);
+  for (const student of team) status(student, 'missing');
+  changes.add(room.id, [{ student: ada, work: room.lab, part: 'comment', put: 'Come and see me, Ada' }]);
+  status(ben, null);
+  assert.deepEqual(await all('level', 'method'), [null, 3, null, 3]);
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', null, null, null]);
+});
+
+test('a comment written to one who was Missing stays with them when the group has none, and they are still graded with it', async () => {
+  const { team, level, comment, status, all, marks, room, cell } = await groupWork();
+  const [ada, ben, , dee] = team;
+  for (const student of team) status(student, 'missing');
+  comment(ada, 'Come and see me, Ada');
+  for (const student of [ben, ada]) status(student, null);
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', null, null, null]);
+  level(ben, 'method', 3);
+  status(dee, null);
+  assert.deepEqual(await all('level', 'method'), [3, 3, null, 3]);
+  assert.deepEqual(await all('separate'), Array(4).fill(null));
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', null, null, null]);
+  // Missing again, she keeps it. Written to the group once she is back, it is the group's.
+  status(ada, 'missing');
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', null, null, null]);
+  status(ada, null);
+  comment(ada, 'Come and see me, Ada');
+  assert.deepEqual(await all('comment'), [
+    'Come and see me, Ada',
+    'Come and see me, Ada',
+    null,
+    'Come and see me, Ada',
+  ]);
+  comment(ada, '');
+  // Back to Group Grade takes it off with the rest of her own.
+  status(ada, 'missing');
+  comment(ada, 'Only Ada');
+  status(ada, null);
+  marks.separate(room.id, cell(ada), true);
+  marks.separate(room.id, cell(ada), false);
+  assert.deepEqual(await all('comment'), [null, null, null, null]);
+});
+
 test('Clear Score on one clears everyone who shares the grade; one with their own keeps it, and nobody moves', async () => {
   const { room, team, marks, cell, changes, level, comment, all } = await groupWork();
   const [ada, ben] = team;

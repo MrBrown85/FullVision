@@ -2,16 +2,28 @@
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
 import { isAlike, isSame, partKey } from './change.ts';
-import type { Held, MarkEdit, MarkState } from './change.ts';
+import type { Held, Json, MarkEdit, MarkState } from './change.ts';
 import type { StudentId } from './ids.ts';
 import { isWithheld } from './limits.ts';
 import type { Press } from './press.ts';
+import { whole } from './reads.ts';
+import { fieldIn } from './view.ts';
 import type { Cell, Work } from './work.ts';
 
 /** What makes two members' grades the same. */
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'comment']);
 const SCORES = new Set(['score', 'level', 'line', 'beyond']);
 const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick';
+
+/** What is written to a member who is Missing or Excused is for them alone, and is kept so: `put` as it was written, over the
+    group's comment `from`. Written over since, it is the group's again. */
+const ALONE = 'comment/';
+const commentOn = ({ parts }: MarkState): Json => parts['comment/']?.put ?? null;
+const wroteOn = ({ parts }: MarkState) => whole(parts['wrote/']?.put) ?? {};
+function isAlone(mark: MarkState): boolean {
+  const alone = wroteOn(mark)[ALONE];
+  return alone !== undefined && isSame(fieldIn(alone, 'put'), commentOn(mark));
+}
 
 /** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
 const rowsApart = ({ parts }: MarkState): readonly string[] =>
@@ -36,6 +48,7 @@ export class GroupPress {
     const was = this.#read();
     this.#press.put(edit);
     if (edit.part === 'status') return this.#afterStatus(isWithheld(was));
+    if (edit.part === 'comment') this.#keepAlone(was, this.#isLinked() && isWithheld(was));
     if (!isShared(edit) || !this.#isLinked() || isWithheld(was)) return;
     const row = this.#rowOf(edit);
     for (const peer of this.#receivers()) {
@@ -64,7 +77,7 @@ export class GroupPress {
     for (const held of Object.values(was.parts)) if (held.part === 'tick') this.#edit(student, { ...held, put: null });
     for (const peer of alike) {
       const apart = this.#apartFrom(peer);
-      for (const held of this.#shared(this.#read(peer), apart)) {
+      for (const held of this.#copies(this.#read(peer), apart)) {
         const goes =
           SCORES.has(held.part) || held.part === 'tick' || (part === 'cleared_all' && held.part === 'comment');
         if (goes) this.#edit(peer, { ...held, put: null });
@@ -78,6 +91,7 @@ export class GroupPress {
     this.#edit(this.#cell.student, { ...row, part: 'separate', put: null });
     if (!this.#isLinked() || isWithheld(this.#read())) return;
     const only = row.criterion ?? row.competency;
+    if (!only) this.#keepAlone(this.#read(), false);
     const from = only
       ? this.#receivers().find(peer => !this.#apartFrom(peer).has(only))
       : (this.#source() ?? this.#receivers()[0]);
@@ -106,8 +120,26 @@ export class GroupPress {
   #apartFrom = (peer: StudentId): ReadonlySet<string> =>
     new Set([...this.#work.eachStudent, ...rowsApart(this.#read()), ...rowsApart(this.#read(peer))]);
 
-  #shared = (mark: MarkState, apart: ReadonlySet<string>): readonly Held[] =>
-    Object.values(mark.parts).filter(held => isShared(held) && !apart.has(this.#rowOf(held)));
+  /** Notes, or no longer notes, that the comment now on the student is for them alone. */
+  #keepAlone(was: MarkState, isTheirs: boolean): void {
+    const { [ALONE]: before, ...rest } = wroteOn(was);
+    const from = isAlone(was) ? (fieldIn(before, 'from') ?? null) : commentOn(was);
+    const now = isTheirs ? { ...rest, [ALONE]: { put: commentOn(this.#read()), from } } : rest;
+    if (!isSame(now, wroteOn(was)))
+      this.#edit(this.#cell.student, { part: 'wrote', put: Object.keys(now).length ? now : null });
+  }
+
+  /** What of the group's is on this member. */
+  #copies = (mark: MarkState, apart: ReadonlySet<string>): readonly Held[] =>
+    Object.values(mark.parts).filter(
+      held => isShared(held) && !apart.has(this.#rowOf(held)) && !(held.part === 'comment' && isAlone(mark)),
+    );
+
+  /** The same, with the group's comment that one for them alone was written over. */
+  #shared(mark: MarkState, apart: ReadonlySet<string>): readonly Held[] {
+    const from = isAlone(mark) ? fieldIn(wroteOn(mark)[ALONE], 'from') : null;
+    return [...this.#copies(mark, apart), ...(from ? [{ part: 'comment' as const, put: from }] : [])];
+  }
 
   #gradeOf = (mark: MarkState, apart: ReadonlySet<string>): readonly Held[] =>
     this.#shared(mark, apart).filter(held => GRADE.has(held.part));
@@ -130,14 +162,17 @@ export class GroupPress {
   #source(): StudentId | undefined {
     const holder = this.#receivers().find(this.#hasGrade);
     if (holder || this.#gradeOf(this.#read(), this.#apartFrom(this.#cell.student)).length) return holder;
-    return this.#peers().find(this.#hasGrade);
+    const kept = this.#peers().filter(this.#hasGrade);
+    const isScored = (peer: StudentId) =>
+      this.#shared(this.#read(peer), this.#apartFrom(peer)).some(({ part }) => SCORES.has(part) || part === 'tick');
+    return kept.find(isScored) ?? kept[0];
   }
 
   /** Makes a member's group rows the same as `from`'s, or only one row. */
   #bring(from: MarkState, to: StudentId, apart: ReadonlySet<string>, only?: string): void {
     const isMeant = (held: Held): boolean => !only || this.#rowOf(held) === only;
     const theirs = this.#shared(from, apart).filter(isMeant);
-    const now = this.#shared(this.#read(to), apart).filter(isMeant);
+    const now = this.#copies(this.#read(to), apart).filter(isMeant);
     for (const held of theirs) {
       const has = now.find(each => partKey(each) === partKey(held));
       if (!isSame(has?.put, held.put)) this.#edit(to, held);
@@ -161,7 +196,7 @@ export class GroupPress {
     const holders = this.#receivers().filter(this.#hasGrade);
     const same = holders.find(peer => this.#isAsMine(peer, mine));
     if (same) {
-      for (const held of this.#shared(mine, this.#apartFrom(same))) this.#edit(student, { ...held, put: null });
+      for (const held of this.#copies(mine, this.#apartFrom(same))) this.#edit(student, { ...held, put: null });
     } else if (holders.length && this.#gradeOf(mine, new Set(this.#work.eachStudent)).length) {
       this.#edit(student, { part: 'separate', put: true });
     }
