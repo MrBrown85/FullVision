@@ -35,7 +35,8 @@ export const readClassDetails = kept((classId: ClassId): ClassDetails | null => 
   };
 });
 
-/** Which photos are kept another year is asked when they are cleaned up, which the new database doesn't do yet. */
+/** Nothing to do: whatever asks the server for a class counts there as opening it (database/functions/exchange.sql), which
+    keeps its photos another year. */
 export const noteOpened = (_classId: ClassId): void => undefined;
 
 /** The classes in use, in block order, then the archived ones. */

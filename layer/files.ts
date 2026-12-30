@@ -1,9 +1,9 @@
 // Files on their way up. A file is kept on this device first, then the change that names it is made, and then it goes up on
 // its own. This device's copy goes only when the server says it has the file whole.
-import { wasAnswered } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { ClassId, FileId } from './ids.ts';
+import { Late } from './late.ts';
 import type { KeptFile, Store } from './store.ts';
 
 /** Where the files are kept, and the server that is asked for them. Each throws whenever there is no answer. */
@@ -20,6 +20,10 @@ export interface Files {
   keep(files: readonly KeptFile[]): Promise<void>;
   /** Sends the changes that wait, and then every file. Rejects when any didn't get an answer. `about`: as for changes. */
   send(about?: readonly ClassId[]): Promise<void>;
+  /** Sends the files alone: those whose time has come, or with `isNow` every one. True when any arrived, and its class is
+      owed the news of it. */
+  putUp(isNow: boolean): Promise<boolean>;
+  readonly late: Late<FileId>;
   /** From this device while it is still here, else from where it is kept. Rejects when it can't be had. */
   open(classId: ClassId, file: Opened, size: 'whole' | 'small'): Promise<Blob>;
   /** How many have yet to go up, of those that can, as last looked at. */
@@ -52,6 +56,7 @@ class NotWhole extends Error {
 
 class OpenFiles implements Files {
   readonly #needs: Needs;
+  readonly late = new Late<FileId>(() => Date.now());
   /** Those here when last looked at. */
   #here: Awaited<ReturnType<Files['waiting']>> = [];
 
@@ -68,7 +73,10 @@ class OpenFiles implements Files {
   isLeft = (id: FileId): boolean => this.#here.some(each => each.id === id);
 
   async drop(ids: readonly FileId[]): Promise<void> {
-    for (const id of ids) await this.#needs.store.dropFile(id);
+    for (const id of ids) {
+      await this.#needs.store.dropFile(id);
+      this.late.came(id);
+    }
     await this.waiting();
   }
 
@@ -92,20 +100,39 @@ class OpenFiles implements Files {
   async send(about?: readonly ClassId[]): Promise<void> {
     const { changes } = this.#needs;
     const faults: unknown[] = [];
-    await changes.send(about).catch((failure: unknown) => {
-      if (!wasAnswered(failure)) throw failure;
-      faults.push(failure);
-    });
-    const ready = (await this.waiting()).filter(file => !file.isHeld);
-    if (!ready.length && faults.length) throw faults[0];
-    if (!ready.length) return;
-    for (const { id, classId } of ready) {
-      // One that can't go up keeps none of the others back.
-      await this.#sendOne(classId, id).catch((error: unknown) => faults.push(error));
-    }
-    await this.waiting();
+    const heard = (failure: unknown): void => void faults.push(failure);
+    await changes.send(about).catch(heard);
+    if (await this.putUp(true)) await changes.send([]).catch(heard);
+    faults.push(...this.late.troubles().map(({ failure }) => failure));
     if (faults.length) throw faults[0];
-    await changes.send([...new Set(ready.map(({ classId }) => classId))]);
+  }
+
+  async putUp(isNow: boolean): Promise<boolean> {
+    if (isNow) for (const { id } of await this.waiting()) this.late.hurry(id);
+    let hasNews = false;
+    for (let next = await this.#nextUp(); next; next = await this.#nextUp()) {
+      const { id, classId } = next;
+      const begun = Date.now();
+      try {
+        await this.#sendOne(classId, id);
+        this.late.came(id);
+        this.#needs.changes.owe([classId]);
+        hasNews = true;
+      } catch (failure) {
+        this.late.failed(id, failure, begun); // it keeps none of the others back
+      }
+    }
+    return hasNews;
+  }
+
+  /** The server takes a file only once it has the change that names it. */
+  async #nextUp(): Promise<{ readonly id: FileId; readonly classId: ClassId } | undefined> {
+    const { changes } = this.#needs;
+    const ready = (await this.waiting()).filter(
+      ({ id, classId }) => changes.isOnServer(classId, `file/${id}`) && this.late.isDue(id),
+    );
+    const [first] = this.late.inOrder(ready.map(({ id }) => id));
+    return ready.find(({ id }) => id === first);
   }
 
   /** The server has no row for it, and no change that would make one waits. */
