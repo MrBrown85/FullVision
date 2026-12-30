@@ -28,6 +28,8 @@ final class Quizzes {
   @ObservationIgnored private var taken: [String: TakingQuiz] = [:]
   @ObservationIgnored private var asked: Set<String> = []
   @ObservationIgnored private var pictures: [String: Picture] = [:]
+  /// Quizzes not open whose kept answers are on their way by themselves (pickUp): one sender each, stopped with the rest.
+  @ObservationIgnored private var going: [String: (saver: QuizSaver, done: Task<Void, Never>)] = [:]
   /// Something waits to be saved, so Sign Out says so.
   private(set) var isWaiting = false
 
@@ -40,10 +42,13 @@ final class Quizzes {
     (self.server, self.me, self.waiting, self.ended) = (server, me, waiting, ended)
   }
 
+  /// The class's quizzes as the server has them, asked with every read of its page. It answered, so there is a
+  /// connection: answers still kept on the phone go now.
   func read() async {
     do throws(Refusal) {
       let reply = try await server.quizList(me)
       items = Dictionary(reply.quizzes.map { ($0.assessment_id, $0) }) { a, _ in a }
+      pickUp()
       await askBack()
     } catch {
       _ = end(error)
@@ -53,7 +58,8 @@ final class Quizzes {
   /// Signed out, or another class: nothing more is saved, and what waited is let go.
   func stop() {
     for quiz in taken.values { quiz.stop() }
-    (taken, open, waiting) = ([:], nil, nil)
+    for one in going.values { one.saver.stop() }
+    (taken, open, waiting, going) = ([:], nil, nil, [:])
   }
 
   func end(_ refusal: Refusal) -> Bool {
@@ -106,6 +112,33 @@ final class Quizzes {
 
   /// Back online, or the app came back.
   func tryAgain() { for quiz in taken.values { quiz.tryAgain() } }
+
+  // MARK: Answers kept on the phone
+
+  /// Answers an earlier visit kept, for quizzes not open now, go to the server by themselves, a sender to each quiz
+  /// (QuizSaver.pickUp). A quiz that is open or opening sends its own, so its answers are left to it. Only where the
+  /// list says a try is under way: asking for a quiz that has none would start one.
+  func pickUp() {
+    for id in waiting?.kept(me.enrollment) ?? [] where going[id] == nil && !isHeld(id) {
+      guard let row = items?[id], row.can_answer, row.has_open_try else { continue }
+      let saver = QuizSaver(id: id, home: self)
+      let done = Task { [weak self] in
+        await saver.pickUp()
+        self?.going[id] = nil
+      }
+      going[id] = (saver, done)
+    }
+  }
+
+  /// Waits until a quiz's kept answers on their way have landed or failed: its own saver starts only then, so an
+  /// older answer never lands after a newer one.
+  func pickedUp(_ id: String) async {
+    if let one = going[id] { await one.done.value }
+  }
+
+  private func isHeld(_ id: String) -> Bool {
+    [taken[id], open].contains { $0?.id == id && $0?.holdsAnswers == true }
+  }
 
   // MARK: What came back
 
