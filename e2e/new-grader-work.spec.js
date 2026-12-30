@@ -27,7 +27,7 @@ const LAB = 'Cell Microscope Lab';
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
 const SAMPLES = readdirSync(resolve('assets/sample-work')).filter(name => /\d\.jpg$/.test(name));
 /** The sample pictures drawn, known by what is in them: where the page has one from is its own business. Safari's engine
-    draws one picture a little differently from one time to the next (1 of 255 at most, and two pages are 4 apart), so a
+    draws one picture a little differently from one time to the next (1 of 255 at most; the two pages most alike are about 1 apart), so a
     picture is the sample nearest to it, where that is near and no other is close behind. */
 const addresses = page =>
   side(page)
