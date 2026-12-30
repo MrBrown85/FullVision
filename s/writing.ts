@@ -161,7 +161,7 @@ import type { StudentWriting } from './student.ts';
         if (!current(w)) {
           // Saved after the student went back: Check and Send's card and its send button are drawn again.
           D.remember(w);
-          if (S && S.screen === 'send') StudentPage.paint();
+          if (S && S.screen === 'send') StudentPage.paintKeepingCaret();
         }
         if (w.dirty || JSON.stringify(w.doc) !== text) return save(w);
         return status(w, 'saved');
@@ -374,7 +374,7 @@ import type { StudentWriting } from './student.ts';
   window.Writing = {
     open: open,
     repaintSend: function (send: StudentSendJob) {
-      if (S && S.send === send && S.screen === 'send') StudentPage.paint();
+      if (S && S.send === send && S.screen === 'send') StudentPage.paintKeepingCaret();
     },
     on: on,
     draftOf: D.draftOf,
