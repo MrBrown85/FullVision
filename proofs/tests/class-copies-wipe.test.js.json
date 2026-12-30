@@ -15,6 +15,22 @@
       "sourceHash": "42694b9908dae198",
       "testHash": "b91c1737b140e675",
       "why": "The next teacher's Sign Out deletes what the first has yet to send."
+    },
+    "shared/supabase.ts > and a sign-in that ended leaves who was here last, for the saves still theirs, and nothing else of their classes": {
+      "commit": "0839f55c2",
+      "date": "2026-12-30",
+      "failure": "expected { Object (fv-sync-queue-v1) } to deeply equal { …(2) }",
+      "fault": {
+        "find": "if (!key || key === 'gb-owner') continue;",
+        "replace": "if (!key) continue;"
+      },
+      "line": 287,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "shared/supabase.ts",
+      "sourceHash": "fc3de8783ef2d5c2",
+      "testHash": "bd2021b22133dd30",
+      "why": "A teacher alone on their device loses what the old app kept unnamed, once FullVision has opened with no sign-in."
     }
   },
   "test": "tests/class-copies-wipe.test.js"

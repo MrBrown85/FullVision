@@ -26,7 +26,8 @@ function _kept<T>(key: string, none: T): T {
 
 function noted(): string | null {
   try {
-    return localStorage.getItem(LAST);
+    const id = localStorage.getItem(LAST) || '';
+    return /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id) ? id : null;
   } catch (e) {
     return null;
   }
