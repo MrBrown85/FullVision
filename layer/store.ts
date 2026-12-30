@@ -46,6 +46,8 @@ export interface Store {
   land(landing: Landing): Promise<void>;
   /** The changes, by their ids, that were refused and are dealt with. */
   dropRefused(classId: ClassId, ids: readonly string[]): Promise<void>;
+  /** How many still stay, in every class, open or not. */
+  countRefused(): Promise<number>;
   /** The server's list of this account's classes, as it last was. */
   classes(): Promise<readonly ClassRow[]>;
   keepClasses(rows: readonly ClassRow[]): Promise<void>;

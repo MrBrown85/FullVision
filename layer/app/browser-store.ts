@@ -100,6 +100,9 @@ class AppStore implements Store {
     this.#write(ids.map(key => ({ space: this.#refused(classId), key })));
   }
 
+  countRefused = async (): Promise<number> =>
+    (await this.classesHeld()).reduce((sum, classId) => sum + all<Refusal>(this.#refused(classId)).length, 0);
+
   classes = async (): Promise<readonly ClassRow[]> => this.#in<readonly ClassRow[]>(this.#about, 'class list') ?? [];
   async keepClasses(rows: readonly ClassRow[]): Promise<void> {
     this.#write([row(this.#about, 'class list', rows)]);
