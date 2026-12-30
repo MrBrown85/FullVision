@@ -173,5 +173,5 @@ export const isAlike = (some: readonly Held[], others: readonly Held[]): boolean
   some.every(held => isSame(held.put, others.find(other => partKey(other) === partKey(held))?.put));
 
 /** Whether the server was there and couldn't do what it was asked: the database's errors have a code, and no internet has none. */
-export const wasAnswered = (failure: unknown): boolean =>
+export const wasAnswered = (failure: unknown): failure is { readonly code: unknown } =>
   typeof failure === 'object' && failure !== null && 'code' in failure && Boolean(failure.code);
