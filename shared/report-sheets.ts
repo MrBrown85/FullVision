@@ -1061,10 +1061,9 @@ export const ReportSheets = (function () {
     return summary.perStudent[st.id];
   }
 
-  /* The class laid out, without rendering:
-     { students, sheets, pages, continued: [names], over: [names],
-     noComment: [names], perStudent }. For the fit line while one student
-     is on screen. opts.layout lays out one student (ReportOne.layoutWith). */
+  /* The class laid out, without rendering, for the fit line while one
+     student is on screen. opts.layout lays out one student
+     (ReportOne.layoutWith). */
   function classSummary(cid: string, students: FvStudent[], ctx: ReportBlockCtx, opts: RsSummaryOpts): RsSummary {
     opts = (opts || {}) as RsSummaryOpts;
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';

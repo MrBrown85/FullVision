@@ -20,8 +20,6 @@ const STYLES = '<!--fv-styles-->';
    - Every other <link> is left as written (Vite's own `vite-ignore`): the manifest, icons, launch images and font
      keep their names, and so do three stylesheets: shared/fonts.css (it names the font files by address), the guard's
      own (data-fv-guard-styles, linked after the page's inline styles) and the print-only one (media).
-   - The early list goes (data-fv-early, which shared/entry-guard.js starts with import()): it names source files,
-     and a bundle's first files are already in the entry.
    - <html> gets data-fv-built, how the app knows it is a build: s/app.ts then adds no
      modulepreload hint for a source address, which a build does not have.
    After: Vite writes the entry's tag and the stylesheet's link at the end of <head>. They go back where the page had
@@ -46,7 +44,6 @@ const pages = {
           first = false;
           return mark + tag.replace(/href="([^"?]+)[^"]*"/, `href="$1?page=${ctx.path.replace(/\.html$|\W/g, '')}"`);
         })
-        .replace(/ data-fv-early="[^"]*"/, '')
         .replace('<html', '<html data-fv-built')
         .replace(/<script type="module"[^>]*data-fv-entry[^>]*><\/script>/, tag => tag + ENTRY);
     },

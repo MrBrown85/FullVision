@@ -19,16 +19,8 @@ const PAGE =
   '<div class="app-loading-title">FullVision</div><div class="app-loading-text"></div></div>' +
   '</body></html>';
 
-/* The guard's import() of the early list, given to the test instead (a vm context has no module loader). */
-const IMPORT_CALL = 'import(url)';
-if (!SRC.includes(IMPORT_CALL)) throw new Error('shared/entry-guard.js no longer says import(url): update this test');
-
-function page(html = PAGE, { observer = true, words = null, early = null, importer = null, src = null } = {}) {
+function page(html = PAGE, { observer = true, words = null, src = null } = {}) {
   const { window, document } = parseHTML(html);
-  Object.defineProperty(document, 'baseURI', {
-    get: () => 'https://fullvision.ca/teacher-mobile/',
-    configurable: true,
-  });
   // What the guard adds to window, and takes off: [type, capture, 'add' | 'remove'].
   const onWindow = [];
   const add = window.addEventListener.bind(window);
@@ -36,12 +28,10 @@ function page(html = PAGE, { observer = true, words = null, early = null, import
   window.addEventListener = (type, fn, capture) => onWindow.push([type, !!capture, 'add']) && add(type, fn, capture);
   window.removeEventListener = (type, fn, capture) =>
     onWindow.push([type, !!capture, 'remove']) && remove(type, fn, capture);
-  const imports = [];
   // The guard's own tag, as the browser gives it while the guard runs (the student page's says data-fv-words).
   const me = document.createElement('script');
   if (words) me.setAttribute('data-fv-words', words);
   if (src) me.setAttribute('src', src);
-  if (early) me.setAttribute('data-fv-early', early);
   Object.defineProperty(document, 'currentScript', { get: () => me, configurable: true });
   let clock = 0;
   let vis = 'visible';
@@ -76,11 +66,7 @@ function page(html = PAGE, { observer = true, words = null, early = null, import
     clearInterval: id => id && (intervals[id - 1].fn = null),
   };
   window.Sentry = { captureMessage: (m, level) => sent.push(level + ': ' + m) };
-  ctx.__fvImport = url => {
-    imports.push(url);
-    return importer ? importer(url) : Promise.resolve();
-  };
-  runInNewContext(SRC.replace(IMPORT_CALL, '__fvImport(url)'), ctx);
+  runInNewContext(SRC, ctx);
   const loaded = () => document.dispatchEvent(new window.Event('DOMContentLoaded'));
   /** Moves the clock on by `ms`, running each interval when it is due, as a browser on screen does. */
   const wait = ms => {
@@ -124,7 +110,6 @@ function page(html = PAGE, { observer = true, words = null, early = null, import
     failed,
     jump: ms => (clock += ms),
     screen: () => document.getElementById('m-loading'),
-    imports,
     onWindow,
   };
 }
@@ -347,31 +332,6 @@ describe('shared/entry-guard.js', () => {
   });
 });
 
-/* The early list (docs/plans/es-modules-plan.md, "Early files"): the guard starts it the moment it runs. */
-describe('the early list', () => {
-  it('starts the list its tag names, read against the page, once', () => {
-    const p = page(PAGE, { early: '../teacher-mobile/entry-early.js' });
-    expect(p.imports).toEqual(['https://fullvision.ca/teacher-mobile/entry-early.js']);
-    p.loaded();
-    expect(p.imports).toHaveLength(1);
-  });
-
-  it('starts nothing on a page with no list', () => {
-    expect(page().imports).toEqual([]);
-  });
-
-  it('swallows a failed import (the entry reports it), and an address it cannot read stops nothing', async () => {
-    const failing = page(PAGE, { early: 'entry-early.js', importer: () => Promise.reject(new Error('offline')) });
-    await new Promise(r => setTimeout(r, 0));
-    expect(failing.imports).toHaveLength(1);
-    expect(failing.sent).toEqual([]);
-    const bad = page(PAGE, { early: 'http://[' });
-    expect(bad.imports).toEqual([]);
-    bad.loaded();
-    expect(bad.failed()).toBe(true);
-  });
-});
-
 /* A page's loading screen the guard reuses (the phone's #m-loading): the page's own first frame on it, the page
    around it, and the keys. */
 describe('a reused loading screen', () => {
@@ -394,7 +354,7 @@ describe('a reused loading screen', () => {
     return p;
   };
 
-  it('takes data-fv-drawn off while its screen is up (an early loading-screen.js must not fill it), and puts it back', () => {
+  it('takes data-fv-drawn off while its screen is up (loading-screen.js must not fill it), and puts it back', () => {
     const p = hung();
     expect(p.screen().hasAttribute('data-fv-drawn')).toBe(false);
     recover(p);
