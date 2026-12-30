@@ -100,7 +100,10 @@ function trendOf(grades: Grades) {
   return month && month.dir !== 0 ? { dir: month.dir, from: month.from } : null;
 }
 
+const STEPS: readonly Level[] = [1, 2, 3, 4];
+
 const learningOf = (grades: Grades) => ({
+  mode: grades.of.style,
   overall: overallOf(grades),
   trend: trendOf(grades),
   categories:
@@ -109,6 +112,8 @@ const learningOf = (grades: Grades) => ({
       : grades.of.categories.flatMap(({ id, counting }) => categoryShown(grades, id, counting)),
   /** In the learning map's order. */
   competencies: grades.of.competencies.map(({ id }) => competencyShown(grades, id)),
+  /** The four steps of a competency's ladder, Emerging to Extending. */
+  steps: STEPS.map(level => ({ level, name: words.nameOf(level), code: words.codeOf(level) })),
 });
 
 /** From a `page` reply (page.ts), as a student is sent it. */
