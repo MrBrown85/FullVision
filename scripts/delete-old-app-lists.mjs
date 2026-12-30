@@ -278,20 +278,5 @@ fi
       '`s/page-view.ts` (153) has one loose section; it leaves when someone next works in the file.\n',
     ],
   ],
-  [
-    'README.md',
-    [
-      '- a desktop single-page app at `teacher/app.html`',
-      '- the computer app at `app/index.html`, with its screens in `features/`',
-    ],
-    ['The desktop and phone apps share', 'The computer and phone apps share'],
-    [
-      '- entry point: `teacher/app.html`\n- router: `teacher/router.js`\n- page modules in `teacher/`',
-      '- entry point: `app/main.tsx`\n- routes: `app/routes.tsx`\n- screens in `features/`, over `door/` and `layer/`',
-    ],
-    [
-      '├── teacher/                 desktop SPA\n',
-      '├── app/                     the computer app: its start and routes\n├── features/                the computer app: a folder a screen\n├── door/, layer/            the data the screens read and save\n',
-    ],
-  ],
+  ['README.md', [' The computer app from before December 29 2026 is in `teacher/` and is out of use.', '']],
 ];
