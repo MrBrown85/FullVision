@@ -5,9 +5,8 @@ import type { Assessment } from '../data-api/assessments.ts';
 import { readGroupOf } from '../data-api/groupRows.ts';
 import { readGradeUnits } from '../data-api/groups.ts';
 import { type StudentId, toClassId } from '../data-api/ids.ts';
-import { readMark } from '../data-api/marks.ts';
 import { readStudents } from '../data-api/students.ts';
-import { Grading, cellOf, pieceAt } from './grade-shared.ts';
+import { Grading, pieceAt } from './grade-shared.ts';
 
 /* ── Student Card Swiper Screen ─────────────────────────────── */
 /* ── Group work (Group grading, shared/data.js) ─────────────────
@@ -64,10 +63,8 @@ function _allUnits(cid: string, a: Assessment | null): PhoneGradeUnit[] {
     });
   var byId = new Map(students.map(st => [st.id, st]));
   return units.flatMap(function (u): PhoneGradeUnit[] {
-    // A group's card is the mark of its first member who isn't Missing or Excused.
-    var isOut = (id: StudentId) => readMark(cellOf(cid, id, a.id)).locked;
-    var source = u.group ? u.members.find(id => !isOut(id)) || u.members[0] : u.studentId;
-    var st = byId.get(source || u.studentId);
+    // A group's card is the mark of the member its grade is read from.
+    var st = byId.get(u.studentId);
     if (!st) return [];
     var group = readGroupOf(classId, st.id, a.id);
     if (!u.group || !group) return [{ st: st, label: st.name, separateFrom: group }];

@@ -8,7 +8,7 @@ import { isWithheld } from '../layer/limits.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
-import { groupsAmong } from './groups.ts';
+import { groupsAmong, withItsGrade } from './groups.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import type { Cell, Saved } from './marks.ts';
 import { rowAt } from './marks.ts';
@@ -43,12 +43,15 @@ const GRADE = new Set(['score', 'level', 'line', 'beyond', 'tick', 'comment']);
 const gradeOf = (cell: Cell): readonly Held[] =>
   Object.values(asGroups(saidOn(cell)).parts).filter(({ part }) => GRADE.has(part));
 
-/** The others whose grade could be copied: still with the group, and not Missing or Excused. */
-const holdersFor = (cell: Cell): readonly Cell[] =>
-  (groupWith(cell)?.graded ?? [])
+/** The others whose grade could be copied: still with the group, and not Missing or Excused. Those with the group's first. */
+const holdersFor = (cell: Cell): readonly Cell[] => {
+  const graded = groupWith(cell)?.graded ?? [];
+  const first = withItsGrade(cell.classId, cell.assessmentId, graded);
+  return [...first, ...graded.filter(id => !first.includes(id))]
     .filter(id => id !== cell.studentId)
     .map(studentId => ({ ...cell, studentId }))
     .filter(each => !isWithheld(markOn(each)));
+};
 
 /** Whose grade a student would take, back in the group. Null when there is nobody to copy: nothing is replaced. */
 export const readGroupSource = kept(

@@ -21,18 +21,19 @@ export type { EveryonePlan, Filled } from '../data-api/fills.ts';
 
 const NOTHING: Filled = { count: 0, change: null };
 
-/** Gives them all at once, and keeps the way back. A Return after it ends its undo: the students have what was filled. In a
+/** Gives them all at once, over what is there (`isOver`) or in blank cells only, and keeps the way back. A Return after it ends its undo: the students have what was filled. In a
     class that gives each grade as it is saved there is no Return, and the students follow. */
 function filled(
   classId: ClassId,
   assessmentId: AssessmentId,
   students: readonly StudentId[],
   gives: readonly Give[],
+  isOver = false,
 ): Filled {
   if (!gives.length || !may(classId, 'edit')) return NOTHING;
   const given = () => students.map(studentId => markOn({ classId, studentId, assessmentId }).returned.given);
   const gave = given();
-  const { change } = layer().marks.give(classId, gives);
+  const { change } = isOver ? layer().marks.give(classId, gives) : layer().marks.fill(classId, gives);
   if (!change) return NOTHING;
   const press = { classId, cell: null, holds: () => !holdsGrades(classId) || isSame(given(), gave) };
   return { count: gives.length, change: keepPress(press, [change]) };
@@ -119,5 +120,5 @@ export function fillBlock(classId: ClassId, assessmentId: AssessmentId, block: B
       .filter(studentId => readMark({ classId, studentId, assessmentId }).status === null)
       .map(studentId => ({ studentId, rowId }));
   });
-  return filled(classId, assessmentId, block.graded, cells.map(levelOf(classId, assessmentId, level)));
+  return filled(classId, assessmentId, block.graded, cells.map(levelOf(classId, assessmentId, level)), true);
 }

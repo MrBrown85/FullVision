@@ -5,7 +5,7 @@ import type { Block, RowLines } from '../data-api/blocks.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
 import { may } from './access.ts';
-import { groupsAmong } from './groups.ts';
+import { groupsAmong, leadOf } from './groups.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
@@ -34,7 +34,8 @@ export const readBlocks = kept((classId: ClassId, assessmentId: AssessmentId): r
   const given = readGivenTo(classId, assessmentId);
   const groups = groupsAmong(classId, assessmentId, given);
   if (!groups) return given.map(id => alone(id));
-  const inGroups = groups.flatMap(({ label, members, graded, source }): readonly Block[] => {
+  const inGroups = groups.flatMap(({ label, members, graded }): readonly Block[] => {
+    const source = leadOf(classId, assessmentId, graded);
     const all = members.map(studentId => ({ studentId, isSeparate: !graded.includes(studentId) }));
     return [
       ...(source ? [{ studentId: source, group: label, members: all, graded, separateFrom: '' }] : []),
@@ -61,8 +62,11 @@ export function readRowLines(
   const isApart = (id: StudentId): boolean => apart.get(id)?.includes(keyOf(rowId)) ?? false;
   const isAway = (id: StudentId): boolean => isLocked(cellOf(id));
   // Someone with the group on every row where there is one, so their marks are the group's all through.
-  const lead = block.graded.find(id => !apart.get(id)?.length && !isAway(id)) ?? block.studentId;
-  const group = isApart(lead) ? block.graded.find(id => !isApart(id) && !isAway(id)) : lead;
+  const isWhole = (id: StudentId): boolean => !apart.get(id)?.length && !isAway(id);
+  const lead = leadOf(classId, assessmentId, block.graded, isWhole) ?? block.studentId;
+  const isOn = (id: StudentId): boolean => !isApart(id) && !isAway(id);
+  const next = isApart(lead) ? leadOf(classId, assessmentId, block.graded, isOn) : lead;
+  const group = next && isApart(next) ? block.graded.find(isOn) : next;
   return { isForEach: false, group: group ?? null, own: block.graded.filter(isApart) };
 }
 

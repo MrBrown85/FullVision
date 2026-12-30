@@ -22,6 +22,8 @@ type Row = Pick<Extract<Give, { part: 'level' }>, 'criterion' | 'competency'>;
 
 interface Marks {
   give(classId: ClassId, gives: readonly Give[]): Given;
+  /** The same for blank cells only: it writes over nobody's mark. */
+  fill(classId: ClassId, gives: readonly Give[]): Given;
   /** Score: the score, levels and row comments. Everything: the status, Overall Comment and Note for the Report too. */
   clear(classId: ClassId, cells: readonly Cell[], what: 'score' | 'everything'): Given;
   /** Graded Separately, or back to the group's grade: the whole work, or one row of it. */
@@ -76,6 +78,14 @@ class OpenMarks implements Marks {
       const hasDay = give.part === 'status' && press.read(give).parts['writeOn/'] !== undefined;
       if (hasDay && isWithheld(press.read(give))) press.put({ ...cellOf(give), part: 'writeOn', put: null });
       return null;
+    });
+  }
+
+  fill(classId: ClassId, gives: readonly Give[]): Given {
+    return this.#press(classId, gives, { isScore: true, box: null }, (give, { group, work, press }) => {
+      const why = refusal(give, work, press.read(give));
+      if (!why) group.fill(give);
+      return why;
     });
   }
 

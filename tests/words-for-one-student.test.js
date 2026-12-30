@@ -22,6 +22,11 @@ let edit,
   offers,
   backup,
   changes,
+  phone,
+  assessments,
+  fills,
+  groups,
+  blankCells,
   parts;
 beforeAll(async () => {
   useDoor();
@@ -39,6 +44,11 @@ beforeAll(async () => {
   blockAct = await import('../features/assignments/model/act.ts');
   backup = await import('../layer/backup.ts');
   changes = await import('../door/changes.ts');
+  phone = await import('../teacher-mobile/grade-units.ts');
+  assessments = await import('../data-api/assessments.ts');
+  fills = await import('../data-api/fills.ts');
+  groups = await import('../data-api/groups.ts');
+  blankCells = await import('../data-api/blanks.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });
@@ -831,4 +841,124 @@ it('the same words told to two, each alone, don’t reach a third once students 
   makeTeam('ana', 'ben', 'cal');
   typed.typeRowLevel(ANA, 'ask', 2);
   expect([comments(), marks.readMark(CAL).comment]).toEqual([['See me.', 'See me.'], '']);
+});
+
+it('a grade typed on one who has just joined is the group’s, and nobody is set apart; what he was told alone stays his', async () => {
+  parts = await open(OWN_GROUPS);
+  makeTeam('ana', 'ben');
+  typed.typeRowLevel(ANA, 'plan', 3);
+  graderAct.commentLeft(ANA, 'Good group work.');
+  typed.typeComment(CAL, 'See me, Cal.');
+  parts.things.set(ID, 'team', 'team', {
+    members: ['ana', 'ben', 'cal'].map(student => ({ student, joined: JOINED, left: null })),
+  });
+  typed.typeRowLevel(CAL, 'plan', 4);
+  expect([levels('plan'), comments(), apart()]).toEqual([[4, 4], ['Good group work.', 'Good group work.'], []]);
+  expect(marks.readMark(CAL)).toMatchObject({
+    comment: both('Good group work.', 'See me, Cal.'),
+    levels: { plan: { level: 4 } },
+  });
+  undo.undoLast(ID);
+  expect([levels('plan'), comments(), marks.readMark(CAL).comment]).toEqual([
+    [3, 3],
+    ['Good group work.', 'Good group work.'],
+    'See me, Cal.',
+  ]);
+});
+
+/* Words from before it was noted whose they are, in a group students made. */
+it('hers stays hers in a class restored from a backup, though nothing was given to the group before it', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'comment', 'See me, Ana.');
+  wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
+  makeTeam('ana', 'ben');
+  const { marks: saved } = backup.classFile(parts.changes, ID);
+  expect(saved.find(({ student }) => student === 'ana').parts.find(({ part }) => part === 'wrote').put).toEqual({
+    'comment/': { put: 'See me, Ana.', from: null },
+    'line/plan': { put: 'Ana, plan first.', from: null },
+  });
+});
+
+it('hers stays hers when a row graded for each student is made the group’s again', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
+  makeTeam('ana', 'ben');
+  for (const isEach of [true, false]) parts.eachStudent.set(ID, LAB, [{ row: 'plan', isEach }]);
+  typed.typeRowLevel(BEN, 'plan', 2);
+  expect([levels('plan'), lines(), apart()]).toEqual([[2, 2], ['Ana, plan first.', ''], []]);
+});
+
+/* A member who came in with nothing, or with a grade of their own, and is the first in the group: its card is the group's all
+   the same (docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md). */
+const TRIO = { ...LEVELS, way: 'group', groups: [['cal', 'ana', 'ben']] };
+const three = row => [...levels(row), marks.readMark(CAL).levels[row]?.level ?? null];
+const groupsFirst = async own => {
+  parts = await open(TRIO);
+  groupRows.gradeSeparately(CAL);
+  typed.typeRowLevel(ANA, 'plan', 3);
+  if (own) typed.typeRowLevel(CAL, 'plan', own);
+  parts.changes.add(ID, [{ student: 'cal', work: LAB, part: 'separate', put: null }]);
+  changes.noteChoice();
+};
+
+it('the group’s card shows and saves to one who has its grade, in the Grader, on the phone and in Assignments', async () => {
+  const cards = [
+    () => grader.readGrader({ ...PLACE, studentId: 'cal' }).cell,
+    () => ({ ...CAL, studentId: phone._swiperUnits(ID, assessments.readAssessment(ID, LAB))[0].st.id }),
+    () => ({ ...CAL, studentId: block.readCardGrading(ID, LAB, ['ana', 'ben', 'cal']).blocks[0].studentId }),
+  ];
+  for (const card of cards) {
+    // Cal's own stays his, and he is graded separately.
+    await groupsFirst(1);
+    expect(card().studentId).toBe('ana');
+    typed.typeRowLevel(card(), 'plan', 4);
+    expect([three('plan'), apart()]).toEqual([[4, 4, 1], ['cal']]);
+    // With nothing of his own, he has the group's.
+    await groupsFirst(null);
+    expect(card().studentId).toBe('ana');
+    typed.typeRowLevel(card(), 'plan', 4);
+    expect([three('plan'), apart()]).toEqual([[4, 4, 4], []]);
+  }
+});
+
+it('Set Everyone To and Set Unmarked To write over nobody’s: one who joined with nothing takes the group’s grade', async () => {
+  await groupsFirst(null);
+  fills.setEveryone(ID, LAB, { level: 2, plusMinus: 0 });
+  // The row nobody has a level on takes the one pressed.
+  expect([three('plan'), three('ask'), apart()]).toEqual([[3, 3, 3], [2, 2, 2], []]);
+  undo.undoLast(ID);
+  expect([three('plan'), three('ask'), apart()]).toEqual([[3, 3, null], [null, null, null], []]);
+  parts = await open({ scoring: 'points', outOf: 10, way: 'group', groups: [['cal', 'ana', 'ben']] });
+  groupRows.gradeSeparately(CAL);
+  typed.typePoints(ANA, 7);
+  parts.changes.add(ID, [{ student: 'cal', work: LAB, part: 'separate', put: null }]);
+  changes.noteChoice();
+  fills.fillUnmarked(ID, LAB);
+  expect([[ANA, BEN, CAL].map(each => marks.readMark(each).points), apart()]).toEqual([[7, 7, 7], []]);
+});
+
+it('a mark given on one with a grade of his own goes home to him alone, and Mark Blank Cells marks one who joined with nothing', async () => {
+  const isReturned = student => Boolean(parts.changes.read(ID, `${student}/${LAB}`).returned.given);
+  await groupsFirst(1);
+  typed.typeRowLevel(CAL, 'plan', 2);
+  expect([three('plan'), apart(), groups.gradedWith(CAL), groups.gradedWith(ANA)]).toEqual([
+    [3, 3, 2],
+    ['cal'],
+    ['cal'],
+    ['ana', 'ben'],
+  ]);
+  parts.changes.add(
+    ID,
+    groups.gradedWith(CAL).map(student => ({ student, work: LAB, part: 'return', put: true })),
+  );
+  expect(['ana', 'ben', 'cal'].map(isReturned)).toEqual([false, false, true]);
+  // He has it now, so Undo leaves it.
+  undo.undoLast(ID);
+  expect([three('plan'), apart()]).toEqual([[3, 3, 2], ['cal']]);
+  await groupsFirst(null);
+  blankCells.markBlankCells(ID, LAB, ['ana', 'ben', 'cal'], 'missing');
+  expect([ANA, BEN, CAL].map(each => marks.readMark(each).status)).toEqual([null, null, 'missing']);
+  blankCells.unmarkBlankCells(ID, LAB);
+  // No longer Missing, he has the group's, as anyone in it.
+  expect([three('plan'), apart()]).toEqual([[3, 3, 3], []]);
 });

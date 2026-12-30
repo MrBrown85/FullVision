@@ -1,11 +1,12 @@
 // Work done in pairs or groups: whose grade is given together.
 import type { Cell } from '../data-api/marks.ts';
 import type { GradeUnit } from '../data-api/groups.ts';
+import { GroupGrade } from '../layer/group-grade.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
-import { isSeparate, markOn, rowsSeparate } from './separate.ts';
+import { isSeparate, markOn, rowsSeparate, saidOn } from './separate.ts';
 import { everyone } from './students.ts';
 
 export type { GradeUnit } from '../data-api/groups.ts';
@@ -16,8 +17,33 @@ interface Group {
   readonly members: readonly StudentId[];
   /** Those still graded with it, none when each is graded separately. */
   readonly graded: readonly StudentId[];
-  /** Whose mark shows it: the first of them who isn't Missing or Excused. */
-  readonly source: StudentId | null;
+}
+
+/** Those of a group, or of the ones still graded with it, who have its grade: not one who has just come in with nothing, or
+    with a grade of their own. All of them, where nobody's is plainly the group's. */
+export function withItsGrade(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  graded: readonly StudentId[],
+): readonly StudentId[] {
+  const work = layer().work.workOf(classId, assessmentId);
+  if (!work || graded.length < 2) return graded;
+  const cellOf = (studentId: StudentId): Cell => ({ classId, studentId, assessmentId });
+  const holders = new GroupGrade(work, graded, id => saidOn(cellOf(id))).holders();
+  return holders.length && holders.every(id => !isWithheld(markOn(cellOf(id)))) ? holders : graded;
+}
+
+/** Whose mark shows a group's grade, and takes what is given on its card: one who has it, who `isBest` if there is one, and
+    isn't Missing or Excused. Null for nobody. */
+export function leadOf(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  graded: readonly StudentId[],
+  isBest: (student: StudentId) => boolean = () => false,
+): StudentId | null {
+  const among = withItsGrade(classId, assessmentId, graded);
+  const isHere = (studentId: StudentId): boolean => !isWithheld(markOn({ classId, studentId, assessmentId }));
+  return among.find(isBest) ?? among.find(isHere) ?? among[0] ?? null;
 }
 
 /** The groups these students are in, in the work's own order. Null for work that isn't graded by group. */
@@ -33,8 +59,7 @@ export function groupsAmong(
     const members = group.members.filter(id => students.includes(id));
     const cellOf = (studentId: StudentId) => ({ classId, studentId, assessmentId });
     const graded = members.filter(id => !isSeparate(cellOf(id)));
-    const source = graded.find(id => !isWithheld(markOn(cellOf(id)))) ?? graded[0] ?? null;
-    return { label: `${work.way === 'pair' ? 'Pair' : 'Group'} ${place + 1}`, members, graded, source };
+    return { label: `${work.way === 'pair' ? 'Pair' : 'Group'} ${place + 1}`, members, graded };
   });
 }
 
@@ -50,10 +75,13 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
     const cell = { classId, studentId, assessmentId };
     return !rowsSeparate(cell).length && !isWithheld(markOn(cell));
   };
-  const inGroups = groups.flatMap(({ label, members, graded, source }) => [
-    ...(source ? [{ studentId: graded.find(isWhole) ?? source, group: label, members: graded }] : []),
-    ...members.filter(id => !graded.includes(id)).map(alone),
-  ]);
+  const inGroups = groups.flatMap(({ label, members, graded }) => {
+    const lead = leadOf(classId, assessmentId, graded, isWhole);
+    return [
+      ...(lead ? [{ studentId: lead, group: label, members: graded }] : []),
+      ...members.filter(id => !graded.includes(id)).map(alone),
+    ];
+  });
   return [...inGroups, ...students.filter(id => !groups.some(({ members }) => members.includes(id))).map(alone)];
 });
 
