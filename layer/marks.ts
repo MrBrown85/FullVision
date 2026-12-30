@@ -65,7 +65,10 @@ class OpenMarks implements Marks {
     return this.#press(classId, gives, made, (give, { group, work, press }) => {
       const why = refusal(give, work, press.read(give));
       if (why) return why;
-      group.give(give);
+      if (give.part === 'comment') {
+        const { isGroups = false, ...edit } = give;
+        group.give(edit, isGroups);
+      } else group.give(give);
       // Whoever is Missing or Excused has no day to write it.
       const hasDay = give.part === 'status' && press.read(give).parts['writeOn/'] !== undefined;
       if (hasDay && isWithheld(press.read(give))) press.put({ ...cellOf(give), part: 'writeOn', put: null });

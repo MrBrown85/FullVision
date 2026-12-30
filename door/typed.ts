@@ -3,6 +3,7 @@ import type { RowCell } from '../data-api/typed.ts';
 import { canGoOn, canUndo, dropChange, lastChange } from '../data-api/undo.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { readAssessment } from './assessments.ts';
+import { isWithGroup } from './groups.ts';
 import type { ChangeId, RowId } from './ids.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';
 import { giveTo, readMark, refusal, rowAt, setComment, setComplete, setPoints, setStatus } from './marks.ts';
@@ -49,6 +50,10 @@ function typeWords(cell: RowCell, which: string, write: () => Saved): Saved {
 /** The Overall Comment. */
 export const typeComment = (cell: Cell, comment: string): Saved =>
   typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment));
+
+/** The Overall Comment, from the box of whoever is graded together: a group's is for the group. */
+export const typeInBox = (cell: Cell, comment: string): Saved =>
+  typeWords({ ...cell, rowId: null }, 'overall', () => setComment(cell, comment, isWithGroup(cell)));
 
 /** The Note for the Report. */
 export const typeNote = (cell: Cell, write: () => Saved): Saved => typeWords({ ...cell, rowId: null }, 'report', write);

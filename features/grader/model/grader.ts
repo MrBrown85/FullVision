@@ -6,7 +6,7 @@ import { hasQuiz, hidesChecklists, readCountsAs, readLevelWords, readScoreBox } 
 import type { ScoreBox } from '../../../data-api/grading.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import type { Marking } from '../../../data-api/marking.ts';
-import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import { readBoxes, readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Student } from '../../../data-api/students.ts';
 import type { Cell, Mark, Status } from '../../../data-api/marks.ts';
 import { lookForReadings, readReadings } from '../../../data-api/readings.ts';
@@ -21,7 +21,7 @@ import type { GraderGrade } from './grade.ts';
 import { GRADE_DOOR, gradeOf } from './grade.ts';
 import type { GraderGroup } from './group.ts';
 import { GROUP_DOOR, groupOf, separateFrom } from './group.ts';
-import { rowCard } from './members.ts';
+import { boxesOn, rowCard } from './members.ts';
 import type { GraderCard } from './cards.ts';
 import { cardsOf, hasLevelWords } from './cards.ts';
 import { LABELS } from './labels.ts';
@@ -52,6 +52,7 @@ const DOOR = {
   readAssessment,
   readCountsAs,
   readLevelWords,
+  readBoxes,
   readMarked,
   readMarking,
   readReadings,
@@ -223,7 +224,7 @@ function cardsFor({ place, cell, unit, students, student }: Open, marking: Marki
   const rows = unit.group ? door.readRowsApart(classId, assessmentId) : null;
   const shownId = worksOwner(place, unit);
   if (rows) return marking.rows.map(row => rowCard({ cell, unit, rows, marking, students, shownId }, row, door));
-  const marked = door.readMarked(classId, studentId, assessmentId);
+  const marked = boxesOn(cell, door);
   // Beside a recording sent again, but not the first one looked back at.
   const isOutlined = !place.isFirst && Boolean(door.readRecording(classId, studentId, assessmentId)?.first);
   const revision = door.readRevision(classId, studentId, assessmentId);
@@ -334,7 +335,7 @@ export function readGrader(place: GraderPlace, door: GraderReads = DOOR): Grader
       ? null
       : {
           placeholder: `Add an overall comment for ${unit.group || student.shortName}`,
-          text: mark.comment,
+          text: door.readBoxes(classId, unit.studentId, assessmentId).comment,
           savesAfter: SAVES_AFTER,
         },
     // Each student of a group graded two ways has their own, in the list.

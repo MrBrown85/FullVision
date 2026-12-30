@@ -1,7 +1,7 @@
 // Pair and group work is graded once: what is given to one member reaches everyone still graded with the group
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
-import { groupsUnder, isAlone, noted, unnoted } from './alone.ts';
+import { groupsUnder, isAlone, isWords, noted, unnoted } from './alone.ts';
 import { isAlike, isSame, partKey } from './change.ts';
 import type { Held, MarkEdit, MarkState } from './change.ts';
 import { scoreIn } from './grades/marked.ts';
@@ -14,6 +14,8 @@ import type { Cell, Work } from './work.ts';
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'comment']);
 const SCORES = new Set(['score', 'level', 'line', 'beyond']);
 const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick';
+
+const isEmptied = ({ put }: Held): boolean => put === null || (typeof put === 'string' && !put.trim());
 
 /** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
 const rowsApart = ({ parts }: MarkState): readonly string[] =>
@@ -33,23 +35,25 @@ export class GroupPress {
     this.#members = (work.groups.find(group => group.includes(cell.student)) ?? []).filter(isOnRoster);
   }
 
-  /** A part given to the student, and to everyone who shares it. */
-  give(edit: MarkEdit): void {
+  /** A part given to the student, and to everyone who shares it. `isGroups`: a comment typed in the group's own box. */
+  give(edit: MarkEdit, isGroups = false): void {
     const was = this.#read();
-    this.#press.put(edit);
-    if (edit.part === 'status') return this.#afterStatus(isWithheld(was));
-    if (edit.part === 'comment' && this.#isLinked() && isWithheld(was))
-      return this.#edit(edit.student, noted(this.#read(), was, partKey(edit)));
-    this.#unnote(edit.student, partKey(edit));
-    if (!isShared(edit) || !this.#isLinked() || isWithheld(was)) return;
+    if (edit.part === 'status') {
+      this.#press.put(edit);
+      return this.#afterStatus(isWithheld(was));
+    }
+    if (isWithheld(was) && edit.part === 'comment' && this.#isLinked())
+      return isGroups ? this.#giveWhileOut(edit) : this.#giveAlone(edit, was);
     const row = this.#rowOf(edit);
+    const isTheGroups = isShared(edit) && this.#isLinked() && !this.#ownRows().has(row);
+    this.#putOn(edit.student, edit, isTheGroups && (isGroups || edit.part !== 'comment'));
+    if (!isShared(edit) || !this.#isLinked() || isWithheld(was)) return;
     for (const peer of this.#receivers()) {
       const apart = this.#apartFrom(peer);
       if (apart.has(row)) continue;
       if (this.#hasOwn(peer, was, apart)) this.#edit(peer, { part: 'separate', put: true });
       else {
-        this.#press.put({ ...edit, student: peer });
-        this.#unnote(peer, partKey(edit));
+        this.#putOn(peer, edit, true);
         this.#bring(this.#read(), peer, apart);
       }
     }
@@ -82,20 +86,60 @@ export class GroupPress {
       their own left there would set them apart again at the group's next level. */
   rejoin(row: Omit<Held, 'part' | 'put'>): void {
     this.#edit(this.#cell.student, { ...row, part: 'separate', put: null });
-    if (!this.#isLinked() || isWithheld(this.#read())) return;
+    if (!this.#isLinked()) return;
     const only = row.criterion ?? row.competency;
+    const from = isWithheld(this.#read()) ? undefined : this.#groupsFor(only);
+    // Nobody to take the group's from: what was written for them stays theirs, and is no one else's once they are back.
+    if (!from) return this.#keepWords(only);
     for (const held of Object.values(this.#read().parts))
       if (!only || this.#rowOf(held) === only) this.#unnote(this.#cell.student, partKey(held));
-    const from = only
-      ? this.#receivers().find(peer => !this.#apartFrom(peer).has(only))
-      : (this.#source() ?? this.#receivers()[0]);
-    if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from), only);
+    this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from), only);
   }
 
   #read = (student: StudentId = this.#cell.student): MarkState => this.#press.read({ ...this.#cell, student });
 
   #edit(student: StudentId, held: Held): void {
     this.#press.put({ ...held, student, work: this.#cell.work });
+  }
+
+  #groupsFor = (only: string | undefined): StudentId | undefined =>
+    only ? this.#receivers().find(peer => !this.#apartFrom(peer).has(only)) : (this.#source() ?? this.#receivers()[0]);
+
+  #keepWords(only: string | undefined): void {
+    const { student } = this.#cell;
+    const isMeant = (held: Held): boolean =>
+      only ? this.#rowOf(held) === only : !this.#ownRows().has(this.#rowOf(held));
+    for (const held of Object.values(this.#read().parts).filter(each => isWords(each) && isMeant(each))) {
+      const [mark, key] = [this.#read(), partKey(held)];
+      const isTheirs = this.#peers().some(peer => isSame(this.#read(peer).parts[key]?.put, held.put));
+      if (!isTheirs && !isAlone(mark.parts, key)) this.#edit(student, noted(mark, mark, key, null));
+    }
+  }
+
+  /** To one who is Missing or Excused: for them alone. Emptied, they have again what of the group's was under it. */
+  #giveAlone(edit: MarkEdit, was: MarkState): void {
+    if (!isEmptied(edit)) {
+      this.#press.put(edit);
+      return this.#edit(edit.student, noted(this.#read(), was, partKey(edit)));
+    }
+    const under = groupsUnder(was).find(held => partKey(held) === partKey(edit));
+    this.#press.put({ ...edit, put: under?.put ?? null });
+    this.#unnote(edit.student, partKey(edit));
+  }
+
+  /** The group's comment while nobody in it is there to take it: it is on whoever keeps the group's grade until then. */
+  #giveWhileOut(edit: MarkEdit): void {
+    for (const peer of this.#peers().filter(this.#hasGrade)) this.#putOn(peer, edit, true);
+    this.#putOn(edit.student, edit, true);
+  }
+
+  /** The group's words emptied are off for the group, and what is for this student alone stays. */
+  #putOn(student: StudentId, edit: MarkEdit, isGroups: boolean): void {
+    const [mark, key] = [this.#read(student), partKey(edit)];
+    if (isGroups && isEmptied(edit) && isAlone(mark.parts, key))
+      return this.#edit(student, noted(mark, mark, key, null));
+    this.#press.put({ ...edit, student });
+    this.#unnote(student, key);
   }
 
   #unnote(student: StudentId, key: string): void {
@@ -114,6 +158,9 @@ export class GroupPress {
     this.#members.filter(member => member !== this.#cell.student && this.#isLinked(member));
 
   #receivers = (): readonly StudentId[] => this.#peers().filter(peer => !isWithheld(this.#read(peer)));
+
+  /** The rows that are the student's own. */
+  #ownRows = (): ReadonlySet<string> => new Set([...this.#work.eachStudent, ...rowsApart(this.#read())]);
 
   /** The rows that are not the group's between the student and this member. */
   #apartFrom = (peer: StudentId): ReadonlySet<string> =>

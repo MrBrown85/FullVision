@@ -7,7 +7,21 @@ import { beforeAll, expect, it } from 'vitest';
 import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
 
 const [ID, LAB] = ['pairs', 'lab'];
-let edit, typed, marks, marking, groupRows, undo, blanks, parts;
+let edit,
+  typed,
+  marks,
+  marking,
+  groupRows,
+  undo,
+  blanks,
+  grader,
+  graderAct,
+  block,
+  blockAct,
+  offers,
+  backup,
+  changes,
+  parts;
 beforeAll(async () => {
   useDoor();
   edit = await import('../data-api/assessmentEdit.ts');
@@ -17,6 +31,13 @@ beforeAll(async () => {
   groupRows = await import('../data-api/groupRows.ts');
   undo = await import('../data-api/undo.ts');
   blanks = await import('../door/fill.ts');
+  grader = await import('../features/grader/model/grader.ts');
+  graderAct = await import('../features/grader/model/act.ts');
+  offers = await import('../features/grader/model/offers.ts');
+  block = await import('../features/assignments/model/grading.ts');
+  blockAct = await import('../features/assignments/model/act.ts');
+  backup = await import('../layer/backup.ts');
+  changes = await import('../door/changes.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });
@@ -147,11 +168,162 @@ it('Missing or Excused, off and on, and with the pair’s own comment there', as
   expect(comments()).toEqual(['Get well, Ana.', 'Good pair work.']);
 });
 
-it('Mark Blank Cells passes over the one it was written for', async () => {
+it('Mark Blank Cells passes over the one it was written for, with their partner Missing too', async () => {
   await open(LEVELS);
   typed.typeComment(ANA, 'See me, Ana.');
   inPairs();
   expect([ANA, BEN].map(blanks.kindOf)).toEqual([null, 'blank']);
+  marks.setStatus(BEN, 'missing');
+  expect(blanks.kindOf(ANA)).toBeNull();
+});
+
+/* The boxes of a pair, in the Grader and on the Assignments page, each filled from one member's mark. */
+const PLACE = {
+  classId: ID,
+  assessmentId: LAB,
+  order: ['ana', 'ben'],
+  byGroup: false,
+  opened: null,
+  run: null,
+  isFirst: false,
+};
+const inGrader = () => {
+  const shown = grader.readGrader({ ...PLACE, studentId: 'ana' });
+  return [shown.comment.text, shown.cards.find(({ rowId }) => rowId === 'plan').comments[0].text];
+};
+const inAssignments = () => {
+  const { comment, rows } = block.readBlock(ID, LAB, 'ana', '');
+  return [comment, rows.find(({ rowId }) => rowId === 'plan').line.comments[0].text];
+};
+const boxes = [
+  ['the Grader', inGrader, () => graderAct],
+  ['Assignments', inAssignments, () => blockAct],
+];
+
+it.each(boxes)(
+  'a pair’s boxes in %s hold only what is the pair’s, and an untouched one saves nothing',
+  async (_, shown, act) => {
+    await open(LEVELS);
+    typed.typeComment(ANA, 'See me, Ana.');
+    marking.giveRowComment(ANA, 'plan', 'comment', 'Ana, plan first.');
+    inPairs();
+    expect(shown()).toEqual(['', '']);
+    // Left as they are, with nothing in them, they take nothing from Ana.
+    act().commentLeft(ANA, '');
+    act().rowCommentLeft(ANA, 'plan', 'comment', '');
+    expect([comments(), lines()]).toEqual([
+      ['See me, Ana.', ''],
+      ['Ana, plan first.', ''],
+    ]);
+    // One written for the pair is in them, and hers comes back to her, not to them, with Undo.
+    act().commentLeft(ANA, 'Good pair work.');
+    act().rowCommentLeft(ANA, 'plan', 'comment', 'Plan together.');
+    expect(shown()).toEqual(['Good pair work.', 'Plan together.']);
+    expect([comments(), lines()]).toEqual([
+      ['Good pair work.', 'Good pair work.'],
+      ['Plan together.', 'Plan together.'],
+    ]);
+    undo.undoLast(ID);
+    undo.undoLast(ID);
+    expect(shown()).toEqual(['', '']);
+    expect([comments(), lines()]).toEqual([
+      ['See me, Ana.', ''],
+      ['Ana, plan first.', ''],
+    ]);
+    // The same words as hers, written for the pair, are the pair's.
+    act().commentLeft(ANA, 'See me, Ana.');
+    expect([shown()[0], comments()]).toEqual(['See me, Ana.', ['See me, Ana.', 'See me, Ana.']]);
+  },
+);
+
+it.each(boxes)('a pair’s comment emptied in %s is off for the pair, and hers stays', async (_, shown, act) => {
+  await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+  typed.typeRowLevel(ANA, 'plan', 3);
+  typed.typeComment(ANA, 'Good pair work.');
+  marks.setStatus(ANA, 'missing');
+  marks.setComment(ANA, 'See me, Ana.');
+  marks.setStatus(ANA, null);
+  expect(shown()[0]).toBe('Good pair work.');
+  act().commentLeft(ANA, '');
+  expect([shown()[0], comments()]).toEqual(['', ['See me, Ana.', '']]);
+});
+
+it.each(boxes)(
+  'with both out, what is typed in the pair’s box in %s is the pair’s: it stays there, and Ben has it when back',
+  async (_, shown, act) => {
+    await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+    marks.setStatus(ANA, 'missing');
+    marks.setStatus(BEN, 'missing');
+    act().commentLeft(ANA, 'Good pair work.');
+    expect(shown()[0]).toBe('Good pair work.');
+    marks.setStatus(BEN, null);
+    expect(comments()[1]).toBe('Good pair work.');
+  },
+);
+
+it('a comment on a row is not offered to others as the group’s when it is one student’s', async () => {
+  await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+  marks.setStatus(ANA, null);
+  save({ together: { way: 'individual' } });
+  marking.giveRowComment(ANA, 'plan', 'comment', 'Plan first.');
+  inPairs();
+  expect(offers.sameAs(CAL, 'plan')).toEqual([]);
+  marking.giveRowComment(BEN, 'plan', 'comment', 'Plan together.');
+  expect(offers.sameAs(CAL, 'plan')).toMatchObject([{ text: 'Plan together.' }]);
+});
+
+it.each([
+  ['the whole work', () => groupRows.gradeSeparately(ANA), () => groupRows.backToGroup(ANA)],
+  ['a row', () => groupRows.gradeRowSeparately(ANA, 'plan'), () => groupRows.backToGroupOnRow(ANA, 'plan')],
+])('Back to Group Grade on %s while the partner is out: what stays hers never reaches them', async (_, apart, back) => {
+  await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+  apart();
+  typed.typeRowLevel(ANA, 'plan', 3);
+  marking.giveRowComment(ANA, 'plan', 'comment', 'Ana, plan first.');
+  marks.setStatus(BEN, 'missing');
+  back();
+  expect(lines()[0]).toBe('Ana, plan first.');
+  marks.setStatus(BEN, null);
+  expect([levels('plan'), lines()]).toEqual([
+    [3, 3],
+    ['Ana, plan first.', ''],
+  ]);
+});
+
+it('a comment typed to a Missing student and deleted again is none of hers: she has the pair’s', async () => {
+  await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+  typed.typeRowLevel(ANA, 'plan', 3);
+  typed.typeComment(ANA, 'Good pair work.');
+  marks.setStatus(ANA, 'missing');
+  marks.setComment(ANA, 'See me, Ana.');
+  marks.setComment(ANA, '');
+  marks.setStatus(ANA, null);
+  expect(comments()).toEqual(['Good pair work.', 'Good pair work.']);
+  // The last of them out keeps the pair's.
+  marks.setStatus(BEN, 'missing');
+  marks.setStatus(ANA, 'missing');
+  marks.setComment(ANA, 'See me, Ana.');
+  marks.setComment(ANA, '');
+  marks.setStatus(BEN, null);
+  expect(comments()[1]).toBe('Good pair work.');
+});
+
+it('a class restored from its backup keeps whose each comment is, and no quiz’s', async () => {
+  const first = await open(LEVELS);
+  typed.typeComment(ANA, 'See me, Ana.');
+  first.changes.add(ID, [{ student: 'ana', work: LAB, part: 'wrote', put: { 'level/plan': { put: 3 } } }]);
+  inPairs();
+  const file = JSON.parse(JSON.stringify(backup.classFile(first.changes, ID)));
+  expect(JSON.stringify(file)).not.toContain('level/plan');
+  parts = await openOnDoor({ id: ID, fields: { name: 'Science 8', grade: '8' }, things: [] });
+  const again = backup.editsFromFile(file, { classId: ID, name: 'Science 8', isKnown: () => true, newId: () => 'new' });
+  parts.changes.add(ID, again);
+  changes.noteChoice();
+  typed.typeRowLevel(ANA, 'plan', 3);
+  expect([levels('plan'), comments()]).toEqual([
+    [3, 3],
+    ['See me, Ana.', ''],
+  ]);
 });
 
 it('Graded Separately and back takes the pair’s in place of hers, and Undo gives hers back', async () => {

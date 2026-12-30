@@ -8,7 +8,7 @@ import type { GraderTold } from './act.ts';
 import { told } from './act.ts';
 import { cardOf } from './cards.ts';
 import { LABELS } from './labels.ts';
-import { MEMBERS_DOOR } from './members.ts';
+import { boxesOn, MEMBERS_DOOR } from './members.ts';
 import type { GraderQuestion } from './returning.ts';
 
 const nameOf = ({ classId, studentId }: Cell, door: Pick<MemberActs, 'readStudents'>): string =>
@@ -29,7 +29,7 @@ export function rowSeparated(cell: Cell, rowId: RowId, door: MemberActs = ACTS):
 /** What one student has on a row, in words to compare. */
 function heldBy(cell: Cell, row: MarkingRow, marking: Marking, door: MemberActs) {
   const mark = door.readMark(cell);
-  const marked = door.readMarked(cell.classId, cell.studentId, cell.assessmentId);
+  const marked = boxesOn(cell, door);
   const { levels } = cardOf(row, marking, mark, marked, '');
   const ticks = levels.flatMap(({ checks }) => checks.filter(check => check.isTicked).map(check => check.id));
   const says = marked.comments[row.id];
