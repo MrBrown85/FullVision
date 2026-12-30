@@ -9,6 +9,7 @@ type FvTableName = keyof FvTables;
 declare function getSupabase(): FvSupabase | null;
 // shared/supabase.ts sets these on window; the data files call them by name.
 declare function refreshSupabaseSession(): Promise<FvAuthResult>;
+declare function renewSession(): Promise<boolean>;
 declare function showSessionExpiredToast(): void;
 declare function isDemoMode(): boolean;
 declare function signOut(opts?: {
