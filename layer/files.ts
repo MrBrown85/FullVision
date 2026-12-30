@@ -44,6 +44,12 @@ interface Needs {
 const fileName = (classId: ClassId, id: FileId): string => `${classId}/${id}`;
 const smallName = (classId: ClassId, id: FileId): string => `${fileName(classId, id)}-small`;
 
+/** The server answered, so it isn't the connection's fault. Passing: it goes up again. */
+class NotWhole extends Error {
+  readonly code = 'not whole';
+  readonly status = 500;
+}
+
 class OpenFiles implements Files {
   readonly #needs: Needs;
   /** Those here when last looked at. */
@@ -110,7 +116,7 @@ class OpenFiles implements Files {
     const { store, door } = this.#needs;
     const kept = await store.file(id);
     if (!kept) return;
-    let fault = new Error('The file did not arrive whole.');
+    let fault: Error = new NotWhole('The file did not arrive whole.');
     try {
       await door.put(fileName(classId, id), kept.data);
       if (kept.small) await door.put(smallName(classId, id), kept.small);

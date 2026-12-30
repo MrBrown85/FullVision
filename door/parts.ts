@@ -1,7 +1,7 @@
 // Every part of the new layer, put together for whoever is signed in. Until someone is, they are there and empty, so a
 // read before sign-in finds nothing rather than failing.
 import { openAssessments } from '../layer/assessments.ts';
-import type { MarkState, Server } from '../layer/change.ts';
+import type { Edit, MarkState, Server } from '../layer/change.ts';
 import { openBulletins } from '../layer/bulletins.ts';
 import { openChanges } from '../layer/changes.ts';
 import type { Changes } from '../layer/changes.ts';
@@ -70,6 +70,7 @@ function reading(changes: Changes, changed: () => void): Changes {
       return back;
     },
     send: about => changes.send(about),
+    hasFailed: classId => changes.hasFailed(classId),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };
@@ -82,6 +83,17 @@ export function dayIn(timeZone: string, at = new Date()): string {
   days.set(timeZone, day);
   return day.format(at);
 }
+
+/** Asks the server for one change now, and never keeps it to send later. False when it is refused. Rejects when no answer
+    came: the server may have it, and the next news says. */
+const askingNow =
+  ({ store, server }: Pick<Needs, 'store' | 'server'>) =>
+  async (classId: ClassId, edits: readonly Edit[]): Promise<boolean> => {
+    const change = { id: newId(), age: 0, edits };
+    const { number: since } = await store.glance(classId);
+    const { outcomes } = await server.exchange({ device: store.device, classId, since, changes: [change] });
+    return outcomes.some(({ id, is }) => id === change.id && is === 'done');
+  };
 
 export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const changes = reading(openChanges({ server, store, now: () => Date.now(), newId }), changed);
@@ -120,6 +132,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     bulletins: openBulletins({ changes, things, files, readers: bulletinReaders, now: () => new Date(), newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
+    askNow: askingNow({ store, server }),
   };
 }
 type Parts = ReturnType<typeof putTogether> & { readonly classes: ClassList };
