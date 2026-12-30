@@ -19,8 +19,8 @@ type Whose = TeacherId | typeof NOBODY;
 const TEACHERS = /^(?:fullvision |fv-outbox-aside-)([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})/;
 
 /** The day it is, where this device is. Null unless the site's own clock says the same, to within a day: a device whose
-    clock is wrong notes nothing and deletes nothing, and so does one with no internet. So does the iPhone app, which has no
-    such file to ask: a teacher whose sign-in ended there is still the one signed in, until they sign out. */
+    clock is wrong notes nothing and deletes nothing, and so does one with no internet. The iPhone app has no
+    such file to ask, and does this itself (TeacherKit's Account+Away.swift). */
 async function knownDay(): Promise<string | null> {
   // oxlint-disable-next-line no-restricted-globals -- no data: only the clock of the site this page came from
   const answer = await fetch('/sw.js', { method: 'HEAD', cache: 'no-store' }).catch(() => null);

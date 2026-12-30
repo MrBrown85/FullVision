@@ -50,10 +50,10 @@ final class KeptWorkTests {
   private var isAllHere: Bool { store.rows(in: waiting)?.contains("c1") == true && store.waiting().contains("f1") }
   private var isAllGone: Bool { store.rows(in: waiting) == "[]" && store.waiting() == "[]" }
 
-  /// `days` since they were last signed in, and whether the server has said since that it's over.
-  private func left(_ days: Double?, hasEnded: Bool = true) {
-    settings.set(days.map { Date(timeIntervalSinceNow: -$0 * Self.day) }, forKey: "teacher-last-in")
-    settings.set(hasEnded ? Self.teacher : nil, forKey: "teacher-ended")
+  /// The server has said the sign-in is over, and the app has known it for so many `days`: nil, it has noted no day.
+  private func away(_ days: Double?) {
+    settings.set(Self.teacher, forKey: "teacher-ended")
+    settings.set(days.map { Date(timeIntervalSinceNow: -$0 * Self.day) }, forKey: "teacher-away-since")
   }
 
   /// The app opened, by which time it has looked.
@@ -68,11 +68,11 @@ final class KeptWorkTests {
     return teacher
   }
 
-  private var lastIn: Date? { settings.object(forKey: "teacher-last-in") as? Date }
-  private var isLastInToday: Bool { lastIn.map(Calendar.current.isDateInToday) == true }
+  private var awaySince: Date? { settings.object(forKey: "teacher-away-since") as? Date }
+  private var isAwayFromToday: Bool { awaySince.map(Calendar.current.isDateInToday) == true }
 
   @Test func after31DaysItIsAllGoneAndSignInIsUp() async {
-    left(31)
+    away(31)
     let app = await open(.init(isOver: true))
     #expect(isAllGone)
     #expect(app.phase == .signIn)
@@ -80,60 +80,53 @@ final class KeptWorkTests {
   }
 
   @Test func on30DaysItIsAllHere() async {
-    left(30)
+    away(30)
     let app = await open(.init(isOver: true))
     #expect(isAllHere)
     #expect(app.account.state != .signedOut)
   }
 
-  /// However long ago it was: they never signed out.
-  @Test func oneStillSignedInLosesNothingAndIsHereToday() async {
-    left(80, hasEnded: false)
+  /// However long ago they typed their password, nothing says they are away.
+  @Test func oneSignedInLosesNothingAndIsNotCounted() async {
     await open(.init())
     #expect(isAllHere)
-    #expect(isLastInToday)
+    #expect(awaySince == nil)
   }
 
-  /// The server ended it while the app was closed, and they may have marked with no internet since the last day noted.
-  @Test func oneThatIsFoundToHaveEndedCountsFromThatDay() async {
-    left(80, hasEnded: false)
+  /// The server ended it while the app was closed, however long that was.
+  @Test func oneFoundToHaveEndedCountsFromThatDay() async {
     await open(.init(isOver: true))
     #expect(isAllHere)
-    #expect(isLastInToday)
-    #expect(settings.string(forKey: "teacher-ended") == Self.teacher)
+    #expect(isAwayFromToday)
   }
 
-  @Test func theServerTakingThemBackLosesNothing() async {
-    left(80)
+  @Test func oneTheServerTakesBackLosesNothingAndIsNotCounted() async {
+    away(80)
     await open(.init())
     #expect(isAllHere)
-    #expect(isLastInToday)
+    #expect(awaySince == nil)
     #expect(settings.string(forKey: "teacher-ended") == nil)
   }
 
-  @Test func withNoDayNotedItCountsFromToday() async {
-    left(nil)
-    await open(.init(isOver: true))
-    #expect(isAllHere)
-    #expect(isLastInToday)
-  }
-
-  @Test(arguments: [-400.0, -2, 2, 400]) func aPhoneWhoseClockIsWrongDeletesNothing(_ days: Double) async {
-    left(80)
-    let noted = lastIn
+  @Test(arguments: [-400.0, -2, 2, 400]) func aPhoneWhoseClockIsWrongDeletesAndNotesNothing(_ days: Double) async {
+    away(80)
+    let noted = awaySince
     await open(.init(isOver: true, days: days))
     #expect(isAllHere)
-    #expect(lastIn == noted)
+    #expect(awaySince == noted)
+    away(nil)
+    await open(.init(isOver: true, days: days))
+    #expect(awaySince == nil)
   }
 
   @Test func withNoInternetNothingGoes() async {
-    left(80)
+    away(80)
     await open(.init(isGone: true))
     #expect(isAllHere)
   }
 
   @Test func inDemoModeNothingGoes() async throws {
-    left(80)
+    away(80)
     keeper.kept = .nothing
     settings.set(true, forKey: "teacher-demo-mode")
     let app = await open(.init(isOver: true))

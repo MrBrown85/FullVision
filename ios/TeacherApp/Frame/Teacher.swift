@@ -94,6 +94,7 @@ final class Teacher {
     guard phase == .open else { return }
     _ = try? await engine.call("FullVisionTeacher.shown()")
     await read()
+    await letOldWorkGo()
   }
 
   /// Opens the app once, when it first shows.
@@ -121,6 +122,7 @@ final class Teacher {
     } catch {
       phase = .failed(Self.didNotOpen)
     }
+    await letOldWorkGo()
   }
 
   func signedIn(_ session: TeacherSession) async {
