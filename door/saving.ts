@@ -1,5 +1,7 @@
 // Where the saves are: what the sync dot shows, in today's words. Problems show there and nowhere else (CLAUDE.md, rule 5).
+import { note } from '../data-api/news.ts';
 import type { Saving } from '../data-api/saving.ts';
+import { v2Queue } from '../shared/offline-queue.ts';
 import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
 import { layer } from './parts.ts';
 import { readClassAgain } from './readAgain.ts';
@@ -17,11 +19,11 @@ function problem(): string {
   const { hasProblem, isDeviceFull } = layer().changes.saving();
   if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
   // Before what was turned down: this one the teacher can put right.
-  if (isSignedOut() && countWaiting()) return 'Signed out — changes are waiting until you sign in';
+  if (isSignedOut() && isWaiting()) return 'Signed out — changes are waiting until you sign in';
   if (hasProblem) return NOT_SAVED;
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
-  if (!countWaiting()) return '';
+  if (!isWaiting()) return '';
   if (isOffline() || readLine() === 'silent') return 'Offline — changes are saved on this device';
   return readLine() === 'trouble' ? NOT_SAVED : '';
 }
@@ -29,12 +31,17 @@ function problem(): string {
 /** How much has yet to reach the server: changes, and files. */
 export const countWaiting = (): number => layer().changes.saving().waiting + layer().files.left();
 
+/** Whether anything has yet to go, a problem report too: those go by today's queue (data-api/report.ts), which signing out
+    counts for itself. */
+const isWaiting = (): boolean => countWaiting() + v2Queue.queued('submit_support_report').length > 0;
+v2Queue.subscribe(() => note({ saving: true }));
+
 let last: Saving = SAVED;
 
 /** The same object until the answer changes, so React can compare it. */
 export function readSaving(): Saving {
   const words = problem();
-  const now: Saving = words ? { state: 'problem', words } : countWaiting() && !isDemo() ? SYNCING : SAVED;
+  const now: Saving = words ? { state: 'problem', words } : isWaiting() && !isDemo() ? SYNCING : SAVED;
   if (last.state !== now.state || last.words !== now.words) last = now;
   return last;
 }

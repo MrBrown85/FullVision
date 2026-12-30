@@ -14,11 +14,16 @@ export type { Edit, Edited, OpenedWork } from '../data-api/assessmentEdit.ts';
 
 const GIVEN = new Set(['score', 'level', 'line', 'beyond', 'own', 'comment', 'reading']);
 
-/** How many students have a score or feedback on it. */
-export const scoredOn = (classId: ClassId, assessmentId: AssessmentId): number =>
+/** How many students have a score or feedback on it. `isShown`: which parts of a mark count, those on it now if none is
+    given. */
+export const scoredOn = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  isShown: ReturnType<typeof isShownOn> = isShownOn({ classId, assessmentId }),
+): number =>
   everyone(classId).filter(({ id: studentId }) =>
     Object.values(markOn({ classId, studentId, assessmentId }).parts)
-      .filter(isShownOn({ classId, assessmentId }))
+      .filter(isShown)
       .some(({ part, put }) => GIVEN.has(part) && put !== null),
   ).length;
 

@@ -3,6 +3,7 @@ import '../data-api/layer.ts';
 import { fieldsOf } from '../data-api/check.ts';
 import { arrive as todays, whoIsIn as whoTodays } from '../data-api/signIn.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
+import { AppBadge } from '../shared/app-badge.ts';
 import { session } from './session.ts';
 import { sendTodays } from './todaysWaiting.ts';
 
@@ -22,7 +23,9 @@ async function isNobodyIn(): Promise<boolean> {
 }
 
 async function forgetIfNobody(): Promise<void> {
-  if (await isNobodyIn().catch(() => false)) await forgetClasses().catch(() => undefined); // the page opens all the same
+  if (!(await isNobodyIn().catch(() => false))) return;
+  AppBadge.clear(); // how much waits for a teacher who has gone is nobody else's to see
+  await forgetClasses().catch(() => undefined); // the page opens all the same
 }
 
 export const arrive: typeof todays = async (...asks) => {
