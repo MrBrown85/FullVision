@@ -320,6 +320,9 @@ test('photos turned down and added again are in once, though the page closes bef
   await page.goto('about:blank');
   await handIn(place, 'Zora');
   isCut = false;
+  await page.goto(`/gradebook?course=${place.course}`);
+  const problem = page.getByRole('button', { name: "Some changes couldn't be saved" });
+  await expect(problem.first()).toBeAttached({ timeout: 45_000 });
   const address = `/add-work?course=${place.course}&assessment=${place.lab}`;
   await page.goto(address);
   await expect(own).toContainText('Not added. Work from Zora came in first.', { timeout: 45_000 });
