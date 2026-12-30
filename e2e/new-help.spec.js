@@ -9,6 +9,8 @@ const TODAY = 'https://fullvision.ca';
 const helpButton = page => page.getByRole('button', { name: 'Help', exact: true });
 const panel = page => page.getByRole('complementary', { name: 'Help', exact: true });
 const button = (page, name) => panel(page).getByRole('button', { name, exact: true });
+// An article in a list: its title, and Video after it where it has one.
+const article = (page, title) => panel(page).getByRole('button', { name: new RegExp(`^${title}( Video)?$`) });
 const heading = (page, name) => panel(page).getByRole('heading', { name, exact: true });
 const search = page => panel(page).getByRole('textbox', { name: 'Search Help' });
 const shortcuts = page => page.getByRole('dialog', { name: 'Keyboard Shortcuts' });
@@ -42,26 +44,26 @@ test('lists the page’s articles, then Getting Started, and searches them all (
   await helpButton(page).click();
   await expect(search(page)).toBeFocused();
   await expect(panel(page).getByRole('heading', { level: 3 })).toHaveText(['Gradebook', 'Getting Started']);
-  await expect(button(page, 'Read the Gradebook')).toBeVisible();
+  await expect(article(page, 'Read the Gradebook')).toBeVisible();
   await expect(panel(page).getByRole('button', { name: /^Create a Class/ })).toContainText('Video');
 
   await search(page).fill('class list');
   await expect(heading(page, 'Search Results')).toBeVisible();
   await expect(button(page, 'Get a Class List From MyEducation BC')).toBeVisible();
-  await expect(button(page, 'Read the Gradebook')).toHaveCount(0);
+  await expect(article(page, 'Read the Gradebook')).toHaveCount(0);
   await expect(panel(page).getByRole('status')).toHaveText(/^\d+ articles found\.$/);
   await search(page).fill('zzzz');
   await expect(panel(page).getByRole('status')).toHaveText('No articles match the search.');
   await button(page, 'Clear Search').click();
   await pageLink(page, 'Observations').click();
   await expect(heading(page, 'Observations')).toBeVisible();
-  await expect(button(page, 'Read the Gradebook')).toHaveCount(0);
+  await expect(article(page, 'Read the Gradebook')).toHaveCount(0);
 });
 
 test('an article opens in the panel and stays from page to page (G4)', async ({ page }) => {
   await openGradebook(page);
   await helpButton(page).click();
-  await button(page, 'Read the Gradebook').click();
+  await article(page, 'Read the Gradebook').click();
   await expect(button(page, 'Back')).toBeFocused();
   const site = panel(page).getByRole('link', { name: 'Open in Help Site' });
   await expect(site).toHaveAttribute('href', TODAY + '/help/read-the-gradebook');
@@ -162,7 +164,7 @@ test('? opens Keyboard Shortcuts on any page, but not where it is typed (G7)', a
 test('is still open after a reload, and × and Escape close it (G8)', async ({ page }) => {
   await openGradebook(page);
   await helpButton(page).click();
-  await button(page, 'Print Grades').click();
+  await article(page, 'Print Grades').click();
   await page.reload();
   await expect(heading(page, 'Print Grades')).toBeVisible();
   await expect(helpButton(page)).toHaveAttribute('aria-expanded', 'true');
