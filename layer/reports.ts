@@ -37,6 +37,8 @@ interface ReportChange extends Partial<Omit<Said, 'habits' | 'record'>> {
   readonly habits?: Partial<Habits>;
   readonly record?: { readonly [key: string]: Json } | null;
   readonly isApproved?: boolean;
+  /** When, for an approval that is put back. Left out: now. */
+  readonly approvedAt?: string;
 }
 
 interface Reports {
@@ -88,9 +90,9 @@ export function openReports({ changes, things, now }: Needs): Reports {
     };
 
   /** What becomes of the approval. Undefined: nothing. */
-  function approvalOf(row: Row, { words = row.words, isApproved }: ReportChange) {
+  function approvalOf(row: Row, { words = row.words, isApproved, approvedAt }: ReportChange) {
     if (row.approved?.words === words && isApproved !== false) return undefined;
-    if (isApproved) return { at: now().toISOString(), words };
+    if (isApproved) return { at: approvedAt ?? now().toISOString(), words };
     return row.approved ? null : undefined;
   }
 
@@ -103,7 +105,7 @@ export function openReports({ changes, things, now }: Needs): Reports {
         .map(read)
         .sort((one, other) => one.report - other.report),
     save(classId, place, change) {
-      const { habits, isApproved, words, ...said } = change;
+      const { habits, isApproved, approvedAt: _when, words, ...said } = change;
       const row = rowOf(classId, place);
       const approved = approvalOf(row, change);
       // Approving types nothing: words from another device, not here yet, are not replaced by the ones that were read.

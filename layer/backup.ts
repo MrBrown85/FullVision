@@ -6,12 +6,17 @@ import type { Changes } from './changes.ts';
 import { FIELDS } from './fields.ts';
 import type { ThingName } from './fields.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import { droppedPoints, totalLess } from './grades/quiz.ts';
+import { withIds, workNames } from './new-ids.ts';
 import { progressIdOf, selfIdOf } from './progress.ts';
+import { questionsOf } from './quizzes.ts';
 import { isFields, number, text } from './reads.ts';
 import type { Put } from './reads.ts';
 import { reportIdOf } from './reports.ts';
 import { slotId } from './slot.ts';
-import { editsOf, isHere } from './things.ts';
+import { openTeams } from './teams.ts';
+import { editsOf, isHere, openThings } from './things.ts';
+import { madeAt } from './view.ts';
 
 /** In the order they are made in: what a thing is of comes before it. */
 const KINDS = [
@@ -33,6 +38,8 @@ const OF_QUIZZES_AND_REVISIONS = new Set(['assessed', 'review', 'remark', 'quiz'
 interface SavedThing {
   readonly thing: Kind;
   readonly id: string;
+  /** On work: when it was made. Null: it wasn't sent yet. A file saved before December 30 2026 has it on none. */
+  readonly madeAt?: string | null;
   readonly fields: Readonly<Record<string, Json>>;
 }
 interface SavedMark {
@@ -47,8 +54,30 @@ export interface ClassFile {
   readonly marks: readonly SavedMark[];
 }
 
+/** What the file says otherwise of a piece of work, for what it goes by stays out: a quiz's questions, and the groups
+    students made with a code. Its total is without the questions dropped for everyone. Those groups are the piece's own, and
+    hand in as one. */
+function workAsKept(changes: Changes, classId: ClassId): (id: string) => Readonly<Record<string, Json>> {
+  const things = openThings(changes);
+  const teams = openTeams({ changes, things });
+  const made = new Set(teams.list(classId).flatMap(({ work, members }) => (members.length > 1 ? work : [])));
+  const all = things.list(classId, 'assessment').map(({ id, quiz, outOf }) => {
+    const dropped = quiz ? droppedPoints(questionsOf(things, classId, id).questions) : 0;
+    const total = outOf !== null && dropped > 0 && { outOf: totalLess(outOf, dropped) };
+    const grouped = made.has(id) && {
+      way: 'group',
+      groups: teams.on(classId, id).map(({ members }) => members),
+      groupWork: 'group',
+    };
+    return [id, { ...total, ...grouped }] as const;
+  });
+  const kept = new Map<string, Readonly<Record<string, Json>>>(all);
+  return id => kept.get(id) ?? {};
+}
+
 /** Everything the class holds that a backup keeps. */
 export function classFile(changes: Changes, classId: ClassId): ClassFile {
+  const asKept = workAsKept(changes, classId);
   const kept = changes.keys(classId).map(key => ({ key, state: changes.read(classId, key) }));
   const all = KINDS.flatMap(thing =>
     kept.flatMap(({ key, state }): readonly SavedThing[] => {
@@ -57,7 +86,9 @@ export function classFile(changes: Changes, classId: ClassId): ClassFile {
         const put = LEFT_OUT[thing]?.includes(field) ? null : (state.parts[`${field}/`]?.put ?? null);
         return put === null ? [] : [[field, put] as const];
       });
-      return [{ thing, id: key.slice(thing.length + 1), fields: Object.fromEntries(fields) }];
+      const id = key.slice(thing.length + 1);
+      if (thing !== 'assessment') return [{ thing, id, fields: Object.fromEntries(fields) }];
+      return [{ thing, id, madeAt: madeAt(state), fields: { ...Object.fromEntries(fields), ...asKept(id) } }];
     }),
   );
   const [people, students, work] = [
@@ -83,7 +114,70 @@ export const isClassFile = (file: Put): boolean =>
 
 /* ── A new class of it ── */
 
-const ANY_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
+type Named = Readonly<Partial<Record<Kind, Readonly<Record<string, Kind>>>>>;
+/** What each is nothing without, by the field that names it. */
+const NEEDS: Named = {
+  criterion: { rubric: 'rubric' },
+  checkbox: { criterion: 'criterion' },
+  progress: { student: 'student', competency: 'competency' },
+  selfassessment: { student: 'student' },
+  observation: { student: 'student' },
+  followup: { observation: 'observation' },
+  report: { student: 'student' },
+};
+/** What each may be in or about, and is still itself without. */
+const MAY_HAVE: Named = {
+  competency: { course: 'course', folder: 'folder' },
+  assessment: { category: 'category', unit: 'unit', rubric: 'rubric' },
+  observation: { work: 'assessment', competency: 'competency' },
+};
+
+/** A mark without what was given on rows, boxes and competencies that aren't there. A level for the whole of the work counts
+    only when there is no other (`grades/piece.ts`): it doesn't start to because the others are gone. */
+function partsHere(parts: readonly Held[], isHeld: (kind: Kind, id: string) => boolean): readonly Held[] {
+  const here = parts.filter(
+    ({ criterion, competency, checkbox }) =>
+      (!criterion || isHeld('criterion', criterion)) &&
+      (!competency || isHeld('competency', competency)) &&
+      (!checkbox || isHeld('checkbox', checkbox)),
+  );
+  const levels = (all: readonly Held[]): readonly Held[] => all.filter(({ part }) => part === 'level');
+  const isLeftAlone = levels(here).length === 1 && levels(parts).length > 1;
+  return here.filter(
+    ({ part, criterion, competency }) => !(isLeftAlone && part === 'level' && !criterion && !competency),
+  );
+}
+
+/** The file without what named something it doesn't hold: a class keeps the ids of what was deleted from it, and the
+    database makes nothing that names what isn't there. Work loses a deleted module, category or rubric, and an observation
+    the work it was about, as the class shows them. Rows of a deleted rubric go, with what was given on them, and so do a
+    goal and a level set on a competency that was removed. Done on reading, so a file saved before this is put right too. */
+function onlyWhatIsHere(file: ClassFile): ClassFile {
+  const here = new Set<string>();
+  const nameOf = (kind: Kind, id: string): string => `${kind}/${id}`;
+  const lostBy = ({ thing, fields }: SavedThing, named: Named): readonly string[] =>
+    Object.entries(named[thing] ?? {}).flatMap(([field, kind]) =>
+      here.has(nameOf(kind, text(fields[field]))) ? [] : [field],
+    );
+  // In their order, so what each names has been looked at first.
+  const things = KINDS.flatMap(kind =>
+    file.things.flatMap((row): readonly SavedThing[] => {
+      if (row.thing !== kind || lostBy(row, NEEDS).length) return [];
+      here.add(nameOf(kind, row.id));
+      const lost = lostBy(row, MAY_HAVE);
+      return [
+        { ...row, fields: Object.fromEntries(Object.entries(row.fields).filter(([field]) => !lost.includes(field))) },
+      ];
+    }),
+  );
+  // A copy's marks are kept under the row or box it was first copied from, which may be gone.
+  const under = new Set([...here, ...things.map(({ thing, fields }) => nameOf(thing, text(fields['copyOf'])))]);
+  const marks = file.marks.flatMap(mark => {
+    const parts = partsHere(mark.parts, (kind, id) => under.has(nameOf(kind, id)));
+    return parts.length ? [{ ...mark, parts }] : [];
+  });
+  return { ...file, things, marks };
+}
 
 interface About {
   readonly classId: ClassId;
@@ -95,7 +189,9 @@ interface About {
 
 /** The file with a new id for each it holds. A row that was first another's, which is gone, is now the first itself. */
 function renamed(file: ClassFile, { classId, newId, isKnown }: About): ClassFile {
-  const names = new Map([[file.course, classId as string]]);
+  const work = file.things.filter(({ thing }) => thing === 'assessment');
+  const saved = work.map(({ id, madeAt: at, fields }) => ({ id, madeAt: at, position: number(fields['position']) }));
+  const names = new Map<string, string>([[file.course, classId], ...workNames(saved, newId)]);
   const nameOf = (id: string): string => {
     const name = names.get(id) ?? (isKnown(id) ? id : newId());
     names.set(id, name);
@@ -106,8 +202,7 @@ function renamed(file: ClassFile, { classId, newId, isKnown }: About): ClassFile
     const first = text(fields['copyOf']);
     if (first && !here.has(first) && !names.has(first)) names.set(first, nameOf(id));
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same file, but for its ids
-  return JSON.parse(JSON.stringify(file).replaceAll(ANY_ID, nameOf)) as ClassFile;
+  return withIds(file, nameOf);
 }
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an id from the file, of the kind its field keeps
@@ -123,7 +218,7 @@ function idFor({ thing, id, fields }: SavedThing, classId: ClassId): string {
 }
 
 export function editsFromFile(file: ClassFile, about: About): readonly Edit[] {
-  const { things, marks } = renamed(file, about);
+  const { things, marks } = renamed(onlyWhatIsHere(file), about);
   const isFirst = ({ id, fields }: SavedThing): boolean => !fields['copyOf'] || fields['copyOf'] === id;
   const make = (row: SavedThing): readonly Edit[] => {
     const { thing, id, fields } = row;
