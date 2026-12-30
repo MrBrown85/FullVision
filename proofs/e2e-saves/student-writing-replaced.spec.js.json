@@ -18,21 +18,21 @@
       "why": "The photo goes in alone, and the page says Handed In."
     },
     "Replace keeps the writing beside a draft begun before with nothing in it": {
-      "commit": "268117afb",
+      "commit": "31ff6568e",
       "config": "playwright.saves.config.js",
       "date": "2026-12-30",
-      "failure": "TimeoutError: locator.click: Timeout 10000ms exceeded.",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toBeVisible() failed; Locator: getByRole('button', { name: 'Edit Your Writing', exact: true }).visible(); Expected: visible; Error: element(s) not found",
       "fault": {
         "find": "return w.going && !w.revision ? beside(got, w.going) : null;",
         "replace": "return null;"
       },
-      "line": 236,
-      "reason": "it failed on a crash, not on an assertion",
-      "result": "not proved",
+      "line": 238,
+      "result": "proved",
       "runner": "playwright",
       "source": "s/writing-drafts.ts",
-      "sourceHash": "cdd25143905ecc8e",
-      "testHash": "2d3bb97f086b4782",
+      "sourceHash": "74164f2a95af3360",
+      "testHash": "d1e657487e23288e",
       "why": "A draft begun on the page as it was takes the place of the writing handed in."
     },
     "Replace keeps the writing beside a draft begun before with one letter": {
@@ -71,21 +71,21 @@
       "why": "Replace opens empty, with nothing to hand in."
     },
     "Replace opens with the writing that was handed in, and the teacher reads it with what was added": {
-      "commit": "268117afb",
+      "commit": "31ff6568e",
       "config": "playwright.saves.config.js",
       "date": "2026-12-30",
-      "failure": "TimeoutError: locator.click: Timeout 10000ms exceeded.",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toBeVisible() failed; Locator: getByRole('button', { name: 'Edit Your Writing', exact: true }).visible(); Expected: visible; Error: element(s) not found",
       "fault": {
         "find": "...(send.replace && { going: 'replace' })",
         "replace": ""
       },
       "line": 88,
-      "reason": "it failed on a crash, not on an assertion",
-      "result": "not proved",
+      "result": "proved",
       "runner": "playwright",
       "source": "s/send-writing.ts",
       "sourceHash": "26861e1e3c1aa5d8",
-      "testHash": "2d3bb97f086b4782",
+      "testHash": "d1e657487e23288e",
       "why": "Replace opens empty, and what the student wrote is deleted when they hand in."
     },
     "Replace with no internet: the page closed and opened again hands in the writing with the photo": {
@@ -123,21 +123,21 @@
       "why": "A student who emptied the draft and then withdrew has lost what was in."
     },
     "Withdraw keeps the writing beside a draft begun before with nothing in it": {
-      "commit": "268117afb",
+      "commit": "31ff6568e",
       "config": "playwright.saves.config.js",
       "date": "2026-12-30",
-      "failure": "TimeoutError: locator.click: Timeout 10000ms exceeded.",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toBeVisible() failed; Locator: getByRole('button', { name: 'Edit Your Writing', exact: true }).visible(); Expected: visible; Error: element(s) not found",
       "fault": {
         "find": "return w.going && !w.revision ? beside(got, w.going) : null;",
         "replace": "return null;"
       },
-      "line": 236,
-      "reason": "it failed on a crash, not on an assertion",
-      "result": "not proved",
+      "line": 238,
+      "result": "proved",
       "runner": "playwright",
       "source": "s/writing-drafts.ts",
-      "sourceHash": "cdd25143905ecc8e",
-      "testHash": "2d3bb97f086b4782",
+      "sourceHash": "74164f2a95af3360",
+      "testHash": "d1e657487e23288e",
       "why": "Withdraw leaves the student with the draft alone, and their writing is gone."
     },
     "Withdraw keeps the writing beside a draft begun before with one letter": {
@@ -259,6 +259,23 @@
       "sourceHash": "26861e1e3c1aa5d8",
       "testHash": "2d3bb97f086b4782",
       "why": "Photos can be handed in before the writing has loaded, and take its place."
+    },
+    "writing taken out on Replace stays out when a photo goes in": {
+      "commit": "31ff6568e",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 1; + Received  + 1; -     null,; +     \"The bean plant leaned toward the window for nine days.\",; - Timeout 30000ms exceeded while waiting on the predicate",
+      "fault": {
+        "find": "    if (w.going === 'replace' && draftOf(w)?.rev) return null;",
+        "replace": ""
+      },
+      "line": 237,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "s/writing-drafts.ts",
+      "sourceHash": "74164f2a95af3360",
+      "testHash": "d1e657487e23288e",
+      "why": "The teacher gets writing the student took out."
     }
   },
   "test": "e2e-saves/student-writing-replaced.spec.js"
