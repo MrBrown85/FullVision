@@ -10,6 +10,7 @@ pages:
 labels:
   - Gradebook
   - Overall
+  - Science Fair Proposal
   - Measuring Growth Points Check
   - 'Draft: graded, not returned'
   - Class Average
@@ -49,7 +50,8 @@ walk:
     alt: The Gradebook, with the row name Cece Adeyemi and the overall grade 3.1 Proficient ringed.
   - do:
       - point role=columnheader >> text="Measuring Growth Points Check"
-    alt: The title of Measuring Growth Points Check ringed, with its date and total.
+    ring: text=/· Out of 12/
+    alt: The date and total under Measuring Growth Points Check, ringed.
   - do:
       - point role=gridcell[name=/^Cece Adeyemi, Science Fair Proposal/]
     alt: The cell where Cece Adeyemi's row meets Science Fair Proposal, ringed.
@@ -90,14 +92,20 @@ walk:
       - click role=button[name="Overall"]
     alt: The Overall heading ringed, above the overall grades.
     crop: main
-  - do:
-      - click role=tab[name="Competencies"]
-    alt: Competencies ringed beside Scores.
-    crop: main
-  - do:
+  - fresh: true
+    do:
+      - click role=link[name="Gradebook"]
       - click role=button[name=/^To Grade/]
-    alt: To Grade ringed, with the number waiting.
-    crop: main
+      - wait 800
+      - point role=gridcell[name=/^Priya Kaur, The Conscription Crisis/]
+    alt: The grid cut to the work waiting to be graded, with the To Grade mark for Priya Kaur ringed.
+  - fresh: true
+    do:
+      - click role=link[name="Gradebook"]
+      - click role=tab[name="Competencies"]
+      - wait 800
+      - point role=columnheader >> text="Science Fair Proposal"
+    alt: The Competencies view, with the columns for Science Fair Proposal under its title.
 ---
 
 1. Choose **Gradebook**.
@@ -109,7 +117,7 @@ walk:
 
 In a cell, ✓ is **Complete** and ✗ is **Incomplete**. An S beside a score means a group member was **Graded Separately**.
 
-A **Letter** class shows a letter grade and % in place of the level. Under 50% shows IE (Insufficient Evidence) until the course ends, then F. There, work marked **Missing** lowers the %, and **Excused** work is not counted. A Proficiency level comes only from work that has a score.
+A **Letter** class shows a letter grade and % in place of the level. Under 50% shows IE (Insufficient Evidence) until the course ends, then F. In a proficiency class, Missing adds nothing to the level. In a class graded by letter and percent, it counts as zero. **Excused** work is not counted.
 
 ## Look at One Student
 
@@ -128,10 +136,10 @@ The same menu’s **Mark Missing** marks the student’s blank cells, all at onc
 
 1. Choose **Overall** to put the lowest grades first. Choose it again for the highest first.
 
-## See Each Competency
-
-1. Choose **Competencies**, beside **Scores**. Each assessment splits into a column for each competency.
-
 ## Show Work Waiting
 
-1. Choose **To Grade**, **To Return** or **Questions** to see only that work. Choose **All** to see everything.
+1. In the **Gradebook**, in the **Scores** view, choose **To Grade**, **To Return** or **Questions** to see only that work. Here the grid shows a **To Grade** mark for Priya Kaur. Choose **All** to see everything.
+
+## See Each Competency
+
+1. In the **Gradebook**, choose **Competencies**, beside **Scores**. Each assessment, such as **Science Fair Proposal**, splits into a column for each competency. Choose **Scores** to go back.

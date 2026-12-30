@@ -58,7 +58,7 @@ walk:
     alt: Class Settings with Humanities 8 chosen, and the Students tab ringed.
     crop: main
   - do:
-      - upload input[type=file] | roster-template.csv
+      - upload input[type=file] | features/class-settings/web/roster-template.csv
     ring: role=button[name="Choose File"]
     alt: The Add Your Students panel, with Choose File ringed.
     crop: role=region[name="Humanities 8"]
@@ -78,7 +78,8 @@ walk:
   - do:
       - fill role=form[name="Add Student"] >> role=textbox[name="Last name"] | Al-Rashid
       - fill role=form[name="Add Student"] >> role=textbox[name="First name"] | Noor
-    alt: The Add Student form, with First name ringed.
+      - point role=form[name="Add Student"] >> role=textbox[name="First name"]
+    alt: The Add Student form with Noor Al-Rashid typed in, and First name ringed.
     crop: role=form[name="Add Student"]
   - do:
       - click role=form[name="Add Student"] >> role=button[name="Save"]
@@ -90,7 +91,7 @@ walk:
       crop: role=region[name="Humanities 8"]
   - do:
       - click role=button[name="Import Roster"]
-      - upload input[type=file] | roster-template.csv
+      - upload input[type=file] | features/class-settings/web/roster-template.csv
     ring: role=button[name="Choose File"]
     alt: The Import Roster strip above the student table, with Choose File ringed.
     crop: role=region[name="Humanities 8"]
@@ -104,9 +105,16 @@ walk:
       crop: role=region[name="Humanities 8"]
   - do:
       - scroll role=textbox[name="Preferred name, Liam Chen"]
+      - hover role=textbox[name="Preferred name, Liam Chen"]
       - fill role=textbox[name="Preferred name, Liam Chen"] | Li
-    alt: The student table, with the Preferred box in Liam Chen's row ringed.
+      - press Enter
+    ring: role=textbox[name="Preferred name, Liam Chen"]
+    alt: The student table, with Li typed in the Preferred box of Liam Chen's row, and the box ringed.
     crop: role=region[name="Humanities 8"]
+    done:
+      see: input[aria-label="Preferred name, Liam Chen"][value="Li"]
+      alt: The student table with Li as Liam Chen's preferred name.
+      crop: role=region[name="Humanities 8"]
 video: add-your-students.mp4
 length: 1:00
 scenes:
@@ -142,7 +150,9 @@ scenes:
       - point role=region[name="Import Roster"] @change
 ---
 
-[Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find the file. Any spreadsheet saved as CSV works too.
+This page follows [Create a Class](create-a-class), which makes the class used here, Humanities 8. A new class opens on its Students tab, so start at step 3 there.
+
+[Get a Class List From MyEducation BC](get-a-class-list-from-myeducation-bc) shows where to find the file. Any spreadsheet saved as CSV works too. To try the steps without one, use the file from **Download Template**: it holds five sample students.
 
 1. On the Dashboard, choose **Class Settings**.
 2. Select the class, here **Humanities 8**, then the **Students** tab.
@@ -156,7 +166,7 @@ A student whose birthday in the file is not a real date is still added, with tha
 ## Add One Student
 
 1. On the **Students** tab, choose **Add Student**.
-2. Type a **Last name** and a **First name**. Only the first name is required.
+2. Type a **First name** and a **Last name**, here Noor Al-Rashid. Only the first name is required.
 3. Choose **Save**. For several students, choose **Save and Add Another**, or press Enter.
 
 ## Bring In a Newer List
@@ -170,10 +180,10 @@ Anyone under **In Your Class, Not in This File** stays unless ticked. A student 
 
 ## Edit a Student's Details
 
-1. Select any box in the table and type, here **Preferred** for Liam Chen.
+1. Select any box in the table and type, here **Preferred** for Liam Chen. Press Enter to finish and move down a row.
 
 ## When the File Is Not From MyEducation BC
 
-**Download Template** gives a blank spreadsheet with every column FullVision keeps. For other files, **Check How Your File Was Read** may open first: above each column is what it was read as, and it can be changed there.
+**Download Template** gives a spreadsheet with every column FullVision keeps. Replace its five sample students with the class. For other files, **Check How Your File Was Read** may open first: above each column is what it was read as, and it can be changed there.
 
 A Gender column suggests pronouns, under **Pronouns From Gender**. Gender is not kept, and pronouns already entered stay as they are.

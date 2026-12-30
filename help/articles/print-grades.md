@@ -87,8 +87,9 @@ walk:
       see: text=/· Blank Gradebook ·/
       alt: The blank gradebook pictured, ready to print.
       crop: role=dialog[name="Print Grades"]
-  - do:
-      - press Escape
+  - fresh: true
+    do:
+      - click role=link[name="Gradebook"]
       - scroll role=button[name=/^Class Results for Mid-Year Lab Skills Check/]
       - click role=button[name=/^Class Results for Mid-Year Lab Skills Check/]
     alt: The average under Mid-Year Lab Skills Check, ringed in the Class Average row.
@@ -102,7 +103,7 @@ done:
 
 1. Choose **Gradebook**.
 2. Open **More**, the three dots at the right, and choose **Print Grades**.
-3. Choose **Print**, which shows the number of pages. The browser's print window opens.
+3. To print only part of the record, make the choices under the next heading first. Then choose **Print**, which shows the number of pages. The browser's print window opens.
 
 The sheet holds grades unless the choices are changed. The picture at the left shows each page as it prints.
 
@@ -125,5 +126,5 @@ While a filter is on in the Gradebook, **Assessments** also offers **Shown in th
 
 ## Print Rubrics for One Assessment
 
-1. In the Gradebook's **Class Average** row, select the average under the assessment, here **Mid-Year Lab Skills Check**.
-2. Choose **Print Rubrics**. A sheet for each student is ready to print.
+1. In the **Gradebook**, in the **Class Average** row, select the average under the assessment, here **Mid-Year Lab Skills Check**.
+2. Choose **Print Rubrics**. A sheet for each student is ready to print. The window opens over the Assignments page; choose **Gradebook** afterwards to return.

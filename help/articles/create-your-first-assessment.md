@@ -125,11 +125,11 @@ scenes:
 ---
 
 1. Choose **Assignments**, then **New Assessment**.
-2. Type an **Assignment Title**, then choose a **Category**, here **Labs & Investigations**.
+2. Type an **Assignment Title**, here Density Lab. Then choose a **Category**, here **Labs & Investigations**.
 3. Beside **Scoring**, choose how the work is scored, here **Competencies**. The others are **Rubric**, **Points** and **Complete/Incomplete**.
 4. Open **Choose Competencies**. Tick what the work shows, here **Variable Control** and **Data Recording**, then choose **Done**.
 5. Choose **Create Assessment**. It is added at the end of the list, ready to score.
-6. To find it, type its name in **Search…**
+6. To find it, type its name in **Search…**, at the top of the list
 
 The line at the foot of the form says what the assessment counts toward. If the class has categories, one must be chosen. Without a competency it counts toward no proficiency.
 

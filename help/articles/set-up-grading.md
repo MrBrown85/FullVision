@@ -141,11 +141,11 @@ scenes:
 
 ## Weigh Categories
 
-This is for a Letter or Both class. A Proficiency class shows no percent, so the weights are not used.
+This is for a Letter or Both class, on the **Grading** tab. A Proficiency class shows no percent, so the weights are not used.
 
 1. Under **Course Percentage**, choose **Edit**.
-2. Choose **+ Add Category**. Type a name in **Category name**, then its weight, here 10.
-3. Change the other weights until the **Total** is 100%, then choose **Save**.
+2. Choose **+ Add Category**. Type a name in **Category name**, here Tests, then its weight, here 10.
+3. Change the other weights until the **Total** is 100%, here Quizzes & Checks from 25 to 15. Then choose **Save**.
 4. If grades would change, a message says how many. Choose **Save** again.
 
 Once a class has categories, work with no category, or in one weighted 0%, is left out of the grade and of each competency's level.

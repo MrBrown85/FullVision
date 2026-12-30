@@ -120,8 +120,8 @@ done:
 
 1. Choose **Observations**.
 2. Choose + **Student**, then a student, here Mateo Cruz. Shift-click picks more than one.
-3. Choose a type: **Strength**, **Growth**, **Concern** or **Note**.
-4. Type the observation under **What did you notice?**
+3. Choose a type: **Strength**, **Growth**, **Concern** or **Note**, here **Strength**.
+4. Type the observation under **What did you notice?** Here: Mateo explained the control variable to a partner.
 5. For a tag, choose **+ Add Tag**, then the tag, here **Collaboration**.
 6. Choose **Add**.
 
@@ -129,15 +129,15 @@ A **Concern** or a **Note** is marked **Private**: never printed or sent home. I
 
 After a concern, the app offers to flag the student. The flag shows beside the name in the student list.
 
-The bin on a card deletes an observation, and the message that follows offers **Undo**. One with follow-ups asks first, because they are deleted with it.
+The bin, shown while the pointer is on a card, deletes the observation, and the message that follows offers **Undo**. One with follow-ups asks first, because they are deleted with it.
 
 ## Start From a Sentence Starter
 
-1. Choose **+ Starter**, then a starter, here **Asked a great question in class**.
+1. Choose a student, as above. Choose **+ Starter**, then a starter, here **Asked a great question in class**. Finish with **Add**.
 
 ## Link an Assessment
 
-1. Choose + **Link**, **+ Assessment**, then the assessment, here **Plant Growth Quick Check**. **+ Competency** links a competency the same way.
+1. Choose a student and type the note, as above. Choose + **Link**, **+ Assessment**, then the assessment, here **Plant Growth Quick Check** (scroll or search the list). Finish with **Add**. **+ Competency** links a competency the same way.
 
 ## Follow Up
 
@@ -152,6 +152,8 @@ Follow-ups never print on a report.
 
 1. Choose **Not Observed in 3+ Weeks**, above the student list.
 2. Choose a student, here Amara Osei, to start an observation about them.
+
+The observations also narrow to that student; the × on the name beside the search box shows them all again. Choose **Not Observed in 3+ Weeks** again for the whole student list.
 
 ## Filter the List
 

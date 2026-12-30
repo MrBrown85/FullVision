@@ -57,8 +57,7 @@ walk:
     crop: role=navigation[name="Main navigation"]
     done:
       see: 'body:has([title="All changes saved"]) >> role=region[name="Cece Adeyemi"] >> role=group[name="Drawing Conclusions"] >> role=button[name="High Proficient"][pressed=true]'
-      alt: Cece Adeyemi scored on all three competencies, with Draft beside the name.
-      crop: role=article[name="Plant Growth Quick Check"]
+      alt: The whole screen, with Cece Adeyemi scored on all three competencies and the green dot beside Help at the top right.
   - do:
       - click role=region[name="Cece Adeyemi"] >> role=group[name="Drawing Conclusions"] >> role=button[name="Proficient"]
     alt: Proficient chosen beside Drawing Conclusions, ringed to be selected again.
@@ -141,16 +140,16 @@ scenes:
 ---
 
 1. Choose **Assignments**.
-2. Select the assessment, here **Plant Growth Quick Check**. It opens with every student listed.
+2. Scroll to the assessment, here **Plant Growth Quick Check**, and select it. It opens with every student listed.
 3. Select a level for each competency. Here, Cece Adeyemi is **Proficient** in **Data Representation**, **Data Patterns** and **Drawing Conclusions**.
-4. For a high or low score, select **+** or **−** on the level. Select it again to remove it.
-5. Check that the dot beside **Help** is green: **All changes saved**. There is no Save button.
+4. For a high or low score, select **+** or **−** on the chosen level. Select it again to remove it.
+5. Look for the green dot beside **Help**. Pointing to it shows **All changes saved**. There is no Save button.
 
 **Draft** beside a name means the score is not yet returned to the student.
 
 ## Clear a Score
 
-1. Select the chosen level again, here **Proficient** in **Drawing Conclusions** for Cece Adeyemi.
+1. Select the chosen level again, here **Proficient** in **Drawing Conclusions** for Cece Adeyemi. Any + or − on it is cleared too.
 2. To bring the score back, choose **Undo**.
 
 ## Mark Missing, Excused or Late
@@ -158,6 +157,8 @@ scenes:
 1. Beside the name, here Noor Al-Rashid, choose **Missing**, **Excused** or **Late**. Choose it again to remove it.
 
 Missing and Excused lock scoring for that student. Late does not.
+
+In a proficiency class, Missing adds nothing to the level. In a class graded by letter and percent, it counts as zero.
 
 ## Add a Comment
 

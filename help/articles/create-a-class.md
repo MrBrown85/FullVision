@@ -57,8 +57,9 @@ walk:
     alt: The Name Your Class form with the name Humanities 8 filled in, and Block B ringed.
     crop: main
   - do:
+      - scroll role=region[name="Already Set for You"]
       - click role=button[name="Create Class"]
-    alt: The same form with Block B chosen, and Create Class ringed.
+    alt: The foot of the form, with Grades Show As, Already Set for You and its three lines, and Create Class ringed.
     crop: main
 done:
   see: role=button[name=/^Humanities 8 Block B/]
@@ -100,10 +101,10 @@ scenes:
 
 1. On the Dashboard, choose **Class Settings**.
 2. Choose **+ New Class**.
-3. Choose the grade, here **Grade 8**. Then tick each course the class covers, here **Humanities 8**.
+3. Choose the grade, here **Grade 8**, to see its courses. Then tick each course the class covers, here **Humanities 8**.
 4. Check the courses under **Your Class**, then choose **Next**.
 5. Choose the **Block**, here **B**. **Class Name** and **This Class Runs** can be changed here too.
-6. Check **Grades Show As**, then choose **Create Class**.
+6. Check **Grades Show As** and **Already Set for You**, then choose **Create Class**.
 
 The new class opens on its **Students** tab, ready for a class list.
 

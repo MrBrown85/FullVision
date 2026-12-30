@@ -35,6 +35,7 @@ labels:
   - Class
   - Cece
   - Attendance
+  - Off for
   - Teacher Comment
   - Save
 next:
@@ -87,6 +88,14 @@ walk:
     alt: Changes applying to Cece only, with the switch beside Attendance ringed.
     crop: main
   - do:
+      - click role=group[name="Changes Apply To"] >> role=button[name="Class"]
+    alt: Attendance gone from Cece's report, with Class ringed beside Changes Apply To.
+    crop: main
+    done:
+      see: text="Off for Cece"
+      alt: Changes applying to the class again, with Off for Cece under Attendance and its switch on.
+      crop: main
+  - do:
       - scroll role=group[name="Teacher Comment"] >> role=button >> nth=1
       - click role=group[name="Teacher Comment"] >> role=button >> nth=1
       - fill main >> textarea | Cece explains her results clearly. Her next step is to label both axes on every graph.
@@ -136,12 +145,12 @@ scenes:
 2. Open the **Print Reports** tab. Check the report in the list beside it, here **Term 2**.
 3. Open **Setup** and choose **Report Card**. The pages at the right show what prints.
 4. Choose **Print Reports** at the top right.
-5. Under **Which Students**, choose **All Students**. Then choose **Print**, which gives the number of pages. **Before You Print** names what is missing, such as attendance.
+5. **Which Students** starts on one student. Choose **All Students** for the whole class. Then choose **Print**, which gives the number of pages.
 6. If some grades are not returned, choose **Print Without Them** to leave them out. **Return Them, Then Print** also shows them to the students.
 
 The browser's print window opens, and **Saved as Printed** shows on the page. The list that reads **Live** opens each printed copy as it went home.
 
-A comment prints whether or not it is approved.
+**Before You Print**, in the print box, names what is missing, such as attendance. A comment prints whether or not it is approved.
 
 ## Choose What Prints
 
@@ -152,7 +161,8 @@ A comment prints whether or not it is approved.
 ## Change One Student's Report
 
 1. Under **Changes Apply To**, choose the student's name, here **Cece**.
-2. Turn the part off, here **Attendance**. Choose **Class** again when finished.
+2. Turn the part off, here **Attendance**.
+3. Choose **Class** again. The switch shows on, because the class still has the part. **Off for** Cece, under its name, shows the change is kept.
 
 ## Correct a Comment on the Page
 

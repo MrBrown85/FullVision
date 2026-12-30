@@ -4,7 +4,7 @@ kind: job
 section: Reporting
 order: 1
 summary: A report comment is written in Reporting, one student at a time. It can be drafted from the student's grades and work habits, or typed.
-checked: 2026-12-29
+checked: 2026-12-30
 pages:
   - /reports
 aliases:
@@ -66,8 +66,8 @@ walk:
       - click role=slider[name="Works With Others"] >> span >> nth=2
       - click role=slider[name="Uses Feedback"] >> span >> nth=2
       - click role=slider[name="Completes Work"] >> span >> nth=3
-    ring: role=slider[name="Completes Work"]
-    alt: The six work habits with four bars each, and the bars beside Completes Work ringed.
+      - point role=slider[name="Completes Work"]
+    alt: Three of the six work habits rated, with the four bars beside Completes Work ringed.
     crop: role=region[name="Work Habits"]
   - do:
       - click role=button[name="Generate Comment"]
@@ -108,10 +108,10 @@ walk:
   - do:
       - scroll role=button[name=/^Attendance/]
       - click role=button[name=/^Attendance/]
-      - fill role=textbox[name="Times Late"] | 2
       - fill role=textbox[name="Classes Absent"] | 4
-      - point role=textbox[name="Classes Absent"]
-    alt: The Attendance part open, with the Classes Absent box ringed.
+      - fill role=textbox[name="Times Late"] | 2
+      - point role=textbox[name="Times Late"]
+    alt: The Attendance part open, with both numbers typed and the Times Late box ringed.
     crop: role=region[name="Attendance"]
   - do:
       - scroll role=button[name=/^For the Class/]
@@ -157,7 +157,7 @@ scenes:
 1. Choose **Reporting**. It opens at **Write Comments**.
 2. Check the report in the list at the top, here **Term 2**. Select the student, here Cece Adeyemi.
 3. Under **Work Habits**, select a bar for each habit: one is the lowest, Rarely, and four the highest, Consistently. Here, **Completes Work** is **Consistently**, and **Works With Others** and **Uses Feedback** are **Usually**.
-4. Choose **Generate Comment**. If the student already has a comment, the button reads **Generate Again**.
+4. Choose **Generate Comment**. If the student has a comment, as everyone does in Demo Mode, the button reads **Generate Again**. Delete the old text first to start over.
 5. Read the comment, then choose **Approve and Next**. The student is ticked and the next one opens.
 
 The draft uses sentences from the app's own bank that fit the student's grades and work habits. No AI writes them. A habit left blank is left out. **Generate Again** keeps sentences the teacher typed.
@@ -179,7 +179,7 @@ A changed comment needs approval again. Each report keeps its own comments and a
 
 ## Add Attendance
 
-1. Open **Attendance**. Type the **Times Late** and **Classes Absent**, so far this year. A generated comment gains a sentence about it.
+1. Open **Attendance**. Type the **Classes Absent** and **Times Late**, so far this year. A generated comment gains a sentence about it.
 
 ## Add a Closing Sentence for the Class
 

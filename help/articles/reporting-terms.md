@@ -63,6 +63,9 @@ walk:
     crop: role=tabpanel[name="Reporting Terms"]
   - do:
       - click role=button[name="Save Terms"]
+    alt: The school's four terms filled in, with Save Terms ringed.
+    crop: role=tabpanel[name="Reporting Terms"]
+  - do:
       - click role=button[name="Change"]
     alt: The question Change the Terms, saying how many students' grades would change, with Change ringed.
     done:
@@ -87,15 +90,22 @@ walk:
 5. Correct any name or date that differs from the school's. Then choose **Save Terms**.
 6. If grades would change, a message gives the number of students. Choose **Change**.
 
+The message counts students whose grade on a report changes because the report now ends on another date. No score changes.
+
+In a class with letter grades, a grade under 50% reads IE until the last day of the last term, then F. Check that date before saving.
+
 A class has up to six terms. **+ Add Term** adds one.
 
 ## Use a School's Dates
 
 1. Open **Class Settings**, then **Reporting Terms**. Choose the school under **Dates From**.
 2. Choose **Replace With This School’s Dates**.
-3. Choose **Save Terms**, then **Change**.
+3. Choose **Save Terms**.
+4. In the message, choose **Change**.
 
 In a class with no terms, the button reads **Use This School’s Dates**. If the school is not in the list, make the dates with **Create New**.
+
+Reporting then lists the reports by the school's names for them, not by the term names.
 
 ## Change a Term Later
 
