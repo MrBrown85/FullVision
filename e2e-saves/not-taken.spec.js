@@ -1,6 +1,7 @@
 // A save the server can't take, as a teacher meets it: the sync dot says so at once, what is behind it waits its turn, Sign
 // Out asks first, and nothing is dropped. The new layer only; database/tests/not-taken.test.mjs has the rules, one by one.
 import { cell, chooseCell } from '../e2e/new-grader.js';
+import { newScores } from './new-scores.js';
 import { CORS, expect, test } from './saves.js';
 import { IS_NEW } from './where.js';
 
@@ -40,11 +41,11 @@ test('the dot says so, the marks behind it wait, Sign Out counts them, and a pre
 }) => {
   const read = await readerOf(database);
   const [ben, cleo] = [await read('Ben'), await read('Cleo')];
-  expect([ben, cleo]).not.toContain(16);
-  saves.onSave = turnDown(gives(16));
-  await type(page, 'Ben Cedar', 16);
+  const [first, behind] = newScores(2, [ben, cleo]);
+  saves.onSave = turnDown(gives(first));
+  await type(page, 'Ben Cedar', first);
   await expect(dot(page, PROBLEM)).toBeVisible();
-  await type(page, 'Cleo Dale', 17);
+  await type(page, 'Cleo Dale', behind);
   await expect(dot(page, PROBLEM)).toBeVisible();
 
   // Opened again on a page that shows none of the class's marks, it is still said, and counted.
@@ -55,15 +56,15 @@ test('the dot says so, the marks behind it wait, Sign Out counts them, and a pre
   await expect(page.getByText('2 changes haven’t reached the server yet.', { exact: false })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto(new URL('/gradebook', page.url()).href);
-  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText('16');
-  await expect(await cell(page, 'Cleo Dale', 'Points Quiz')).toContainText('17');
+  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText(String(first));
+  await expect(await cell(page, 'Cleo Dale', 'Points Quiz')).toContainText(String(behind));
   await expect(dot(page, PROBLEM)).toBeVisible();
   expect([await read('Ben'), await read('Cleo')]).toEqual([ben, cleo]);
 
   saves.onSave = null;
   await dot(page, PROBLEM).click();
-  await expect.poll(() => read('Ben')).toBe(16);
-  await expect.poll(() => read('Cleo')).toBe(17);
+  await expect.poll(() => read('Ben')).toBe(first);
+  await expect.poll(() => read('Cleo')).toBe(behind);
   await expect(dot(page, 'All changes saved')).toBeVisible();
 });
 
@@ -73,21 +74,22 @@ test('a mark given since on another device stands, and is on screen once the old
   saves,
 }) => {
   const read = await readerOf(database);
+  const [older, newer, cleos] = newScores(3, [await read('Ben'), await read('Cleo')]);
   await page.clock.install();
   await page.reload();
-  saves.onSave = turnDown(gives(11));
-  await type(page, 'Ben Cedar', 11);
+  saves.onSave = turnDown(gives(older));
+  await type(page, 'Ben Cedar', older);
   await expect(dot(page, PROBLEM)).toBeVisible();
   await page.clock.fastForward('01:00'); // how long a save takes to arrive is never that
   const place = { p_enrollment_id: await database.student('Ben'), p_assessment_id: await database.work('Points Quiz') };
-  await database.call('upsert_score', { ...place, p_value: 14 });
-  await type(page, 'Cleo Dale', 12); // made after the other device's
+  await database.call('upsert_score', { ...place, p_value: newer });
+  await type(page, 'Cleo Dale', cleos); // made after the other device's
 
   saves.onSave = null;
   await dot(page, PROBLEM).click();
   await expect(dot(page, 'All changes saved')).toBeVisible();
-  expect([await read('Ben'), await read('Cleo')]).toEqual([14, 12]);
-  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText('14');
+  expect([await read('Ben'), await read('Cleo')]).toEqual([newer, cleos]);
+  await expect(await cell(page, 'Ben Cedar', 'Points Quiz')).toContainText(String(newer));
 });
 
 test('two tabs: a mark from the second waits behind it, both say so, and each goes in once', async ({
@@ -97,21 +99,22 @@ test('two tabs: a mark from the second waits behind it, both say so, and each go
 }) => {
   const read = await readerOf(database);
   const cleo = await read('Cleo');
+  const [first, behind] = newScores(2, [await read('Ben'), cleo]);
   const second = await page.context().newPage();
   await second.goto(page.url());
   await expect(dot(second, 'All changes saved')).toBeVisible();
   const held = [];
-  saves.onSave = turnDown(gives(18), held);
-  await type(page, 'Ben Cedar', 18);
+  saves.onSave = turnDown(gives(first), held);
+  await type(page, 'Ben Cedar', first);
   await expect(dot(page, PROBLEM)).toBeVisible();
-  await type(second, 'Cleo Dale', 19);
-  await expect.poll(() => held.some(gives(19))).toBe(true); // sent, and behind the 18
+  await type(second, 'Cleo Dale', behind);
+  await expect.poll(() => held.some(gives(behind))).toBe(true); // sent, and behind the first
   await expect(dot(second, PROBLEM)).toBeVisible();
   expect(await read('Cleo')).toBe(cleo);
   saves.onSave = null;
   await dot(second, PROBLEM).click();
-  await expect.poll(() => read('Ben')).toBe(18);
-  await expect.poll(() => read('Cleo')).toBe(19);
+  await expect.poll(() => read('Ben')).toBe(first);
+  await expect.poll(() => read('Cleo')).toBe(behind);
   await expect(dot(page, 'All changes saved')).toBeVisible();
   await second.close();
 });
