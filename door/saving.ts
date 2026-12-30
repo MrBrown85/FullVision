@@ -16,11 +16,12 @@ const NOT_LOADED = "Couldn't load this class.";
 function problem(): string {
   const { hasProblem, isDeviceFull } = layer().changes.saving();
   if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
+  // Before what was turned down: this one the teacher can put right.
+  if (isSignedOut() && countWaiting()) return 'Signed out — changes are waiting until you sign in';
   if (hasProblem) return NOT_SAVED;
   const open = openClassId();
   if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
   if (!countWaiting()) return '';
-  if (isSignedOut()) return 'Signed out — changes are waiting until you sign in';
   if (isOffline() || readLine() === 'silent') return 'Offline — changes are saved on this device';
   return readLine() === 'trouble' ? NOT_SAVED : '';
 }

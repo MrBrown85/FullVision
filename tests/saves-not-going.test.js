@@ -45,6 +45,7 @@ beforeAll(async () => {
     mark: () => layer.changes.add(ROOM, [{ student: ADA, work: LAB, part: 'comment', put: 'Seen' }]),
     dot: () => saving.readSaving().words,
     waiting: () => saving.countWaiting(),
+    ended: () => Promise.reject(new session.Refused('not signed in')),
     leave: sending.stopSending,
   };
 });
@@ -60,6 +61,7 @@ const silent = async () => {
 it.each([
   ['the connection gives no answer', silent, OFFLINE],
   ['the server is in trouble', () => Promise.reject(coded('57014', 500)), PROBLEM],
+  ['the database only reads for now', () => Promise.reject(coded('25006', 405)), PROBLEM],
 ])('%s: the mark waits, the dot says so after half a minute, and not before', async (_what, fault, words) => {
   answer = fault;
   door.mark();
@@ -77,4 +79,20 @@ it('the server won’t answer for the class: the dot says so at once, and the ma
   door.mark();
   await vi.advanceTimersByTimeAsync(1000);
   expect([door.dot(), door.waiting()]).toEqual([PROBLEM, 1]);
+});
+
+it('the sign-in ends after a mark was refused: the dot says Signed out, which the teacher can put right', async () => {
+  answer = door.landed;
+  await vi.advanceTimersByTimeAsync(31_000);
+  answer = asks => {
+    const said = door.landed(asks);
+    return { ...said, outcomes: said.outcomes.map(({ id }) => ({ id, is: 'refused', why: 'not possible' })) };
+  };
+  door.mark();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([door.dot(), door.waiting()]).toEqual([PROBLEM, 0]);
+  answer = door.ended;
+  door.mark();
+  await vi.advanceTimersByTimeAsync(1000);
+  expect([door.dot(), door.waiting()]).toEqual(['Signed out — changes are waiting until you sign in', 1]);
 });

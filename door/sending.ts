@@ -35,8 +35,9 @@ let asked: About | null = null;
 let wait = FIRST_WAIT;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-/** The database's own trouble: a lost connection, no room, a time limit, a restart. The web server's: its schema on the way. */
-const PASSES = /^(08|40|53|55|57|58|XX|PGRST00)/;
+/** The database's own trouble: a lost connection, a change to it under way, only reading for now, two at once, no room, a
+    time limit, a restart. The web server's: its schema on the way. */
+const PASSES = /^(08|0A000|25|40|53|55|57|58|XX|PGRST00)/;
 
 /** Whether the server answered that what it was sent is at fault, and not that it is in trouble itself. */
 function isOwnFault(failure: unknown): boolean {
