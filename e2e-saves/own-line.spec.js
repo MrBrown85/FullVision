@@ -59,6 +59,8 @@ test('a line for one of a pair is stored after the pair’s comment on her mark 
     [15, both('Your bridge held the most.', 'See me about your plan.')],
     [15, 'Your bridge held the most.'],
   ]);
+  // A picture for whoever ran it, once the page has stopped moving.
+  await page.waitForFunction(() => document.getAnimations().every(each => each.playState !== 'running'));
   await page.screenshot({ path: info.outputPath('own-comment.png') });
 
   // Each box has its own words once the page is loaded again, and saves its own.
