@@ -6,6 +6,7 @@ import type { Give } from '../layer/limits.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { text } from '../layer/reads.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
+import { RubricScale } from '../shared/rubric-scale.ts';
 import { may } from './access.ts';
 import { readAssessment, readAssessments } from './assessments.ts';
 import type { Scoring } from './assessments.ts';
@@ -14,6 +15,7 @@ import { keyOf, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { give } from './pressed.ts';
+import { rubricOf } from './rubricOf.ts';
 import { markOn } from './separate.ts';
 import { readStudents } from './students.ts';
 
@@ -24,18 +26,20 @@ type Refusal = Extract<Saved, { readonly saved: false }>['why'];
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
-function levelIn(marked: Marked | null, key: string): Level | null {
+/** Only a rubric with levels of its own has one above Extending, kept as 4 with a +. */
+function levelIn({ classId, assessmentId }: Cell, marked: Marked | null, key: string): Level | null {
   const given = marked?.levels.get(key);
   const level = LEVELS.find(each => each === given?.level);
   if (!given || !level) return null;
-  return { level, plusMinus: given.sign > 0 ? 1 : given.sign < 0 ? -1 : 0 };
+  const sign = RubricScale.has(rubricOf(classId, assessmentId)) ? given.kept : given.sign;
+  return { level, plusMinus: sign > 0 ? 1 : sign < 0 ? -1 : 0 };
 }
 
 const markedOn = ({ classId, studentId, assessmentId }: Cell): Marked | null =>
   onPiece(classId, assessmentId, null, (grades, piece) => grades.mark(studentId, piece));
 
 /** The level stored on a row, whether or not it is one of the work's own rows. */
-export const levelOn = (cell: Cell, rowId: RowId): Level | null => levelIn(markedOn(cell), keyOf(rowId));
+export const levelOn = (cell: Cell, rowId: RowId): Level | null => levelIn(cell, markedOn(cell), keyOf(rowId));
 
 const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Mark => {
   const cell = { classId, studentId, assessmentId };
@@ -43,7 +47,7 @@ const readCell = kept((classId: ClassId, studentId: StudentId, assessmentId: Ass
   const [marked, mark] = [markedOn(cell), markOn(cell)];
   const levels: Record<RowId, Level> = {};
   for (const { id } of piece?.rows ?? []) {
-    const level = levelIn(marked, keyOf(id));
+    const level = levelIn(cell, marked, keyOf(id));
     if (level) levels[id] = level;
   }
   const score = marked?.score ?? null;
