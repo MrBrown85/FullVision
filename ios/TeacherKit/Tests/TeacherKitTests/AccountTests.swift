@@ -119,7 +119,7 @@ struct AccountTests {
 
   @Test func aStoppedEngineAnswersNoOne() async throws {
     let engine = Engine(
-      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: "door-pack")
+      store: Pack.freshStore(), host: nil, resources: Bundle(path: Pack.folder.path)!, pack: Pack.name)
     try await engine.start()
     let waiting = Task { try await engine.call("new Promise(() => {})") }
     try await Task.sleep(for: .milliseconds(50))

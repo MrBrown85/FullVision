@@ -41,12 +41,8 @@ const scoredRows = (rows: readonly Row[], { levels }: Marked) =>
     }),
   );
 
-/** One row's level, as a share of the most it is worth. Null: it has none. */
-export function rowLevel(row: Row, { levels }: Marked): number | null {
-  const level = levels.get(row.key);
-  const most = mostOn(row);
-  return level && most > 0 ? clamp((worthOf(row, level) / most) * 4, 0, 4) : null;
-}
+/** The level given on one row, whatever the row is worth. Null: it has none. */
+export const rowLevel = ({ key }: Row, { levels }: Marked): number | null => levels.get(key)?.value ?? null;
 
 /** The rows' levels together, by weight. Null: no row has one. */
 export function rubricLevel(rows: readonly Row[], marked: Marked): number | null {

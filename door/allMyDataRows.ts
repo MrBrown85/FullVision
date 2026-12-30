@@ -3,7 +3,7 @@
 // allMyDataSaid.ts.
 import type { ClassRows, ExSource } from '../shared/all-my-data-sheets.ts';
 import { ClassMissing } from '../shared/all-my-data-sheets.ts';
-import { cellOf } from '../layer/grades/cell.ts';
+import { cellOf, levelOnRow } from '../layer/grades/cell.ts';
 import { averageText, columnAverage } from '../layer/grades/column.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
@@ -25,7 +25,6 @@ import { bring, isHere } from './open.ts';
 import { layer } from './parts.ts';
 import { isInStep } from './sending.ts';
 import { markOn } from './separate.ts';
-import { levelOnRow } from './studentRubrics.ts';
 import { rowsByName } from './students.ts';
 
 type Row = (string | number)[];

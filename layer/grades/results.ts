@@ -1,19 +1,21 @@
 // How the class did on one piece of work, row by row, and who has what on it.
 import type { CompetencyId, StudentId } from '../ids.ts';
 import { cellOf } from './cell.ts';
+import { allCounts } from './column.ts';
 import { hasPoints } from './graded-class.ts';
 import type { Piece, Row } from './graded-class.ts';
 import type { Grades } from './grades.ts';
+import type { Marked } from './marked.ts';
 import { mean } from './numbers.ts';
-import { competencyLevel, isOut, rowLevel } from './piece.ts';
+import { competencyLevel, rowLevel } from './piece.ts';
 import { readingsOn } from './reading.ts';
-import { percentOf } from './scale.ts';
 import type { Level } from './scale.ts';
 import { wordLevel } from './words.ts';
 
 export interface RowResult {
+  /** Those with a level on it. Someone Missing has none, and can still count in the average. */
   readonly each: readonly { readonly student: StudentId; readonly level: Level }[];
-  /** Null when nobody has a level on it. */
+  /** Null when nobody counts. */
   readonly average: number | null;
   /** The mean of the students' own. */
   readonly percent: number;
@@ -23,17 +25,15 @@ function resultOf(
   grades: Grades,
   students: readonly StudentId[],
   piece: Piece,
-  levelIn: (marked: ReturnType<Grades['mark']>) => number | null,
+  levelIn: (marked: Marked) => number | null,
 ): RowResult {
-  const levels = students.flatMap(student => {
-    const marked = grades.mark(student, piece);
-    const value = isOut(marked) ? null : levelIn(marked);
-    return value !== null && value > 0 ? [{ student, value }] : [];
-  });
+  // A row worth nothing gives no level.
+  const above0 = (marked: Marked): number | null => levelIn(marked) || null;
+  const counts = piece.scoring === 'levels' ? allCounts(grades, students, { piece, levelIn: above0 }) : [];
   return {
-    each: levels.map(({ student, value }) => ({ student, level: wordLevel(value) })),
-    average: mean(levels.map(({ value }) => value)),
-    percent: mean(levels.map(({ value }) => percentOf(value, grades.of.scale))) ?? 0,
+    each: counts.flatMap(({ student, value }) => (value > 0 ? [{ student, level: wordLevel(value) }] : [])),
+    average: mean(counts.map(({ value }) => value)),
+    percent: mean(counts.map(({ percent }) => percent)) ?? 0,
   };
 }
 

@@ -3,7 +3,7 @@ import type { CompetencyId, FolderId, StudentId } from '../ids.ts';
 import type { Category, Piece } from './graded-class.ts';
 import type { Grades } from './grades.ts';
 import { direction, mean, oneDecimal } from './numbers.ts';
-import { LETTERS, levelOfPercent, levelRead, percentOf } from './scale.ts';
+import { fillOf, LETTERS, levelOfPercent, levelRead, percentOf } from './scale.ts';
 import type { Level } from './scale.ts';
 import { classWord, codeOf, figure, nameOf } from './words.ts';
 
@@ -116,6 +116,10 @@ export function groupShown(grades: Grades, group: GroupGrade): Shown {
   const parts = groupParts(grades, group);
   return { ...inOne(parts), level: (grades.of.style === 'letter' ? parts.letter : parts.level)?.level ?? 0 };
 }
+/** How full a bar of it is, in percent, to agree with its text. */
+export const groupFill = ({ of: { style } }: Grades, { level, percent }: GroupGrade): number =>
+  fillOf(level, style === 'proficiency' ? null : percent);
+
 export const groupForStudents = (grades: Grades, group: GroupGrade): string =>
   inOne(groupParts(grades, group), classWord(grades.of, group.level ?? 0)).text;
 
