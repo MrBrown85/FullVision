@@ -8,7 +8,7 @@ import { forgetUnsentQuiz, newerQuiz, openQuiz, quizBar, saveMadeQuiz } from '..
 import { describePicture, loadDescriptions, pictureDescription } from '../../../data-api/quizPictures.ts';
 import { thinnest } from './kinds.ts';
 import type { Making } from './making.ts';
-import { isFinished, makingOf, tried } from './making.ts';
+import { isFinished, makingOf, placed, tried } from './making.ts';
 import type { MadeOn } from './problems.ts';
 
 export interface HeldQuiz {
@@ -71,11 +71,29 @@ export async function readHeld(classId: ClassId, assessmentId: AssessmentId): Pr
 /** New Quiz: one question, open for typing. */
 export function startedQuiz(on: Pick<MadeOn, 'competencyIds'>): Making {
   const question = newQuestion('choice', thinnest([], on.competencyIds));
-  return makingOf(newQuiz(question), question.key);
+  const unplaced = on.competencyIds.length ? [] : [question.key];
+  return { ...makingOf(newQuiz(question), question.key), unplaced };
 }
 
 export const isHeldChanged = ({ opened, making, base }: HeldQuiz): boolean =>
   opened !== null && JSON.stringify(making?.quiz ?? null) !== JSON.stringify(base);
+
+/** A quiz on a form, and as it opened there if it is new. */
+export interface KeptQuiz {
+  readonly held: HeldQuiz;
+  readonly started: MadeQuiz | null;
+}
+/** A new quiz as it opened is nothing to lose. */
+export const isTypedOn = ({ held, started }: KeptQuiz): boolean =>
+  isHeldChanged(held) && JSON.stringify(held.making?.quiz) !== JSON.stringify(started);
+
+/** Goes on with the competencies the form has now. Itself when that changes nothing. */
+export function placedOn(kept: KeptQuiz, on: Pick<MadeOn, 'competencyIds'>): KeptQuiz {
+  const { held, started } = kept;
+  const making = held.making && placed(held.making, on);
+  if (!making || making === held.making) return kept;
+  return { held: { ...held, making }, started: isTypedOn(kept) ? started : making.quiz };
+}
 
 /** The saved questions that a student has answered. */
 export const answeredOf = ({ opened }: HeldQuiz): readonly MadeQuestion[] =>
@@ -93,7 +111,9 @@ export function savedHeld(classId: ClassId, id: AssessmentId, held: HeldQuiz): H
     if (picture && picture.description !== null) describePicture(classId, picture.id, picture.description);
   }
   const savedAt = saveMadeQuiz(classId, id, making.quiz, opened.savedAt);
-  return { opened: { ...opened, isSaved: true, savedAt, said: '' }, making, base: making.quiz };
+  // Made now, so a competency chosen later moves none of its questions.
+  const saved = { ...making, unplaced: [] };
+  return { opened: { ...opened, isSaved: true, savedAt, said: '' }, making: saved, base: making.quiz };
 }
 
 /** Changed on another computer: the teacher's questions go over the others at the next save, or theirs take their
