@@ -103,6 +103,9 @@ export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
 
+/** The teacher's classes whose students' files will be cleared, long unopened. Demo Mode has none. */
+export const photosGoing = (): Promise<unknown> => ask('photos_going', {});
+
 /** The pages of these reports as they were printed. */
 export const printedPages = async (classId: ClassId, ids: readonly PrintedId[]): Promise<Record<PrintedId, string>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
