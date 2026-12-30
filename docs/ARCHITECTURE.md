@@ -77,8 +77,9 @@ What a device still held from before December 29 is sent by the old data layer, 
 ## Grades
 
 - `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
-- `shared/calc.ts` works out what a student sees, on the student page and in `student-submit`. The old data layer, and so the Mac app, uses it too, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
-- The rules are the same, so a change to one is made in both. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
+- Nothing new may work one out elsewhere (`docs/decisions/2026-12-30-one-place-for-grade-math.md`). What still does is listed in `tests/one-grade-place.json`.
+- `shared/calc.ts` still works out what a student sees, on the student page, in `student-submit` and in Preview as Student. The old data layer, and so the Mac app, uses it too, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
+- The rules are the same. Until a student's grades move to `layer/grades/`, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
@@ -333,7 +334,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/app-old.ts`: a copy too old for the server
 - `shared/stale-release.ts`: reloads a tab whose release is gone
 - `shared/quiz-try-rules.ts`: the server's quiz rules, for the device
-- `shared/calc.ts`: all grade math
+- `shared/calc.ts`: a student's grades, until `layer/grades/` works those out too
 - `shared/grade-state.ts`: the Draft and Returned rule
 - `shared/grader.ts`: `Grader`, the one way a screen writes a grade
 - `shared/grader-quiz.ts`
