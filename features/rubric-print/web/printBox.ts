@@ -318,7 +318,7 @@ export const rubricPrintAsked = (classId: ClassId, wanted: RubricWanted): string
       if (button === 'return' && !returnLeftOut(classId, assessmentId, drafts)) return 'failed';
     }
     const returned = [...before, ...readUnconfirmed(classId, assessmentId, ids)];
-    return confirmReturns(classId, assessmentId, returned, async () => {
+    return confirmReturns(classId, assessmentId, { students: ids, returned }, async () => {
       const stale = await talk.ask(yesOrCancel(LABELS.printRubrics, LABELS.printAnyway, LABELS.print));
       return stale.button === 'yes';
     });

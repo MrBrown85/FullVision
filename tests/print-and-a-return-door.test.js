@@ -416,3 +416,42 @@ it.each([true, false])(
     expect(isStillReturned()).toBe(!isAnswered); // with no answer the teacher is asked
   },
 );
+
+it.each([
+  ['returned', () => '', true],
+  ['refused', noReturn, false],
+])(
+  'marked again with its Return on its way, Print Without Them: the new grade is never on it, and the first only once %s',
+  async (how, refuse, isFirstOn) => {
+    const { classId, server } = await openBox(`marked-again-${how}`);
+    const { draftsReturned, isStillReturned, readDraftsLeftOut } =
+      await import('../features/print-reports/mac/copies.ts');
+    printing.answer('cancel');
+    const answers = server.hold(classId);
+    // Returned as Extending, and marked again as Emerging.
+    app.returnGrades(classId, 'root', ['ash']);
+    const put = { level: 1, sign: 0 };
+    app.layer().marks.give(classId, [{ student: 'ash', work: 'root', part: 'level', competency: 'plan', put }]);
+    server.refuse(refuse);
+    await later();
+    expect(readDraftsLeftOut(classId, REPORT, ['ash'])).not.toBeNull(); // the Mac app's press
+    printing.print();
+    await vi.waitFor(() => expect(printing.asked).toMatchObject({ count: 1 }));
+    printing.answer('without');
+    await later();
+    expect(papers).toEqual([]);
+    answers();
+    await vi.waitFor(() => expect(printing.hasFailed || kept.length > 0).toBe(true));
+    expect(printing.hasFailed).toBe(false);
+    expect([papers[0].includes('Extending'), papers[0].includes('Emerging')]).toEqual([isFirstOn, false]);
+    expect(rootStands(classId)).toBe('draft');
+    expect(isStillReturned()).toBe(true);
+    // Return Them, Then Print is still held to the server's answer.
+    if (how === 'refused') {
+      readDraftsLeftOut(classId, REPORT, ['ash']);
+      expect(draftsReturned()).toBe(true);
+      await app.isUpToDate(classId);
+      expect(isStillReturned()).toBe(false);
+    }
+  },
+);

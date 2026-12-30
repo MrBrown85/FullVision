@@ -171,20 +171,26 @@ export function returnGrades(classId: ClassId, assessmentId: AssessmentId, stude
   return waiting.length > 0;
 }
 
-/** Those whose grade on the work was returned here, where the server has yet to answer. It reads as returned, and the server
-    can still refuse it: what prints it waits for the answer. */
-export function readUnconfirmed(
+/** Whether the server has yet to answer for a Return of any of these. What was returned is on paper at once, and the server
+    can still refuse it: what prints it waits for the answer, though the grade was marked again since. */
+export const isReturnOnItsWay = (
   classId: ClassId,
   assessmentId: AssessmentId,
   studentIds: readonly StudentId[],
-): readonly StudentId[] {
-  const lastReturn = (student: StudentId) =>
-    layer()
-      .changes.waitingOn(classId, markKey({ student, work: assessmentId }))
-      .filter(({ part }) => part === 'return')
-      .at(-1);
-  return studentIds.filter(id => lastReturn(id)?.put === true);
-}
+): boolean =>
+  studentIds.some(student => {
+    const waiting = layer().changes.waitingOn(classId, markKey({ student, work: assessmentId }));
+    return waiting.filter(({ part }) => part === 'return').at(-1)?.put === true;
+  });
+
+/** Those who read as returned only by a Return on its way: a draft again, once it is answered, was refused. One marked again
+    since is a draft already, and is asked about as one. */
+export const readUnconfirmed = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+): readonly StudentId[] =>
+  studentIds.filter(id => isReturnOnItsWay(classId, assessmentId, [id]) && !hasDraft(classId, assessmentId, [id]));
 
 /** Whether any of these students' grades on the work is a draft now. */
 export const hasDraft = (classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean =>

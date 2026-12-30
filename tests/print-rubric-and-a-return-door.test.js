@@ -325,3 +325,71 @@ it('the Mac app, Print again with the Return on its way: it asks as before, and 
   expect(await onTheMac(classId, [])).toEqual({ asked: [], end: 'failed' });
   expect(stands(classId)).toBe('draft');
 });
+
+/** Returned as Extending and marked again as Emerging, before the server has answered for the Return. */
+function returnThenMark(classId) {
+  app.returnGrades(classId, 'root', ['ash']);
+  const put = { level: 1, sign: 0 };
+  app.layer().marks.give(classId, [{ student: 'ash', work: 'root', part: 'level', competency: 'plan', put }]);
+  expect(stands(classId)).toBe('draft');
+}
+const hasGrade = words => at.papers[0].includes(`<b>${words}</b>`);
+
+it.each([
+  ['returned', () => '', true],
+  ['refused', noReturn, false],
+])(
+  'marked again with its Return on its way, Print Without It: the new grade is never on it, and the first only once %s',
+  async (how, refuse, isFirstOn) => {
+    const { classId, server } = await openClass(`marked-again-${how}`);
+    const answers = server.hold(classId);
+    returnThenMark(classId);
+    server.refuse(refuse);
+    await drawBox(classId);
+    at.box.onPrint();
+    await vi.waitFor(() => expect(at.drafts?.drafts).toMatchObject({ count: 1 }));
+    at.drafts.onAnswer('without');
+    await later();
+    expect(at.papers).toEqual([]); // the first grade isn't known to be theirs yet
+    answers();
+    await vi.waitFor(() => expect(at.box.foot === FAILED || at.papers.length > 0).toBe(true));
+    expect(at.box.foot).not.toBe(FAILED);
+    expect(at.papers).toHaveLength(1);
+    expect([hasGrade('Extending'), hasGrade('Emerging')]).toEqual([isFirstOn, false]);
+    expect(stands(classId)).toBe('draft');
+  },
+);
+
+it('marked again with no internet, Print Without It: it asks, and Yes prints, without the new grade', async () => {
+  const { classId, server } = await openClass('marked-again-off');
+  server.isOff = true;
+  returnThenMark(classId);
+  await drawBox(classId);
+  at.box.onPrint();
+  await vi.waitFor(() => expect(at.drafts).not.toBeNull());
+  at.drafts.onAnswer('without');
+  await vi.waitFor(() => expect(at.question).toMatchObject({ message: STALE }));
+  at.answer(true);
+  await vi.waitFor(() => expect(at.papers).toHaveLength(1));
+  expect(hasGrade('Emerging')).toBe(false);
+  // The Mac app's box asks the same.
+  expect(await onTheMac(classId, ['without', 'yes'])).toMatchObject({
+    asked: [expect.any(String), STALE],
+    end: 'print',
+  });
+});
+
+it('marked again with its Return on its way, Return It, Then Print: refused, nothing prints', async () => {
+  const { classId, server } = await openClass('marked-again-return');
+  const answers = server.hold(classId);
+  returnThenMark(classId);
+  server.refuse(noReturn);
+  await drawBox(classId);
+  at.box.onPrint();
+  await vi.waitFor(() => expect(at.drafts).not.toBeNull());
+  at.drafts.onAnswer('return');
+  await later();
+  answers();
+  await vi.waitFor(() => expect(at.box.foot).toBe(FAILED));
+  nothingPrinted(classId);
+});

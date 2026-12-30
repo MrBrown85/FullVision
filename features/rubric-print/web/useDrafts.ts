@@ -30,9 +30,10 @@ export function useDrafts(
   const onItsWay = () => (assessmentId && !isBlank ? readUnconfirmed(classId, assessmentId, ids) : []);
   const [before, setBefore] = useState<readonly StudentId[]>([]);
   const print = async (returned: readonly StudentId[]) => {
-    if (!assessmentId || !returned.length) return onReady();
+    if (!assessmentId || isBlank) return onReady();
     const isWanted = begin();
-    const how = await confirmReturns(classId, assessmentId, returned, async () => isWanted() && ask(STALE));
+    const isAgreed = async () => isWanted() && ask(STALE);
+    const how = await confirmReturns(classId, assessmentId, { students: ids, returned }, isAgreed);
     if (!isWanted()) return;
     end();
     if (how === 'print') onReady();

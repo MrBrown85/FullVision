@@ -2,17 +2,18 @@
 // still refuse it.
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import { isUpToDate } from '../../../data-api/reportPrint.ts';
-import { hasDraft } from '../../../data-api/returns.ts';
+import { hasDraft, isReturnOnItsWay } from '../../../data-api/returns.ts';
 
-/** `returned`: those whose Return the server has yet to answer for. Waits for the answer; with none, `ask` is whether to
-    print all the same. "failed" when the server refused one: then nothing may print. '' when the teacher said no. */
+/** `students`: whose sheets may print. `returned`: those who read as returned by a Return on its way. Waits for the server's
+    answer; with none, `ask` is whether to print all the same. "failed" when the server refused one of `returned`: then nothing
+    may print. '' when the teacher said no. */
 export async function confirmReturns(
   classId: ClassId,
   assessmentId: AssessmentId,
-  returned: readonly StudentId[],
+  { students, returned }: { readonly students: readonly StudentId[]; readonly returned: readonly StudentId[] },
   ask: () => Promise<boolean>,
 ): Promise<'print' | 'failed' | ''> {
-  if (!returned.length) return 'print';
+  if (!returned.length && !isReturnOnItsWay(classId, assessmentId, students)) return 'print';
   if (!(await isUpToDate(classId)) && !(await ask())) return '';
   return hasDraft(classId, assessmentId, returned) ? 'failed' : 'print';
 }
