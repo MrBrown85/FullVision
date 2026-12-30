@@ -49,7 +49,7 @@ const landed = ({ p_changes: changes }) => ({
 });
 
 /** One page with these classes open. `how(who, nth)` says what becomes of a request: `who` is the class, or the call's name.
-    `goesUp(moved)`: what becomes of a file, which says as it goes how much has. */
+    `goesUp()`: what becomes of a file. */
 export async function openPage(classes, how, { store = memoryStore('made-up'), goesUp = async () => {} } = {}) {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
@@ -60,6 +60,12 @@ export async function openPage(classes, how, { store = memoryStore('made-up'), g
   const whole = new Set();
   vi.stubGlobal('fetch', async (address, { body }) => {
     const name = address.split('/').at(-1);
+    if (address.includes('/storage/')) {
+      page.uploads++;
+      await page.goesUp();
+      whole.add(name);
+      return new Response('{}');
+    }
     const sent = JSON.parse(body);
     const who = name === 'exchange' ? sent.p_class : name;
     times[who] = (times[who] ?? 0) + 1;
@@ -77,28 +83,6 @@ export async function openPage(classes, how, { store = memoryStore('made-up'), g
     void wait(now.trickles ? now.takes : 0).then(() => (page.cameAt[who] ??= at()));
     return answer;
   });
-  vi.stubGlobal(
-    'XMLHttpRequest',
-    class {
-      upload = {};
-      status = 200;
-      responseText = '{}';
-      open(_method, address) {
-        this.name = address.split('/').at(-1);
-      }
-      setRequestHeader() {}
-      abort() {}
-      send() {
-        page.uploads++;
-        page
-          .goesUp(() => this.upload.onprogress())
-          .then(() => {
-            whole.add(this.name);
-            this.onload();
-          });
-      }
-    },
-  );
   const { appFetch } = await import('../../shared/app-level.ts');
   const { session: calls } = await import('../../shared/session-calls.ts');
   const post = (path, body) => appFetch(HERE + path, { method: 'POST', body });

@@ -1,28 +1,16 @@
-// A request that is given up on once nothing of it has moved for half a minute. One that is slow, and still comes or goes a
-// little at a time, is left to it however long it takes.
+// A request that is given up on once nothing of it has come for half a minute. A slow answer that still comes a little at a
+// time is left to it however long it takes. Files have no limit here.
 const SILENT_AFTER = 30_000;
+/** Bytes in a millisecond on very slow internet, 8 kB a second. fetch says nothing while a request goes up, so a large one,
+    such as a class restored from a backup, is given the time that takes first. */
+const SLOWEST = 8;
 
 /** What the saving waits for, one after another, so one that hangs would hold up the rest. */
 const IN_TURN = /\/rest\/v1\/rpc\/(exchange|me|my_classes|files_arrived)$|\/auth\/v1\/token/;
-const FILE_UP = /\/storage\/v1\/object\/(?!sign|list|info)/;
-
-/** By XMLHttpRequest, as fetch doesn't say how much of a file has gone. */
-function putUp(address: string, { method, headers, body }: RequestInit, moved: () => void, cut: AbortSignal) {
-  return new Promise<Response>((resolve, reject) => {
-    const asked = new XMLHttpRequest();
-    asked.open(method ?? 'POST', address);
-    new Headers(headers).forEach((value, name) => asked.setRequestHeader(name, value));
-    asked.upload.onprogress = asked.onprogress = moved;
-    asked.onload = () => resolve(new Response(asked.responseText || null, { status: asked.status }));
-    asked.onerror = () => reject(new TypeError('Failed to fetch'));
-    cut.addEventListener('abort', () => asked.abort());
-    asked.send(body as XMLHttpRequestBodyInit);
-  });
-}
 
 /** Its answer is read to the end here, as it can stop half way. */
-async function ask(input: RequestInfo | URL, init: RequestInit, moved: () => void, signal: AbortSignal) {
-  const answer = await fetch(input, { ...init, signal });
+async function ask(input: RequestInfo | URL, init: RequestInit, moved: () => void): Promise<Response> {
+  const answer = await fetch(input, init);
   if (!answer.body) return answer;
   const reader = answer.body.getReader();
   const parts: BlobPart[] = [];
@@ -37,22 +25,20 @@ async function ask(input: RequestInfo | URL, init: RequestInit, moved: () => voi
 
 /** `fetch`, for the Supabase client. */
 export async function fetchInTime(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
-  const address = String(input);
-  const isFile = Boolean(init?.body) && FILE_UP.test(address);
-  if (!isFile && !IN_TURN.test(address)) return fetch(input, init);
+  if (!IN_TURN.test(String(input))) return fetch(input, init);
   const cut = new AbortController();
-  let silence: ReturnType<typeof setTimeout> | undefined;
   const silent = new Promise<never>((_, reject) => {
     cut.signal.addEventListener('abort', () => reject(new TypeError('Failed to fetch: no answer in time')));
   });
-  const moved = (): void => {
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  const giveUpIn = (milliseconds: number): void => {
     clearTimeout(silence);
-    silence = setTimeout(() => cut.abort(), SILENT_AFTER);
+    silence = setTimeout(() => cut.abort(), milliseconds);
   };
-  moved();
+  const size = typeof init.body === 'string' ? new Blob([init.body]).size : 0;
+  giveUpIn(SILENT_AFTER + size / SLOWEST);
   try {
-    const way = isFile ? putUp : ask;
-    return await Promise.race([way(address, init, moved, cut.signal), silent]);
+    return await Promise.race([ask(input, { ...init, signal: cut.signal }, () => giveUpIn(SILENT_AFTER)), silent]);
   } finally {
     clearTimeout(silence);
   }

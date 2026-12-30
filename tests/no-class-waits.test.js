@@ -4,7 +4,7 @@
  * (CLAUDE.md, rule 5). A limit in seconds is what a teacher is to wait at most: a request that hangs is given up after 30.
  */
 import './setup.js';
-import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { hang, lost, ok, openPage, slowly } from './helpers/slow-server.js';
 
 const OFFLINE = 'Offline — changes are saved on this device';
@@ -103,6 +103,16 @@ it('a big class on slow internet comes in one go, however long it takes', async 
   await expect(come).resolves.toBe('came');
 });
 
+it('a class restored from a backup goes in on slow internet, though nothing is heard while it goes up', async () => {
+  const made = page.at();
+  page.how = only(['X'], ok(100));
+  page.mark('X', 'x'.repeat(1_000_000)); // 1 MB in 100 seconds: 10 kB a second
+  await page.go(99);
+  expect(page.timesAsked('X', made)).toBe(1);
+  await page.go(5);
+  expect(page.dot()).toBe(SAVED);
+});
+
 it('a class asked for in one that hangs is not said to be up to date, and one beside it is', async () => {
   page.how = only(['X'], hang);
   const said = Promise.allSettled([page.sendNow('X'), page.sendNow('Y')]);
@@ -123,29 +133,25 @@ it('a class is not said to be up to date when this device’s own store can’t 
   expect(await then).toBe(true);
 });
 
-it('marks don’t wait for a photo that hangs, and it is tried again', async () => {
-  page.goesUp = () => new Promise(() => {});
+it('marks don’t wait for a photo that hangs, and it goes up once that has ended', async () => {
+  let end;
+  page.goesUp = () => new Promise((_, reject) => (end = () => reject(new TypeError('Failed to fetch'))));
   await page.addFile('X', 'hung');
   await page.go(2);
   const made = page.at();
   page.mark('Y', 'beside a photo');
   await page.go(2);
   expect(page.inAt['beside a photo'] - made).toBeLessThan(1);
-  expect(page.dot()).toBe('Syncing...');
-  await page.go(30);
-  expect(page.dot()).toBe(OFFLINE);
+  await page.go(120);
+  expect([page.dot(), page.layer.files.left()]).toEqual(['Syncing...', 1]);
+  end();
   await page.heal();
   expect([page.layer.files.left(), page.dot()]).toEqual([0, SAVED]);
 });
 
 it('a big photo on slow internet goes up in one go', async () => {
   const before = page.uploads;
-  page.goesUp = async moved => {
-    for (let part = 0; part < 12; part++) {
-      await new Promise(resolve => setTimeout(resolve, 10_000));
-      moved();
-    }
-  };
+  page.goesUp = () => new Promise(resolve => setTimeout(resolve, 120_000));
   await page.addFile('X', 'slow');
   await page.go(130);
   expect([page.uploads - before, page.layer.files.left()]).toEqual([1, 0]);
@@ -173,4 +179,12 @@ it('with no answer to anything, marks don’t have the server asked oftener', as
   }
   expect(page.timesAsked(null, from)).toBeLessThan(35);
   expect(page.dot()).toBe(OFFLINE);
+});
+
+// The last: the times before it are an hour on.
+it('with the clock set back an hour, what was done on another device is still looked for', async () => {
+  vi.setSystemTime(Date.now() - 3_600_000);
+  const from = page.asked.length;
+  await page.go(125);
+  expect(page.asked.slice(from).filter(({ who }) => who === 'Y').length).toBeGreaterThanOrEqual(1);
 });

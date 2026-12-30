@@ -51,7 +51,7 @@ function isOwnFault(failure: unknown): boolean {
   return !(Number(status) >= 500 || status === 408 || status === 429 || PASSES.test(String(code)));
 }
 
-/** How the last try went. */
+/** How the sending stands, by all that has failed and not come right since. */
 export const readLine = (): Line => line;
 
 let lastAnswer: string | null = null;
@@ -90,11 +90,12 @@ function setNext(): void {
   if (!isAllowed || line === 'signed out') return;
   const { changes, files } = layer();
   const waits = [ours.next(), changes.late.next(), uploading ? null : files.late.next()].filter(each => each !== null);
-  timer = setTimeout(lookOrTry, Math.max(SOONEST, Math.min(looked + LOOK_AGAIN - Date.now(), ...waits)));
+  timer = setTimeout(lookOrTry, Math.max(SOONEST, Math.min(LOOK_AGAIN, looked + LOOK_AGAIN - Date.now(), ...waits)));
 }
 
 function lookOrTry(): void {
-  if (Date.now() - looked >= LOOK_AGAIN) lookForAll();
+  // Either way: the computer's clock can have been set back.
+  if (Math.abs(Date.now() - looked) >= LOOK_AGAIN) lookForAll();
   beginRound();
 }
 
