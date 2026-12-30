@@ -48,7 +48,7 @@ export function dice(seed) {
 
 const some = (d, ids, n) => [...new Set(Array.from({ length: n }, () => d.of(ids)))];
 
-function pieceOf(d, i, categories, competencies) {
+function pieceOf(d, i, categories, competencies, most) {
   const scoring = d.of(['levels', 'levels', 'levels', 'points', 'points', 'complete', 'reading']);
   const whole = d.chance(25) ? some(d, competencies, 1) : [];
   const row = k => ({
@@ -76,7 +76,7 @@ function pieceOf(d, i, categories, competencies) {
     outOf,
     factor: d.of([1, 1, 1, 0.5, 2, 2.3, 4, 0.1]),
     category: categories.length && d.chance(85) ? d.of(categories).id : null,
-    competencies: some(d, competencies, d.below(3)),
+    competencies: some(d, competencies, d.below(most)),
     rubric: rows && { rows, competencies: whole },
   };
 }
@@ -132,8 +132,8 @@ function markOf(d, piece, competencies) {
   };
 }
 
-/** The class as the new grade code is told of it, with what each student has. */
-export function oddClass(d) {
+/** The class as the new grade code is told of it, with what each student has. `most`: one more than a piece can be about. */
+export function oddClass(d, most = 3) {
   const categories = d.chance(40)
     ? []
     : d.of(WEIGHTS).map((weight, i) => ({ id: `k${i}`, weight, counting: d.of(['points', 'percent']) }));
@@ -143,7 +143,7 @@ export function oddClass(d) {
     course: d.of(['c1', 'c1', 'c2']),
   }));
   const ids = competencies.map(({ id }) => id);
-  const pieces = Array.from({ length: 1 + d.below(9) }, (_, i) => pieceOf(d, i, categories, ids));
+  const pieces = Array.from({ length: 1 + d.below(9) }, (_, i) => pieceOf(d, i, categories, ids, most));
   const [starts, percents] = [d.of(STARTS), d.of(PERCENTS)];
   const boundaries = starts.map((min, i) => ({ min, proficiency: 4 - i }));
   const marks = {};

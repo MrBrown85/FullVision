@@ -393,9 +393,12 @@ export var StudentData = (function () {
     }
     if (isPointsScored(a)) {
       if (grade.value == null) return [];
-      const scored = entry(scoreTagIds(a)[0], grade.value);
-      if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
-      return [scored];
+      // One score, for every competency the work is about, as on the teacher's screens (layer/grades/evidence.ts).
+      return scoreTagIds(a).map(id => {
+        const scored = entry(id, grade.value);
+        if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
+        return scored;
+      });
     }
     var rubric = a.rubricId
       ? p.rubrics.filter(function (r) {
@@ -405,8 +408,10 @@ export var StudentData = (function () {
     var out = (rubric ? grade.rubricScores : grade.tagScores).map(function (s) {
       return entry(s.id, s.value, s.modifier);
     });
-    // Work linked to no competency keeps its one level on the score itself.
-    if (!rubric && !out.length && grade.value != null) out.push(entry(scoreTagIds(a)[0], grade.value, grade.modifier));
+    // Work linked to no competency keeps its one level on the score itself. Work linked to some since is marked by them: a
+    // level left from before says nothing of any of them, as on the teacher's report.
+    if (!rubric && !a.tagIds.length && grade.value != null)
+      out.push(entry(scoreTagIds(a)[0], grade.value, grade.modifier));
     return out;
   }
 
