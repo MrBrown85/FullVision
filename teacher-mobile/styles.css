@@ -3378,6 +3378,9 @@ body.mobile-mode .m-sheet-handle {
   display: flex;
   gap: 10px;
 }
+.m-addwork-conflict .m-addwork-msg {
+  color: var(--text);
+}
 .m-addwork-conflict .m-addwork-choice {
   background: var(--active-fill);
 }

@@ -102,6 +102,59 @@
       "sourceHash": "87ffd63da89257c1",
       "testHash": "f03e64963249665f",
       "why": "Refused photos are let go as if they were in."
+    },
+    "photos turned down after the teacher has gone on are on their student’s card, stay through Skip, Cancel and a reload, and go in once as more pages": {
+      "commit": "1a73508d7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toContainText(expected) failed; Locator: locator('.m-scard').filter({ has: locator('.m-sc-name').filter({ hasText: 'Nora Pike' }) }).locator('.m-scard-tograde-row').filter({ hasText: 'Not added.' }); Expected substring: \"Not added. Work from Nora came in first.\"; Error: element(s) no",
+      "fault": {
+        "find": ".filter(hasKept);",
+        "replace": ".filter(() => false);"
+      },
+      "line": 24,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/add-work-kept.ts",
+      "sourceHash": "65f128370a773f51",
+      "testHash": "cd2e26f1746b1658",
+      "why": "Photos the server turned down are on the teacher's phone with no screen to reach them."
+    },
+    "photos turned down take the place of what came in first, once the teacher says Replace Them": {
+      "commit": "1a73508d7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failure": "expect(locator).toHaveClass(expected) failed; Locator: locator('.tb-sync-dot').first(); Expected pattern: /idle/; Received string:  \"tb-sync-dot error\"",
+      "fault": {
+        "find": "    await keptAreIn(state.kept);",
+        "replace": ""
+      },
+      "line": 321,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/add-work.ts",
+      "sourceHash": "0e60df2dc6f0279a",
+      "testHash": "cd2e26f1746b1658",
+      "why": "Photos already added are offered again, and the dot stays red."
+    },
+    "photos turned down with nothing in are back in the camera, and in once when they are saved again": {
+      "commit": "1a73508d7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-30",
+      "failedOn": "missing element",
+      "failure": "expect(locator).toHaveCount(expected) failed; Locator:  locator('#m-addwork').locator('.m-addwork-taken'); Expected: 2; Received: 0",
+      "fault": {
+        "find": "    keep(state, pages);",
+        "replace": ""
+      },
+      "line": 301,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "teacher-mobile/add-work.ts",
+      "sourceHash": "0e60df2dc6f0279a",
+      "testHash": "cd2e26f1746b1658",
+      "why": "Add Work opens empty for a student whose photos this phone still has."
     }
   },
   "test": "e2e-saves/phone-add-work.spec.js"
