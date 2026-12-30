@@ -135,7 +135,7 @@ export const WAITING = {
     'signed in › reading only: never shows one class’s bulletin on another’s page, though its answer comes late': [
       'fake',
       'access',
-      'none: one class’s bulletin on another’s page when its answer comes late',
+      'tests/late-answers-stay-in-their-class-door.test.js: a class’s bulletins that come late are not on the page of the class picked since',
     ],
   },
   'new-class-settings-grading.spec.js': {
@@ -163,17 +163,17 @@ export const WAITING = {
     'a change that is refused says so in its row, and the words stay until they are saved': [
       'fake',
       'save',
-      'none: a student’s box when the server refuses the change',
+      'tests/student-boxes-door.test.js: a change that is refused says so in its row and is not kept, and the words stay until they are saved',
     ],
     'another device’s change takes the place of refused words, and the row says no more of them': [
       'fake',
       'save',
-      'none: a student’s box when the server refuses the change',
+      'tests/student-boxes-door.test.js: another device’s name takes the place of refused words, and the row says no more of them',
     ],
     'leaving one box for another in one step keeps the refusal of the box left': [
       'fake',
       'save',
-      'none: a student’s box when the server refuses the change',
+      'tests/student-boxes-door.test.js: going from one box to the next keeps what was said of the box left',
     ],
     'a teacher who can only view the class changes nothing': [
       'fake',
@@ -183,7 +183,7 @@ export const WAITING = {
     'a box saves when it is left; Enter and the arrows go down and up its column (D4, D5)': [
       'fake',
       'save',
-      'none: a student’s box saved as it is left',
+      'tests/student-boxes-door.test.js: a box saves as it is left, once, trimmed, and one left as it was sends nothing',
     ],
     'Add Student saves one and starts the next, and a blank first name is refused (C5, C6, C8, C9)': [
       'fake',
@@ -201,17 +201,17 @@ export const WAITING = {
     'the name, block and late work policy save as they are left, and the list follows (O3, O7-O11)': [
       'fake',
       'save',
-      'none: a class’s own words saved as they are left, and another device’s change to them',
+      'tests/class-details-door.test.js: each saves as it is left, trimmed, as one change of its own',
     ],
     'changes the description on leaving it (O6)': [
       'fake',
       'save',
-      'none: a class’s own words saved as they are left, and another device’s change to them',
+      'tests/class-details-door.test.js: the description is sent once, and not again when it is left as it was, whatever spaces it has',
     ],
     'what is typed is saved by every way out, and stays while the list redraws (A16, A17, AB2)': [
       'fake',
       'save',
-      'none: a class’s own words saved as they are left, and another device’s change to them',
+      'tests/class-details-door.test.js: what is typed is saved when the teacher goes to %s with the cursor still in the box',
     ],
     'words saved on another device replace those being typed over, for good (A18)': [
       'fake',
@@ -221,7 +221,7 @@ export const WAITING = {
     'offline, a change shows at once and is sent later (A23)': [
       'fake',
       'save',
-      'none: a class’s own words saved as they are left, and another device’s change to them',
+      'tests/class-details-door.test.js: with no internet a change shows at once, says nothing of it, and goes when there is some',
     ],
     'the Student Page stays off when the server says no, and the tab says so (H3)': [
       'wanted',
@@ -231,7 +231,7 @@ export const WAITING = {
     'a reflection that can’t be saved stays as it was typed (M20)': [
       'fake',
       'save',
-      'none: a reflection the server refuses',
+      'tests/reflection-not-saved-door.test.js: one that can’t be saved says so and stays as it was typed, and nothing of it is made',
     ],
     'a backup makes a new class, and a wrong file says so (Q1, Q5, Q7, Q8, Q11, Q18)': [
       'fake',
@@ -373,7 +373,7 @@ export const WAITING = {
     'a class not on this device is loading until the server answers, not empty (A8)': [
       'fake',
       'access',
-      'none: a class called empty while it is still on its way',
+      'tests/returned-grades-on-their-way-door.test.js: is on its way, not empty, and Return gives nobody anything',
     ],
     'Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)': ['fake'],
     'Try Again that fails too says so again, and can be pressed again (A8)': ['fake'],
@@ -420,7 +420,7 @@ export const WAITING = {
     'one that fails says so, and keeps what was typed (R3)': [
       'fake',
       'save',
-      'none: a Return for Revision that fails to send',
+      'tests/return-for-revision-door.test.js: one that can’t be made says so, keeps the words, and asks for nothing',
     ],
   },
   'new-grader-work-signed-in.spec.js': {
@@ -430,7 +430,7 @@ export const WAITING = {
     'a picture that comes after › is never under the next name (D20)': [
       'fake',
       'access',
-      'none: one student’s picture under another’s name',
+      'tests/late-answers-stay-in-their-class-door.test.js: in the Grader, a picture that comes after the next student is opened is not under their name',
     ],
     'typed writing says it is opening, then that it didn’t, and opens on Try Again (F3)': ['fake'],
     'work that didn’t load says so beside the rubric or, where the class takes none, over it, and comes with Try Again':
@@ -455,7 +455,7 @@ export const WAITING = {
     'keeps and sends nothing from the file until it is saved, and never an email (F14, G1, G5)': [
       'store',
       'access',
-      'none: that an email in a class list is never kept',
+      'tests/import-sends-nothing-early-door.test.js: nothing of it leaves the page before Add is pressed, and Cancel leaves nothing',
     ],
     'a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)': [
       'carry',
@@ -514,7 +514,11 @@ export const WAITING = {
   },
   'new-print-reports-saves.spec.js': {
     'Print without the drafts leaves them waiting, a Return that fails prints nothing, and words being typed print (Z15 Z16 W28 T21)':
-      ['fake', 'grade', 'none: Print when a Return didn’t go through'],
+      [
+        'fake',
+        'grade',
+        'tests/print-and-a-return-door.test.js: a Return the server refuses prints nothing, keeps no copy and says so',
+      ],
     'a class that can’t be checked is printed only on a yes, and a No keeps no copy (Z18)': [
       'fake',
       'save',
@@ -523,28 +527,40 @@ export const WAITING = {
   },
   'new-print-reports.spec.js': {
     'with every part on, nothing a teacher or student said in private is on paper, and no code but the page’s own (AB11 U10 U21 U24 U25 Y15 Y16 Y20 Y21)':
-      ['carry', 'access', 'none: private words kept off a printed report'],
+      [
+        'carry',
+        'access',
+        'tests/private-words-off-the-paper-door.test.js: in a %s class with every part on, the report and its feedback pages have what is open and nothing private',
+      ],
     'each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s':
-      ['never', 'access', 'none: a report printing another term’s words'],
+      [
+        'never',
+        'access',
+        'tests/report-has-its-own-terms-words-door.test.js: %s’s report has its own, and nothing of the other’s',
+      ],
     'Print Reports, opened by its address, waits to hear which grades are returned': [
       'fake',
       'access',
-      'none: a report opened before its class has come',
+      'tests/returned-grades-on-their-way-door.test.js: once it has come, every page has it right, and no draft is on paper',
     ],
     'Write Comments, opened by its address, waits to hear which grades are returned': [
       'fake',
       'access',
-      'none: a report opened before its class has come',
+      'tests/returned-grades-on-their-way-door.test.js: once it has come, every page has it right, and no draft is on paper',
     ],
   },
   'new-quiz-making.spec.js': {
     'signed in, New Quiz makes the form a quiz when the class’s answer comes, but not after 5 seconds (A4)': [
       'fake',
       'save',
-      'none: an assessment already made is never turned into a quiz by a link',
+      'tests/new-quiz-link-door.test.js: makes a new assessment’s form a quiz',
     ],
     'signed in, an assessment already made is never a quiz, one that can’t be read is left alone, and a quiz waits for the class’s scores (A10 B15 B17)':
-      ['fake', 'save', 'none: an assessment already made is never turned into a quiz by a link'],
+      [
+        'fake',
+        'save',
+        'tests/new-quiz-link-door.test.js: never makes one already made a quiz, and saving that one saves no quiz',
+      ],
   },
   'new-quizzes.spec.js': {
     'in Demo Mode › a click of its own on a level already saved clears it': [
@@ -561,7 +577,7 @@ export const WAITING = {
     'signed in › answers that arrive late never show under another quiz, nor in another class (M5 X3)': [
       'fake',
       'access',
-      'none: another class’s answers while one loads',
+      'tests/late-answers-stay-in-their-class-door.test.js: a quiz’s answers that come late are not under the next quiz, nor under one asked for in another class',
     ],
     'signed in › says so when the answers can’t be read, and Try Again brings them (X3)': ['fake'],
     'signed in › sends the points for a written answer once, for that try and question (O3 O5)': [
