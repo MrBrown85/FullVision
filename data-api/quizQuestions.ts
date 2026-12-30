@@ -6,8 +6,10 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, AttemptId, ClassId, PictureId, QuestionId, StudentId } from './ids.ts';
 import { toAttemptId, toPictureId, toQuestionId, toRowId, toStudentId } from './ids.ts';
 import './layer.ts';
-import { quizByLevel } from '../shared/calc.ts';
+import { isByLevel } from '../layer/grades/quiz.ts';
+import { ENOUGH } from '../layer/grades/quiz-scores.ts';
 import { addObservation } from './observations.ts';
+import { askedOf } from './quizAsked.ts';
 import { shown } from './quizGrading.ts';
 import type { AnswerNote, AnswerResult } from './quizMarks.ts';
 import { noteOf, questionsOf } from './quizMarks.ts';
@@ -103,9 +105,6 @@ interface IfDropped {
   readonly tooFew: TooFew | null;
 }
 
-/** How many questions a level is suggested from (calc.ts). */
-const ENOUGH = 3;
-
 const studentIn = ({ student, attemptId, otherTry, mark, answer, review }: Entry): RowStudent => ({
   id: toStudentId(student['sid']),
   name: textOf(student['name']),
@@ -120,8 +119,8 @@ const studentIn = ({ student, attemptId, otherTry, mark, answer, review }: Entry
 const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'] as const;
 
 function resultIn(question: Fields, row: Row): AnswerResult {
-  const own = quizByLevel(question) ? textOf(row.who[0]?.mark['result']) : '';
-  const says = own || rowResult(row, numberOf(question['points']) ?? 0);
+  const own = isByLevel(askedOf(question)) ? textOf(row.who[0]?.mark['result']) : '';
+  const says = own || rowResult(question, row);
   return RESULTS.find(each => each === says) ?? 'waiting';
 }
 
@@ -199,8 +198,8 @@ function questionIn(model: Fields, question: Fields, place: number): QuizQuestio
     number: place + 1,
     prompt: textOf(question['prompt']),
     worth: numberOf(question['points']) ?? 0,
-    isByLevel: quizByLevel(question),
-    descriptors: quizByLevel(question) ? listOf(levels).map(textOf) : [],
+    isByLevel: isByLevel(askedOf(question)),
+    descriptors: isByLevel(askedOf(question)) ? listOf(levels).map(textOf) : [],
     picture: picture ? toPictureId(picture) : null,
     passage: passage['id'] ? { title: textOf(passage['title']), text: textOf(passage['text']) } : null,
     forEveryone: isDropped ? 'dropped' : forEveryone === 'full_points' ? 'fullPoints' : 'nothing',
