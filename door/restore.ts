@@ -9,6 +9,8 @@ import type { Edit, Json } from '../layer/change.ts';
 import { editsFromRows } from '../layer/from-rows.ts';
 import type { Row, Rows } from '../layer/from-rows.ts';
 import { withLeftOut } from '../layer/old-file.ts';
+import { withUsualIds } from '../layer/usual-ids.ts';
+import { REFLECT_NOT_IN_BACKUP } from './backup.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import { bring } from './open.ts';
@@ -65,11 +67,12 @@ export async function readBackup(text: string): Promise<BackupRead> {
 
 /** What a backup never holds, as the window says it. */
 export async function readNotInBackup(): Promise<readonly string[]> {
-  const { BULLETINS_NOT_IN_BACKUP, QUIZZES_NOT_IN_BACKUP, PHOTOS_NOT_IN_BACKUP } = await rules();
+  const words = await rules();
   const takesWork = layer()
     .classes.read()
     .some(({ studentPage, sendWork }) => studentPage && sendWork);
-  return [BULLETINS_NOT_IN_BACKUP, QUIZZES_NOT_IN_BACKUP, ...(takesWork ? [PHOTOS_NOT_IN_BACKUP] : [])];
+  const always = [words.BULLETINS_NOT_IN_BACKUP, words.QUIZZES_NOT_IN_BACKUP, REFLECT_NOT_IN_BACKUP];
+  return [...always, ...(takesWork ? [words.PHOTOS_NOT_IN_BACKUP] : [])];
 }
 
 /** Everyone in the teacher's own classes, by their id and by their student number. */
@@ -91,7 +94,8 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
   const own = ownFile(text);
   if (own) {
     const id = toClassId(newId());
-    return { id, edits: editsFromFile(own, { classId: id, name, newId, isKnown: person => known.has(person) }) };
+    const isKnown = (person: string): boolean => known.has(person);
+    return { id, edits: editsFromFile(withUsualIds(own, newId, isKnown), { classId: id, name, newId, isKnown }) };
   }
   const { parseBackup, planRestore } = await rules();
   const file: unknown = parseBackup(text);
