@@ -33,6 +33,8 @@ interface Shelf {
     remove(ids: readonly string[]): Promise<void>;
   };
   hashOf(data: Blob): string | null;
+  /** What today's outbox held before it was opened, the oldest first: what it had failed to save, then what was waiting. */
+  outboxAtStart<T>(): readonly T[];
 }
 
 export function shelf(): Shelf {

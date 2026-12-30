@@ -15,7 +15,9 @@ const asideOf = (whose: TeacherId | 'class'): string => `fullvision ${whose} asi
 
 const namesFrom = (starts: readonly string[]): readonly string[] =>
   // oxlint-disable-next-line no-restricted-globals -- what device.ts keeps, found by how its name begins
-  Object.keys(localStorage).filter(name => starts.some(start => name.startsWith(start)));
+  Array.from(localStorage, (_, at) => localStorage.key(at) ?? '').filter(name =>
+    starts.some(start => name.startsWith(start)),
+  );
 
 /** The last teacher signed in here, whose everything here is (shared/data-landing.ts). */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id of the last sign-in here

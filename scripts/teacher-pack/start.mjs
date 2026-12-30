@@ -3,8 +3,16 @@
 const g = globalThis;
 
 // Photos waiting to send are kept by the app (files.mjs), where the web page keeps them in IndexedDB. The new layer has no
-// photo queue: its files go as its changes do.
-g.PhotoQueue?.configure({ store: g.FullVisionTeacher.photoStore });
+// photo queue: its files go as its changes do. The app keeps both kinds in one place, and only the queue's own have `ids`.
+const { photoStore } = g.FullVisionTeacher;
+const queued = async () => (await photoStore.list()).filter(({ ids }) => ids);
+// Sign Out clears the queue: this teacher's go, and one who was signed in before keeps theirs.
+const teacher = g.v2Queue?.savedUser()?.id;
+const clear = async () => {
+  const theirs = (await queued()).filter(({ owner }) => !owner || owner === teacher);
+  await photoStore.remove(theirs.map(({ id }) => id));
+};
+g.PhotoQueue?.configure({ store: { ...photoStore, list: queued, clear } });
 g.__MOBILE = true;
 
 g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
@@ -19,8 +27,12 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     return active;
   },
 
-  /** The classes are open. Bulletins written offline go on where they stopped, which the new layer does by itself. */
+  /** The classes are open. What waited for today's tables goes now: the phone may have said it is online only since the
+      pack was loaded, and tells it with no event (Teacher.swift, open). */
   opened() {
+    g.v2Queue?.flush().catch(g.reportError);
+    g._resumeWorkUploads?.();
+    g._resumeHandoutUploads?.();
     g.resumeBulletinUploads?.();
   },
 
