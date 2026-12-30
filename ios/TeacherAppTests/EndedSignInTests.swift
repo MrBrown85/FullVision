@@ -160,7 +160,7 @@ final class EndedSignInTests {
     let app = app()
     await app.openOnce()
     try #require(app.phase == .open && Set(app.classes.map(\.id)) == ["k1", "k2"])
-    let closed = try #require(["k1", "k2"].first { $0 != app.classID })
+    let closed = app.classID == "k1" ? "k2" : "k1"
     try share(closed, of: Self.teacher)
     Wire.server.set(.init(ended: [Self.teacher], classes: ["k1", "k2"]))
     #expect(await app.openShared() == nil)
@@ -173,7 +173,8 @@ final class EndedSignInTests {
     Wire.server.set(.init(classes: ["k1", "k2"]))
     let app = app()
     await app.openOnce()
-    let closed = try #require(["k1", "k2"].first { $0 != app.classID })
+    try #require(app.phase == .open)
+    let closed = app.classID == "k1" ? "k2" : "k1"
     try share(closed, of: Self.teacher)
     #expect(await app.openShared()?.course == closed)
     #expect(app.classID == closed)
