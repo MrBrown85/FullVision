@@ -76,7 +76,7 @@ function* bothOf(odd, grades, term) {
   yield ['words', shown.todaysWords(), shown.newWords(grades)];
   for (const student of STUDENTS)
     yield [student, shown.todaysStudent(odd, student, term), shown.newStudent(odd, grades, student, term)];
-  for (const { id } of odd.pieces) yield [id, shown.todaysPiece(id), shown.newPiece(grades, id)];
+  for (const { id } of odd.pieces) yield [id, shown.todaysPiece(odd, id), shown.newPiece(grades, id)];
   yield ['class', shown.todaysClass(odd, term), shown.newClass(odd, grades, term)];
 }
 

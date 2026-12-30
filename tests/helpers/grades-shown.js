@@ -202,6 +202,27 @@ const newRows = rows =>
     ...[row ?? competency, levelIds(each), paper(average), paper(percent)],
   ]);
 
+/** Not as today's app: it named a rubric row with points of its own by its share of them. A row is named by the level given. */
+function asGiven({ pieces, marks }, id, rows) {
+  const ownRows =
+    pieces.find(each => each.id === id).rubric?.rows.filter(({ points }) => `${points}` !== '1,2,3,4') ?? [];
+  const levelsOn = key =>
+    STUDENTS.flatMap(student => {
+      const { parts } = marks[`${student}/${id}`];
+      const put = ['missing', 'excused'].includes(parts['status/']?.put) ? null : parts[`level/${key}`]?.put;
+      if (!put) return [];
+      const isPlain = (put.level === 1 && put.sign < 0) || (put.level === 4 && put.sign > 0);
+      return [{ student, level: put.level, value: put.level + (isPlain ? 0 : put.sign / 3) }];
+    });
+  const meanOf = values => values.reduce((total, value) => total + value, 0) / values.length;
+  return rows.map(row => {
+    const each = ownRows.some(({ key }) => key === row[0]) ? levelsOn(row[0]) : [];
+    if (!each.length) return row;
+    const percents = each.map(({ value }) => calc.levelToPercent(CID, value));
+    return [row[0], levelIds(each), paper(meanOf(each.map(({ value }) => value))), paper(meanOf(percents))];
+  });
+}
+
 function todaysReadings(piece) {
   const { periods, moved } = calc.dibelsClassResults(CID, roster, piece);
   const tested = ['boy', 'moy', 'eoy'].filter(period => periods[period].tested);
@@ -240,7 +261,7 @@ function newWorth(grades, piece) {
   };
 }
 
-export function todaysPiece(id) {
+export function todaysPiece(odd, id) {
   const piece = getAssessments(CID).find(a => a.id === id);
   const average = calc.classColumnAverage(CID, roster, { assessment: piece });
   const counts = calc.classColumnStatusCounts(CID, roster, piece);
@@ -263,8 +284,8 @@ export function todaysPiece(id) {
     spread: todaysSpread(piece),
     bands: bands && bands.bands.map(({ lo, hi, ids }) => [lo, hi, [...ids].sort()]),
     ranges: bands && bands.levelRanges,
-    byRow: todaysRows(calc.classRubricGrid(CID, roster, piece)),
-    byCompetency: todaysRows(calc.classCompetencyGrid(CID, roster, piece)),
+    byRow: asGiven(odd, id, todaysRows(calc.classRubricGrid(CID, roster, piece))),
+    byCompetency: asGiven(odd, id, todaysRows(calc.classCompetencyGrid(CID, roster, piece))),
     has: [counts.scored, counts.missing, counts.excused, counts.late, counts.unmarked],
     earlier: (calc.earlierInCategory(CID, piece) ?? []).map(({ assessment, text }) => [assessment.id, text]),
     ...todaysWorth(piece),

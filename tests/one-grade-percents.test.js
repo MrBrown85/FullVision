@@ -3,20 +3,27 @@
  * computer's own sum is a hair under; 13 of their own 16 is 81.25; 12 of 10 is 120. A 4 and a 3− are 3.33 together, 83.3% of 4.
  */
 import { expect, it, onTestFinished, vi } from 'vitest';
+import { rowSource } from '../door/allMyDataRows.ts';
 import { readStudentCard } from '../door/card.ts';
 import { noteChoice } from '../door/changes.ts';
 import { levelBar } from '../door/commentFacts.ts';
 import { readScoreBox, scoreTyped } from '../door/grading.ts';
 import { readLedger } from '../door/ledger.ts';
+import { readRowAverage } from '../door/overall.ts';
 import { openFor } from '../door/parts.ts';
+import { readPieceFeedback } from '../door/pieceFeedback.ts';
 import { readPieceGroups } from '../door/pieceGroups.ts';
 import { readPrintedClass } from '../door/printGrades.ts';
 import { pointsRead } from '../door/quizModel.ts';
 import { readReportCard } from '../door/reportCard.ts';
 import { readReportFeedback } from '../door/reportFeedback.ts';
+import { readResultRows } from '../door/resultRows.ts';
 import { pointsTyped, readPointsShown, readRowShown } from '../door/rowGrades.ts';
 import { readSheets } from '../door/rubricSheets.ts';
+import { workedOn } from '../door/sheetMarks.ts';
 import { readPieces } from '../door/studentPieces.ts';
+import { readRubricLevels } from '../door/studentRubrics.ts';
+import { readWholeWallRows } from '../door/workWall.ts';
 import { CID, dice, oddClass } from './helpers/odd-graded-class.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 
@@ -46,6 +53,8 @@ async function open(style, pieces, marks) {
     },
     ...{ pieces, marks, set: {}, scale: undefined },
   });
+  for (const { thing, fields } of held.things) if (thing === 'assessment') fields.takes = ['photo'];
+  held.things.find(({ thing }) => thing === 'class').fields.sendWork = true;
   openFor({ ...(await openClass(CID, held)), classes: { read: () => [], refresh: async () => {} } });
   noteChoice();
 }
@@ -88,4 +97,33 @@ it('how full a bar is: a percent as it is and never past full, and a level as it
   expect([readPieceGroups(CID, 's1', 'category')[0].fill, readStudentCard(CID, 's1').categories[0].fill]).toEqual([
     100, 100,
   ]);
+});
+
+const NAMES = ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
+it.each([
+  ['worth 5, 6, 7 and 8', [5, 6, 7, 8], [1, 0], 'Emerging', '1.0'],
+  ['worth 5, 6, 7 and 8, with a +', [5, 6, 7, 8], [2, 1], 'Developing +', '2.3'],
+  ['worth 2, 5, 8 and 10', [2, 5, 8, 10], [3, -1], 'Proficient −', '2.7'],
+  ['worth nothing', [0, 0, 0, 0], [3, 0], 'Proficient', '3.0'],
+])('a rubric row is named by the level given on it: %s', async (_, points, given, word, figure) => {
+  await open('proficiency', [work('a0', { rows: [row('r0', points)] })], { 's1/a0': marked(level('r0', ...given)) });
+  const cell = { classId: CID, studentId: 's1', assessmentId: 'a0' };
+  const [name] = word.split(' ');
+  const results = readResultRows(CID, 'a0', 'rubric')[0];
+  const [wall] = readWholeWallRows(CID, 'a0', 'r0');
+  const tab = readRubricLevels(CID, 's1')[0].criteria[0];
+  expect({
+    grader: readRowShown(CID, 's1', 'a0', 'r0').word,
+    report: readReportFeedback(CID, 's1', 0).pieces[0].rubric.rows[0].levelName,
+    printedRubric: NAMES[workedOn(cell).rows[0].level],
+    overview: readPieceFeedback(CID, 's1', 'a0').rows[0].score,
+    rubricsTab: [NAMES[tab.cells[0].level], tab.cells[0].full, tab.average.text],
+    workWall: [NAMES[wall.level], wall.mark],
+    classResults: results.levels.find(({ students }) => students.length).name,
+    classAverages: [readRowAverage(CID, 'a0', 'r0').text, results.average.text],
+    download: rowSource.rows(CID).rubric[0][5],
+  }).toEqual({
+    ...{ grader: word, report: word, printedRubric: name, overview: word, rubricsTab: [name, figure, figure] },
+    ...{ workWall: [name, figure], classResults: name, classAverages: [figure, figure], download: word },
+  });
 });
