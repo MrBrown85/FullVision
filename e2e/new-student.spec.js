@@ -609,9 +609,9 @@ test('says a student isn’t in the class only once the class is known to be who
   await says('This Class Didn’t Load');
   await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
   await expect(tab(page, 'Overview')).toHaveText('Overview');
-  hold();
-  answerNow('given');
+  hold(); // pressed before the server answers: once it does, the app's own next try takes the button away
   await main(page).getByRole('button', { name: 'Try Again' }).click();
+  answerNow('given');
   await expect(tab(page, /^Overview/)).toContainText('0 Missing');
   await expect(main(page)).not.toContainText('This Class Didn’t Load');
   await page.close();

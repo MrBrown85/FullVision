@@ -8,6 +8,7 @@ import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { madePdf } from './made-pdf.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
+import { holdClock, pressTryAgain } from './try-again.js';
 
 const PHOTO = 'assets/sample-work/cell-lab-cece-1.jpg';
 const photo = (name, type = 'image/jpeg') => ({ name, mimeType: type, buffer: readFileSync(PHOTO) });
@@ -704,6 +705,7 @@ test('pages refused after the page was left are back on the student next time, a
 });
 
 test('a class that didn’t load is not called one with no students, and Try Again brings it', async ({ page }) => {
+  await holdClock(page);
   // Server ids: only those are sent.
   const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
   await mockAuth(page);
@@ -735,8 +737,7 @@ test('a class that didn’t load is not called one with no students, and Try Aga
     return dataTransfer.dropEffect;
   });
   expect(cursor).toBe('none');
-  await page.evaluate(() => (window.__e2eFailReads = false));
-  await button(page, 'Try Again').click();
+  await pressTryAgain(page);
   await expect(rows(page)).toHaveCount(1);
   // Dropped while there was no class to match it to.
   await expect(page.locator('[data-file], [data-placed]')).toHaveCount(0);
