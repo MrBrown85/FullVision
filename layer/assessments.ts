@@ -1,6 +1,7 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
 // answers what the marks need to know of each piece.
-import { partKey } from './change.ts';
+import { notesFor } from './alone.ts';
+import { isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
@@ -147,6 +148,7 @@ class OpenAssessments implements Assessments {
       ...editsOf('assessment', id, { ...puts, ...(isUndated && { assigned: this.#needs.today(classId) }) }),
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
       ...this.#carried(classId, before, after),
+      ...this.#kept(classId, before, after),
     ]);
   }
 
@@ -229,6 +231,18 @@ class OpenAssessments implements Assessments {
       .keys(classId)
       .filter(key => key.endsWith(`/${id}`) && key !== `assessment/${id}`)
       .map(key => ({ key, parts: this.#needs.changes.read(classId, key).parts }));
+
+  /** What was written for a student while they worked alone, noted as theirs when they are put in a group. */
+  #kept(classId: ClassId, { id, way, groups }: Assessment, after: Assessment): readonly Edit[] {
+    if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return [];
+    const { things, changes, teams } = this.#needs;
+    const was = teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
+    return after.groups.flatMap(group => {
+      const here = group.filter(student => things.read(classId, 'student', student));
+      const marks = here.map(student => ({ student, ...changes.read(classId, markKey({ student, work: id })) }));
+      return notesFor(id, marks, ({ student }) => !was.includes(student));
+    });
+  }
 
   /** What each student has under one thing, put under another as well where they have nothing. It stays where it was, for
       when the work is changed back. */

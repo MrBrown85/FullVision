@@ -160,10 +160,10 @@ test('a comment written to one who is Missing is theirs: the others take the gro
   status(ben, null);
   assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', null, 'Call home, Dee']);
   assert.deepEqual(await all('level', 'method'), [null, 3, null, 3]);
-  // Back herself, Dee has what the group has.
+  // Back herself, Dee still has hers (Colin, Dec 29, 2026: "Keep it with them").
   status(dee, null);
   status(cal, null);
-  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', 'Clear steps', 'Clear steps']);
+  assert.deepEqual(await all('comment'), ['Come and see me, Ada', 'Clear steps', 'Clear steps', 'Call home, Dee']);
   assert.deepEqual(await all('level', 'method'), [null, 3, 3, 3]);
 });
 

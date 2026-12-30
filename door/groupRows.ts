@@ -1,7 +1,8 @@
 // One student of a pair or group on their own: graded separately on the whole piece, or apart on one row of it; and the
 // rows graded for each of them. What is copied to whom is layer/group.ts's.
 import type { GroupOf } from '../data-api/groupRows.ts';
-import { isAlike } from '../layer/change.ts';
+import { isAlone } from '../layer/alone.ts';
+import { isAlike, partKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { may } from './access.ts';
@@ -67,8 +68,10 @@ export function holdsOnlyGroups(cell: Cell): boolean {
     criterion ?? competency ?? (checkbox && work.boxes[checkbox]) ?? '';
   const apart = new Set([...work.eachStudent, ...rowsSeparate(cell)]);
   const isApart = (held: Held): boolean => apart.has(rowOf(held));
-  const isTheirs = (held: Held): boolean => held.part === 'own' || (GRADE.has(held.part) && isApart(held));
-  if (Object.values(markOn(cell).parts).some(isTheirs)) return false;
+  const { parts } = markOn(cell);
+  const isTheirs = (held: Held): boolean =>
+    held.part === 'own' || isAlone(parts, partKey(held)) || (GRADE.has(held.part) && isApart(held));
+  if (Object.values(parts).some(isTheirs)) return false;
   const source = readGroupSource(classId, studentId, assessmentId);
   if (!source) return true;
   const from = { ...cell, studentId: source };
