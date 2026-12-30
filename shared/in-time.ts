@@ -31,7 +31,8 @@ async function ask(input: RequestInfo | URL, init: RequestInit, moved: () => voi
     parts.push(part.value);
   }
   const { status, statusText, headers } = answer;
-  return new Response(new Blob(parts), { status, statusText, headers });
+  // An answer with nothing in it (204) may not be given even an empty body.
+  return new Response(parts.length ? new Blob(parts) : null, { status, statusText, headers });
 }
 
 /** `fetch`, for the Supabase client. */
