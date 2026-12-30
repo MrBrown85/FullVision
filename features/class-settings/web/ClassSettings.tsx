@@ -158,7 +158,9 @@ export function NewClassPage(props: {
   const [isRestoring, setIsRestoring] = useState(false);
   // Each step starts at its top.
   const whole = useRef<HTMLElement>(null);
-  useLayoutEffect(() => whole.current?.scrollTo(0, 0), [props.step]);
+  useLayoutEffect(() => {
+    whole.current?.scrollTo(0, 0); // Chrome answers it with a promise, which React would take for a clean-up
+  }, [props.step]);
   return (
     <div className={css['page']}>
       <ClassList chosen={null} onChoose={props.onChoose} onNew={() => {}} onRestore={() => setIsRestoring(true)} />
