@@ -67,13 +67,17 @@ test.afterAll(() => (rmSync(TMP, { recursive: true, force: true }), server?.clos
 const caches_ = page => page.evaluate(() => caches.keys()).catch(() => []); // while the page reloads
 const oldCopies = async page => (await caches_(page)).filter(name => /^fullvision-/.test(name)).length;
 
+/** Goes to an address. Asked while the page is on its way somewhere itself (to sign in, or onto the new worker), the browser
+    drops the visit: it is asked for again. */
+const visit = (page, at) => expect(() => page.goto(server.origin + at)).toPass(INSTALL);
+
 /** The old app has been opened here: its worker runs the page, its files are saved, and a mark waits to be sent. */
 async function leaveTheOldAppHere(page) {
   Object.assign(server.state, { root: OLD, down: false });
-  await page.goto(server.origin + '/login.html?demo=1');
+  await visit(page, '/login.html?demo=1');
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect.poll(() => oldCopies(page), INSTALL).toBe(1);
-  await page.goto(server.origin + '/dashboard');
+  await visit(page, '/dashboard');
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), INSTALL).toBe(true);
   // By hand, under names of the test's own beside the app's, so either app may do as it likes with its own.
   await page.evaluate(async () => {
@@ -111,7 +115,7 @@ for (const address of ['/dashboard', '/teacher/app.html', '/gradebook', '/studen
   test(`the old app's worker hands over at ${address}`, async ({ page }) => {
     await leaveTheOldAppHere(page);
     server.state.root = NEW;
-    await page.goto(server.origin + address);
+    await visit(page, address);
     await expectNewApp(page);
 
     // Its copy goes, and the new release opens from its own with no internet, whatever the address.
@@ -119,7 +123,7 @@ for (const address of ['/dashboard', '/teacher/app.html', '/gradebook', '/studen
     await page.evaluate(() => navigator.serviceWorker.ready);
     server.state.down = true;
     for (const at of [address, '/dashboard']) {
-      await page.goto(server.origin + at);
+      await visit(page, at);
       await expectNewApp(page);
     }
     expect(await stillKept(page)).toEqual(['a class', ['a mark']]);
@@ -131,10 +135,10 @@ test('with no internet before the new release has come, the old copy still opens
   await leaveTheOldAppHere(page);
   server.state.root = NEW;
   server.state.down = true;
-  await page.goto(server.origin + '/dashboard');
+  await visit(page, '/dashboard');
   await expect(page.locator('meta[name="fv-release"]')).toHaveCount(1); // the new app's page has none
   server.state.down = false;
-  await page.goto(server.origin + '/dashboard');
+  await visit(page, '/dashboard');
   await expectNewApp(page);
 });
 
@@ -173,7 +177,7 @@ test('a mark the old app left waiting stays until the server has it, and is sent
   await expect.poll(waits).toEqual([['upsert_tag_score', MARK]]);
 
   server.state.root = NEW;
-  await page.goto(server.origin + '/dashboard');
+  await visit(page, '/dashboard');
   await expectNewApp(page);
   await expect.poll(() => tried.length, INSTALL).toBeGreaterThan(0);
   expect(await waits()).toEqual([['upsert_tag_score', MARK]]);
