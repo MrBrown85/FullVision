@@ -1,9 +1,10 @@
 ---
 title: See How the Class Did on Each Question
+kind: job
 section: Assignments
 order: 4.1
-summary: Results by Question, on a quiz's Class Results, lists every question with how many students were right, partly right and not right, and the wrong answer picked most.
-checked: 2026-12-08
+summary: Results by Question lists every question of a quiz, with how many students were right, partly right and not right, and the wrong answer picked most.
+checked: 2026-12-29
 pages:
   - /assignments
   - /gradebook
@@ -16,48 +17,89 @@ keywords:
   - wrong answers
   - distractor
 labels:
+  - Assignments
+  - Plant Growth Quick Check
+  - Explaining Plant Growth
   - Class Results
-  - Class Average
   - Results by Question
+  - Gradebook
+  - Class Average
   - Right
   - Partly Right
   - Not Right
+  - Most Picked Wrong
   - Dropped
   - Full Points
-  - Most Picked Wrong
 next:
   - grade-a-quiz
   - make-a-quiz
-shots:
-  - file: quiz-results-by-question.jpg
-    route: /assignments
-    steps:
-      - click [data-action="openQuizResults"][data-aid="sci8-quiz-plant-growth"]
-      - wait 600
-      - click [aria-label="More for Plant Growth Quick Check"]
-      - click [data-action="classResults"][data-aid="sci8-quiz-plant-growth"]
-      - wait 1000
-      - scroll .cr-sec.crq
-    selector: '.cr-sec.crq'
+walk:
+  - do:
+      - click role=link[name="Assignments"]
+    alt: The Dashboard, with Assignments ringed in the bar at the top.
+  - do:
+      - scroll main >> role=button[name="Plant Growth Quick Check"]
+      - click main >> role=button[name="Plant Growth Quick Check"]
+    alt: The list of assessments, with the quiz Plant Growth Quick Check ringed.
+  - do:
+      - click role=button[name=/^More for Plant Growth Quick Check/]
+    alt: The open quiz, with its ⋯ button ringed.
+    crop: role=article[name="Plant Growth Quick Check"]
+  - do:
+      - hover role=menuitem[name="Class Results"]
+      - click role=menuitem[name="Class Results"]
+      - scroll role=list[name="Results by Question"]
+    alt: The ⋯ menu, with Class Results ringed.
+    crop: main
+    done:
+      see: role=list[name="Results by Question"]
+      alt: Results by Question beside the list of assessments, with one row for each question of the quiz.
+  - do:
+      - click role=link[name="Gradebook"]
+    fresh: true
+    alt: The Dashboard, with Gradebook ringed in the bar at the top.
+  - do:
+      - scroll role=button[name=/^Class Results for Explaining Plant Growth/]
+      - click role=button[name=/^Class Results for Explaining Plant Growth/]
+    alt: The Gradebook, with the class average under Explaining Plant Growth ringed.
+    done:
+      see: role=list[name="Results by Question"]
+      alt: Class Results for Explaining Plant Growth beside the Gradebook.
+  - do:
+      - scroll role=list[name="Results by Question"]
+      - click role=link[name=/Most Picked Wrong. “The plant looks happy”/]
+    alt: Results by Question, with the row for the question about a measurement and an opinion ringed.
+    crop: role=complementary[name="Explaining Plant Growth"]
+    done:
+      see: role=region[name="Question 3"] >> role=button[name="Drop This Question"]
+      alt: The quiz open By Question at Question 3, with each answer given and how many gave it.
 ---
 
-Results by Question shows how the class did on each question of a quiz, so a question most students missed, or a wrong answer many chose, stands out. It reads each student's counted try and changes no grade.
+1. Choose **Assignments**.
+2. Scroll to the quiz, here **Plant Growth Quick Check**, and select it.
+3. Open the ⋯ menu of **Plant Growth Quick Check**.
+4. Choose **Class Results**, then scroll down to **Results by Question**.
 
-## Open Results by Question
-
-1. On the Assignments page, open the quiz card's menu (the three dots) and choose **Class Results**. In the Gradebook, the quiz column's **Class Average** opens the same panel.
-2. Scroll down to **Results by Question**.
-
-![Results by Question for Plant Growth Quick Check, one row per question](img/quiz-results-by-question.jpg 'Question 4 stands out: only 6 of 18 students were right.')
+Opening the results changes no grade.
 
 ## Read a Row
 
-Each question is one row, in the quiz's order, with the competency it counts toward.
+Each question is one row, in the quiz's order, with the competency it counts toward, if it has one.
 
-- The bar and the numbers beside it count the students who were **Right**, **Partly Right** and **Not Right**. Answers not assessed yet are counted apart, such as 3 to Assess. A Text question assessed by level counts the students given each level instead.
-- The percent is the share of students right, out of those whose answer has been marked.
-- **Most Picked Wrong** names the wrong answer given most, with how many gave it. A Text question names none.
+- The numbers count the students who were **Right**, **Partly Right** and **Not Right**. Answers not assessed yet are counted apart, such as 3 to Assess.
+- A written question assessed by level counts the students given each level instead.
+- The percent is the share of students right, out of those whose answer has been assessed.
+- **Most Picked Wrong** names the wrong answer given most, with how many gave it.
 
-A question taken out for everyone reads **Dropped**. A question given **Full Points** for everyone still counts what students really answered, so it shows how hard the question was. An answer that does not count for one student is left out of that row. With more than one try, each student's counted try is the one read: the best or the latest, as the quiz's settings say.
+A question dropped for everyone reads **Dropped**. A question given **Full Points** for everyone still counts what students answered, so it still shows how hard the question was. An answer that does not count for one student is left out of that row.
 
-Selecting a row opens that question in the quiz's card, By Question, to change how it is marked. [Grade a Quiz](grade-a-quiz) covers Count As Right, Give Everyone Full Points and Drop This Question.
+## Open the Results From the Gradebook
+
+1. Choose **Gradebook**.
+2. In the **Class Average** row, select the number under the quiz, here **Explaining Plant Growth**.
+
+## Open a Question
+
+1. In **Results by Question**, select a row, here the one whose **Most Picked Wrong** answer is “The plant looks happy”.
+
+The quiz opens at that question, where the way it is scored can be changed: see [Grade a Quiz](grade-a-quiz).

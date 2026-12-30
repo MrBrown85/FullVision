@@ -1,63 +1,132 @@
 ---
 title: Use FullVision on Your Phone
+kind: job
 section: Phone App
 order: 1
-summary: The phone app is FullVision laid out for a phone screen, with four tabs for looking up students, recording observations, entering scores and posting bulletins. It opens automatically when a teacher signs in on a phone.
-checked: 2026-11-25
+summary: The phone app is FullVision laid out for a phone, for observing, grading and posting in the moment. It opens when a teacher signs in on a phone.
+checked: 2026-12-29
+window: 390x844
 pages:
   - /dashboard
 demo: /teacher-mobile/
 labels:
-  - Settings
-  - Switch to Desktop
   - Students
   - Observe
-  - Profile
+  - Grade
+  - Bulletins
+  - + Observe
+  - Cece Adeyemi
+  - Asked a great question in class
+  - Undo
+  - Write Your Own…
+  - Strength
+  - Growth
+  - Concern
+  - Note
+  - What did you notice?
+  - Add
   - Sweep
-  - Recent
-  - All
-  - To Grade
+  - Plate Boundaries Explainer
+  - PRF
+  - Research Quality
+  - Critical Analysis
+  - Presentation
+  - Return and Next
   - Missing
   - Excused
   - Late
   - Write a Bulletin
+  - Words
+  - Post
   - Post a Photo
+  - Switch to Desktop
+  - Private
 next:
   - record-observations
   - grade-an-assessment
-  - post-bulletins
-shots:
-  - file: use-fullvision-on-your-phone.jpg
-    route: /teacher-mobile/
-    width: 390
-    height: 844
-    steps:
-      - wait 800
-    clip: 0,0,390,844
+walk:
+  - do:
+      - click .m-scard:has-text("Cece Adeyemi") >> role=button[name="+ Observe"]
+    alt: The Students tab with Cece Adeyemi's card, and + Observe ringed.
+  - do:
+      - click role=button[name=/Asked a great question in class$/]
+    alt: A list of ready-made lines for Cece Adeyemi, with Asked a great question in class ringed.
+    crop: main
+    done:
+      see: text=Observation added
+      alt: The message Observation added at the foot of Cece Adeyemi's card, with Undo beside it.
+  - fresh: true
+    do:
+      - click .m-scard:has-text("Cece Adeyemi") >> role=button[name="+ Observe"]
+      - click role=button[name="Write Your Own…"]
+    alt: The list of ready-made lines, with Write Your Own ringed at the top.
+  - do:
+      - click role=button[name="Strength"]
+      - fill [placeholder="What did you notice?"] | Explained the control variable to a partner.
+      - click role=button[name="Add"]
+    alt: A new observation about Cece A. marked Strength with a sentence typed, and Add ringed.
+  - fresh: true
+    do:
+      - click role=tab[name="Grade"]
+      - click text=Plate Boundaries Explainer
+    alt: The Grade tab, with Plate Boundaries Explainer ringed.
+  - do:
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Research Quality$/] >> text="PRF"
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Critical Analysis$/] >> text="PRF"
+      - scroll .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/]
+      - click .m-swiper-card[data-sid="st13"] >> role=radiogroup[name=/Presentation$/] >> text="PRF"
+    alt: Amara Osei's work with a level chosen on each criterion, and PRF ringed under Presentation.
+  - do:
+      - click role=button[name="Return and Next"]
+    alt: The foot of the grading screen, with Return and Next ringed.
+    done:
+      see: text=Returned to Amara
+      alt: The next student's work, with the message Returned to Amara.
+  - fresh: true
+    do:
+      - click role=tab[name="Bulletins"]
+      - click role=button[name="Write a Bulletin"]
+    alt: The Bulletins tab, with Write a Bulletin ringed.
+  - do:
+      - fill role=textbox[name="Words"] | Bring your lab notebook on Friday.
+      - click role=button[name="Post"]
+    alt: A bulletin typed under Words, with Post ringed.
+done:
+  see: text=Bring your lab notebook on Friday.
+  alt: The new bulletin in the class's list.
 ---
 
-## Open the Phone App
+The phone app has four tabs at the foot of the screen: **Students**, **Observe**, **Grade** and **Bulletins**.
 
-1. On a phone, open fullvision.ca and sign in. The phone app opens on the **Students** tab the first time, and after that on the tab last used.
-2. To use the full desktop layout on the phone instead, choose the ⋯ at the top right, then **Switch to Desktop**. The phone keeps this choice until the next sign-out.
-3. With more than one class, choose the class's name at the top of any tab and pick another class from the list.
+## Record an Observation
 
-![The phone app's Students tab with one student's card and the tab bar](img/use-fullvision-on-your-phone.jpg 'The Students tab. The tab bar at the foot switches between Students, Observe, Grade and Bulletins.')
+1. On the **Students** tab, tap **+ Observe** on the student's card, here **Cece Adeyemi**. Swipe to reach another student.
+2. Tap a ready-made line, here **Asked a great question in class**. The observation is added at once.
 
-## Students
+**Undo**, in the message, takes it back. On the **Observe** tab, **Sweep** lists the whole class, to record observations for one student after another.
 
-Each student has a card with the overall level and the five newest pieces of work with their results. Swipe left or right to move between cards, or tap the student's name at the top of the card to find a student by name. On a card, **Observe** records an observation about that student and **Profile** opens the student's record, starting with what the student has said about themselves.
+## Write an Observation
 
-## Observe
+1. Tap **+ Observe** on the card, here **Cece Adeyemi**, then **Write Your Own…**.
+2. Tap **Strength**, **Growth**, **Concern** or **Note**, type under **What did you notice?**, then tap **Add**.
 
-The class's observations are listed newest first. Choose the + button to write an observation, or **Sweep** at the left of the row of students to go through the class one student at a time and record a quick observation for each.
+A **Concern** or a **Note** is marked **Private**.
 
-## Grade
+## Grade and Return Work
 
-The class's assessments are listed under **Recent** or **All**. In a class whose students send work from their own page, the first list is **To Grade** instead: the assessments with work waiting. Choose an assessment to score one student at a time.
+1. Tap **Grade**, then the assessment, here **Plate Boundaries Explainer**.
+2. Tap a level on each criterion, here **PRF** (Proficient) for Amara Osei on **Research Quality**, **Critical Analysis** and **Presentation**.
+3. Tap **Return and Next**. The student's work is returned and the next one opens.
 
-The student's name is at the top. Swipe to go to the next student, or choose the name to pick a student from the class list. Choose a level for each criterion; work scored in points has a box for the number instead. To set **Late**, **Missing** or **Excused** for that student, choose the ⋯ at the top right.
+The ⋯ at the top right marks the student **Missing**, **Excused** or **Late**. A quiz is graded on a computer.
 
-## Bulletins
+## Post a Bulletin
 
-The class's bulletins are listed with how many students have seen each one. **Write a Bulletin** posts an announcement or a reminder, and **Post a Photo** posts a picture taken on the spot. See [Post Bulletins](post-bulletins).
+1. Tap **Bulletins**, then **Write a Bulletin**.
+2. Type under **Words**, then tap **Post**.
+
+**Post a Photo** posts a picture taken on the spot.
+
+## Use the Computer Layout Instead
+
+The ⋯ at the top right of the **Students** tab holds **Switch to Desktop**.
