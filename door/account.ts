@@ -30,12 +30,13 @@ export async function signOut(force: boolean): Promise<string | null> {
     return leaveDemo('/login.html', force);
   }
   takeBackNow();
-  const { teacher } = layer();
+  const { teacher, countRefused } = layer();
   if (countWaiting()) {
     await sendNow().catch(() => undefined); // what couldn't go is counted next
     await filesSent();
   }
-  const problem = force ? null : unsentWords(countWaiting() + (await countTodays()));
+  // What the server turned down and this device keeps for the teacher would be lost too.
+  const problem = force ? null : unsentWords(countWaiting() + (await countRefused()) + (await countTodays()));
   if (problem) return problem;
   stopSending();
   await forgetCount();

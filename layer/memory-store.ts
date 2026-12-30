@@ -33,6 +33,7 @@ export function memoryStore(device: string): Store {
       const kept = at(classId);
       classes.set(classId, { ...kept, refused: kept.refused.filter(({ change }) => !ids.includes(change.id)) });
     },
+    countRefused: async () => [...classes.values()].reduce((sum, { refused }) => sum + refused.length, 0),
     classes: async () => listed,
     async keepClasses(rows) {
       listed = rows;

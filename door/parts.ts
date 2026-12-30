@@ -131,6 +131,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     stickers: openStickers({ things, newId }),
     marks: openMarks({ changes, workOf: work.workOf, isOnRoster, holdsGrades }),
     files,
+    countRefused: () => store.countRefused(),
     handouts: openHandouts({ changes, things, files, newId }),
     handins: openHandins({ changes, things, files, teams, newId }),
     markups: openMarkups({ changes, things }),

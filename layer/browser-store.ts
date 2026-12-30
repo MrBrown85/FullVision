@@ -154,6 +154,9 @@ class BrowserStore implements Store {
     this.#tabs.postMessage(classId);
   }
 
+  countRefused = (): Promise<number> =>
+    done<number>(this.#database.transaction('refused').objectStore('refused').count());
+
   async classes(): Promise<readonly ClassRow[]> {
     const about = this.#database.transaction('about').objectStore('about');
     return (await done<readonly ClassRow[] | undefined>(about.get('class list'))) ?? [];
