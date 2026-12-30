@@ -43,6 +43,17 @@ import Testing
     #expect(page.text == "1234")
   }
 
+  /// A letter typed and taken back before the screen is drawn again is taken back in what is kept too.
+  @Test func aLetterTakenBackAtOnceIsNotKept() async throws {
+    let page = Page()
+    let window = try show(page)
+    defer { window.isHidden = true }
+    for typed in ["1", "12", "1"] { try #require(page.box).wrappedValue = typed }
+    #expect(page.text == "1")
+    try await until { page.box?.wrappedValue == "1" }
+    #expect(page.text == "1" && page.box?.wrappedValue == "1")
+  }
+
   /// Past what the server takes, the box and what is kept both stop at the same place.
   @Test func pastTheMostTheBoxAndWhatIsKeptStopTogether() async throws {
     let page = Page()
