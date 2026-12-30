@@ -99,14 +99,14 @@ test('one who has been in since loses nothing: the days are counted again, and t
   saves,
 }) => {
   const said = fresh();
-  await onDay(page, -20);
+  await onDay(page, 0);
   await leaveAll(page, saves, database.course, BEN, said);
   await open(page, '/dashboard');
   await lasts(page);
-  await onDay(page, 0);
+  await onDay(page, 20);
   await open(page, '/dashboard');
   await leftSignedOut(page);
-  await onDay(page, 30);
+  await onDay(page, 50);
   await open(page);
   expect(await held(page, said)).toEqual(ALL);
 

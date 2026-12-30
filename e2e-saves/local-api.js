@@ -47,6 +47,7 @@ const userOf = (id, email) => ({
   user_metadata: { display_name: email === TEACHER ? 'Ms. Saves' : 'Ms. Other' },
   identities: [],
   created_at: '2026-09-01T00:00:00Z',
+  last_sign_in_at: new Date().toISOString(),
 });
 
 async function sessionFor(id) {
