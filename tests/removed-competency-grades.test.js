@@ -7,7 +7,7 @@
  * grades it changes.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 const CID = 'e0000000-0000-4000-8000-00000000a0e1';
 
@@ -98,39 +98,6 @@ describe('a removed competency in the grades', () => {
     expect(preview.example.after).not.toBe(before);
     expect(getLearningMap(CID).sections.map(s => s.id)).toEqual(['A', 'B']);
     expect(studentGradeSummary(CID, 's1').text).toBe(before);
-  });
-});
-
-describe('the Remove confirm', () => {
-  var confirms;
-  var originalConfirm;
-  var originalGetElementById;
-  beforeEach(() => {
-    confirms = [];
-    originalConfirm = globalThis.showConfirm;
-    globalThis.showConfirm = function (title, message) {
-      confirms.push({ title, message });
-    };
-    originalGetElementById = document.getElementById;
-    const main = { innerHTML: '' };
-    document.getElementById = function (id) {
-      return id === 'main' ? main : originalGetElementById(id);
-    };
-    DashClassManager.resetState();
-    DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-  });
-  afterEach(() => {
-    globalThis.showConfirm = originalConfirm;
-    document.getElementById = originalGetElementById;
-  });
-
-  it('says how many students it moves before anything is removed', () => {
-    DashClassManager.handleAction('cmDeleteStd', { dataset: { secid: 'B' } });
-    expect(confirms[0].message).toContain('This changes the grade for 1 of your 2 students.');
-    expect(confirms[0].message).toContain('For example, Amara Osei goes from');
-    expect(confirms[0].message).toContain('Its scores are kept, so Re-link can put it back.');
-    expect(getLearningMap(CID).sections.map(s => s.id)).toEqual(['A', 'B']);
   });
 });
 

@@ -109,11 +109,6 @@ function seed(flag) {
 
 const counts = () => GraderWork.classWorkCounts(CID);
 const waiting = () => counts().tograde;
-function confirm() {
-  const m = QuizResults.model(CID, QZ);
-  const plan = GraderWork.quizConfirmPlan(CID, QZ, QuizResults.confirmRows(m));
-  return Grader.confirmQuiz(CID, QZ, plan);
-}
 const waitingIds = () => GraderWork.workCounts(CID, QZ).ids.tograde;
 const triesOf = name => QuizTries.get(CID, QZ).students.find(s => s.enrollment_id === sid(name)).tries;
 const textId = () => QuizData.get(CID, QZ).questions.find(q => q.kind === 'text').id;
@@ -149,136 +144,12 @@ describe('a quiz in To Grade', () => {
     expect(w.toAssess).toBe(1);
     expect(counts().pieces).toEqual([{ aid: QZ, tograde: 3, toreturn: 0, notin: 0 }]);
   });
-
-  it('leaves the count once the answer is assessed and the levels confirmed', async () => {
-    seed(true);
-    confirm();
-    await idle();
-    // Ben's Text answer still waits, so Confirm stores nothing for him.
-    expect(waitingIds()).toEqual([sid('Ben')]);
-    QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
-    await idle();
-    // Assessed but not confirmed is still waiting.
-    expect(waitingIds()).toEqual([sid('Ben')]);
-    confirm();
-    await idle();
-    expect(waiting()).toBe(0);
-  });
-
-  it('counts a confirmed student again when their counted try has since changed', async () => {
-    seed(true);
-    QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
-    await idle();
-    confirm();
-    await idle();
-    expect(waiting()).toBe(0);
-    QuizTries.mark(CID, QZ, triesOf('Eli')[0].attempt_id, textId(), 2, null);
-    await idle();
-    expect(waitingIds()).toEqual([sid('Eli')]);
-  });
-});
-
-describe('the Inbox quiz stack', () => {
-  it('is one stack with its counts, and is not in the grader queue', () => {
-    seed(true);
-    const q = DashInboxQueue.build(CID, {});
-    expect(q.on).toBe(true);
-    expect(q.toGrade).toBe(3);
-    expect(q.stacks).toHaveLength(1);
-    expect(q.stacks[0]).toMatchObject({
-      aid: QZ,
-      title: 'Light Check',
-      tograde: 3,
-      quiz: { sent: 3, toAssess: 1, waiting: 3 },
-    });
-    expect(DashInboxQueue.order(CID)).toEqual([]);
-  });
-
-  it('draws as a quiz stack that opens the results, with the answers to assess in its caption', () => {
-    seed(true);
-    const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}));
-    expect(html).toContain('data-dash-inbox="stack-quiz"');
-    expect(html).toContain('qz-sheet');
-    expect(html).toContain('1 to Assess');
-    expect(html).toContain('Light Check, 3 to grade, 1 to assess. Open the results.');
-  });
-
-  it('says Ready to Confirm when only levels wait', async () => {
-    seed(true);
-    QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
-    await idle();
-    const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}));
-    expect(html).toContain('Ready to Confirm');
-  });
-
-  it('is not drawn with the switch off', () => {
-    seed(false);
-    expect(DashInboxQueue.build(CID, {}).stacks).toEqual([]);
-  });
-
-  // G8: a quiz stack had no dot, and was placed by its newest try where every other stack goes by its oldest work.
-  it('has the new-work dot when a try came in since the last look, and none before', () => {
-    seed(true);
-    // Ava sent on the 13th, Ben on the 14th, Eli on the 15th.
-    const since = seen => DashInboxQueue.build(CID, { seen }).stacks[0];
-    expect(since('2026-11-14T00:00:00.000Z').isNew).toBe(true);
-    expect(since('2026-11-16T00:00:00.000Z').isNew).toBe(false);
-    expect(since(null).isNew).toBe(false);
-    const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, { seen: '2026-11-14T00:00:00.000Z' }));
-    expect(html).toContain('dash-inbox-stack-dot');
-    expect(html).toContain('Light Check, 3 to grade, 1 to assess, new work. Open the results.');
-    expect(DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}))).not.toContain('dash-inbox-stack-dot');
-  });
-
-  it('is placed by its oldest waiting try, as every stack is by its oldest waiting work', () => {
-    seed(true);
-    expect(GraderQuiz.work(CID, QZ)).toMatchObject({
-      at: '2026-11-15T18:20:00.000Z',
-      from: '2026-11-13T18:20:00.000Z',
-    });
-    expect(DashInboxQueue.build(CID, {}).stacks[0].at).toBe('2026-11-13T18:20:00.000Z');
-  });
-
-  it('never goes ahead of a stack with late work; otherwise newest work first', () => {
-    const at = d => '2026-11-' + d + 'T18:00:00.000Z';
-    const stacks = [
-      { title: 'Old Map', at: at(10), late: false },
-      { title: 'Light Check', at: at(14), late: false, quiz: {} },
-      { title: 'Lab Report', at: at(12), late: true },
-      { title: 'Essay', at: at(16), late: false },
-      { title: 'Poster', at: at(11), late: false, quiz: {} },
-    ];
-    DashInboxQuiz.order(stacks);
-    // The late Lab Report (the 12th) comes before the newer quiz, which goes just after it; the older quiz keeps its place.
-    expect(stacks.map(s => s.title)).toEqual(['Essay', 'Lab Report', 'Light Check', 'Poster', 'Old Map']);
-    // With no late work, newest first, quiz or not.
-    const plain = stacks.map(s => Object.assign({}, s, { late: false }));
-    DashInboxQuiz.order(plain);
-    expect(plain.map(s => s.title)).toEqual(['Essay', 'Light Check', 'Lab Report', 'Poster', 'Old Map']);
-  });
 });
 
 /* G8: Assignments counts Returns after every click and key, asking every piece whether it is a quiz, and each ask parsed
    Demo Mode's quiz stores again (once per question for the answered flags): building a quiz by the keyboard took three
    times as long with the switch on. The stores are parsed once while their text is unchanged. */
 describe('reading the quizzes for the counts', () => {
-  it('reads no tries for a piece that is not a quiz', () => {
-    seed(true);
-    saveAssessments(
-      CID,
-      getAssessments(CID).concat([
-        { id: 'qt-plain', title: 'Plain', tagIds: [T1], date: '2026-11-11', type: 'summative' },
-      ]),
-    );
-    const read = vi.spyOn(QuizTries, 'get');
-    try {
-      expect(QuizResults.model(CID, 'qt-plain')).toBe(null);
-      expect(read).not.toHaveBeenCalled();
-    } finally {
-      read.mockRestore();
-    }
-  });
-
   it('parses the stores once while they are unchanged, and reads a change at once', async () => {
     seed(true);
     const stores = () => ['gb-quiz-tries-' + CID, 'gb-quizzes-' + CID].map(k => localStorage.getItem(k));

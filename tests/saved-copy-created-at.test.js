@@ -30,7 +30,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 import { syntheticClass } from './eval-fixture.js';
-import { desktopFiles, phoneFiles } from './helpers/entry-files.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 // Production loads the outbox next to shared/data.ts; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -326,8 +326,7 @@ describe('a class saved before the server sent when pieces were made', () => {
   });
 
   it('the phone app loads the same shared/data.ts', () => {
-    // Each page runs its files from its entry, teacher-mobile/entry.js and teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
+    // The page runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(phoneFiles()).toContain('shared/data.ts');
-    expect(desktopFiles()).toContain('shared/data.ts');
   });
 });

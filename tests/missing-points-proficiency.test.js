@@ -65,16 +65,4 @@ describe('Missing points work in a Proficiency class', () => {
     seed();
     expect(getClassPointsAverage(CID, [SOFIA, LIAM], quiz)).toMatchObject({ avg: 4.5, pct: 22.5, count: 2 });
   });
-
-  it('its M says how it counts in each grading style', () => {
-    seed();
-    expect(scoreStatusMarker('NS', CID, quiz)).toContain('title="Missing: no evidence yet, 0 in the Class Average"');
-    expect(scoreStatusMarker('NS', CID, quiz)).not.toContain('counts as 0');
-    COURSES[CID].gradingSystem = 'letter';
-    expect(scoreStatusMarker('NS', CID, quiz)).toContain('title="Missing: counts as 0"');
-    COURSES[CID].gradingSystem = 'both';
-    expect(scoreStatusMarker('NS', CID, quiz)).toContain(
-      'title="Missing: 0 in the course %, not counted in proficiency"',
-    );
-  });
 });

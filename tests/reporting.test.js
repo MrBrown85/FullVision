@@ -4,7 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 describe('reporting-term-presets', () => {
   /**
@@ -143,124 +143,6 @@ describe('reporting-term-presets', () => {
       expect(reportingTermPreset('grandviewheights', '2027-09-01')).toBeNull();
       expect(reportingTermPreset('no-such-school', IN_YEAR)).toBeNull();
       expect(reportingTermPreset(null, IN_YEAR)).toBeNull();
-    });
-  });
-
-  describe('Class Settings uses the presets', () => {
-    const CID = 'course-school-preset';
-    var originals;
-    var rpcCalls;
-
-    const act = (action, dataset) => DashClassManager.handleAction(action, { dataset: dataset || {} });
-    const draft = () => DashClassManager.reportingTermsDraft(CID);
-
-    beforeEach(async () => {
-      localStorage.clear();
-      localStorage.setItem('gb-demo-mode', '1');
-      // The school presets are per school year (2026-27 here), and the class
-      // reads the year from its clock; this test failed on Sep 2, 2027 when
-      // the presets rolled to the next year.
-      vi.useFakeTimers({ toFake: ['Date'] });
-      vi.setSystemTime(new Date('2026-10-15T19:00:00Z'));
-      rpcCalls = [];
-      originals = {
-        getSupabase: globalThis.getSupabase,
-        isDemoMode: globalThis.isDemoMode,
-        toast: globalThis.showSyncToast,
-      };
-      globalThis.isDemoMode = () => true;
-      globalThis.showSyncToast = () => {};
-      globalThis.getSupabase = () => ({
-        rpc(name) {
-          rpcCalls.push(name);
-          return Promise.resolve({ data: null, error: { message: 'permission denied' } });
-        },
-      });
-      saveCourses({ [CID]: { id: CID, name: 'Humanities 8', gradingSystem: 'proficiency', calcMethod: 'average' } });
-      _cache.assessments[CID] = [];
-      _cache.courseConfigs[CID] = {};
-      DashClassManager.resetState();
-      DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-      DashClassManager.openClassManager();
-      await tick();
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
-      globalThis.getSupabase = originals.getSupabase;
-      globalThis.isDemoMode = originals.isDemoMode;
-      globalThis.showSyncToast = originals.toast;
-      setActiveTerm(CID, null);
-      DashClassManager.resetState();
-    });
-
-    it('fills the rows from the chosen school and saves them', async () => {
-      // Nothing is filled until a school is picked.
-      act('cmTermSchoolPreset');
-      expect(draft().rows).toEqual([]);
-      DashClassManager.handleChange({ dataset: { actionChange: 'cmTermSchool' }, value: 'grandviewheights' });
-      act('cmTermSchoolPreset');
-      expect(draft().rows.map(r => r.ends_on)).toEqual(['2026-11-27', '2027-01-26', '2027-04-23', '2027-06-24']);
-      act('cmTermSave');
-      await tick();
-      expect(getReportingTerms(CID).map(t => t.label)).toEqual(['Term 1', 'Term 2', 'Term 3', 'Term 4']);
-      expect(rpcCalls).toEqual([]);
-
-      DashClassManager.handleChange({ dataset: { actionChange: 'cmTermSchool' }, value: 'fraserheights' });
-      act('cmTermSchoolPreset');
-      expect(draft().rows[0].ends_on).toBe('2026-11-23');
-      expect(draft().dirty).toBe(true);
-    });
-  });
-
-  describe('a new class starts with no school', () => {
-    var originals;
-    var calls;
-
-    beforeEach(() => {
-      localStorage.clear();
-      localStorage.setItem('gb-demo-mode', '1');
-      calls = [];
-      originals = { getSupabase: globalThis.getSupabase, isDemoMode: globalThis.isDemoMode, alert: globalThis.alert };
-      globalThis.isDemoMode = () => true;
-      globalThis.alert = () => {};
-      globalThis.getSupabase = () => ({
-        rpc(name) {
-          calls.push(name);
-          return Promise.resolve({ data: null, error: { message: 'permission denied', status: 401 } });
-        },
-        from() {
-          return { select: () => Promise.resolve({ data: [], error: null }) };
-        },
-        auth: { getSession: () => Promise.resolve({ data: { session: null } }) },
-      });
-    });
-
-    afterEach(() => {
-      globalThis.getSupabase = originals.getSupabase;
-      globalThis.isDemoMode = originals.isDemoMode;
-      globalThis.alert = originals.alert;
-      DashClassManager.resetState();
-    });
-
-    it('gives a wizard-created class no terms, so no school’s name prints on its reports', async () => {
-      saveCourses({});
-      DashClassManager.resetState();
-      DashClassManager.configure({ activeCourse: null, onRender() {}, onCourseChange() {} });
-      DashClassManager.openClassManager();
-      DashClassManager.handleAction('cmStartCreate', { dataset: {} });
-      DashClassManager.handleAction('cwSkipToCustom', { dataset: {} });
-      const originalGetElementById = document.getElementById;
-      document.getElementById = id => (id === 'cm-new-name' ? { value: 'Custom 8' } : originalGetElementById(id));
-      DashClassManager.handleAction('cwFinishCreate', { dataset: {} });
-      document.getElementById = originalGetElementById;
-      await tick(50);
-
-      const cid = Object.keys(COURSES).find(id => COURSES[id].name === 'Custom 8');
-      expect(cid).toBeTruthy();
-      expect(getReportingTerms(cid)).toEqual([]);
-      expect(reportingTermsSchoolMatch(getReportingTerms(cid))).toBeNull();
-      expect(calls).toEqual([]);
     });
   });
 });

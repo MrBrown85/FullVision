@@ -4,9 +4,6 @@ type TranscribePart = import('../s/rec-transcript-run.ts').RecTrPart;
 type TranscribeProgress =
   | { stage: 'model'; loaded: number; total: number; label: string }
   | { stage: 'part'; index: number; count: number; label: string };
-type TranscribeCode =
-  'unsupported' | 'device' | 'not-available' | 'download' | 'space' | 'audio' | 'busy' | 'cancelled' | 'failed';
-type TranscribeError = Error & { code: TranscribeCode; detail?: string };
 
 // The on-device transcript engine (shared/transcribe.ts). Audio and words never leave the device.
 declare var Transcriber: {

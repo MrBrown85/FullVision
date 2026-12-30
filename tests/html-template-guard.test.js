@@ -56,8 +56,4 @@ describe('the app', () => {
     const app = new Set(appFiles());
     expect(listed.filter(f => !app.has(f))).toEqual([]);
   });
-
-  it('the pilot, the Groups Asking dialog, has moved over', () => {
-    expect(listed).not.toContain('teacher/team-asking.ts');
-  });
 });

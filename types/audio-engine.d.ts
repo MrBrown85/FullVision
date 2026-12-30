@@ -8,8 +8,6 @@ interface AudioSegment {
   offset: number;
 }
 
-type AudioRecErrorCode = 'blocked' | 'none' | 'busy';
-
 interface AudioRecHandle {
   readonly state: 'starting' | 'ready' | 'recording' | 'paused' | 'stopped';
   readonly mime: string;
@@ -18,29 +16,6 @@ interface AudioRecHandle {
   pause(): void;
   resume(): void;
   stop(): Promise<{ blob: Blob; mime: string; ms: number }>;
-}
-
-interface AudioRecStartOpts {
-  key: string;
-  deviceId?: string;
-  onLevel?: (level: number) => void;
-  onSilent?: () => void;
-  onStopped?: (info: { ms: number; reason: string }) => void;
-}
-
-interface AudioPeaksResult {
-  ms: number;
-  peaks: number[];
-  silences: number[][];
-  lead: number;
-  tail: number;
-}
-
-interface AudioBufferLike {
-  sampleRate: number;
-  length: number;
-  numberOfChannels: number;
-  getChannelData(channel: number): Float32Array;
 }
 
 interface AudioPlayerApi {
@@ -62,11 +37,4 @@ interface AudioPlayerApi {
   on(name: 'error', fn: (err: unknown) => void): () => void;
   mediaSession(info: { title: string; artist?: string }): void;
   destroy(): void;
-}
-
-interface AudioWavePin {
-  id: string;
-  at: number;
-  label: string;
-  name?: string;
 }

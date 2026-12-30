@@ -23,14 +23,7 @@ import { isGeneratedList } from '../scripts/modules/entry-list.mjs';
 import { cycles, loadTimeUse, offeredBy, runOrder } from '../scripts/modules/entry-checks.mjs';
 import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
 import { codeOf } from '../scripts/source-code.mjs';
-import {
-  DESKTOP_LATER,
-  DESKTOP_LEFT_OUT,
-  desktopFiles,
-  desktopTestFiles,
-  entryFiles,
-  pageFiles,
-} from './helpers/entry-files.js';
+import { entryFiles, pageFiles } from './helpers/entry-files.js';
 import { studentPageScripts } from './helpers/student-page-context.js';
 
 const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
@@ -39,6 +32,8 @@ const codes = plan => plan.refusals.map(r => r.code);
    has a describe block of its own below). */
 const PAGE = 'teacher-mobile/fixture.html';
 const ENTRY = 'teacher-mobile/entry.js';
+/* The old computer app's page is still built and goes soon: entry-generator-old-page.test.js holds it. */
+const PAGES = ENTRY_PAGES.filter(page => page !== 'teacher/app.html');
 
 /* A small phone page: two classic scripts before the first paint, a module in <head> with a comment, the body's
    modules after an inline script and a vendor library, and the worker's registration last. */
@@ -221,10 +216,9 @@ describe('the rewrite', () => {
   });
 
   it('names each page an entry in its own app folder, or in shared/ for a page at the root', () => {
-    expect(ENTRY_PAGES.map(entryRelOf)).toEqual([
+    expect(PAGES.map(entryRelOf)).toEqual([
       'teacher-mobile/entry.js',
       's/entry.js',
-      'teacher/entry.js',
       'shared/login-entry.ts',
       'shared/health-entry.ts',
     ]);
@@ -516,14 +510,6 @@ const REWRITTEN = [
     guard: '<script src="../shared/entry-guard.js" data-fv-words="student"></script>',
   },
   {
-    name: 'the desktop',
-    page: 'teacher/app.html',
-    entry: 'teacher/entry.js',
-    frozen: 'tests/fixtures/entry/teacher-app-tags.json',
-    guard: '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
-    prefix: '/',
-  },
-  {
     name: 'the sign-in page',
     page: 'login.html',
     entry: 'shared/login-entry.ts',
@@ -632,28 +618,16 @@ describe('the tests read the entries', () => {
     ]);
   });
 
-  it("tests/setup.js loads the desktop's entry, less the files it names as left out, then the later ones", () => {
-    const ENTRY = 'teacher/entry.js';
-    const files = readEntry(disk.read(ENTRY), ENTRY).items.map(i => i.rel);
-    expect(desktopFiles()).toEqual(files);
-    // Each name left out is one the entry imports, and no later one is: a stale name fails here.
-    expect([...DESKTOP_LEFT_OUT].filter(f => !files.includes(f))).toEqual([]);
-    expect(DESKTOP_LATER.filter(f => files.includes(f))).toEqual([]);
-    expect(desktopTestFiles()).toEqual([...files.filter(f => !DESKTOP_LEFT_OUT.has(f)), ...DESKTOP_LATER]);
-    expect(fs.readFileSync('tests/setup.js', 'utf-8')).toContain('for (const file of desktopTestFiles()) {');
-    expect(fs.readFileSync('tests/setup.js', 'utf-8')).not.toMatch(/^await loadModule\('/m);
-  });
-
   /* What a page loads is its tags and every file its entry reaches: a check reads both (tests/helpers/entry-files.js
      pageFiles). The teacher pages run Sentry's setup first and nothing from another site. */
   it('each page runs its classic tags, then its entry and all it reaches, and nothing from another site', () => {
-    for (const page of ['teacher/app.html', 'teacher-mobile/index.html', 'login.html', 'health.html']) {
+    for (const page of ['teacher-mobile/index.html', 'login.html', 'health.html']) {
       const files = pageFiles(page);
       expect(files[0], page).toBe('shared/sentry-init.js');
       expect(files.outside, page).toEqual([]);
       expect(files, page).toEqual(expect.arrayContaining(entryFiles(entryRelOf(page))));
     }
-    expect(pageFiles('teacher/app.html').length).toBeGreaterThan(488);
+    expect(pageFiles('teacher-mobile/index.html').length).toBeGreaterThan(400);
     const withCdn = rel =>
       rel === 'shared/health-entry.ts'
         ? fs
@@ -664,7 +638,7 @@ describe('the tests read the entries', () => {
   });
 
   it('the other pages can be read for their dry run', () => {
-    for (const page of ENTRY_PAGES.slice(2)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
+    for (const page of PAGES.slice(2)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
   });
 });
 
@@ -675,8 +649,10 @@ describe("a split's new file in the entries", () => {
   const read = rel => disk.read(rel);
 
   it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
-    const out = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js');
-    expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js', 'teacher/entry.js']);
+    const out = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
+      e => e.entryRel !== 'teacher/entry.js',
+    );
+    expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js']);
     for (const { entryRel, text } of out) {
       const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
       const after = readEntry(text, entryRel);
@@ -691,37 +667,39 @@ describe("a split's new file in the entries", () => {
   });
 
   it("goes above the file's own comment lines, which stay with it", () => {
-    // teacher/entry.js carries a comment above outbox-store.js's import.
-    const [desk] = entriesWithPiece(read, 'shared/outbox-store.ts', 'shared/outbox-first.js').filter(
-      e => e.entryRel === 'teacher/entry.js',
+    // teacher-mobile/entry.js carries a comment above outbox-store.js's import.
+    const [phone] = entriesWithPiece(read, 'shared/outbox-store.ts', 'shared/outbox-first.js').filter(
+      e => e.entryRel === 'teacher-mobile/entry.js',
     );
-    const items = readEntry(desk.text, 'teacher/entry.js').items;
+    const items = readEntry(phone.text, 'teacher-mobile/entry.js').items;
     const at = items.findIndex(i => i.rel === 'shared/outbox-store.ts');
     expect(items[at - 1]).toEqual({ rel: 'shared/outbox-first.js', notes: [] });
-    expect(items[at].notes).toEqual(readEntry(read('teacher/entry.js'), 'teacher/entry.js').items[at - 1].notes);
+    expect(items[at].notes).toEqual(
+      readEntry(read('teacher-mobile/entry.js'), 'teacher-mobile/entry.js').items[at - 1].notes,
+    );
     expect(items[at].notes.length).toBeGreaterThan(0);
   });
 
   it('leaves an entry that does not import the file, or imports the new one already', () => {
-    expect(entriesWithPiece(read, 'teacher/router-imports-none.js', 'teacher/x.js')).toEqual([]);
+    expect(entriesWithPiece(read, 'teacher-mobile/none.js', 'teacher-mobile/x.js')).toEqual([]);
     expect(entriesWithPiece(read, 'shared/student-voice.ts', 'shared/questionnaires.ts')).toEqual([]);
   });
 
   it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
-    const [desk] = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
-      e => e.entryRel === 'teacher/entry.js',
+    const [phone] = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
+      e => e.entryRel === 'teacher-mobile/entry.js',
     );
     const now = overlay(
       disk,
       new Map([
-        ['teacher/entry.js', desk.text],
+        ['teacher-mobile/entry.js', phone.text],
         ['shared/student-voice-quote.js', 'export {};\n'],
       ]),
     );
-    const plan = planEntry(now, 'teacher/app.html');
+    const plan = planEntry(now, 'teacher-mobile/index.html');
     expect(plan.refusals).toEqual([]);
-    expect(plan.entry).toBe(desk.text);
-    expect(plan.html).toBe(disk.read('teacher/app.html'));
+    expect(plan.entry).toBe(phone.text);
+    expect(plan.html).toBe(disk.read('teacher-mobile/index.html'));
   });
 });
 
@@ -880,7 +858,7 @@ describe("the guard's stylesheet in a page's head", () => {
   });
 
   it('a page that links it already gets no second link', () => {
-    for (const page of ['teacher/app.html', 'teacher-mobile/index.html', 's/index.html'])
+    for (const page of ['teacher-mobile/index.html', 's/index.html'])
       expect(disk.read(page)).not.toContain('data-fv-guard-styles');
   });
 
@@ -894,27 +872,8 @@ describe("the guard's stylesheet in a page's head", () => {
   });
 });
 
-/* The desktop's early list: as the phone's, its first files through the session's restore. */
-describe("the desktop's early list, teacher/entry-early.js", () => {
+describe('the early lists', () => {
   const disk = diskRepo(process.cwd());
-  const read = rel => disk.read(rel);
-  const run = entryFiles('teacher/entry.js');
-  const early = entryFiles('teacher/entry-early.js');
-
-  it("is the entry's first files, through shared/supabase.ts: the outbox's store and the loading line among them", () => {
-    expect(EARLY['teacher/app.html']).toBe('shared/supabase.ts');
-    expect(early).toEqual(run.slice(0, run.indexOf('shared/supabase.ts') + 1));
-    expect(early).toEqual(expect.arrayContaining(['shared/outbox-store.ts', 'shared/loading-screen.ts']));
-    expect(isGeneratedList(disk.read('teacher/entry-early.js'))).toBe(true);
-  });
-
-  it('runs as the first part of the run order, and the guard names it', () => {
-    expect(runOrder([...early, ...run], read)).toEqual(runOrder(run, read));
-    expect(disk.read('teacher/app.html')).toContain(
-      '<script src="/shared/entry-guard.js" data-fv-early="/teacher/entry-early.js"></script>',
-    );
-    expect(proveEntry(disk, disk, 'teacher/app.html').ok).toBe(true);
-  });
 
   it('the sign-in and health pages have none', () => {
     for (const page of ['login.html', 'health.html']) {

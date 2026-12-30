@@ -1230,10 +1230,6 @@ export const PersonalBank = (function () {
     (rows || []).forEach(function (row) {
       if (!row || !row.edited || row.classLine || !stepAllowed(row.step)) return;
       var parts = [row.text] as string[];
-      // old-app-only: start
-      if (window.ReportQuestionnaire && ReportQuestionnaire.sentencesOf)
-        parts = ReportQuestionnaire.sentencesOf(row.text) as string[];
-      // old-app-only: end
       parts.forEach(function (t) {
         out.push(suggest(t, row, ctx, f, student, opts));
       });

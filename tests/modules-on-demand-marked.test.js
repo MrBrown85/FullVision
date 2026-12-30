@@ -23,10 +23,10 @@ const LOADER =
 
 const repoWith = (more = {}) =>
   memRepo({
-    'teacher/app.html': page(['shared/grades.js', 'teacher/page.js']),
+    'teacher-mobile/index.html': page(['shared/grades.js', 'teacher-mobile/page.js']),
     's/index.html': page(['s/app.ts']),
     'shared/grades.js': '// @ts-check\nfunction gradeOf(n) {\n  return n * 2;\n}\n',
-    'teacher/page.js': 'window.Page = { go: () => gradeOf(1) };\n',
+    'teacher-mobile/page.js': 'window.Page = { go: () => gradeOf(1) };\n',
     's/app.ts': LOADER,
     ...more,
   });
@@ -53,12 +53,12 @@ describe('ON_DEMAND_MARKED: a file the student page fetches on demand', () => {
   });
 
   it('is still refused when another file names it some other way', () => {
-    const rr = convert(repoWith({ 'teacher/router.ts': "window.R = { f: '/shared/grades.js' };\n" }), [
+    const rr = convert(repoWith({ 'teacher-mobile/router.ts': "window.R = { f: '/shared/grades.js' };\n" }), [
       'shared/grades.js',
     ]);
     expect(rr.ok).toBe(false);
     expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['ON_DEMAND']);
-    expect(rr.plans[0].blockers[0]).toContain('teacher/router.ts names it');
+    expect(rr.plans[0].blockers[0]).toContain('teacher-mobile/router.ts names it');
   });
 
   it('is still refused when the student page names it outside its list', () => {
@@ -93,10 +93,10 @@ describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
   const grades = '// @ts-check\nfunction gradeOf(n) {\n  return esc(String(n * 2));\n}\n';
   const desktop =
     '<!doctype html>\n<script type="module" src="/shared/html.ts"></script>\n' +
-    '<script defer src="/shared/grades.js"></script>\n<script defer src="/teacher/page.js"></script>\n';
+    '<script defer src="/shared/grades.js"></script>\n<script defer src="/teacher-mobile/page.js"></script>\n';
 
   it('is not imported when the student page does not load that module: it stays a global read', () => {
-    const repo = repoWith({ 'shared/html.ts': html, 'shared/grades.js': grades, 'teacher/app.html': desktop });
+    const repo = repoWith({ 'shared/html.ts': html, 'shared/grades.js': grades, 'teacher-mobile/index.html': desktop });
     const r = convert(repo, ['shared/grades.js']);
     expect(r.ok).toBe(true);
     expect(r.edits.get('shared/grades.js')).not.toMatch(/^import /m);
@@ -108,7 +108,7 @@ describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
     const repo = repoWith({
       'shared/html.ts': html,
       'shared/grades.js': grades,
-      'teacher/app.html': desktop,
+      'teacher-mobile/index.html': desktop,
       's/index.html':
         '<!doctype html>\n<script type="module" src="/shared/html.ts"></script>\n<script defer src="/s/app.ts"></script>\n',
     });
@@ -118,7 +118,7 @@ describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
   });
 
   it('the proof refuses that import added by hand', () => {
-    const repo = repoWith({ 'shared/html.ts': html, 'shared/grades.js': grades, 'teacher/app.html': desktop });
+    const repo = repoWith({ 'shared/html.ts': html, 'shared/grades.js': grades, 'teacher-mobile/index.html': desktop });
     const edits = new Map(convert(repo, ['shared/grades.js']).edits);
     edits.set('shared/grades.js', "import { esc } from './html.ts';\n" + edits.get('shared/grades.js'));
     expect(proof(repo, edits)).toMatch(

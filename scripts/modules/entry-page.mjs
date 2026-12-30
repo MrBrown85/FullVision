@@ -13,14 +13,8 @@ import { scriptTags, srcPath } from '../split/plain.mjs';
 import { importPath, isAppFile } from './repo.mjs';
 import { ENTRY_ATTR, GENERATED_MARK } from './entry-list.mjs';
 
-/** The five pages, in the order slice 10 takes them (the phone first). */
-export const ENTRY_PAGES = [
-  'teacher-mobile/index.html',
-  's/index.html',
-  'teacher/app.html',
-  'login.html',
-  'health.html',
-];
+/** The four pages, in the order slice 10 takes them (the phone first). */
+export const ENTRY_PAGES = ['teacher-mobile/index.html', 's/index.html', 'login.html', 'health.html'];
 
 /** The classic file that shows "FullVision Could Not Open" when the entry fails (it cannot be in the entry). */
 export const GUARD = 'shared/entry-guard.js';
@@ -33,7 +27,7 @@ export const GUARD_WORDS = { 's/index.html': 'student' };
     (outbox-store.js) and the session's restore (supabase.js). A page not named has none: the student page starts
     nothing early (its first frame is the page's own HTML, its loading line starts when s/student.ts draws, and it has
     no outbox or session); the sign-in and health pages load five files and two, and draw nothing until the last. */
-export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.ts', 'teacher/app.html': 'shared/supabase.ts' };
+export const EARLY = { 'teacher-mobile/index.html': 'shared/supabase.ts' };
 /** The early list beside a page's entry: teacher-mobile/entry-early.js. */
 export const earlyRelOf = entryRel => entryRel.replace(/\.js$/, '-early.js');
 /** The guard's tag for `page`, written from the site's root with `prefix`. */

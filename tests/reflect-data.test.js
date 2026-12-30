@@ -335,19 +335,23 @@ describe('only the teacher reads them', () => {
   });
 
   it('nothing a family reads, and nothing the student page builds, reads the teacher’s lists', () => {
-    const family = readdirSync('teacher')
-      .filter(f => /^(report|page-reports|qr-slips|myed)/.test(f) && f.endsWith('.js'))
-      .map(f => 'teacher/' + f)
-      .concat(['shared/student-view.ts']);
+    // What a family reads: the report, its printed pages, and the reads behind them.
+    const under = (folder, isOne) =>
+      readdirSync(folder, { recursive: true })
+        .filter(f => /\.tsx?$/.test(f) && isOne.test(f))
+        .map(f => `${folder}/${f}`);
+    const family = [
+      ...under('features/report', /./),
+      ...under('features/print-reports', /./),
+      ...under('data-api', /^(report|print)/),
+      'shared/student-view.ts',
+    ];
+    expect(family).toContain('data-api/reportFeedback.ts');
+    expect(family.length).toBeGreaterThan(20);
     const teacherOnly = /\b(getCourseFeedback|getQuestionsWaiting|getStudentReflections|answerReflection)\b/;
     const reflections = /\b(getStudentFeedback|getStudentLastPlan|sendStudentReflection)\b/;
     family.forEach(f => {
-      let src = '';
-      try {
-        src = readFileSync(f, 'utf-8');
-      } catch {
-        return;
-      }
+      const src = readFileSync(f, 'utf-8');
       expect(src, f).not.toMatch(teacherOnly);
       if (f !== 'shared/student-view.ts') expect(src, f).not.toMatch(reflections);
     });

@@ -12,6 +12,10 @@
  */
 import './setup.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { loadCommentEngine } from '../data-api/commentEngine.ts';
+import { linesOf } from '../features/reporting/model/desk.ts';
+import { bankRow, compose } from '../features/reporting/model/rows.ts';
+import { rowsOfDraft } from './helpers/comment-rows.js';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
@@ -172,7 +176,6 @@ describe('the retired wordings', () => {
 
 /* A saved comment that holds a retired sentence. */
 describe('a saved comment that holds a retired sentence', () => {
-  const RQ = ReportQuestionnaire;
   const CID = 'course-retired-wording';
   const TERM = 'term-1';
   const PRI = { id: 'stu-pri', firstName: 'Priya', lastName: 'Nandi', pronouns: 'she/her' };
@@ -181,7 +184,8 @@ describe('a saved comment that holds a retired sentence', () => {
   const OLD_ATT = 'This term, she has been absent for three classes.';
   let hadDoc, oldDoc;
 
-  beforeAll(() => {
+  beforeAll(async () => {
+    await loadCommentEngine();
     hadDoc = 'document' in globalThis;
     oldDoc = globalThis.document;
     globalThis.document = {
@@ -247,7 +251,7 @@ describe('a saved comment that holds a retired sentence', () => {
     let seed = 5;
     while (!CommentBank.draft(ctx, { seed }).ids.includes('m01')) seed++;
     const d = CommentBank.draft(ctx, { seed });
-    const rows = RQ.rowsFromDraft(d);
+    const rows = rowsOfDraft(d, ctx);
     const at = rows.findIndex(r => r.step === 'notHandedIn');
     const old = retiredById('m11');
     const pv = CommentBank.provenanceAs(old, ctx, { missingTitles: '“Task 4” and “Task 8”' });
@@ -255,27 +259,23 @@ describe('a saved comment that holds a retired sentence', () => {
       id: 'm11',
       text: OLD_NH,
       drafted: OLD_NH,
-      raw: { id: 'm11', part: 'habits', step: 'notHandedIn', text: OLD_NH },
-      prov: pv,
-      s: old,
+      spoken: { id: 'm11', part: 'habits', step: 'notHandedIn', text: OLD_NH },
+      rests: pv,
+      sentence: old,
     });
     // An attendance sentence the draft did not have, after the Not Handed In one.
     const oldAtt = retiredById('h62');
     const apv = CommentBank.provenanceAs(oldAtt, ctx, { absentClasses: 'three classes' });
     rows.splice(at + 1, 0, {
-      id: 'h62',
-      step: 'attendance',
+      ...bankRow(oldAtt, ctx, 'attendance'),
       text: OLD_ATT,
       drafted: OLD_ATT,
-      edited: false,
-      raw: { id: 'h62', part: 'habits', step: 'attendance', text: OLD_ATT },
-      prov: apv,
-      s: oldAtt,
-      classLine: false,
+      spoken: { id: 'h62', part: 'habits', step: 'attendance', text: OLD_ATT },
+      rests: apv,
     });
-    const text = RQ.composeRows(rows);
-    const meta = CommentBank.draftMeta(rows, f, { approvedAt: '2026-10-28T18:00:00.000Z' });
-    return { f, ctx, text, meta, rows };
+    const { rows: now, text } = compose(rows);
+    const meta = CommentBank.draftMeta(linesOf(now), f, { approvedAt: '2026-10-28T18:00:00.000Z' });
+    return { f, ctx, text, meta };
   }
 
   it('keeps its record: the retired id, its text and its values', () => {
@@ -317,25 +317,5 @@ describe('a saved comment that holds a retired sentence', () => {
     expect(flagged({ absent: 12 })).toBe(false);
     // Its own number changes: flagged.
     expect(flagged({ absentTerm: 4 })).toBe(true);
-  });
-
-  it('opens with the same text and the same rows: a bank row, never the teacher’s own sentence', () => {
-    const { ctx, text, meta } = savedWithRetired();
-    const rows = RQ.recoverRows(text, ctx, Object.assign({ teacher_text: [] }, meta));
-    const nhRow = rows.find(r => r.text === OLD_NH);
-    const attRow = rows.find(r => r.text === OLD_ATT);
-    [nhRow, attRow].forEach(r => {
-      expect(r, 'row lost').toBeTruthy();
-      expect(r.edited).toBe(false);
-      expect(RQ.isTyped(r)).toBe(false);
-      expect(r.earlier).toBeFalsy();
-      expect(RQ.rowLabel(r, '')).not.toBe('Your Sentence');
-    });
-    expect(nhRow).toMatchObject({ id: 'm11', step: 'notHandedIn' });
-    expect(attRow).toMatchObject({ id: 'h62', step: 'attendance' });
-    expect(RQ.composeRows(rows)).toBe(text);
-    // Saved again, the record still holds both with their values.
-    const again = CommentBank.draftMeta(rows, facts1(), {});
-    expect(again.sentences.find(s => s.id === 'm11').values.missingTitles).toBe('“Task 4” and “Task 8”');
   });
 });

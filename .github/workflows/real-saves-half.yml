@@ -36,7 +36,7 @@ jobs:
 
       - name: Install Chromium
         run: |
-          # live-student.yml says why each of these lines is here.
+          # ci.yml's e2e job says why each of these lines is here.
           sudo rm -f /etc/apt/sources.list.d/microsoft*
           echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           ok=''

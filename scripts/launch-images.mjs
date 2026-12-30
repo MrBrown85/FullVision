@@ -91,7 +91,6 @@ export function linkTags(kinds, schemes, indent) {
 // The pages and which pictures each names. The markers keep the list the script's own.
 export const PAGES = [
   { page: 'teacher-mobile/index.html', kinds: ['phone'], schemes: ['light', 'dark'] },
-  { page: 'teacher/app.html', kinds: ['pad'], schemes: ['light', 'dark'] },
   { page: 's/index.html', kinds: ['phone', 'pad'], schemes: ['light'] },
 ];
 const START = '<!-- launch images: scripts/launch-images.mjs writes these -->';

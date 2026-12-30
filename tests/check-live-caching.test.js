@@ -17,12 +17,10 @@ import {
   pageProblems,
   parseArgs,
   placeholdersGone,
-  routerRoutes,
   scriptNonces,
 } from '../scripts/check-live-caching.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const router = appSource(resolve(root, 'teacher/router.ts'));
 
 const goodPage = {
   path: '/login.html',
@@ -60,13 +58,12 @@ describe('check-live-caching', () => {
     expect(placeholdersGone('__SUPABASE_KEY__')).toBe(false);
   });
 
-  it('lists every clean route from the router, and the HTML pages', () => {
-    const routes = routerRoutes(router);
-    expect(routes).toContain('/dashboard');
-    const pages = pageAddresses(router, name => name === 'launch.html');
+  it('lists every page of the computer app, and the HTML pages', () => {
+    const pages = pageAddresses(name => name === 'launch.html');
+    const routes = ['/dashboard', '/gradebook', '/observations/starters', '/class-settings'];
     for (const p of ['/', '/login.html', '/s/', '/teacher-mobile/', '/launch.html', '/help/', ...routes])
       expect(pages).toContain(p);
-    expect(pageAddresses(router, () => false)).not.toContain('/launch.html');
+    expect(pageAddresses(() => false)).not.toContain('/launch.html');
   });
 
   it('a complete page has no problems; each missing piece is named', () => {

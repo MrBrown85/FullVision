@@ -43,7 +43,6 @@ export function readJson(path, what) {
 const FILES = [
   'shared/html.ts',
   'shared/constants.ts',
-  'shared/line-icons-more.ts',
   'shared/reporting-term-presets.ts',
   'shared/data-utilities.ts',
   'shared/data-report-notes.ts',
@@ -119,7 +118,6 @@ const FILES = [
   'shared/rubric-draft.ts',
   'shared/rubric-checks.ts',
   'shared/rubric-scale.ts',
-  'teacher/ui.ts',
   'shared/report-scores.ts',
   'shared/report-blocks.ts',
   'shared/comment-bank.js',

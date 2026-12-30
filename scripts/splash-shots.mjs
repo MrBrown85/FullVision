@@ -11,6 +11,9 @@
  * Shots of the student's side and of sent work turn the class's Student Page
  * on first, through the build address, as a tester would.
  *
+ * Its computer pictures walk the old computer app's screens, deleted on Dec 29 2026: point those walks at the new app before
+ * the next run. The printed card takes its look from teacher/, which is gone too.
+ *
  * Run by hand after a UI change, not in CI:
  *   node scripts/splash-shots.mjs            every picture
  *   node scripts/splash-shots.mjs grader     one picture, by file name

@@ -26,7 +26,7 @@ How to use each part is on the help site, [fullvision.ca/help](https://fullvisio
 | Students                       | A web page, in TypeScript | `s/`                       |
 | Students, on an iPhone or iPad | SwiftUI                   | `ios/StudentApp/`          |
 
-The Mac and iPad teacher apps in `ios/` are set aside. The computer app from before December 29 2026 is in `teacher/` and is out of use.
+The Mac and iPad teacher apps in `ios/` are set aside.
 
 ## How It Fits Together
 

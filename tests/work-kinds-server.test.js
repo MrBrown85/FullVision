@@ -225,21 +225,6 @@ describe('a server that knows the kinds (its list says work_kinds, its rows carr
     expect(settingsSent).toEqual([]);
   });
 
-  it('the other recording and group answers still go through set_assessment_recording', async () => {
-    const w = form(WEEK1, {
-      takes_recording: true,
-      recording_minutes: 5,
-      recording_minutes_per: 'each',
-      self_groups: 'ok',
-    });
-    saveAssessmentStudentWork(CID, WEEK1, w);
-    await quiet();
-    expect(calls().map(c => c.p_patch)).toEqual([{ takes_recording: true }]);
-    expect(settingsSent).toEqual([
-      [CID, WEEK1, { recording_minutes: 5, recording_minutes_per: 'each', self_groups: 'ok' }],
-    ]);
-  });
-
   it('refuses a save that would leave the piece taking work with no kind on, and queues nothing', async () => {
     const w = form(WEEK1, { takes_photos: false, takes_writing: false });
     expect(saveAssessmentStudentWork(CID, WEEK1, w)).toEqual({ ok: false });
@@ -264,33 +249,12 @@ describe('a server from before the kinds (its rows have no takes_photos)', () =>
     expect(WorkKinds.known(CID)).toBe(false);
   });
 
-  it('is not sent them by a form whose own row keys hand them back (teacher/assign-form-rec.ts after slice F1)', async () => {
-    const real = AssignFormRec.rowKeys;
-    AssignFormRec.rowKeys = () => ({ takes_photos: false, takes_writing: false });
-    try {
-      const w = form(CAUSES, { students_send: 'photos_files', takes_photos: false, takes_writing: false });
-      expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
-      await quiet();
-      expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files' }]);
-    } finally {
-      AssignFormRec.rowKeys = real;
-    }
-  });
-
   it('is never sent the two keys, whatever the form holds', async () => {
     const w = form(CAUSES, { students_send: 'photos_files', takes_photos: false, takes_writing: false });
     expect(saveAssessmentStudentWork(CID, CAUSES, w)).toEqual({ ok: true });
     await quiet();
     expect(calls().map(c => c.p_patch)).toEqual([{ students_send: 'photos_files' }]);
     expect(JSON.stringify(calls()[0].p_patch)).toBe('{"students_send":"photos_files"}');
-  });
-
-  it('sends Recording and Link as it did, through set_assessment_recording', async () => {
-    const w = form(CAUSES, { takes_recording: true, takes_link: true });
-    saveAssessmentStudentWork(CID, CAUSES, w);
-    await quiet();
-    expect(calls()).toEqual([]);
-    expect(settingsSent).toEqual([[CID, CAUSES, { takes_recording: true, takes_link: true }]]);
   });
 });
 

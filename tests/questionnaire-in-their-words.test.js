@@ -8,14 +8,12 @@
 import './setup.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const RQ = ReportQuestionnaire;
 let CID = 'course-words';
 let runs = 0;
 const TERM = 'term-1';
 const CECE = { id: 'stu-cece', firstName: 'Cece', lastName: 'Adeyemi', pronouns: 'she/her' };
 const TYPED = 'Cece explained her results to the class.';
 const BETTER = 'I want to get better at  explaining\nhow a quote supports my idea';
-const BETTER_SAID = 'I want to get better at explaining how a quote supports my idea';
 const HARD = 'Long readings are hard for me.';
 const SECRET = 'My parents are splitting up, please do not tell anyone';
 const section = (id, tagId, name) => ({ id, name, shortName: name, tags: [{ id: tagId, label: name }] });
@@ -70,21 +68,7 @@ function seed(pronouns) {
   clearProfCache();
 }
 const student = () => getStudents(CID).find(s => s.id === CECE.id);
-const saved = () => getStudentTermRating(CID, CECE.id, TERM) || {};
 const facts = () => CommentBank.facts(CID, student(), TERM);
-function open() {
-  RQ.configure({ activeCourse: CID, renderReports: () => {} });
-  RQ.tqStudentIndex = 0;
-  return RQ.renderTermQuestionnaire(CID);
-}
-function addMenu() {
-  const html = RQ.renderTermQuestionnaire(CID);
-  const at = html.indexOf('class="qn-own-picks"');
-  expect(at).toBeGreaterThan(-1);
-  return html.slice(at, html.indexOf('data-do="browseAt"', at));
-}
-const card = html => html.slice(html.indexOf('id="tq-sentences"'));
-const FRAME = 'Asked what she wants to get better at, Cece wrote: “' + BETTER_SAID + '”.';
 
 let hadDoc, oldDoc;
 beforeAll(() => {
@@ -119,74 +103,6 @@ beforeEach(() => {
 afterEach(() => {
   delete COURSES[CID];
   clearProfCache();
-});
-
-describe('the answers it may quote', () => {
-  it('are the shared ones, in order, as written but for spacing; never the To You Only answer', () => {
-    const a = RQ.wordsAnswers(facts());
-    expect(a.map(x => x.key)).toEqual(['better', 'hard', 'good', 'goal']);
-    expect(a[0].text).toBe(BETTER_SAID);
-    expect(a[1].question).toBe('What is hard for me right now?');
-    expect(a[3].status).toBe('In Progress');
-    expect(JSON.stringify(a)).not.toContain('splitting up');
-  });
-
-  it('an answer with a plan under it is quoted to the end of its first paragraph, as Generate reads it', () => {
-    const p = FULL();
-    p.about.goal.v.text = 'Hand in labs on time.\n\nHow:\n- start the table in class';
-    voice(p);
-    expect(RQ.wordsAnswers(facts())[0].text).toBe('Hand in labs on time.');
-  });
-
-  it('a shared-looking answer marked teacher only is never quoted', () => {
-    const p = FULL();
-    p.about.goal.q.teacher_only = true;
-    voice(p);
-    expect(RQ.wordsAnswers(facts()).map(x => x.key)).toEqual(['hard', 'good', 'goal']);
-  });
-});
-
-describe('the sentence', () => {
-  it('quotes the answer exactly in the board’s frame, filling only the name and pronoun', () => {
-    const a = RQ.wordsAnswers(facts())[0];
-    expect(RQ.wordsSentence(student(), a, 0)).toBe(FRAME);
-    // An answer with its own ending gets no full stop added.
-    expect(RQ.wordsSentence(student(), RQ.wordsAnswers(facts())[1], 0)).toBe(
-      'Asked what is hard for her right now, Cece wrote: “' + HARD + '”',
-    );
-  });
-
-  it('reads right with they/them', () => {
-    seed('they/them');
-    const a = RQ.wordsAnswers(facts())[0];
-    expect(RQ.wordsSentence(student(), a, 0)).toBe(
-      'Asked what they want to get better at, Cece wrote: “' + BETTER_SAID + '”.',
-    );
-  });
-});
-
-describe('read back', () => {
-  it('a saved comment’s quoted answer is its words row again, even split at a full stop inside the quote', () => {
-    const two = 'Asked what she wants to get better at, Cece wrote: “Reading faster. And math.”';
-    voice(
-      Object.assign(FULL(), {
-        about: Object.assign(FULL().about, { goal: ans('Better at?', 'Reading faster. And math.') }),
-      }),
-    );
-    const plain = t => ({ id: 'text:' + t, step: null, text: t, edited: false, earlier: true });
-    const rows = [
-      plain(TYPED),
-      plain('Asked what she wants to get better at, Cece wrote: “Reading faster.'),
-      plain('And math.”'),
-    ];
-    const back = RQ.markWords(rows, student(), facts());
-    expect(back).toHaveLength(2);
-    expect(back[1].words).toBe('better');
-    expect(back[1].text).toBe(two);
-    // A sentence the teacher edited is theirs, and stays so.
-    const edited = Object.assign(plain(two), { earlier: false, edited: true, step: 'nextStep' });
-    expect(RQ.markWords([edited], student(), facts())[0].words).toBeUndefined();
-  });
 });
 
 describe('Generate', () => {

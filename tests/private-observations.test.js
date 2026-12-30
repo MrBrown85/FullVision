@@ -91,16 +91,3 @@ describe('Generate', () => {
       .forEach(k => expect(ctx[k], k).not.toMatch(/Led the group/));
   });
 });
-
-describe('ObsCard', () => {
-  const ctx = { cid: CID, quoted: {}, hasTerms: false, sameCapture: {}, studentsById: { [SID]: ST } };
-  it('labels Concern and Note cards Private and leaves the others alone', () => {
-    const html = s =>
-      ObsCard.html({ id: 'x', studentId: SID, text: 'Text.', sentiment: s, created: '2026-10-05T18:00:00.000Z' }, ctx);
-    expect(html('concern')).toContain('Private');
-    expect(html('note')).toContain('Private');
-    expect(html('strength')).not.toContain('Private');
-    expect(html('growth')).not.toContain('Private');
-    expect(html(null)).not.toContain('Private');
-  });
-});
