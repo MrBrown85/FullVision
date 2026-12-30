@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The Vite build (docs/plans/vite-plan.md), into dist-vite/ or the folder named. scripts/build.sh, which Netlify runs,
-# calls this for dist/ and then adds what only a deploy needs. The five pages and their bundles come from
+# calls this for dist/ and then adds what only a deploy needs. The four pages and their bundles come from
 # vite.config.mjs; the rest is copied here as written. tests/vite-build.test.js runs this into a folder of its own and
 # fails if a page, or an address the app loads by text, is missing.
 set -euo pipefail
@@ -29,7 +29,7 @@ copy shared/scan-label-{worker,look}.js shared/transcribe-worker.js
 copy shared/{sentry-init,motion-safety,device,entry-guard}.js
 
 # Stylesheets the pages link as files (vite.config.mjs says why), and what the three copied pages load besides.
-copy shared/{fonts,loading-screen,styles,tokens}.css teacher/qr-slips.css shared/link-nav.js
+copy shared/{fonts,loading-screen,styles,tokens}.css shared/link-nav.js
 
 # The transcript engine's runtime (vendor/transformers/README.md): 14 MB of WebAssembly, too big for git, so it comes
 # from the pinned npm package. (The model is fetched on Netlify only.)
@@ -54,6 +54,6 @@ grep -q '"/bundle/' "$OUT/sw.js"
 # Checked: the cache's name, the fingerprints, and that name in each page the worker saves.
 grep -q "const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';" "$OUT/sw.js"
 grep -q "^const PRECACHE_FINGERPRINTS = {" "$OUT/sw.js"
-for page in login.html launch.html teacher/app.html teacher-mobile/index.html; do
+for page in login.html launch.html teacher-mobile/index.html; do
   grep -q "<meta name=\"fv-release\" content=\"fullvision-${CACHE_ID:0:12}\"" "$OUT/$page"
 done

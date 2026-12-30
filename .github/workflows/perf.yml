@@ -11,7 +11,7 @@ on:
   push:
     branches: [main]
     paths:
-      ['teacher/**', 'teacher-mobile/**', 'shared/**', 's/**', 'e2e-perf/**', 'scripts/build*.sh', 'vite.config.mjs']
+      ['teacher-mobile/**', 'shared/**', 's/**', 'e2e-perf/**', 'scripts/build*.sh', 'vite.config.mjs']
   workflow_dispatch:
 
 permissions:

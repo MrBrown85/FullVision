@@ -5,8 +5,8 @@
 import { defineConfig } from 'vite';
 import { newDoor } from './scripts/new-door.mjs';
 
-/** The five pages, each with one entry module (scripts/modules/entry.mjs writes them). */
-const PAGES = ['login.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
+/** The four pages, each with one entry module (scripts/modules/entry.mjs writes them). */
+const PAGES = ['login.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
 
 const ENTRY = '<!--fv-entry-->';
 const STYLES = '<!--fv-styles-->';
@@ -16,13 +16,13 @@ const STYLES = '<!--fv-styles-->';
    Before Vite reads a page:
    - Its stylesheets become one file, in the page's own order: each gets the page's name as a query, so Vite keeps a
      copy per page. Without it Vite moves the sheets two pages share into files of their own, linked first, and the
-     cascade's order changes (the desktop's s/quiz.css would come before teacher/quiz.css).
+     cascade's order changes .
    - Every other <link> is left as written (Vite's own `vite-ignore`): the manifest, icons, launch images and font
      keep their names, and so do three stylesheets: shared/fonts.css (it names the font files by address), the guard's
      own (data-fv-guard-styles, linked after the page's inline styles) and the print-only one (media).
    - The early list goes (data-fv-early, which shared/entry-guard.js starts with import()): it names source files,
      and a bundle's first files are already in the entry.
-   - <html> gets data-fv-built, how the app knows it is a build: teacher/router.ts and s/app.ts then add no
+   - <html> gets data-fv-built, how the app knows it is a build: s/app.ts then adds no
      modulepreload hint for a source address, which a build does not have.
    After: Vite writes the entry's tag and the stylesheet's link at the end of <head>. They go back where the page had
    them, so the entry still runs after the deferred classic scripts before it and the sheets keep their place among

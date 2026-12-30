@@ -1,8 +1,7 @@
 name: New app nightly
 
 # The new web app's browser tests (e2e/new-*.spec.js) in WebKit and Firefox, Safari's and Firefox's engines, and the
-# Gradebook's odd-case test on 5,000 made-up classes, and the rebuilt Gradebook beside today's, measured and pixel by
-# pixel (e2e-visual/gradebook-match/). A pull request runs the same browser tests in Chromium and the
+# Gradebook's odd-case test on 5,000 made-up classes. A pull request runs the same browser tests in Chromium and the
 # odd-case test on far fewer classes.
 #
 # Nightly at 08:00 UTC and by hand (Actions › New app nightly › Run workflow). It never gates a merge. A failure opens
@@ -21,13 +20,12 @@ concurrency:
 
 jobs:
   browsers:
-    # A Mac draws words as teachers' Macs do: Linux's are a pixel off here and there, which the match would report.
     runs-on: ${{ matrix.on }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       # Over a thousand tests a browser: on one machine Safari's engine ran past the hour and was cut off (Dec 24 and 25).
-      # Three Macs and the match's own are four of the five the account has at once.
+      # Three Macs are three of the five the account has at once.
       matrix:
         include:
           - browser: webkit
@@ -45,9 +43,6 @@ jobs:
           - browser: firefox
             on: ubuntu-latest
             run: npx playwright test --project=firefox-new-app --workers=3 --shard=2/2
-          - browser: chromium
-            on: macos-26
-            run: npm run match:gradebook
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -93,13 +88,6 @@ jobs:
         env:
           FV_NEW_APP: '1'
         run: ${{ matrix.run }}
-
-      - name: Keep the match's report and pictures
-        if: failure() && matrix.browser == 'chromium'
-        uses: actions/upload-artifact@v4
-        with:
-          name: gradebook-match
-          path: test-results/gradebook-match/
 
   odd-classes:
     runs-on: ubuntu-latest

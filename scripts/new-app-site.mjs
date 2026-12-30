@@ -90,7 +90,7 @@ export const APP_PAGES = [
   '/quizzes',
   '/add-work',
 ];
-/** Today's own page for a computer. Sent on with 302, which no browser keeps, so today's app can be served again. */
+/** The old app's page, deleted. A bookmark or a tab left open still asks for it. */
 const LEFT_PAGE = '/teacher/app.html';
 
 /** fullvision.ca's _redirects once the new app is there. Netlify reads these before the rules in netlify.toml, which still

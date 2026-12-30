@@ -161,17 +161,6 @@ export function workKindsInto(
   var demo = _isDemoSession();
   var after = workKindsAfter(cid, w, now);
   var together = !demo && workKindsKnown(cid);
-  // old-app-only: start
-  var left = Object.assign({}, w);
-  delete left.takes_photos;
-  delete left.takes_writing;
-  if (together) {
-    delete left.takes_recording;
-    delete left.takes_link;
-  }
-  var form = window.AssignFormRec;
-  if (form) Object.assign(row, form.rowKeys(left, now, demo, cid, aid));
-  // old-app-only: end
   row.takes_photos = after.takes_photos;
   row.takes_writing = after.takes_writing;
   // A tick the form holds as the piece already does is left as stored, so only a change is sent.

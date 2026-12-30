@@ -8,7 +8,7 @@ import globals from 'globals';
 import { sourceTypeOf } from './scripts/source-type.mjs';
 import { isCodeFile, readCode } from './scripts/source-code.mjs';
 import * as tsParser from './scripts/eslint-ts-parser.mjs';
-import { pageGlobals } from './scripts/lint-globals.mjs';
+import { definedBy, pageGlobals } from './scripts/lint-globals.mjs';
 import { NO_UNDEF_FILES, strictGlobals, guardedWhere } from './scripts/lint-ratchet.mjs';
 import { guardedGlobals } from './scripts/lint-guarded-globals.mjs';
 
@@ -46,7 +46,7 @@ const perFile = Object.entries(byFile).map(([file, pageNames]) =>
 
 // Browser files with an import or an export are modules; every other one is a classic script
 // (docs/plans/es-modules-plan.md). None is a module yet.
-const moduleFiles = ['shared', 'teacher', 'teacher-mobile', 's']
+const moduleFiles = ['shared', 'teacher-mobile', 's']
   .flatMap(dir =>
     fs
       .readdirSync(import.meta.dirname + '/' + dir, { recursive: true })
@@ -56,7 +56,12 @@ const moduleFiles = ['shared', 'teacher', 'teacher-mobile', 's']
   .filter(f => sourceTypeOf(readCode(import.meta.dirname + '/' + f)) === 'module');
 
 // .ts app files: espree on the text with its types blanked (scripts/eslint-ts-parser.mjs).
-const tsFiles = ['shared/**/*.ts', 'teacher/**/*.ts', 'teacher-mobile/**/*.ts', 's/**/*.ts'];
+const tsFiles = ['shared/**/*.ts', 'teacher-mobile/**/*.ts', 's/**/*.ts'];
+
+// Every name the shared files put on the page, for the tests and for the files only the computer app's bundle loads.
+const sharedFiles = moduleFiles.filter(file => file.startsWith('shared/'));
+const inShared = Object.fromEntries(sharedFiles.flatMap(definedBy).map(name => [name, 'writable']));
+const onlyInTheApp = sharedFiles.filter(file => !byFile[file]);
 
 export default [
   {
@@ -80,7 +85,7 @@ export default [
   },
   // Browser code: classic scripts sharing one global scope per page.
   {
-    files: ['shared/**/*.js', 'teacher/**/*.js', 'teacher-mobile/**/*.js', 's/**/*.js'],
+    files: ['shared/**/*.js', 'teacher-mobile/**/*.js', 's/**/*.js'],
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'script',
@@ -97,6 +102,7 @@ export default [
     },
     rules: RULES,
   },
+  { files: onlyInTheApp, languageOptions: { globals: inShared } },
   ...perFile,
   ...(moduleFiles.length ? [{ files: moduleFiles, languageOptions: { sourceType: 'module' } }] : []),
   // The service worker.
@@ -115,7 +121,7 @@ export default [
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs' },
   },
-  // Vitest: modules whose globals are the desktop page plus vitest's.
+  // Vitest: modules whose globals are the shared files' and the phone page's plus vitest's.
   {
     files: ['tests/**/*.js'],
     languageOptions: {
@@ -124,7 +130,7 @@ export default [
         ...globals.node,
         ...globals.browser,
         ...globals.vitest,
-        ...pages.desktop.globals,
+        ...inShared,
         ...pages.phone.globals,
         loadModule: 'readonly', // tests/setup.js
       },
@@ -143,7 +149,7 @@ export default [
     ],
     languageOptions: {
       sourceType: 'module',
-      globals: { ...globals.node, ...globals.browser, ...pages.desktop.globals, ...pages.phone.globals },
+      globals: { ...globals.node, ...globals.browser, ...inShared, ...pages.phone.globals },
     },
     rules: RULES,
   },

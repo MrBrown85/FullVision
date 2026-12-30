@@ -3,8 +3,8 @@
 // A Mac's file system ignores the case of a file name, and so do the unit
 // tests that run on it. GitHub's Linux machines and Netlify do not: a page that asks for
 // /shared/Calc.js loads on the Mac and gets a 404 on the site. This reads
-// every src= and href= in the three pages and every relative import in
-// shared/, s/, teacher/ and teacher-mobile/, and reports a name that matches
+// every src= and href= in the two pages and every relative import in
+// shared/, s/ and teacher-mobile/, and reports a name that matches
 // a file only when case is ignored. A file that is missing altogether is not
 // this check's business (a build output, a rewrite, a lazy-loaded file).
 // Run it on a case-sensitive machine (the checks job on GitHub): there the
@@ -13,8 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PAGES = ['teacher/app.html', 's/index.html', 'teacher-mobile/index.html'];
-const CODE_DIRS = ['shared', 's', 'teacher', 'teacher-mobile'];
+const PAGES = ['s/index.html', 'teacher-mobile/index.html'];
+const CODE_DIRS = ['shared', 's', 'teacher-mobile'];
 
 /** The first segment of `rel` (under root) whose case differs from the folder's entry, or ''. */
 export function caseMismatch(root, rel) {
