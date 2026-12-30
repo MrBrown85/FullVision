@@ -32,7 +32,7 @@ export const WAITING = {
     'pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)': [
       'fake',
       'save',
-      'none: pages the server refuses after the page was left come back on their student. The page’s own half is in features/add-work/tests/run.test.ts',
+      'e2e-saves/add-work.spec.js: photos turned down after the teacher ${how} are back on their student, still there after a reload, and go in when added again',
     ],
     'a class that didn’t load is not called one with no students, and Try Again brings it': ['fake'],
   },
@@ -74,7 +74,7 @@ export const WAITING = {
     'asks for nothing while the page is locked, and once when it opens': [
       'fake',
       'access',
-      'none: a class’s bulletins are not asked for while the page is locked',
+      "e2e-saves/start-up-checked.spec.js: Bulletins asks the server for nothing of the class before the sign-in is checked, ${isGood ? 'and for it once that passes' : 'nor once it is turned down'}",
     ],
   },
   'new-bulletins-write.spec.js': {
