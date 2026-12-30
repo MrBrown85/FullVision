@@ -300,14 +300,10 @@ export function standingsOf(classId: ClassId, studentId: StudentId, report: numb
         area: areaOf(classId, last, before, start, now),
       };
     },
+    // The plain mean, as the folder's level now is: how its courses count is for the overall alone.
     together: (within, now) => {
-      const ids = within.map(({ id }) => textOf(id));
-      const levelOf = (id: string) => (ids.includes(id) ? beforeOf(id) : 0);
-      return earlierOf(
-        classId,
-        rollUpSectionLevels(classId, section => levelOf(idIn(section))),
-        now,
-      );
+      const levels = within.map(({ id }) => ({ score: beforeOf(textOf(id)) })).filter(({ score }) => score > 0);
+      return earlierOf(classId, averageLevels(levels) ?? 0, now);
     },
     focus: focusOf(classId, studentId, id => {
       const { start = 0, before = 0 } = levels.get(id) ?? {};

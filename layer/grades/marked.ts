@@ -13,6 +13,12 @@ export interface Given {
   readonly value: number;
 }
 
+/** `kept`: the sign as it was clicked. A level of the teacher's own above Extending is a 4 with a +, and one below Emerging
+    a 1 with a −. Both count as plain ones, so no sum reads it: only what names the level does. */
+interface Clicked extends Given {
+  readonly kept: number;
+}
+
 export interface Marked {
   readonly status: 'missing' | 'excused' | 'late' | null;
   /** Points and Complete/Incomplete: 0 is a score, and null is none. */
@@ -20,7 +26,7 @@ export interface Marked {
   /** This student's own total, when it isn't the piece's. */
   readonly ownOutOf: number | null;
   /** By what each is kept under: a rubric's row, a competency, or '' for the whole of it. */
-  readonly levels: ReadonlyMap<string, Given>;
+  readonly levels: ReadonlyMap<string, Clicked>;
   /** A reading benchmark's: words right, errors, maze right and maze wrong, by when in the year. */
   readonly readings: Readonly<Partial<Record<Period, Readings>>>;
   /** The day it counts from. */
@@ -34,10 +40,11 @@ export function given(level: number, sign: number): Given {
   return { level, sign: signOn(level, sign), value: valueOf(level, sign) };
 }
 
-function levelsIn(parts: readonly Held[]): ReadonlyMap<string, Given> {
+function levelsIn(parts: readonly Held[]): Marked['levels'] {
   const levels = parts.flatMap(({ part, criterion, competency, put }) => {
     const level = part === 'level' ? number(fieldIn(put, 'level')) : 0;
-    return level > 0 ? [[criterion ?? competency ?? '', given(level, number(fieldIn(put, 'sign')))] as const] : [];
+    const kept = number(fieldIn(put, 'sign'));
+    return level > 0 ? [[criterion ?? competency ?? '', { ...given(level, kept), kept }] as const] : [];
   });
   return new Map(levels);
 }

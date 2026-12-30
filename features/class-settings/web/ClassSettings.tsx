@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { showYear } from '../../../data-api/classes.ts';
 import type { ClassDetails } from '../../../data-api/classDetails.ts';
@@ -156,10 +156,15 @@ export function NewClassPage(props: {
   const { box, ask } = useQuestion();
   const { message, say } = useMessage();
   const [isRestoring, setIsRestoring] = useState(false);
+  // Each step starts at its top.
+  const whole = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    whole.current?.scrollTo(0, 0); // Chrome answers it with a promise, which React would take for a clean-up
+  }, [props.step]);
   return (
     <div className={css['page']}>
       <ClassList chosen={null} onChoose={props.onChoose} onNew={() => {}} onRestore={() => setIsRestoring(true)} />
-      <section className={css['class']} aria-label={LABELS.newClassName}>
+      <section ref={whole} className={css['class']} aria-label={LABELS.newClassName}>
         <NewClass {...props} ask={ask} say={say} />
       </section>
       {isRestoring && (

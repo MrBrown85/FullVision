@@ -6,9 +6,10 @@ import { readWithdrawn } from '../../../data-api/enrolment.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { columnsSaid, fieldChoices, isKnown, leftOutColumns, needsSaid } from './importColumns.ts';
 import { IMPORT_LABELS } from './importLabels.ts';
+import type { AskedRow } from './importMatch.ts';
 import { nameSaid } from './importMatch.ts';
 import type { ImportPlan } from './importPlan.ts';
-import { counted, listed, planImport } from './importPlan.ts';
+import { counted, countNew, listed, maybeNew, planImport } from './importPlan.ts';
 import { planSaved } from './importSave.ts';
 import type { FootSaid } from './importWords.ts';
 import {
@@ -159,6 +160,9 @@ interface ImportNow {
   readonly columns: readonly ImportColumnNow[];
   readonly moreRows: string;
   readonly asked: readonly ImportAskedRow[];
+  /** Asked about the same way, under New to This Class, and how many its title counts. */
+  readonly maybeNew: readonly ImportAskedRow[];
+  readonly newCount: number;
   readonly returning: readonly ImportLine[];
   readonly look: string;
   readonly troubles: readonly ImportTrouble[];
@@ -325,6 +329,8 @@ const linesOf = ({ returning, renamed, updated, missing, same }: ImportPlan) => 
   same: same ? `${counted(same, 'student', 'students')}, no changes` : '',
 });
 
+const askedNow = (row: AskedRow): ImportAskedRow => ({ line: row.student.line, ...askedSaid(row), answer: row.answer });
+
 /** All the review shows. */
 export function readImport(from: ImportAsked): ImportNow {
   const now = read(from);
@@ -337,12 +343,9 @@ export function readImport(from: ImportAsked): ImportNow {
     needs: needsSaid(list),
     columns: columnsOf(now),
     moreRows: list.rows.length > ROWS ? `and ${counted(list.rows.length - ROWS, 'more row', 'more rows')}` : '',
-    asked: plan.asked.map(row => ({
-      line: row.student.line,
-      name: row.known.name,
-      says: askedSaid(row),
-      answer: row.answer,
-    })),
+    asked: plan.asked.filter(({ isSameName }) => isSameName).map(askedNow),
+    maybeNew: maybeNew(plan).map(askedNow),
+    newCount: countNew(plan),
     look: lookSaid(plan),
     troubles: troublesOf(now),
     added: plan.added.map(({ key, isOn, student }) => {
