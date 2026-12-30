@@ -509,6 +509,8 @@ test('a class that didn’t load says so in the approved words, on a card clear 
     'This Class Didn’t Load',
     'Check your internet connection, then try again. Nothing you saved is lost.',
   ]);
+  // The page of the class being left says it too, for a moment, while main is still inert: measured there it can be gone.
+  await expect(page.locator('main[inert]')).toHaveCount(0);
   const card = await failure(page).locator('..').boundingBox();
   expect(card.x).toBeGreaterThanOrEqual(12);
   expect(card.x + card.width).toBeLessThanOrEqual(400 - 12);
