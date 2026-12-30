@@ -32,7 +32,7 @@ export const WAITING = {
     'pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)': [
       'fake',
       'save',
-      'e2e-saves/add-work.spec.js: a photo is stored without the place it was taken',
+      'none: pages the server refuses after the page was left come back on their student. The page’s own half is in features/add-work/tests/run.test.ts',
     ],
     'a class that didn’t load is not called one with no students, and Try Again brings it': ['fake'],
   },
@@ -74,7 +74,7 @@ export const WAITING = {
     'asks for nothing while the page is locked, and once when it opens': [
       'fake',
       'access',
-      'e2e-saves/start-up-checked.spec.js: a mark tried before the sign-in is known to have ended is never sent; one from before the opening is',
+      'none: a class’s bulletins are not asked for while the page is locked',
     ],
   },
   'new-bulletins-write.spec.js': {
@@ -146,10 +146,11 @@ export const WAITING = {
     'counts the year so far, though a report was in view (A9 S21)': ['fake'],
   },
   'new-class-settings-student-page.spec.js': {
+    // The locks: e2e-saves/card-unlock.spec.js.
     'one press makes one set, ticked students are replaced once asked, and locks come off (I11 I14 J9)': [
       'store',
       'access',
-      "database/tests/people.test.mjs: only a class's own adults see, unlock or make its cards, and none can read a code's tag",
+      'tests/student-cards-made.test.js: makes one for each student with none in hand, in place of the card the list shows, and prints what opens',
     ],
     'each student has a sheet of stickers, and one keeps the same code (I21, I24)': [
       'store',
@@ -253,7 +254,7 @@ export const WAITING = {
     'a folder dropped on Roll Call brings all its files, and nothing is saved before Add Work is pressed there (N8)': [
       'fake',
       'save',
-      'e2e-saves/add-work.spec.js: a pile of files goes to the students it names, its pages in order, once each though the connection drops (F11 R2 U3 U5)',
+      'e2e-saves/roll-call.spec.js: a photo dropped on Roll Call goes in for the assessment shown and the student it names',
     ],
     'with only a question waiting, files are chosen for one of three, the next one due picked (M6 M7)': ['fake'],
     'Handed In on Paper from an open stack takes the name out of Not In and adds a page (G11)': [
@@ -336,7 +337,7 @@ export const WAITING = {
     'never another teacher’s class': [
       'fake',
       'access',
-      'database/tests/browser.test.mjs: marks one teacher left waiting on a shared computer wait for them, whoever signs in next',
+      'e2e-saves/one-computer.spec.js: after Sign Out Anyway nothing of the first teacher is on the computer, for the next to see or send',
     ],
     'a class never opened here says it needs a connection, not that it has no students': ['fake'],
     'a class first opened while a mark was being sent opens on a plane too, once the mark has gone': [
@@ -381,7 +382,11 @@ export const WAITING = {
     ],
     'Try Again brings a class that didn’t load, asks once, and keeps the keyboard (A8)': ['fake'],
     'Try Again that fails too says so again, and can be pressed again (A8)': ['fake'],
-    'an answer to Try Again that comes after another class was picked leaves that class alone (A8)': ['fake'],
+    'an answer to Try Again that comes after another class was picked leaves that class alone (A8)': [
+      'fake',
+      'access',
+      'tests/try-again-late-door.test.js: a class that comes late from Try Again leaves the one picked since open, with its own students',
+    ],
     'a signed-in teacher’s score is sent, and one typed offline is kept and sent later (A11)': [
       'fake',
       'save',
@@ -591,6 +596,7 @@ export const WAITING = {
     ],
   },
   'new-reporting.spec.js': {
+    // Its match holds the class. Nothing holds the student or the report on the live layer.
     'signed in › never shows another class’s, student’s or report’s words while one is loading': [
       'fake',
       'access',
