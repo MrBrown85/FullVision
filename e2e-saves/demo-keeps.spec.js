@@ -20,6 +20,14 @@ async function signIn(page, email) {
   await expect(page.getByRole('complementary', { name: 'Student roster' })).toBeVisible();
 }
 
+/** The sign-in ends by itself, and the sign-in page is up for whoever is next. */
+async function leftSignedOut(page) {
+  const letSignIn = await endSignIn(page);
+  await page.goto('/login.html');
+  await expect(page.getByLabel('Email')).toBeVisible();
+  await letSignIn();
+}
+
 /** A handout's page, waiting for the server to say where it goes. */
 const leavePage = (page, name) =>
   page.evaluate(async name => {
@@ -124,16 +132,62 @@ test('what is not finished or sent stays through Demo Mode for its own teacher, 
   await expect.poll(isPrinted).toBe('t');
 });
 
-test('a class half made before the update is still there after it', async ({ page }) => {
+test('a class half made before the update is still there after it, and only for its own teacher', async ({ page }) => {
+  /** As the app before the update kept it. */
+  const keptTheOldWay = () =>
+    page.evaluate(() => {
+      localStorage.setItem('fv-new-class', JSON.parse(localStorage.getItem('gb-new-class')));
+      localStorage.removeItem('gb-new-class');
+    });
   await page.goto('/class-settings?manage=new');
   await button(page, 'Not in the BC Curriculum? Make Your Own Class').click();
   await className(page).fill('Begun last week');
-  await page.evaluate(() => {
-    localStorage.setItem('fv-new-class', JSON.parse(localStorage.getItem('gb-new-class')));
-    localStorage.removeItem('gb-new-class');
-  });
+  await keptTheOldWay();
   await page.goto('/class-settings?manage=new&step=2');
   await expect(className(page)).toHaveValue('Begun last week');
+
+  // The sign-in is gone by the time the update comes, and someone else is the first to open it.
+  await leftSignedOut(page);
+  await keptTheOldWay();
+  await signIn(page, await secondTeacher());
+  for (let times = 0; times < 2; times += 1) {
+    await page.goto('/class-settings?manage=new');
+    await button(page, 'Not in the BC Curriculum? Make Your Own Class').click();
+    await expect(className(page)).toHaveValue('');
+  }
+  await leftSignedOut(page);
+  await signIn(page, TEACHER);
+  await page.goto('/class-settings?manage=new&step=2');
+  await expect(className(page)).toHaveValue('Begun last week');
+});
+
+test('a card printed with no internet still is after the demo, and after a Sign Out before the server answers', async ({
+  page,
+  database,
+  saves,
+}) => {
+  const isPrinted = await printCard(page, database);
+  await page.goto('/login.html?demo=1');
+  await button(page, 'Demo Mode').click();
+  await button(page, 'Sign In').click();
+  await signIn(page, TEACHER);
+  let asked = 0;
+  saves.onSave = async ({ name, route, land }) => {
+    if (name !== 'class_cards') return (await land())();
+    asked += 1;
+    return route.abort('failed');
+  };
+  await page.goto('/class-settings?manage=student-page');
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await button(page, 'Account menu').click();
+  await page.getByRole('menuitem', { name: 'Sign Out' }).click();
+  await expect(page).toHaveURL(/login/);
+  expect(await isPrinted()).toBe('f');
+
+  saves.onSave = null;
+  await signIn(page, TEACHER);
+  await page.goto('/class-settings?manage=student-page');
+  await expect.poll(isPrinted).toBe('t');
 });
 
 test('Try Demo Mode asks nothing where nothing would be lost, and asks where the old app’s own saves would be', async ({
