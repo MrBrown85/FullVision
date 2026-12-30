@@ -84,6 +84,17 @@ export function dayIn(timeZone: string, at = new Date()): string {
   return day.format(at);
 }
 
+/** Asks the server for one change now, and never keeps it to send later. False when it is refused. Rejects when no answer
+    came: the server may have it, and the next news says. */
+const askingNow =
+  ({ store, server }: Pick<Needs, 'store' | 'server'>) =>
+  async (classId: ClassId, edits: readonly Edit[]): Promise<boolean> => {
+    const change = { id: newId(), age: 0, edits };
+    const { number: since } = await store.glance(classId);
+    const { outcomes } = await server.exchange({ device: store.device, classId, since, changes: [change] });
+    return outcomes.some(({ id, is }) => id === change.id && is === 'done');
+  };
+
 export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const changes = reading(openChanges({ server, store, now: () => Date.now(), newId }), changed);
   const things = openThings(changes);
@@ -121,14 +132,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     bulletins: openBulletins({ changes, things, files, readers: bulletinReaders, now: () => new Date(), newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
-    /** Asks the server for one change now, and never keeps it to send later. False when it is refused. Rejects when no answer
-        came: the server may have it, and the next news says. */
-    async askNow(classId: ClassId, edits: readonly Edit[]): Promise<boolean> {
-      const change = { id: newId(), age: 0, edits };
-      const { number: since } = await store.glance(classId);
-      const { outcomes } = await server.exchange({ device: store.device, classId, since, changes: [change] });
-      return outcomes.some(({ id, is }) => id === change.id && is === 'done');
-    },
+    askNow: askingNow({ store, server }),
   };
 }
 type Parts = ReturnType<typeof putTogether> & { readonly classes: ClassList };
