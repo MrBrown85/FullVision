@@ -62,6 +62,11 @@ export const server = {
         fields: { student, work: room.quiz, place, answers, fixes: {}, startedAt: NOW(), sentAt: NOW() },
       },
     ]),
+  addTeam: async (room, { id, work, code, members }) => {
+    const joined = members.map(student => ({ student, joined: NOW(), left: null, by: null }));
+    const fields = { work, code, startedBy: members[0], members: joined, needsOk: false, askedAt: NOW() };
+    return demo.take(room.id, [{ thing: 'team', id, fields }]);
+  },
   signIn: async () => undefined,
   addReply: async (room, { id, form, student, answers }) =>
     demo.take(room.id, [{ thing: 'reply', id, fields: { form, student, answers, sentAt: NOW() } }]),
