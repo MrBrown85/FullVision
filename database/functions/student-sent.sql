@@ -140,7 +140,8 @@ begin
 end;
 $$;
 
--- Puts it in, in place of what was in. Pages the teacher had added to that move to it, after its own.
+-- Puts it in, in place of what was in. Pages the teacher had added to that move to it, after its own, and so do a recording and
+-- a link, which the student or their group handed in beside it.
 create function fv.hand_in(p_visit fv.visit, p fv.sending, p_in fv.handin, p_files jsonb) returns void
 language plpgsql set search_path = '' as $$
 declare
@@ -148,9 +149,9 @@ declare
 begin
     set constraints fv.already_in deferred;
     insert into fv.handin (id, class_id, student_id, assessment_id, version, by_student, is_late, note, followed_plan, writing,
-                           request_id, created_at, number)
+                           link, recording, transcript, request_id, created_at, number)
     values (p.id, p.class_id, p.student_id, p.assessment_id, coalesce(p_in.version, p.version), true, p.is_late, p.note,
-            p.followed_plan, p.writing, p.request_id, _c.made_at, _c.number);
+            p.followed_plan, p.writing, p_in.link, p_in.recording, p_in.transcript, p.request_id, _c.made_at, _c.number);
     insert into fv.file (id, class_id, handin_id, kind, position, type, bytes, small_bytes, sha256, width, height, by_student,
                          arrived_at, number)
     select f.id, f.class_id, p.id, f.kind, coalesce(x.n, 0), f.type, o.size, t.size, coalesce(x.e->>'sha256', f.sha256), f.width, f.height,
@@ -164,8 +165,8 @@ begin
         perform fv.things_land(_c, coalesce((
             select jsonb_agg(e) from fv.file f, lateral (values
                        (fv.put_edit('file', f.id, 'handin', to_jsonb(p.id))),
-                       (fv.put_edit('file', f.id, 'position', to_jsonb(f.position + 1 + jsonb_array_length(p_files))))) v (e)
-             where f.handin_id = p_in.id and f.gone_at is null and not f.by_student), '[]'));
+                       (fv.put_edit('file', f.id, 'position', to_jsonb(f.position + case when f.kind = 'audio' then 0 else 1 + jsonb_array_length(p_files) end)))) v (e)
+             where f.handin_id = p_in.id and f.gone_at is null and (not f.by_student or f.kind = 'audio')), '[]'));
         perform set_config('fv.is_replacing', 'on', true);
         perform fv.things_land(_c, jsonb_build_array(fv.put_edit('handin', p_in.id, 'here', 'false')));
         perform set_config('fv.is_replacing', '', true);
