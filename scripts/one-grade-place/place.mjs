@@ -241,15 +241,15 @@ const count = list =>
   Object.values(list).reduce((all, left) => all + KINDS.flatMap(kind => left[kind] ?? []).length, 0);
 
 /** What a list has more of than it had: a name taken in a file that didn't take it, or more sums in all. A file that is no
-    longer there may have passed its names on to the one it became. @param {List} before @param {List} now
-    @param {(file: string) => boolean} isThere @returns {string[]} */
-export function grown(before, now, isThere) {
+    longer there may have passed its names on to a new one, which it became. @param {List} before @param {List} now
+    @param {{ isThere: (file: string) => boolean, isNew: (file: string) => boolean }} files @returns {string[]} */
+export function grown(before, now, { isThere, isNew }) {
   const passed = Object.entries(before).flatMap(([file, had]) =>
     isThere(file) ? [] : [...(had.calc ?? []), ...(had.insides ?? [])],
   );
   const names = beyond(now, before).filter(
     ([file, kind, each]) =>
-      kind !== 'sums' && !(before[file]?.[kind] && each === WHOLE.loads) && !(!before[file] && passed.includes(each)),
+      kind !== 'sums' && !(before[file]?.[kind] && each === WHOLE.loads) && !(isNew(file) && passed.includes(each)),
   );
   const sums = (/** @type {List} */ list) => Object.values(list).flatMap(had => had.sums ?? []).length;
   return [
@@ -260,9 +260,9 @@ export function grown(before, now, isThere) {
   ];
 }
 
+const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
 /** @param {string} commit @returns {List | null} */
 function listAt(commit) {
-  const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
   return git('ls-tree', '--name-only', commit, LIST).trim() ? JSON.parse(git('show', `${commit}:${LIST}`)) : null;
 }
 /** @param {List} list */
@@ -271,6 +271,11 @@ async function save(list) {
   writeFileSync(resolve(ROOT, LIST), await format(JSON.stringify(list), { ...as, parser: 'json' }));
 }
 const isInRepo = (/** @type {string} */ file) => existsSync(resolve(ROOT, file));
+/** @param {string} commit */
+const since = commit => ({
+  isThere: isInRepo,
+  isNew: (/** @type {string} */ file) => !git('ls-tree', '--name-only', commit, file).trim(),
+});
 /** @param {string[]} problems */
 function stopFor(problems) {
   if (!problems.length) return;
@@ -285,11 +290,11 @@ if (import.meta.main) {
     console.log(
       `Grade math outside layer/grades/: ${count(list)}${before ? `, from ${count(before)}` : ', the first list'}`,
     );
-    stopFor(before ? grown(before, list, isInRepo) : []);
+    stopFor(before ? grown(before, list, since(asked)) : []);
   } else {
     const now = whatIsLeft();
     if (asked) {
-      stopFor(isInRepo(LIST) ? grown(readList(), now.left, isInRepo) : []);
+      stopFor(isInRepo(LIST) ? grown(readList(), now.left, since('HEAD')) : []);
       await save(now.left);
     }
     stopFor(placeProblems(now, readList()));

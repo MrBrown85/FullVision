@@ -240,7 +240,7 @@ describe('the list only gets shorter', () => {
     'a.ts': { calc: ['formatLevel', 'levelCode'] },
     'b.ts': { calc: ['formatShare'], sums: ['points / total'] },
   };
-  const isThere = () => true;
+  const all = { isThere: () => true, isNew: () => false };
   it.each([
     ['one name out and another in', { ...before, 'a.ts': { calc: ['formatLevel', 'getOverallProficiency'] } }],
     [
@@ -250,14 +250,14 @@ describe('the list only gets shorter', () => {
     ['names out and a sum in', { 'b.ts': { sums: ['points / total', 'level / 4'] } }],
     ['a part of the calculator', { ...before, 'b.ts': { ...before['b.ts'], insides: ['mean'] } }],
   ])('%s fails', (_, now) => {
-    expect(grown(before, now, isThere)).not.toEqual([]);
+    expect(grown(before, now, all)).not.toEqual([]);
   });
   it('what went, a sum reworded, and a file that became another are fine', () => {
-    expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, isThere)).toEqual([]);
-    expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, isThere)).toEqual(
-      [],
-    );
+    expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, all)).toEqual([]);
+    expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, all)).toEqual([]);
     const moved = { 'a.ts': before['a.ts'], 'c.ts': before['b.ts'] };
-    expect(grown(before, moved, file => file !== 'b.ts')).toEqual([]);
+    const isThere = file => file !== 'b.ts';
+    expect(grown(before, moved, { isThere, isNew: file => file === 'c.ts' })).toEqual([]);
+    expect(grown(before, moved, { isThere, isNew: () => false })).toHaveLength(1); // c.ts was there all along
   });
 });
