@@ -70,7 +70,11 @@ export async function signIn(page, email) {
 /** The sign-in ends by itself, and the sign-in page is up for whoever is next. */
 export async function leftSignedOut(page) {
   const letSignIn = await endSignIn(page);
-  await page.goto('/login.html');
+  // The app may be on its way there already, its sign-in having ended, and that stops this.
+  await page.goto('/login.html').catch(error => {
+    if (!/ERR_ABORTED|interrupted by another navigation/.test(error.message)) throw error;
+  });
+  await expect(page).toHaveURL(/\/login/);
   await expect(page.getByLabel('Email')).toBeVisible();
   await letSignIn();
 }
