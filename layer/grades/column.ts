@@ -4,6 +4,7 @@ import { cellOf } from './cell.ts';
 import type { GradedClass, Piece } from './graded-class.ts';
 import { hasPoints, keysOf } from './graded-class.ts';
 import type { Grades } from './grades.ts';
+import type { Marked } from './marked.ts';
 import { clamp, mean, median, oneDecimal, onPaper, sum } from './numbers.ts';
 import { levelOfPoints, levelRead, percentOf } from './scale.ts';
 import type { Level } from './scale.ts';
@@ -13,6 +14,8 @@ interface On {
   readonly piece: Piece;
   /** Only this row of it, or this competency. */
   readonly row?: string;
+  /** On work in levels, only what this reads of a mark. Null: it has no level there. */
+  readonly levelIn?: (marked: Marked) => number | null;
   /** Points as the level they reach. */
   readonly isInLevels?: boolean;
 }
@@ -38,9 +41,10 @@ function rowValue(grades: Grades, student: StudentId, piece: Piece, row: string)
 
 /** Null: they are left out. Excused always is. Missing is 0 on points, and in a Letter class on anything; elsewhere it says
     nothing of a level. */
-function countsFor(grades: Grades, student: StudentId, { piece, row, isInLevels }: On): Counts | null {
+function countsFor(grades: Grades, student: StudentId, { piece, row, levelIn, isInLevels }: On): Counts | null {
   const { scale, style } = grades.of;
-  const { status } = grades.mark(student, piece);
+  const marked = grades.mark(student, piece);
+  const { status } = marked;
   const level = (value: number | null): Counts | null =>
     value === null ? null : { value, percent: percentOf(value, scale), outOf: 0 };
   if (piece.scoring === 'reading' || status === 'excused') return null;
@@ -50,12 +54,14 @@ function countsFor(grades: Grades, student: StudentId, { piece, row, isInLevels 
     return points && { value: points.earned, outOf: points.possible, percent: (points.earned / points.possible) * 100 };
   }
   if (status === 'missing') return style === 'letter' ? level(0) : null;
+  if (levelIn) return level(levelIn(marked));
   if (row !== undefined) return level(rowValue(grades, student, piece, row));
   const cell = cellOf(grades, student, piece);
   return cell.kind === 'level' ? { value: cell.value, percent: cell.percent, outOf: 0 } : null;
 }
 
-const allCounts = (grades: Grades, students: readonly StudentId[], on: On) =>
+/** Who counts in a class average, and as what. Every class average on a piece of work asks this. */
+export const allCounts = (grades: Grades, students: readonly StudentId[], on: On) =>
   students.flatMap(student => {
     const counts = countsFor(grades, student, on);
     return counts ? [{ student, ...counts }] : [];
