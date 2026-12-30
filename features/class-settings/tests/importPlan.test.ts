@@ -100,3 +100,18 @@ it('takes no name another row of the file has, though the class doesn’t', () =
     changed: [],
   });
 });
+
+it('keeps a student’s name where the file has it on another row, though the new one is nobody’s yet', () => {
+  // Kit has Priya's number on file, and Priya is new.
+  expect(wantedOf(plan('Student Number,Name\n12,Priya Kaur\n70,Kit Marsh\n'))).toMatchObject({
+    added: [],
+    changed: [],
+  });
+});
+
+it('renames one of two students with one name, where the other’s row is theirs', () => {
+  const two = [row('Kit', 'Marsh', '12'), { ...row('Kit', 'Marsh', '21'), id: toStudentId('Kit 2'), key: 'Kit 2' }];
+  const list = readColumns(rowsIn('Student Number,Name\n12,Kit Marsh\n21,Christopher Marsh\n'));
+  const read = planImport(list, new Map(), { roster: two, withdrawn: [] }, new Map(), new Map());
+  expect(wantedOf(read).changed).toMatchObject([{ id: 'Kit 2', details: { firstName: 'Christopher' } }]);
+});

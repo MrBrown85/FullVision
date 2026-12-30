@@ -112,8 +112,8 @@ type Named = Pick<StudentRow, 'firstName' | 'lastName' | 'preferred'>;
 const isSameName = (one: Named, other: Named): boolean => plain(nameSaid(one)) === plain(nameSaid(other));
 type TickOf = (key: string, isUsually: boolean) => Tick;
 
-/** Who has another name in the file. One that a classmate has, or another row, comes unticked: a number typed wrong finds
-    the wrong student, whose grades would then stand under that name. */
+/** Who has another name in the file. It comes unticked where a classmate or another row has it, or where the file has their
+    own name too: a number typed wrong finds the wrong student, whose grades would then stand under that name. */
 function namesChanged(
   pairs: readonly Pair[],
   roster: readonly StudentRow[],
@@ -126,10 +126,18 @@ function namesChanged(
     const others = [...roster.filter(each => each !== row), ...kept.filter(({ line }) => !again.includes(line))];
     return others.some(other => other !== student && isSameName(other, student));
   };
+  // The file still has their own name, on a row that isn't a classmate's of the same name.
+  const isStillListed = ({ row, student }: Pair): boolean =>
+    kept.some(
+      other =>
+        other !== student &&
+        isSameName(other, row) &&
+        !pairs.some(each => each.student === other && isSameName(each.row, row)),
+    );
   const renamed = pairs
     .filter(({ row, student }) => student.firstName !== '' && !isSameName(row, student))
     .map(pair => {
-      const isDoubted = isElsewhere(pair);
+      const isDoubted = isElsewhere(pair) || isStillListed(pair);
       return { ...pair, isDoubted, ...tick(`renamed-${pair.row.key}`, !isDoubted) };
     });
   return { renamed, doubted: renamed.filter(({ isDoubted, isOn }) => isDoubted && !isOn).map(({ row }) => row) };
