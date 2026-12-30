@@ -54,6 +54,9 @@ test('› goes on into the next stack with a grade half typed saved where it was
     .getByRole('button', { name: `Return ${waiting} Graded` })
     .click();
   await expect(grader(page)).toHaveCount(0);
-  const after = await drafts(page);
-  for (const [each, count] of Object.entries(before)) expect(after[each], each).toBe(titles.includes(each) ? 0 : count);
+  // The live app writes a Return to the device a moment after the press.
+  const left = Object.fromEntries(
+    Object.entries(before).map(([each, count]) => [each, titles.includes(each) ? 0 : count]),
+  );
+  await expect.poll(() => drafts(page)).toEqual(left);
 });
