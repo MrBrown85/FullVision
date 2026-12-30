@@ -124,6 +124,7 @@ for (const wide of [false, true]) {
     await check();
     // Pointing at a statement offers its line without moving a row.
     const row = page.locator('#rb-preview tr[data-wrow="items.1"]');
+    await reportPagesStill(page);
     const before = await row.boundingBox();
     await row.hover();
     await expect(row.locator('.one-w-ph')).toBeVisible();

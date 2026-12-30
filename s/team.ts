@@ -82,7 +82,7 @@ interface TeamScreen {
       W.TeamData.get(aid),
       function (st: TeamState) {
         known[aid] = st;
-        if (S && S.screen === 'send' && S.send && S.send.id === aid) SP.whenFree(paint);
+        if (S && S.screen === 'send' && S.send && S.send.id === aid) SP.whenFree(SP.paintKeepingCaret);
       },
       function () {
         asked[aid] = false;
