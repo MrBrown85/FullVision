@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'vite';
 import { cut as cutTests, cutUnused, withoutOldApp } from './cut-old-tests.mjs';
-import { ALSO_GOES, EDITS, KEEPS, TESTS } from './delete-old-app-lists.mjs';
+import { ALSO_GOES, EDITS, KEEPS, SPARED, TESTS } from './delete-old-app-lists.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 process.chdir(ROOT);
@@ -125,6 +125,29 @@ for (const [file, names] of Object.entries(TESTS.parts)) {
   const text = withoutOldApp(read(file), oldNames);
   write(file, names.length ? cutTests(text, names) : cutUnused(text));
 }
+
+/** What only the tests that went used: their helpers, the pages and answers recorded for them, and the proofs beside them. A
+    fixture may be named without its ending, or by a name put together from a list. */
+function dropUnnamed() {
+  const own = /^(?:tests\/(?:helpers|fixtures)\/.*|e2e\/(?!.*\.spec\.js$)[^/]+\.js|e2e\/helpers\/.*)$/;
+  const left = [];
+  for (const file of files().filter(file => /^proofs\//.test(file)))
+    if (!fs.existsSync(file.slice('proofs/'.length, -'.json'.length))) remove(file);
+  for (;;) {
+    const code = files().filter(file => /\.(ts|tsx|js|mjs|cjs|json|yml|sh|md)$/.test(file) && !/^(vendor|docs|proofs|migrations|curriculum|tests\/size-baseline|scripts\/delete-old-app)/.test(file)); // prettier-ignore
+    const texts = code.map(file => [file, read(file)]);
+    const unnamed = files()
+      .filter(file => own.test(file) && !SPARED.has(file))
+      .filter(file => {
+        const stem = path.basename(file).replace(/\.[^.]+$/, '');
+        return !texts.some(([other, text]) => other !== file && text.includes(stem));
+      });
+    if (!unnamed.length) return left;
+    unnamed.forEach(remove);
+    left.push(...unnamed);
+  }
+}
+const unnamed = dropUnnamed();
 
 /* ── 3. types/ ──────────────────────────────────────────────────── */
 
@@ -271,6 +294,10 @@ function sizeOf() {
   const counted = files().filter(file => CODE.test(file) || /\.(css|html)$/.test(file));
   return { files: counted.length, lines: counted.reduce((sum, file) => sum + read(file).split('\n').length, 0) };
 }
+for (const guard of ['scripts/size-limits.mjs', 'scripts/html-template-guard.mjs'])
+  execFileSync('node', [guard, '--update'], { stdio: 'inherit' });
+
 const after = sizeOf();
+console.log(`Also gone, as nothing names them: ${unnamed.join(' ')}`);
 console.log(`${before.files} files and ${before.lines} lines of code before; ${after.files} and ${after.lines} after.`);
 console.log(`${unmarked.length} shared files lost their marked parts. types/ lost ${shapes} shapes, ${broken} other declarations and ${emptied} files.`); // prettier-ignore

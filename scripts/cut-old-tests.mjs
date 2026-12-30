@@ -42,6 +42,9 @@ function calledFirst(node) {
 }
 
 const wordsOf = node => {
+  // 'a due date moved ' + name
+  if (node?.type === 'BinaryExpression' && node.operator === '+')
+    return [node.left, node.right].map(side => wordsOf(side) ?? '${}').join('');
   if (node?.type === 'Literal' && typeof node.value === 'string') return node.value;
   if (node?.type === 'TemplateLiteral') return node.quasis.map(({ value }) => value.cooked).join('${}');
   return null;

@@ -21,6 +21,9 @@ export const ALSO_GOES = [
 /** Its unit and browser tests, and the helpers only they use: files that go whole, and files that lose the tests named. */
 export const TESTS = OLD_TESTS;
 
+/** Helpers and fixtures nothing names that stay all the same. */
+export const SPARED = new Set([]);
+
 /** Type files that stay as they are. */
 export const KEEPS = new Set(['types/database.d.ts']);
 
@@ -74,7 +77,7 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
 
   /* Checks */
   ['tsconfig.json', ['    "teacher/**/*.js",\n', ''], ['    "teacher/**/*.ts",\n', '']],
-  ['eslint.config.mjs', ["['shared/**/*.ts', 'teacher/**/*.ts',", "['shared/**/*.ts',"], ["['shared/**/*.js', 'teacher/**/*.js',", "['shared/**/*.js',"], ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"]], // prettier-ignore
+  ['eslint.config.mjs', ["['shared/**/*.ts', 'teacher/**/*.ts',", "['shared/**/*.ts',"], ["['shared/**/*.js', 'teacher/**/*.js',", "['shared/**/*.js',"], ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"], ["        ...pages.desktop.globals,\n        ...pages.phone.globals,", '        ...pages.phone.globals,'], ['...globals.browser, ...pages.desktop.globals, ...pages.phone', '...globals.browser, ...pages.phone'], ['modules whose globals are the desktop page plus', "modules whose globals are the phone page's plus"]], // prettier-ignore
   ['scripts/typecheck-ratchet.mjs', ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"], ['under shared/, teacher/, teacher-mobile/', 'under shared/, teacher-mobile/']], // prettier-ignore
   ['scripts/check-file-case.mjs', ["['teacher/app.html', 's/index.html',", "['s/index.html',"], ["['shared', 's', 'teacher', 'teacher-mobile']", "['shared', 's', 'teacher-mobile']"], ['in the three pages', 'in the two pages'], ['shared/, s/, teacher/ and teacher-mobile/', 'shared/, s/ and teacher-mobile/']], // prettier-ignore
   ['scripts/size-limits.mjs', ['(tests/size-baseline/teacher/ui.ts.json)', '(tests/size-baseline/shared/calc.ts.json)'], ["    // The marks round what goes with teacher/ (scripts/delete-old-app.mjs) are not counted.\n    const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^ *\\/\\/ old-app-only: (start|end)\\n/gm, '');", "    const src = fs.readFileSync(path.join(root, rel), 'utf8');"]], // prettier-ignore
