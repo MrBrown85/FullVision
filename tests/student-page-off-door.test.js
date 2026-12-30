@@ -58,6 +58,8 @@ it.each([
     await draw(app.createElement(app.StudentPageTab, { ...props, of: app.readClassDetails(id) }));
     expect(boxFor('Student Page').getAttribute('aria-checked')).toBe('false');
     expect(document.body.textContent).not.toMatch(/Return Grades|When I Return Them|Make and Print|Send Work/);
+    // Anything it began by itself has had the time to go.
+    await new Promise(done => setTimeout(done, 100));
     await app.sendNow(id);
     expect(server.sent).toEqual([]);
     expect(ask.mock.calls.map(([name]) => name).filter(name => name !== 'exchange')).toEqual([]);
