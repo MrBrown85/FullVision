@@ -365,7 +365,8 @@ test.describe('Include With Recording', () => {
 test.describe('the words for the device', () => {
   test.describe('on a phone', () => {
     test.use({ userAgent: IPHONE });
-    test('say This Phone', async ({ page }) => {
+    // Timing, set aside 2026-12-30: once on GitHub the transcript was not up 15 s after the model's release (retry passed).
+    test('say This Phone @flaky', async ({ page }) => {
       test.skip(
         test.info().project.name.startsWith('webkit'),
         'WebKit shows its own Add to Home Screen card to an iPhone',
