@@ -239,8 +239,10 @@ describe.each(PAGES)('the built %s', page => {
     // The student page alone names the built file of each grade file it fetches after sign-in (s/app.ts), and
     // each is there, a chunk of its own.
     const files = JSON.parse((/ data-fv-grade-files='([^']*)'/.exec(builtTag) || [])[1] || '{}');
-    expect(Object.keys(files)).toEqual(page === 's/index.html' ? ['../shared/constants.ts', '../shared/calc.ts'] : []);
-    for (const file of Object.values(files)) expect(file).toMatch(/^\/bundle\/(constants|calc)-[\w-]+\.js$/);
+    expect(Object.keys(files)).toEqual(
+      page === 's/index.html' ? ['../shared/constants.ts', '../shared/student-grades.ts'] : [],
+    );
+    for (const file of Object.values(files)) expect(file).toMatch(/^\/bundle\/(constants|student-grades)-[\w-]+\.js$/);
     expect(Object.values(files).filter(file => !inBuild(file))).toEqual([]);
   });
 
