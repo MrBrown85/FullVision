@@ -1,6 +1,6 @@
 // What is typed and pressed in an open card, for the Mac, each with what to tell the teacher.
 import type { AssessmentId, CheckId, ClassId, RowId, StudentId } from '../../../data-api/ids.ts';
-import { backToGroup, gradeSeparately, isReplacedByGroup, readBlocks } from '../../../data-api/blocks.ts';
+import { gradeSeparately, isReplacedByGroup, readBlocks } from '../../../data-api/blocks.ts';
 import type { ScoreBox } from '../../../data-api/grading.ts';
 import { scoreTyped } from '../../../data-api/grading.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
@@ -19,6 +19,7 @@ import {
   scoreLeft,
   signPicked,
   statusPicked,
+  wentBackToGroup,
 } from '../model/act.ts';
 import type { Unmarked } from '../model/fill.ts';
 import { askUnmarked, rowFilled, setUnmarked } from '../model/fill.ts';
@@ -103,10 +104,7 @@ export function cardBackToGroup(cell: Cell, isSure: boolean): WorkAnswer {
     message: `${called}’s own levels, comments and Overall Comment will be replaced by ${block?.separateFrom ?? ''}’s.`,
     yes: LABELS.backToGroup,
   };
-  return askedFirst(isReplacedByGroup(cell) ? question : null, isSure, () => {
-    backToGroup(cell);
-    return said(null);
-  });
+  return askedFirst(isReplacedByGroup(cell) ? question : null, isSure, () => said(wentBackToGroup(cell)));
 }
 
 /** Return, under a card while one student is picked. */

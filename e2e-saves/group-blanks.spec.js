@@ -2,6 +2,7 @@
 // Nov 25, 2026), and a student whose pair was graded has one. Both menus that do it, and taking it back, course grades too.
 import { cell, chooseCell, comment, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
+import { IS_NEW } from './where.js';
 
 const PAIRS = 'Bridge in Pairs';
 const ALONE = 'Reading Check';
@@ -228,4 +229,48 @@ test('the menu on a student’s name marks only what has no grade, and Undo Last
       await saved(page);
     }
   }
+});
+
+test('a member with only a comment for themselves on a group’s row is passed over, and their mate is marked', async ({
+  page,
+  database,
+}) => {
+  // Colin, Dec 29, 2026: a comment of the student's own always keeps them out. Today's app marks this one.
+  test.skip(!IS_NEW, 'today’s app counts such a comment only on a row that is graded for each student');
+  const course = await database.call('create_course', {
+    p_name: `Rows ${Date.now().toString(36)}`,
+    p_grade_level: '8',
+  });
+  const about = { p_course_id: course, p_name: 'Talk Rubric', p_style: 'standard', p_criteria: [{ name: 'Voice' }] };
+  const rubric_id = await database.call('upsert_rubric', about);
+  const { id: voice } = await database.only('criterion', { rubric_id, name: 'Voice' });
+  const work = await database.call('create_assessment', {
+    ...{ p_course_id: course, p_title: PAIRS, p_rubric_id: rubric_id },
+  });
+  const pair = [];
+  for (const first of ['Pax', 'Quin']) {
+    const who = { p_course_id: course, p_first_name: first, p_last_name: NAMES[first].split(' ')[1] };
+    pair.push((await database.call('create_student_and_enroll', who)).enrollment_id);
+  }
+  // Written while the row was graded for each student, and there still once it is the pair's.
+  const inPairs = more =>
+    database.call('save_collab', { p_id: work, p_mode: 'pairs', p_config: { pairs: [pair], ...more } });
+  await inPairs({ eachStudent: [voice] });
+  await open(page, course);
+  await openGrader(page, 'Pax');
+  await grader(page).getByRole('button', { name: 'Comment on Voice' }).click();
+  await grader(page)
+    .getByRole('textbox', { name: `Comment on Voice for ${NAMES.Pax}` })
+    .fill('You held the room.');
+  await grader(page).getByRole('button', { name: 'Done' }).click();
+  await saved(page);
+  await inPairs({ eachStudent: [] });
+  await open(page, course);
+
+  await onTitle(page, 'Mark Blank Cells Missing');
+  const status = enrollment_id => async () =>
+    (await database.rows('score', { enrollment_id, assessment_id: work }))[0]?.status ?? null;
+  await expect.poll(status(pair[1])).toBe('NS');
+  await saved(page);
+  expect(await status(pair[0])()).toBe(null);
 });

@@ -3,11 +3,13 @@
 import type { CompetencyMark } from '../../../data-api/byCompetency.ts';
 import { giveCompetencyLevel, levelsFor, readCompetencyMarks } from '../../../data-api/byCompetency.ts';
 import { readPoints } from '../../../data-api/grading.ts';
+import { backToGroup } from '../../../data-api/groupRows.ts';
 import type { CheckId, RowId } from '../../../data-api/ids.ts';
 import type { MarkingLevel, RowComment } from '../../../data-api/marking.ts';
 import { giveRowComment, giveRowLevel, readMarked, readMarking, typeTick } from '../../../data-api/marking.ts';
 import type { Cell, Saved, Status } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
+import { readStudents } from '../../../data-api/students.ts';
 import { typeComment, typeComplete, typePoints, typeStatus } from '../../../data-api/typed.ts';
 import { lastChange } from '../../../data-api/undo.ts';
 import { LABELS } from './labels.ts';
@@ -15,6 +17,7 @@ import type { Told } from './told.ts';
 import { done, refused, refusedOf } from './told.ts';
 
 const CLEARED_LASTS = 5000;
+const REJOINED_LASTS = 5000;
 
 const levelsOf = ({ classId, assessmentId }: Cell): readonly MarkingLevel[] =>
   readMarking(classId, assessmentId)?.levels ?? [];
@@ -108,4 +111,11 @@ export function rowCommentLeft(cell: Cell, rowId: RowId, which: RowComment, text
   const comment = text.trim();
   const saved = readMarked(classId, studentId, assessmentId).comments[rowId]?.[which] ?? '';
   return comment === saved ? null : refusedOf(giveRowComment(cell, rowId, which, comment));
+}
+
+/** Back to Group Grade, once agreed. Its message is the Grader's, with an Undo that gives their own marks back. */
+export function wentBackToGroup(cell: Cell): Told | null {
+  if (!backToGroup(cell)) return null;
+  const name = readStudents(cell.classId, 'lastName').find(({ id }) => id === cell.studentId)?.name ?? '';
+  return done(`${name} ${LABELS.backToGroup}`, lastChange(cell.classId), REJOINED_LASTS);
 }
