@@ -8,7 +8,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/2026-12-29-mac-app-on-ice.md`). `browser-tests` is Chrome on a pull request, the new web app on the live data layer alone (below); the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
-On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 11 (`e2e`). After a merge both run whole, on 8 and 16. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
+On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 4 (`e2e`). After a merge both run whole, on 8 each. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
 A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
@@ -89,6 +89,10 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 
 `perf-ab.yml` times a change to how pages load (imports, script tags, the build, the preload or precache list) on its pull request, base against branch on one runner. It fails, without gating, when the branch is over 10% slower on every page or never draws a page the base draws. Read its comment before merging; a page over 5% slower is worth a look. Never compare two separate `perf.yml` runs: runners differ more than such a change does.
 
+### The computer app's speed
+
+`e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments on a class with about 640 pieces of student work in, after each merge (`perf.yml`, the `computer-app` job), and is red when a step is over its limit. To set the limits again after a change that is meant to be slower, run Speed by hand with 10 rounds and set each well above the slowest of them.
+
 ### The build
 
 Specs run against `dist/`, the Vite build Netlify publishes.
@@ -106,7 +110,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 - A test wrong only on Linux WebKit handles that in its setup and says why. A page bug in WebKit gets an issue labelled `webkit-student`; skip the test in WebKit only, naming the issue.
 - Only a real iPhone proves address-bar, safe-area and text-size behaviour.
-- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/student/` before its pull request opens (see "Live checks").
+- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs the student specs in `e2e-saves/` before its pull request opens (`npm run test:saves:new`): they use the real function on a throwaway database.
 
 ### Unit-test traps
 
@@ -175,13 +179,13 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 ## Live checks
 
-`live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. `live-student.yml` tests the app before the new one and runs only by hand. Neither gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
+`live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. It never gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
 
 `load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
 
 `real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). Its two halves run side by side and each has its own issue: `live-app` (`npm run test:saves:new`) is the app fullvision.ca serves, and `old-app` (`npm run test:saves`) the one it replaced. Before a release, read `live-app`; a green `old-app` says nothing about it.
 
-The live ones and `e2e-real` share one live test account (`e2e-real/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*real\|playwright.*live"` answers nothing. Never start one at 10:00 UTC.
+It uses one live test account (`e2e-live/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*live"` answers nothing. Never start one at 10:30 UTC.
 
 ## Hooks
 

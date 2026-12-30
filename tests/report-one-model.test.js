@@ -6,7 +6,6 @@
  * docs/plans/one-report-build-plan.md.
  */
 import './setup.js';
-import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
 
 const R = ReportOne;
@@ -284,52 +283,6 @@ describe('options for the panel', () => {
   });
 });
 
-describe('a block with rows left off', () => {
-  const html =
-    '<div class="report-block-box"><div class="report-block-title">Proficiency</div>' +
-    '<table class="report-ct report-prof"><tbody>' +
-    '<tr class="report-ct-group"><td colspan="3">Questioning</td></tr>' +
-    '<tr><td class="report-ct-name">Asking Questions</td><td>Proficient</td></tr>' +
-    '<tr class="report-ct-group"><td colspan="3">Planning</td></tr>' +
-    '<tr><td class="report-ct-name">Fair Tests<span class="report-prof-count"> · 2 competencies</span></td><td>Developing</td></tr>' +
-    '</tbody></table>' +
-    '<div class="report-prof-facts"><div class="report-prof-fact"><b>Strongest now:</b> Asking Questions Proficient.</div>' +
-    '<div class="report-prof-fact"><b>Next focus:</b> Fair Tests Developing.</div></div></div>';
-  // partHtml reads the block's rows in a detached element: a real document for it.
-  const draw = model => {
-    const real = ReportSheets.one.cellHtml;
-    const stub = globalThis.document;
-    const { document: doc } = parseHTML('<!doctype html><html><body></body></html>');
-    ReportSheets.one.cellHtml = () => html;
-    globalThis.document = doc;
-    try {
-      const root = doc.createElement('div');
-      root.innerHTML = R.partHtml(model, 'proficiency', 'c1', { id: 'st-1' }, {}, null);
-      return root;
-    } finally {
-      ReportSheets.one.cellHtml = real;
-      globalThis.document = stub;
-    }
-  };
-
-  it('each row is named by what it prints, without a folder’s count', () => {
-    const rows = [...draw(CARD()).querySelectorAll('[data-row]')].map(r => r.getAttribute('data-row'));
-    expect(rows).toEqual(['Asking Questions', 'Fair Tests']);
-  });
-
-  it('a row left off takes its folder’s heading and the line that names it with it', () => {
-    const root = draw(R.setRemoved(CARD(), 'proficiency', 'Fair Tests', true));
-    expect(root.textContent).not.toContain('Fair Tests');
-    expect(root.textContent).not.toContain('Planning');
-    expect(root.textContent).not.toContain('Next focus');
-    expect(root.textContent).toContain('Questioning');
-    expect(root.textContent).toContain('Strongest now');
-    // For one student only, the class's report is whole.
-    const one = R.setRemoved(CARD(), 'proficiency', 'Fair Tests', true, 'st-2');
-    expect(draw(one).textContent).toContain('Next focus');
-  });
-});
-
 describe('ReportSheets.pack for One Report', () => {
   const H = 996;
   const HEAD = 16;
@@ -416,55 +369,5 @@ describe('ReportSheets.pack for One Report', () => {
     measured.length = 0;
     P([[c('list', 996 - 300 - 12)], [cell]]);
     expect(measured.length).toBeLessThanOrEqual(8);
-  });
-});
-
-describe('a reflection cut between pages', () => {
-  const html =
-    '<div class="report-block-box report-reflect"><div class="report-block-title">How I See Myself</div>' +
-    '<div class="report-habit-intro">Rate yourself.</div>' +
-    '<table class="report-ct report-reflect-tbl"><thead><tr><th></th><th>Rarely</th></tr></thead><tbody>' +
-    '<tr class="report-ct-group"><td>Dispositions</td></tr>' +
-    '<tr><td>Engagement</td></tr><tr><td>Curiosity</td></tr></tbody></table>' +
-    '<div class="report-reflect-checks">This term, I…</div>' +
-    '<div class="report-reflect-write"><div class="report-reflect-q">Strength</div>' +
-    '<div class="report-reflect-q">Work on</div></div></div>';
-  const piece = (start, end) => {
-    const stub = globalThis.document;
-    const { document: doc } = parseHTML('<!doctype html><html><body></body></html>');
-    globalThis.document = doc;
-    try {
-      const root = doc.createElement('div');
-      root.innerHTML = R.pieceHtml('student-reflection-habits', html, { start, end });
-      return root;
-    } finally {
-      globalThis.document = stub;
-    }
-  };
-  const text = root => root.textContent.replace(/\s+/g, ' ').trim();
-
-  it('the first piece keeps the instructions and only its rows', () => {
-    const p = piece(0, 2);
-    expect(text(p)).toBe('How I See MyselfRate yourself.RarelyDispositionsEngagement');
-    expect(p.querySelector('.report-reflect-write')).toBeNull();
-  });
-
-  it('a later piece is headed “(continued)” and drops the instructions', () => {
-    expect(text(piece(2, 4))).toBe('How I See Myself (continued)RarelyCuriosityThis term, I…');
-  });
-
-  it('the questions go on without the table when none of its rows are left', () => {
-    const p = piece(4, 6);
-    expect(p.querySelector('table')).toBeNull();
-    expect(text(p)).toBe('How I See Myself (continued)StrengthWork on');
-  });
-
-  it('a question is cut from the next', () => {
-    expect(text(piece(3, 5))).toBe('How I See Myself (continued)This term, I…Strength');
-    expect(text(piece(5, 6))).toBe('How I See Myself (continued)Work on');
-  });
-
-  it('the whole part in one piece is the part', () => {
-    expect(piece(0, 6).innerHTML).toBe(html);
   });
 });

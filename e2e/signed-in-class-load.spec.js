@@ -4,7 +4,8 @@
  * took that for a failed load and tried again after 15 seconds, and a test could pass on the second try alone.
  */
 import { test, expect } from '@playwright/test';
-import { gotoApp, mockAuth } from './helpers.js';
+import { appBooted } from './app-booted.js';
+import { mockAuth } from './helpers.js';
 
 const CID = 'e2e00000-0000-4000-8000-000000000001';
 
@@ -24,7 +25,9 @@ test('a signed-in class with a student page loads without a second try', async (
         return res;
       });
   }, CID);
-  await gotoApp(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/teacher-mobile/');
+  await appBooted(page);
   const answered = () =>
     page.evaluate(() => window.__e2eRpcLog.filter(c => c.name === 'list_course_grade_returns' && c.ok).length);
   await expect.poll(answered).toBe(1);

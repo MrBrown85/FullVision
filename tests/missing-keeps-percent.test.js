@@ -4,9 +4,10 @@
  */
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { GradesPrint } from '../teacher/grades-print.ts';
-import { graderGrade, heldCell } from '../teacher/held-score.ts';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
+import { noteChoice } from '../data-api/changes.ts';
+import { readPrintedClass } from '../data-api/printGrades.ts';
+import { gradeOf } from '../features/grader/model/grade.ts';
 
 const CID = 'missing-percent';
 const KID = 's1';
@@ -57,16 +58,25 @@ function seed(gradingSystem, rubricId, status, criteria = [{ id: 'crit1', name: 
 }
 const lab = () => getAssessments(CID).find(a => a.id === 'lab');
 
+/** The grade at the foot of the Grader. */
+function words(status = null) {
+  noteChoice();
+  return gradeOf({ classId: CID, studentId: KID, assessmentId: 'lab' }, { status }).words;
+}
+
 afterEach(() => clearClass(CID));
 
-describe.each(['letter', 'both', 'proficiency'])('a %s class', style => {
+describe.each([
+  ['letter', 'Proficient (75%)'],
+  ['both', 'Proficient (3.0 · 75%)'],
+  ['proficiency', 'Proficient (3.0)'],
+])('a %s class', (style, grade) => {
   it.each(Object.keys(PIECES))('Missing on a %s: the kept grade is what it was before Missing', kind => {
     seed(style, PIECES[kind]);
-    const { status: _, ...given } = assessmentCellValue(CID, KID, lab());
+    expect(assessmentCellValue(CID, KID, lab()).percentText).toBe('75%');
+    expect(words()).toBe(grade);
     seed(style, PIECES[kind], 'NS');
-    const { status: __, ...kept } = heldCell(CID, KID, lab());
-    expect(kept).toEqual(given);
-    expect(kept.percentText).toBe('75%');
+    expect(words('missing')).toBe('Missing · ' + grade);
   });
 
   it('Missing still counts as 0: the cell says M and the piece is 0% of the grade', () => {
@@ -89,30 +99,32 @@ it.each([
   ['a criterion left unmarked', [...UNEVEN, { id: 'crit3', name: 'Sources' }]],
 ])('Missing on a rubric with %s: the kept grade is what it was before Missing', (_, criteria) => {
   seed('letter', 'r1', '', criteria, [4, 3]);
-  const { status: __, ...given } = assessmentCellValue(CID, KID, lab());
-  expect(given.percentText).toBe('71%');
+  expect(assessmentCellValue(CID, KID, lab()).percentText).toBe('71%');
+  const given = words();
+  expect(given).toContain('71%');
   seed('letter', 'r1', 'NS', criteria, [4, 3]);
-  const { status: ___, ...kept } = heldCell(CID, KID, lab());
-  expect(kept).toEqual(given);
+  expect(words('missing')).toBe('Missing · ' + given);
 });
 
 it('says so in the grader, in the words Colin chose', () => {
   seed('letter', 'r1', 'NS');
-  expect(graderGrade(CID, lab(), KID).text).toBe('Missing · Proficient (75%)');
+  expect(words('missing')).toBe('Missing · Proficient (75%)');
 });
 
 /** Every grade a Missing piece counts in, on each page that shows one. */
 const grades = () => {
   const column = { id: 'lab', assessment: lab() };
   const student = getStudents(CID)[0];
+  noteChoice();
+  const { students, work } = readPrintedClass(CID, 'percent', '');
   return {
     course: studentGradeSummary(CID, KID).text,
     category: assessmentGroupGrade(CID, KID, getAssessments(CID)).pct.toFixed(1),
     categoryShare: categoryCourseShares(CID, KID).c1.text,
     classAverage: classGradeSummary(CID, [KID]).text,
     classResults: classColumnAverage(CID, [student], column),
-    printed: GradesPrint.cellText(CID, KID, column, { scoresAs: 'percent' }),
-    printedAverage: GradesPrint.columnAverageText(CID, [student], column, { scoresAs: 'percent' }),
+    printed: students[0].scores.lab,
+    printedAverage: work.find(({ id }) => id === 'lab').average,
   };
 };
 const ZERO = { classResults: { avg: 0, percent: 0, count: 1 }, printedAverage: '0%' };
@@ -124,7 +136,7 @@ it.each([
   ['proficiency', '3.0', LEFT_OUT],
 ])('moves no grade in a %s class', (style, grade, column) => {
   seed(style, 'r1', 'NS');
-  const printed = { mark: 'M', text: 'M' };
+  const printed = { mark: 'M', text: 'M', late: false };
   expect(grades()).toEqual({
     course: grade,
     classAverage: grade,

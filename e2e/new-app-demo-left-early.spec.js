@@ -3,11 +3,24 @@
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 
-for (const [app, site] of [
-  ['the new app', NEW_APP],
-  ["today's app", ''],
+for (const { app, site, next, size, seen } of [
+  {
+    app: 'the new app',
+    site: NEW_APP,
+    next: '/gradebook',
+    size: { width: 1280, height: 720 },
+    seen: page => page.getByText('Plant Growth Quick Check').first(),
+  },
+  {
+    app: 'the phone app',
+    site: '',
+    next: '/teacher-mobile/',
+    size: { width: 390, height: 844 },
+    seen: page => page.locator('.m-tab-item[data-tab="students"]'),
+  },
 ])
   test(`${app}: a quick click away from Demo Mode still gives the whole class`, async ({ page }) => {
+    await page.setViewportSize(size);
     let answer;
     const left = new Promise(resolve => (answer = resolve));
     await page.route('**/curriculum_by_course.json', async route => {
@@ -17,7 +30,7 @@ for (const [app, site] of [
     const asked = page.waitForRequest('**/curriculum_by_course.json');
     await page.goto(site + '/login.html?demo=1', { waitUntil: 'commit' });
     await asked;
-    await page.goto(site + '/gradebook', { waitUntil: 'commit' });
+    await page.goto(site + next, { waitUntil: 'commit' });
     answer();
     const made = () =>
       page.evaluate(() => {
@@ -26,6 +39,6 @@ for (const [app, site] of [
       });
     await expect.poll(made).toEqual([52, 27]);
     await page.reload();
-    await expect(page.getByText('Plant Growth Quick Check').first()).toBeAttached();
+    await expect(seen(page)).toBeAttached();
     expect(await made()).toEqual([52, 27]);
   });

@@ -17,15 +17,15 @@ const page = srcs =>
   '</body></html>\n';
 const repoWith = src =>
   memRepo({
-    'teacher/app.html': page(['teacher/two.js', 'teacher/user.js']),
-    'teacher/two.js': src,
-    'teacher/user.js': 'window.User = { go: () => [First, Second] };\n',
+    'teacher-mobile/index.html': page(['teacher-mobile/two.js', 'teacher-mobile/user.js']),
+    'teacher-mobile/two.js': src,
+    'teacher-mobile/user.js': 'window.User = { go: () => [First, Second] };\n',
   });
 const proof = src => {
   const repo = repoWith(src);
-  const r = convert(repo, ['teacher/two.js']);
+  const r = convert(repo, ['teacher-mobile/two.js']);
   if (!r.ok) return 'refused';
-  const p = proveFiles(repo, overlay(repo, r.edits), ['teacher/two.js']);
+  const p = proveFiles(repo, overlay(repo, r.edits), ['teacher-mobile/two.js']);
   return p.ok ? 'converted' : p.lines.join(' ');
 };
 
@@ -59,8 +59,8 @@ describe('LOAD_TIME_OWN_READ', () => {
       '// @ts-check\nwindow.First = (function () {\n  return { a: 1 };\n})();\n\n' +
       'export const Second = (function () {\n  var f = window.First;\n  return { b: f.a };\n})();\n\n' +
       'window.Second = Second; // bridge until the classic files that read it import it\n';
-    const edits = new Map([['teacher/two.js', fixed]]);
-    const p = proveFiles(repo, overlay(repo, edits), ['teacher/two.js']);
+    const edits = new Map([['teacher-mobile/two.js', fixed]]);
+    const p = proveFiles(repo, overlay(repo, edits), ['teacher-mobile/two.js']);
     expect(p.lines.filter(l => /LOAD_TIME_OWN_READ/.test(l))).toEqual([]);
   });
 });

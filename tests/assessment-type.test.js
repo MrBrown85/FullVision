@@ -6,8 +6,7 @@
  * and the Student page's Group By Type (teacher/student-groups.ts).
  */
 import './setup.js';
-import { describe, expect, it, vi } from 'vitest';
-import { parseHTML } from 'linkedom';
+import { describe, expect, it } from 'vitest';
 
 describe('the type list', () => {
   it('is the ten kinds of task, in the form order, with no media types', () => {
@@ -52,73 +51,5 @@ describe('the type list', () => {
       { evidenceType: '' },
     ]);
     expect(added).toEqual(['debate', 'Socratic Seminar']);
-  });
-});
-
-describe('the form field', () => {
-  const field = (stored, assessments = []) => {
-    const spy = vi.spyOn(globalThis, 'getAssessments').mockReturnValue(assessments);
-    const { document } = parseHTML(
-      '<!DOCTYPE html><html><body>' + AssessmentTypeField.fieldHtml('c1', stored) + '</body></html>',
-    );
-    spy.mockRestore();
-    return document;
-  };
-  const values = doc => Array.from(doc.querySelectorAll('#af-evidence option')).map(o => o.value);
-
-  it('is labelled Type, starts on Written for a new assessment and ends with Add a Type…', () => {
-    const doc = field(undefined);
-    expect(doc.querySelector('label[for="af-evidence"]').textContent).toBe('Type');
-    expect(doc.querySelector('#af-evidence option[selected]').value).toBe('written');
-    expect(values(doc)).toEqual(ASSESSMENT_TYPES.concat([AssessmentTypeField.ADD]));
-    expect(doc.querySelector('#af-evidence option:last-child').textContent).toBe('Add a Type…');
-    expect(doc.querySelector('#af-type-add').hasAttribute('hidden')).toBe(true);
-  });
-
-  it('shows an Audio assessment as Oral, so saving with no change writes nothing', () => {
-    const doc = field('audio');
-    expect(doc.querySelector('#af-evidence option[selected]').value).toBe('oral');
-    expect(values(doc)).not.toContain('audio');
-  });
-
-  it('offers Video only on the assessment that has it', () => {
-    expect(values(field('video'))).toContain('video');
-    expect(values(field('written', [{ evidenceType: 'video' }]))).not.toContain('video');
-  });
-
-  it("puts the class's added types under This Class, with this one chosen", () => {
-    const doc = field('Debate', [{ evidenceType: 'Socratic Seminar' }]);
-    const group = doc.querySelector('optgroup#af-type-added');
-    expect(group.getAttribute('label')).toBe('This Class');
-    expect(Array.from(group.querySelectorAll('option')).map(o => o.value)).toEqual(['Debate', 'Socratic Seminar']);
-    expect(doc.querySelector('#af-evidence option[selected]').value).toBe('Debate');
-  });
-
-  it('escapes a typed type', () => {
-    const doc = field('<b>x</b>');
-    expect(doc.querySelector('#af-type-added b')).toBeNull();
-    expect(doc.querySelector('#af-type-added option').textContent).toBe('<b>x</b>');
-  });
-});
-
-describe("the Student page's Group By Type", () => {
-  it('groups Audio with Oral, in the list order, with added types after', () => {
-    const groups = StudentGroups.assessGroups(
-      'c1',
-      [
-        { id: 'a', evidenceType: 'Debate' },
-        { id: 'b', evidenceType: 'audio' },
-        { id: 'c', evidenceType: 'oral' },
-        { id: 'd', evidenceType: 'test' },
-        { id: 'e', evidenceType: '' },
-      ],
-      'type',
-    );
-    expect(groups.map(g => [g.name, g.assessments.map(a => a.id)])).toEqual([
-      ['Test', ['d']],
-      ['Oral', ['b', 'c']],
-      ['Debate', ['a']],
-      ['No Type', ['e']],
-    ]);
   });
 });

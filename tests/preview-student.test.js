@@ -1,27 +1,25 @@
 /**
- * Preview as Student (shared/preview-student.ts, S4-F6; board "Teacher:
- * Preview as Student"), opened from Class Settings › Student Page.
+ * View as Student (shared/preview-page.ts, S4-F6; board "Teacher: Preview
+ * as Student"), as data-api/preview.ts opens it.
  *
- * - The door is there only for a class whose student page is on, with the
- *   board's words.
  * - The preview draws the student's page from shared/student-view.ts
  *   alone: returned grades only, results worded by calc.js. A draft's
  *   words, level and result are nowhere in it.
  * - Phone and Chromebook.
  * - Close, the backdrop and Escape close it, and the focus goes back to
- *   Open Preview.
- * - Not loaded draws "Loading this class…"; when the rows load and Class
- *   Settings draws again, the preview draws the page. A redraw for another
- *   class closes it.
+ *   the button that opened it.
+ * - Not loaded draws "Loading this class…"; when the rows load and it is
+ *   told to draw again, it draws the page.
  * - Demo Mode: opening and using it sends nothing.
  */
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PreviewStudent } from '../shared/preview-page.ts';
 import { signIn, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const CID = 'pv-class';
-const OTHER = 'pv-other';
+
 const S1 = 'pv-jordan';
 const S2 = 'pv-avery';
 const SECRET = /DRAFT-SECRET/;
@@ -86,11 +84,6 @@ function seed(config, gradingSystem, noComments) {
   clearProfCache();
 }
 
-function openSettings(cid) {
-  DashClassManager.resetState();
-  DashClassManager.configure({ activeCourse: cid || CID, onRender() {}, onCourseChange() {} });
-  DashClassManager.openClassManager('student-page');
-}
 const overlay = () => doc.getElementById('preview-student');
 const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 function key(target, k, opts) {
@@ -113,17 +106,12 @@ const workRows = el =>
     title: text(r.querySelector('.sp-row-title')),
     result: text(r.querySelector('.sp-level')),
   }));
-// Chooses a student in the list (linkedom's select has no value setter).
-function pick(select, value) {
-  [...select.querySelectorAll('option')].forEach(o => {
-    if (o.getAttribute('value') === value) o.setAttribute('selected', '');
-    else o.removeAttribute('selected');
-  });
-}
+
+// Pressed on a button of the page behind it, as every way in is.
 function openPreview() {
-  const button = doc.getElementById('sp-preview-open');
-  expect(button).toBeTruthy();
-  DashClassManager.handleAction('spPreview', button);
+  const button = doc.getElementById('opener') || doc.body.appendChild(doc.createElement('button'));
+  button.id = 'opener';
+  expect(PreviewStudent.open(CID, S1, button)).toBe(true);
   return overlay();
 }
 
@@ -149,98 +137,21 @@ beforeEach(() => {
   if (!proto.scrollIntoView) proto.scrollIntoView = function () {};
   globalThis.document = doc;
   globalThis.CSS = globalThis.CSS || { escape: s => String(s) };
-  original = { setUrl: Router.setUrl, getSupabase: globalThis.getSupabase, useSupabase: _useSupabase };
-  Router.setUrl = () => {};
+  original = { getSupabase: globalThis.getSupabase, useSupabase: _useSupabase };
   seed();
 });
 afterEach(() => {
   PreviewStudent.close();
-  DashClassManager.resetState();
-  CmStudentPage._reset();
-  Router.setUrl = original.setUrl;
   globalThis.getSupabase = original.getSupabase;
   _useSupabase = original.useSupabase;
   globalThis.document = stub;
   clearClass(CID);
-  clearClass(OTHER);
   vi.useRealTimers();
 });
 
-describe('the door in Class Settings › Student Page', () => {
-  it('is there with the board’s words, a student list and Open Preview', () => {
-    openSettings();
-    const card = doc.querySelector('.sp-preview');
-    expect(text(card.querySelector('h2'))).toBe('Preview as Student');
-    expect(text(card.querySelector('.cm-hint'))).toBe('See the page exactly as one student sees it. Nothing is sent.');
-    const select = card.querySelector('#sp-preview-student');
-    expect(select.getAttribute('aria-label')).toBe('Student');
-    expect([...select.querySelectorAll('option')].map(o => text(o))).toEqual(['Avery Kim', 'Jordan Reyes']);
-    expect(text(doc.getElementById('sp-preview-open'))).toBe('Open Preview');
-  });
-
-  it('is not there for a class whose student page is off', () => {
-    seed({});
-    openSettings();
-    expect(doc.querySelector('.sp-preview')).toBeNull();
-    DashClassManager.handleAction('spPreview', { dataset: {}, closest: () => null });
-    expect(overlay()).toBeNull();
-  });
-
-  it('opens the student chosen in the list', () => {
-    openSettings();
-    const select = doc.getElementById('sp-preview-student');
-    pick(select, S1);
-    DashClassManager.handleChange(select);
-    openPreview();
-    expect(text(overlay().querySelector('#ps-title'))).toBe('Previewing as Jordan Reyes');
-    // The list remembers the student while Class Settings is open.
-    PreviewStudent.close();
-    openSettings();
-    expect(doc.getElementById('sp-preview-student').value).toBe(S1);
-  });
-});
-
-describe('Class Settings › Student Page: the board’s two columns', () => {
-  it('the intro line; Student Page and the full card list on the left; the cards in short and Preview on the right', () => {
-    openSettings();
-    expect(text(doc.querySelector('.sp-card .sp-intro'))).toBe(
-      'What students can do when they open their page with their card. Each one is off until you turn it on.',
-    );
-    const main = doc.querySelector('.sp-layout > .sp-main');
-    const aside = doc.querySelector('.sp-layout > .sp-aside');
-    expect([...main.children].map(c => c.className.split(' ')[1])).toEqual(['sp-card', 'sc-card']);
-    expect([...aside.children].map(c => c.className.split(' ')[1])).toEqual(['sc-summary', 'sp-preview']);
-    const sum = aside.querySelector('.sc-summary');
-    expect(text(sum.querySelector('.cm-grade-title'))).toBe('Student Cards');
-    expect(text(sum.querySelector('button'))).toBe('Manage Cards');
-    // The last row says where questionnaires are answered and set up.
-    const rows = [...doc.querySelectorAll('.sp-card .sp-row-title')].map(text);
-    expect(rows[rows.length - 1]).toBe('Reflections');
-    expect(text(doc.querySelector('.sp-card .sp-questionnaires .cm-hint'))).toBe(
-      'Students answer them on their page’s Reflect tab, with the same card. Turn them on under Reflect, here in Class Settings.',
-    );
-  });
-
-  it('Manage Cards takes the focus to the full Student Cards list', () => {
-    openSettings();
-    const button = doc.querySelector('.sc-summary button');
-    expect(DashClassManager.handleAction('spCardsManage', button)).toBe(true);
-    expect(doc.activeElement).toBe(doc.getElementById('sc-title'));
-    expect(doc.activeElement.closest('.sc-card')).toBeTruthy();
-  });
-});
-
 describe('the preview', () => {
-  function openJordan() {
-    openSettings();
-    const select = doc.getElementById('sp-preview-student');
-    pick(select, S1);
-    DashClassManager.handleChange(select);
-    return openPreview();
-  }
-
   it('is a dialog: who, Phone and Chromebook on the app’s segmented control, Close, and no side lists', () => {
-    const el = openJordan();
+    const el = openPreview();
     expect(el.getAttribute('role')).toBe('dialog');
     expect(el.getAttribute('aria-modal')).toBe('true');
     expect(el.querySelector('.seg [data-ps-device]')).toBeTruthy();
@@ -256,7 +167,7 @@ describe('the preview', () => {
   });
 
   it('draws the page StudentView builds: returned grades only, worded by calc.js', () => {
-    const el = openJordan();
+    const el = openPreview();
     const { view } = StudentView.fromCache(CID, S1);
     // The draft is work still to hand in, on To Do, with no result.
     const poster = view.work.find(p => p.title === 'Draft Poster');
@@ -284,7 +195,7 @@ describe('the preview', () => {
   });
 
   it('the page inside the device answers presses as the student’s does: tabs, To Do and Coming Up, a row, Sign Out', () => {
-    const el = openJordan();
+    const el = openPreview();
     const screen = () => el.querySelector('.ps-screen');
     const { view } = StudentView.fromCache(CID, S1);
     // It opens as the student's does: Assignments, To Do.
@@ -343,14 +254,14 @@ describe('the preview', () => {
   });
 
   it('it is a dialog over the page, and the backdrop closes it', () => {
-    const el = openJordan();
+    const el = openPreview();
     expect(el.querySelector('.ps-dialog')).toBeTruthy();
     click(el);
     expect(overlay()).toBeNull();
   });
 
   it('switches between Phone and Chromebook, keeping the focus on the toggle', () => {
-    const el = openJordan();
+    const el = openPreview();
     expect(el.querySelector('.ps-device-phone')).toBeTruthy();
     click(el.querySelector('[data-ps-device="chromebook"]'));
     expect(el.querySelector('.ps-device-chromebook')).toBeTruthy();
@@ -364,10 +275,10 @@ describe('the preview', () => {
   });
 
   it('Close, the backdrop and Escape close it, and the focus goes back to Open Preview', () => {
-    let el = openJordan();
+    let el = openPreview();
     click(el.querySelector('[data-ps-close]'));
     expect(overlay()).toBeNull();
-    expect(doc.activeElement).toBe(doc.getElementById('sp-preview-open'));
+    expect(doc.activeElement).toBe(doc.getElementById('opener'));
     el = openPreview();
     key(el, 'Escape');
     expect(overlay()).toBeNull();
@@ -375,33 +286,12 @@ describe('the preview', () => {
   });
 
   it('keeps Tab inside it', () => {
-    const el = openJordan();
+    const el = openPreview();
     const buttons = [...el.querySelectorAll('button')];
     buttons[buttons.length - 1].focus();
     const e = key(el, 'Tab');
     expect(e.defaultPrevented).toBe(true);
     expect(doc.activeElement).toBe(buttons[0]);
-  });
-
-  it('a redraw of Class Settings for another class closes it; for this class it draws again', () => {
-    seedClass(OTHER, { students: [{ id: 'x', firstName: 'X', lastName: 'Y' }], courseConfigs: structuredClone(HELD) });
-    COURSES[OTHER] = { id: OTHER, name: 'Other', gradingSystem: 'proficiency' };
-    openJordan();
-    CmStudentPage.render(CID);
-    expect(PreviewStudent.isOpen()).toBe(true);
-    CmStudentPage.render(OTHER);
-    expect(PreviewStudent.isOpen()).toBe(false);
-    expect(overlay()).toBeNull();
-    // A refresh with nothing open does nothing.
-    PreviewStudent.refresh(CID);
-    expect(overlay()).toBeNull();
-  });
-
-  it('closes when the class’s student page is turned off', () => {
-    openJordan();
-    saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { student_page_enabled: false }));
-    CmStudentPage.render(CID);
-    expect(PreviewStudent.isOpen()).toBe(false);
   });
 });
 
@@ -426,7 +316,7 @@ describe('a signed-in class whose Draft and Returned rows have not loaded', () =
     expect(el.querySelectorAll('.sp-piece, .sp-ml-row').length).toBe(0);
     expect(el.innerHTML).not.toMatch(SECRET);
     _loadGradeReturns(CID, structuredClone(_cache.gradeReturns[CID] || {}));
-    CmStudentPage.render(CID);
+    PreviewStudent.refresh(CID); // as data-api/preview.ts does at each change to the class
     expect(overlay().querySelectorAll('.ps-screen .sp-deck .sp-piece').length).toBe(1);
     tab(overlay(), 'learning');
     expect(workRows(overlay())).toHaveLength(3);

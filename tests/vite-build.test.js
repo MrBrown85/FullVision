@@ -1,7 +1,7 @@
 /**
  * The Vite build (npm run build:vite; docs/plans/vite-plan.md, slice 1; docs/decisions/2026-12-11-vite.md).
  *
- * scripts/build-vite.sh is run once, into a folder of its own, and the result is read: the five pages and their
+ * scripts/build-vite.sh is run once, into a folder of its own, and the result is read: the four pages and their
  * bundles from vite.config.mjs, and the files the script copies as written. Netlify deploys this build
  * (scripts/build.sh runs the same script); FV_BUILT=dist reads the folder it publishes instead, once built. These
  * tests are what say it is whole:
@@ -32,8 +32,8 @@ const texts = new Map();
 // A .ts file's text comes back with its types blanked, so a parser reads it and the text checks see the code.
 const read = rel => texts.get(rel) ?? texts.set(rel, codeOf(rel, readFileSync(join(root, rel), 'utf-8'))).get(rel);
 
-/** The five pages Vite builds, each from one entry module (scripts/modules/entry.mjs). */
-const PAGES = ['login.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
+/** The four pages Vite builds, each from one entry module (scripts/modules/entry.mjs). */
+const PAGES = ['login.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
 /** The pages with no entry module, copied as written. */
 const COPIED_PAGES = ['index.html', 'launch.html', 'privacy.html'];
 
@@ -63,7 +63,6 @@ const CLASSIC = [
    carries `media`. Every other sheet is in the page's one bundled file. */
 const PLAIN_SHEETS = {
   'login.html': ['/shared/fonts.css', '/shared/loading-screen.css'],
-  'teacher/app.html': ['/shared/fonts.css', '/teacher/qr-slips.css'],
   'teacher-mobile/index.html': ['/shared/fonts.css'],
   's/index.html': ['/shared/fonts.css'],
   'health.html': ['/shared/fonts.css', '/shared/loading-screen.css'],
@@ -73,8 +72,8 @@ const walk = dir =>
   readdirSync(join(root, dir), { withFileTypes: true }).flatMap(e =>
     e.isDirectory() ? walk(dir + '/' + e.name) : [dir + '/' + e.name],
   );
-/** Every script in the four app folders. */
-const APP_FILES = ['shared', 'teacher', 'teacher-mobile', 's']
+/** Every script in the three app folders. */
+const APP_FILES = ['shared', 'teacher-mobile', 's']
   .flatMap(walk)
   .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'));
 
@@ -180,8 +179,8 @@ describe("the worker's install list (slice 3: scripts/sw-precache.mjs reads Vite
     const files = [...reached].flatMap(key => [manifest[key].file, ...(manifest[key].css || [])]);
     expect(files.length).toBeGreaterThan(WORKER_PAGES.length);
     expect(files.filter(file => !urls.includes('/' + file))).toEqual([]);
-    // Reports, opened for the first time offline, is one of them.
-    expect(files).toContain(manifest['teacher/page-reports.ts'].file);
+    // Demo Mode's class, opened for the first time offline, is one of them.
+    expect(files).toContain(manifest['shared/seed-data.js'].file);
   });
 
   it("is the source's worker but for the cache's name, the list and the fingerprints", () => {
@@ -232,8 +231,7 @@ describe.each(PAGES)('the built %s', page => {
   });
 
   it('is marked a build on <html>, which the source page is not: the app then hints no source address', () => {
-    // teacher/router.ts and s/app.ts read it before adding a modulepreload link (tests/router.test.js,
-    // tests/student-grade-files.test.js). The source page's own attributes are kept.
+    // s/app.ts reads it before adding a modulepreload link (tests/student-grade-files.test.js). The source page's own attributes are kept.
     const tag = /<html\b[^>]*>/.exec(source)[0];
     expect(tag).not.toContain('data-fv-built');
     const builtTag = /<html\b[^>]*>/.exec(html)[0];
@@ -276,8 +274,8 @@ describe.each(PAGES)('the built %s', page => {
     expect(html).not.toMatch(/href="data:/);
   });
 
-  /* The cascade's order. Vite on its own puts the sheets two pages share into files of their own, linked first
-     (the desktop's s/quiz.css came before teacher/quiz.css). vite.config.mjs keeps one file per page, in page
+  /* The cascade's order. Vite on its own puts the sheets two pages share into files of their own, linked
+     first. vite.config.mjs keeps one file per page, in page
      order. The built file is minified, so each source sheet is found in it by the names only it uses (classes, ids,
      custom properties, attributes), or, for a sheet with no name of its own, by a selector only it has. */
   it('its bundled stylesheet holds its sheets in the order the page links them', () => {
@@ -296,7 +294,6 @@ describe.each(PAGES)('the built %s', page => {
   });
 
   it('a plain sheet now linked after sheets it used to come before shares no class or id with them', () => {
-    // The desktop's print-only sheet sits among the others in the page and after the bundle in the build.
     const links = styleTags(source).filter(tag => tag.startsWith('<link'));
     const addresses = links.map(tag => siteAddress(page, attr(tag, 'href')));
     const plain = PLAIN_SHEETS[page];
@@ -382,7 +379,7 @@ describe('what the build holds', () => {
     expect(scripts.some(f => says.test(built('bundle/' + f)))).toBe(true);
   });
 
-  it('every file a page names is there: the five built pages and the three copied ones', () => {
+  it('every file a page names is there: the four built pages and the three copied ones', () => {
     const missing = [];
     for (const page of [...PAGES, ...COPIED_PAGES]) {
       const html = built(page);
@@ -424,14 +421,11 @@ describe('what the build holds', () => {
       '/shared/scan-label-look.js',
       '/vendor/jsqr/jsQR.js',
       '/curriculum_by_course.json',
-      '/help/index.json',
     ])
       expect([...named.keys()]).toContain(known);
 
     /* An app module named by its source address is in the bundle when a file imports it by a literal path, which is
-       how the router's on-demand files (teacher/router-imports.ts) and shared/word-writing.ts load theirs. The
-       address itself is not served: teacher/router.ts's preload hints for these get a 404 in this build (39 opening
-       Reports), which slice 2 of the plan takes up. */
+       how shared/word-writing.ts loads its own. The address itself is not served. */
     const importedByPath = new Set();
     for (const file of APP_FILES)
       for (const m of read(file).matchAll(/\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]\s*\)/g))

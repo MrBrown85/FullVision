@@ -472,12 +472,6 @@ interface B20GradeBefore {
 
 // ── data-reflect ──
 
-/** The class's two feedback switches. */
-interface B20FeedbackOptions {
-  reflect_on_feedback: boolean;
-  show_my_learning: boolean;
-}
-
 /** A student's reflection on returned work: Demo Mode keeps it as sent, a signed-in class has the server's row (list_course_feedback). */
 interface B20Reflection {
   id?: string;

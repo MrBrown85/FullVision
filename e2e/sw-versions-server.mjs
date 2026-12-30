@@ -11,7 +11,7 @@
  * request is logged.
  */
 import { createServer } from 'node:http';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fingerprintsIn, withFingerprints } from '../scripts/sw-fingerprints.mjs';
 import { releasePages, withRelease } from '../scripts/sw-release-pages.mjs';
@@ -31,6 +31,8 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
 };
+// The old computer app's addresses, for a device that still holds it (e2e/old-app-saved.spec.js). A build's own
+// _redirects come first.
 const APP_ROUTES = [
   '/dashboard',
   '/assignments',
@@ -42,6 +44,15 @@ const APP_ROUTES = [
 ];
 const REWRITES = { '/': '/login.html', '/app.html': '/teacher/app.html' };
 for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
+
+/** A build's own _redirects, which Netlify reads before the rules above: [from, to, status]. */
+const redirectsOf = root =>
+  existsSync(join(root, '_redirects'))
+    ? readFileSync(join(root, '_redirects'), 'utf-8')
+        .trim()
+        .split('\n')
+        .map(line => line.split(/\s+/))
+    : [];
 
 globalThis.Netlify = globalThis.Netlify || {
   env: {
@@ -56,8 +67,7 @@ export const distSw = () => readFileSync(join(DIST, 'sw.js'), 'utf-8');
 /** Where the build under test serves a source file ('shared/calc.ts'), as a path in DIST: its chunk,
     or, for a file inside a bigger chunk, `page`'s entry file, which runs on the same page.
     Call it in a test or a hook, never as the spec loads: the tests are listed before any build exists. */
-export const servedAt = (src, page = 'teacher/app.html') =>
-  (builtFile(src, DIST) || entryFile(page, DIST)).replace(/^\//, '');
+export const servedAt = (src, page) => (builtFile(src, DIST) || entryFile(page, DIST)).replace(/^\//, '');
 
 /**
  * The sw.js of a version named `name` whose files differ from dist/ by
@@ -87,7 +97,9 @@ export async function startServer() {
 
   async function staticResponse(urlPath) {
     const bare = urlPath.length > 1 ? urlPath.replace(/\/$/, '') : urlPath;
-    let path = REWRITES[bare] || urlPath;
+    const [, to, status] = redirectsOf(state.root).find(([from]) => from === bare) ?? [];
+    if (status === '302') return new Response(null, { status: 302, headers: { Location: to } });
+    let path = to || REWRITES[bare] || urlPath;
     if (path.endsWith('/')) path += 'index.html';
     const type = MIME[extname(path).toLowerCase()] || 'application/octet-stream';
     if (state.files[path]) return new Response(state.files[path], { headers: { 'Content-Type': type } });

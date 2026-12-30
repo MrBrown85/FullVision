@@ -33,9 +33,9 @@ const nameOf = callee =>
       : null;
 
 /** The app's files as { file, source }: the app folders' scripts, and the pages' inline scripts. */
-export function appFiles(root) {
+export function appFiles(root, dirs = ['shared', 'teacher-mobile', 's']) {
   const out = [];
-  for (const dir of ['shared', 'teacher', 'teacher-mobile', 's'])
+  for (const dir of dirs)
     for (const name of readdirSync(resolve(root, dir)).sort())
       if (/\.(js|ts)$/.test(name) && !name.endsWith('.d.ts')) out.push({ file: dir + '/' + name });
       else if (name.endsWith('.html')) out.push({ file: dir + '/' + name });

@@ -45,7 +45,7 @@ s/ and ios/StudentApp/   ->   student-submit   ->   student_new   ->   fv
 - **Addresses.** `app/pages.ts` names every page and `app/routes.tsx` routes them (TanStack Router): `/dashboard`, `/assignments`, `/bulletins`, `/observations`, `/gradebook`, `/reports`, `/student`, `/settings`, `/class-settings`, `/assignments/new`, `/quizzes`, `/add-work`, `/observations/starters` and `/login.html`. A new one also goes in `APP_PAGES` in `scripts/new-app-site.mjs`, or the site doesn't serve it. Old links, such as `/dashboard?manage=…`, still open the right page.
 - **Pages.** `features/<page>/model/` holds what a page shows and what a press does, with no screen code. `web/` holds its React screens, and `mac/` lists what the Mac and iPhone apps ask for by name. `app/<Page>Page.tsx` puts a page in the frame.
 - **Reports and comments.** Print Reports is `features/print-reports/`, and the Term Questionnaire and Write Comments are `features/reporting/`. The Comment Bank is data in `data/comment-bank/`, built into `shared/comment-bank.js` by `scripts/build-comment-bank.mjs`. No model writes text.
-- **Not rebuilt yet.** Some of what the app runs is still older TypeScript that the door calls: drawing a printed report, the comment engine, Preview as Student, the readers of photos, PDFs and recordings. It is in `shared/`; nothing live outside `teacher/` loads a file from there (`tests/nothing-borrows-from-teacher.test.js`).
+- **Not rebuilt yet.** Some of what the app runs is still older TypeScript that the door calls: drawing a printed report, the comment engine, Preview as Student, the readers of photos, PDFs and recordings. It is in `shared/`.
 
 ## The door
 
@@ -199,7 +199,7 @@ Those named `data-*` belong to the old data layer, below.
 
 ## The old computer app
 
-`teacher/` is the computer app from before December 29 2026 (`teacher/app.html`, `teacher/entry.js`, `teacher/router.ts`). It is out of use and not on the live site; its address opens the Dashboard. It is to be deleted. Its pages are `page-dashboard.ts`, `page-assignments.ts`, `page-student.ts`, `page-gradebook.ts`, `page-bulletins.ts`, `page-observations.ts`, `page-starters.ts` and `page-reports.ts`. Before changing or deleting a file there, check that no live app imports it. `sw.js` and `login.html` at the top of the repo are its worker and sign-in page; `scripts/new-app-worker.mjs` still reads from `sw.js` which files the phone page needs offline.
+The computer app from before December 29 2026 was in `teacher/`. It is deleted; git history has it (`git log --diff-filter=D -- teacher/app.html`). Its address opens the Dashboard, and a browser that still holds its saved copy moves to the new app (`e2e/old-app-saved.spec.js`, which keeps its last worker in `e2e/old-release/`). What it said of made-up classes is in `tests/fixtures/old-answers/`, for the new app's grades to be held to. `sw.js` and `login.html` at the top of the repo were its worker and sign-in page, and still serve a build without the new app, which the phone page's browser tests run on; `scripts/new-app-worker.mjs` reads from `sw.js` which files the phone page needs offline.
 
 ## The old data layer
 
@@ -219,7 +219,7 @@ The open class subscribes to its `course_sync_cursor` row and is read again when
 
 ### Shared runtime modules
 
-Shared runtime modules load before the page modules, in this order in the old computer app: the classic tags in `teacher/app.html`, then the imports of `teacher/entry.js` (`tests/docs-sync.test.js` checks it).
+Shared runtime modules, in the order a page runs them:
 
 - `shared/sentry-init.js`: error reports
 - `shared/motion-safety.js`: finishes an animation the clock left stuck
@@ -229,7 +229,6 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/scan-label-look.js`: the sticker reader's looking half
 - `shared/html.ts`: `esc`, the one escape helper, and `` html`…` ``, `raw`, `setHtml`
 - `shared/seg-glide.ts`: a slider's lit pill glides
-- `shared/open-glide.ts`: a dialog grows from what opened it
 - `shared/build-flags.ts`: `BuildFlags.on`, unfinished work behind a flag
 - `shared/outbox-store.ts`: where the outbox keeps entries (IndexedDB `fv-outbox`, or localStorage)
 - `shared/link-nav.js`
@@ -238,7 +237,6 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token
 - `shared/constants.ts`: scales, labels, BC designations
 - `shared/points-typed.ts`: says why a typed number was not saved as a score
-- `shared/line-icons-more.ts`
 - `shared/reporting-term-presets.ts`
 - `shared/data-utilities.ts`: names, dates, colours, ids
 - `shared/data-report-notes.ts`: notes on a score
@@ -342,7 +340,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/rubric-checks.ts`
 - `shared/rubric-comments.ts`
 
-The phone loads the same list with these differences: it leaves out `shared/device.js`, `shared/scan-label-look.js`, `shared/open-glide.ts`, `shared/link-nav.js`, `shared/line-icons-more.ts`, `shared/reporting-term-presets.ts`, `shared/data-assessment-dates.ts`, `shared/late-work.ts` and `shared/data-teacher-writing.ts`; it adds `shared/sign-in.ts` right after `shared/supabase.ts`; its recordings, photo and quiz files come among these; and `shared/rubric-draft.ts` loads later, between `shared/student-voice.ts` and `shared/competency-wording.ts`.
+The phone loads that list with these differences: it leaves out `shared/device.js`, `shared/scan-label-look.js`, `shared/link-nav.js`, `shared/reporting-term-presets.ts`, `shared/data-assessment-dates.ts`, `shared/late-work.ts` and `shared/data-teacher-writing.ts`; it adds `shared/sign-in.ts` right after `shared/supabase.ts`; its recordings, photo and quiz files come among these; and `shared/rubric-draft.ts` loads later, between `shared/student-voice.ts` and `shared/competency-wording.ts`.
 
 ## Other docs
 

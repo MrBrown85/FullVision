@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const ROOTS = ['teacher', 'teacher-mobile', 's', 'shared'];
+const ROOTS = ['teacher-mobile', 's', 'shared'];
 const PAGES = ['index.html', 'login.html'];
 
 function files() {

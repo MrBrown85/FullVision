@@ -93,40 +93,6 @@ export interface ResCaches {
   reading: Record<string, Promise<void> | undefined>;
 }
 
-/** The group a grading list draws as one block (AssignRubricGrading._groupRowFor's view). */
-export interface GroupBlockView {
-  label: string;
-  linked: string[];
-  members: string[];
-}
-
-/** A row of a group's block: a criterion or a competency, with the score keys its line writes. */
-export interface GroupLineRow {
-  id: string;
-  keys?: string[];
-}
-
-/** Who the lines of one row write for: the group's line (undefined on a row Graded Individually, null when no one has it) and each member's own. */
-export interface GroupLineSids {
-  group: string | null | undefined;
-  own: string[];
-}
-
-/** Draws one line of a row for a student. */
-export type GroupLineDraw = (sid: string, row: GroupLineRow) => string;
-
-/** What the Class Manager hands Points and Proficiency's edit (CmPtsEdit.configure). */
-export interface CmPtsEditHost {
-  state: import('../../teacher/dash-class-manager.ts').CmState;
-  render: () => void;
-  refreshCheck?: typeof import('../../teacher/cm-grading.ts').CmGrading.refreshCheck;
-  endedTerm: typeof import('../../teacher/cm-grading.ts').CmGrading._cmEndedTerm;
-  openCopy: (opts: { only: string }) => void;
-}
-
-/** The scale the draft and the ruler hold (the Class Manager's grading scale). */
-export type CmPtsScale = import('./L2-22.js').ModelScale;
-
 /** What bootstrap_teacher and list_teacher_courses answered (shared/data-landing.ts). */
 export interface BootstrapData {
   teacher?: { id?: string; [field: string]: unknown };

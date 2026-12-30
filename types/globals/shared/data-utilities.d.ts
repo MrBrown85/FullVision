@@ -33,7 +33,6 @@ declare var _had: typeof import('../../../shared/data-utilities.ts')._had;
 declare var _gw: typeof import('../../../shared/data-utilities.ts')._gw;
 declare var _dayNum: typeof import('../../../shared/data-utilities.ts')._dayNum;
 declare var _className: typeof import('../../../shared/data-utilities.ts')._className;
-declare var _toast: typeof import('../../../shared/data-utilities.ts')._toast;
 declare var _piece: typeof import('../../../shared/data-utilities.ts')._piece;
 declare var obDay: typeof import('../../../shared/data-utilities.ts').obDay;
 declare var _el: typeof import('../../../shared/data-utilities.ts')._el;

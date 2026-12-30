@@ -18,21 +18,23 @@ import { join } from 'node:path';
 import { DIST, distSw, servedAt, startServer } from './sw-versions-server.mjs';
 import { isPage, precacheUrls } from '../scripts/sw-fingerprints.mjs';
 
-test.use({ viewport: { width: 1440, height: 900 } });
+// The phone app: a page the worker keeps, loading files as it needs them.
+test.use({ viewport: { width: 390, height: 844 } });
 
 // Read from dist/ once the test server has built it (listing the tests, as
 // CI does to split them, happens before the build).
 let URLS, ALWAYS;
 const RECORD = '/__sw-precache-fingerprints.json';
-// A file the Gradebook runs, and three more the install saves, each where the build under test serves it (servedAt).
+// A file the phone app runs, and three more the install saves, each where the build under test serves it (servedAt).
 let CHANGED, CALC, CONSTANTS, SEED;
 const changedBody = name => readFileSync(join(DIST, CHANGED), 'utf-8') + `\nwindow.__fvRelease = '${name}';\n`;
 const sorted = list => [...list].sort();
 
 let server;
 test.beforeAll(() => {
-  CHANGED = servedAt('teacher/page-gradebook.ts');
-  [CALC, CONSTANTS, SEED] = ['calc', 'constants', 'seed-data'].map(name => '/' + servedAt(`shared/${name}.js`));
+  const phone = 'teacher-mobile/index.html';
+  CHANGED = servedAt('teacher-mobile/shell.ts', phone);
+  [CALC, CONSTANTS, SEED] = ['calc', 'constants', 'seed-data'].map(name => '/' + servedAt(`shared/${name}.js`, phone));
   URLS = precacheUrls(distSw());
   // What every install fetches whatever changed: the pages. The looks for
   // sw.js itself are not counted: the browser makes its own after a page
@@ -65,11 +67,16 @@ async function cacheState(page) {
   );
 }
 
+async function appDrawn(page) {
+  await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
+  await expect(page.locator('body')).toContainText('Science 8');
+}
+
 // A first visit in Demo Mode, until the worker has installed and runs the page.
 async function firstVisit(page, name) {
   await page.goto(server.origin + '/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await expect(page.locator('#app-loading')).toHaveCount(0);
+  await page.waitForURL(/\/teacher-mobile\//, { timeout: 15000 });
+  await appDrawn(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) {
@@ -167,22 +174,19 @@ test('a release with one changed file downloads only it, sw.js and the pages, an
   expect(state.names).toEqual(['fullvision-c']);
   expect(state.missing['fullvision-c']).toEqual([]);
 
-  // Offline: Demo Mode, the Gradebook running the new file, and Reports
-  // (its scripts load on demand and were never opened online).
+  // Offline: the phone app in Demo Mode, running the new file, and the curriculum's wording (its files load on demand
+  // and were never asked for online).
   await context.setOffline(true);
-  await page.goto(server.origin + '/dashboard');
-  await expect(page.locator('#app-loading')).toHaveCount(0);
-  await expect(page.locator('#main')).not.toBeEmpty();
+  await page.goto(server.origin + '/teacher-mobile/');
+  await appDrawn(page);
   expect(await page.evaluate(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0)).toBe(
     true,
   );
-  await page.goto(server.origin + '/gradebook?course=sci8');
-  await expect(page.locator('#main')).not.toBeEmpty();
   expect(await page.evaluate(() => window.__fvRelease)).toBe('b');
-  await page.evaluate(r => window.Router.navigate(r), '/reports?course=sci8&tab=progress');
-  await expect(page.locator('#studio')).toBeVisible();
+  expect(await page.evaluate(() => CompetencyWording.loadBank())).toBe(true);
   await page.reload();
-  await expect(page.locator('#studio')).toBeVisible();
+  await appDrawn(page);
+  expect(await page.evaluate(() => CompetencyWording.loadBank())).toBe(true);
   await context.setOffline(false);
   expect(errors).toEqual([]);
 });
