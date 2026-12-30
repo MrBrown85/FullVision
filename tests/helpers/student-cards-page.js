@@ -73,15 +73,20 @@ function browserPage() {
   fillIn(document);
   /** Each print: the name and code on every card on the paper as the browser's print is asked for. */
   const prints = [];
+  /** The QR code on each card of the last print, as it was drawn: { name, svg }. */
+  const squares = [];
   put('print', () => {
     const drawn = [...document.querySelectorAll('svg[aria-label^="QR code for "]')];
     const nameOf = svg => svg.getAttribute('aria-label').replace('QR code for ', '');
+    squares.splice(0, squares.length, ...drawn.map(svg => ({ name: nameOf(svg), svg: svg.outerHTML })));
     prints.push(drawn.map(svg => ({ name: nameOf(svg), code: svg.parentNode.querySelector('strong').textContent })));
     heard.dispatchEvent(new NodeEvent('afterprint'));
   });
   const errors = [];
   put('reportError', error => errors.push(error));
-  return { document, prints, errors };
+  /** The browser puts the page away: another site is opened, or the app is left on a phone. */
+  const putAway = () => heard.dispatchEvent(new NodeEvent('pagehide'));
+  return { document, prints, squares, errors, putAway };
 }
 
 function classHere(id, name, students) {
@@ -148,7 +153,7 @@ export const kept = () => JSON.stringify([localStorage._store, sessionStorage._s
 export async function openPage({ server, students }) {
   localStorage.clear();
   sessionStorage.clear();
-  const { document, prints, errors } = browserPage();
+  const { document, prints, squares, errors, putAway } = browserPage();
   put('__ENV', { SUPABASE_URL: 'https://sb.test', SUPABASE_KEY: 'anon-key-for-tests' });
   put('fetch', server.fetch);
   // Today's door sends what was printed, and an unlock, by the outbox, which waits for the internet.
@@ -177,7 +182,16 @@ export async function openPage({ server, students }) {
     root = null;
     await settle();
   };
-  return { ...handsOn(document), prints, errors, show, close, words: () => document.body.textContent };
+  return {
+    ...handsOn(document),
+    prints,
+    squares,
+    errors,
+    putAway,
+    show,
+    close,
+    words: () => document.body.textContent,
+  };
 }
 
 /** Everything as it was before openPage. */
