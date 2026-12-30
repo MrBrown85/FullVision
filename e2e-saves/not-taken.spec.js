@@ -9,12 +9,13 @@ test.skip(!IS_NEW, 'The new layer only');
 const dot = (page, words) => page.getByRole('button', { name: words });
 const PROBLEM = "Some changes couldn't be saved";
 
-/** Turns down, as the database would, every request that holds one of these changes. */
+/** Turns down, as the database would, every request that holds one of these changes. `held`: takes the changes of each. */
 const turnDown =
-  isBad =>
+  (isBad, held = []) =>
   async ({ route, land }) => {
     const { p_changes: changes = [] } = route.request().postDataJSON() ?? {};
     if (!changes.some(isBad)) return (await land())();
+    held.push(...changes);
     const said = { code: 'P0001', message: 'Turned down by the test', details: null, hint: null };
     return route.fulfill({ status: 400, headers: CORS, json: said });
   };
@@ -96,10 +97,12 @@ test('two tabs: a mark from the second waits behind it, both say so, and each go
   const second = await page.context().newPage();
   await second.goto(page.url());
   await expect(dot(second, 'All changes saved')).toBeVisible();
-  saves.onSave = turnDown(gives(18));
+  const held = [];
+  saves.onSave = turnDown(gives(18), held);
   await type(page, 'Ben Cedar', 18);
   await expect(dot(page, PROBLEM)).toBeVisible();
   await type(second, 'Cleo Dale', 19);
+  await expect.poll(() => held.some(gives(19))).toBe(true); // sent, and behind the 18
   await expect(dot(second, PROBLEM)).toBeVisible();
   expect(await read('Cleo')).toBe(cleo);
   saves.onSave = null;
