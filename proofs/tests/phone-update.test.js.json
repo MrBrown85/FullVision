@@ -160,6 +160,38 @@
       "testHash": "dc0d100b6613bae2",
       "why": "A teacher's unsent marks are thrown away while another is signed in"
     },
+    "never says all is saved, nor signs out without a word, while only the submit_support_report waits": {
+      "commit": "9d1f2a161",
+      "date": "2026-12-29",
+      "failure": "expected { state: 'saved', …(1) } to match object { state: 'saving' }",
+      "fault": {
+        "find": " + v2Queue.queued('submit_support_report').length",
+        "replace": ""
+      },
+      "line": 38,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/saving.ts",
+      "sourceHash": "1a93186752ade8d8",
+      "testHash": "1b047d83d57febc0",
+      "why": "The dot says all is saved while a problem report still waits on the phone"
+    },
+    "never says all is saved, nor signs out without a word, while only the upsert_tag_score waits": {
+      "commit": "9d1f2a161",
+      "date": "2026-12-29",
+      "failure": "expected { state: 'saved', …(1) } to match object { state: 'saving' }",
+      "fault": {
+        "find": " || readBefore() !== null",
+        "replace": ""
+      },
+      "line": 38,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "door/saving.ts",
+      "sourceHash": "1a93186752ade8d8",
+      "testHash": "1b047d83d57febc0",
+      "why": "The dot says all is saved while a mark from before the update still waits on the phone"
+    },
     "opens on a phone that is full, still says the mark waits, and sends it": {
       "commit": "4ce5039b8",
       "date": "2026-12-29",
