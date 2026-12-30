@@ -111,6 +111,7 @@ scenes:
       - scroll main >> role=button[name="Plant Growth Quick Check"] @then
       - click main >> role=button[name="Plant Growth Quick Check"] @Check
   - say: 'Each student has a line for each competency. Select a level on every line. Here, Cece Adeyemi is Proficient on all three.'
+    speak: 'Each student has a line for each competency. Select a level on every line. Here, Ceecee Adeh-yemmy is Proficient on all three.'
     steps:
       - point role=region[name="Cece Adeyemi"] >> role=group[name="Data Representation"] @line
       - click role=region[name="Cece Adeyemi"] >> role=group[name="Data Representation"] >> role=button[name="Proficient"] @Here

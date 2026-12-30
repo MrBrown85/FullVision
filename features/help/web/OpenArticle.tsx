@@ -25,10 +25,10 @@ export function OpenArticle(props: {
         <Parts parts={article.parts} ways={{ ...ways, onVideo: () => setIsPlaying(true) }} />
       </article>
       <SiteLink href={ways.todayAt(`/help/${article.slug}`)}>Open in Help Site</SiteLink>
-      {isPlaying && article.video && (
+      {isPlaying && article.videoAt && (
         <Over title={article.title} holds="video" onClose={() => setIsPlaying(false)}>
           {/* oxlint-disable-next-line jsx-a11y/media-has-caption -- its captions are in the picture */}
-          <video className={css['playing']} src={`/help/video/${article.video}`} controls autoPlay playsInline />
+          <video className={css['playing']} src={article.videoAt} controls autoPlay playsInline />
         </Over>
       )}
     </>

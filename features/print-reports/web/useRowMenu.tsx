@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import { pointUnder } from '../../../ui/pointUnder.ts';
 import { LABELS, WORDS } from '../model/labels.ts';
 import type { WordedKey } from '../model/partList.ts';
 import { moveStatement, runAt, runsOf } from '../model/wording.ts';
@@ -72,10 +73,7 @@ export function useRowMenu(
       }}
     />
   );
-  const openMenu: WordsActs['openMenu'] = (of, at, button) => {
-    const { left, bottom } = button.getBoundingClientRect();
-    setOpen({ of, at, button, point: { x: left, y: bottom + 4 } });
-  };
+  const openMenu: WordsActs['openMenu'] = (of, at, button) => setOpen({ of, at, button, point: pointUnder(button) });
   return { menu, openMenu };
 }
 

@@ -231,6 +231,15 @@
   to = "/login.html"
   status = 200
 
+# The Help videos have a site of their own (help/video/videos.json). A video's
+# old address, in a page still open or saved, goes on to it; that site sends a
+# plain name to its current file. The posters are still files here, and a file
+# is served before this rule is read.
+[[redirects]]
+  from = "/help/video/*"
+  to = "https://fullvision-help-video.netlify.app/:splat"
+  status = 301
+
 # The Student Page's code on a printed report (shared/report-student-page.ts)
 # reads HTTPS://FULLVISION.CA/S: in capitals the code is an inch square. /s/
 # itself is a folder with a page, so this rule never shadows it.

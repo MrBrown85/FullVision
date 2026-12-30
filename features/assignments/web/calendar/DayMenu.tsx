@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { dayWords } from '../../../../data-api/dayNumbers.ts';
 import type { ClassId } from '../../../../data-api/ids.ts';
 import type { NoSchoolElsewhere, NoSchoolTold } from '../../../../data-api/noSchool.ts';
@@ -12,6 +12,39 @@ import { usePage } from '../pageContext.ts';
 import css from './Calendar.module.css';
 import type { CalendarPage } from './useCalendar.ts';
 
+/** No School on a day, put on or taken off. Null for the other classes till they are read and one has school that day. */
+function useNoSchool(page: CalendarPage, day: number, onClose: () => void) {
+  const { classId } = usePage();
+  const isOff = useDoor(() => readNoSchool(classId).includes(day));
+  const [others, setOthers] = useState<readonly NoSchoolElsewhere[] | null>(null);
+  const isReading = useRef(false);
+  const done = (told: NoSchoolTold | null) => {
+    onClose();
+    if (told) page.history.push({ ...told, title: dayWords(day), piece: null });
+  };
+  const mark = async () => {
+    if (isReading.current) return;
+    isReading.current = true;
+    const elsewhere = await readNoSchoolElsewhere(classId, day);
+    if (elsewhere.length) setOthers(elsewhere);
+    else done(markNoSchool([classId], day));
+  };
+  const failed = (failure: unknown) => {
+    onClose();
+    reportError(failure);
+  };
+  return {
+    isOff,
+    others,
+    change: () => (isOff ? done(markSchool(classId, day)) : void mark().catch(failed)),
+    answer: (ids: readonly ClassId[] | null) => (ids ? done(markNoSchool([classId, ...ids], day)) : onClose()),
+    /** The menu asks to close once a line is chosen too. It stays while the classes are read: closed, it asks about none. */
+    close: () => {
+      if (!isReading.current) onClose();
+    },
+  };
+}
+
 /** A school day's menu: No School on it, or a new assessment. */
 export function DayMenu(props: {
   readonly page: CalendarPage;
@@ -20,27 +53,9 @@ export function DayMenu(props: {
   readonly onNew: (from: number, to: number) => void;
   readonly onClose: () => void;
 }) {
-  const { page, day, onClose } = props;
-  const { classId } = usePage();
-  const isOff = useDoor(() => readNoSchool(classId).includes(day));
-  const [others, setOthers] = useState<readonly NoSchoolElsewhere[] | null>(null);
-  const done = (told: NoSchoolTold | null) => {
-    onClose();
-    if (told) page.history.push({ ...told, title: dayWords(day), piece: null });
-  };
-  const mark = async () => {
-    const elsewhere = await readNoSchoolElsewhere(classId, day);
-    if (elsewhere.length) setOthers(elsewhere);
-    else done(markNoSchool([classId], day));
-  };
-  if (others)
-    return (
-      <Elsewhere
-        day={day}
-        others={others}
-        onAnswer={ids => (ids ? done(markNoSchool([classId, ...ids], day)) : onClose())}
-      />
-    );
+  const { day, onClose } = props;
+  const { isOff, others, change, answer, close } = useNoSchool(props.page, day, onClose);
+  if (others) return <Elsewhere day={day} others={others} onAnswer={answer} />;
   return (
     <PointMenu
       label={dayWords(day)}
@@ -53,13 +68,11 @@ export function DayMenu(props: {
       ]}
       isByKey
       onChoose={id => {
-        if (id === 'new') {
-          onClose();
-          props.onNew(day, day);
-        } else if (isOff) done(markSchool(classId, day));
-        else void mark().catch(reportError);
+        if (id === 'school') return change();
+        onClose();
+        props.onNew(day, day);
       }}
-      onClose={() => undefined}
+      onClose={close}
     />
   );
 }

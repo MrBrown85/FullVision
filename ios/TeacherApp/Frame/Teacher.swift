@@ -14,6 +14,8 @@ final class Teacher {
     case open
     /// Signed in to an account set to be deleted on that day: Restore, or Continue Deletion.
     case restore(String)
+    /// The phone has no room to open it.
+    case full
     case failed(String)
   }
 
@@ -39,7 +41,7 @@ final class Teacher {
   @ObservationIgnored let store: Store
   @ObservationIgnored private let resources: Bundle
   @ObservationIgnored private var watching: Task<Void, Never>?
-  /// Signing in, or starting Demo Mode, opens the app itself, so the loading screen it shows meanwhile must not.
+  /// The app is opening, or a sign-in is about to open it, so the loading screen shown meanwhile must not open it too.
   @ObservationIgnored private var isStarting = false
   /// The picker's list as it was last read.
   @ObservationIgnored private var listed: [Door.ClassChoice] = []
@@ -105,6 +107,8 @@ final class Teacher {
 
   /// Opens the data layer on the class last open, as the phone page does when it loads.
   func open() async {
+    isStarting = true
+    defer { isStarting = false }
     phase = .opening
     do {
       try await engine.start()
@@ -120,7 +124,7 @@ final class Teacher {
       phase = .open
       watch()
     } catch {
-      phase = .failed(Self.didNotOpen)
+      phase = (error as? Engine.Failure)?.isFull == true ? .full : .failed(Self.didNotOpen)
     }
     await letOldWorkGo()
   }
@@ -138,8 +142,6 @@ final class Teacher {
   }
 
   func startDemo() async {
-    isStarting = true
-    defer { isStarting = false }
     account.startDemo()
     await open()
   }

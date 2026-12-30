@@ -137,6 +137,7 @@ export default defineConfig({
         }))
       : []),
   ],
+  // Each builds its pages first. A slow machine of GitHub's was still building after 60 seconds, twice in one day.
   webServer: [
     !newAppAlone && {
       // Build dist/ with dummy credentials, then serve it through the
@@ -149,7 +150,7 @@ export default defineConfig({
       // An explicit PORT always starts its own server, so a second worktree
       // never tests another worktree's dist/.
       reuseExistingServer: !process.env.CI && !process.env.PORT,
-      timeout: 60_000,
+      timeout: 120_000,
     },
     {
       // The new web app (app/): built, then served as it is.
@@ -157,7 +158,7 @@ export default defineConfig({
       port: NEW_APP_PORT,
       env: { ...process.env, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' },
       reuseExistingServer: !process.env.CI && !process.env.PORT,
-      timeout: 60_000,
+      timeout: 120_000,
     },
   ].filter(server => !!server),
 });

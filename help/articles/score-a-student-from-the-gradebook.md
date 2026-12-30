@@ -79,6 +79,33 @@ walk:
     done:
       see: body:not(:has([role=dialog])) [aria-label$='Plate Boundaries Explainer: Missing']
       alt: The Gradebook, with the Missing mark in Cece Adeyemi's cell.
+video: score-a-student-from-the-gradebook.mp4
+length: 0:58
+scenes:
+  - say: 'One student can be scored on one assessment without leaving the Gradebook.'
+    steps:
+      - click role=link[name="Gradebook"] @Gradebook
+  - say: 'Find the student''s row and the assessment''s column, then select the cell where they meet. Here it is the first student, under Plate Boundaries Explainer.'
+    steps:
+      - point role=rowheader[name=/^Cece Adeyemi/] @row
+      - point role=columnheader >> text="Plate Boundaries Explainer" @column
+      - click role=gridcell[name=/^Cece Adeyemi, Plate Boundaries Explainer/] @Explainer
+  - say: 'The grader opens, with the rubric at the right. Select a level for each criterion. Here it is Proficient for Research Quality, for Critical Analysis and for Presentation.'
+    steps:
+      - click role=group[name="Research Quality"] >> role=button[name="Proficient"] @Quality
+      - click role=group[name="Critical Analysis"] >> role=button[name="Proficient"] @Analysis
+      - click role=group[name="Presentation"] >> role=button[name="Proficient"] @Presentation
+  - say: 'The minus and plus on a chosen level adjust it. Overall Comment, at the foot, takes a comment on the whole piece.'
+    steps:
+      - point role=group[name="Presentation"] >> role=button[name="Proficient"] >> xpath=.. @minus
+      - point role=textbox[name=/overall comment/i] >> xpath=../.. @Comment
+  - say: 'Each choice is saved as it is made. When the levels are right, choose Done.'
+    steps:
+      - click role=button[name="Done"] @Done
+  - say: 'The score is now in the cell. The dashed outline means Draft: graded, but not returned.'
+    steps:
+      - point role=gridcell[name=/^Cece Adeyemi, Plate Boundaries Explainer/] @score
+      - point role=gridcell[name=/^Cece Adeyemi, Plate Boundaries Explainer/] @outline
 ---
 
 1. Choose **Gradebook**.

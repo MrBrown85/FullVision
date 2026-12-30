@@ -66,6 +66,34 @@ walk:
       - click role=button[name="Re-enrol"]
     alt: The Withdrawn list, with Re-enrol ringed beside Cece Adeyemi.
     crop: role=region[name="Withdrawn (1)"]
+video: withdraw-a-student.mp4
+length: 0:55
+scenes:
+  - say: 'A student who leaves a class is withdrawn, and their scores are kept. Open Class Settings, select Science 8, then open the Students tab.'
+    steps:
+      - click role=link[name="Class Settings"]
+      - click role=button[name=/^Science 8/]
+      - click role=tab[name="Students"] @tab
+  - say: 'Find the student in the list. Open the menu at the end of the row, and choose Withdraw.'
+    steps:
+      - point role=textbox[name="First name, Cece Adeyemi"] @student
+      - click role=button[name="More for Cece Adeyemi"] @menu
+      - click role=menuitem[name="Withdraw"]
+  - say: 'A message says what will happen. The student leaves the roster, the Gradebook and reports. To go ahead, choose Withdraw.'
+    steps:
+      - point role=alertdialog @message
+      - click role=alertdialog >> role=button[name="Withdraw"]
+  - say: 'Below the class list is a second list, Withdrawn. The student is now there.'
+    steps:
+      - scroll role=region[name="Withdrawn (1)"] @Below
+      - point role=region[name="Withdrawn (1)"] @second
+  - say: 'If they come back, choose Re-enrol. Their scores, observations and reports come back with them.'
+    steps:
+      - point role=button[name="Re-enrol"] @come
+  - say: 'Delete Permanently erases their work in this class, and cannot be undone. To keep a copy first, choose Download Records.'
+    steps:
+      - point role=button[name="Delete Permanently…"] @Permanently
+      - point role=button[name="Download Records"] @copy
 ---
 
 1. On the Dashboard, choose **Class Settings**.

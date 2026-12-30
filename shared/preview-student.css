@@ -87,7 +87,8 @@
   border-radius: 44px;
 }
 .ps-device-phone .ps-screen {
-  padding-top: 30px;
+  /* The clock's place. A border, so the page scrolls away under it, as the header sticks below it. */
+  border-top: 30px solid transparent;
   width: 390px;
   height: var(--ps-h);
   border-radius: 34px;

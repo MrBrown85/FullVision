@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useRef, useState } from 'react';
 import type { Point } from '../../../ui/PointMenu.tsx';
 import { PointMenu } from '../../../ui/PointMenu.tsx';
+import { pointUnder } from '../../../ui/pointUnder.ts';
 import { LABELS } from '../model/labels.ts';
 
 const LINES = [
@@ -10,11 +11,6 @@ const LINES = [
     { id: 'scan', name: LABELS.addScan },
   ],
 ] as const;
-
-function under(name: HTMLElement): Point {
-  const { left, bottom } = name.getBoundingClientRect();
-  return { x: left + 12, y: bottom + 4 };
-}
 
 /** The name of someone with nothing in, and what can be done about it. Missing is not here: it can change a grade. */
 export function NotInMenu(props: {
@@ -54,7 +50,7 @@ export function NotInMenu(props: {
         title={spoken}
         aria-haspopup="menu"
         aria-expanded={at !== null}
-        onClick={({ currentTarget }) => setAt(under(currentTarget))}
+        onClick={({ currentTarget }) => setAt(pointUnder(currentTarget, 12))}
       >
         {props.children}
       </button>

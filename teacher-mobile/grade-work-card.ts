@@ -4,10 +4,12 @@
    status track and Grade From Paper), the strip pinned at the top while a card scrolls, and one student's To Grade list.
    The pictures are put in by grade-photos.ts. */
 
-import { toAssessmentId, toClassId } from '../data-api/ids.ts';
+import { toAssessmentId, toClassId, toStudentId } from '../data-api/ids.ts';
+import { readAssessment } from '../data-api/assessments.ts';
 import { readMarking } from '../data-api/marking.ts';
 import { readMark } from '../data-api/marks.ts';
 import { html, raw, type SafeHtml } from '../shared/html.ts';
+import { keptCells, keptWords } from './add-work-kept.ts';
 import { MGradeAudio } from './grade-audio.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 import {
@@ -136,6 +138,16 @@ export function pinHtml(cid: string, a: One, st: One, unit: Unit) {
 
 /* ── One student's To Grade list ────────────────────────────── */
 
+const addWorkAct = html`<span class="m-scard-tograde-act m-scard-add">${CAMERA_SVG}Add Work</span>`;
+
+/** Photos this phone still has for the student, with why they weren't added. Add Work opens with them. */
+function keptHtml(cid: string, { studentId, assessmentId }: ReturnType<typeof keptCells>[number]) {
+  const cell = { classId: toClassId(cid), studentId, assessmentId };
+  const why = keptWords(cell, nameFor(cid, studentId));
+  const title = readAssessment(cell.classId, assessmentId)?.title ?? '';
+  return html`<button type="button" class="m-scard-tograde-row" data-action="m-add-work" data-sid="${studentId}" data-aid="${assessmentId}" data-then="grade"><span class="m-scard-return-body"><span class="m-scard-return-title">${title}</span><span class="m-scard-return-sub">${why}</span></span>${addWorkAct}</button>`;
+}
+
 /** Work waiting is blue with the camera; Missing is amber (the board "Student Card With To Grade"). */
 function rowHtml(cid: string, sid: string, { a, kind }: ReturnType<typeof studentList>[number]) {
   const isGrade = kind === 'grade';
@@ -143,16 +155,21 @@ function rowHtml(cid: string, sid: string, { a, kind }: ReturnType<typeof studen
     ? html`<span class="m-scard-return-sub m-scard-sent">${CAMERA_SVG}${sentLine({ enrollment_id: sid, assessment_id: a.id }, null, cid)}</span>`
     : html`<span class="m-scard-return-sub${isMissing(cid, sid, a.id) ? ' m-scard-missing' : ''}">${notInLine(cid, a, sid)}</span>`;
   const opens = raw(isGrade ? 'data-only="student"' : 'data-then="grade"');
-  return html`<button type="button" class="m-scard-tograde-row" data-action="${isGrade ? 'm-assess-grade' : 'm-add-work'}" data-sid="${sid}" data-aid="${a.id}" ${opens}><span class="m-scard-return-body"><span class="m-scard-return-title">${a.title}</span>${line}</span><span class="m-scard-tograde-act${isGrade ? '' : ' m-scard-add'}">${isGrade ? 'Grade' : html`${CAMERA_SVG}Add Work`}</span></button>`;
+  return html`<button type="button" class="m-scard-tograde-row" data-action="${isGrade ? 'm-assess-grade' : 'm-add-work'}" data-sid="${sid}" data-aid="${a.id}" ${opens}><span class="m-scard-return-body"><span class="m-scard-return-title">${a.title}</span>${line}</span>${isGrade ? html`<span class="m-scard-tograde-act">Grade</span>` : addWorkAct}</button>`;
 }
 
-/** The work waiting, with Grade, then the pieces not in, with Add Work: on the student card and View Profile. '' when
+/** The work waiting, with Grade, then photos that weren't added and the pieces not in, with Add Work: on the student card and View Profile. '' when
     there is nothing, or the class takes no work. */
 export function studentListHtml(cid: string, st: ById) {
   const sid = st?.id;
-  const rows = sid ? studentList(cid, sid) : [];
-  if (!sid || !rows.length) return '';
+  if (!sid) return '';
+  const kept = keptCells(toClassId(cid), toStudentId(sid));
+  const isKept = (aid: string) => kept.some(({ assessmentId }) => assessmentId === aid);
+  const rows = studentList(cid, sid).filter(({ a, kind }) => kind === 'grade' || !isKept(a.id));
+  if (!rows.length && !kept.length) return '';
+  const [grade, missing] = [rows.filter(({ kind }) => kind === 'grade'), rows.filter(({ kind }) => kind !== 'grade')];
+  const own = (some: typeof rows) => some.map(row => rowHtml(cid, sid, row));
   return String(
-    html`<div class="m-scard-tograde"><div class="m-scard-return-head">To Grade</div>${rows.map(row => rowHtml(cid, sid, row))}</div>`,
+    html`<div class="m-scard-tograde"><div class="m-scard-return-head">To Grade</div>${own(grade)}${kept.map(cell => keptHtml(cid, cell))}${own(missing)}</div>`,
   );
 }

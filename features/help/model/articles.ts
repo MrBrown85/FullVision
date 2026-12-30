@@ -17,6 +17,8 @@ export interface Article {
   readonly pages: readonly string[];
   /** Its video's file. */
   readonly video: string | null;
+  /** Where that video plays from: the videos' own site. */
+  readonly videoAt?: string | null;
   readonly parts: readonly Part[];
 }
 

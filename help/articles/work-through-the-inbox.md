@@ -94,6 +94,34 @@ done:
   see: role=button[name=/^Cece Adeyemi. To Grade, On Paper/]
   alt: Cece Adeyemi's card, now shown as work to grade, and 15 Not In.
   crop: role=region[name="Inbox"]
+video: work-through-the-inbox.mp4
+length: 0:58
+scenes:
+  - say: 'Work that students hand in waits in the Inbox, on the Dashboard. Each stack is one assessment. The number on it is how many are waiting.'
+    steps:
+      - point role=region[name="Inbox"] @Inbox
+      - point role=button[name=/^Light Refraction Lab, 4 to grade/] @stack
+  - say: 'Select a stack, here Light Refraction Lab. Then select the work of one student.'
+    steps:
+      - click role=button[name=/^Light Refraction Lab, 4 to grade/] @Lab
+      - click role=button[name=/^Ines Larsen\. Open in the grader/] @student
+  - say: 'It opens beside the rubric. Select a level for each criterion. Here it is Proficient for Scientific Inquiry, and for Data & Analysis.'
+    speak: 'It opens beside the rubric. Select a level for each criterion. Here it is Proficient for Scientific Inquiry, and for Data and Analysis.'
+    steps:
+      - click role=group[name="Scientific Inquiry"] >> role=button[name="Proficient"] @Inquiry
+      - click role=group[name="Data & Analysis"] >> role=button[name="Proficient"] @Analysis
+  - say: 'Scroll down to reach the rest. Communication is Proficient too.'
+    steps:
+      - scroll role=group[name="Communication"] @Scroll
+      - click role=group[name="Communication"] >> role=button[name="Proficient"] @Proficient
+  - say: 'The grade is a draft until it is returned. Choose Return & Next. The student can now see the grade, and the next work in the stack opens.'
+    speak: 'The grade is a draft until it is returned. Choose Return and Next. The student can now see the grade, and the next work in the stack opens.'
+    steps:
+      - click role=button[name="Return & Next"]
+  - say: 'Keep going, one student after another. To stop, choose Done. On the Dashboard, the number To Grade has gone down.'
+    steps:
+      - click role=dialog[name="Light Refraction Lab"] >> role=button[name="Done"]
+      - point role=link[name=/^32 to grade, 2 not returned/] @number
 ---
 
 1. In the **Inbox** on the Dashboard, select a stack of work, here **Light Refraction Lab** with the number 4. The number is how many are waiting.

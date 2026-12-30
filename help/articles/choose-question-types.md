@@ -214,6 +214,51 @@ done:
   see: role=group[name="Add Picture"]
   alt: The box for a picture on the question, with Choose Picture in it.
   crop: role=group[name=/^Question/]
+video: choose-question-types.mp4
+length: 1:07
+scenes:
+  - say: 'A quiz can mix eight types of question. In Assignments, select the arrow beside New Assessment, then choose New Quiz.'
+    steps:
+      - click role=link[name="Assignments"]
+      - click role=button[name="More Ways to Add"] @arrow
+      - click role=menuitem[name="New Quiz"]
+  - say: 'The first question is a Choice question. Type the question, then the choices.'
+    steps:
+      - scroll role=group[name=/^Question/] >> role=textbox[name="Question"] @first
+      - fill role=textbox[name="Question"] | Which unit is plant height measured in? @Type
+      - fill role=textbox[name=/^Choice A/] | Grams @choices
+      - fill role=textbox[name=/^Choice B/] | Centimetres @choices
+  - say: 'Select the circle beside the right answer.'
+    steps:
+      - click role=radio[name=/Centimetres/] @circle
+  - say: 'The other types are under Add Question. Here, choose Short Answer.'
+    steps:
+      - scroll role=group[name="Add Question"] @other
+      - point role=group[name="Add Question"] @under
+      - click role=group[name="Add Question"] >> role=button[name="Short Answer"] @Answer
+  - say: 'Type the question, then the answer under Accepted Answers.'
+    steps:
+      - scroll role=group[name="Accepted Answers"] @Type
+      - fill role=textbox[name="Question"] | What is the green pigment in leaves called? @question
+      - fill role=group[name="Accepted Answers"] >> role=textbox | chlorophyll @Answers
+  - say: 'To see how an answer would be scored, type it in Test an Answer. This one has a capital letter, and it is still Right.'
+    steps:
+      - scroll role=textbox[name="Test an Answer"] @see
+      - fill role=textbox[name="Test an Answer"] | Chlorophyll @Test
+      - point role=textbox[name="Test an Answer"] @still
+  - say: "For an answer in the student's own words, choose Text. The teacher scores every Text answer."
+    steps:
+      - scroll role=group[name="Add Question"] >> role=button[name="Text"] @For
+      - click role=group[name="Add Question"] >> role=button[name="Text"] @Text
+      - scroll role=textbox[name="Question"] @teacher
+      - fill role=textbox[name="Question"] | What would you test next to be more sure? @teacher
+  - say: 'Passage is for a reading with questions under it. Those questions can be any type.'
+    steps:
+      - scroll role=group[name="Add Question"] @Passage
+      - point role=group[name="Add Question"] >> role=button[name="Passage"] @reading
+  - say: 'The steps on this page show how to set the right answer for every type.'
+    steps:
+      - point role=group[name="Add Question"] @right
 ---
 
 Each type is added while a quiz is being made. For the rest of the form, see [Make a Quiz](make-a-quiz). All the types can be tried in one new quiz, in the order below. To close it without saving, choose **Cancel**, then **Discard**.

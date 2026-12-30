@@ -129,6 +129,7 @@ video: write-comments.mp4
 length: 0:54
 scenes:
   - say: 'Report comments are written in Reporting. It opens at Write Comments. Select a student in the class list. Here it is Cece.'
+    speak: 'Report comments are written in Reporting. It opens at Write Comments. Select a student in the class list. Here it is Ceecee.'
     steps:
       - click role=link[name="Reporting"] @Reporting
       - click role=link[name=/^Cece Adeyemi/] @student

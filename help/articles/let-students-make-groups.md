@@ -113,6 +113,42 @@ walk:
     done:
       see: role=dialog[name="1 Group Asking to Work Together"]
       alt: One group left to answer.
+video: let-students-make-groups.mp4
+length: 1:04
+scenes:
+  - say: 'For group work, students can form their own groups, and the teacher approves them. Start in Assignments, and choose New Assessment.'
+    steps:
+      - click role=link[name="Assignments"] @Assignments
+      - click role=link[name="New Assessment"] @Assessment
+  - say: 'Type the Assignment Title, and choose a Category.'
+    steps:
+      - fill role=textbox[name="Assignment Title"] | Plate Boundary Skit @Title
+      - select role=combobox[name="Category"] | Projects & Communication @Category
+  - say: 'Beside the students, choose Group. Pair works the same way.'
+    steps:
+      - click role=button[name="Group"] @Group
+  - say: 'Further down is Do Students Send You Their Work? Choose Yes.'
+    steps:
+      - scroll role=group[name="Do Students Send You Their Work?"] @Further
+      - click role=group[name="Do Students Send You Their Work?"] >> role=button[name="Yes"] @Yes
+  - say: 'Now a new switch appears, back up with the students. Turn on Students Make Their Own Groups.'
+    steps:
+      - scroll role=switch[name="Students Make Their Own Groups"] @back
+      - click role=switch[name="Students Make Their Own Groups"] @Groups
+  - say: 'With My Permission is already on, so each group waits for an answer. Below it, a limit can be set on the size.'
+    steps:
+      - point text="With My Permission" >> xpath=../.. @Permission
+      - point text="How Many in a Group?" >> xpath=.. @limit
+  - say: 'Beside Scoring, choose how the work is scored, here Complete/Incomplete. Then choose Create Assessment.'
+    speak: 'Beside Scoring, choose how the work is scored, here Complete or Incomplete. Then choose Create Assessment.'
+    steps:
+      - scroll role=button[name="Complete/Incomplete"] @Scoring
+      - click role=button[name="Complete/Incomplete"] @Incomplete
+      - click role=button[name="Create Assessment"] @Create
+  - say: 'The new assessment goes to the foot of the list, marked Group. When students form a group, the request comes to the Inbox on the Dashboard.'
+    steps:
+      - scroll main >> article:has-text("Group"):has-text("Complete/Incomplete") @new
+      - point role=article[name="Plate Boundary Skit"] @marked
 ---
 
 The class needs **Send Work** on, under Student Page in **Class Settings**: see [Turn On the Student Page and Print Cards](turn-on-the-student-page-and-print-cards).
