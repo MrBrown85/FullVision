@@ -26,6 +26,9 @@ function keptIn(uploads: readonly string[]) {
   );
 }
 
+/** Safari can't read a picture that came from the device once the device has let it go, and these outlast that. */
+const copyOf = async (picture: Blob): Promise<Blob> => new Blob([await picture.arrayBuffer()], { type: picture.type });
+
 /** Its pages, in order. None when any is no longer on this device: part of a piece of work is never added as the whole. */
 export async function openKeptWork(upload: string): Promise<readonly WorkPage[]> {
   const [own] = keptIn([upload]);
@@ -34,7 +37,13 @@ export async function openKeptWork(upload: string): Promise<readonly WorkPage[]>
   const { files } = layer();
   const pages = work.pages.map(async (page): Promise<WorkPage> => {
     const [blob, thumb] = await Promise.all([files.open(classId, page, 'whole'), files.open(classId, page, 'small')]);
-    return { blob, thumb, hash: page.sha256 ?? '', width: page.width ?? 0, height: page.height ?? 0 };
+    return {
+      blob: await copyOf(blob),
+      thumb: await copyOf(thumb),
+      hash: page.sha256 ?? '',
+      width: page.width ?? 0,
+      height: page.height ?? 0,
+    };
   });
   return Promise.all(pages).catch(() => []);
 }

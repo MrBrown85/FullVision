@@ -18,7 +18,10 @@ export function memoryStore(device: string): Store {
     onOtherTab: () => () => undefined,
     async add(change: Change) {
       const kept = at(change.classId);
-      classes.set(change.classId, { ...kept, waiting: [...kept.waiting, change] });
+      const { changes = [], files: old = [] } = change.inPlaceOf ?? {};
+      const refused = kept.refused.filter(each => !changes.includes(each.change.id));
+      classes.set(change.classId, { ...kept, waiting: [...kept.waiting, change], refused });
+      for (const id of old) files.delete(id);
     },
     async land({ classId, number, marks, whole, answered, refused }: Landing) {
       const kept = at(classId);

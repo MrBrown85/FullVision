@@ -315,13 +315,15 @@ async function save(mode: HowAdded): Promise<AddWorkSaved | void> {
   state.busy = true;
   state.msg = '';
   draw();
-  const sent = await sendPages(cell, state.pages, mode, state.conflict?.work.seen ?? '');
+  const sent = await sendPages(cell, state.pages, mode, state.conflict?.work.seen ?? '', state.kept);
   const result = sent.why ?? 'sent';
   if (result === 'sent') {
     await keptAreIn(state.kept);
     filed(state.cid, state.aid);
   }
   if (seq !== _seq || _s !== state) return { result };
+  // Turned down again: the phone has them under this upload now.
+  if (sent.why && sent.upload) state.kept = [sent.upload];
   state.busy = false;
   if (result === 'sent') {
     advance(state);
