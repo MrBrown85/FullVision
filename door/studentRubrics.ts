@@ -1,9 +1,9 @@
 // How one student did on each criterion of a rubric, over every assessment that used it, the oldest first.
 import type { RubricLevels } from '../data-api/studentRubrics.ts';
+import { levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { sum } from '../layer/grades/numbers.ts';
-import { isOut, rowLevel } from '../layer/grades/piece.ts';
 import { stepNearest } from '../layer/grades/scale.ts';
 import { levelText, stepText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
@@ -16,13 +16,6 @@ import type { WorkRubric } from './rubricOf.ts';
 import { rubricOf } from './rubricOf.ts';
 
 export type * from '../data-api/studentRubrics.ts';
-
-/** The level given on a rubric's row, whatever it is worth. Null with none, and on Missing and Excused work. */
-export function levelOnRow(grades: Grades, student: StudentId, piece: Piece, key: string): number | null {
-  const row = piece.rubric?.rows.find(each => each.key === key);
-  const marked = grades.mark(student, piece);
-  return row && !isOut(marked) ? rowLevel(row, marked) : null;
-}
 
 /** Each counted its Factor times, as every average of levels is. */
 function meanOf(scores: readonly { readonly value: number; readonly piece: Piece }[]): number {

@@ -9,6 +9,7 @@ import type { Grades } from '../layer/grades/grades.ts';
 import { oneDecimal } from '../layer/grades/numbers.ts';
 import { classShown, overallShown } from '../layer/grades/overall.ts';
 import { readingsOn } from '../layer/grades/reading.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
 import { figure, NONE, percentText, pointsText } from '../layer/grades/words.ts';
 import { DIBELS_LEVELS } from '../shared/constants.ts';
 import { courseBlockLabel } from '../shared/data-courses-terms.ts';
@@ -39,7 +40,7 @@ function scoreOf(grades: Grades, studentId: StudentId, piece: Piece, as: ScoresA
   const late = grades.mark(studentId, piece).status === 'late';
   if (piece.scoring === 'reading' && cell.kind === 'none') return readingOf(grades, studentId, piece);
   if (cell.kind === 'points') {
-    const percent = (cell.points / (cell.outOf ?? piece.outOf)) * 100;
+    const percent = pointsPercent(cell.points, cell.outOf ?? piece.outOf);
     const level = cell.level ? figure(cell.level) : NONE;
     return { text: { points: cell.text, percent: percentText(percent), proficiency: level }[as], mark: '', late };
   }

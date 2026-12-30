@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { grader } from './new-grader.js';
 
@@ -673,6 +673,13 @@ test.describe('in Demo Mode', () => {
     await expect(page).not.toHaveURL(/assignments\/new/);
     await openQuiz(page, CELLS, '&view=question');
     await expect(question.getByRole('textbox', { name: /^Points for This Answer/ })).toHaveValue('0');
+    if (!ON_LIVE_LAYER) {
+      // The old data layer isn't changed: it reads every answer to such a question as Right.
+      await expect(question).toContainText('6 of 6 right');
+      await expect(signs).toHaveCount(1);
+      await expect(signs).toHaveAccessibleName('Right');
+      return;
+    }
     await isAsAnswered();
     await button(page, 'Show the 3 other answers').click();
     await question.locator('li[data-glide]').last().getByRole('listitem').first().getByRole('button').first().click();

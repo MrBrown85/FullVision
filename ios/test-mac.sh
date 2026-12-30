@@ -20,11 +20,30 @@ case "${DEVELOPER_DIR:-$(xcode-select -p)}" in
   *Xcode*) ;;
   *) [ -d /Applications/Xcode.app ] && export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ;;
 esac
-node scripts/build-door-pack.mjs --out ios/build/door-pack
+# The iPhone app's own pack, for TeacherKit's tests, with what their server knows (TeacherKitTests/OneClass.swift): the sample
+# class and the teacher's own things, as the new database's `exchange` gives them whole. In a folder of their own, not
+# where the app's own build looks.
+node scripts/build-teacher-pack.mjs --out ios/build/kit-pack
+node --input-type=module - <<'JS'
+import { readFileSync, writeFileSync } from 'node:fs';
+import { movedTo, sampleOf } from './layer/demo/sample.ts';
+import { demoServer } from './layer/demo/server.ts';
+const teacher = 'aaaaaaaa-0000-4000-8000-00000000000a';
+const now = () => Date.now();
+const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), now());
+const held = { [sample.id]: sampleOf(sample), [teacher]: { things: sample.own } };
+const server = demoServer({ now, classIds: () => [sample.id], classOf: id => held[id], isOwn: id => id === teacher });
+const whole = {};
+for (const classId of Object.keys(held))
+  whole[classId] = await server.exchange({ device: 'build', classId, since: null, changes: [] });
+writeFileSync('ios/build/kit-pack/answers.json', JSON.stringify({ my_classes: await server.classes(), exchange: whole }));
+JS
 # The Swift that asks the pack, which is never committed.
 node scripts/door-swift.mjs
-# The one class the tests' server knows (TeacherKitTests/OneClass.swift).
-node --input-type=module - <<'JS'
+if [ "${1:-}" != TeacherKit ]; then
+  # The Mac app's pack, on the old data layer, and the one class its tests' server knows (StandInServer.swift).
+  node scripts/build-door-pack.mjs --out ios/build/door-pack
+  node --input-type=module - <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs';
 import { MADE_CLASS } from './features/print-reports/tests/madePaper.ts';
 import { syntheticClass } from './tests/eval-fixture.js';
@@ -37,6 +56,7 @@ writeFileSync('ios/build/door-pack/answers.json', JSON.stringify(answers));
 const web = JSON.parse(readFileSync('features/print-reports/tests/sides.json', 'utf8'));
 writeFileSync('ios/build/door-pack/report-class.json', JSON.stringify({ reports: MADE_CLASS, ...web }));
 JS
+fi
 # Four tests at once in a package. Each test runs the web's data layer in its own JavaScript engine, and with every
 # test's engine asking for memory at the same moment the system's JavaScript library stops the run inside its own
 # allocator (signal 5 in pas_bitfit_directory_get_first_free_view: nine times on Dec 22 2026, on main too, more often

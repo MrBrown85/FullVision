@@ -3,6 +3,7 @@ import type { PointsShown, RowShown } from '../data-api/rowGrades.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Marked } from '../layer/grades/marked.ts';
 import { competencyLevel, rubricLevel } from '../layer/grades/piece.ts';
+import { fillOf, pointsPercent } from '../layer/grades/scale.ts';
 import type { Scale } from '../layer/grades/scale.ts';
 import { figure, percentText, pointsText, stepName, stepText } from '../layer/grades/words.ts';
 import { parsePointsInput } from '../shared/constants.ts';
@@ -39,7 +40,7 @@ export const readRowShown = kept(
         level: at.level,
         word: stepName(at.value),
         mixed: at.isMixed,
-        wholePercent: average === null ? '' : percentText((average / 4) * 100),
+        wholePercent: average === null ? '' : percentText(fillOf(average)),
       };
     }),
 );
@@ -47,7 +48,7 @@ export const readRowShown = kept(
 const shown = (points: number, outOf: number): PointsShown => ({
   points: pointsText(points),
   outOf: pointsText(outOf),
-  percent: `${figure((points / outOf) * 100)}%`,
+  percent: `${figure(pointsPercent(points, outOf))}%`,
   bonus: points > outOf,
 });
 

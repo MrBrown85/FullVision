@@ -2,7 +2,7 @@
 // a Both class. Nothing else writes a grade out.
 import type { GradedClass, Piece } from './graded-class.ts';
 import { clamp, direction, oneDecimal, onPaper, wholeNumber } from './numbers.ts';
-import { levelRead, percentOf, stepNearest } from './scale.ts';
+import { fillOf, levelRead, percentOf, pointsPercent, stepNearest } from './scale.ts';
 import type { Level } from './scale.ts';
 
 type Reads = Pick<GradedClass, 'style' | 'scale'>;
@@ -54,7 +54,7 @@ export const classWord = ({ style }: Reads, value: number): string =>
 
 /** How full a bar of a level is, in percent, to agree with the figure beside it. */
 export const barOf = ({ style, scale }: Reads, value: number): number =>
-  style === 'proficiency' ? (clamp(value, 0, 4) / 4) * 100 : percentOf(value, scale);
+  style === 'proficiency' ? fillOf(value) : percentOf(value, scale);
 
 /** "+0.2", or "+5%" in a Letter class: between the two as they are printed. */
 export function changeText({ style, scale }: Reads, before: number, after: number): string {
@@ -99,7 +99,7 @@ export const forStudents = {
 
 /** "8 / 9 · 89%" */
 export const pointsRead = (points: number, outOf: number): string =>
-  `${pointsText(points)} / ${pointsText(outOf)} · ${percentText((points / outOf) * 100)}`;
+  `${pointsText(points)} / ${pointsText(outOf)} · ${percentText(pointsPercent(points, outOf))}`;
 
 /** A score times its Factor, beside the score: 5 of 6 at 4× is 20 of 24. Null: it counts once. */
 export const factored = ({ factor }: Piece, points: number, outOf: number) =>
