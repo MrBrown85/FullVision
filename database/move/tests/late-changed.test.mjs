@@ -151,6 +151,24 @@ test('words saved on a row leave the level the new side has, whatever level the 
   assert.deepEqual(wrong, []);
 });
 
+test('new work comes with its marks, in the one run', async () => {
+  const [byWhole, byRow] = students;
+  const { competency } = rows[1].about;
+  await there(
+    `create_assessment('${wide}', 'Made there', p_tag_ids => array['${competency}']::uuid[], p_idempotency_key => '${key()}')`,
+  );
+  const id = await ask(`select id from public.assessment where course_id = '${wide}' and title = 'Made there'`);
+  await there(`upsert_score('${byWhole}', '${id}', 3, 1::smallint, p_made_ms_ago => 0)`);
+  await there(
+    `upsert_tag_score('${byRow}', '${id}', '${competency}', 2, 0::smallint, 'With words', p_made_ms_ago => 0)`,
+  );
+  await late();
+  assert.deepEqual(await has(byWhole, id, 'level', { competency }), { level: 3, sign: 1 });
+  assert.deepEqual(await has(byRow, id, 'level', { competency }), { level: 2, sign: 0 });
+  assert.equal(await has(byRow, id, 'line', { competency }), 'With words');
+  assert.deepEqual([await noted(byWhole, id), await noted(byRow, id)], [[], []]);
+});
+
 test('a Note for the Report changed only there is brought, and one changed on both sides is left and noted', async () => {
   const work = points[0];
   const [changed, both, back] = students;

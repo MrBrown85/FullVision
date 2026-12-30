@@ -160,6 +160,7 @@ begin
 
     drop table if exists pg_temp.edit;
     create temp table edit on commit drop as select * from fv_move.late_edits(p_class);
+    if not _own then perform fv_move.marks_look(p_class, _is_first, _w.seen is distinct from _now, _same); end if;
     _before := fv_move.unnumbered(p_class);
 
     begin
@@ -191,7 +192,8 @@ begin
                 select b.id, r.enrollment_id, r.reminded_at from public.bulletin_reminder r join public.bulletin b on b.id = r.bulletin_id where b.course_id = p_class
                 union all select b.id, null, b.shown_again_at from public.bulletin b where b.course_id = p_class) r (bulletin, student, at)
              where n.class_id = p_class and n.gone_at is null and n.id = fv_move.slot('reminder', r.bulletin::text, r.student::text) and r.at > n.created_at;
-            perform fv_move.marks_look(p_class, _is_first, _w.seen is distinct from _now, _same);
+            -- Work, a student or a row of a rubric has just come: what is said of their marks could not be told before.
+            if fv_move.turned(p_class) > 0 then perform fv_move.marks_look(p_class, false, false, _same); end if;
             _count := _count + fv_move.marks_land(p_class);
             perform fv.mark_return_on_save((select c from fv.change c where c.id = _change.id));
             perform fv_move.returns_alone(p_class), fv_move.handins(p_class), fv_move.markups(p_class), fv_move.under_way(p_class);
@@ -201,9 +203,7 @@ begin
         _count := _count + fv_move.turned(p_class) + fv_move.unnumbered(p_class) - _before;
         -- Nothing was late: leave no trace of having looked.
         if _count = 0 then raise exception using errcode = 'FV002'; end if;
-    exception when sqlstate 'FV002' then
-        -- What was looked up went with it, and there may be something to note.
-        if not _own then perform fv_move.marks_look(p_class, _is_first, _w.seen is distinct from _now, _same); end if;
+    exception when sqlstate 'FV002' then null;
     end;
     perform set_config('fv_move.is_alone', '', true);
 
