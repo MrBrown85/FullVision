@@ -83,9 +83,21 @@ export const StudentBulletinsTabs = (function () {
     });
   }
 
+  /* The reminder's bar sticks just under the header, however tall the header is at this Text Size. And how tall
+     the bar is, so a bulletin brought into view stops below it, never under it. */
+  function fitPin(root: Element) {
+    const view = root.querySelector<HTMLElement>('.sp-view');
+    if (!view) return;
+    const head = root.querySelector<HTMLElement>('.sp-head');
+    if (head && head.offsetHeight) view.style.setProperty('--sp-bulletin-under', head.offsetHeight + 'px');
+    const pinbar = root.querySelector<HTMLElement>('.sp-bulletin-pinbar');
+    view.style.setProperty('--sp-bulletin-pin', (pinbar ? pinbar.offsetHeight : 0) + 'px');
+  }
+
   return {
     configure: configure,
     fitTabs: fitTabs,
+    fitPin: fitPin,
     wordEms: wordEms,
   };
 })();

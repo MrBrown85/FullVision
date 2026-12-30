@@ -70,6 +70,36 @@ done:
   see: role=heading[name=/^Still Not In/]
   alt: The message that work was added, above the list of students whose work is still not in.
   crop: main
+video: add-work-done-on-paper.mp4
+length: 1:01
+scenes:
+  - say: 'Photos and scans of paper work can be added for the whole class at once. Open Assignments and select the assessment. This one is Energy Transfer Investigation.'
+    steps:
+      - click role=link[name="Assignments"] @Assignments
+      - scroll main >> role=button[name="Energy Transfer Investigation"] @select
+      - click main >> role=button[name="Energy Transfer Investigation"] @Investigation
+  - say: 'Open the menu at its top right, and choose Add Work for the Class.'
+    steps:
+      - scroll role=article[name="Energy Transfer Investigation"] >> role=region >> nth=0 @Open
+      - click role=button[name=/^More for Energy Transfer Investigation/] @right
+      - click role=menuitem[name="Add Work for the Class"] @Class
+  - say: 'Use Choose Files to select the photos or PDFs. Each one is matched to a student by its file name.'
+    steps:
+      - point role=button[name="Choose Files…"] @Use
+      - upload button:text-is("Choose Files…") + input[type=file] | assets/sample-work/energy-lab-cece-1.jpg @PDFs
+  - say: 'If the match is not certain, the file waits here and asks. This one is for Cece, so choose Yes.'
+    speak: 'If the match is not certain, the file waits here and asks. This one is for Ceecee, so choose Yes.'
+    steps:
+      - click role=button[name=/^Yes, Cece/] @Yes
+  - say: 'When work stays on paper, choose On Paper beside the name.'
+    steps:
+      - click role=row[name=/^Noor Al-Rashid/] >> role=button[name="On Paper"] @beside
+  - say: 'Nothing is added until the last step. The button at the top right gives the number of students. Choose Add Work to finish.'
+    steps:
+      - click role=button[name=/^Add Work for \d+ Student/] @Work
+  - say: 'The message shows what was added. Everyone else is listed under Still Not In.'
+    steps:
+      - point role=heading[name=/^Still Not In/] @listed
 ---
 
 1. Choose **Assignments**.

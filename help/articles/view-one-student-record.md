@@ -89,6 +89,42 @@ walk:
       - click role=link[name="Write Comments"]
     alt: The record for Cece Adeyemi, with Write Comments ringed.
     crop: main
+video: view-one-student-record.mp4
+length: 0:59
+scenes:
+  - say: "To see one student's grades, work and notes, select the name in the list at the left. The record opens, with the course grade at the top."
+    steps:
+      - click role=link[name=/^Cece Adeyemi PRF/] @name
+      - point main p:has-text("3.1 Proficient") @course
+  - say: 'Your Grade Right Now is the grade today. Over the Year shows how it has moved.'
+    steps:
+      - point text="Your Grade Right Now" >> xpath=.. @Grade
+      - point role=group[name="Your grade over the year"] @Year
+  - say: 'Further down are the Strongest competencies, and the ones to Focus On Next.'
+    steps:
+      - scroll text="Strongest" @Further
+      - point text="Strongest" >> xpath=.. @Strongest
+      - point text="Focus On Next" >> xpath=.. @Focus
+  - say: 'For the full list, choose Competencies. Each one has a Level, its change Since the Start, and a count of scores under Evidence.'
+    steps:
+      - scroll role=tab[name=/^Competencies/] @For
+      - click role=tab[name=/^Competencies/] @Competencies
+      - point main >> text="Level" @Level
+      - point main >> text="Since the Start" @Start
+      - point main >> text="Evidence" @Evidence
+  - say: 'Select a competency to see the scores behind its level, and the assessment each came from.'
+    steps:
+      - click role=button[name=/^Sustained Inquiry/] @competency
+      - point role=list[name=/^Evidence for Sustained Inquiry/] @scores
+  - say: 'Grades lists the assessments by category, and Work holds what the student handed in.'
+    steps:
+      - point role=tab[name=/^Grades/] @Grades
+      - point role=tab[name=/^Work/] @Work
+  - say: 'Choose Observations to read the notes on this student. New ones are typed in the box, and earlier ones are on the timeline.'
+    steps:
+      - click role=tab[name=/^Observations/] @Observations
+      - point role=region[name="Add Observation"] @typed
+      - point role=group[name=/^Observations timeline/] @earlier
 ---
 
 1. On the **Dashboard**, select a student in the list at the left, here **Cece Adeyemi**. Their record opens, with the course grade at the top.

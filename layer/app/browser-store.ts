@@ -79,7 +79,10 @@ class AppStore implements Store {
   }
 
   async add(change: Change): Promise<void> {
-    this.#write([row(this.#waiting, change.id, change)]); // before anything waits
+    const { changes = [], files = [] } = change.inPlaceOf ?? {};
+    const refused = changes.map(key => ({ space: this.#refused(change.classId), key }));
+    this.#write([row(this.#waiting, change.id, change), ...refused]); // before anything waits
+    if (files.length) await shelf().files.remove(files);
   }
 
   async land({ classId, number, marks, whole, answered, refused }: Landing): Promise<void> {
@@ -96,6 +99,9 @@ class AppStore implements Store {
   async dropRefused(classId: ClassId, ids: readonly string[]): Promise<void> {
     this.#write(ids.map(key => ({ space: this.#refused(classId), key })));
   }
+
+  countRefused = async (): Promise<number> =>
+    (await this.classesHeld()).reduce((sum, classId) => sum + all<Refusal>(this.#refused(classId)).length, 0);
 
   classes = async (): Promise<readonly ClassRow[]> => this.#in<readonly ClassRow[]>(this.#about, 'class list') ?? [];
   async keepClasses(rows: readonly ClassRow[]): Promise<void> {

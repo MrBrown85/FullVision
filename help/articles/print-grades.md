@@ -99,6 +99,33 @@ walk:
 done:
   see: role=dialog[name="Print Rubrics"]
   alt: The Print Rubrics window, with the first student's rubric pictured.
+video: print-grades.mp4
+length: 0:59
+scenes:
+  - say: 'Here is how to print a class grade sheet, laid out like a paper record book. Open the Gradebook, then More, the three dots at the right, and choose Print Grades.'
+    steps:
+      - click role=link[name="Gradebook"] @Gradebook
+      - click role=button[name="More"] @More
+      - click role=menuitem[name="Print Grades"] @Grades
+  - say: 'The picture at the left shows each page as it will print. Make any choices before printing.'
+  - say: 'Under Term, choose the dates, such as Term 1 Year to Date.'
+    steps:
+      - select role=combobox[name="Term"] | Term 1 Year to Date @dates
+  - say: 'Every assessment in the term prints. To print only some work, choose Pick Assessments under Assessments.'
+    steps:
+      - point role=combobox[name="Assessments"] @assessment
+  - say: 'Under Scores, choose how scores print, such as Percentages.'
+    steps:
+      - select role=combobox[name="Scores"] | Percentages @choose
+  - say: 'Under Show As, choose how students are listed, such as Name Only.'
+    steps:
+      - select role=combobox[name="Show As"] | Name Only @choose
+  - say: 'Beside Text Size, choose Compact for smaller print.'
+    steps:
+      - click role=button[name="Compact"] @Compact
+  - say: 'When the picture looks right, choose Print. The button gives the number of pages. The print window of the browser opens next.'
+    steps:
+      - point role=button[name=/^Print \d+ Page/] @choose
 ---
 
 1. Choose **Gradebook**.

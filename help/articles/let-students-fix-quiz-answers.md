@@ -99,6 +99,37 @@ walk:
   - do:
       - click role=alertdialog >> role=button[name="Show Answers"]
     alt: The message saying no one can send fixes after this, with Show Answers ringed.
+video: let-students-fix-quiz-answers.mp4
+length: 1:03
+scenes:
+  - say: 'After a quiz is returned, students can correct their wrong answers and earn points back. In Assignments, select the quiz, here Plant Growth Quick Check.'
+    steps:
+      - point role=link[name="Assignments"] @Assignments
+      - scroll main >> role=button[name="Plant Growth Quick Check"] @select
+      - click main >> role=button[name="Plant Growth Quick Check"] @Check
+  - say: 'Open its menu, the three dots, and choose Edit Assessment.'
+    steps:
+      - click role=button[name=/^More for Plant Growth Quick Check/] @dots
+      - click role=menuitem[name="Edit Assessment"]
+  - say: 'Scroll down to Quiz Settings and choose Corrections. Then turn on Allow Corrections.'
+    steps:
+      - scroll role=region[name="Quiz Settings"] @down
+      - click role=button[name=/^Corrections/]
+      - click role=switch[name="Allow Corrections"]
+  - say: 'Points Back sets what a correct answer earns: None, Half or All of the points missed. It starts as Half. Here, choose All.'
+    steps:
+      - scroll role=group[name="Points Back"] @Points
+      - point role=group[name="Points Back"] @sets
+      - click role=group[name="Points Back"] >> role=button[name="All"] @choose
+  - say: 'Students can correct only what shows as wrong. So Right and Wrong, under Shown on Return, must be on.'
+    steps:
+      - point role=button[name=/^Shown on Return/] @only
+  - say: 'Once the quiz is returned, the Student Page says how many answers to correct. The student gives a new answer, and can say what went wrong.'
+    steps:
+      - point role=button[name="Corrections On, All Points Back"] @returned
+  - say: 'To finish, choose Save Changes. The list of assessments comes back, with no message.'
+    steps:
+      - click role=button[name="Save Changes"]
 ---
 
 1. Choose **Assignments**.

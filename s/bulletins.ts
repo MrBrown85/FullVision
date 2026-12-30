@@ -850,14 +850,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       B.list.forEach(function (b) {
         (B.drawn as Record<string, boolean>)[b.id] = true;
       });
-      // The reminder's bar sticks just under the header, however tall the header is at this Text Size.
-      var head = root.querySelector('.sp-head') as HTMLElement | null;
-      var view = root.querySelector('.sp-view') as HTMLElement | null;
-      if (head && view && head.offsetHeight) view.style.setProperty('--sp-bulletin-under', head.offsetHeight + 'px');
-      // And how tall the bar is, so a bulletin brought into view stops below it, never under it.
-      var pinbar = root.querySelector('.sp-bulletin-pinbar') as HTMLElement | null;
-      if (view) view.style.setProperty('--sp-bulletin-pin', (pinbar ? pinbar.offsetHeight : 0) + 'px');
       if (w.StudentBulletinsView) {
+        w.StudentBulletinsView.fitPin(root);
         w.StudentBulletinsView.attach(root, source);
         w.StudentBulletinsView.fitViewer(root);
       }

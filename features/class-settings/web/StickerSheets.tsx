@@ -85,7 +85,7 @@ function StickerSheets({ of, ask, onClose }: Pick<TabProps, 'of' | 'ask'> & { re
       {said && <p role="status">{said}</p>}
       {isReady ? (
         <StickerPicture
-          students={toPrint(students, codes, null)}
+          students={all.length ? all : toPrint(students, codes, null)}
           {...{ stickers, sheet }}
           onPrintOne={print}
           choices={<StickerChoices {...{ students, codes, picked, isPlain }} onPick={setPicked} onPlain={setIsPlain} />}

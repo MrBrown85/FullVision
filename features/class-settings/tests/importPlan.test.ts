@@ -160,6 +160,28 @@ it.each([
       'William,Lee,111\nThomas,Lee,222\n',
     ),
   ],
+  [
+    'two students share part of a last name',
+    renames([row('Gita', 'Fern', '222'), row('Theo', 'Fern-Ray', '111')], 'Geeta,Fern,111\nMatthew,Fern-Ray,222\n'),
+  ],
+  [
+    'two students share a last name that grew for one',
+    renames([row('Gita', 'Fern', '222'), row('Theo', 'Fern', '111')], 'Geeta,Fern,111\nMatthew,Fern-Ray,222\n'),
+  ],
+  [
+    'a longer last name is another student’s',
+    renames([bill, row('Tom', 'Lee-Ray', '111')], 'William,Lee,111\nThomas,Lee-Ray,222\n'),
+  ],
+  ['a withdrawn student has a longer last name', renames([bill], 'Thomas,Lee-Ray,222\n', ['Tom Lee-Ray'])],
+  ['a withdrawn student has part of the last name', renames([bill], 'Thomas,Lee-Ray,222\n', ['Tom Ray'])],
+  [
+    'a new student shares one word of the last name',
+    renames([row('Bill', 'Kaur', '222')], 'Thomas,Kaur Sidhu,222\nWilliam,Kaur Gill,111\n'),
+  ],
+  [
+    'a new student has the other word of the last name',
+    renames([row('Bill', 'Kaur Gill', '222')], 'Thomas,Gill,222\nWilliam,Kaur,111\n'),
+  ],
   ['a new student has the last name', renames([bill], 'William,Lee,111\nThomas,Lee,222\n')],
 ])('gives no student somebody else’s name by itself, where %s', (_, found) => {
   expect(found).toEqual([]);
@@ -168,6 +190,13 @@ it.each([
 it('gives a student a longer name, a new last name or a legal first name by itself', () => {
   expect(renames([ash, elm], 'Ashley,Lake,222\nElm,Stone,111\n')).toEqual(['Ash is Ashley Lake', 'Elm is Elm Stone']);
   expect(renames([bill, tom], 'William,Lee,222\nTom,Lee,111\n')).toEqual(['Bill is William Lee']);
+  // "Fern" is still there in "Fern-Ray", whatever the first name.
+  const gita = row('Gita', 'Fern', '222');
+  expect(renames([gita, ash], 'Geeta,Fern-Ray,222\n')).toEqual(['Gita is Geeta Fern-Ray']);
+  expect(renames([row('Gita', 'Fern-Ray', '222'), ash], 'Geeta,Fern,222\n')).toEqual(['Gita is Geeta Fern']);
+  expect(renames([row('Gita', 'Fern Ray', '222'), ash], 'Geeta,Fern-Ray,222\n')).toEqual(['Gita is Geeta Fern-Ray']);
+  expect(renames([row('Gita', 'Van Dyk', '222'), ash], 'Geeta,VanDyk,222\n')).toEqual(['Gita is Geeta VanDyk']);
+  expect(renames([row('Gita', 'De Silva', '222')], 'Geeta,De Souza,222\n')).toEqual([]);
   // What they are called says who they are.
   const legal = 'William,Lee,222,Bill\nThomas,Lee,111,Tom\n';
   expect(renames([bill, tom], legal)).toEqual(['Bill is William Lee', 'Tom is Thomas Lee']);

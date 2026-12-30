@@ -47,6 +47,7 @@ struct RootView: View {
       case .opening: ProgressView("Loading your classes").task { await teacher.openOnce() }
       case .open: FrameView()
       case .restore(let day): RestoreView(day: day)
+      case .full: StoreShut { Task { await teacher.open() } }
       case .failed(let words):
         DidNotLoad(title: words) { await teacher.open() }
       }

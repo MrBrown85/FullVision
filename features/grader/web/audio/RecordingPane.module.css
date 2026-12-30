@@ -16,7 +16,8 @@
 }
 
 /* The rubric over the work covers none of it. */
-.side .whole {
+.side .whole,
+.beside .whole {
   width: calc(100% - var(--covered, 0px));
   margin-left: max(0px, calc((100% - var(--covered, 0px) - 760px) / 2));
 }

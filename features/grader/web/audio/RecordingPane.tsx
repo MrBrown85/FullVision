@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, RefObject } from 'react';
 import { useRef } from 'react';
 import type { RowId } from '../../../../data-api/ids.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -29,15 +29,36 @@ export interface RecordingPaneProps extends PaneRoom {
   readonly onRevise: ((whatToFix: string) => void) | null;
 }
 
-/** The recording a student or a group sent, in place of pages: played here, with the comments made at its moments. */
+type SoundProps = Omit<RecordingPaneProps, keyof PaneRoom>;
+
+/** What the player and its comments share, and the recording's keys. */
+function useSound(at: RefObject<HTMLElement | null>, { session, rows }: SoundProps) {
+  const asking = useAsking(session, rows);
+  const keys = useListeningKeys(at, session, () => asking.ask());
+  const nameOf = (rowId: RowId | null) => rows.find(row => row.rowId === rowId)?.name ?? '';
+  return { asking, keys, about: { session, nameOf, newest: asking.newest } };
+}
+
+/** The recording, the link, or both. */
+function SoundCards(props: SoundProps & { readonly sound: ReturnType<typeof useSound> }) {
+  const { sound, ...own } = props;
+  const { card } = props.session;
+  return (
+    <>
+      {card && <Played {...own} {...sound.about} card={card} asking={sound.asking} />}
+      <LinkCard {...own} {...sound.about} />
+    </>
+  );
+}
+
+/** The recording a student or a group sent, with nothing else handed in: played here, with the comments made at its
+    moments. */
 export function RecordingPane(props: RecordingPaneProps) {
-  const { session, work, rows, width, covered } = props;
+  const { session, work, width, covered } = props;
   const { card } = session;
   const pane = useRef<HTMLElement>(null);
-  const asking = useAsking(session, rows);
-  const keys = useListeningKeys(pane, session, () => asking.ask());
-  const nameOf = (rowId: RowId | null) => rows.find(row => row.rowId === rowId)?.name ?? '';
-  const about = { session, nameOf, newest: asking.newest };
+  const sound = useSound(pane, props);
+  const { keys } = sound;
   const room: CSSProperties = { '--covered': `${covered}px`, '--in-view': `${width - covered}px` };
   return (
     <div className={css['side']} style={room}>
@@ -51,7 +72,7 @@ export function RecordingPane(props: RecordingPaneProps) {
         tabIndex={0}
       >
         <div className={css['whole']}>
-          {card ? <Played {...props} {...about} card={card} asking={asking} /> : <LinkCard {...props} {...about} />}
+          <SoundCards {...props} sound={sound} />
           {work.note && (
             <div className={css['card']}>
               <h3 className={css['noteTitle']}>{work.note.title}</h3>
@@ -65,8 +86,25 @@ export function RecordingPane(props: RecordingPaneProps) {
   );
 }
 
+/** The same, over the pages, the writing or a file handed in with it (pane/StudentWork.tsx). */
+export function RecordingBeside(props: SoundProps) {
+  const { session } = props;
+  const whole = useRef<HTMLDivElement>(null);
+  const sound = useSound(whole, props);
+  const { keys } = sound;
+  return (
+    <div ref={whole} className={css['beside']}>
+      <div className={css['whole']}>
+        {session.card && <RecordingBar session={session} onKeys={keys.show} isWithWork />}
+        <SoundCards {...props} sound={sound} />
+      </div>
+      {keys.isShown && <KeysBox onClose={keys.hide} />}
+    </div>
+  );
+}
+
 function Played(
-  props: RecordingPaneProps &
+  props: SoundProps &
     Omit<Parameters<typeof MomentList>[0], 'title' | 'children'> & {
       readonly card: NonNullable<Session['card']>;
       readonly asking: ReturnType<typeof useAsking>;

@@ -19,6 +19,12 @@ const sheet = phone => phone.getByRole('textbox', { name: 'Your writing' });
 /** Its words, a line to a paragraph. */
 const lines = async phone => (await sheet(phone).innerText()).split('\n').filter(line => line.trim());
 
+/** Taken away after the file: the Gradebook draws only the columns near the screen, and these would push others' off it. */
+const labs = [];
+test.afterAll(async () => {
+  if (labs.length) await ask(`delete from fv.assessment where id in (${labs.map(quoted)})`);
+});
+
 /** A piece that takes this, and Ada's phone, on Assignments. */
 async function start({ page, database, browser }, title, takes) {
   const lab = await database.call('create_assessment', {
@@ -27,6 +33,7 @@ async function start({ page, database, browser }, title, takes) {
     p_score_mode: 'points',
     p_max_points: 10,
   });
+  labs.push(lab);
   await ask(`update fv.class set student_page = true, send_work = true where id = ${quoted(database.course)};
     update fv.assessment set takes = ${quoted(`{${takes}}`)}::text[] where id = ${quoted(lab)}`);
   const phone = await openStudent(browser, database, { first: 'Ada', number: '9000001' });

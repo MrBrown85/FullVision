@@ -90,6 +90,41 @@ walk:
       see: role=combobox[name="Student"]
       alt: One student's answers, with a list for choosing another student.
       crop: main
+video: set-up-a-reflection.mp4
+length: 1:00
+scenes:
+  - say: 'A reflection is a short set of questions for students. To make one, open Class Settings, then choose the Reflect tab.'
+    steps:
+      - click role=link[name="Class Settings"]
+      - click role=tab[name="Reflect"] @tab
+  - say: 'Choose New Reflection, and type a name in Title.'
+    steps:
+      - click role=button[name="New Reflection"]
+      - fill role=textbox[name="Title"] | Lab Week Reflection
+  - say: 'Type the first question in the Question box. In the list beside it, choose the kind of answer. For a written answer, choose Text.'
+    steps:
+      - fill role=textbox[name=/^Question/] | What went well in the lab? @first
+      - point role=combobox[name=/^Question/] @list
+      - select role=combobox[name=/^Question/] | Text @Text
+  - say: 'For another question, choose its kind beside Add a Question. Preview as a Student shows how it will look.'
+    steps:
+      - point text="Add a Question" @kind
+      - point role=button[name="Preview as a Student"] @Preview
+  - say: 'When it is ready, choose Save and Turn On. Students now see it on the Reflect tab of their Student Page.'
+    steps:
+      - scroll role=button[name="Save and Turn On"] @When
+      - click role=button[name="Save and Turn On"]
+      - scroll role=article[name="Lab Week Reflection"] @see
+      - point role=article[name="Lab Week Reflection"] >> role=button[name="On"] @Reflect
+  - say: 'To read what students wrote, choose See Answers. This reflection has nineteen answers. Anyone who has not answered is named at the top.'
+    steps:
+      - scroll role=article[name="Unit 2 Exit Reflection"] >> role=button[name="See Answers"] @To
+      - click role=article[name="Unit 2 Exit Reflection"] >> role=button[name="See Answers"] @Answers
+      - scroll role=tab[name="By Student"] @reflection
+      - point text=/^Not Answered/ @Anyone
+  - say: 'Choose By Student to read one student at a time.'
+    steps:
+      - click role=tab[name="By Student"]
 ---
 
 Students see a reflection only while it is **On**.

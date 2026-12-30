@@ -119,6 +119,41 @@ walk:
     done:
       see: text=/Previewing as/
       alt: A preview of the Student Page on a phone, showing the class's bulletins.
+video: post-bulletins.mp4
+length: 0:57
+scenes:
+  - say: 'To tell a whole class something, choose Bulletins in the bar at the top.'
+    steps:
+      - click role=link[name="Bulletins"]
+  - say: 'Select the Write to box. Choose Announcement, or choose Reminder to keep the message at the top until a day you set.'
+    steps:
+      - click role=button[name=/^Write to Block A/] @box
+      - click role=button[name="Announcement"]
+      - point role=button[name="Reminder"]
+  - say: 'Type the message. This one is about safety goggles.'
+    steps:
+      - fill [placeholder="Write to Block A · Science 8"] | Bring safety goggles on Thursday. @Type
+  - say: 'Add a File takes a photo or a PDF. Add a Link takes a web address.'
+    steps:
+      - point role=form >> role=button[name="Add a File"] @File
+      - point role=form >> role=button[name="Add a Link"] @Link
+      - wait 1 @address
+  - say: 'Then choose Post. The bulletin reads Not Seen Yet until a student opens it.'
+    steps:
+      - click role=button[name="Post"]
+      - point text="Not Seen Yet" @reads
+  - say: 'To check who has seen a bulletin, select its Seen by line. Eight students have not seen this one. Remind All puts it back at the top of the page for them.'
+    steps:
+      - scroll role=button[name=/^Seen by 19 of 27/] @To
+      - click role=button[name=/^Seen by 19 of 27/] @by
+      - scroll role=button[name=/^Remind All/] @Eight
+      - point role=button[name=/^Remind All/] @Remind
+  - say: 'Students read bulletins on their Student Page. Choose View as Student to see what they see. The new bulletin is at the bottom of the page.'
+    steps:
+      - scroll role=button[name="View as Student"] @read
+      - click role=button[name="View as Student"]
+      - scroll role=dialog >> text="Bring safety goggles on Thursday." @new
+      - point role=dialog >> text="Bring safety goggles on Thursday." @bottom
 ---
 
 1. Choose **Bulletins** in the bar at the top.

@@ -13,12 +13,13 @@ import type { RecordingPaneProps } from './RecordingPane.tsx';
 import type { Session } from './session.ts';
 import type { Row } from './Transport.tsx';
 
-type Props = Pick<RecordingPaneProps, 'session' | 'rows' | 'onRevise'> &
+type Props = Pick<RecordingPaneProps, 'session' | 'work' | 'rows' | 'onRevise'> &
   Pick<Parameters<typeof MomentList>[0], 'nameOf' | 'newest'>;
 
-/** A link sent in place of a recording: it opens in a tab of its own, and comments go at a time typed in. */
-export function LinkCard({ session, rows, onRevise, nameOf, newest }: Props) {
-  const { link } = session.recording;
+/** A link sent in place of a recording: it opens in a tab of its own, and comments go at a time typed in. With a recording
+    in too, the comments are on that. */
+export function LinkCard({ session, work, rows, onRevise, nameOf, newest }: Props) {
+  const link = work.recording?.link;
   if (!link) return null;
   const { site, opens } = linkShown(link.url);
   return (
@@ -37,10 +38,12 @@ export function LinkCard({ session, rows, onRevise, nameOf, newest }: Props) {
           </a>
         )}
       </div>
-      <MomentList session={session} nameOf={nameOf} newest={newest} title={LABELS.atTime}>
-        <AddAt session={session} rows={rows} />
-      </MomentList>
-      {onRevise && (
+      {!session.card && (
+        <MomentList session={session} nameOf={nameOf} newest={newest} title={LABELS.atTime}>
+          <AddAt session={session} rows={rows} />
+        </MomentList>
+      )}
+      {!session.card && onRevise && (
         <div className={css['ask']}>
           <div>
             <b>{LABELS.wantFile}</b>
