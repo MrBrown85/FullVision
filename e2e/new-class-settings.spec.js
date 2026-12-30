@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { NEW_APP } from './new-app.js';
+import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
 import { FONTS, useFont } from './wide-font.js';
 
 // The wide font is a style the page's own rules would refuse.
@@ -365,19 +365,26 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
   await expect(name(page)).toBeFocused();
 });
 
-/** The server says no to a call by this name, or never answers it. */
+/** The server says no to a call by this name, or answers it once it is let to. The live app has no call that counts drafts: it
+    asks for all the server has of the class, and counts (door/pageSwitches.ts). */
+const NOW = ON_LIVE_LAYER ? { course_draft_count: 'exchange' } : {};
 const answers = (page, call, how) =>
   page.evaluate(
     ([name, is]) => {
       const client = window._supabase;
-      const ask = client.rpc;
+      const ask = (window.askedFirst ??= client.rpc.bind(client)); // the last way asked for is the one that holds
+      const held = [];
+      window.answerNow = () => held.splice(0).forEach(go => go());
       client.rpc = (asked, params) => {
         if (asked !== name) return ask(asked, params);
-        if (is === 'late') return new Promise(resolve => (window.answerNow = () => resolve({ data: 3, error: null })));
+        if (is === 'late')
+          return new Promise(resolve =>
+            held.push(() => resolve(name === 'exchange' ? ask(asked, params) : { data: 3, error: null })),
+          );
         return Promise.resolve({ data: null, error: { code: '22023', message: 'no' } });
       };
     },
-    [call, how],
+    [NOW[call] ?? call, how],
   );
 const pageOn = page =>
   page.addInitScript(cid => {

@@ -123,6 +123,10 @@ export class SignedIn {
     this.begun ??= this.#begin(kept);
     await this.begun;
     const { p_class: classId } = asks;
+    // A class made on the page. Any other place not known is the teacher's own.
+    const isMade = ({ thing, id, part, put }) => thing === 'class' && id === classId && part === 'here' && put === true;
+    if (name === 'exchange' && asks.p_changes?.some(({ edits }) => edits?.some(isMade)))
+      this.#rooms.set(classId, this.#rooms.get(classId) ?? {});
     if (name === 'exchange')
       return this.#server.exchange({ device: asks.p_device, classId, since: asks.p_since, changes: asks.p_changes });
     if (name === 'my_classes') return this.#server.classes();
