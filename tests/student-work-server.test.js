@@ -18,7 +18,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -342,46 +341,6 @@ describe('reading a signed-in class’s work', () => {
     setOnline(true);
     await quiet();
     expect(callsTo('list_course_submissions_since').length).toBeGreaterThan(0);
-  });
-
-  // Pin moved: the load reads the work now (was: no read at load, so the
-  // warning's own read was the first). Here the load's read fails, so the
-  // warning still reads it, as it did: 1 + 2 reads (was 0 + 2).
-  it('with Send Work off, Delete Class reads the class’s work when the load could not, and names the photos sent before', async () => {
-    course.send_work = false;
-    srv.course.send_work = false;
-    fake.on('list_course_submissions_since', () => ({ data: null, error: { message: 'network: failed to fetch' } }));
-    await openClass();
-    expect(callsTo('list_course_submissions_since')).toHaveLength(1);
-    const doc = globalThis.document;
-    globalThis.document = parseHTML('<!DOCTYPE html><html><body><div id="main"></div></body></html>').document;
-    const message = () => document.querySelector('.confirm-card .confirm-message').textContent;
-    const PHOTOS = /scores and photos of student work\? .*Deleted photos can't come back\.$/;
-    try {
-      COURSES[CID].archived = true;
-      // The read fails: the warning says photos go rather than miss them.
-      fake.on('list_course_submissions_since', () => ({ data: null, error: { message: 'network: failed to fetch' } }));
-      DashClassManager.handleAction('cmDeleteCourse', { dataset: { cid: CID } });
-      await settle();
-      await settle();
-      expect(message()).toMatch(PHOTOS);
-      document.getElementById('confirm-cancel-btn').onclick();
-      // It answers: Noor's photos, sent before Send Work was turned off, are named.
-      fake.on('list_course_submissions_since', () => ({ data: structuredClone(srv), error: null }));
-      DashClassManager.handleAction('cmDeleteCourse', { dataset: { cid: CID } });
-      await settle();
-      await settle();
-      expect(message()).toMatch(PHOTOS);
-      document.getElementById('confirm-cancel-btn').onclick();
-      expect(callsTo('list_course_submissions_since')).toHaveLength(3);
-      // Read once this session: the next warning asks nothing more.
-      DashClassManager.handleAction('cmDeleteCourse', { dataset: { cid: CID } });
-      expect(message()).toMatch(PHOTOS);
-      expect(callsTo('list_course_submissions_since')).toHaveLength(3);
-    } finally {
-      DashClassManager.resetState();
-      globalThis.document = doc;
-    }
   });
 
   it('Students Send is Nothing: work that is in still shows, though nobody is To Grade or Not In', async () => {

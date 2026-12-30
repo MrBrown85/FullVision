@@ -1,11 +1,3 @@
-/**
- * Clear Score clears the score, not the Overall Comment, the Note for the
- * Report or a Missing / Late mark (Nov 3 bug sweep). The gradebook's Clear
- * Score keeps the two notes in the cache (clearScoreEntries), and
- * migrations/20261103_clear_score_keeps_comment.sql makes the server's
- * clear_score keep the score row that holds them instead of deleting it.
- */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -55,14 +47,6 @@ describe('clearScoreEntries', () => {
 });
 
 describe('the gradebook and the server agree', () => {
-  it('Clear Score in the gradebook goes through clearScoreEntries', () => {
-    // Through the grader's Clear Score since S1-T1 (shared/grader.ts).
-    const src = appSource('teacher/page-gradebook.ts');
-    expect(src).toContain('Grader.clearScore(cid, scores, sid, assess, clearIds);');
-    const grader = appSource('shared/grader.ts');
-    expect(grader).toContain('clearScoreEntries(cid, scores, sid, assessment, keys);');
-  });
-
   const sql = readFileSync('migrations/20261103_clear_score_keeps_comment.sql', 'utf-8');
 
   it('clear_score keeps a score row with a status, a comment or a Note for the Report', () => {

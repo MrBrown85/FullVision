@@ -6,8 +6,10 @@
  * (open the app, change every setting, save categories, copy a grading
  * setup, work with no connection and come back, reload, reopen) and logs
  * every request. tests/fixtures/settings-session-main.json is the same
- * sitting on the commit before the fix (scripts/settings-session-main-log.mjs
- * wrote it). This test walks the two side by side.
+ * sitting on the commit before the fix, pressed in the old computer app
+ * (scripts/settings-session-main-log.mjs wrote it, and can't again: that
+ * commit has none of the new app's savers). This test walks the two side by
+ * side.
  *
  * Allowed, and nothing else:
  *   - an update_course with fewer keys, the ones left out being keys that
@@ -15,8 +17,7 @@
  *   - no update_course at all for a save that changed nothing;
  *   - one list_categories read before a save_categories.
  *
- * With FV_SESSION_LOG set, the test only writes its log there: that is how
- * the script records the other commit.
+ * With FV_SESSION_LOG set, the test only writes its log there.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';
@@ -30,6 +31,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const recordTo = process.env.FV_SESSION_LOG;
 // Three loads in the sitting: open, reload, reopen.
 const WORK_READS = 3;
+const OLD_PAGE_READS = ['list_course_guardians', 'list_questionnaire_templates', 'list_course_questionnaires'];
 
 describe('one computer, one sitting in Class Settings', () => {
   it.runIf(recordTo)('writes what this commit sends', async () => {
@@ -82,6 +84,15 @@ describe('one computer, one sitting in Class Settings', () => {
     const mainReads = main.log.filter(e => e.name === 'list_categories');
     expect(mainReads.length).toBeGreaterThan(0);
     main.log = main.log.filter(e => e.name !== 'list_categories');
+    // Every page reads the class's recordings with the class. The data layer here has all its files, as a page's has;
+    // the recording was made without that one. Not a setting.
+    expect(run.log.filter(e => e.name === 'list_course_recordings').length).toBe(WORK_READS);
+    run.log = run.log.filter(e => e.name !== 'list_course_recordings');
+    // The old computer app's Class Settings read these to draw its tabs, and the recording has them. The new one's
+    // Class Settings asks for none of them as it opens, so they are left out of both sides. None is a save.
+    expect(run.log.filter(e => OLD_PAGE_READS.includes(e.name))).toEqual([]);
+    expect(main.log.filter(e => OLD_PAGE_READS.includes(e.name)).length).toBe(4);
+    main.log = main.log.filter(e => !OLD_PAGE_READS.includes(e.name));
     const diff = compareLogs(main.log, run.log, main.start);
 
     expect(diff.notAllowed).toEqual([]);
@@ -89,8 +100,9 @@ describe('one computer, one sitting in Class Settings', () => {
     expect(run.final).toEqual(main.final);
     expect(run.start).toEqual(main.start);
 
-    // The numbers the pull request quotes. A change to the session, or to
-    // what a save sends, moves them: read the lists before changing them.
+    // A change to the session, or to what a save sends, moves these: read
+    // the lists before changing them. (42, 38 and 23 with the old page's own
+    // four reads on both sides.)
     expect({
       requestsBefore: diff.requests.before,
       requestsNow: diff.requests.after,
@@ -99,9 +111,9 @@ describe('one computer, one sitting in Class Settings', () => {
       notSent: diff.notSent.length,
       categoryRead: diff.categoryRead.length,
     }).toEqual({
-      requestsBefore: 42,
-      requestsNow: 38,
-      identical: 23,
+      requestsBefore: 38,
+      requestsNow: 34,
+      identical: 19,
       fewerKeys: 15,
       notSent: 4,
       categoryRead: 0,

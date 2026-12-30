@@ -43,8 +43,8 @@ describe('the launch images', () => {
 describe('the first frame, drawn before any script runs', () => {
   const frame = flat(FRAME);
 
-  it('is in the launch page, the phone app, the desktop and the student page', () => {
-    for (const page of ['launch.html', 'teacher-mobile/index.html', 'teacher/app.html', 's/index.html'])
+  it('is in the launch page, the phone app and the student page', () => {
+    for (const page of ['launch.html', 'teacher-mobile/index.html', 's/index.html'])
       expect(flat(read(page)), page).toContain(frame);
   });
 
@@ -60,8 +60,7 @@ describe('the first frame, drawn before any script runs', () => {
     expect(flat(inner.replace(/(<div class="app-loading-text" aria-hidden="true">)[^<]*/, '$1'))).toBe(frame);
   });
 
-  it('the phone app and the desktop mark theirs as drawn, so the loading screen still fills in its line', () => {
-    for (const page of ['teacher-mobile/index.html', 'teacher/app.html'])
-      expect(read(page), page).toMatch(/data-fv-loading="teacher"\s+data-fv-drawn/);
+  it('the phone app marks its own as drawn, so the loading screen still fills in its line', () => {
+    expect(read('teacher-mobile/index.html')).toMatch(/data-fv-loading="teacher"\s+data-fv-drawn/);
   });
 });

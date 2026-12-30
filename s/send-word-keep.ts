@@ -70,7 +70,8 @@ export const SendWordKeep = (function () {
       var mine = D.draftOf(send);
       return D.fetch(S, w).then(function (got) {
         var yes = got
-          ? !!got.rev && window.WritingModel.charCount(got.doc as Parameters<typeof WritingModel.charCount>[0]) > 0
+          ? !!(got.rev || (got.fromSent && !send.revision)) &&
+            window.WritingModel.charCount(got.doc as Parameters<typeof WritingModel.charCount>[0]) > 0
           : !!(mine && mine.chars > 0);
         return { yes: yes, savedAt: (got && got.savedAt) || '' };
       });
@@ -93,7 +94,7 @@ export const SendWordKeep = (function () {
     function tryOnce(): Promise<boolean> {
       return D.fetch(S, w).then(function (got) {
         if (!got) return false;
-        w.rev = got.fromSent ? 0 : got.rev;
+        w.rev = got.rev;
         return D.save(S, w, word!.doc, alive).then(function (res) {
           if (res && res.ok === true) {
             D.remember({ id: w.id, student: w.student, doc: word!.doc, rev: res.rev!, dirty: false, saving: false });

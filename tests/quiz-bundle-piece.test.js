@@ -11,7 +11,6 @@
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
-import { mount, unmount, showCompetencies } from './helpers/gradebook-dom.js';
 
 const CID = U(1);
 const ADA = U(11);
@@ -126,22 +125,6 @@ describe('the piece’s total for everyone, in calc.js', () => {
     expect(pieceTotal(getAssessments(CID).find(a => a.id === EXIT))).toBe(1);
     expect(pieceTotal({ scoreMode: 'points', maxPoints: 2, quizDroppedPoints: 2 })).toBe(2);
     expect(pieceTotal(null)).toBe(0);
-  });
-});
-
-describe('the Gradebook reads the piece’s total for everyone with no quiz loaded', () => {
-  afterEach(() => unmount());
-
-  it('its column says Out of 12 and / 12, and its cells 12 out of 12 and Alan’s own 10 out of 11', () => {
-    const doc = mount(() => seed({ quizDroppedPoints: 1 }), { course: CID });
-    expect(doc.body.textContent).toContain('Oct 11 · Out of 12');
-    expect(doc.body.textContent).not.toContain('Out of 13');
-    const label = sid =>
-      doc.querySelector('td[data-sid="' + sid + '"][data-aid="' + QUIZ + '"]').getAttribute('aria-label');
-    expect(label(ADA)).toBe('Ada Lovelace, Quiz: 12 out of 12');
-    expect(label(ALAN)).toBe('Alan Turing, Quiz: 10 out of 11');
-    showCompetencies();
-    expect(document.querySelector('.gb-grid-colheads-row1').textContent).toContain('Quiz' + 'Oct 11' + '/ 12');
   });
 });
 

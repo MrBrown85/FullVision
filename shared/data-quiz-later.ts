@@ -91,10 +91,6 @@ export function _qlPutBack(key: string) {
   if (!a || ((a.quizLater || {})[u.sid] || null) !== u.day) return;
   delete _qlPending[u.aid + '|' + u.sid];
   _qlPut(u.cid, u.aid, u.sid, u.was);
-  // old-app-only: start
-  const card = window.QuizCardGrade;
-  if (card && card.redraw) card.redraw(u.aid);
-  // old-app-only: end
 }
 
 /** The outbox's word on each write: one the server took is forgotten, one it refused is put back. */

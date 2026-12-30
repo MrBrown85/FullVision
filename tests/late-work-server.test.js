@@ -12,7 +12,6 @@ import { syntheticClass } from './eval-fixture.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
-import { parseHTML } from 'linkedom';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
@@ -21,7 +20,7 @@ runInThisContext(appSource(resolve(root, 'shared/offline-queue.ts')), {
 
 const CID = 'e0000000-0000-4000-8000-000000000001';
 const CAUSES = 'e0000000-0000-4000-8000-000000000300'; // due 2026-09-10: in the term below
-const WEEK1 = 'e0000000-0000-4000-8000-000000000301'; // due 2026-09-14: after it
+// due 2026-09-14: after it
 const TERM = [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-09-12' }];
 
 let fake;
@@ -84,38 +83,6 @@ async function start(settings) {
   fake.calls.length = 0;
 }
 
-/* Bulk Edit's cell, driven as a click and keys do (teacher/assign-list-work.ts), with the page's redraw stubbed. */
-function cell() {
-  const handlers = {};
-  AssignListWork.listen((type, fn) => (handlers[type] = handlers[type] || fn));
-  AssignListWork.th(CID);
-  const { document: doc } = parseHTML('<!DOCTYPE html><html><body></body></html>');
-  const page = doc.createElement('div');
-  page.className = 'alv-page';
-  const tr = doc.createElement('tr');
-  tr.setAttribute('data-alv-row', CAUSES);
-  const td = doc.createElement('td');
-  td.setAttribute('data-alv-late-cell', '');
-  const pick = doc.createElement('button');
-  pick.setAttribute('data-alv-late-pick', 'until');
-  const input = doc.createElement('input');
-  input.type = 'date';
-  input.setAttribute('data-alv-late-day', '');
-  td.append(pick, input);
-  tr.append(td);
-  page.append(tr);
-  doc.body.appendChild(page);
-  return {
-    pickUntil: () => handlers.click({ target: pick }),
-    commit: day => {
-      input.value = day;
-      handlers.keydown({ target: input, key: 'Enter', preventDefault() {} });
-    },
-    remove: () => page.remove(),
-  };
-}
-
-let stubs;
 beforeEach(() => {
   original = {
     getSupabase: globalThis.getSupabase,
@@ -146,14 +113,9 @@ beforeEach(() => {
   _workServer = {};
   _workCourseRow = {};
   _workRead = {};
-  stubs = { redraw: AssignList.redraw, setUndo: AssignList.setUndo, undo: null };
-  AssignList.redraw = () => {};
-  AssignList.setUndo = u => (stubs.undo = u);
 });
 
 afterEach(() => {
-  AssignList.redraw = stubs.redraw;
-  AssignList.setUndo = stubs.setUndo;
   if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
   _loadRetryTimer = null;
   window.v2Queue.clear();
@@ -185,24 +147,6 @@ describe('Until End of Term, signed in', () => {
     expect(LateWork.words(CID, CAUSES)).toBe('Until End of Term');
   });
 
-  it('Until End of Term to Until a Day… sends nothing until a day is committed', async () => {
-    await start({ [CAUSES]: { after_due: 'term', accept_until: null } });
-    const c = cell();
-    c.pickUntil();
-    await quiet();
-    expect(patches()).toEqual([]);
-    expect(server[CAUSES]).toEqual({ after_due: 'term', accept_until: null });
-    c.commit('2026-09-18');
-    await quiet();
-    c.remove();
-    expect(patches()).toEqual([[CAUSES, { after_due: 'until', accept_until: '2026-09-18' }]]);
-    expect(server[CAUSES]).toEqual({ after_due: 'until', accept_until: '2026-09-18' });
-    // Its Undo puts Until End of Term back.
-    stubs.undo.undo();
-    await quiet();
-    expect(server[CAUSES]).toEqual({ after_due: 'term', accept_until: null });
-  });
-
   it('Until End of Term to No and back', async () => {
     await start({ [CAUSES]: { after_due: 'term', accept_until: null } });
     const before = LateWork.set(CID, [CAUSES], 'stop');
@@ -216,29 +160,5 @@ describe('Until End of Term, signed in', () => {
     ]);
     expect(server[CAUSES]).toEqual({ after_due: 'term', accept_until: null });
     expect(here(CAUSES)).toEqual({ after_due: 'term', accept_until: null });
-  });
-
-  it('the bar sets it on the rows a term holds, leaves the rest, and one Undo restores each row exactly', async () => {
-    await start({
-      [CAUSES]: { after_due: 'until', accept_until: '2026-09-20' },
-      [WEEK1]: { after_due: 'stop', accept_until: null },
-    });
-    AssignListBulk.html(CID, [CAUSES, WEEK1], true);
-    AssignListBulk.setLate(CID, 'term');
-    await quiet();
-    expect(patches()).toEqual([[CAUSES, { after_due: 'term' }]]);
-    expect(server).toEqual({
-      [CAUSES]: { after_due: 'term', accept_until: null },
-      [WEEK1]: { after_due: 'stop', accept_until: null },
-    });
-    expect(stubs.undo.text).toBe('Set Late Work for 1 assessment; 1 left as it was.');
-    fake.calls.length = 0;
-    stubs.undo.undo();
-    await quiet();
-    expect(patches()).toEqual([[CAUSES, { after_due: 'until', accept_until: '2026-09-20' }]]);
-    expect(server).toEqual({
-      [CAUSES]: { after_due: 'until', accept_until: '2026-09-20' },
-      [WEEK1]: { after_due: 'stop', accept_until: null },
-    });
   });
 });

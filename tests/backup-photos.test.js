@@ -5,17 +5,17 @@
  * file is as it always was. Nothing of the work sent goes in, and a backup
  * carrying the line restores as any other.
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { classBackup } from '../data-api/backup.ts';
+import { readNotInBackup } from '../data-api/restore.ts';
+import { aboutRestore } from '../features/class-settings/model/restore.ts';
 
 const CID = 'b0000000-0000-4000-8000-0000000000a1';
 const NOTE = 'Photos of student work are not in this file.';
 
 describe('Download Class Backup and photos of student work', () => {
   let written;
-  let originals;
-  let link;
   let wasDemo;
 
   beforeEach(() => {
@@ -26,24 +26,14 @@ describe('Download Class Backup and photos of student work', () => {
     saveStudents(CID, [{ id: 's1', firstName: 'Noor', lastName: 'Ahmed' }]);
     saveAssessments(CID, [{ id: 'a1', title: 'Cell Lab', date: '2026-10-10', tagIds: [] }]);
     written = null;
-    originals = { Blob: globalThis.Blob, url: URL.createObjectURL, el: document.createElement };
-    globalThis.Blob = function (parts) {
-      written = parts.join('');
-    };
-    URL.createObjectURL = () => 'blob:backup';
-    link = { click: vi.fn() };
-    document.createElement = () => link;
   });
 
   afterEach(() => {
-    globalThis.Blob = originals.Blob;
-    URL.createObjectURL = originals.url;
-    document.createElement = originals.el;
     window.isDemoMode = wasDemo;
   });
 
-  const download = () => {
-    DashClassManager.handleAction('cmDownloadBackup', { dataset: { cid: CID } });
+  const download = async () => {
+    written = (await classBackup(CID)).text;
     return JSON.parse(written);
   };
 
@@ -58,22 +48,22 @@ describe('Download Class Backup and photos of student work', () => {
   const studentPage = () =>
     saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { student_page_enabled: true }));
 
-  it('says so in the file once the class’s student page and Send Work are on', () => {
+  it('says so in the file once the class’s student page and Send Work are on', async () => {
     studentPage();
     sendWork(true);
-    expect(download().photos).toBe(NOTE);
+    expect((await download()).photos).toBe(NOTE);
   });
 
-  it('leaves the file as it was while either is off', () => {
-    expect('photos' in download()).toBe(false);
+  it('leaves the file as it was while either is off', async () => {
+    expect('photos' in (await download())).toBe(false);
     sendWork(true);
-    expect('photos' in download()).toBe(false);
+    expect('photos' in (await download())).toBe(false);
     studentPage();
     sendWork(false);
-    expect('photos' in download()).toBe(false);
+    expect('photos' in (await download())).toBe(false);
   });
 
-  it('says in every file that bulletins are not in it, and puts none of them in (B1g)', () => {
+  it('says in every file that bulletins are not in it, and puts none of them in (B1g)', async () => {
     window.isDemoMode = () => true;
     localStorage.setItem(
       'gb-bulletins-' + CID,
@@ -92,14 +82,14 @@ describe('Download Class Backup and photos of student work', () => {
       }),
     );
     expect(FVBackupRestore.BULLETINS_NOTE).toBe('Bulletins are not in this file.');
-    expect(download().bulletins).toBe('Bulletins are not in this file.');
+    expect((await download()).bulletins).toBe('Bulletins are not in this file.');
     ['ZZBULLETIN', 'blt-zz1', 'got_it'].forEach(v => expect(written).not.toContain(v));
     // A backup carrying the line restores as any other.
-    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, download())));
+    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, await download())));
     expect(backup.bulletins).toBe('Bulletins are not in this file.');
   });
 
-  it('says in every file that quizzes are not in it, and puts none of them in (Q6)', () => {
+  it('says in every file that quizzes are not in it, and puts none of them in (Q6)', async () => {
     window.isDemoMode = () => true;
     localStorage.setItem(
       'gb-quizzes-' + CID,
@@ -114,13 +104,13 @@ describe('Download Class Backup and photos of student work', () => {
       JSON.stringify({ a1: { s1: { tries: [{ attempt_id: 'zz-try-1' }] } } }),
     );
     expect(FVBackupRestore.QUIZZES_NOTE).toBe('Quizzes are not in this file.');
-    expect(download().quizzes).toBe('Quizzes are not in this file.');
+    expect((await download()).quizzes).toBe('Quizzes are not in this file.');
     ['ZZQUIZ', 'q-zz1', 'zz-key-answer', 'ZZWHY', 'zz-try-1'].forEach(v => expect(written).not.toContain(v));
-    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, download())));
+    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, await download())));
     expect(backup.quizzes).toBe('Quizzes are not in this file.');
   });
 
-  it('puts nothing of the work sent in the file', () => {
+  it('puts nothing of the work sent in the file', async () => {
     window.isDemoMode = () => true;
     saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { student_page_enabled: true }));
     saveDemoStudentWork(CID, {
@@ -139,16 +129,16 @@ describe('Download Class Backup and photos of student work', () => {
       ],
     });
     expect(getCourseSubmissions(CID).submissions).toHaveLength(1);
-    download();
+    await download();
     ['ZZSENT', 'zz-page', 'sub-zz1', 'f-zz1', 'students_send', 'send_work'].forEach(v =>
       expect(written).not.toContain(v),
     );
   });
 
-  it('restores a backup that carries the line', () => {
+  it('restores a backup that carries the line', async () => {
     studentPage();
     sendWork(true);
-    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, download())));
+    const backup = FVBackupRestore.parseBackup(JSON.stringify(Object.assign({ learningMap: {} }, await download())));
     expect(backup.photos).toBe(NOTE);
     const remapped = FVBackupRestore.remapBackup(backup, () => crypto.randomUUID());
     expect(remapped.backup.photos).toBe(NOTE);
@@ -171,24 +161,25 @@ describe('Restore Class from Backup and photos of student work', () => {
     window.isDemoMode = wasDemo;
   });
 
-  it('has the exact line, put after "…scores and reports." in the dialog', () => {
+  it('has the exact line, put after "…scores and reports." in the dialog', async () => {
     expect(FVBackupRestore.PHOTOS_NOT_IN_BACKUP).toBe(LINE);
-    const src = appSource('teacher/cm-class-actions.ts');
-    const at = src.indexOf('scores and reports. ');
-    expect(at).toBeGreaterThan(0);
-    expect(src.slice(at, at + 900)).toMatch(
-      /FVBackupRestore\.anyClassTakesWork\(\)\s*\?\s*esc\(FVBackupRestore\.PHOTOS_NOT_IN_BACKUP\) \+ ' '\s*:\s*''\)\s*\+\s*'Your other classes are not changed\./,
+    saveDemoStudentWork(CID, { course: { send_work: true } });
+    saveCourseConfig(CID, { student_page_enabled: true });
+    const words = aboutRestore(await readNotInBackup());
+    expect(words).toMatch(
+      /scores and reports\. .*Photos of student work are not in a backup\. Your other classes are not changed\.$/,
     );
   });
 
-  it('says Bulletins and Quizzes are not in a backup, every time, before the photos line', () => {
+  it('says Bulletins and Quizzes are not in a backup, every time, before the photos line', async () => {
     expect(FVBackupRestore.BULLETINS_NOT_IN_BACKUP).toBe('Bulletins are not in a backup.');
     expect(FVBackupRestore.QUIZZES_NOT_IN_BACKUP).toBe('Quizzes are not in a backup.');
-    const src = appSource('teacher/cm-class-actions.ts');
-    const at = src.indexOf('scores and reports. ');
-    expect(src.slice(at, at + 600)).toMatch(
-      /scores and reports\. ' \+\s*\(typeof FVBackupRestore !== 'undefined' \? esc\(FVBackupRestore\.BULLETINS_NOT_IN_BACKUP\) \+ ' ' : ''\) \+\s*\(typeof FVBackupRestore !== 'undefined' \? esc\(FVBackupRestore\.QUIZZES_NOT_IN_BACKUP\) \+ ' ' : ''\) \+\s*\/\/[^\n]*\n\s*\(typeof FVBackupRestore !== 'undefined' && FVBackupRestore\.anyClassTakesWork\(\)/,
-    );
+    const always = ['Bulletins are not in a backup.', 'Quizzes are not in a backup.'];
+    expect(await readNotInBackup()).toEqual(always);
+    saveDemoStudentWork(CID, { course: { send_work: true } });
+    saveCourseConfig(CID, { student_page_enabled: true });
+    expect(await readNotInBackup()).toEqual([...always, LINE]);
+    expect(aboutRestore(always)).toContain(`scores and reports. ${always.join(' ')} `);
   });
 
   it('is said once a class has its student page and Send Work on, and not before', () => {

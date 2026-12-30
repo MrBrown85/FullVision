@@ -1,5 +1,5 @@
 /**
- * The pages with one entry (the phone, the student page, the desktop, the sign-in and health pages) as they are
+ * The pages with one entry (the phone, the student page, the sign-in and health pages) as they are
  * served: sent through the production edge function (netlify/edge-functions/inject-env.js), which stamps the
  * per-request nonce. One module tag, the entry, and it carries the nonce; the policy is the one every page gets. What
  * the build makes of each page is in tests/vite-build.test.js.
@@ -42,13 +42,6 @@ const PAGES = [
     entry: 'teacher-mobile/entry.js',
   },
   { name: 'the student page', page: 's/index.html', path: '/s/', entry: 's/entry.js' },
-  {
-    name: 'the desktop',
-    page: 'teacher/app.html',
-    path: '/gradebook',
-    entry: 'teacher/entry.js',
-    prefix: '/',
-  },
   {
     name: 'the sign-in page',
     page: 'login.html',

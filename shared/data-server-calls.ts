@@ -5,17 +5,12 @@ import { _idempotencyKey, uid } from './data-utilities.ts';
 import { _onlyOwnReturnSettings } from './data-draft-returned.ts';
 import { isClassGone } from './gone-classes.ts';
 import { _saveProblemChanged } from './data-state.ts';
-import { _trackWriteSync, consumeLongFormSessionExpired, isLongFormAuthContextActive } from './data-sync-status.ts';
+import { _trackWriteSync } from './data-sync-status.ts';
 import { _noteOutboxSend } from './data-server-changes.ts';
 import { _applyKnownRekeys, _blockedLocalIds, _markPendingQueued } from './data-pending-ids.ts';
 import { _baselineUndo, _onWriteRefused, _snapshotBaselineRow } from './data-refused-writes.ts';
 import { _onOutboxEvent, _prunePendingCreates, _sentDirect } from './data-created.ts';
-import {
-  _isMissingRpcError,
-  _isSessionExpiredRpcError,
-  _queueLongFormSessionRetry,
-  _reportMissingRpc,
-} from './data-server-errors.ts';
+import { _isMissingRpcError, _isSessionExpiredRpcError, _reportMissingRpc } from './data-server-errors.ts';
 
 /* Flags, goals, goal dates, Core Competency self-assessments and reflections are in shared/data-student-records.js. */
 
@@ -118,12 +113,6 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
   // a second row.
   _stampIdempotencyKey(name, params);
 
-  // old-app-only: start
-  if (!options.suppressSessionExpiredModal && consumeLongFormSessionExpired()) {
-    return _queueLongFormSessionRetry(name, params, options, { message: 'idle_timeout', status: 401 });
-  }
-  // old-app-only: end
-
   const execRpc = () => _askServer(sb as FvSupabase, name, params);
   var res = await execRpc();
   if (hold) await hold;
@@ -141,11 +130,6 @@ export async function _callRpcWithAuthGuard<N extends RpcName>(
       res = await execRpc();
     }
     if (res && res.error && _isSessionExpiredRpcError(res.error, res.status)) {
-      // old-app-only: start
-      if (!options.suppressSessionExpiredModal && isLongFormAuthContextActive()) {
-        return _queueLongFormSessionRetry(name, params, options, res.error);
-      }
-      // old-app-only: end
       if (typeof showSessionExpiredToast === 'function') showSessionExpiredToast();
     }
   }

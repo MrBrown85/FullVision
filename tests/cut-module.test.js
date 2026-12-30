@@ -40,7 +40,7 @@ const FILES = {
   'shared/big.ts': BIG,
   'shared/user.ts':
     "import { bump, later } from './big.ts';\nexport const row: import('./big.ts').Row = { id: 'b' };\nbump(row) + later(row);\n",
-  'teacher/entry.js': "import '../shared/helper.ts';\nimport '../shared/big.ts';\n",
+  'teacher-mobile/entry.js': "import '../shared/helper.ts';\nimport '../shared/big.ts';\n",
   'types/globals/shared/big.d.ts':
     "declare var bump: typeof import('../../../shared/big.ts').bump;\ndeclare var later: typeof import('../../../shared/big.ts').later;\ndeclare var count: typeof import('../../../shared/big.ts').count;\n",
   'plan.json': JSON.stringify({ 'big-count.ts': ['count', 'limit', 'bump'], 'big.ts': ['later', '~addEventListener'] }),
@@ -99,7 +99,7 @@ describe('cutting a part out of a module', () => {
       "import { later } from './big.ts';\nimport { bump } from './big-count.ts';",
     );
     expect(read('shared/user.ts')).toContain("import('./big-count.ts').Row");
-    expect(read('teacher/entry.js')).toBe(
+    expect(read('teacher-mobile/entry.js')).toBe(
       "import '../shared/helper.ts';\nimport '../shared/big-count.ts';\nimport '../shared/big.ts';\n",
     );
     expect(read('types/globals/shared/big.d.ts')).toBe(

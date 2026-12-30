@@ -3,8 +3,8 @@
 // tests/one-grade-place.json, which only gets shorter.
 //
 //   node scripts/one-grade-place/place.mjs            what is still left
-//   node scripts/one-grade-place/place.mjs --update   writes the list again from the code, unless it would be longer
-//   node scripts/one-grade-place/place.mjs HEAD^1     fails when the list is longer than it was at that commit (ci.yml)
+//   node scripts/one-grade-place/place.mjs --update   writes the list again from the code, unless it would have more on it
+//   node scripts/one-grade-place/place.mjs HEAD^1     fails when the list has more on it than it had at that commit (ci.yml)
 //
 // Three things are on the list, each under its file:
 //   calc    a name taken from shared/calc.ts, by an import, through a file that passes it on, or from the window
@@ -17,7 +17,7 @@ import { resolve } from 'node:path';
 import { traverse } from '@babel/core';
 import { format, resolveConfig } from 'prettier';
 import { filesAt, liveFiles, once, readOnce } from './live.mjs';
-import { sumLines, sumsIn } from './sums.mjs';
+import { bare, sumLines, sumsIn } from './sums.mjs';
 
 /** @typedef {import('./live.mjs').Source} Source */
 /** @typedef {{ calc?: string[], insides?: string[], sums?: string[] }} Left */
@@ -26,6 +26,8 @@ import { sumLines, sumsIn } from './sums.mjs';
 const ROOT = resolve(import.meta.dirname, '../..');
 const LIST = 'tests/one-grade-place.json';
 const CALC = 'shared/calc.ts';
+/** What is said of a file that takes no one name. */
+const WHOLE = { loads: '(nothing by name)', all: '(everything)' };
 const KINDS = /** @type {const} */ (['calc', 'insides', 'sums']);
 const isPlace = (/** @type {string} */ file) => file.startsWith('layer/grades/') || file === CALC;
 
@@ -53,15 +55,22 @@ const exportsOf = once(
 );
 
 const wordsIn = once((/** @type {Source} */ { text }) => new Set(text.match(/[\w$]+/g)));
-/** Every bare name nothing in the file makes, and each window.name. */
+const isWindow = (/** @type {any} */ node) => /^(?:window|globalThis|self)$/.test(bare(node)?.name ?? '');
+/** Every bare name nothing in the file makes, and each one asked of the window. */
 const windowNames = once((/** @type {Source} */ { tree }) => {
   /** @type {string[]} */
   const found = [];
   traverse(/** @type {any} */ ({ type: 'File', program: tree }), {
     Program: path => void found.push(...Object.keys(/** @type {any} */ (path.scope).globals)),
+    // window.x, window['x'] and (window as any).x
     MemberExpression({ node }) {
       const { object, property } = /** @type {any} */ (node);
-      if (/^(?:window|globalThis|self)$/.test(object.name) && !node.computed) found.push(property.name);
+      if (isWindow(object)) found.push(property.name ?? property.value);
+    },
+    // const { x } = window
+    VariableDeclarator({ node: { id, init } }) {
+      if (id.type !== 'ObjectPattern' || !isWindow(init)) return;
+      found.push(...id.properties.map(each => /** @type {any} */ (each).key?.name));
     },
   });
   return found;
@@ -80,7 +89,7 @@ function passedOn(live, root, from) {
       if (isPlace(file)) continue;
       const out = new Set(exportsOf(tree));
       const names = imports.flatMap(each =>
-        filesAt(root, file, each.from).flatMap(at =>
+        (filesAt(root, file, each.from) ?? []).flatMap(at =>
           (known[at] ?? []).filter(name => each.names.includes('*') || (each.names.includes(name) && out.has(name))),
         ),
       );
@@ -97,36 +106,55 @@ function passedOn(live, root, from) {
 /** The names of `from` a file takes. @param {Source} source @param {string} root @param {Record<string, string[]>} from */
 const takenBy = ({ file, imports }, root, from) =>
   imports.flatMap(({ from: asked, names }) =>
-    filesAt(root, file, asked).flatMap(at => {
+    (filesAt(root, file, asked) ?? []).flatMap(at => {
       const all = from[at];
       if (!all || at === file) return [];
-      if (at === CALC && !names.length) return ['(nothing by name)'];
-      if (names.includes('*')) return at in INSIDES || at === CALC ? ['(everything)'] : [];
+      if (at === CALC && !names.length) return [WHOLE.loads];
+      if (names.includes('*')) return at in INSIDES || at === CALC ? [WHOLE.all] : [];
       return names.filter(name => all.includes(name));
     }),
   );
 
-const NOT_ONE = /(?:\/\/|\/\*)\s*Not a grade:\s*(.*?)\s*(?:\*\/|$)/;
+const NOT_ONE = /(?:\/\/|\/\*|--)\s*Not a grade:\s*(.*?)\s*(?:\*\/|$)/;
 const tidy = (/** @type {string} */ code) => code.replace(/\s+/g, ' ');
 const sorted = (/** @type {string[]} */ all) => [...new Set(all)].sort();
 
-const sumsLeft = once((/** @type {Source} */ { file, text, tree }) => {
-  const lines = text.split('\n');
-  const said = new Set(lines.flatMap((line, at) => ((NOT_ONE.exec(line)?.[1]?.length ?? 0) >= 10 ? [at + 1] : [])));
-  const used = new Set();
-  const sums = sumsIn(tree).filter(({ node }) => {
-    const { line } = node.loc.start;
-    const at = [line, line - 1].find(each => said.has(each));
-    if (at) used.add(at);
-    return !at;
+/** Less each sum with a note of its own, on its line or the one above. `idle`: the notes with no sum by them.
+    @param {string} file @param {string} text @param {readonly { line: number, text: string }[]} found */
+function unexcused(file, text, found) {
+  const notes = text.split('\n').flatMap((line, at) => ((NOT_ONE.exec(line)?.[1]?.length ?? 0) >= 10 ? [at + 1] : []));
+  const sums = found.filter(({ line }) => {
+    const at = notes.findIndex(note => note === line || note === line - 1);
+    if (at >= 0) notes.splice(at, 1);
+    return at < 0;
   });
-  const idle = [...said].filter(line => !used.has(line)).map(line => `${file}:${line}`);
-  return { sums: sums.map(({ node }) => tidy(text.slice(node.start, node.end))).sort(), idle };
+  return { sums: sums.map(each => tidy(each.text)).sort(), idle: notes.map(line => `${file}:${line}`) };
+}
+
+const sumsLeft = once((/** @type {Source} */ { file, text, tree }) => {
+  const found = sumsIn(tree).map(({ node }) => ({ line: node.loc.start.line, text: text.slice(node.start, node.end) }));
+  return unexcused(file, text, found);
 });
+
+/** Imports nothing here can follow, on purpose. */
+const UNREAD = [
+  's/app.ts import(address(f) + retry)', // GRADE_FILES again, from a new address: each is imported by its path above it
+  'shared/photo-readers.ts import(/* @vite-ignore */ LIBRARY_URL)', // a library's own file, not ours
+];
+/** @param {Map<string, Source>} live @param {string} root @param {Record<string, string>} edits */
+const unreadIn = (live, root, edits) =>
+  [...live.values()]
+    .flatMap(({ file, imports, unread }) => [
+      ...unread.map(each => `${file} ${each}`),
+      ...imports
+        .filter(({ from }) => filesAt(root, file, from, { edits }) === null)
+        .map(({ from }) => `${file} ${from}`),
+    ])
+    .filter(each => !UNREAD.includes(each));
 
 /** What is left outside layer/grades/ in a copy of the repo, and the "Not a grade" notes with no sum by them.
     @param {string} [root] @param {Record<string, string>} [edits] files as they would be, for a test
-    @returns {{ left: List, idle: string[] }} */
+    @returns {{ left: List, idle: string[], unread: string[] }} */
 export function whatIsLeft(root = ROOT, edits = {}) {
   const live = liveFiles(root, edits);
   const names = exportsOf(live.get(CALC)?.tree ?? { body: [] });
@@ -150,14 +178,16 @@ export function whatIsLeft(root = ROOT, edits = {}) {
     put(file, { calc: taken, insides: isPlace(file) ? [] : sorted(takenBy(source, root, insides)), sums });
   }
   for (const kind of /** @type {const} */ (['sql', 'swift']))
-    for (const file of globSync(kind === 'sql' ? 'database/functions/*.sql' : 'ios/**/*.swift', { cwd: root }).sort())
-      if (!/Tests\/|\.build\//.test(file))
-        put(file, {
-          calc: [],
-          insides: [],
-          sums: sumLines(edits[file] ?? readOnce(resolve(root, file)), kind).map(({ text }) => tidy(text)),
-        });
-  return { left, idle };
+    for (const file of globSync(kind === 'sql' ? 'database/{functions,tables}/*.sql' : 'ios/**/*.swift', {
+      cwd: root,
+    }).sort()) {
+      if (/Tests\/|\.build\//.test(file)) continue;
+      const text = edits[file] ?? readOnce(resolve(root, file));
+      const { sums, idle: own } = unexcused(file, text, sumLines(text, kind));
+      idle.push(...own);
+      put(file, { calc: [], insides: [], sums });
+    }
+  return { left, idle, unread: unreadIn(live, root, edits) };
 }
 
 /** @param {string} [root] @returns {List} */
@@ -190,17 +220,18 @@ const SAID = {
 
 /** In plain words, what is wrong. [] when what is left is the list, no more and no less.
     @param {ReturnType<typeof whatIsLeft>} now @param {List} list */
-export function placeProblems({ left, idle }, list) {
+export function placeProblems({ left, idle, unread }, list) {
   const added = beyond(left, list).map(([file, kind, each]) => `${file} ${SAID[kind](each)}`);
   const gone = beyond(list, left).map(([file, kind, each]) => `${file} (${kind}): ${each}`);
   return [
-    ...(added.length
-      ? ['Only layer/grades/ works out a grade. If a sum here is not one, say so beside it: // Not a grade: why']
-      : []),
+    ...(added.length ? ['If a sum here is not a grade, say so beside it: // Not a grade: why'] : []),
     ...added,
     ...(gone.length
       ? [`The list is not as the code is. Write it again: node scripts/one-grade-place/place.mjs --update`, ...gone]
       : []),
+    ...unread.map(
+      each => `${each}: this import can't be followed, so nothing in it is checked. Write its path out, to a file.`,
+    ),
     ...idle.map(at => `${at} says "Not a grade", and nothing beside it looks like one. Take the note out.`),
   ];
 }
@@ -209,45 +240,59 @@ export function placeProblems({ left, idle }, list) {
 const count = list =>
   Object.values(list).reduce((all, left) => all + KINDS.flatMap(kind => left[kind] ?? []).length, 0);
 
-/** The list as the code is now, for one that moved, was reworded or went. Null: there is more of something than there was.
-    @param {List} list @param {List} left @returns {List | null} */
-export const updated = (list, left) => {
-  const some = (/** @type {List} */ of, /** @type {typeof KINDS[number]} */ kind) =>
-    count(Object.fromEntries(Object.entries(of).map(([file, had]) => [file, { [kind]: had[kind] ?? [] }])));
-  return KINDS.some(kind => some(left, kind) > some(list, kind)) ? null : left;
-};
+/** What a list has more of than it had: a name taken in a file that didn't take it, or more sums in all. A file that is no
+    longer there may have passed its names on to the one it became. @param {List} before @param {List} now
+    @param {(file: string) => boolean} isThere @returns {string[]} */
+export function grown(before, now, isThere) {
+  const passed = Object.entries(before).flatMap(([file, had]) =>
+    isThere(file) ? [] : [...(had.calc ?? []), ...(had.insides ?? [])],
+  );
+  const names = beyond(now, before).filter(
+    ([file, kind, each]) =>
+      kind !== 'sums' && !(before[file]?.[kind] && each === WHOLE.loads) && !(!before[file] && passed.includes(each)),
+  );
+  const sums = (/** @type {List} */ list) => Object.values(list).flatMap(had => had.sums ?? []).length;
+  return [
+    ...names.map(([file, kind, each]) => `${file} ${SAID[kind](each)}`),
+    ...(sums(now) > sums(before)
+      ? beyond(now, before).flatMap(([file, kind, each]) => (kind === 'sums' ? [`${file} ${SAID[kind](each)}`] : []))
+      : []),
+  ];
+}
 
-/** @param {string} commit */
-function atCommit(commit) {
+/** @param {string} commit @returns {List | null} */
+function listAt(commit) {
   const git = (/** @type {string[]} */ ...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' });
-  return git('ls-tree', '--name-only', commit, LIST).trim()
-    ? count(JSON.parse(git('show', `${commit}:${LIST}`)))
-    : null;
+  return git('ls-tree', '--name-only', commit, LIST).trim() ? JSON.parse(git('show', `${commit}:${LIST}`)) : null;
+}
+/** @param {List} list */
+async function save(list) {
+  const as = await resolveConfig(resolve(ROOT, LIST));
+  writeFileSync(resolve(ROOT, LIST), await format(JSON.stringify(list), { ...as, parser: 'json' }));
+}
+const isInRepo = (/** @type {string} */ file) => existsSync(resolve(ROOT, file));
+/** @param {string[]} problems */
+function stopFor(problems) {
+  if (!problems.length) return;
+  console.error(`Only layer/grades/ works out a grade, and its list only gets shorter.\n${problems.join('\n')}`);
+  process.exit(1);
 }
 
 if (import.meta.main) {
   const [asked] = process.argv.slice(2);
-  const save = async (/** @type {List} */ list) => {
-    const as = await resolveConfig(resolve(ROOT, LIST));
-    writeFileSync(resolve(ROOT, LIST), await format(JSON.stringify(list), { ...as, parser: 'json' }));
-  };
   if (asked && asked !== '--update') {
-    const [before, now] = [atCommit(asked), count(readList())];
-    console.log(`Grade math outside layer/grades/: ${now}${before === null ? ', the first list' : `, from ${before}`}`);
-    if (before !== null && now > before) {
-      console.error('The list only gets shorter. Use layer/grades/ instead of adding to it.');
-      process.exit(1);
-    }
+    const [before, list] = [listAt(asked), readList()];
+    console.log(
+      `Grade math outside layer/grades/: ${count(list)}${before ? `, from ${count(before)}` : ', the first list'}`,
+    );
+    stopFor(before ? grown(before, list, isInRepo) : []);
   } else {
     const now = whatIsLeft();
     if (asked) {
-      const list = existsSync(resolve(ROOT, LIST)) ? updated(readList(), now.left) : now.left;
-      if (list) await save(list);
-      else
-        console.error('There is more grade math outside layer/grades/ than the list has, so the list stays as it was.');
+      stopFor(isInRepo(LIST) ? grown(readList(), now.left, isInRepo) : []);
+      await save(now.left);
     }
-    const problems = placeProblems(now, readList());
-    console.log(problems.join('\n') || `${count(now.left)} left in ${Object.keys(now.left).length} files.`);
-    if (problems.length) process.exit(1);
+    stopFor(placeProblems(now, readList()));
+    console.log(`${count(now.left)} left in ${Object.keys(now.left).length} files.`);
   }
 }

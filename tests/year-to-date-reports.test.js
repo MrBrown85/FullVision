@@ -11,17 +11,6 @@
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-// No DOM here: every block 50px tall, every text 7px a character.
-const fakeStage = () => ({
-  innerHTML: '',
-  firstChild: { offsetHeight: 50 },
-  querySelectorAll() {
-    return [...this.innerHTML.matchAll(/class="gr-measure"[^>]*>([^<]*)</g)].map(m => ({
-      offsetWidth: m[1].length * 7,
-    }));
-  },
-});
-
 const CID = 'ytd-reports';
 const SID = 'stu-1';
 const STUDENT = { id: SID, firstName: 'Noor', lastName: 'Khan', pronouns: 'she/her' };
@@ -91,34 +80,6 @@ describe('a report reads the year to date as of its end (decision 15)', () => {
     expect(t).toContain('Overall Developing · C- 50% Proficient · B 75%');
   });
 
-  it('Assessments by category: the Course Grade and the category grade are the year to date, matching the list', () => {
-    setActiveTerm(CID, 2);
-    const stage = fakeStage();
-    const t = text(GradeReport.listPart(CID, STUDENT, { organize: 'category' }, stage).html);
-    expect(text(GradeReport.termHtml(CID, STUDENT, { termId: 'term-2' }))).toContain('Course Grade Proficient · B 75%');
-    expect(t).toContain('Labs 100% of grade · Proficient · B 75%');
-    expect(t).toContain('October Lab');
-    expect(t).toContain('December Lab');
-  });
-
-  it("Assessments by month leave out work dated after the report's end", () => {
-    setActiveTerm(CID, 1);
-    const stage = fakeStage();
-    const t = text(GradeReport.listPart(CID, STUDENT, { organize: 'month', columns: 'two' }, stage).html);
-    expect(t).toContain('October Lab');
-    expect(t).not.toContain('December Lab');
-    expect(text(GradeReport.termHtml(CID, STUDENT, { termId: 'term-1' }))).toContain(
-      'Course Grade Developing · C- 50%',
-    );
-  });
-
-  it('the Assessments list lists the year to date and the Course Grade line prints', () => {
-    setActiveTerm(CID, 2);
-    expect(GradeReport.rows(CID, STUDENT).map(r => r.title)).toEqual(['October Lab', 'December Lab']);
-    const cats = GradeReport.categorySummary(CID, STUDENT);
-    expect(cats[0].grade).toContain('75%');
-  });
-
   it("Generate's facts read the year to date; the trend stays inside the term", () => {
     setActiveTerm(CID, 2);
     const f = CommentBank.facts(CID, STUDENT, 'term-2');
@@ -149,55 +110,6 @@ describe('a report reads the year to date as of its end (decision 15)', () => {
     clearProfCache();
     setActiveTerm(CID, 1);
     expect(getSectionProficiency(CID, SID, 'sec')).toBe(3); // the 2 and the undated 4
-  });
-});
-
-describe("Missing Work lists anything still Missing up to the report's end (decision 17)", () => {
-  const was = globalThis.courseToday;
-  beforeEach(() => {
-    localStorage.clear();
-    globalThis.courseToday = () => '2027-02-10';
-    seed('letter');
-    _cache.assessments[CID].push(
-      { id: 'sep', title: 'September Quiz', date: '2026-09-20', tagIds: ['t1'], categoryId: 'cat' },
-      { id: 'feb', title: 'February Quiz', date: '2027-02-05', tagIds: ['t1'], categoryId: 'cat' },
-      { id: 'und', title: 'Undated Poster', tagIds: ['t1'], categoryId: 'cat' },
-    );
-    _cache.statuses[CID] = { [SID + ':sep']: 'NS', [SID + ':feb']: 'NS', [SID + ':und']: 'NS' };
-    clearProfCache();
-  });
-  afterEach(() => {
-    setActiveTerm(CID, null);
-    globalThis.courseToday = was;
-    delete COURSES[CID];
-  });
-
-  it('Only Missing Work on Report 2 lists a Term 1 piece still Missing, not work after the end', () => {
-    setActiveTerm(CID, 2);
-    const stage = fakeStage();
-    const t = text(GradeReport.listPart(CID, STUDENT, { missingOnly: true }, stage).html);
-    expect(t).toContain('September Quiz');
-    expect(t).toContain('Undated Poster');
-    expect(t).not.toContain('February Quiz');
-    expect(t).not.toContain('None');
-  });
-
-  it('Report 1 lists only what was assigned up to its end', () => {
-    setActiveTerm(CID, 1);
-    const t = GradeReport.rows(CID, STUDENT, { missingOnly: true }).map(r => r.title);
-    expect(t).toEqual(expect.arrayContaining(['September Quiz', 'Undated Poster']));
-  });
-
-  it('This Term at a Glance, the questionnaire, Generate and the Assessments list count the same work', () => {
-    setActiveTerm(CID, 2);
-    const glance = text(ReportBlocks.renderBlockTermGlance(CID, STUDENT));
-    expect(glance).toMatch(/2 Missing/);
-    expect(ReportQuestionnaire.notHandedIn(CID, SID).sort()).toEqual(['September Quiz', 'Undated Poster']);
-    const f = CommentBank.facts(CID, STUDENT, 'term-2');
-    expect(f.record.missing).toBe(2);
-    expect(f.notHandedIn.count).toBe(2);
-    const quick = GradeReport.rows(CID, STUDENT).filter(r => r.note === 'Missing');
-    expect(quick.map(r => r.title).sort()).toEqual(['September Quiz', 'Undated Poster']);
   });
 });
 

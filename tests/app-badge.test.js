@@ -400,12 +400,10 @@ describe('the teacher: the App Icon Count switch', () => {
     expect(icon).toEqual([5, 'clear']);
   });
 
-  it("is in the phone's Settings and the desktop's account menu", () => {
+  it("is in the phone's Settings", () => {
     expect(MSettingsSheet.html({ version: '1' })).toContain('data-app-badge="teacher"');
-    expect(renderDock('dashboard')).toContain('data-app-badge="teacher"');
     device({ standalone: false });
     expect(MSettingsSheet.html({ version: '1' })).not.toContain('data-app-badge');
-    expect(renderDock('dashboard')).not.toContain('data-app-badge');
   });
 });
 
