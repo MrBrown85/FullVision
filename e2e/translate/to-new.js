@@ -239,7 +239,7 @@ const startersIn = kept =>
 
 /** The changes that make the first into the second, a class at a time. */
 /** A new note, or follow-up, that says when it was written goes apart, at its own time, once what it is about is there. What
-    quotes it comes after. */
+    quotes it, and a follow-up with no time, comes after. */
 function notesApart(edits, kept) {
   const at = new Map();
   for (const { id, created, followUps } of Object.values(kept ?? {}).flat()) {
@@ -249,13 +249,14 @@ function notesApart(edits, kept) {
   const keyOf = ({ thing, id }) => `${thing}/${id}`;
   const isNew = new Set(edits.filter(({ thing, part, put }) => thing && part === 'here' && put === true).map(keyOf));
   const isApart = edit => isNew.has(keyOf(edit)) && at.get(keyOf(edit)) > 0;
+  const isFollowUp = part => part.edits[0].thing === 'followup';
   const notes = [...Map.groupBy(edits.filter(isApart), keyOf)]
     .map(([key, own]) => ({ edits: own, madeAt: at.get(key) }))
-    .sort((one, other) => one.madeAt - other.madeAt);
+    .sort((one, other) => isFollowUp(one) - isFollowUp(other) || one.madeAt - other.madeAt);
   if (!notes.length) return [{ edits }];
   const rest = Map.groupBy(
     edits.filter(edit => !isApart(edit)),
-    ({ thing }) => thing === 'report',
+    ({ thing }) => /^(report|followup)$/.test(thing),
   );
   return [{ edits: rest.get(false) ?? [] }, ...notes, { edits: rest.get(true) ?? [] }];
 }
