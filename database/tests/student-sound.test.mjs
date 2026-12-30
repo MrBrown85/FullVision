@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
 import { fileAt, openPage, putFile } from './student-app.mjs';
-import { addClass, addStudent, addTeacher, change, deleteStudent, deviceFor, fields } from './world.mjs';
+import { addClass, addStudent, addTeacher, change, deleteStudent, deviceFor, fields, stored } from './world.mjs';
 import { workApp } from './work-app.mjs';
 
 const BORN = { birthday: '2011-02-03' };
@@ -126,53 +126,156 @@ test('a link sent in place of a recording is the group’s work, once, and a new
   assert.deepEqual(await inNow(), [[newer, mine.ben]]);
 });
 
-test('Replace Photos takes the photos’ place only: the recording and the link handed in beside them stay in', async () => {
+/** A photo sent, up to its finish. `finish` answers with the server's; `photo` is its id. */
+async function photoOnItsWay(as, route) {
+  const page = { width: 800, height: 1000, bytes: PAGE.length, thumb_bytes: SMALL.length, from: 'photo' };
+  const started = await as(route, { ...lab, request_id: randomUUID(), pages: [page] });
+  const [{ file_id: photo, upload_url: whole, thumb_upload_url: small }] = started.files;
+  await putFile(whole, PAGE);
+  await putFile(small, SMALL);
+  const finish = () => as('send-finish', { submission_id: started.submission_id, files: [photo] });
+  return { photo, finish };
+}
+async function sendPhoto(as, route) {
+  const { photo, finish } = await photoOnItsWay(as, route);
+  const done = await finish();
+  assert.equal(done.ok, true, JSON.stringify(done));
+  return photo;
+}
+/** Ada's photo, and beside it the group's recording and a link. Answers with the link and the recording's request. */
+async function allThreeIn() {
   await laptop.send([change(fields('assessment', mine.lab, { takes: ['photos', 'recording', 'link'] }))]);
-  const photo = { width: 800, height: 1000, bytes: PAGE.length, thumb_bytes: SMALL.length, from: 'photo' };
-  const sendPhoto = async route => {
-    const started = await ada(route, { ...lab, request_id: randomUUID(), pages: [photo] });
-    const [{ upload_url: whole, thumb_upload_url: small }] = started.files;
-    await putFile(whole, PAGE);
-    await putFile(small, SMALL);
-    const files = started.files.map(each => each.file_id);
-    const done = await ada('send-finish', { submission_id: started.submission_id, files });
-    assert.equal(done.ok, true, JSON.stringify(done));
-    return files[0];
-  };
-  const [adas, bens] = [sound(), sound()];
-  await sendPhoto('send-start');
-  await record(ada, adas, 'Intro');
-  await record(ben, bens, 'Outro');
+  await sendPhoto(ada, 'send-start');
+  await record(ada, sound(), 'Intro');
+  await record(ben, sound(), 'Outro');
   const request = randomUUID();
   await sendIt(ada, request);
   const url = `https://example.test/${randomUUID()}`;
   assert.equal((await ada('rec-link', { ...lab, url, request_id: randomUUID() })).ok, true);
+  return { url, request };
+}
+const heardIn = handin =>
+  handin.files.filter(each => each.audio).map(each => [each.id, each.audio.name, each.position]);
+const pagesIn = handin => handin.files.filter(each => !each.audio).map(each => each.id);
+/** What the teacher types beside the recording. */
+const typeTranscript = async handin => {
+  const transcript = { lang: 'en', lines: [{ at: 0, part: 'Part 1', text: `Typed ${randomUUID()}` }] };
+  await laptop.send([change(fields('handin', handin, { transcript }))]);
+  return transcript;
+};
+
+test('Replace Photos takes the photos’ place only: the recording and the link handed in beside them stay in', async () => {
+  const { url, request } = await allThreeIn();
+  const [{ id }] = await inFor();
+  const transcript = await typeTranscript(id);
   const [first] = await inFor();
-  const heard = handin =>
-    handin.files.filter(each => each.audio).map(each => [each.id, each.audio.name, each.position]);
   const forBen = async () => {
     const { parts, link } = await ben('rec', lab);
     return [parts.length, link?.url];
   };
-  assert.deepEqual([heard(first).length, await forBen()], [2, [2, url]]);
+  assert.deepEqual([first.transcript, heardIn(first).length, await forBen()], [transcript, 2, [2, url]]);
 
-  const second = await sendPhoto('replace');
+  const second = await sendPhoto(ada, 'replace');
   const [now, ...more] = await inFor();
-  assert.deepEqual([now.recording, now.link, heard(now), more], [first.recording, first.link, heard(first), []]);
-  assert.deepEqual(
-    now.files.filter(each => !each.audio).map(each => each.id),
-    [second],
-  );
+  assert.deepEqual([now.recording, now.link, heardIn(now), more], [first.recording, first.link, heardIn(first), []]);
+  assert.deepEqual(now.transcript, transcript, 'what the teacher typed of the recording');
+  assert.deepEqual(pagesIn(now), [second]);
   assert.deepEqual(await forBen(), [2, url]);
   // It is the same one still: sent again it is answered as it was, and the group can take it back, but not the photo.
   assert.deepEqual([(await sendIt(ada, request)).replayed, (await inFor()).length], [true, 1]);
   assert.equal((await ben('rec-unsend', lab)).unsent, true);
   const [left] = await inFor();
-  assert.deepEqual(
-    [left.recording ?? null, left.link ?? null, left.files.map(each => each.id)],
-    [null, null, [second]],
-  );
+  assert.deepEqual([left.recording ?? null, left.link ?? null, pagesIn(left)], [null, null, [second]]);
+  assert.deepEqual(heardIn(left), []);
 });
+
+/** Runs both at once, on connections of their own: each is waiting for the class before it is let go, `first` ahead. */
+async function atOnce(first, second) {
+  const waiting = count => `perform pg_sleep(0.01);
+    exit when (select count(*) from pg_locks where not granted) >= ${count};`;
+  const until = count => ask(`do $$ begin for i in 1..1000 loop ${waiting(count)} end loop; end $$`);
+  const held = ask(`begin; select 1 from fv.class_log where class_id = '${mine.id}' for update;
+    do $$ begin for i in 1..1000 loop ${waiting(2)} end loop; end $$; commit;`);
+  await ask(`do $$ begin for i in 1..1000 loop perform pg_sleep(0.01);
+    exit when exists (select 1 from pg_locks where relation = 'fv.class_log'::regclass and mode = 'RowShareLock'); end loop; end $$`);
+  const one = first();
+  await until(1);
+  const other = second();
+  const said = await Promise.all([one, other]);
+  await held;
+  return said;
+}
+
+test('Replace Photos and another save at once, whichever is first: both are in, and nothing else is lost', async () => {
+  const newer = () => `https://example.test/${randomUUID()}`;
+  for (const isFirst of [true, false]) {
+    const together = async other => {
+      const { photo, finish } = await photoOnItsWay(ada, 'replace');
+      const [a, b] = await atOnce(...(isFirst ? [finish, other] : [other, finish]));
+      return { photo, done: isFirst ? a : b, said: isFirst ? b : a };
+    };
+    const { url } = isFirst ? await allThreeIn() : { url: null };
+    const [was] = await inFor();
+    if (url) assert.equal(was.link.url, url);
+
+    // One of the group hands in a new link.
+    const link = newer();
+    const linked = await together(() => ben('rec-link', { ...lab, url: link, request_id: randomUUID() }));
+    assert.deepEqual([linked.done.ok, linked.said.ok], [true, true]);
+    const [withLink, ...more] = await inFor();
+    assert.deepEqual(
+      [pagesIn(withLink), withLink.link.url, withLink.recording, heardIn(withLink), more],
+      [[linked.photo], link, was.recording, heardIn(was), []],
+    );
+
+    // The same photo's finish, sent twice.
+    const twice = await photoOnItsWay(ada, 'replace');
+    const both = await atOnce(twice.finish, twice.finish);
+    assert.deepEqual(
+      both.map(({ ok, replayed }) => [ok, replayed]),
+      [
+        [true, false],
+        [true, true],
+      ],
+    );
+    const [once, ...others] = await inFor();
+    assert.deepEqual([pagesIn(once), once.link.url, heardIn(once), others], [[twice.photo], link, heardIn(was), []]);
+  }
+
+  // One of the group takes the recording and the link back.
+  for (const isFirst of [true, false]) {
+    if (!isFirst) {
+      await sendIt(ada);
+      assert.equal((await inFor())[0].recording.by, mine.ada);
+    }
+    const { photo, finish } = await photoOnItsWay(ada, 'replace');
+    const takeBack = () => ben('rec-unsend', lab);
+    await atOnce(...(isFirst ? [finish, takeBack] : [takeBack, finish]));
+    const [left, ...more] = await inFor();
+    assert.deepEqual(
+      [pagesIn(left), left.recording ?? null, left.link ?? null, heardIn(left), more],
+      [[photo], null, null, [], []],
+    );
+  }
+});
+
+for (const isFirst of [true, false])
+  test(`Replace Photos as the teacher grades it, ${isFirst ? 'just before: it is in' : 'just after: it is refused, and nothing has moved'}`, async () => {
+    await allThreeIn();
+    const [was] = await inFor();
+    const { photo, finish } = await photoOnItsWay(ada, 'replace');
+    const grade = async () => {
+      device.level(mine.ada, mine.method, 2);
+      await device.app.send();
+    };
+    const said = await atOnce(...(isFirst ? [finish, grade] : [grade, finish]));
+    const { ok, error } = said[isFirst ? 0 : 1];
+    assert.deepEqual([ok, error], isFirst ? [true, undefined] : [false, 'grading_started']);
+    const [now, ...more] = await inFor();
+    assert.deepEqual(pagesIn(now), isFirst ? [photo] : pagesIn(was));
+    assert.deepEqual([now.recording, now.link, heardIn(now), more], [was.recording, was.link, heardIn(was), []]);
+    assert.deepEqual(await stored(mine, mine.ada, 'level'), { level: 2, sign: 0 });
+  });
 
 test('a recording is heard by its group and their teacher, and what the teacher says of it only once it is returned', async () => {
   const theirs = await addClass(await addTeacher());
@@ -186,11 +289,10 @@ test('a recording is heard by its group and their teacher, and what the teacher 
   await sendIt(ada);
   assert.deepEqual([await canRead(mine.owner, part), await canRead(theirs.owner, part)], [true, false]);
   const [{ id: handin }] = await inFor();
-  const [said, typed] = [`Louder ${randomUUID()}`, `Typed ${randomUUID()}`];
+  const said = `Louder ${randomUUID()}`;
   device.markups.save(mine.id, { handin }, [{ id: randomUUID(), put: { at: 1000, text: said } }]);
   await device.app.send();
-  const transcript = { lang: 'en', lines: [{ at: 0, part: 'Part 1', text: typed }] };
-  await laptop.send([change(fields('handin', handin, { transcript }))]);
+  const transcript = await typeTranscript(handin);
   assert.deepEqual((await inFor())[0].transcript, transcript);
   const heard = async as => (await as('rec-feedback', lab)).comments.map(({ text }) => text);
   assert.deepEqual([await heard(ada), await heard(ben)], [[], []]);
@@ -198,7 +300,7 @@ test('a recording is heard by its group and their teacher, and what the teacher 
   await device.app.send();
   assert.deepEqual([await heard(ada), await heard(ben), await heard(carl)], [[said], [said], []]);
   const all = await Promise.all(['rec', 'rec-list', 'rec-feedback', 'work', 'page'].map(route => ada(route, lab)));
-  assert.ok(!JSON.stringify(all).includes(typed));
+  assert.ok(!JSON.stringify(all).includes(transcript.lines[0].text));
 });
 
 test('a recording cut off is there to go on with, on any device of the student who made it and on no one else’s', async () => {
