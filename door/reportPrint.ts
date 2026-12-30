@@ -29,10 +29,14 @@ export function draftsLeftOut(
   return count ? { count, pieces } : null;
 }
 
+/** Whether none of those is a draft now. A Return is laid on at once, and comes off again if the server refuses it. */
+export const areReturned = (classId: ClassId, { pieces }: DraftsLeftOut): boolean =>
+  pieces.every(({ assessmentId, students }) => !readToReturn(classId, assessmentId, students));
+
 /** Returns exactly those. False when any is still a draft after it: then nothing may print. */
-export function returnDrafts(classId: ClassId, { pieces }: DraftsLeftOut): boolean {
-  for (const { assessmentId, students } of pieces) returnGrades(classId, assessmentId, students);
-  return pieces.every(({ assessmentId, students }) => !readToReturn(classId, assessmentId, students));
+export function returnDrafts(classId: ClassId, drafts: DraftsLeftOut): boolean {
+  for (const { assessmentId, students } of drafts.pieces) returnGrades(classId, assessmentId, students);
+  return areReturned(classId, drafts);
 }
 
 const LONGEST_CHECK = 15_000;

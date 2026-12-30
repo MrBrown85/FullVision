@@ -9,7 +9,7 @@ import { keepCopy, openCopy, readCopies, readPrinted } from '../../../data-api/r
 import { readReportBadges, readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { RosterBadge } from '../../../data-api/roster.ts';
 import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
-import { draftsLeftOut, returnDrafts } from '../../../data-api/reportPrint.ts';
+import { areReturned, draftsLeftOut, returnDrafts } from '../../../data-api/reportPrint.ts';
 import { draftsTitle } from '../model/printing.ts';
 
 interface DraftPiece {
@@ -23,8 +23,15 @@ interface DraftsAsked {
   readonly pieces: readonly DraftPiece[];
 }
 
+interface DraftsOf {
+  readonly classId: ClassId;
+  readonly drafts: DraftsLeftOut;
+}
+
 /** The drafts the teacher was last asked about: exactly those are returned. */
-let asked: { readonly classId: ClassId; readonly drafts: DraftsLeftOut } | null = null;
+let asked: DraftsOf | null = null;
+/** Those returned for the print under way. */
+let returned: DraftsOf | null = null;
 
 /** Null when these reports leave out none. */
 export function readDraftsLeftOut(
@@ -34,6 +41,7 @@ export function readDraftsLeftOut(
 ): DraftsAsked | null {
   const drafts = draftsLeftOut(classId, report, students);
   asked = drafts && { classId, drafts };
+  returned = null;
   return (
     drafts && {
       title: draftsTitle(drafts.count),
@@ -46,8 +54,12 @@ export function readDraftsLeftOut(
 export function draftsReturned(): boolean {
   const last = asked;
   asked = null;
+  returned = last;
   return last !== null && returnDrafts(last.classId, last.drafts);
 }
+
+/** False when the server has refused that Return since: then nothing may print. */
+export const isStillReturned = (): boolean => !returned || areReturned(returned.classId, returned.drafts);
 
 interface GradesBeside {
   readonly studentId: StudentId;

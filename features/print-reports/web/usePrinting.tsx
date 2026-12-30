@@ -1,11 +1,11 @@
 import type { ReactNode, RefObject } from 'react';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { StudentId } from '../../../data-api/ids.ts';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { ToKeep } from '../../../data-api/reportCopies.ts';
 import { keepCopy, markOfPages, readCopies, readPrinted } from '../../../data-api/reportCopies.ts';
 import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
-import { draftsLeftOut, isUpToDate, returnDrafts } from '../../../data-api/reportPrint.ts';
+import { areReturned, draftsLeftOut, isUpToDate, returnDrafts } from '../../../data-api/reportPrint.ts';
 import { readClassSetup, saveClassSetup } from '../../../data-api/reportSetup.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
@@ -141,6 +141,30 @@ async function printThese(page: PrintReportsPage, students: readonly ToPrint[], 
   return keepCopy(pages.copy);
 }
 
+/** Whether to print now. The class is brought up to date first; when it can't be, a Return waits, and the teacher is asked. */
+function useCheck(classId: ClassId) {
+  const [hasFailed, setHasFailed] = useState(false);
+  const { box: question, ask } = useQuestion();
+  const isOpen = useIsOpen();
+  const isChecking = useRef(false);
+  /** `returned`: the drafts just returned, if any. Pressed again before the first is done, it is one print. */
+  const mayPrint = async (returned: DraftsLeftOut | null): Promise<boolean> => {
+    if (isChecking.current) return false;
+    isChecking.current = true;
+    try {
+      const isSure = (await isUpToDate(classId)) || (isOpen() && (await ask(STALE)));
+      if (!isSure || !isOpen()) return false;
+      // Refused since: the pages would be without the grades the teacher chose to return.
+      const isRefused = returned !== null && !areReturned(classId, returned);
+      setHasFailed(isRefused);
+      return !isRefused;
+    } finally {
+      isChecking.current = false;
+    }
+  };
+  return { hasFailed, setHasFailed, question, mayPrint };
+}
+
 export function usePrinting(
   page: PrintReportsPage,
   onPrinted: (printed: Printed) => void,
@@ -155,12 +179,9 @@ export function usePrinting(
   const { who, students } = whose;
   const [setupBefore] = useState(() => readClassSetup(classId).saved);
   const [asked, setAsked] = useState<DraftsLeftOut | null>(null);
-  const [hasFailed, setHasFailed] = useState(false);
-  const { box: question, ask } = useQuestion();
-  const isOpen = useIsOpen();
-  const printNow = async () => {
-    const isSure = (await isUpToDate(classId)) || (isOpen() && (await ask(STALE)));
-    const copyId = isSure && isOpen() ? await printThese(page, students, paper) : null;
+  const { hasFailed, setHasFailed, question, mayPrint } = useCheck(classId);
+  const printNow = async (returned: DraftsLeftOut | null) => {
+    const copyId = (await mayPrint(returned)) ? await printThese(page, students, paper) : null;
     if (copyId !== null) onPrinted({ copyId, students: students.map(({ id }) => id), who });
   };
   return {
@@ -173,14 +194,14 @@ export function usePrinting(
       const ids = students.map(({ id }) => id);
       const drafts = draftsLeftOut(classId, report, ids);
       if (drafts) setAsked(drafts);
-      else printNow().catch(reportError);
+      else printNow(null).catch(reportError);
     },
     asked,
     answer: answer => {
       setAsked(null);
       if (answer === 'cancel' || !asked) return;
       if (answer === 'return' && !returnDrafts(classId, asked)) setHasFailed(true);
-      else printNow().catch(reportError);
+      else printNow(answer === 'return' ? asked : null).catch(reportError);
     },
     hasFailed,
     question,
