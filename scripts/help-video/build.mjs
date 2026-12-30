@@ -41,7 +41,7 @@
  *                   with no narration or video: a quick test of new scenes
  *
  * It records the new app: HELP_VIDEO_URL, else the site already running on
- * 8600, else its own copy of test-results/help-site (scripts/help-site.mjs).
+ * 8600, else its own copy of dist-help (scripts/help-site.mjs).
  * One video is made at a time on this Mac; a second waits (takeTurn).
  */
 
@@ -232,7 +232,7 @@ export async function startServer() {
     () => false,
   );
   if (process.env.HELP_VIDEO_URL || isUp) return { base: running, stop() {} };
-  const folder = join(ROOT, 'test-results', 'help-site');
+  const folder = join(ROOT, 'dist-help');
   if (!existsSync(join(folder, 'login.html'))) throw new Error('no built site: see scripts/help-site.mjs');
   return helpSite(folder, 0);
 }

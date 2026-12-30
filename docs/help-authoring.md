@@ -109,7 +109,7 @@ node scripts/help-walk.mjs reporting-terms            # play it, take its pictur
 node scripts/help-walk.mjs reporting-terms --check    # play it only
 ```
 
-`HELP_URL` names a running site; without it the script serves `test-results/help-site` itself. Run it by hand after a UI change. The pictures are replaced only when the page passes.
+`HELP_URL` names a running site; without it the script serves `dist-help` itself. Run it by hand after a UI change. The pictures are replaced only when the page passes.
 
 - Picture _k_ (`help/img/<slug>-<k>.jpg`) is taken just before step _k_'s last action, its target ringed. The first is the whole window. Later ones show the step's `crop`, else the open dialog, else the main area, which is often half empty: give most steps a `crop`.
 - A finished screen (`<slug>-done.jpg`, or `<slug>-<k>-done.jpg` after a step) has no ring and is the whole window unless it has a `crop`. Each page needs at least one. Its `see` must be something that shows only once the job is done, never before or on the way.

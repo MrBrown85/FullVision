@@ -7,6 +7,12 @@ order: 4
 generated: keyboard-shortcuts
 summary: Keyboard shortcuts carry out common actions without the mouse. Each works only in the place listed. On a Mac, ⌘ stands in for Ctrl and Return for Enter.
 checked: 2026-12-30
+pages:
+  - /dashboard
+  - /assignments
+  - /gradebook
+  - /observations
+  - /reports
 keywords:
   - hotkeys
   - keys

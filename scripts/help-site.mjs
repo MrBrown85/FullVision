@@ -3,8 +3,8 @@
  * Serves a build of fullvision.ca as it is since the switch (the new web app laid over today's build), for the Help
  * tools: scripts/help-walk.mjs and scripts/help-video/build.mjs play each article's steps in its Demo Mode.
  *
- *   FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh test-results/help-site
- *   node scripts/help-site.mjs [folder] [port]      default: test-results/help-site on 8600
+ *   FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
+ *   node scripts/help-site.mjs [folder] [port]      default: dist-help on 8600
  *
  * It answers the addresses in the build's own _redirects, and sends no policy: the pictures don't depend on one.
  */
@@ -68,9 +68,6 @@ export async function helpSite(folder, port) {
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  const site = await helpSite(
-    resolve(root, process.argv[2] || 'test-results/help-site'),
-    Number(process.argv[3]) || 8600,
-  );
+  const site = await helpSite(resolve(root, process.argv[2] || 'dist-help'), Number(process.argv[3]) || 8600);
   console.log('Help site at ' + site.base);
 }

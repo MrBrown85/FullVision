@@ -93,7 +93,7 @@ test('a video opens large over the page (G5)', async ({ page }) => {
     .getByRole('button', { name: /^Create a Class/ })
     .click();
   const poster = panel(page).getByRole('button', { name: /Watch the Video/ });
-  const viewer = page.getByRole('dialog', { name: 'Create a Class From the BC Curriculum' });
+  const viewer = page.getByRole('dialog', { name: 'Create a Class' });
   const closers = [
     () => page.keyboard.press('Escape'),
     () => viewer.getByRole('button', { name: 'Close' }).click(),

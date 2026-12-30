@@ -12,7 +12,7 @@
  * makes this exit 1 and leaves the page's old pictures as they were. A line with ! is only a warning. The format is in
  * docs/help-authoring.md.
  *
- * HELP_URL names a running site (scripts/help-site.mjs); without it this serves test-results/help-site itself.
+ * HELP_URL names a running site (scripts/help-site.mjs); without it this serves dist-help itself.
  * HELP_RING is the ring's look: a (the default), b (the rest a little darker) or c (with the step's number).
  */
 /* global document, IntersectionObserver -- in the page */
@@ -37,7 +37,7 @@ import {
 } from './help-steps.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SITE = join(ROOT, 'test-results', 'help-site');
+const SITE = join(ROOT, 'dist-help');
 const IMG = join(ROOT, 'help', 'img');
 /** Pictures wait here until the page has passed. */
 const NEW = join(ROOT, 'test-results', `help-walk-${process.pid}`);
@@ -350,7 +350,7 @@ if (!wanted.length) {
 }
 if (!process.env.HELP_URL && !existsSync(SITE)) {
   console.error(`No built site in ${SITE}. Build it first:
-  FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh test-results/help-site
+  FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
 or name a running one with HELP_URL.`);
   process.exit(1);
 }

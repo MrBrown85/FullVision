@@ -5,6 +5,9 @@ section: Reference
 order: 2
 summary: The glossary gives the meaning of each grading and BC curriculum term that FullVision shows.
 checked: 2026-12-30
+pages:
+  - /dashboard
+  - /gradebook
 keywords:
   - definitions
   - terms

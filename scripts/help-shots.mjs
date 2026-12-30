@@ -15,7 +15,7 @@
  * For a reference page's one picture. A job page's pictures are made by
  * scripts/help-walk.mjs.
  *
- * It serves the build in test-results/help-site (scripts/help-site.mjs says how
+ * It serves the build in dist-help (scripts/help-site.mjs says how
  * to make it). Set HELP_URL=http://localhost:<port> to use a server already
  * running.
  *
@@ -46,7 +46,7 @@ if (spawnSync('which', ['sips']).status !== 0) {
   process.exit(1);
 }
 
-const SITE = join(ROOT, 'test-results', 'help-site');
+const SITE = join(ROOT, 'dist-help');
 if (!process.env.HELP_URL && !existsSync(SITE)) {
   console.error('No built site in ' + SITE + ': scripts/help-site.mjs says how to build it.');
   process.exit(1);

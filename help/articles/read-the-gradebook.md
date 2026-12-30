@@ -37,7 +37,7 @@ labels:
   - Undo
 next:
   - view-class-results
-  - score-a-student-from-the-gradebook
+  - print-grades
 walk:
   - do:
       - click role=link[name="Gradebook"]
