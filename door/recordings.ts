@@ -90,7 +90,7 @@ export const readRecording = kept(
       owner,
       parts: parts.map(partOf),
       people: peopleOf(members),
-      link: linkOf(sent.link),
+      link: parts.length ? null : linkOf(sent.link),
       length: lengthOf(cell, parts, members.length > 1),
       day: dayOf(classId, sent.at),
       first: parts.length ? firstOf(cell, raw) : null,

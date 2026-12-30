@@ -54,6 +54,8 @@ async function cardWith(page, { sid, aid }, url) {
 
 for (const [where, work] of Object.entries(WITH))
   test(`a link handed in ${where}: the teacher sees it and opens it`, async ({ page, context }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
     await context.route('https://example.com/**', route => route.fulfill({ body: 'The talk' }));
     const card = await cardWith(page, work, LINK);
     await expect(card).toContainText(LINK);
@@ -64,6 +66,7 @@ for (const [where, work] of Object.entries(WITH))
     ]);
     await expect(opened).toHaveURL(LINK);
     expect(await opened.evaluate(() => window.opener)).toBeNull();
+    expect(errors).toEqual([]);
   });
 
 for (const url of ['javascript:alert(1)', 'data:text/html,<b>x</b>'])

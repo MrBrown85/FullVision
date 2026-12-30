@@ -216,8 +216,10 @@
   color: var(--text);
   font-size: 17px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .m-kept-icon {
+  flex: none;
   display: inline-flex;
   color: var(--link);
 }
