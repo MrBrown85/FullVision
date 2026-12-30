@@ -149,6 +149,22 @@ function dropUnnamed() {
 }
 const unnamed = dropUnnamed();
 
+/* What names a browser test: Safari's lists, one file a test, and how long each test takes. */
+{
+  const specs = files().filter(file => /^e2e\/[^/]+\.spec\.js$/.test(file)).map(file => path.basename(file)); // prettier-ignore
+  for (const file of files().filter(one => /^e2e\/webkit\/.*\.txt$/.test(one))) {
+    const lines = read(file).split('\n');
+    const left = lines.filter(line => !line.trim() || line.startsWith('#') || specs.some(spec => new RegExp(`^(${line.trim()})\\.spec\\.js$`).test(spec))); // prettier-ignore
+    if (left.length === lines.length) continue;
+    if (left.some(line => line.trim() && !line.startsWith('#'))) write(file, left.join('\n'));
+    else remove(file);
+  }
+  for (const file of ['scripts/e2e-shard-times.json', 'scripts/e2e-shard-times-webkit.json']) {
+    const times = Object.entries(JSON.parse(read(file))).filter(([at]) => fs.existsSync(at.replace(/:\d+$/, '')));
+    write(file, JSON.stringify(Object.fromEntries(times), null, 2) + '\n');
+  }
+}
+
 /* ── 3. types/ ──────────────────────────────────────────────────── */
 
 function parse(file, text) {

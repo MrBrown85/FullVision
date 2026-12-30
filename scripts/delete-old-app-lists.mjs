@@ -16,6 +16,9 @@ export const ALSO_GOES = [
   'scripts/differential',
   'docs/differential-run.md',
   'tests/bundle-budget/teacher-app.json',
+  // The old app's pages beside the new one's: what moves, and the Gradebook pixel by pixel each night.
+  'scripts/motion-compare.mjs',
+  'e2e-visual/gradebook-match',
 ];
 
 /** Its unit and browser tests, and the helpers only they use: files that go whole, and files that lose the tests named. */
@@ -30,6 +33,15 @@ export const KEEPS = new Set(['types/database.d.ts']);
 const ROUTES = ['dashboard', 'assignments', 'student', 'gradebook', 'bulletins', 'observations', 'observations/starters', 'reports']; // prettier-ignore
 const routeList = ROUTES.map(route => `  '/${route}',\n`).join('');
 const toOldApp = route => `[[redirects]]\n  from = "/${route}"\n  to = "/teacher/app.html"\n  status = 200\n\n`;
+
+/** The new app is one bundle: no page's tags say what it loads, so the names its shared files share are read from them. */
+const IN_SHARED = `// Every name the shared files put on the page, for the tests and for the files only the computer app's bundle loads.
+const sharedFiles = moduleFiles.filter(file => file.startsWith('shared/'));
+const inShared = Object.fromEntries(sharedFiles.flatMap(definedBy).map(name => [name, 'writable']));
+const onlyInTheApp = sharedFiles.filter(file => !byFile[file]);
+
+export default [
+`;
 
 /** Exact edits: [file, [from, to], …]. `from` is found once, or is a pattern. */
 export const EDITS = [
@@ -77,7 +89,7 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
 
   /* Checks */
   ['tsconfig.json', ['    "teacher/**/*.js",\n', ''], ['    "teacher/**/*.ts",\n', '']],
-  ['eslint.config.mjs', ["['shared/**/*.ts', 'teacher/**/*.ts',", "['shared/**/*.ts',"], ["['shared/**/*.js', 'teacher/**/*.js',", "['shared/**/*.js',"], ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"], ["        ...pages.desktop.globals,\n        ...pages.phone.globals,", '        ...pages.phone.globals,'], ['...globals.browser, ...pages.desktop.globals, ...pages.phone', '...globals.browser, ...pages.phone'], ['modules whose globals are the desktop page plus', "modules whose globals are the phone page's plus"]], // prettier-ignore
+  ['eslint.config.mjs', ["['shared/**/*.ts', 'teacher/**/*.ts',", "['shared/**/*.ts',"], ["['shared/**/*.js', 'teacher/**/*.js',", "['shared/**/*.js',"], ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"], ["        ...pages.desktop.globals,\n        ...pages.phone.globals,", '        ...inShared,\n        ...pages.phone.globals,'], ['...globals.browser, ...pages.desktop.globals, ...pages.phone', '...globals.browser, ...inShared, ...pages.phone'], ['modules whose globals are the desktop page plus', "modules whose globals are the shared files' and the phone page's plus"], ["import { pageGlobals } from './scripts/lint-globals.mjs';", "import { definedBy, pageGlobals } from './scripts/lint-globals.mjs';"], ['  ...perFile,\n', '  { files: onlyInTheApp, languageOptions: { globals: inShared } },\n  ...perFile,\n'], ['export default [\n', IN_SHARED]], // prettier-ignore
   ['scripts/typecheck-ratchet.mjs', ["['shared', 'teacher', 'teacher-mobile', 's']", "['shared', 'teacher-mobile', 's']"], ['under shared/, teacher/, teacher-mobile/', 'under shared/, teacher-mobile/']], // prettier-ignore
   ['scripts/check-file-case.mjs', ["['teacher/app.html', 's/index.html',", "['s/index.html',"], ["['shared', 's', 'teacher', 'teacher-mobile']", "['shared', 's', 'teacher-mobile']"], ['in the three pages', 'in the two pages'], ['shared/, s/, teacher/ and teacher-mobile/', 'shared/, s/ and teacher-mobile/']], // prettier-ignore
   ['scripts/size-limits.mjs', ['(tests/size-baseline/teacher/ui.ts.json)', '(tests/size-baseline/shared/calc.ts.json)'], ["    // The marks round what goes with teacher/ (scripts/delete-old-app.mjs) are not counted.\n    const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^ *\\/\\/ old-app-only: (start|end)\\n/gm, '');", "    const src = fs.readFileSync(path.join(root, rel), 'utf8');"]], // prettier-ignore
@@ -91,6 +103,20 @@ for (const route of APP_ROUTES) REWRITES[route] = '/teacher/app.html';
   ['scripts/launch-images.mjs', ["  { page: 'teacher/app.html', kinds: ['pad'], schemes: ['light', 'dark'] },\n", '']],
   ['.github/workflows/perf-ab.yml', ["      - 'teacher/*.html'\n", ''], ["      - 'teacher/**/*.js'\n", ''], ["      - 'teacher/**/*.ts'\n", '']], // prettier-ignore
   ['.github/workflows/perf.yml', ["'teacher/**', ", '']],
+  ['.github/workflows/new-app-nightly.yml', [", and the rebuilt Gradebook beside today's, measured and pixel by\n# pixel (e2e-visual/gradebook-match/). A pull request", '. A pull request'], ["    # A Mac draws words as teachers' Macs do: Linux's are a pixel off here and there, which the match would report.\n", ''], ["Three Macs and the match's own are four of", 'Three Macs are three of'], ['          - browser: chromium\n            on: macos-26\n            run: npm run match:gradebook\n', ''], [/      - name: Keep the match's report and pictures\n[\s\S]*?gradebook-match\/\n\n/, '']], // prettier-ignore
+  [
+    'package.json',
+    ['    "match:gradebook": "playwright test --config=e2e-visual/gradebook-match/playwright.config.js",\n', ''],
+  ],
+  ['knip.json', ['    "e2e-visual/gradebook-match/gradebook.match.js",\n', '']],
+  ['e2e-visual/pages.spec.js', [/^const DESKTOP_APP = \[\n[\s\S]*?^\];\n/m, ''], [/^  \{\n    name: '[^']+',\n(?:(?!^  \},\n)[\s\S])*?^    sheets: DESKTOP_APP,\n[\s\S]*?^  \},\n/gm, '']], // prettier-ignore
+  ['e2e/sw-versions-server.mjs', ["export const servedAt = (src, page = 'teacher/app.html') =>", 'export const servedAt = (src, page) =>'], ['const APP_ROUTES = [', "// The old computer app's addresses, for a device that still holds it (e2e/old-app-saved.spec.js). A build's own\n// _redirects come first.\nconst APP_ROUTES = ["]], // prettier-ignore
+  ['scripts/eval/app.mjs', ["  'teacher/ui.ts',\n", ''], ["  'shared/line-icons-more.ts',\n", '']],
+  [
+    'scripts/lint-guarded-globals.mjs',
+    ['missing from teacher/app.html and teacher-mobile/index.html?', 'missing from teacher-mobile/index.html?'],
+  ],
+  ['features/dashboard/model/rollCall.ts', ['export function rollName(', 'function rollName(']],
 
   /* What the unit tests load first */
   ['tests/setup.js', ["// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.\nObject.assign(globalThis, await loadModule('teacher/held-score.ts'));\n// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.\nObject.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));\n", ''], ["import { desktopTestFiles } from './helpers/entry-files.js';", "import { SHARED_TEST_FILES } from './helpers/entry-files.js';"], ["of desktopTestFiles()) {", 'of SHARED_TEST_FILES) {'], ["  // Demo Mode's class, where it always came: right after line-icons-more.js.\n  if (file === 'shared/line-icons-more.ts') seedClass();\n", "  // Demo Mode's class, where it always came: right after the first typed-score file.\n  if (file === 'shared/points-typed.ts') seedClass();\n"], [/\/\/ Page module stubs \(required by teacher\/router\.ts\)\n[\s\S]*?\n\}\);\n\n/, ''], ['// Boot dependency stubs (required by teacher/router.ts boot())', '// What starts a page, which no unit test does'], ["// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing", "// A file that sets a timer as it loads sets none here"], [/\/\/ Write Comments' boxes start closed[\s\S]*?\n\};\n\n/, ''], ['  wcOpenAll();\n', ''], [/\/\/ The desktop's files, in the order teacher\/app\.html runs them[\s\S]*?with no line here\.\n/, '// The files the pages share, in the order a page runs them (tests/helpers/entry-files.js, SHARED_TEST_FILES).\n']], // prettier-ignore
