@@ -193,15 +193,15 @@
       "why": "A waiting bulletin is thrown away while another teacher is signed in"
     },
     "sends what one teacher left when the next one’s sign-in ended with no sign-out": {
-      "commit": "4ce5039b8",
+      "commit": "597ff7aab",
       "date": "2026-12-29",
+      "failure": "expected +0 to be 1 // Object.is equality",
       "fault": {
         "find": "kept.setItem('gb-owner', teacher);",
-        "replace": ""
+        "replace": "kept.setItem('gb-owner', before);"
       },
       "line": 47,
-      "reason": "the test stayed green",
-      "result": "not proved",
+      "result": "proved",
       "runner": "vitest",
       "source": "scripts/teacher-pack/waiting.mjs",
       "sourceHash": "e62d366599e8a346",

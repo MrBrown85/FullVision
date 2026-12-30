@@ -1,20 +1,19 @@
 {
   "proofs": {
     "says what would be lost when another teacher’s photo waits": {
-      "commit": "4ce5039b8",
+      "commit": "597ff7aab",
       "date": "2026-12-29",
-      "failure": "TypeError: .toMatch() expects to receive a string, but got object",
+      "failure": "expected 'null' to match /^1 change hasn’t reached the server y…/",
       "fault": {
         "find": "sendsFor = teacher.id;",
         "replace": "sendsFor = teacher.id; PhotoQueue.configure({ owner: () => sendsFor });"
       },
       "line": 25,
-      "reason": "it failed on a crash, not on an assertion",
-      "result": "not proved",
+      "result": "proved",
       "runner": "vitest",
       "source": "door/todaysWaiting.ts",
       "sourceHash": "401484ca42ce463e",
-      "testHash": "8ea675d67738a719",
+      "testHash": "b142699b2cd31cb8",
       "why": "Signing out in a browser deletes another teacher's waiting photo with no warning"
     }
   },
