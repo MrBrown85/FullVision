@@ -5,13 +5,12 @@ import { stored, toScale } from './percentSetup.ts';
 import type { Fields } from '../layer/fields.ts';
 import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
 import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
-import { keepHere, readHere } from './device.ts';
 import type { NewClassAnswer } from './makeClass.ts';
 import { makeOnce, needsConnection, refusedClass } from './makeClass.ts';
 import { rowsFromBank } from './mapRows.ts';
 import { numberTerms, termsError } from './termDates.ts';
 
-export { startsOnBands, styleOfGrade } from '../data-api/newClass.ts';
+export { keepHalfMade, readHalfMade, startsOnBands, styleOfGrade } from '../data-api/newClass.ts';
 export type * from '../data-api/newClass.ts';
 
 /** Exactly the terms shown, none included. One course counts its folders as one; several count equally. */
@@ -47,9 +46,3 @@ export function createClass(wanted: NewClass): Promise<NewClassAnswer> {
     map: rowsFromBank(buildLearningMapFromTags([...wanted.courses], { skip: [...wanted.skipped] })),
   }));
 }
-
-const KEPT = 'fv-new-class';
-
-/** The one half made, as New Class keeps it. '' for none. */
-export const readHalfMade = (): string => readHere(KEPT) ?? '';
-export const keepHalfMade = (half: string): void => keepHere(KEPT, half);
