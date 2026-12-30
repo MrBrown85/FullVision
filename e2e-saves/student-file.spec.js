@@ -31,9 +31,13 @@ const filesOn = async title =>
       where a.title = ${quoted(title)} and h.gone_at is null`),
   );
 
+const noteOn = title =>
+  ask(`select h.note from fv.handin h join fv.assessment a on a.id = h.assessment_id
+    where a.title = ${quoted(title)} and h.gone_at is null`);
+
 /** Ada's phone, on a PowerPoint file just chosen, with the first `faults` finishes answered 500. `lands`: the finish
     itself goes through, and only its answer is lost. */
-async function withSlides({ page, database, browser }, title, { faults, lands }) {
+async function withSlides({ page, database, browser }, title, { faults, lands, note }) {
   await database.call('set_course_send_work', { p_course_id: database.course, p_patch: { send_work: true } });
   await page.reload();
   await askForPhoto(page, title, 'Class Work');
@@ -60,6 +64,7 @@ async function withSlides({ page, database, browser }, title, { faults, lands })
     .click();
   await phone.getByRole('article', { name: title }).getByRole('button', { name: 'Hand In Work', exact: true }).click();
   await phone.locator('input.sp-send-input[accept*=".pptx"]').first().setInputFiles(SLIDES);
+  if (note) await phone.getByLabel('Note for Your Teacher').fill(note);
   await phone.getByRole('button', { name: 'Hand In File', exact: true }).click();
   return { phone, asked };
 }
@@ -104,24 +109,34 @@ test('every try fails, then Hand In File is pressed again: the file is handed in
   await phone.context().close();
 });
 
-test('another file chosen while the first is being handed in: the file on the card is the file that goes in', async ({
+test('while the first file is being handed in, another file and a new note are not taken: what is shown is what is in', async ({
   page,
   database,
   browser,
 }) => {
   const title = 'Slides Changed';
-  const { phone, asked } = await withSlides({ page, database, browser }, title, { faults: 1 });
+  // Two faults: time to try each change, go Back and open the piece again.
+  const { phone, asked } = await withSlides({ page, database, browser }, title, { faults: 2, note: 'My slides.' });
   const card = phone.locator('.sp-wd-cant');
-  await expect(card.getByRole('button', { name: 'Handing In…' })).toBeVisible();
+  const going = card.getByRole('button', { name: 'Handing In…' });
+  await expect(going).toBeVisible();
   await expect.poll(() => asked.finish).toBe(1);
-  // Its chooser is off meanwhile. One the student had open already still answers.
   const chooser = card.locator('input.sp-send-input');
+  const note = phone.getByLabel('Note for Your Teacher');
   await expect(chooser).toBeDisabled();
-  await chooser.evaluate(input => (input.disabled = false));
+  await expect(note).toBeDisabled();
+  // A chooser the student had open already still answers.
+  await phone.locator('.sp-send fieldset').evaluate(part => (part.disabled = false));
   await chooser.setInputFiles(SECOND);
   await expect(card).toContainText('two-slides.pptx');
+  await phone.getByRole('button', { name: 'Back', exact: true }).click();
+  await phone.getByRole('article', { name: title }).getByRole('button', { name: 'Hand In Work', exact: true }).click();
+  await expect(going).toBeVisible();
+  await expect(card).toContainText('two-slides.pptx');
+  await expect(note).toHaveValue('My slides.');
   await saysHandedIn(phone);
   expect(await filesOn(title)).toEqual([print(first)]);
+  expect(await noteOn(title)).toBe('My slides.');
   await phone.context().close();
 });
 

@@ -197,6 +197,7 @@ export const SendKept = (function () {
     });
   }
 
+  const keyOf = (send: StudentSendJob) => send.student + ':' + send.id;
   const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
   /** The device's own day, as YYYY-MM-DD. */
@@ -253,20 +254,16 @@ export const SendKept = (function () {
     done(send);
   }
 
-  /** file-finish, asked again while this student is still signed in to the class and the phone is online.*/
+  /** file-finish, asked again until this student leaves the class or signs out, while the phone is online.*/
   function finish(send: StudentSendJob, host: StudentSendHost, ask: () => Promise<StudentRouteReply>) {
-    const S = host.state();
-    return askAgain(ask, function () {
-      const now = host.state();
-      if (now !== S || !now.page || now.page.student.id !== send.student) return 'gone';
-      return offline() ? 'stop' : 'go';
-    });
+    const held = () => !!host.running && host.running()[keyOf(send)] === send;
+    return askAgain(ask, () => (!held() ? 'gone' : offline() ? 'stop' : 'go'));
   }
 
   /**
    * A real card: file-start, the file to its link, file-finish.
    **/
-  function real(send: StudentSendJob, file: File, k: KeptKind, host: StudentSendHost) {
+  function real(send: StudentSendJob, file: File, k: KeptKind, host: StudentSendHost, was: StudentSendJob['step']) {
     var ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, body, send.student);
     };
@@ -308,6 +305,7 @@ export const SendKept = (function () {
       })
       .then(function (r: StudentRouteReply | null) {
         if (r && r.ok === true) return done(send);
+        send.step = was;
         refused(send, r);
       });
   }
@@ -324,7 +322,15 @@ export const SendKept = (function () {
     StudentPage.paint();
     if (!send.real) return Promise.resolve(demo(send, host, k.kind));
     if (offline()) return Promise.resolve(refused(send, null));
-    return StudentPage.whileCurrent(real(send, c.file, k, host));
+    // On its way, as photos are: nothing of it can be changed, and opening the piece again shows it (s/send.ts).
+    const running = host.running ? host.running() : {};
+    running[keyOf(send)] = send;
+    const was = send.step;
+    send.step = 'sending';
+    StudentPage.paint();
+    return StudentPage.whileCurrent(real(send, c.file, k, host, was)).then(function () {
+      if (running[keyOf(send)] === send) delete running[keyOf(send)];
+    });
   }
 
   /**

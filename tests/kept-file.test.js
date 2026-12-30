@@ -215,7 +215,7 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
       const asked = [];
       const waits = [];
       const navigator = { onLine: true };
-      const state = { page: { student: { id: 's1' } } };
+      let running = {};
       let puts = 0;
       const requests = [];
       const ctx = context(true, {
@@ -238,7 +238,7 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
       });
       runInNewContext(appSource('s/send-again.ts'), ctx);
       runInNewContext(appSource('s/send-kept.ts'), ctx);
-      const host = { state: () => host.now, now: state, pieceOf: () => null };
+      const host = { state: () => ({}), running: () => running, pieceOf: () => null };
       const s = send({ real: true });
       const press = async () => {
         ctx.window.SendKept.press('word-keep-send', s, host);
@@ -248,7 +248,7 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
       const count = route => asked.filter(r => r === route).length;
       return {
         s,
-        host,
+        leave: () => (running = {}),
         press,
         requests,
         navigator,
@@ -324,7 +324,7 @@ describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
       expect(off.counts().finishes).toBe(1);
       expect(off.s.busy).toBe(false);
       const out = await handIn([FAULT]);
-      out.host.now = { page: null };
+      out.leave();
       await out.wait();
       expect(out.counts().finishes).toBe(1);
       expect(out.s.keptMessage).toBe('');

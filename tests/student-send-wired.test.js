@@ -779,6 +779,72 @@ describe('a finish the server did not answer is asked again by itself', () => {
     await wait(page, 20000);
     expect(finishes(page)).toHaveLength(1);
   });
+
+  /* What the card shows is what goes in ("do what users expect", Colin, Dec 30 2026): nothing of a hand-in under way
+     can be changed, and once it has settled it can. */
+  it('while it waits, no page, file, note or Replace can change what goes in', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await sendFair(page, 1, 'My lab.');
+    await page.settle();
+    const send = page.T.state().send;
+    const shown = send.pages.map(pg => pg.key);
+    const choose = file =>
+      page.T.sendChange({
+        classList: { contains: c => c === 'sp-send-input' },
+        getAttribute: () => null,
+        files: [file],
+      });
+    await choose({ name: 'photo.jpg', type: 'image/jpeg', size: 9 });
+    await choose({ name: 'Slides.pptx', type: '', size: 9 });
+    await page.settle();
+    expect(send.pages.map(pg => pg.key)).toEqual(shown);
+    expect(send.wordCant || null).toBeNull();
+    page.type('#sp-send-note', 'Too late.');
+    expect(send.note).toBe('My lab.');
+    expect(page.root().querySelector('fieldset[disabled] .sp-send-input')).toBeTruthy();
+    expect(page.root().querySelector('fieldset[disabled] #sp-send-note')).toBeTruthy();
+    // Back is still there to press.
+    expect(page.root().querySelector('fieldset [data-act="send-back"]')).toBeNull();
+
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+    expect([...dev.fn.world.subs.values()][0].note).toBe('My lab.');
+  });
+
+  it('Back while a Replace waits, then Replace again: the hand-in under way, not a second one', async () => {
+    const dev = school();
+    const page = await signIn(dev);
+    await sendFair(page, 2);
+    await page.click('[data-act="send-done"]');
+    await openSent(page, WORK.fair);
+    const replace = async () => {
+      await page.click(piece(WORK.fair) + ' [data-act="send-replace"]');
+      await page.click('[data-act="send-ask-yes"]');
+    };
+    await replace();
+    await page.T.sendFiles([{}], -1);
+    await page.settle();
+    finishing(dev, n => (n === 1 ? FAULT : null));
+    await page.click('[data-act="send-go"]');
+    await page.settle();
+    const going = page.T.state().send;
+    await page.click('[data-act="send-back"]');
+    await replace();
+    expect(page.T.state().send).toBe(going);
+    expect(button(page)).toBe('Handing In…');
+    await wait(page, 2000);
+    expect(text(page, '#sp-send-title')).toBe('Handed In');
+    expect(handIns(dev)).toEqual([['sent', 1]]);
+
+    // Settled: Replace opens a new one.
+    await page.click('[data-act="send-done"]');
+    await replace();
+    expect(page.T.state().send).not.toBe(going);
+    expect(text(page, '#sp-send-title')).toBe('Check and Hand In');
+  });
 });
 
 describe('a file on its way in as it is', () => {
@@ -789,7 +855,7 @@ describe('a file on its way in as it is', () => {
     await page.click(piece(WORK.fair) + ' [data-act="send-open"]');
     const send = page.T.state().send;
     const going = { name: 'First.pages', reason: 'pages', file: { name: 'First.pages', size: 5000 } };
-    Object.assign(send, { wordCant: going, busy: true });
+    Object.assign(send, { wordCant: going, busy: true, step: 'sending' });
     page.run('StudentPage.paint()');
     const choose = name =>
       page.T.sendChange({
@@ -804,7 +870,7 @@ describe('a file on its way in as it is', () => {
     expect(send.wordCant).toBe(going);
     expect(page.T.state().screen).toBe('send');
 
-    send.busy = false;
+    Object.assign(send, { busy: false, step: 'check' });
     await choose('Second.pptx');
     expect(send.wordCant.name).toBe('Second.pptx');
   });

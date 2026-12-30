@@ -238,6 +238,8 @@ interface StudentSendHost {
   addFiles: (files: File[], at: number) => Promise<unknown>;
   go: () => Promise<unknown>;
   state: () => StudentPageState;
+  /** Each real send on its way or waiting, by 'student:piece'. */
+  running?: () => Record<string, StudentSendJob>;
   prepare: () => StudentPrepareFn | false | null;
 }
 

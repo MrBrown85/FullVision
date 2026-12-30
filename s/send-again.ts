@@ -1,6 +1,6 @@
 // @ts-check
-/* send-again.ts: a hand-in tried again. The last call, asked again by itself while the phone is online (s/send.ts,
-   s/send-kept.ts); what an upload's answer means when the file may be up already; and what Not Handed In Yet says. */
+/* send-again.ts: the last call of a hand-in, asked again by itself while the phone is online (s/send.ts,
+   s/send-kept.ts); what can be changed meanwhile; what an upload's answer means; and what Not Handed In Yet says. */
 
 const WAITS = [2000, 5000, 10000]; // before the second, third and fourth try
 
@@ -31,6 +31,17 @@ export function askAgain(
       }, WAITS[tries]);
     });
   });
+}
+
+/** Whether this send is on its way, its waits between tries among them: nothing of it can be changed until it settles, so
+    what the student sees is what is handed in. `act`: a press that is allowed all the same, leaving the screen. */
+export function underWay(send: StudentSendJob | null, act?: string) {
+  return !!send && send.step === 'sending' && act !== 'send-back' && act !== 'send-done';
+}
+
+/** The parts of Check and Hand In that change the send, switched off while it is on its way. */
+export function heldStill(send: StudentSendJob, parts: string) {
+  return underWay(send) ? '<fieldset class="sp-send-still" disabled>' + parts + '</fieldset>' : parts;
 }
 
 /** An upload's answer: 'up' (the server has the file; one already there is an earlier try that landed), 'refused' or

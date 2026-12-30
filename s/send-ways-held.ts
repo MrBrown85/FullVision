@@ -190,7 +190,8 @@ export const SendWaysHeld = (function () {
     });
   }
 
-  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
+  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In… (on its own button for a file
+      handed in as it is, s/send-kept.ts); held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
     var SW = window.SendWriting;
@@ -199,7 +200,7 @@ export const SendWaysHeld = (function () {
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
       (off ? ' disabled' : '') +
       '>' +
-      SW.labelHtml(late, send.step === 'sending') +
+      SW.labelHtml(late, send.step === 'sending' && !send.wordCant) +
       '</button></div>'
     );
   }
