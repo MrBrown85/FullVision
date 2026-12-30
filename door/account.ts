@@ -8,6 +8,7 @@ import { countUnsent } from '../data-api/signIn.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { PhotoQueue } from '../shared/photo-queue.ts';
 import { deleteForGood } from './deletedObservation.ts';
+import { forgetCount } from './iconCount.ts';
 import { isDemo } from './open.ts';
 import { layer } from './parts.ts';
 import { takeBackNow } from './returns.ts';
@@ -23,6 +24,7 @@ export async function signOut(force: boolean): Promise<string | null> {
   sendHeld();
   if (isDemo()) {
     stopSending();
+    await forgetCount();
     await (await import('./demo.ts')).forgetDemo();
     return leaveDemo('/login.html', force);
   }
@@ -32,6 +34,7 @@ export async function signOut(force: boolean): Promise<string | null> {
   const problem = force ? null : unsentWords(countWaiting() + (await countTodays()));
   if (problem) return problem;
   stopSending();
+  await forgetCount();
   if (teacher) await forgetAccount(teacher);
   await session.signOut({ force: true });
   return null;

@@ -110,6 +110,25 @@ async function madeAgain() {
   return { again, id, room, ada, lab };
 }
 
+test('a class restored while the first is still there has its students’ names, on every device', async () => {
+  const text = JSON.stringify(classFile(laptop.app, mine.id));
+  const door = await openDoor(mine);
+  const { restoreClass } = await doorFile('restore');
+  const { classId } = await restoreClass(text, 'Science 8, Again');
+  await door.changes.send();
+  const names = ({ things }, id) =>
+    things
+      .list(id, 'student')
+      .map(({ person }) => things.read(id, 'person', person)?.firstName)
+      .sort();
+  assert.deepEqual(names(door, classId), ['Ada', 'Ben']);
+  assert.deepEqual(names(await workApp({ ...mine, id: classId }), classId), ['Ada', 'Ben']);
+  // As in people.test.mjs: a name put right in one class is right in the other.
+  door.changes.add(classId, [{ thing: 'person', id: mine.adaPerson, part: 'firstName', put: 'Adah' }]);
+  await door.changes.send();
+  assert.deepEqual(names(await workApp(mine), mine.id), ['Adah', 'Ben']);
+});
+
 test('a class whose module, category, course and folder were deleted is restored, with the work and competency that were in them', async () => {
   const [unit, category, course, folder] = [1, 2, 3, 4].map(() => randomUUID());
   laptop.things.make(mine.id, [

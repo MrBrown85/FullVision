@@ -174,6 +174,12 @@ test('Preview as a Student is what the student’s phone is sent, whatever has b
     pages.map(({ file_id: file, marks }) => [file, marks.marks]),
   );
 
+  // Scored another way, and changed back.
+  await press(fields('assessment', points, { scoring: 'complete', outOf: null }));
+  await same('points changed to Complete/Incomplete');
+  await press(fields('assessment', points, { scoring: 'points', outOf: 20 }));
+  await same('changed back to points');
+
   await press(
     [{ ...at(points), part: 'status', put: 'missing' }],
     [{ ...at(mine.lab), part: 'status', put: 'excused' }],

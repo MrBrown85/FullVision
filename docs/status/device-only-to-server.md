@@ -21,7 +21,6 @@ Every piece of teacher data that lived only on a device goes to the server; a de
 
 **Gaps from the built steps:**
 
-- Restoring a backup the old app made still turns an IE with no deadline back to Letter Grade (`shared/backup-restore.ts`).
 - The daily count's A3 (`shared/device-only-held.ts`) still counts saved IE choices.
 - A student withdrawn before their create reached the server is sent if they hold any work (`shared/withdrawn-never-sent.ts`, #2761), but the daily count of such entries ("W") and the `fv-sent-up:<class>:withdrawn` note are not built.
 

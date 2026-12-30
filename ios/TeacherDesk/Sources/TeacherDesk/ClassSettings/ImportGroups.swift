@@ -13,26 +13,7 @@ struct ImportWho: View {
   var body: some View {
     if !shown.asked.isEmpty {
       ImportGroup(title: Import.sameName, count: shown.asked.count) {
-        ForEach(shown.asked, id: \.line) { row in
-          HStack(spacing: Look.space3) {
-            Text(row.name).bold()
-            Text(row.says).foregroundStyle(Look.text2)
-            Spacer(minLength: 0)
-            Segments(
-              row.name,
-              selection: Binding {
-                row.answer
-              } set: {
-                if let answer = $0 { model.answer(row.line, answer) }
-              }
-            ) {
-              Text(Import.sameStudent).tag(Rules.RowAnswer?.some(.same))
-              Text(Import.newStudent).tag(Rules.RowAnswer?.some(.new))
-            }
-            .labelsHidden()
-            .fixedSize()
-          }
-        }
+        ForEach(shown.asked, id: \.line) { ImportAsk(model: model, row: $0) }
       }
     }
     if !shown.returning.isEmpty {
@@ -52,14 +33,42 @@ struct ImportWho: View {
   }
 }
 
+/// One row to answer: Same Student or New Student.
+private struct ImportAsk: View {
+  let model: ImportReviewModel
+  let row: Rules.ImportAskedRow
+
+  var body: some View {
+    HStack(spacing: Look.space3) {
+      Text(row.name).bold()
+      Text(row.says).foregroundStyle(Look.text2)
+      Spacer(minLength: 0)
+      Segments(
+        row.name,
+        selection: Binding {
+          row.answer
+        } set: {
+          if let answer = $0 { model.answer(row.line, answer) }
+        }
+      ) {
+        Text(Import.sameStudent).tag(Rules.RowAnswer?.some(.same))
+        Text(Import.newStudent).tag(Rules.RowAnswer?.some(.new))
+      }
+      .labelsHidden()
+      .fixedSize()
+    }
+  }
+}
+
 /// What the file changes in a class with students, in groups. Each can be unticked (web/ImportGroups.tsx).
 struct ImportGroups: View {
   let model: ImportReviewModel
   let shown: Rules.ImportNow
 
   var body: some View {
-    if !shown.added.isEmpty {
-      ImportGroup(title: Import.newHere, count: shown.added.count) {
+    if !shown.added.isEmpty || !shown.maybeNew.isEmpty {
+      ImportGroup(title: Import.newHere, count: Int(shown.newCount)) {
+        ForEach(shown.maybeNew, id: \.line) { ImportAsk(model: model, row: $0) }
         ForEach(shown.added, id: \.key) { each in
           ImportTickBox(model: model, key: each.key, isOn: each.isOn, spoken: each.name) {
             person(each.name, each.number)
