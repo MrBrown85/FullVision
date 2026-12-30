@@ -361,7 +361,7 @@ export const LABELS = {
   moreFor: 'More for',
   openStudentPage: 'Open Student Page',
   withdraw: 'Withdraw',
-  withdrawStudent: 'Withdraw student',
+  withdrawStudent: 'Withdraw Student',
   withdrawn: 'Withdrawn',
   withdrawnHelp: 'Their scores, observations and reports are kept. Re-enrol brings everything back.',
   reenrol: 'Re-enrol',

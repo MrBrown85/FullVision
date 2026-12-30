@@ -67,6 +67,31 @@ walk:
     done:
       see: text=Reopened 1 assessment, Marked Late.
       alt: An empty list of closed assessments and a message that one assessment was reopened.
+video: edit-many-assessments-at-once.mp4
+length: 0:53
+scenes:
+  - say: 'In Assignments, the dates of several assessments can be changed at once. Choose Bulk Edit at the top.'
+    steps:
+      - point role=link[name="Assignments"] @Assignments
+      - click role=tab[name="Bulk Edit"] @Edit
+  - say: 'Each assessment is a row. Tick the rows to change. Here, they are Light Refraction Lab and Plate Boundaries Explainer.'
+    steps:
+      - click role=checkbox[name=/^Select Light Refraction Lab/] @Lab
+      - click role=checkbox[name=/^Select Plate Boundaries Explainer/] @Explainer
+  - say: 'Buttons for the ticked rows appear above the list. Choose Dates, then All Dates 1 Week Later.'
+    steps:
+      - click role=button[name="Dates…"] @Dates
+      - click role=menuitem[name="All Dates 1 Week Later"] @Later
+  - say: 'The date assigned, the due date and the last day for late work move together. The list is in date order, so these two rows are now at the top.'
+    steps:
+      - point role=row[name=/Light Refraction Lab/] @assigned
+  - say: 'With the rows still ticked, choose Late Work, then Until End of Term. Students can now send this work until the term ends.'
+    steps:
+      - click role=button[name="Late Work…"] @Work
+      - click role=menuitem[name="Until End of Term"] @Term
+  - say: 'If a change is wrong, choose Undo.'
+    steps:
+      - point role=button[name="Undo"] @wrong
 ---
 
 1. Choose **Assignments**.

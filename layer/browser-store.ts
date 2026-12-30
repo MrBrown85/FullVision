@@ -115,7 +115,11 @@ class BrowserStore implements Store {
   }
 
   async #write(change: Change): Promise<void> {
-    const work = this.#database.transaction('waiting', 'readwrite', { durability: 'strict' });
+    const { classId, inPlaceOf } = change;
+    const stores = inPlaceOf ? ['waiting', 'refused', 'files'] : 'waiting';
+    const work = this.#database.transaction(stores, 'readwrite', { durability: 'strict' });
+    for (const id of inPlaceOf?.changes ?? []) work.objectStore('refused').delete([classId, id]);
+    for (const id of inPlaceOf?.files ?? []) work.objectStore('files').delete([classId, id]);
     const row = work.objectStore('waiting').add(change);
     // It has it already: another tab opened, and found the note.
     row.onerror = event => row.error?.name === 'ConstraintError' && event.preventDefault();
@@ -153,6 +157,9 @@ class BrowserStore implements Store {
     await written(work);
     this.#tabs.postMessage(classId);
   }
+
+  countRefused = (): Promise<number> =>
+    done<number>(this.#database.transaction('refused').objectStore('refused').count());
 
   async classes(): Promise<readonly ClassRow[]> {
     const about = this.#database.transaction('about').objectStore('about');

@@ -2,6 +2,8 @@
 // es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var Writing: {
   open(send: StudentSendJob, p: SvPiece): void;
+  lastWords(): unknown;
+  signedInAgain(): void;
   repaintSend(send: StudentSendJob): void;
   on(): boolean;
   draftOf(

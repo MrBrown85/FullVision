@@ -26,11 +26,9 @@ interface Saving {
   readonly isDeviceFull: boolean;
 }
 
-interface More {
+interface More extends Pick<Change, 'staysIfRefused' | 'handsIn' | 'inPlaceOf'> {
   /** What else it will have done, for the screen until then. */
   readonly also?: readonly Edit[];
-  /** The server's No doesn't end it: `refused` has it until `letGo`. */
-  readonly staysIfRefused?: true;
 }
 
 export interface Changes {
@@ -142,7 +140,7 @@ class OneList implements Changes {
     return keys;
   }
 
-  add(classId: ClassId, edits: readonly Edit[], { also = [], staysIfRefused }: More = {}): string {
+  add(classId: ClassId, edits: readonly Edit[], { also = [], ...more }: More = {}): string {
     const touched = edits.flatMap(edit => touchedBy(this.read(classId, placeKey(edit)), edit));
     return this.#put({
       id: this.#needs.newId(),
@@ -151,7 +149,7 @@ class OneList implements Changes {
       edits,
       shows: [...edits, ...also],
       touched,
-      ...(staysIfRefused && { staysIfRefused }),
+      ...more,
     });
   }
 
@@ -164,6 +162,11 @@ class OneList implements Changes {
 
   async letGo(classId: ClassId, ids: readonly string[]): Promise<void> {
     await this.#needs.store.dropRefused(classId, ids);
+    this.#forget(classId, ids);
+  }
+
+  /** The store has these refused ones no more. */
+  #forget(classId: ClassId, ids: readonly string[]): void {
     const open = this.#at(classId);
     open.kept = { ...open.kept, refused: open.kept.refused.filter(({ change }) => !ids.includes(change.id)) };
     this.#tell(classId, []);
@@ -306,7 +309,10 @@ class OneList implements Changes {
     // Asked now, not once the one before it is kept: the app may close before that.
     const kept = this.#needs.store
       .add(change)
-      .then(() => this.#unkept.delete(change.id))
+      .then(() => {
+        this.#unkept.delete(change.id);
+        if (change.inPlaceOf) this.#forget(change.classId, change.inPlaceOf.changes);
+      })
       .catch(() => (this.#hasProblem = this.#isDeviceFull = true));
     this.#keeping = Promise.all([this.#keeping, kept]);
     this.#tell(change.classId, [...new Set(shownKeys(change))]);

@@ -3316,6 +3316,10 @@ body.mobile-mode .m-sheet-handle {
   border-radius: 16px;
   background: #2c2c2e;
 }
+.m-addwork-stage > .m-addwork-pages {
+  padding: 12px;
+  box-sizing: border-box;
+}
 /* Already sent: a white sheet over the camera (the board "Adding Work for a
    Student Who Already Sent Some"). Only Add as More Pages is blue. */
 .m-addwork-conflict {
@@ -3373,6 +3377,9 @@ body.mobile-mode .m-sheet-handle {
 .m-addwork-conflict-more {
   display: flex;
   gap: 10px;
+}
+.m-addwork-conflict .m-addwork-msg {
+  color: var(--text);
 }
 .m-addwork-conflict .m-addwork-choice {
   background: var(--active-fill);

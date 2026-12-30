@@ -177,6 +177,7 @@ scenes:
       - scroll main >> role=button[name="Plate Boundaries Explainer"] @score
       - click main >> role=button[name="Plate Boundaries Explainer"] @Explainer
   - say: 'Each criterion has its own line. Select a level on every one. Here, Cece Adeyemi is Proficient on all three.'
+    speak: 'Each criterion has its own line. Select a level on every one. Here, Ceecee Adeh-yemmy is Proficient on all three.'
     steps:
       - scroll role=region[name="Cece Adeyemi"] @criterion
       - click role=region[name="Cece Adeyemi"] >> role=group[name="Research Quality"] >> role=button[name="Proficient"] @Here

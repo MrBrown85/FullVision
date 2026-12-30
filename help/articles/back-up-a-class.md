@@ -40,6 +40,30 @@ walk:
 done:
   see: role=dialog[name="Restore Class from Backup"]
   alt: The Restore Class from Backup window, with Backup File waiting for a file.
+video: back-up-a-class.mp4
+length: 0:57
+scenes:
+  - say: 'A class backup is a file that holds one class, saved on your computer. To make one, open Class Settings.'
+    steps:
+      - click role=link[name="Class Settings"] @Settings
+  - say: 'With more than one class, select the class in the list.'
+    steps:
+      - point role=button[name=/^Science 8/] @select
+  - say: 'Open the three-dot menu, beside Open Gradebook. Then choose Download Class Backup.'
+    steps:
+      - click role=button[name="Class Actions"] @menu
+      - click role=menuitem[name="Download Class Backup"] @Backup
+  - say: 'The browser saves the file. Keep it somewhere safe.'
+  - say: "It holds the class's students, competencies, assessments, scores and comments. It does not hold bulletins, quizzes, reflections, or the work students sent."
+    steps:
+      - point role=region[name="Science 8"] >> p:has-text("27 Students") @students
+  - say: 'To bring a class back, choose Restore from Backup, at the foot of the class list.'
+    steps:
+      - click role=button[name="Restore from Backup"] @Backup
+  - say: 'Under Backup File, choose the saved file, then choose Restore. The backup becomes a new class. Other classes are not changed.'
+    steps:
+      - point role=dialog >> text="Backup File" >> xpath=.. @File
+      - point role=dialog >> role=button[name="Restore"] @Restore
 ---
 
 1. Choose **Class Settings**. With more than one class, select the class in the list.

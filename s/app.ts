@@ -49,6 +49,10 @@
 import { StudentDemoLearning } from './demo-learning.ts';
 import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
+import { cardWord, pageWord } from './card-words.ts';
+import { holdWork } from './held-work.ts';
+import { dropAnySignIn, dropSignIn, endedHere, endsAt, forgetEnd, goesOn, over, readStored } from './kept-sign-in.ts';
+import { screenKind } from './screen-kind.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -69,6 +73,7 @@ export type StudentAppSession = {
   kept: boolean;
   size?: string;
   badge?: boolean;
+  ended?: boolean; // it ended by itself in another tab (s/kept-sign-in.ts)
 };
 /** What the Assignments press hands back (page-view.ts press): the screen's new keys, where to focus, and how it moves. */
 interface PressOut {
@@ -1107,30 +1112,14 @@ export interface StudentAppState {
     return StudentPage.call(Object.assign({ route: route }, body));
   }
 
-  /* A refusal's words. A card that won't open says why (Colin, Nov 9). A
-     call that never arrived, or an answer this page has no words for, says
-     to check the internet and try again. */
-  var CARD_WORDS: Record<string, string> = {
-    not_found: 'card_not_found',
-    closed: 'card_closed',
-    card_locked: 'card_locked',
-    card_expired: 'card_expired',
-    reprint: 'card_reprint',
-    card_stopped: 'card_stopped',
-    locked: 'locked',
-    signed_out: 'signed_out',
-  };
   function has(map: object, key: unknown) {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
   function cardMessage(res: StudentRouteReply) {
-    var e = res && !res.ok ? res.error : '';
-    return MESSAGES[has(CARD_WORDS, e) ? CARD_WORDS[e as string] : 'card_network'];
+    return MESSAGES[cardWord(res && !res.ok ? res.error : '') || 'card_network'];
   }
   // Whether the function itself refused (true), or the call never arrived.
-  function refusedByFunction(res: StudentRouteReply) {
-    return !!(res && !res.ok && has(CARD_WORDS, res.error));
-  }
+  const refusedByFunction = (res: StudentRouteReply) => !!(res && !res.ok && cardWord(res.error));
 
   function setTitle() {
     if (typeof document !== 'undefined') document.title = TITLE + ' — FullVision';
@@ -1143,7 +1132,7 @@ export interface StudentAppState {
      (Colin, Dec 7; docs/decisions/2026-12-07-card-stays-signed-in.md). An end comes only from a server
      from before that. `size` is the Text Size and `badge` the App Icon Count chosen in Settings, which
      go with the session. `kept` is true once it is in localStorage, where the next visit and the
-     device's other tabs read it. Nothing else of the card path is stored. */
+     device's other tabs read it (s/kept-sign-in.ts). Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
@@ -1168,37 +1157,6 @@ export interface StudentAppState {
     return now == null ? Date.now() : now;
   }
 
-  function readStored() {
-    try {
-      var v = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
-      var stored: StudentAppSession = { token: v.t, expires: String(v.x || ''), enrollment: v.e, kept: true };
-      stored.size = sizeOf(v.z);
-      stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
-      return endsAt(stored) == null ? null : stored;
-    } catch (e) {
-      return null; // no storage (a private window): the session lasts while this tab is open
-    }
-  }
-
-  /* When a session ends, in milliseconds: Infinity for a session with no
-     end (it lasts until Log Out), null for an end this page cannot read. */
-  function endsAt(s: StudentAppSession) {
-    if (!s.expires) return Infinity;
-    var t = Date.parse(String(s.expires).replace(/(\.\d{3})\d+/, '$1'));
-    return isFinite(t) ? t : null;
-  }
-
-  /* Why a session is over at `now`: 'ended' (the end a server gave it has
-     come), or '' while it is live. Nothing on the device ends a session
-     with no end: only Log Out, another card recognised, or the server
-     refusing it. The one place that decides it: the timer, the page being
-     shown again and the page being opened again all ask here. */
-  function over(s: StudentAppSession, now?: number) {
-    var end = endsAt(s);
-    return end != null && end <= clock(now) ? 'ended' : '';
-  }
-
   // Kept with no end, or with one this page can read that is still ahead.
   function keep(s: StudentAppSession) {
     var end = endsAt(s);
@@ -1206,10 +1164,15 @@ export interface StudentAppState {
     if (end == null || end <= Date.now()) return;
     try {
       write(s);
+      forgetEnd();
       s.kept = !!readStored();
     } catch (e) {
       /* a private window: this tab only */
     }
+  }
+  // One kept already, changed (its class, its end): kept again only while it is still the device's.
+  function keepAgain(s: StudentAppSession) {
+    if (s.kept && readStored()?.token === s.token) keep(s);
   }
 
   // The one thing this page writes to the device, and the one place it does.
@@ -1220,8 +1183,9 @@ export interface StudentAppState {
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
   }
 
-  // `stored` false leaves another student's session, kept by another tab, where it is.
-  function forget(stored?: StudentAppSession | false | null) {
+  // This tab's sign-in goes, and what it kept. One another tab has made since stays (s/kept-sign-in.ts).
+  function forget(ended?: boolean) {
+    dropSignIn(pageState.session, ended);
     // A questionnaire's draft from a card's page goes too (student.js): it is this tab's student's.
     StudentPage.wipeCardDrafts();
     // Quiz answers still waiting to be saved are this student's too, and their savers stop (s/quiz.js).
@@ -1234,12 +1198,6 @@ export interface StudentAppState {
     stopCamera();
     stopClocks();
     stopWatchingRows();
-    if (stored === false) return;
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch (e) {
-      /* nothing kept */
-    }
   }
 
   // Done on the server: the session's row is deleted. Nothing waits on it.
@@ -1287,6 +1245,7 @@ export interface StudentAppState {
     endOnServer(pageState.ending);
     if (shown && shown.token !== pageState.ending) endOnServer(shown.token);
     forget();
+    dropAnySignIn();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     pageState.S.page = null;
     pageState.S.reply = null;
@@ -1296,11 +1255,12 @@ export interface StudentAppState {
      the card's first screen is drawn, with `message` if the student did not
      ask for it. Demo Mode starts the sample again. `done` (the student
      pressed Done) draws After Done instead, in Demo Mode too. */
-  function leave(message: string, stored?: StudentAppSession | false | null, done?: boolean) {
+  function leave(message: string, done?: boolean) {
     var hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
-    forget(pageState.S.demo ? false : stored);
+    holdWork(done || pageState.S.demo ? null : pageState.session);
+    forget(!done);
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     if (done) {
@@ -1326,41 +1286,51 @@ export interface StudentAppState {
     var stored = s && s.kept ? readStored() : null;
     var others = !!(stored && stored.token !== (s as StudentAppSession).token);
     if (s && (!s.kept || (stored && !others))) endOnce(s.token);
-    leave(message, others ? false : undefined, done);
+    leave(message, done);
   }
 
-  /* The card's own screens that show, or are opening, the session's page.
-     The session is watched only while one of them is up: a questionnaire or
-     a report opened in the same tab is never taken down for it. Adding a
-     card, every screen of it is the signed-in student's. */
-  function showing() {
-    return (
-      pageState.S.screen === 'assignments' ||
-      // The quiz screen is the signed-in student's page too: Done elsewhere, or an end the server gave, ends it (s/quiz.js).
-      pageState.S.screen === 'quiz' ||
-      (pageState.S.screen === 'cardmessage' && !!pageState.S.again) ||
-      (pageState.S.screen === 'loading' && pageState.S.heading === TITLE) ||
-      (!!pageState.adding && !!pageState.session && has(ADDING_SCREENS, pageState.S.screen))
-    );
-  }
-  var ADDING_SCREENS = { cardstart: 1, cardscan: 1, cardcheck: 1, cardnotme: 1, cardmessage: 1, loading: 1 };
+  // What the screen shows of the signed-in student (s/screen-kind.ts).
+  const kind = () => screenKind(pageState.S, !!pageState.adding && !!pageState.session);
 
   /* Is the session this tab shows still the device's, and still live?
      Asked when an end it has comes due, and before the page is
      shown again (the lid opened, the tab switched to, the Back button), so
      a list whose session is over is never drawn or uncovered. */
   function checkSession(now?: number) {
-    if (!pageState.session || pageState.S.demo || !showing()) return;
+    const shown = kind();
+    if (!pageState.session || pageState.S.demo || shown === 'code') return;
     if (pageState.session.kept) {
       var stored = readStored();
-      // Done in another tab, or another student signed in there.
-      if (!stored) return leave(MESSAGES.signed_out);
-      if (stored.token !== pageState.session.token) return leave(MESSAGES.signed_out, false);
-      // A Text Size chosen in another tab of this session.
-      adoptSize(stored);
+      const ended = endedHere(pageState.session);
+      if (ended) pageState.session.ended = true; // for goesOn, once a new sign-in has taken the mark away
+      const next = shown === 'work' && goesOn(pageState.session, stored, clock(now));
+      if (next) {
+        pageState.session = next;
+        window.Writing?.signedInAgain();
+      }
+      // Done in another tab, or another student signed in there. The last few seconds' words go first, if they can.
+      if (stored ? stored.token !== pageState.session.token : !(shown === 'work' && ended)) {
+        window.Writing?.lastWords();
+        return leave(MESSAGES.signed_out);
+      }
+      adoptSize(stored); // a Text Size chosen in another tab of this session
     }
-    if (over(pageState.session, now)) return leave(MESSAGES.signed_out);
+    if (over(pageState.session, clock(now))) return shown === 'work' ? undefined : leave(MESSAGES.signed_out);
     return arm(now);
+  }
+
+  // The server has ended the sign-in of a student at work: the page says so and stays, unless they signed out elsewhere.
+  function staysOnWork(e: unknown) {
+    var words = e === 'signed_out' ? 'signed_out' : pageWord(e);
+    if (!words || !pageState.session || kind() !== 'work') return false;
+    checkSession();
+    if (!pageState.session) return true;
+    dropSignIn(pageState.session, true);
+    pageState.session.ended = true;
+    (pageState.S.send || pageState.S).message = MESSAGES[words];
+    if (pageState.S.screen === 'send') paint('#sp-send-title');
+    if (pageState.S.screen === 'part') paint();
+    return true;
   }
 
   function stopClocks() {
@@ -1398,7 +1368,7 @@ export interface StudentAppState {
      list of a session that ended while nobody was looking is never on
      screen, not for one frame, however the browser orders its events. */
   function cover() {
-    if (pageState.session && !pageState.S.demo && showing() && typeof document !== 'undefined') {
+    if (pageState.session && !pageState.S.demo && kind() !== 'code' && typeof document !== 'undefined') {
       document.documentElement.classList.add('sp-away');
     }
   }
@@ -1465,7 +1435,7 @@ export interface StudentAppState {
           assessment_ids: ids,
         };
         return ask('seen', body).then(function (res) {
-          if (res && res.error === 'signed_out' && pageState.S.page === page) leave(MESSAGES.signed_out);
+          if (res && res.error === 'signed_out' && pageState.S.page === page) pageRefused(res);
         });
       },
     });
@@ -1678,7 +1648,7 @@ export interface StudentAppState {
     StudentPage.newTurn();
     stopWatchingRows();
     pageState.session.enrollment = enrollment;
-    if (pageState.session.kept) keep(pageState.session);
+    keepAgain(pageState.session);
     pageState.S.page = null;
     pageState.S.reply = null;
     pageState.S.realForms = null;
@@ -2106,22 +2076,17 @@ export interface StudentAppState {
   /* `page` would not open. A session that has ended goes back to the card's first screen; a card or class that can
      no longer open says why, and the session is dropped; a call that never arrived keeps the session and offers
      Try Again. */
-  var PAGE_WORDS: Record<string, string> = {
-    not_found: 'card_gone',
-    card_stopped: 'card_stopped',
-    card_expired: 'card_expired',
-    closed: 'card_closed',
-  };
   function pageRefused(res: StudentRouteReply) {
     var e = res && !res.ok ? res.error : '';
+    if (staysOnWork(e)) return;
     if (e === 'signed_out') {
       leave(MESSAGES.signed_out);
       return;
     }
-    var words = has(PAGE_WORDS, e) ? PAGE_WORDS[e as string] : '';
+    var words = pageWord(e);
     if (words && pageState.session) {
       endOnServer(pageState.session.token);
-      forget();
+      forget(true);
     }
     pageState.S.page = null;
     pageState.S.reply = null;
@@ -2162,7 +2127,7 @@ export interface StudentAppState {
       // The session's end as the server has it now: none (null) since Dec 7, so an end a session had goes.
       if ('expires_at' in res && String(res.expires_at || '') !== mine.expires) {
         mine.expires = String(res.expires_at || '');
-        if (mine.kept) keep(mine);
+        keepAgain(mine);
       }
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
          class has one (s/bulletins.js, openingTab). The only place the opening tab is chosen: an answer
@@ -2341,7 +2306,8 @@ export interface StudentAppState {
     }
     pageState.session.enrollment = e;
     if ('expires_at' in res) pageState.session.expires = String(res.expires_at || '');
-    if (!pageState.S.demo) keep(pageState.session);
+    // The same sign-in, joined, is kept again; one the server started anew is this device's now.
+    if (!pageState.S.demo) (res.session_token ? keep : keepAgain)(pageState.session);
     pageState.S.page = null;
     pageState.S.reply = null;
     if (typeof StudentData !== 'undefined') StudentData.use(null);
@@ -2432,11 +2398,11 @@ export interface StudentAppState {
       return false;
     }
     setTitle();
+    pageState.session = stored;
     if (over(stored)) {
       leave(MESSAGES.signed_out);
       return true;
     }
-    pageState.session = stored;
     // The Text Size the student chose, kept with the session.
     pageState.S.textSize = stored.size as string;
     pageState.S.heading = TITLE;
@@ -2549,9 +2515,7 @@ export interface StudentAppState {
       window.addEventListener(name, uncover);
     });
     window.addEventListener('pagehide', cover);
-    window.addEventListener('storage', function () {
-      checkSession();
-    });
+    window.addEventListener('storage', () => checkSession());
     // Escape and Tab over Settings and Sign Out? (s/settings.js).
     StudentSettings.keys(
       function () {
@@ -2600,6 +2564,8 @@ export interface StudentAppState {
        html.sp-size-large and html.sp-size-larger). Signed out, the state is new: Normal. */
     drawn: function (root: HTMLElement, state: StudentPageState) {
       sizeClasses(sizeOf(state && state.textSize));
+      // Back to the page from work, after the sign-in ended by itself: the page is not theirs to see until they sign in.
+      if (pageState.session && over(pageState.session)) checkSession();
     },
     start: function (hash: string) {
       // Null until the demo address sets it (Demo Mode only).
@@ -2623,6 +2589,7 @@ export interface StudentAppState {
       pageState.S = state;
     },
     test: {
+      SESSION_KEY: SESSION_KEY,
       demoClass: demoClass,
       demoPage: demoPage,
       demoBirthday: demoBirthday,
@@ -2643,7 +2610,6 @@ export interface StudentAppState {
         return pageState.scanning;
       },
       SCAN_EVERY_MS: SCAN_EVERY_MS,
-      SESSION_KEY: SESSION_KEY,
       DEMO: DEMO,
     },
   });

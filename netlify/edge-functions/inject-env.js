@@ -97,13 +97,16 @@ export default async function handler(request, context) {
   // from the browser, with no key: only that page may reach api.github.com.
   const path = new URL(request.url).pathname;
   const github = path === '/health' || path === '/health.html' ? ' https://api.github.com' : '';
+  // A Help video plays from the videos' own site (help/video/videos.json names it): that one host, on the Help
+  // pages and in the app's Help panel. Never on the Student Page, where nothing loads from another address.
+  const helpVideos = path === '/s' || path.startsWith('/s/') ? '' : ' https://fullvision-help-video.netlify.app';
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'unsafe-inline'`,
     "img-src 'self' data: blob:",
     // Recordings play only object URLs the page fetched itself (shared/audio-player.ts).
-    "media-src 'self' blob:",
+    `media-src 'self' blob:${helpVideos}`,
     "font-src 'self'",
     `connect-src 'self'${supabaseSources(supabaseUrl)} ${SENTRY_INGEST}${github}`,
     "worker-src 'self'",

@@ -155,6 +155,40 @@ walk:
     ring: role=menuitem[name=/^Export Competencies/]
     alt: The Import / Export menu, with Export Competencies ringed.
     crop: main
+video: choose-a-class-competencies.mp4
+length: 0:58
+scenes:
+  - say: 'A class assesses the competencies listed in its settings. To change the list, open Class Settings.'
+    steps:
+      - click role=link[name="Class Settings"] @open
+  - say: 'Choose Science 8, then the Competencies tab. They come from the BC curriculum, grouped in folders.'
+    steps:
+      - click role=button[name=/^Science 8/] @8
+      - click role=tab[name="Competencies"] @tab
+      - point role=group[name="Questioning and Predicting"] @grouped
+  - say: 'To remove one, here Unit Conversions, open the three-dot menu beside it.'
+    steps:
+      - scroll role=button[name=/^More actions for Unit Conversions$/] @To
+      - point role=button[name=/^PC4 Unit Conversions/] @Conversions
+      - click role=button[name=/^More actions for Unit Conversions$/] @beside
+  - say: 'Choose Remove from Class.'
+    steps:
+      - click role=menuitem[name="Remove from Class…"] @Class
+  - say: "A message says that the scores are kept. If grades would change, it also says how many students' grades."
+    steps:
+      - point role=alertdialog @message
+  - say: 'Read it, then choose Remove. The class now has one competency fewer.'
+    steps:
+      - click role=alertdialog >> role=button[name="Remove"] @Remove
+      - scroll text=/· 26 Competencies/ @class
+      - point text=/· 26 Competencies/ @one
+  - say: 'To add it back, choose Re-link Curriculum. Every change is shown for review before it is applied.'
+    steps:
+      - point role=button[name="Re-link Curriculum"] @back
+  - say: "Add Competency makes one of the class's own. Add Folder makes a new folder."
+    steps:
+      - point role=button[name="Add Competency"] @Competency
+      - point role=button[name="Add Folder"] @Folder
 ---
 
 This page changes what the class assesses. For how scores become a grade, see [Set Up Grading](set-up-grading).
