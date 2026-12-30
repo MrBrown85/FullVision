@@ -291,3 +291,22 @@ export function takeBackNow(): void {
 
 // Before the data layer's own last saves, which this must be part of.
 window.addEventListener('pagehide', takeBackNow, { capture: true });
+
+/** Whether the server has yet to answer for a Return (door/returns.ts). Never: this layer takes one as done, and the sync dot
+    says when it wasn't. */
+export const isReturnOnItsWay = (
+  _classId: ClassId,
+  _assessmentId: AssessmentId,
+  _studentIds: readonly StudentId[],
+): boolean => false;
+
+/** Those who read as returned only by a Return on its way (door/returns.ts). */
+export const readUnconfirmed = (
+  _classId: ClassId,
+  _assessmentId: AssessmentId,
+  _studentIds: readonly StudentId[],
+): readonly StudentId[] => [];
+
+/** Whether any of these students' grades on the work is a draft now. */
+export const hasDraft = (classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean =>
+  listOf(GradeState.draftsIn(classId, assessmentId, [...studentIds])).length > 0;

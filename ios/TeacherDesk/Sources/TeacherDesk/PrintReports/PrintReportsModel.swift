@@ -27,6 +27,12 @@ final class PrintReportsModel {
     let copyId: String?
   }
 
+  /// One press of Print, and the choices it was for.
+  private struct Press: Equatable {
+    let id = UUID()
+    let choice: [String]
+  }
+
   let desk: Desk
   let classId: Door.ClassId
   private(set) var state: Rules.PrintPageState?
@@ -50,6 +56,8 @@ final class PrintReportsModel {
   var isAskingStale = false
   private(set) var hasNotReturned = false
   private(set) var isPrinting = false
+  /// The print under way, until Cancel.
+  @ObservationIgnored private var press: Press?
   /// What the app itself did, with its Undo. The pages say theirs in `state`.
   private(set) var told: WriteCommentsModel.Told?
 
@@ -82,7 +90,7 @@ final class PrintReportsModel {
 
   func close() {
     // A check under way, with the page gone, opens no print window.
-    (isBoxOpen, isAskingStale, drafts) = (false, false, nil)
+    (isBoxOpen, isAskingStale, drafts, press) = (false, false, nil, nil)
     Task { [canvas] in await canvas.leave() }
     paper?.close()
     paper = nil
@@ -206,6 +214,7 @@ final class PrintReportsModel {
   func closeBox(isDone: Bool = false) {
     if !isDone, let box = state?.box, box.isFirstName != nameWas { does("setFirstName", "\(nameWas)") }
     isBoxOpen = false
+    (press, isPrinting) = (nil, false)
     does("closeBox")
   }
 
@@ -214,32 +223,52 @@ final class PrintReportsModel {
     guard let box = state?.box, !isPrinting else { return }
     hasNotReturned = false
     drafts = (try? await rules.readDraftsLeftOut(classId, report: report, students: box.students)) ?? nil
-    if drafts == nil { await printChecked(in: panel) }
+    if drafts == nil { await printChecked(begin(), in: panel) }
   }
 
   func returnThenPrint(in panel: PrintPanel) async {
     drafts = nil
-    guard (try? await rules.draftsReturned()) == true else { return hasNotReturned = true }
+    let press = begin()
+    guard (try? await rules.draftsReturned()) == true else {
+      end(press)
+      return hasNotReturned = true
+    }
     await canvas.refresh()
-    await printChecked(in: panel)
+    await printChecked(press, in: panel)
   }
 
   func printWithoutDrafts(in panel: PrintPanel) async {
     drafts = nil
-    await printChecked(in: panel)
+    await printChecked(begin(), in: panel)
   }
 
-  /// Checks the class is up to date. When it can't, the teacher is asked.
-  private func printChecked(in panel: PrintPanel) async {
-    isPrinting = true
-    defer { isPrinting = false }
-    guard (try? await desk.door.isUpToDate(classId)) == true else { return isAskingStale = isBoxOpen }
-    await canvas.refresh()
+  private var choice: [String] {
+    [state?.box?.who ?? "", "\(state?.box?.isFirstName ?? false)", state?.paper.rawValue ?? ""]
+  }
+
+  private func begin() -> Press {
+    let new = Press(choice: choice)
+    (press, isPrinting) = (new, true)
+    return new
+  }
+
+  private func end(_ one: Press) { if press == one { (press, isPrinting) = (nil, false) } }
+
+  /// Checks the class is up to date. When it can't, the teacher is asked. Another choice, or Cancel, ends the print
+  /// meanwhile: it doesn't go when the box is opened again.
+  private func printChecked(_ one: Press, in panel: PrintPanel) async {
+    defer { end(one) }
+    let isSure = (try? await desk.door.isUpToDate(classId)) == true
+    if isSure { await canvas.refresh() }
+    guard press == one, isBoxOpen, choice == one.choice else { return }
+    guard isSure else { return isAskingStale = true }
     await printNow(in: panel)
   }
 
   /// Prints exactly the pages it then keeps. Cancelled in the Mac's print window, nothing is kept, and the box stays.
+  /// A Return the server refused prints nothing, and the box says so.
   func printNow(in panel: PrintPanel) async {
+    guard (try? await rules.isStillReturned()) == true else { return hasNotReturned = true }
     guard isBoxOpen, let text = await canvas.does("pages"),
       let pages = try? JSONDecoder().decode(PagesToPrint.self, from: Data(text.utf8)),
       let copy = (try? JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])?["copy"],

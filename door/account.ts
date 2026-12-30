@@ -13,7 +13,7 @@ import { isDemo } from './open.ts';
 import { layer } from './parts.ts';
 import { takeBackNow } from './returns.ts';
 import { countWaiting } from './saving.ts';
-import { sendNow, stopSending } from './sending.ts';
+import { filesSent, sendNow, stopSending } from './sending.ts';
 import { session } from './session.ts';
 import { countGivenUp } from './todaysWaiting.ts';
 
@@ -31,7 +31,10 @@ export async function signOut(force: boolean): Promise<string | null> {
   }
   takeBackNow();
   const { teacher } = layer();
-  if (countWaiting()) await sendNow().catch(() => undefined); // what couldn't go is counted next
+  if (countWaiting()) {
+    await sendNow().catch(() => undefined); // what couldn't go is counted next
+    await filesSent();
+  }
   const problem = force ? null : unsentWords(countWaiting() + (await countTodays()));
   if (problem) return problem;
   stopSending();

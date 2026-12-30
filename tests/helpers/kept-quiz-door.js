@@ -17,10 +17,10 @@ const thing = (kind, id, fields) => ({ thing: kind, id, fields });
 const byKey = rows => Object.fromEntries(rows);
 const each = (row, put) => byKey(Object.entries(row ?? {}).map(([id, value]) => [id, put(value)]));
 
-const classRow = ({ id = CID, style, returns, scale }) =>
+const classRow = ({ id = CID, style, returns, scale, sendWork }) =>
   thing('class', id, {
     ...{ name: 'Science 8', grade: '8', timeZone: 'America/Vancouver', gradingStyle: style, method: 'average' },
-    ...{ returns, studentPage: true, ...(scale && { scale }) },
+    ...{ returns, studentPage: true, ...(scale && { scale }), ...(sendWork && { sendWork }) },
   });
 
 const studentRows = ([id, firstName, lastName], position) => [

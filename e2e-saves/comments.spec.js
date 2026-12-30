@@ -52,6 +52,7 @@ test('habits rated on two devices: the set changed last wins whole, and a commen
   database,
   saves,
 }) => {
+  await page.clock.install();
   const place = await openComment(page, database, 'Ben', 2);
   const read = () => ratingOf(database, place);
   const text = `Ben asks good questions, ${fresh()}.`;
@@ -62,6 +63,7 @@ test('habits rated on two devices: the set changed last wins whole, and a commen
   const { state, back } = losing(saves, 'save_term_rating');
   await page.getByRole('slider', { name: 'Completes Work', exact: true }).press('4');
   await expect.poll(() => state.tries).toBeGreaterThan(0);
+  await page.clock.fastForward('01:00'); // later there: how long a save takes to arrive is never that
   await database.call('save_term_rating', { ...place, p_payload: { habits: { part: 2 } } });
   const sent = saves.sent.length;
   back();
@@ -80,6 +82,7 @@ test('habits rated on two devices: the set changed last wins whole, and a commen
 });
 
 test('absences and lates typed on two devices: the pair changed last wins (H29)', async ({ page, database, saves }) => {
+  await page.clock.install();
   const place = await openComment(page, database, 'Cleo', 2);
   const read = async () => {
     const { absences, lates } = (await ratingOf(database, place)) ?? {};
@@ -91,6 +94,7 @@ test('absences and lates typed on two devices: the pair changed last wins (H29)'
   await total('Classes Absent').fill('7');
   await page.keyboard.press('Enter');
   await expect.poll(() => state.tries).toBeGreaterThan(0);
+  await page.clock.fastForward('01:00'); // later there: how long a save takes to arrive is never that
   await database.call('save_term_attendance', { ...place, p_absences: 3, p_lates: 1 });
   back();
   await expect(button(page, 'All changes saved')).toBeAttached({ timeout: 45_000 });
