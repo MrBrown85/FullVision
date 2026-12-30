@@ -1,6 +1,7 @@
 // Starting FullVision and opening a class. What this device has is on screen at once, and can be marked at once: the server
 // is asked for the rest behind it, and what was done meanwhile is not lost.
 import '../data-api/layer.ts';
+import { note } from '../data-api/news.ts';
 import { browserStore } from '../layer/browser-store.ts';
 import { openClassList } from '../layer/class-list.ts';
 import type { TeacherId } from '../layer/ids.ts';
@@ -49,6 +50,7 @@ async function openLayer(teacher: TeacherId): Promise<void> {
     tellPages(parts.changes),
     parts.changes.onNews(bringShown),
     parts.changes.onNews(({ classId, isElsewhere }) => {
+      if (isHere(classId)) broken.delete(classId); // it came late
       if (isElsewhere && (classId === openClassId() || classId === placeOf(teacher))) tellElsewhere();
     }),
   ];
@@ -87,7 +89,7 @@ function bringShown(): void {
 const broken = new Set<ClassId>();
 const coming = new Set<ClassId>();
 
-/** Whether the last try to open it broke off. */
+/** Whether the last try to open it broke off. While it is tried again it still did, so Try Again stays on the page. */
 export const couldNotOpen = (classId: ClassId): boolean => broken.has(classId);
 
 /** Whether the class list is the server's. Until it is, a class made on another device may be missing from it. */
@@ -97,22 +99,28 @@ export const readListState = (): 'read' | 'on its way' | 'not read' =>
 /** Whether there is anything of it here to read. */
 export const isHere = (classId: ClassId): boolean => layer().things.read(classId, 'class', classId) !== null;
 
-/** Has a class ready to read: from this device, or from the server when it has never been here. */
+/** Has a class ready to read: from this device, or from the server when it has never been here. The pages are told how it
+    went, unless it was here already: one that asked while it was on its way keeps that answer until it is told. */
 export async function bring(classId: ClassId): Promise<void> {
-  broken.delete(classId);
+  const wasHere = isHere(classId);
   coming.add(classId);
   try {
     await layer().changes.open(classId);
-    if (isHere(classId)) return sendSoon(classId);
+    if (isHere(classId)) {
+      broken.delete(classId);
+      return sendSoon(classId);
+    }
     let failure = new Error('The class did not come.');
     // Another class can be what failed.
     await sendNow(classId).catch((error: Error) => (failure = error));
     if (!isHere(classId)) throw failure;
+    broken.delete(classId);
   } catch (failure) {
     broken.add(classId);
     throw failure;
   } finally {
     coming.delete(classId);
+    if (!wasHere) note({ data: true, saving: true }); // the sync dot says it too
   }
 }
 
@@ -138,11 +146,11 @@ async function arrive(classId: ClassId): Promise<boolean> {
   noteChoice();
   try {
     await bring(classId);
-    if (arriving !== call) return false;
-    keepOpen(classId);
-    return true;
+    return arriving === call;
   } finally {
     if (arriving === call) {
+      // One that didn't come is the one open too: its pages say so, with Try Again, not the class before's.
+      keepOpen(classId);
       arriving = null;
       noteChoice();
     }

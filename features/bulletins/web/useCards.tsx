@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Answer } from '../../../data-api/bulletinPosts.ts';
 import { pinBulletin, removeBulletin, takeBack } from '../../../data-api/bulletinPosts.ts';
 import type { Bulletin } from '../../../data-api/bulletins.ts';
@@ -81,13 +81,23 @@ export function useArrival(
     setArrived(id);
     if (seen) onSeen(id);
   }
+  const waiting = useRef('');
   useEffect(() => {
     const card = arrived && document.getElementById(arrived);
     if (!card) return undefined;
     card.scrollIntoView({ block: 'start' });
-    (seen ? card.querySelector<HTMLElement>('[data-part="seen"]') : card)?.focus({ preventScroll: true });
+    card.focus({ preventScroll: true });
+    waiting.current = seen ? arrived : '';
     const timer = setTimeout(() => setArrived(null), 4000);
     return () => clearTimeout(timer);
   }, [arrived, seen]);
+  // Who has seen it can come after the bulletin has. The keyboard goes on to it then, unless the teacher has moved it.
+  useEffect(() => {
+    const card = waiting.current && document.getElementById(waiting.current);
+    const button = card && card.querySelector<HTMLElement>('[data-part="seen"]');
+    if (!button) return;
+    waiting.current = '';
+    if (document.activeElement === card) button.focus({ preventScroll: true });
+  }, [arrived, feed]);
   return arrived;
 }
