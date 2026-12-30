@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { IMPORT_LABELS } from '../model/importLabels.ts';
+import type { AskedRow } from '../model/importMatch.ts';
 import { nameSaid } from '../model/importMatch.ts';
-import { counted } from '../model/importPlan.ts';
+import { counted, countNew, maybeNew } from '../model/importPlan.ts';
 import css from './Import.module.css';
 import parts from './Parts.module.css';
+import { Asked } from './ImportWho.tsx';
 import type { Importing } from './useImport.ts';
 
 interface Item {
@@ -16,15 +18,21 @@ function Group<T extends Item>(props: {
   readonly items: readonly T[];
   readonly draw: (item: T) => ReactNode;
   readonly note?: string;
+  /** Rows to be answered first, and how many the title counts with them. */
+  readonly asked?: readonly AskedRow[];
+  readonly count?: number;
   readonly importing: Importing;
 }) {
-  const { title, items, draw, note, importing } = props;
-  if (!items.length) return null;
+  const { title, items, draw, note, asked = [], count = items.length, importing } = props;
+  if (!items.length && !asked.length) return null;
   return (
     <section className={css['group']}>
       <h3>
-        {title} ({items.length})
+        {title} ({count})
       </h3>
+      {asked.map(row => (
+        <Asked key={row.student.line} row={row} importing={importing} />
+      ))}
       {items.map(item => (
         <label key={item.key} className={css['change']}>
           <input type="checkbox" checked={item.isOn} onChange={() => importing.tick([item.key], !item.isOn)} />
@@ -52,6 +60,8 @@ export function ImportGroups({ importing }: { readonly importing: Importing }) {
         <Group
           title={IMPORT_LABELS.newHere}
           items={added}
+          asked={maybeNew(importing.plan)}
+          count={countNew(importing.plan)}
           draw={({ student }) => <Person name={nameSaid(student)} number={student.number} />}
           importing={importing}
         />

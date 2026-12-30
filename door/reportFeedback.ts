@@ -46,8 +46,8 @@ const PROFICIENT = 3;
 function rowOf({ cell, marked, parts }: Given, marking: Marking, row: MarkingRow): FeedbackRow {
   const { classId, assessmentId } = cell;
   const given = marked.levels.get(keyOf(row.id));
-  const [level, sign] = [given?.level ?? 0, given?.sign ?? 0];
-  const key = level ? RubricScale.fromStored(rubricOf(classId, assessmentId), level, sign) : 0;
+  const sign = given?.sign ?? 0;
+  const key = given ? RubricScale.fromStored(rubricOf(classId, assessmentId), given.level, given.kept) : 0;
   const isTicked = (id: string): boolean =>
     parts.some(({ part, checkbox, put }) => part === 'tick' && put === true && checkbox === id);
   const words = marking.kind === 'competencies' ? wordsFor(classId, toLinkedTagId(row.id)) : null;
