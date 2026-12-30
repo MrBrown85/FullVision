@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test';
 import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { wav } from './audio-squeeze-helpers.js';
 import { openFair, PHOTO } from './send-screens.js';
-import { logOut, PHONE } from './student-card-fake.js';
+import { PHONE } from './student-card-fake.js';
 
 test.use(PHONE);
 
@@ -14,7 +14,7 @@ const GROUPS = { ...NO_GROUPS, can_start: true };
 const TICKS = { photos: true, files: true, writing: true, recording: false, link: false };
 
 /** Check and Hand In, with the answer about groups held until `hear()`, which waits for the page to be drawn again. */
-async function openHeld(page, team, takes = TICKS) {
+async function openHeld(page, team, takes = TICKS, more = {}) {
   let tell;
   const held = new Promise(resolve => (tell = resolve));
   const settings = { takes_recording: takes.recording, takes_link: false, minutes: null, per: 'all', open: true };
@@ -25,6 +25,7 @@ async function openHeld(page, team, takes = TICKS) {
     page,
     { students_send: 'photos_files', takes },
     {
+      more,
       recList: { ok: true, recordings: [{ assessment_id: WORK.fair, settings, summary }] },
       serve: {
         answer: async ({ route }) => {
@@ -42,7 +43,7 @@ async function openHeld(page, team, takes = TICKS) {
     await expect.poll(() => before.evaluate(each => each.isConnected)).toBe(false);
     await expect(page.getByRole('button', { name: 'Create Group' })).toHaveCount(team.can_start ? 1 : 0);
   };
-  return { hear, errors, posts };
+  return { hear, answers, errors, posts };
 }
 
 /** Presses the button, as a student does, and answers the chooser it opens. */
@@ -107,12 +108,20 @@ test('a note being typed goes on where it was, though the page heard about group
   await expect(note).toHaveValue('I can fix the very end');
 });
 
-test('a photo chosen after a sign-out goes to nobody, though the same work is open again', async ({ page }) => {
-  await openHeld(page, NO_GROUPS);
-  const chooser = await choose(page, 'Choose File');
-  await page.getByRole('button', { name: 'Back' }).click();
-  await logOut(page);
-  await page.getByRole('button', { name: 'Scan Card' }).click();
+/** The photo is on nothing the page shows. */
+async function hasNoPhoto(page) {
+  await page.waitForTimeout(1000); // longer than a photo takes to come up
+  await expect(pages(page)).toHaveCount(0);
+  await expect(handIn(page)).toBeDisabled();
+}
+
+test('a photo chosen as the sign-in ended goes to nobody, though the same work is open again', async ({ page }) => {
+  const { answers } = await openHeld(page, NO_GROUPS);
+  await (await choose(page, 'Choose File')).setFiles(PHOTO);
+  await hasOnePhoto(page);
+  const chooser = await choose(page, 'Add Page or File');
+  answers['send-start'] = { ok: false, error: 'signed_out' };
+  await handIn(page).click();
   await page.locator('#sp-code').fill('P3R8-WDK4');
   await page.locator('#sp-code').press('Enter');
   await page.getByLabel('Student Number').fill('0123456');
@@ -121,7 +130,20 @@ test('a photo chosen after a sign-out goes to nobody, though the same work is op
   await page.getByRole('button', { name: 'Hand In Work' }).filter({ visible: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
   await chooser.setFiles(PHOTO);
-  await page.waitForTimeout(1000); // longer than a photo takes to come up
-  await expect(pages(page)).toHaveCount(0);
-  await expect(handIn(page)).toBeDisabled();
+  await hasNoPhoto(page);
+});
+
+test('a photo chosen for one piece of work never lands on another', async ({ page }) => {
+  const takesFiles = { open: true, students_send: 'photos_files', takes: TICKS };
+  const both = { sendWork: { [WORK.fair]: takesFiles, [WORK.quick]: takesFiles } };
+  await openHeld(page, NO_GROUPS, TICKS, both);
+  const chooser = await choose(page, 'Choose File');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: /^To Do/ }).click();
+  const quick = page.locator('.sp-piece', { hasText: 'Immune System Quick Check' });
+  await quick.getByRole('button', { name: 'Hand In Work' }).click();
+  await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
+  await expect(page.locator('main')).toContainText('Immune System Quick Check');
+  await chooser.setFiles(PHOTO);
+  await hasNoPhoto(page);
 });
