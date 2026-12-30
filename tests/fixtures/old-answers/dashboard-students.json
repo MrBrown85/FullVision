@@ -1,0 +1,1829 @@
+{
+  "the arrow": {
+    "cards": {
+      "s2": {
+        "grade": "● 2.5",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.5 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s6": {
+        "grade": "● 2.5",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Inquiry: 4.0 Extending"],
+          [1, "Design: 1.0 Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s7": {
+        "grade": "● 2.9",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 2.9 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s4": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 3.0 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s5": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 3.0 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s8": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Inquiry: Not assessed yet"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s1": {
+        "grade": "● 2.5",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.5 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s9": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 3.0 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "● 2.5",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.5 Proficient"],
+          [0, "Design: Not assessed yet"]
+        ],
+        "missing": "2",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 0 Emerging, 0 Developing, 7 Proficient, 1 Extending"],
+        ["Design", "Design: 1 Emerging, 0 Developing, 0 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Exa C.", "● 2.5", "● 2.5", "—"],
+        ["Sam D.", "● 2.5", "◆ 4.0", "○ 1.0"],
+        ["Bar E.", "● 2.9", "● 2.9", "—"],
+        ["Fal L.", "● 3.0", "● 3.0", "—"],
+        ["Ona M.", "● 3.0", "● 3.0", "—"],
+        ["Nob O.", "—", "—", "—"],
+        ["Rae P.", "● 2.5", "● 2.5", "—"],
+        ["Plu S.", "● 3.0", "● 3.0", "—"],
+        ["Mia S.", "● 2.5", "● 2.5", "—"]
+      ],
+      "averages": ["2.7", "2.9", "1.0"]
+    },
+    "orders": {
+      "overall-desc": ["s4", "s5", "s9", "s7", "s2", "s6", "s1", "s3", "s8"],
+      "overall-asc": ["s2", "s6", "s1", "s3", "s7", "s4", "s5", "s9", "s8"],
+      "col:s:ask:desc": ["s6", "s4", "s5", "s9", "s7", "s2", "s1", "s3", "s8"],
+      "col:s:plan:desc": ["s6", "s2", "s7", "s4", "s5", "s8", "s1", "s9", "s3"]
+    }
+  },
+  "chips, Proficiency": {
+    "cards": {
+      "s3": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Questioning and Predicting: Not assessed yet. 0 of 2 competencies with evidence"],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "3 not assessed"
+      },
+      "s2": {
+        "grade": "● 2.8",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [2, "Questioning and Predicting: 1.5 Developing. 2 of 2 competencies with evidence"],
+          [4, "Evaluating: 4.0 Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s1": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Questioning and Predicting: 3.0 Proficient. 1 of 2 competencies with evidence"],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        [
+          "Questioning and Predicting",
+          "Questioning and Predicting: 0 Emerging, 1 Developing, 1 Proficient, 0 Extending"
+        ],
+        ["Evaluating", "Evaluating: 0 Emerging, 0 Developing, 0 Proficient, 1 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Zed A.", "—", "—", "—"],
+        ["Ben K.", "● 2.8", "◐ 1.5", "◆ 4.0"],
+        ["Noor K.", "● 3.0", "● 3.0", "—"]
+      ],
+      "averages": ["2.9", "2.3", "4.0"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s3"],
+      "overall-asc": ["s2", "s1", "s3"],
+      "col:g:qp:desc": ["s1", "s2", "s3"],
+      "col:s:judge:desc": ["s2", "s3", "s1"]
+    }
+  },
+  "chips, Letter": {
+    "cards": {
+      "s3": {
+        "grade": "IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [0, "Questioning and Predicting: Not assessed yet. 0 of 2 competencies with evidence"],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "3 not assessed"
+      },
+      "s2": {
+        "grade": "C- 54.2%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [2, "Questioning and Predicting: 38%. 2 of 2 competencies with evidence"],
+          [4, "Evaluating: 100%"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s1": {
+        "grade": "B 75%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Questioning and Predicting: 75%. 1 of 2 competencies with evidence"],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning and Predicting", ""],
+        ["Evaluating", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Zed A.", "IE 0%", "—", "—"],
+        ["Ben K.", "C- 54.2%", "38%", "100%"],
+        ["Noor K.", "B 75%", "75%", "—"]
+      ],
+      "averages": ["IE 43.1%", "56%", "100%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s3"],
+      "overall-asc": ["s3", "s2", "s1"],
+      "col:g:qp:desc": ["s1", "s2", "s3"],
+      "col:s:judge:desc": ["s2", "s3", "s1"]
+    }
+  },
+  "chips, folder not one": {
+    "cards": {
+      "s3": {
+        "grade": "○ IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [
+            0,
+            "Questioning and Predicting: Not assessed yet. 0 of 2 competencies with evidence. Each competency counts on its own."
+          ],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "3 not assessed"
+      },
+      "s2": {
+        "grade": "◐ 2.3 · C- 54.2%",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [
+            2,
+            "Questioning and Predicting: 1.5 · 38% Developing. 2 of 2 competencies with evidence. Each competency counts on its own."
+          ],
+          [4, "Evaluating: 4.0 · 100% Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s1": {
+        "grade": "● 3.0 · B 75%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [
+            3,
+            "Questioning and Predicting: 3.0 · 75% Proficient. 1 of 2 competencies with evidence. Each competency counts on its own."
+          ],
+          [0, "Evaluating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        [
+          "Questioning and Predicting",
+          "Questioning and Predicting: 0 Emerging, 1 Developing, 1 Proficient, 0 Extending"
+        ],
+        ["Evaluating", "Evaluating: 0 Emerging, 0 Developing, 0 Proficient, 1 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Zed A.", "○ IE 0%", "—", "—"],
+        ["Ben K.", "◐ 2.3 · C- 54.2%", "◐ 1.5 · 38%", "◆ 4.0 · 100%"],
+        ["Noor K.", "● 3.0 · B 75%", "● 3.0 · 75%", "—"]
+      ],
+      "averages": ["2.7 · IE 43.1%", "2.3 · 56%", "4.0 · 100%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s3"],
+      "overall-asc": ["s2", "s1", "s3"],
+      "col:g:qp:desc": ["s1", "s2", "s3"],
+      "col:s:judge:desc": ["s2", "s3", "s1"]
+    }
+  },
+  "missing work, letter": {
+    "cards": {
+      "s1": {
+        "grade": "IE 32%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 75%"]],
+        "missing": "2",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "IE 18%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [[4, "Argument: 100%"]],
+        "missing": "3",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "B 73%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [[3, "Argument: 69%"]],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "C- 53%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 75%"]],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [[0, "Argument: Not assessed yet"]],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Argument", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ava A.", "IE 32%", "75%"],
+        ["Ben B.", "IE 18%", "100%"],
+        ["Cara C.", "B 73%", "69%"],
+        ["Dee D.", "C- 53%", "75%"],
+        ["Eve E.", "—", "—"]
+      ],
+      "averages": ["IE 44%", "80%"]
+    },
+    "orders": {
+      "overall-desc": ["s3", "s4", "s1", "s2", "s5"],
+      "overall-asc": ["s2", "s1", "s4", "s3", "s5"],
+      "col:s:ask:desc": ["s2", "s1", "s4", "s3", "s5"]
+    }
+  },
+  "missing work, proficiency": {
+    "cards": {
+      "s1": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 3.0 Proficient"]],
+        "missing": "2",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "◆ 4.0",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [[4, "Argument: 4.0 Extending"]],
+        "missing": "3",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "● 2.8",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [[3, "Argument: 2.8 Proficient"]],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 3.0 Proficient"]],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [[0, "Argument: Not assessed yet"]],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Argument", "Argument: 0 Emerging, 0 Developing, 3 Proficient, 1 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ava A.", "● 3.0", "● 3.0"],
+        ["Ben B.", "◆ 4.0", "◆ 4.0"],
+        ["Cara C.", "● 2.8", "● 2.8"],
+        ["Dee D.", "● 3.0", "● 3.0"],
+        ["Eve E.", "—", "—"]
+      ],
+      "averages": ["3.2", "3.2"]
+    },
+    "orders": {
+      "overall-desc": ["s2", "s1", "s4", "s3", "s5"],
+      "overall-asc": ["s3", "s1", "s4", "s2", "s5"],
+      "col:s:ask:desc": ["s2", "s1", "s4", "s3", "s5"]
+    }
+  },
+  "missing work, both": {
+    "cards": {
+      "s1": {
+        "grade": "● 3.0 · IE 32%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 3.0 · 75% Proficient"]],
+        "missing": "2",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "◆ 4.0 · IE 18%",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [[4, "Argument: 4.0 · 100% Extending"]],
+        "missing": "3",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "● 2.8 · B 73%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [[3, "Argument: 2.8 · 69% Proficient"]],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "● 3.0 · C- 53.3%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 3.0 · 75% Proficient"]],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [[0, "Argument: Not assessed yet"]],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Argument", "Argument: 0 Emerging, 0 Developing, 3 Proficient, 1 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ava A.", "● 3.0 · IE 32%", "● 3.0 · 75%"],
+        ["Ben B.", "◆ 4.0 · IE 18%", "◆ 4.0 · 100%"],
+        ["Cara C.", "● 2.8 · B 73%", "● 2.8 · 69%"],
+        ["Dee D.", "● 3.0 · C- 53.3%", "● 3.0 · 75%"],
+        ["Eve E.", "—", "—"]
+      ],
+      "averages": ["3.2 · IE 44.1%", "3.2 · 80%"]
+    },
+    "orders": {
+      "overall-desc": ["s2", "s1", "s4", "s3", "s5"],
+      "overall-asc": ["s3", "s1", "s4", "s2", "s5"],
+      "col:s:ask:desc": ["s2", "s1", "s4", "s3", "s5"]
+    }
+  },
+  "shares of the grade": {
+    "cards": {
+      "s1": {
+        "grade": "B 81%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 75%"]],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "A 86%",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [[3, "Argument: 83%"]],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [[0, "Argument: Not assessed yet"]],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "IE 41%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [[2, "Argument: 38%"]],
+        "missing": "1",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Argument", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ava A.", "B 81%", "75%"],
+        ["Ben B.", "A 86%", "83%"],
+        ["Cara C.", "IE 0%", "—"],
+        ["Dee D.", "IE 41%", "38%"]
+      ],
+      "averages": ["C- 52%", "65%"]
+    },
+    "orders": {
+      "overall-desc": ["s2", "s1", "s4", "s3"],
+      "overall-asc": ["s3", "s4", "s1", "s2"],
+      "col:s:ask:desc": ["s2", "s1", "s4", "s3"]
+    }
+  },
+  "class averages, proficiency": {
+    "cards": {
+      "s4": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s2": {
+        "grade": "◐ 2.0",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [2, "Reasoning: 2.0 Developing"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "4",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "2 not assessed"
+      },
+      "s1": {
+        "grade": "● 3.4",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Reasoning: 3.8 Extending"],
+          [3, "Modelling: 3.0 Proficient"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Reasoning", "Reasoning: 0 Emerging, 1 Developing, 0 Proficient, 1 Extending"],
+        ["Modelling", "Modelling: 0 Emerging, 0 Developing, 1 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Dan A.", "—", "—", "—"],
+        ["Bob N.", "◐ 2.0", "◐ 2.0", "—"],
+        ["Carol N.", "—", "—", "—"],
+        ["Kit O.", "● 3.4", "◆ 3.8", "● 3.0"]
+      ],
+      "averages": ["2.7", "2.9", "3.0"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s4", "s3"],
+      "overall-asc": ["s2", "s1", "s4", "s3"],
+      "col:s:ask:desc": ["s1", "s2", "s4", "s3"],
+      "col:s:plan:desc": ["s1", "s4", "s2", "s3"]
+    }
+  },
+  "class averages, letter": {
+    "cards": {
+      "s4": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s2": {
+        "grade": "IE 14.1%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [2, "Reasoning: 50%"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "4",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "2 not assessed"
+      },
+      "s1": {
+        "grade": "IE 45.2%",
+        "level": 1,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Reasoning: 94%"],
+          [3, "Modelling: 75%"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Reasoning", ""],
+        ["Modelling", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Dan A.", "—", "—", "—"],
+        ["Bob N.", "IE 14.1%", "50%", "—"],
+        ["Carol N.", "IE 0%", "—", "—"],
+        ["Kit O.", "IE 45.2%", "94%", "75%"]
+      ],
+      "averages": ["IE 19.8%", "72%", "75%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s3", "s4"],
+      "overall-asc": ["s3", "s2", "s1", "s4"],
+      "col:s:ask:desc": ["s1", "s2", "s4", "s3"],
+      "col:s:plan:desc": ["s1", "s4", "s2", "s3"]
+    }
+  },
+  "class averages, both": {
+    "cards": {
+      "s4": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s2": {
+        "grade": "◐ 2.0 · IE 14%",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [2, "Reasoning: 2.0 · 50% Developing"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "4",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "○ IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reasoning: Not assessed yet"],
+          [0, "Modelling: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "2 not assessed"
+      },
+      "s1": {
+        "grade": "● 3.4 · IE 45%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Reasoning: 3.8 · 94% Extending"],
+          [3, "Modelling: 3.0 · 75% Proficient"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Reasoning", "Reasoning: 0 Emerging, 1 Developing, 0 Proficient, 1 Extending"],
+        ["Modelling", "Modelling: 0 Emerging, 0 Developing, 1 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Dan A.", "—", "—", "—"],
+        ["Bob N.", "◐ 2.0 · IE 14%", "◐ 2.0 · 50%", "—"],
+        ["Carol N.", "○ IE 0%", "—", "—"],
+        ["Kit O.", "● 3.4 · IE 45%", "◆ 3.8 · 94%", "● 3.0 · 75%"]
+      ],
+      "averages": ["2.7 · IE 20%", "2.9 · 72%", "3.0 · 75%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s4", "s3"],
+      "overall-asc": ["s2", "s1", "s4", "s3"],
+      "col:s:ask:desc": ["s1", "s2", "s4", "s3"],
+      "col:s:plan:desc": ["s1", "s4", "s2", "s3"]
+    }
+  },
+  "a rubric, Proficiency": {
+    "cards": {
+      "s1": {
+        "grade": "● 2.5",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Questioning: 4.0 Extending"],
+          [1, "Planning: 1.0 Emerging"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "● 3.2",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Questioning: 3.0 Proficient"],
+          [3, "Planning: 3.3 Proficient"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "◆ 4.0",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [
+          [4, "Questioning: 4.0 Extending"],
+          [0, "Planning: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning", "Questioning: 0 Emerging, 0 Developing, 1 Proficient, 2 Extending"],
+        ["Planning", "Planning: 1 Emerging, 0 Developing, 1 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Cece A.", "● 2.5", "◆ 4.0", "○ 1.0"],
+        ["Finn B.", "● 3.2", "● 3.0", "● 3.3"],
+        ["Gus C.", "◆ 4.0", "◆ 4.0", "—"]
+      ],
+      "averages": ["3.2", "3.7", "2.2"]
+    },
+    "orders": {
+      "overall-desc": ["s3", "s2", "s1"],
+      "overall-asc": ["s1", "s2", "s3"],
+      "col:s:ask:desc": ["s1", "s3", "s2"],
+      "col:s:plan:desc": ["s2", "s1", "s3"]
+    }
+  },
+  "a rubric, Letter": {
+    "cards": {
+      "s1": {
+        "grade": "C- 56.9%",
+        "level": 1,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Questioning: 100%"],
+          [1, "Planning: 45%"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "B 74%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Questioning: 80%"],
+          [3, "Planning: 86%"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "A 100%",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [
+          [4, "Questioning: 100%"],
+          [0, "Planning: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning", ""],
+        ["Planning", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Cece A.", "C- 56.9%", "100%", "45%"],
+        ["Finn B.", "B 74%", "80%", "86%"],
+        ["Gus C.", "A 100%", "100%", "—"]
+      ],
+      "averages": ["B 77%", "93%", "66%"]
+    },
+    "orders": {
+      "overall-desc": ["s3", "s2", "s1"],
+      "overall-asc": ["s1", "s2", "s3"],
+      "col:s:ask:desc": ["s1", "s3", "s2"],
+      "col:s:plan:desc": ["s2", "s1", "s3"]
+    }
+  },
+  "a rubric, Both": {
+    "cards": {
+      "s1": {
+        "grade": "● 2.5 · IE 47.6%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Questioning: 4.0 · 100% Extending"],
+          [1, "Planning: 1.0 · 25% Emerging"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "● 3.2 · C+ 69.7%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Questioning: 3.0 · 75% Proficient"],
+          [3, "Planning: 3.3 · 83% Proficient"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "◆ 4.0 · A 100%",
+        "level": 4,
+        "trend": "Steady",
+        "chips": [
+          [4, "Questioning: 4.0 · 100% Extending"],
+          [0, "Planning: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning", "Questioning: 0 Emerging, 0 Developing, 1 Proficient, 2 Extending"],
+        ["Planning", "Planning: 1 Emerging, 0 Developing, 1 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Cece A.", "● 2.5 · IE 47.6%", "◆ 4.0 · 100%", "○ 1.0 · 25%"],
+        ["Finn B.", "● 3.2 · C+ 69.7%", "● 3.0 · 75%", "● 3.3 · 83%"],
+        ["Gus C.", "◆ 4.0 · A 100%", "◆ 4.0 · 100%", "—"]
+      ],
+      "averages": ["3.2 · C+ 72.4%", "3.7 · 92%", "2.2 · 54%"]
+    },
+    "orders": {
+      "overall-desc": ["s3", "s2", "s1"],
+      "overall-asc": ["s1", "s2", "s3"],
+      "col:s:ask:desc": ["s1", "s3", "s2"],
+      "col:s:plan:desc": ["s2", "s1", "s3"]
+    }
+  },
+  "a reading and no date": {
+    "cards": {
+      "s1": {
+        "grade": "● 2.7 · C+ 71.3%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Reading: 3.0 · 75% Proficient"],
+          [2, "Writing: 2.3 · 58% Developing"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "○ IE 0%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reading: Not assessed yet"],
+          [0, "Writing: Not assessed yet"]
+        ],
+        "missing": "2",
+        "notAssessed": "2 not assessed"
+      },
+      "s3": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Reading: Not assessed yet"],
+          [0, "Writing: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Reading", "Reading: 0 Emerging, 0 Developing, 1 Proficient, 0 Extending"],
+        ["Writing", "Writing: 0 Emerging, 1 Developing, 0 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "● 2.7 · C+ 71.3%", "● 3.0 · 75%", "◐ 2.3 · 58%"],
+        ["Omar S.", "○ IE 0%", "—", "—"],
+        ["Ivy W.", "—", "—", "—"]
+      ],
+      "averages": ["2.7 · IE 35.7%", "3.0 · 75%", "2.3 · 58%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s2", "s3"],
+      "overall-asc": ["s1", "s2", "s3"],
+      "col:s:ask:desc": ["s1", "s2", "s3"],
+      "col:s:plan:desc": ["s1", "s2", "s3"]
+    }
+  },
+  "by dice 1, Proficiency": {
+    "cards": {
+      "s1": {
+        "grade": "◐ 1.8",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.0 Developing. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 2.5 Proficient. 1 of 1 competencies with evidence"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "● 3.2",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.6 Proficient. 2 of 2 competencies with evidence"],
+          [4, "Judgement: 4.0 Extending. 1 of 1 competencies with evidence"],
+          [3, "Communicating: 3.0 Proficient"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "● 2.8",
+        "level": 3,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 3.3 Proficient. 2 of 2 competencies with evidence"],
+          [4, "Judgement: 4.0 Extending. 1 of 1 competencies with evidence"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "3",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "● 3.3",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 3.4 Proficient. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 2.5 Proficient. 1 of 1 competencies with evidence"],
+          [4, "Communicating: 4.0 Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "● 2.8",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [2, "Inquiry: 1.7 Developing. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 2.7 Proficient. 1 of 1 competencies with evidence"],
+          [4, "Communicating: 4.0 Extending"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 0 Emerging, 2 Developing, 3 Proficient, 0 Extending"],
+        ["Judgement", "Judgement: 0 Emerging, 0 Developing, 3 Proficient, 2 Extending"],
+        ["Communicating", "Communicating: 2 Emerging, 0 Developing, 1 Proficient, 2 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "◐ 1.8", "◐ 2.0", "● 2.5", "○ 1.0"],
+        ["Omar L.", "● 3.2", "● 2.6", "◆ 4.0", "● 3.0"],
+        ["Ivy M.", "● 2.8", "● 3.3", "◆ 4.0", "○ 1.0"],
+        ["Priya S.", "● 3.3", "● 3.4", "● 2.5", "◆ 4.0"],
+        ["Theo W.", "● 2.8", "◐ 1.7", "● 2.7", "◆ 4.0"]
+      ],
+      "averages": ["2.8", "2.6", "3.1", "2.6"]
+    },
+    "orders": {
+      "overall-desc": ["s3", "s2", "s4", "s5", "s1"],
+      "overall-asc": ["s1", "s5", "s4", "s2", "s3"],
+      "col:g:f1:desc": ["s3", "s5", "s2", "s1", "s4"],
+      "col:g:f2:desc": ["s2", "s5", "s4", "s3", "s1"],
+      "col:s:c4:desc": ["s3", "s4", "s2", "s1", "s5"]
+    }
+  },
+  "by dice 2, Letter": {
+    "cards": {
+      "s1": {
+        "grade": "IE 47.6%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 73%. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 80%. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "2",
+        "notAssessed": "1 not assessed"
+      },
+      "s2": {
+        "grade": "C- 57.3%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 59%. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 80%. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Inquiry: Not assessed yet. 0 of 2 competencies with evidence"],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "4 not assessed"
+      },
+      "s3": {
+        "grade": "C 61.2%",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 80%. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 86%. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "1 not assessed"
+      },
+      "s4": {
+        "grade": "B 85.9%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [2, "Inquiry: 59%. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 73%. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", ""],
+        ["Judgement", ""],
+        ["Communicating", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "IE 47.6%", "73%", "80%", "—"],
+        ["Omar L.", "C- 57.3%", "59%", "80%", "—"],
+        ["Ivy M.", "—", "—", "—", "—"],
+        ["Priya S.", "C 61.2%", "80%", "86%", "—"],
+        ["Theo W.", "B 85.9%", "59%", "73%", "—"]
+      ],
+      "averages": ["C 63%", "68%", "80%", "—"]
+    },
+    "orders": {
+      "overall-desc": ["s4", "s3", "s2", "s1", "s5"],
+      "overall-asc": ["s1", "s2", "s3", "s4", "s5"],
+      "col:g:f1:desc": ["s3", "s1", "s4", "s2", "s5"],
+      "col:g:f2:desc": ["s3", "s1", "s2", "s4", "s5"],
+      "col:s:c4:desc": ["s1", "s2", "s5", "s3", "s4"]
+    }
+  },
+  "by dice 3, Both": {
+    "cards": {
+      "s1": {
+        "grade": "● 3.2 · A 88%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 2.8 · 71% Proficient. 1 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [4, "Communicating: 4.0 · 100% Extending"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s2": {
+        "grade": "◐ 2.0 · IE 39%",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.0 · 50% Developing. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [2, "Communicating: 2.0 · 50% Developing"]
+        ],
+        "missing": "1",
+        "notAssessed": "1 not assessed"
+      },
+      "s5": {
+        "grade": "○ 1.0 · IE 44%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [1, "Inquiry: 1.0 · 25% Emerging. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [1, "Communicating: 1.0 · 25% Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "● 2.5 · C+ 67%",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [1, "Inquiry: 1.0 · 25% Emerging. 1 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [4, "Communicating: 4.0 · 100% Extending"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s4": {
+        "grade": "○ 1.0 · IE 44%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [1, "Inquiry: 1.0 · 25% Emerging. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [1, "Communicating: 1.0 · 25% Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 3 Emerging, 1 Developing, 1 Proficient, 0 Extending"],
+        ["Judgement", "Judgement: 0 Emerging, 0 Developing, 0 Proficient, 0 Extending"],
+        ["Communicating", "Communicating: 2 Emerging, 1 Developing, 0 Proficient, 2 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "● 3.2 · A 88%", "● 2.8 · 71%", "—", "◆ 4.0 · 100%"],
+        ["Omar L.", "◐ 2.0 · IE 39%", "◐ 2.0 · 50%", "—", "◐ 2.0 · 50%"],
+        ["Ivy M.", "○ 1.0 · IE 44%", "○ 1.0 · 25%", "—", "○ 1.0 · 25%"],
+        ["Priya S.", "● 2.5 · C+ 67%", "○ 1.0 · 25%", "—", "◆ 4.0 · 100%"],
+        ["Theo W.", "○ 1.0 · IE 44%", "○ 1.0 · 25%", "—", "○ 1.0 · 25%"]
+      ],
+      "averages": ["1.9 · C- 56%", "1.6 · 39%", "—", "2.4 · 60%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s3", "s2", "s5", "s4"],
+      "overall-asc": ["s5", "s4", "s2", "s3", "s1"],
+      "col:g:f1:desc": ["s1", "s2", "s5", "s3", "s4"],
+      "col:g:f2:desc": ["s1", "s2", "s5", "s3", "s4"],
+      "col:s:c4:desc": ["s1", "s3", "s2", "s5", "s4"]
+    }
+  },
+  "by dice 4, Proficiency": {
+    "cards": {
+      "s1": {
+        "grade": "◆ 4.0",
+        "level": 4,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [4, "Questioning: 4.0 Extending"],
+          [4, "Planning: 4.0 Extending"],
+          [4, "Evaluating: 4.0 Extending"],
+          [4, "Communicating: 4.0 Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "◐ 1.7",
+        "level": 2,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [2, "Questioning: 2.0 Developing"],
+          [1, "Planning: 1.0 Emerging"],
+          [3, "Evaluating: 2.7 Proficient"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Questioning: Not assessed yet"],
+          [0, "Planning: Not assessed yet"],
+          [0, "Evaluating: Not assessed yet"],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "4 not assessed"
+      },
+      "s3": {
+        "grade": "◆ 4.0",
+        "level": 4,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Questioning: 4.0 Extending"],
+          [4, "Planning: 4.0 Extending"],
+          [4, "Evaluating: 4.0 Extending"],
+          [4, "Communicating: 4.0 Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "● 3.3",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [1, "Questioning: 1.0 Emerging"],
+          [4, "Planning: 4.0 Extending"],
+          [4, "Evaluating: 4.0 Extending"],
+          [4, "Communicating: 4.0 Extending"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning", "Questioning: 1 Emerging, 1 Developing, 0 Proficient, 2 Extending"],
+        ["Planning", "Planning: 1 Emerging, 0 Developing, 0 Proficient, 3 Extending"],
+        ["Evaluating", "Evaluating: 0 Emerging, 0 Developing, 1 Proficient, 3 Extending"],
+        ["Communicating", "Communicating: 1 Emerging, 0 Developing, 0 Proficient, 3 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "◆ 4.0", "◆ 4.0", "◆ 4.0", "◆ 4.0", "◆ 4.0"],
+        ["Omar L.", "◐ 1.7", "◐ 2.0", "○ 1.0", "● 2.7", "○ 1.0"],
+        ["Ivy M.", "—", "—", "—", "—", "—"],
+        ["Priya S.", "◆ 4.0", "◆ 4.0", "◆ 4.0", "◆ 4.0", "◆ 4.0"],
+        ["Theo W.", "● 3.3", "○ 1.0", "◆ 4.0", "◆ 4.0", "◆ 4.0"]
+      ],
+      "averages": ["3.2", "2.8", "3.3", "3.7", "3.3"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s3", "s4", "s2", "s5"],
+      "overall-asc": ["s2", "s4", "s1", "s3", "s5"],
+      "col:s:c1:desc": ["s1", "s3", "s2", "s4", "s5"],
+      "col:s:c2:desc": ["s1", "s3", "s4", "s2", "s5"],
+      "col:s:c3:desc": ["s1", "s3", "s4", "s2", "s5"],
+      "col:s:c4:desc": ["s1", "s3", "s4", "s2", "s5"]
+    }
+  },
+  "by dice 5, Letter": {
+    "cards": {
+      "s1": {
+        "grade": "B 80%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [3, "Inquiry: 83%. 1 of 2 competencies with evidence"],
+          [2, "Judgement: 50%. 1 of 1 competencies with evidence"],
+          [2, "Communicating: 42%"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s2": {
+        "grade": "C+ 72%",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [4, "Inquiry: 92%. 1 of 2 competencies with evidence"],
+          [2, "Judgement: 42%. 1 of 1 competencies with evidence"],
+          [4, "Communicating: 100%"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s5": {
+        "grade": "IE 44%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [4, "Inquiry: 100%. 1 of 2 competencies with evidence"],
+          [3, "Judgement: 75%. 1 of 1 competencies with evidence"],
+          [4, "Communicating: 100%"]
+        ],
+        "missing": "1",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "B 80%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Inquiry: 100%. 0 of 2 competencies with evidence"],
+          [4, "Judgement: 92%. 1 of 1 competencies with evidence"],
+          [2, "Communicating: 58%"]
+        ],
+        "missing": "",
+        "notAssessed": "2 not assessed"
+      },
+      "s4": {
+        "grade": "C- 56%",
+        "level": 1,
+        "trend": "Steady",
+        "chips": [
+          [4, "Inquiry: 100%. 1 of 2 competencies with evidence"],
+          [4, "Judgement: 100%. 1 of 1 competencies with evidence"],
+          [4, "Communicating: 100%"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", ""],
+        ["Judgement", ""],
+        ["Communicating", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "B 80%", "83%", "50%", "42%"],
+        ["Omar L.", "C+ 72%", "92%", "42%", "100%"],
+        ["Ivy M.", "IE 44%", "100%", "75%", "100%"],
+        ["Priya S.", "B 80%", "100%", "92%", "58%"],
+        ["Theo W.", "C- 56%", "100%", "100%", "100%"]
+      ],
+      "averages": ["C 66%", "95%", "72%", "80%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s3", "s2", "s4", "s5"],
+      "overall-asc": ["s5", "s4", "s2", "s1", "s3"],
+      "col:g:f1:desc": ["s5", "s3", "s4", "s2", "s1"],
+      "col:g:f2:desc": ["s4", "s3", "s5", "s1", "s2"],
+      "col:s:c4:desc": ["s2", "s5", "s4", "s3", "s1"]
+    }
+  },
+  "by dice 6, Both": {
+    "cards": {
+      "s1": {
+        "grade": "● 3.1 · F 38.3%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Inquiry: 3.5 · 90% Extending. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [4, "Judgement: 3.5 · 90% Extending. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [2, "Communicating: 1.6 · 55% Developing"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "● 2.8 · C- 50%",
+        "level": 3,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.8 · 77% Proficient. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [4, "Judgement: 3.7 · 92% Extending. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [2, "Communicating: 2.0 · 63% Developing"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 3.0 · 80% Proficient. 0 of 2 competencies with evidence. Each competency counts on its own."],
+          [0, "Judgement: Not assessed yet. 0 of 1 competencies with evidence. Each competency counts on its own."],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "4 not assessed"
+      },
+      "s3": {
+        "grade": "◐ 2.4 · F 27.5%",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.8 · 77% Proficient. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [3, "Judgement: 3.0 · 80% Proficient. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [1, "Communicating: 1.0 · 45% Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "◐ 2.0 · B 77.5%",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [2, "Inquiry: 2.0 · 63% Developing. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [1, "Judgement: 1.0 · 45% Emerging. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [3, "Communicating: 3.0 · 80% Proficient"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 0 Emerging, 1 Developing, 3 Proficient, 1 Extending"],
+        ["Judgement", "Judgement: 1 Emerging, 0 Developing, 1 Proficient, 2 Extending"],
+        ["Communicating", "Communicating: 1 Emerging, 2 Developing, 1 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "● 3.1 · F 38.3%", "◆ 3.5 · 90%", "◆ 3.5 · 90%", "◐ 1.6 · 55%"],
+        ["Omar L.", "● 2.8 · C- 50%", "● 2.8 · 77%", "◆ 3.7 · 92%", "◐ 2.0 · 63%"],
+        ["Ivy M.", "● 3.0", "● 3.0 · 80%", "—", "—"],
+        ["Priya S.", "◐ 2.4 · F 27.5%", "● 2.8 · 77%", "● 3.0 · 80%", "○ 1.0 · 45%"],
+        ["Theo W.", "◐ 2.0 · B 77.5%", "◐ 2.0 · 63%", "○ 1.0 · 45%", "● 3.0 · 80%"]
+      ],
+      "averages": ["2.7 · F 48.3%", "2.8 · 77%", "2.8 · 77%", "1.9 · 61%"]
+    },
+    "orders": {
+      "overall-desc": ["s1", "s5", "s2", "s3", "s4"],
+      "overall-asc": ["s4", "s3", "s2", "s5", "s1"],
+      "col:g:f1:desc": ["s1", "s5", "s2", "s3", "s4"],
+      "col:g:f2:desc": ["s2", "s1", "s3", "s4", "s5"],
+      "col:s:c4:desc": ["s4", "s2", "s1", "s3", "s5"]
+    }
+  },
+  "by dice 7, Proficiency": {
+    "cards": {
+      "s1": {
+        "grade": "○ 1.4",
+        "level": 1,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [1, "Inquiry: 1.4 Emerging. 2 of 2 competencies with evidence"],
+          [1, "Judgement: 1.3 Emerging. 1 of 1 competencies with evidence"],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "1",
+        "notAssessed": "1 not assessed"
+      },
+      "s2": {
+        "grade": "● 3.0",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.3 Developing. 2 of 2 competencies with evidence"],
+          [4, "Judgement: 3.6 Extending. 1 of 1 competencies with evidence"],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "1 not assessed"
+      },
+      "s5": {
+        "grade": "◐ 1.7",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.2 Developing. 2 of 2 competencies with evidence"],
+          [2, "Judgement: 1.8 Developing. 1 of 1 competencies with evidence"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s3": {
+        "grade": "◐ 2.0",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.1 Developing. 2 of 2 competencies with evidence"],
+          [3, "Judgement: 2.8 Proficient. 1 of 1 competencies with evidence"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "◐ 1.9",
+        "level": 2,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Inquiry: 2.6 Proficient. 2 of 2 competencies with evidence"],
+          [2, "Judgement: 2.2 Developing. 1 of 1 competencies with evidence"],
+          [1, "Communicating: 1.0 Emerging"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 1 Emerging, 3 Developing, 1 Proficient, 0 Extending"],
+        ["Judgement", "Judgement: 1 Emerging, 2 Developing, 1 Proficient, 1 Extending"],
+        ["Communicating", "Communicating: 3 Emerging, 0 Developing, 0 Proficient, 0 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "○ 1.4", "○ 1.4", "○ 1.3", "—"],
+        ["Omar L.", "● 3.0", "◐ 2.3", "◆ 3.6", "—"],
+        ["Ivy M.", "◐ 1.7", "◐ 2.2", "◐ 1.8", "○ 1.0"],
+        ["Priya S.", "◐ 2.0", "◐ 2.1", "● 2.8", "○ 1.0"],
+        ["Theo W.", "◐ 1.9", "● 2.6", "◐ 2.2", "○ 1.0"]
+      ],
+      "averages": ["2.0", "2.1", "2.4", "1.0"]
+    },
+    "orders": {
+      "overall-desc": ["s2", "s3", "s4", "s5", "s1"],
+      "overall-asc": ["s1", "s5", "s4", "s3", "s2"],
+      "col:g:f1:desc": ["s4", "s2", "s5", "s3", "s1"],
+      "col:g:f2:desc": ["s2", "s3", "s4", "s5", "s1"],
+      "col:s:c4:desc": ["s5", "s3", "s4", "s1", "s2"]
+    }
+  },
+  "by dice 8, Letter": {
+    "cards": {
+      "s1": {
+        "grade": "IE 49.7%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [3, "Questioning: 75%"],
+          [2, "Planning: 42%"],
+          [1, "Evaluating: 33%"],
+          [2, "Communicating: 50%"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "IE 32%",
+        "level": 1,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Questioning: 42%"],
+          [1, "Planning: 29%"],
+          [1, "Evaluating: 33%"],
+          [1, "Communicating: 25%"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "—",
+        "level": 0,
+        "trend": "Steady",
+        "chips": [
+          [0, "Questioning: Not assessed yet"],
+          [0, "Planning: Not assessed yet"],
+          [0, "Evaluating: Not assessed yet"],
+          [0, "Communicating: Not assessed yet"]
+        ],
+        "missing": "",
+        "notAssessed": "4 not assessed"
+      },
+      "s3": {
+        "grade": "IE 31%",
+        "level": 1,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [1, "Questioning: 25%"],
+          [2, "Planning: 50%"],
+          [2, "Evaluating: 50%"],
+          [2, "Communicating: 50%"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "C- 52.7%",
+        "level": 1,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [1, "Questioning: 25%"],
+          [2, "Planning: 46%"],
+          [2, "Evaluating: 46%"],
+          [4, "Communicating: 100%"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Questioning", ""],
+        ["Planning", ""],
+        ["Evaluating", ""],
+        ["Communicating", ""],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "IE 49.7%", "75%", "42%", "33%", "50%"],
+        ["Omar L.", "IE 32%", "42%", "29%", "33%", "25%"],
+        ["Ivy M.", "—", "—", "—", "—", "—"],
+        ["Priya S.", "IE 31%", "25%", "50%", "50%", "50%"],
+        ["Theo W.", "C- 52.7%", "25%", "46%", "46%", "100%"]
+      ],
+      "averages": ["IE 41.4%", "42%", "42%", "41%", "56%"]
+    },
+    "orders": {
+      "overall-desc": ["s4", "s1", "s2", "s3", "s5"],
+      "overall-asc": ["s3", "s2", "s1", "s4", "s5"],
+      "col:s:c1:desc": ["s1", "s2", "s3", "s4", "s5"],
+      "col:s:c2:desc": ["s3", "s4", "s1", "s2", "s5"],
+      "col:s:c3:desc": ["s3", "s4", "s1", "s2", "s5"],
+      "col:s:c4:desc": ["s4", "s1", "s3", "s2", "s5"]
+    }
+  },
+  "by dice 9, Both": {
+    "cards": {
+      "s1": {
+        "grade": "● 2.5 · IE 33%",
+        "level": 3,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Inquiry: 4.0 · 100% Extending. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [1, "Judgement: 1.0 · 25% Emerging. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [1, "Communicating: 1.0 · 25% Emerging"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s2": {
+        "grade": "◆ 3.8 · C+ 72%",
+        "level": 4,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [4, "Inquiry: 4.0 · 100% Extending. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [3, "Judgement: 3.0 · 75% Proficient. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [4, "Communicating: 4.0 · 100% Extending"]
+        ],
+        "missing": "1",
+        "notAssessed": ""
+      },
+      "s5": {
+        "grade": "● 3.4 · B 83%",
+        "level": 3,
+        "trend": "Falling: later work scores lower than earlier work",
+        "chips": [
+          [2, "Inquiry: 2.3 · 58% Developing. 1 of 2 competencies with evidence. Each competency counts on its own."],
+          [4, "Judgement: 4.0 · 100% Extending. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [4, "Communicating: 4.0 · 100% Extending"]
+        ],
+        "missing": "1",
+        "notAssessed": "1 not assessed"
+      },
+      "s3": {
+        "grade": "◆ 3.5 · C- 51%",
+        "level": 4,
+        "trend": "Rising: later work scores higher than earlier work",
+        "chips": [
+          [4, "Inquiry: 4.0 · 100% Extending. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [2, "Judgement: 2.0 · 50% Developing. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [4, "Communicating: 4.0 · 100% Extending"]
+        ],
+        "missing": "",
+        "notAssessed": ""
+      },
+      "s4": {
+        "grade": "◐ 2.0 · C- 54%",
+        "level": 2,
+        "trend": "Steady",
+        "chips": [
+          [3, "Inquiry: 3.0 · 75% Proficient. 2 of 2 competencies with evidence. Each competency counts on its own."],
+          [1, "Judgement: 1.0 · 25% Emerging. 1 of 1 competencies with evidence. Each competency counts on its own."],
+          [1, "Communicating: 1.0 · 25% Emerging"]
+        ],
+        "missing": "2",
+        "notAssessed": ""
+      }
+    },
+    "grid": {
+      "headings": [
+        ["Student", ""],
+        ["Overall", ""],
+        ["Inquiry", "Inquiry: 0 Emerging, 1 Developing, 1 Proficient, 3 Extending"],
+        ["Judgement", "Judgement: 2 Emerging, 1 Developing, 1 Proficient, 1 Extending"],
+        ["Communicating", "Communicating: 2 Emerging, 0 Developing, 0 Proficient, 3 Extending"],
+        ["Last Observed", ""]
+      ],
+      "rows": [
+        ["Ana L.", "● 2.5 · IE 33%", "◆ 4.0 · 100%", "○ 1.0 · 25%", "○ 1.0 · 25%"],
+        ["Omar L.", "◆ 3.8 · C+ 72%", "◆ 4.0 · 100%", "● 3.0 · 75%", "◆ 4.0 · 100%"],
+        ["Ivy M.", "● 3.4 · B 83%", "◐ 2.3 · 58%", "◆ 4.0 · 100%", "◆ 4.0 · 100%"],
+        ["Priya S.", "◆ 3.5 · C- 51%", "◆ 4.0 · 100%", "◐ 2.0 · 50%", "◆ 4.0 · 100%"],
+        ["Theo W.", "◐ 2.0 · C- 54%", "● 3.0 · 75%", "○ 1.0 · 25%", "○ 1.0 · 25%"]
+      ],
+      "averages": ["3.0 · C- 59%", "3.5 · 87%", "2.2 · 55%", "2.8 · 70%"]
+    },
+    "orders": {
+      "overall-desc": ["s2", "s3", "s5", "s1", "s4"],
+      "overall-asc": ["s4", "s1", "s5", "s3", "s2"],
+      "col:g:f1:desc": ["s1", "s2", "s3", "s4", "s5"],
+      "col:g:f2:desc": ["s5", "s2", "s3", "s1", "s4"],
+      "col:s:c4:desc": ["s2", "s5", "s3", "s1", "s4"]
+    }
+  }
+}

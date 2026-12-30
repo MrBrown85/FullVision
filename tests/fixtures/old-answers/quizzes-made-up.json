@@ -1,0 +1,3284 @@
+[
+  {
+    "told": {
+      "name": "made up 4",
+      "style": "both",
+      "returns": "on_return",
+      "scale": {
+        "boundaries": [
+          { "min": 95, "proficiency": 4 },
+          { "min": 60, "proficiency": 3 },
+          { "min": 30, "proficiency": 2 },
+          { "min": 0, "proficiency": 1 }
+        ],
+        "percents": { "1": 25, "2": 50, "3": 75, "4": 100 },
+        "labels": null
+      },
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": "none" },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "number",
+              "prompt": "Ask 1",
+              "points": 3,
+              "competency": "t1",
+              "body": { "unit": "cm" },
+              "key": { "answer": 12 }
+            },
+            {
+              "id": "q2",
+              "kind": "text",
+              "prompt": "Ask 2",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "q3",
+              "kind": "number",
+              "prompt": "Ask 3",
+              "points": 0.5,
+              "competency": null,
+              "key": { "answer": 0, "tolerance": 0.5 }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 1,
+              "competency": null,
+              "body": { "levels": ["One", "Two", "Three", "Four"] },
+              "key": { "answer": null }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "later": "2026-11-20", "isAnswering": true },
+        {
+          "student": "s2",
+          "work": "w1",
+          "status": "late",
+          "later": "2026-11-20",
+          "isReopened": true,
+          "isAnswering": true
+        },
+        {
+          "student": "s3",
+          "work": "w1",
+          "status": "excused",
+          "levels": { "t1": "1" },
+          "isReopened": true,
+          "isAnswering": true
+        },
+        {
+          "student": "s4",
+          "work": "w1",
+          "status": "late",
+          "levels": { "t1": "2+", "t2": "3" },
+          "later": "2026-11-20",
+          "isAnswering": true
+        },
+        { "student": "s5", "work": "w1", "status": "missing", "levels": { "t1": "3+" } },
+        { "student": "s6", "work": "w1", "levels": { "t1": "4", "t2": "1" }, "isReopened": true },
+        { "student": "s7", "work": "w1", "levels": { "t1": "1+" }, "isAnswering": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12 cm", 0], "q2": ["More light", 0.5], "q3": [12, 0.5], "q4": ["Because.", null, 4] },
+          "reviews": { "q1": ["right"], "q2": ["answer", 0.5] },
+          "fixes": { "q3": [12.5] }
+        },
+        {
+          "id": "s1-2",
+          "student": "s1",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["3 cm", 2], "q2": ["", 0.5], "q3": [12] },
+          "reviews": { "q1": ["answer", 2], "q2": ["right"] },
+          "fixes": { "q1": ["12", "Slip"] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["3 cm", 1], "q2": ["Because.", 0], "q3": [3, 0.5], "q4": ["", null, 2] },
+          "reviews": { "q1": ["out"], "q3": ["right"] }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["3 cm"], "q2": ["Because.", 1], "q3": [3, 0.5], "q4": [""] },
+          "reviews": { "q1": ["answer", 0.5], "q2": ["out"] },
+          "fixes": { "q1": ["12 cm", "Slip"], "q3": [0] }
+        },
+        {
+          "id": "s2-3",
+          "student": "s2",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["twelve"], "q2": ["Because.", 0], "q3": [0, 0.5] },
+          "fixes": { "q1": ["12 cm", "Slip"] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12 cm", 1], "q3": [12.5, 0.5], "q4": ["", null, 4] },
+          "reviews": { "q1": ["right"], "q2": ["changed", 0], "q4": ["changed", 0] },
+          "fixes": { "q3": [12] }
+        },
+        {
+          "id": "s3-2",
+          "student": "s3",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["12", 1], "q3": [12], "q4": [""] },
+          "reviews": { "q1": ["right"], "q4": ["answer", 0.5] },
+          "fixes": { "q1": ["twelve", "Slip"], "q3": [12.5, "Slip"] }
+        },
+        {
+          "id": "s3-3",
+          "student": "s3",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["12 cm", 0.5], "q2": ["More light", 0.5], "q3": [3, 0.5], "q4": ["Because.", null, 1] },
+          "reviews": { "q1": ["changed", 0.5], "q2": ["out"], "q4": ["answer", 0] },
+          "fixes": { "q1": ["12 cm"] }
+        },
+        {
+          "id": "s5-1",
+          "student": "s5",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12 cm", 0], "q2": ["Because.", 0], "q3": [12.5, 0.5], "q4": ["Because.", null, 1] },
+          "reviews": { "q3": ["out"] },
+          "fixes": { "q3": [12.5] }
+        },
+        {
+          "id": "s5-2",
+          "student": "s5",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["twelve", 0], "q2": [""], "q3": [0, 0.5], "q4": ["Because.", null, 4] },
+          "reviews": { "q1": ["out"], "q4": ["changed", 1] },
+          "fixes": { "q1": ["12 cm"] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["twelve"], "q2": ["Because.", 0.5], "q3": [0], "q4": ["Because."] },
+          "fixes": { "q3": [3] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["12", 0.5], "q2": ["Because.", 0.5], "q3": [0], "q4": ["", null, 1] },
+          "reviews": { "q1": ["changed", 0.5] },
+          "fixes": { "q1": ["12 cm"] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": ["Because.", 0.5], "q3": [12], "q4": ["Because.", null, 3] },
+          "reviews": { "q1": ["changed", 1], "q4": ["right"] }
+        },
+        {
+          "id": "s7-2",
+          "student": "s7",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["twelve", 0.5], "q2": ["", 0.5], "q3": [0, 0.5] },
+          "reviews": { "q2": ["answer", 0.5], "q3": ["answer", 0.5], "q4": ["out"] },
+          "fixes": { "q3": [12.5] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["", null, null, null, 0, 0, 0],
+        "s2": ["", null, null, null, 0, 0, 0],
+        "s3": ["", null, null, null, 0, 0, 0],
+        "s4": ["2.7 · C 66.7%", 2.6666666667, 66.7, "C", 2.6666666667, 2.3333333333, 3],
+        "s5": ["IE 0%", null, 0, "IE", 0, 0, 0],
+        "s6": ["2.5 · C 62.5%", 2.5, 62.5, "C", 2.5, 4, 1],
+        "s7": ["1.3 · IE 33.3%", 1.3333333333, 33.3, "IE", 1.3333333333, 1.3333333333, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "3 / 4.5",
+              "total": "3 / 4.5",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 2 / 3 | 3 cm | 12 cm | 12, Slip, ignored",
+                "Question 2 Ask 2 | Right | 1 / 1 | No answer |  | ",
+                "Question 3 Ask 3 | Not Right | 0 / 0.5 | 12 | 0, give or take 0.5 | ",
+                "Question 4 Ask 4 | Not Right |  | No answer |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Right | 3 / 3 | 12 cm |  | ",
+                  "Question 2 Ask 2 | Partly Right | 0.5 / 1 | More light |  | ",
+                  "Question 3 Ask 3 | Right | 0.5 / 0.5 | 12 |  | 12.5, , ignored",
+                  "Question 4 Ask 4 | Extending | Extending | Because. |  | "
+                ]
+              }
+            },
+            "s2": {
+              "figure": "0.5 / 4.5",
+              "total": "0.5 / 4.5",
+              "tries": "Latest of 3 Tries",
+              "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Not Right | Fixed 0 / 3 | twelve |  | 12 cm, Slip, right",
+                "Question 2 Ask 2 | Not Right | 0 / 1 | Because. |  | ",
+                "Question 3 Ask 3 | Right | 0.5 / 0.5 | 0 |  | ",
+                "Question 4 Ask 4 | Not Right |  | No answer |  | "
+              ],
+              "counted": 3,
+              "first": 3,
+              "states": ["too_few", "too_few"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | 3 cm |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 1 | Because. |  | ",
+                  "Question 3 Ask 3 | Right | 0.5 / 0.5 | 3 |  | ",
+                  "Question 4 Ask 4 | Not Right |  | No answer |  | "
+                ],
+                "2": [
+                  "Question 1 Ask 1 | Partly Right | Fixed 0.5 / 3 | 3 cm |  | 12 cm, Slip, right",
+                  "Question 2 Ask 2 | Doesn’t count | Doesn’t Count | Because. |  | ",
+                  "Question 3 Ask 3 | Right | 0.5 / 0.5 | 3 |  | 0, , ignored",
+                  "Question 4 Ask 4 | Not Right |  | No answer |  | "
+                ]
+              }
+            },
+            "s3": {
+              "figure": "Excused",
+              "tries": "Latest of 3 Tries",
+              "counted": 3,
+              "first": 3,
+              "states": ["too_few", "too_few"]
+            },
+            "s4": { "figure": "Writes Nov 20", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "s5": {
+              "figure": "Missing",
+              "tries": "Latest of 2 Tries",
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"]
+            },
+            "s6": {
+              "figure": "1.5 / 4.5",
+              "total": "1.5 / 4.5",
+              "tries": "Latest of 2 Tries",
+              "levels": [
+                "Questioning | Extending saved | Too Few Questions",
+                "Patterns | Emerging saved | Too Few Questions"
+              ],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 0.5 / 3 | 12 | 12 cm | 12 cm, , ignored",
+                "Question 2 Ask 2 | Partly Right | 0.5 / 1 | Because. |  | ",
+                "Question 3 Ask 3 | Right | 0.5 / 0.5 | 0 |  | ",
+                "Question 4 Ask 4 | Not Right |  | No answer |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"],
+              "saved": ["0 Extending", "1 Emerging"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Not Right | 0 / 3 | twelve | 12 cm | ",
+                  "Question 2 Ask 2 | Partly Right | 0.5 / 1 | Because. |  | ",
+                  "Question 3 Ask 3 | Right | 0.5 / 0.5 | 0 |  | 3, , ignored",
+                  "Question 4 Ask 4 | Not Assessed Yet | To Assess | Because. |  | "
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"]
+              }
+            },
+            "s7": {
+              "figure": "1.5 / 4.5",
+              "total": "1.5 / 4.5",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Emerging + saved | Too Few Questions", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 0.5 / 3 | twelve | 12 cm | ",
+                "Question 2 Ask 2 | Partly Right | 0.5 / 1 | No answer |  | ",
+                "Question 3 Ask 3 | Right | 0.5 / 0.5 | 0 |  | 12.5, , ignored",
+                "Question 4 Ask 4 | Doesn’t count | Doesn’t Count | No answer |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"],
+              "saved": ["0 Emerging +"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Partly Right | 1 / 3 | No answer | 12 cm | ",
+                  "Question 2 Ask 2 | Partly Right | 0.5 / 1 | Because. |  | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 0.5 | 12 | 0, give or take 0.5 | ",
+                  "Question 4 Ask 4 | Proficient | Proficient | Because. |  | "
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"]
+              }
+            }
+          },
+          "questions": [
+            {
+              "right": 0,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["3 cm", 2, "s1", true, [], []],
+                ["12", 0.5, "s6", true, [], []],
+                ["twelve", null, "s2 s5 s7", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["No Answer", null, "s1 s5 s7", false, [], []],
+                ["Because.", null, "s2 s6", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["0", 0.5, "s2 s5 s6 s7", true, [], []],
+                ["12", 0, "s1", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 0,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [],
+              "once": [
+                ["No Answer", 0, "s1", false, [], []],
+                ["No Answer", 0, "s2", false, [], []],
+                ["Because.", 0, "s5", false, [], []],
+                ["No Answer", 0, "s6", false, [], []],
+                ["No Answer", null, "s7", false, [], []]
+              ]
+            }
+          ],
+          "confirm": {
+            "asks": null,
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s3": { "t1": "1" },
+              "s4": { "t1": "2+", "t2": "3" },
+              "s5": { "t1": "3+" },
+              "s6": { "t1": "4", "t2": "1" },
+              "s7": { "t1": "1+" }
+            },
+            "grades": {
+              "s1": ["", null, null, null, 0, 0, 0],
+              "s2": ["", null, null, null, 0, 0, 0],
+              "s3": ["", null, null, null, 0, 0, 0],
+              "s4": ["2.7 · C 66.7%", 2.6666666667, 66.7, "C", 2.6666666667, 2.3333333333, 3],
+              "s5": ["IE 0%", null, 0, "IE", 0, 0, 0],
+              "s6": ["2.5 · C 62.5%", 2.5, 62.5, "C", 2.5, 4, 1],
+              "s7": ["1.3 · IE 33.3%", 1.3333333333, 33.3, "IE", 1.3333333333, 1.3333333333, 0]
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 5",
+      "style": "letter",
+      "returns": "on_save",
+      "scale": {
+        "boundaries": [
+          { "min": 95, "proficiency": 4 },
+          { "min": 60, "proficiency": 3 },
+          { "min": 30, "proficiency": 2 },
+          { "min": 0, "proficiency": 1 }
+        ],
+        "percents": { "1": 25, "2": 50, "3": 75, "4": 100 },
+        "labels": null
+      },
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "complete",
+          "outOf": 1,
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 2, "counts": "best", "corrections": "half" },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "choice",
+              "prompt": "Ask 1",
+              "points": 1,
+              "competency": "t2",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "key": { "answer": ["a"] }
+            },
+            {
+              "id": "q2",
+              "kind": "number",
+              "prompt": "Ask 2",
+              "points": 2,
+              "competency": "t1",
+              "body": { "unit": "cm" },
+              "key": { "answer": 12 }
+            },
+            {
+              "id": "q3",
+              "kind": "short",
+              "prompt": "Ask 3",
+              "points": 0.5,
+              "competency": null,
+              "key": { "answer": ["cell", "a cell"] }
+            },
+            {
+              "id": "q4",
+              "kind": "blanks",
+              "prompt": "Ask 4",
+              "points": 3,
+              "competency": "t1",
+              "body": { "parts": ["The ", { "id": "x" }, " and ", { "id": "y" }] },
+              "key": { "answer": { "x": ["sun"], "y": ["rain", "water"] } }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "isReopened": true, "isAnswering": true },
+        {
+          "student": "s3",
+          "work": "w1",
+          "status": "excused",
+          "points": 0,
+          "later": "2026-11-20",
+          "isReopened": true,
+          "isAnswering": true
+        },
+        { "student": "s4", "work": "w1", "status": "late", "points": 0, "isReopened": true },
+        { "student": "s5", "work": "w1", "points": 0, "isReopened": true },
+        { "student": "s6", "work": "w1", "isReopened": true },
+        { "student": "s7", "work": "w1", "status": "missing", "isAnswering": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": ["12"], "q4": [{ "x": "sun", "y": "" }] },
+          "reviews": { "q3": ["out"] },
+          "fixes": { "q1": [["a"], "Slip"], "q2": ["3 cm"] }
+        },
+        {
+          "id": "s1-2",
+          "student": "s1",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [["a"]], "q2": ["12", 0], "q3": ["cell", 0.5], "q4": [{ "x": "sun", "y": "" }] },
+          "reviews": { "q2": ["right"] },
+          "fixes": { "q1": [["a"], "Slip"], "q2": ["12 cm", "Slip"] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [["b"]], "q2": ["twelve"], "q3": ["cell", 0.5], "q4": [{ "x": "sun", "y": "" }] },
+          "fixes": { "q1": [["a"], "Slip"], "q2": ["12 cm"] }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [["b"]], "q2": ["12 cm"], "q4": [null] },
+          "reviews": { "q1": ["out"], "q3": ["right"], "q4": ["right"] },
+          "fixes": { "q2": ["12 cm", "Slip"], "q3": ["cell"] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [["a"]], "q2": ["3 cm", 1], "q3": ["cell", 0.5], "q4": [{ "x": "sun", "y": "water" }] },
+          "reviews": { "q2": ["right"] },
+          "fixes": { "q2": ["twelve", "Slip"] }
+        },
+        {
+          "id": "s3-2",
+          "student": "s3",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [["a"]], "q2": ["12 cm"], "q3": ["Cell", 0.5], "q4": [{ "x": "moon" }] },
+          "reviews": { "q1": ["changed", 0.5] },
+          "fixes": { "q2": ["12 cm"], "q3": ["", "Slip"] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [["a"]], "q2": ["12", 0.5], "q3": ["Cell", 0.5], "q4": [null] },
+          "reviews": { "q2": ["right"], "q3": ["right"], "q4": ["changed", 1] },
+          "fixes": { "q1": [["a"], "Slip"], "q3": ["cell"] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [["b"]], "q2": ["3 cm", 0.5], "q3": ["cell"], "q4": [{ "x": "sun", "y": "" }] },
+          "reviews": { "q2": ["right"], "q3": ["answer", 0.5] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [["a"]], "q2": ["12 cm"], "q3": ["cell", 0.5] },
+          "reviews": { "q1": ["right"], "q3": ["right"] },
+          "fixes": { "q1": [["a"]], "q3": ["Cell"] }
+        },
+        {
+          "id": "s7-2",
+          "student": "s7",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [["b"]], "q2": ["12 cm", 1], "q3": ["Cell"], "q4": [{ "x": "moon" }] },
+          "reviews": { "q2": ["changed", 1] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["", null, null, null, 0, 0, 0],
+        "s2": ["", null, null, null, 0, 0, 0],
+        "s3": ["", null, null, null, 0, 0, 0],
+        "s4": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s5": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s6": ["", null, null, null, 0, 0, 0],
+        "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "Complete",
+              "tries": "Best of 2 Tries",
+              "complete": "Complete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Choice a |  | Choice a, Slip, ignored",
+                "Question 2 Ask 2 |  |  | 12 |  | 12 cm, Slip, ignored",
+                "Question 3 Ask 3 |  |  | cell |  | ",
+                "Question 4 Ask 4 |  |  | sun / — |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | Left Blank |  | Choice a, Slip, right",
+                  "Question 2 Ask 2 |  |  | 12 |  | 3 cm, , ignored",
+                  "Question 3 Ask 3 |  |  | Left Blank |  | ",
+                  "Question 4 Ask 4 |  |  | sun / — |  | "
+                ]
+              }
+            },
+            "s2": {
+              "figure": "Complete",
+              "tries": "Best of 2 Tries",
+              "complete": "Complete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Choice b |  | Choice a, Slip, right",
+                "Question 2 Ask 2 |  |  | twelve |  | 12 cm, , right",
+                "Question 3 Ask 3 |  |  | cell |  | ",
+                "Question 4 Ask 4 |  |  | sun / — |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 |  |  | Choice b |  | ",
+                  "Question 2 Ask 2 |  |  | 12 cm |  | 12 cm, Slip, ignored",
+                  "Question 3 Ask 3 |  |  | Left Blank |  | cell, , ignored",
+                  "Question 4 Ask 4 |  |  | Left Blank |  | "
+                ]
+              }
+            },
+            "s3": { "figure": "Excused", "tries": "Best of 2 Tries", "counted": 2, "first": 2 },
+            "s4": { "figure": "Reopened", "counted": null, "first": 0 },
+            "s5": { "figure": "Reopened", "counted": null, "first": 0 },
+            "s6": {
+              "figure": "Complete",
+              "tries": "Best of 2 Tries",
+              "complete": "Complete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Choice b |  | ",
+                "Question 2 Ask 2 |  |  | 3 cm |  | ",
+                "Question 3 Ask 3 |  |  | cell |  | ",
+                "Question 4 Ask 4 |  |  | sun / — |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | Choice a |  | Choice a, Slip, ignored",
+                  "Question 2 Ask 2 |  |  | 12 |  | ",
+                  "Question 3 Ask 3 |  |  | Cell |  | cell, , ignored",
+                  "Question 4 Ask 4 |  |  | Left Blank |  | "
+                ]
+              }
+            },
+            "s7": { "figure": "Missing", "tries": "Best of 2 Tries", "counted": 2, "first": 2 }
+          },
+          "questions": [
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["Choice a", 1, "s1", false, [], []],
+                ["Choice b", null, "s2 s6 s7", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["12", 2, "s1", true, [], []],
+                ["3 cm", 2, "s6", true, [], []],
+                ["twelve", 1, "s2", true, [], []],
+                ["12 cm", 1, "s7", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 3,
+              "answered": 4,
+              "rows": [["cell", 0.5, "s1 s2 s6", true, [], []]],
+              "once": [["Cell", null, "s7", true, [], []]]
+            },
+            {
+              "right": 0,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["sun / —", 1.5, "s1 s2 s6", true, [], []],
+                ["moon / —", 0, "s7", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 3 Scores",
+              "Confirm 3 scores for 3 students on Check? They count toward each student’s grade. Students see them at once. 2 students are marked Missing or Excused and left out.",
+              "Confirm 3 Scores",
+              3
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "points": 1, "kept": "try 2: 5 / 6.5" },
+              "s2": { "points": 1, "kept": "try 1: 3.5 / 6.5" },
+              "s3": { "points": 0 },
+              "s4": { "points": 0 },
+              "s5": { "points": 0 },
+              "s6": { "points": 1, "kept": "try 2: 4 / 6.5" }
+            },
+            "grades": {
+              "s1": ["A 100%", 4, 100, "A", 4, 4, 4],
+              "s2": ["A 100%", 4, 100, "A", 4, 4, 4],
+              "s3": ["", null, null, null, 0, 0, 0],
+              "s4": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s5": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s6": ["A 100%", 4, 100, "A", 4, 4, 4],
+              "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 6",
+      "style": "both",
+      "returns": "on_return",
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "points",
+          "outOf": 9.5,
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "text",
+              "prompt": "Ask 1",
+              "points": 1,
+              "competency": "t1",
+              "body": { "levels": ["One", "Two", "Three", "Four"] },
+              "forEveryone": "full_points",
+              "key": { "answer": null }
+            },
+            {
+              "id": "q2",
+              "kind": "choice",
+              "prompt": "Ask 2",
+              "points": 2,
+              "competency": null,
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["a", "b"] }
+            },
+            {
+              "id": "q3",
+              "kind": "choice",
+              "prompt": "Ask 3",
+              "points": 2,
+              "competency": null,
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "key": { "answer": ["a"] }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 3,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "q5",
+              "kind": "text",
+              "prompt": "Ask 5",
+              "points": 1,
+              "competency": "t2",
+              "forEveryone": "full_points",
+              "key": { "answer": null }
+            },
+            {
+              "id": "q6",
+              "kind": "order",
+              "prompt": "Ask 6",
+              "points": 0.5,
+              "competency": "t1",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "forEveryone": "full_points",
+              "key": { "answer": ["a", "b", "c"] }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "isAnswering": true },
+        { "student": "s2", "work": "w1", "status": "missing", "points": 0, "isReopened": true },
+        { "student": "s3", "work": "w1", "status": "excused", "isAnswering": true },
+        { "student": "s4", "work": "w1", "points": 0, "isReopened": true, "isAnswering": true },
+        { "student": "s5", "work": "w1", "isAnswering": true },
+        { "student": "s6", "work": "w1", "status": "excused", "points": 0, "outOf": 8 },
+        { "student": "s7", "work": "w1", "status": "excused", "points": 0, "outOf": 8, "isReopened": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": {
+            "q1": ["Because.", null, 3],
+            "q2": [["a", "b"]],
+            "q3": [["a"]],
+            "q5": ["Because.", 0.5],
+            "q6": [["b", "a", "c"]]
+          },
+          "reviews": { "q1": ["answer", 0], "q3": ["answer", 0], "q4": ["answer", 0], "q5": ["answer", 0.5] }
+        },
+        {
+          "id": "s1-2",
+          "student": "s1",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["", null, 3], "q2": [["a", "c"]], "q5": ["More light", 0], "q6": [["a", "b", "c"]] },
+          "reviews": { "q4": ["changed", 0], "q5": ["changed", 0] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": {
+            "q1": ["", null, 1],
+            "q2": [["a", "b"]],
+            "q3": [["b"]],
+            "q4": ["", 0],
+            "q5": ["Because.", 0.5],
+            "q6": [["c", "b", "a"]]
+          }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": {
+            "q1": ["Because."],
+            "q2": [["a", "b"]],
+            "q3": [["a"]],
+            "q5": ["Because.", 0.5],
+            "q6": [["a", "b", "c"]]
+          },
+          "reviews": { "q2": ["out"], "q4": ["right"], "q5": ["changed", 0.5], "q6": ["out"] }
+        },
+        {
+          "id": "s2-3",
+          "student": "s2",
+          "work": "w1",
+          "number": 3,
+          "answers": {
+            "q1": ["Because.", null, 2],
+            "q2": [["a", "b"]],
+            "q3": [[]],
+            "q4": ["Because."],
+            "q5": ["Because.", 1],
+            "q6": [["a", "b", "c"]]
+          },
+          "reviews": { "q3": ["answer", 1] }
+        },
+        {
+          "id": "s4-1",
+          "student": "s4",
+          "work": "w1",
+          "number": 1,
+          "answers": {
+            "q1": [""],
+            "q2": [["a", "b"]],
+            "q3": [["a"]],
+            "q4": ["Because.", 1],
+            "q5": ["More light", 0],
+            "q6": [["c", "b", "a"]]
+          },
+          "reviews": { "q1": ["answer", 1], "q4": ["out"], "q6": ["changed", 0] }
+        },
+        {
+          "id": "s4-2",
+          "student": "s4",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [""], "q2": [["a", "c"]], "q3": [["a"]], "q5": ["", 0], "q6": [["b", "a", "c"]] },
+          "reviews": { "q1": ["changed", 0.5], "q4": ["right"] }
+        },
+        {
+          "id": "s4-3",
+          "student": "s4",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": [""], "q2": [[]], "q4": ["More light", 0.5], "q5": ["", 0.5], "q6": [["b", "a", "c"]] },
+          "reviews": { "q1": ["out"], "q2": ["right"], "q4": ["answer", 0.5], "q5": ["right"], "q6": ["right"] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": {
+            "q1": ["", null, 4],
+            "q2": [["a"]],
+            "q3": [["a"]],
+            "q4": ["Because.", 0],
+            "q5": ["Because.", 0],
+            "q6": [["c", "b", "a"]]
+          },
+          "reviews": { "q6": ["changed", 0.5] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": {
+            "q1": ["", null, 4],
+            "q2": [[]],
+            "q3": [["b"]],
+            "q4": ["", 0.5],
+            "q5": ["More light", 1],
+            "q6": [["a", "b", "c"]]
+          },
+          "reviews": { "q4": ["right"], "q5": ["changed", 1], "q6": ["right"] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": {
+            "q1": ["", null, 1],
+            "q2": [[]],
+            "q3": [["a"]],
+            "q4": ["", 1],
+            "q5": ["Because.", 0.5],
+            "q6": [["b", "a", "c"]]
+          },
+          "reviews": { "q1": ["answer", 0.5], "q2": ["right"], "q6": ["right"] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["", null, null, null, 0, 0, 0],
+        "s2": ["IE 0%", null, 0, "IE", 0, 0, 0],
+        "s3": ["", null, null, null, 0, 0, 0],
+        "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s5": ["", null, null, null, 0, 0, 0],
+        "s6": ["", null, null, null, 0, 0, 0],
+        "s7": ["", null, null, null, 0, 0, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "3.5 / 9.5",
+              "total": "3.5 / 9.5 · 37%",
+              "tries": "Best of 2 Tries",
+              "score": "3.5 / 9.5 37% suggested",
+              "answers": [
+                "Question 1 Ask 1 | Proficient | Proficient | Because. |  | ",
+                "Question 2 Ask 2 | Right | 2 / 2 | Choice a; Choice b |  | ",
+                "Question 3 Ask 3 | Not Right | 0 / 2 | Choice a | Choice a | ",
+                "Question 4 Ask 4 | Not Right | 0 / 3 | No answer |  | ",
+                "Question 5 Ask 5 | Right | Full Points for Everyone 1 / 1 | Because. |  | ",
+                "Question 6 Ask 6 | Right | Full Points for Everyone 0.5 / 0.5 | 1. Choice b; 2. Choice a; 3. Choice c | 1. Choice a; 2. Choice b; 3. Choice c | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 | Not Right |  | No answer |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 2 | Choice a; Choice c | Choice a; Choice b | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 2 | No answer | Choice a | ",
+                  "Question 4 Ask 4 | Not Right | 0 / 3 | No answer |  | ",
+                  "Question 5 Ask 5 | Not Right | Full Points for Everyone 0 / 1 | More light |  | ",
+                  "Question 6 Ask 6 | Right | Full Points for Everyone 0.5 / 0.5 | 1. Choice a; 2. Choice b; 3. Choice c |  | "
+                ]
+              }
+            },
+            "s2": { "figure": "Missing", "tries": "Best of 3 Tries", "counted": null, "first": 3 },
+            "s3": { "figure": "Excused", "counted": null, "first": 0 },
+            "s4": {
+              "figure": "0 / 9.5",
+              "total": "0 / 9.5 · 0%",
+              "tries": "Best of 3 Tries",
+              "score": "0 / 9.5 0% saved",
+              "answers": [
+                "Question 1 Ask 1 | Not Right |  | No answer |  | ",
+                "Question 2 Ask 2 | Right | 2 / 2 | Choice a; Choice b |  | ",
+                "Question 3 Ask 3 | Right | 2 / 2 | Choice a |  | ",
+                "Question 4 Ask 4 | Doesn’t count | Doesn’t Count | Because. |  | ",
+                "Question 5 Ask 5 | Right | Full Points for Everyone 1 / 1 | More light |  | ",
+                "Question 6 Ask 6 | Not Right | Full Points for Everyone 0 / 0.5 | 1. Choice c; 2. Choice b; 3. Choice a | 1. Choice a; 2. Choice b; 3. Choice c | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "saved": ["0"],
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 | Not Right |  | No answer |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 2 | Choice a; Choice c | Choice a; Choice b | ",
+                  "Question 3 Ask 3 | Right | 2 / 2 | Choice a |  | ",
+                  "Question 4 Ask 4 | Right | 3 / 3 | No answer |  | ",
+                  "Question 5 Ask 5 | Right | Full Points for Everyone 1 / 1 | No answer |  | ",
+                  "Question 6 Ask 6 | Right | Full Points for Everyone 0.5 / 0.5 | 1. Choice b; 2. Choice a; 3. Choice c | 1. Choice a; 2. Choice b; 3. Choice c | "
+                ],
+                "3": [
+                  "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | No answer |  | ",
+                  "Question 2 Ask 2 | Right | 2 / 2 | No answer |  | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 2 | No answer | Choice a | ",
+                  "Question 4 Ask 4 | Partly Right | 0.5 / 3 | More light |  | ",
+                  "Question 5 Ask 5 | Right | Full Points for Everyone 1 / 1 | No answer |  | ",
+                  "Question 6 Ask 6 | Right | Full Points for Everyone 0.5 / 0.5 | 1. Choice b; 2. Choice a; 3. Choice c |  | "
+                ]
+              },
+              "withNothingSaved": { "score": "5 / 6.5 77% suggested" }
+            },
+            "s5": { "figure": "Answering Now", "counted": null, "first": 0 },
+            "s6": { "figure": "Excused", "tries": "Best of 2 Tries", "counted": 2, "first": 2 },
+            "s7": { "figure": "Excused", "counted": 1, "first": 1 }
+          },
+          "questions": [
+            {
+              "right": 0,
+              "assessed": 3,
+              "answered": 3,
+              "rows": [],
+              "once": [
+                ["Because.", 0, "s1", false, [], []],
+                ["Because.", 0, "s2", false, [], []],
+                ["No Answer", 0, "s4", false, [], []]
+              ]
+            },
+            {
+              "right": 3,
+              "assessed": 3,
+              "answered": 3,
+              "rows": [["Choice a; Choice b", 2, "s1 s2 s4", false, [], []]],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 3,
+              "answered": 3,
+              "rows": [
+                ["No Answer", 1, "s2", false, [], []],
+                ["Choice a", null, "s1 s4", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 0,
+              "assessed": 1,
+              "answered": 3,
+              "rows": [["Because.", null, "s2 s4", false, [], []]],
+              "once": [["No Answer", 0, "s1", false, [], []]]
+            },
+            {
+              "right": 3,
+              "assessed": 3,
+              "answered": 3,
+              "rows": [["Because.", 1, "s1 s2", false, [], []]],
+              "once": [["More light", 1, "s4", false, [], []]]
+            },
+            {
+              "right": 2,
+              "assessed": 3,
+              "answered": 3,
+              "rows": [
+                ["1. Choice a; 2. Choice b; 3. Choice c", 0.5, "s2", false, [], []],
+                ["1. Choice b; 2. Choice a; 3. Choice c", 0.5, "s1", false, [], []],
+                ["1. Choice c; 2. Choice b; 3. Choice a", 0, "s4", false, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 1 Score",
+              "Confirm 1 score for 1 student on Check? It counts toward the student’s grade. It stays a draft until you return it. 1 score you set on this piece stays as it is. 3 students are marked Missing or Excused and left out.",
+              "Confirm 1 Score",
+              1
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "points": 3.5, "kept": "try 1: 3.5 / 8.5" },
+              "s2": { "points": 0 },
+              "s4": { "points": 0, "kept": "try 1: 5 / 5.5" },
+              "s6": { "points": 0, "outOf": 8 },
+              "s7": { "points": 0, "outOf": 8 }
+            },
+            "grades": {
+              "s1": ["1.0 · IE 36.8%", 1, 36.8, "IE", 1, 1, 1],
+              "s2": ["IE 0%", null, 0, "IE", 0, 0, 0],
+              "s3": ["", null, null, null, 0, 0, 0],
+              "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s5": ["", null, null, null, 0, 0, 0],
+              "s6": ["", null, null, null, 0, 0, 0],
+              "s7": ["", null, null, null, 0, 0, 0]
+            },
+            "later": {
+              "q2": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["s1", "s4"],
+                "moves": ["s1 | points | 3.5 | 1.5"],
+                "marks": {
+                  "s1": { "points": 1.5, "kept": "try 1: 1.5 / 6.5" },
+                  "s2": { "points": 0 },
+                  "s4": { "points": 0, "kept": "try 1: 5 / 5.5" },
+                  "s6": { "points": 0, "outOf": 8 },
+                  "s7": { "points": 0, "outOf": 8 }
+                },
+                "grades": {
+                  "s1": ["1.0 · IE 20%", 1, 20, "IE", 1, 1, 1],
+                  "s2": ["IE 0%", null, 0, "IE", 0, 0, 0],
+                  "s3": ["", null, null, null, 0, 0, 0],
+                  "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s5": ["", null, null, null, 0, 0, 0],
+                  "s6": ["", null, null, null, 0, 0, 0],
+                  "s7": ["", null, null, null, 0, 0, 0]
+                }
+              },
+              "q3": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["s1"],
+                "moves": ["s1 | points | 3.5 | 5.5"],
+                "marks": {
+                  "s1": { "points": 5.5, "kept": "try 1: 5.5 / 8.5" },
+                  "s2": { "points": 0 },
+                  "s4": { "points": 0, "kept": "try 1: 5 / 5.5" },
+                  "s6": { "points": 0, "outOf": 8 },
+                  "s7": { "points": 0, "outOf": 8 }
+                },
+                "grades": {
+                  "s1": ["2.0 · C- 57.9%", 2, 57.9, "C-", 2, 2, 2],
+                  "s2": ["IE 0%", null, 0, "IE", 0, 0, 0],
+                  "s3": ["", null, null, null, 0, 0, 0],
+                  "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s5": ["", null, null, null, 0, 0, 0],
+                  "s6": ["", null, null, null, 0, 0, 0],
+                  "s7": ["", null, null, null, 0, 0, 0]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 7",
+      "style": "proficiency",
+      "returns": "on_return",
+      "scale": {
+        "boundaries": [
+          { "min": 95, "proficiency": 4 },
+          { "min": 60, "proficiency": 3 },
+          { "min": 30, "proficiency": 2 },
+          { "min": 0, "proficiency": 1 }
+        ],
+        "percents": { "1": 25, "2": 50, "3": 75, "4": 100 },
+        "labels": null
+      },
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": "half" },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "blanks",
+              "prompt": "Ask 1",
+              "points": 3,
+              "competency": "t1",
+              "body": { "parts": ["The ", { "id": "x" }, " and ", { "id": "y" }] },
+              "forEveryone": "full_points",
+              "key": { "answer": { "x": ["sun"], "y": ["rain", "water"] } }
+            },
+            {
+              "id": "q2",
+              "kind": "true_false",
+              "prompt": "Ask 2",
+              "points": 1,
+              "competency": "t2",
+              "key": { "answer": true }
+            },
+            {
+              "id": "q3",
+              "kind": "number",
+              "prompt": "Ask 3",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": 12.5, "tolerance": 0.5 }
+            },
+            {
+              "id": "q4",
+              "kind": "true_false",
+              "prompt": "Ask 4",
+              "points": 1,
+              "competency": "t1",
+              "key": { "answer": false }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "later": "2026-11-20", "isReopened": true },
+        { "student": "s2", "work": "w1", "later": "2026-11-20" },
+        {
+          "student": "s3",
+          "work": "w1",
+          "status": "excused",
+          "levels": { "t1": "4" },
+          "later": "2026-11-20",
+          "isReopened": true,
+          "isAnswering": true
+        },
+        { "student": "s4", "work": "w1", "levels": { "t1": "1", "t2": "4" } },
+        { "student": "s5", "work": "w1", "status": "excused", "isAnswering": true },
+        {
+          "student": "s6",
+          "work": "w1",
+          "status": "late",
+          "levels": { "t1": "1+", "t2": "4" },
+          "isReopened": true,
+          "isAnswering": true
+        },
+        { "student": "s7", "work": "w1", "levels": { "t1": "1" }, "isReopened": true, "isAnswering": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [true], "q3": [3], "q4": [true] },
+          "reviews": { "q2": ["right"], "q3": ["right"] },
+          "fixes": { "q4": [true] }
+        },
+        {
+          "id": "s1-2",
+          "student": "s1",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [{ "x": "moon" }], "q2": [true], "q3": [12.5], "q4": [true] },
+          "reviews": { "q2": ["changed", 1], "q3": ["answer", 0.5] },
+          "fixes": { "q2": [true, "Slip"] }
+        },
+        {
+          "id": "s1-3",
+          "student": "s1",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": [null], "q3": [12, 1], "q4": [true] },
+          "fixes": { "q2": [true] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [false], "q3": [12, 1], "q4": [true] },
+          "reviews": { "q1": ["answer", 2] },
+          "fixes": { "q2": [true, "Slip"] }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [null], "q2": [true], "q3": [12, 1], "q4": [false] },
+          "fixes": { "q3": [12.5, "Slip"] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "moon" }], "q4": [true] },
+          "reviews": { "q4": ["changed", 0.5] },
+          "fixes": { "q2": [false], "q4": [false, "Slip"] }
+        },
+        {
+          "id": "s3-2",
+          "student": "s3",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q3": [12, 0.5], "q4": [null] },
+          "reviews": { "q3": ["answer", 0.5], "q4": ["out"] },
+          "fixes": { "q2": [false, "Slip"], "q3": [3] }
+        },
+        {
+          "id": "s4-1",
+          "student": "s4",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "moon" }], "q3": [12, 1], "q4": [true] },
+          "reviews": { "q1": ["right"], "q3": ["changed", 1] },
+          "fixes": { "q3": [3, "Slip"], "q4": [false, "Slip"] }
+        },
+        {
+          "id": "s4-2",
+          "student": "s4",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [{ "x": "sun", "y": "water" }], "q2": [false], "q3": [12.5, 1], "q4": [null] },
+          "reviews": { "q1": ["out"], "q2": ["out"], "q3": ["answer", 1] },
+          "fixes": { "q2": [true, "Slip"], "q3": [3], "q4": [true, "Slip"] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [false], "q3": [12.5, 1], "q4": [true] },
+          "reviews": { "q2": ["out"], "q3": ["right"] },
+          "fixes": { "q2": [null, "Slip"] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q3": [3, 1], "q4": [null] },
+          "reviews": { "q1": ["out"] }
+        },
+        {
+          "id": "s6-3",
+          "student": "s6",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": [null], "q2": [true], "q3": [12.5, 0.5], "q4": [null] },
+          "reviews": { "q1": ["right"], "q3": ["changed", 0.5], "q4": ["out"] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "sun", "y": "water" }], "q2": [null], "q4": [null] },
+          "reviews": { "q1": ["right"] },
+          "fixes": { "q2": [true], "q3": [12.5], "q4": [null] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["", null, null, null, 0, 0, 0],
+        "s2": ["", null, null, null, 0, 0, 0],
+        "s3": ["", null, null, null, 0, 0, 0],
+        "s4": ["2.5", 2.5, 62.5, "C", 2.5, 1, 4],
+        "s5": ["", null, null, null, 0, 0, 0],
+        "s6": ["2.7", 2.6666666667, 66.7, "C", 2.6666666667, 1.3333333333, 4],
+        "s7": ["1.0", 1, 25, "IE", 1, 1, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "4.5 / 6",
+              "total": "4.5 / 6",
+              "tries": "Latest of 3 Tries",
+              "levels": ["Questioning | Proficient suggested | 4 / 5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer | sun / rain | ",
+                "Question 2 Ask 2 | Partly Right | Half Back 0.5 / 1 | No answer |  | True, , right",
+                "Question 3 Ask 3 | Right | 1 / 1 | 12 |  | ",
+                "Question 4 Ask 4 | Not Right | 0 / 1 | True | False | "
+              ],
+              "counted": 3,
+              "first": 3,
+              "states": ["level", "too_few"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer | sun / rain | ",
+                  "Question 2 Ask 2 | Right | 1 / 1 | True |  | ",
+                  "Question 3 Ask 3 | Right | 1 / 1 | 3 |  | ",
+                  "Question 4 Ask 4 | Not Right | Fix Not Right 0 / 1 | True | False | True, , wrong"
+                ],
+                "2": [
+                  "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | moon / — | sun / rain | ",
+                  "Question 2 Ask 2 | Right | 1 / 1 | True |  | True, Slip, ignored",
+                  "Question 3 Ask 3 | Partly Right | 0.5 / 1 | 12.5 | 12.5, give or take 0.5 | ",
+                  "Question 4 Ask 4 | Not Right | 0 / 1 | True | False | "
+                ]
+              }
+            },
+            "s2": {
+              "figure": "6 / 6",
+              "total": "6 / 6",
+              "tries": "Latest of 2 Tries",
+              "levels": ["Questioning | Extending suggested | 5 / 5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer | sun / rain | ",
+                "Question 2 Ask 2 | Right | 1 / 1 | True |  | ",
+                "Question 3 Ask 3 | Right | 1 / 1 | 12 |  | 12.5, Slip, ignored",
+                "Question 4 Ask 4 | Right | 1 / 1 | False |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["level", "too_few"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer | sun / rain | ",
+                  "Question 2 Ask 2 | Partly Right | Half Back 0.5 / 1 | False |  | True, Slip, right",
+                  "Question 3 Ask 3 | Right | 1 / 1 | 12 |  | ",
+                  "Question 4 Ask 4 | Not Right | 0 / 1 | True | False | "
+                ]
+              }
+            },
+            "s3": {
+              "figure": "Excused",
+              "tries": "Latest of 2 Tries",
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"]
+            },
+            "s4": {
+              "figure": "1 / 2",
+              "total": "1 / 2",
+              "tries": "Latest of 2 Tries",
+              "levels": [
+                "Questioning | Emerging saved | Too Few Questions",
+                "Patterns | Extending saved | Too Few Questions"
+              ],
+              "answers": [
+                "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | sun / water |  | ",
+                "Question 2 Ask 2 | Doesn’t count | Doesn’t Count | False |  | True, Slip, ignored",
+                "Question 3 Ask 3 | Right | 1 / 1 | 12.5 |  | 3, , ignored",
+                "Question 4 Ask 4 | Not Right | Fix Not Right 0 / 1 | No answer | False | True, Slip, wrong"
+              ],
+              "counted": 2,
+              "first": 2,
+              "states": ["too_few", "too_few"],
+              "saved": ["0 Emerging", "1 Extending"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | moon / — |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 1 | No answer | True | ",
+                  "Question 3 Ask 3 | Right | 1 / 1 | 12 |  | 3, Slip, ignored",
+                  "Question 4 Ask 4 | Partly Right | Half Back 0.5 / 1 | True |  | False, Slip, right"
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"]
+              }
+            },
+            "s5": { "figure": "Excused", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "s6": {
+              "figure": "4.5 / 5",
+              "total": "4.5 / 5",
+              "tries": "Latest of 3 Tries",
+              "levels": [
+                "Questioning | Emerging + saved | Too Few Questions",
+                "Patterns | Extending saved | Too Few Questions"
+              ],
+              "answers": [
+                "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer |  | ",
+                "Question 2 Ask 2 | Right | 1 / 1 | True |  | ",
+                "Question 3 Ask 3 | Partly Right | 0.5 / 1 | 12.5 | 12.5, give or take 0.5 | ",
+                "Question 4 Ask 4 | Doesn’t count | Doesn’t Count | No answer |  | "
+              ],
+              "counted": 3,
+              "first": 3,
+              "states": ["too_few", "too_few"],
+              "saved": ["0 Emerging +", "1 Extending"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | No answer | sun / rain | ",
+                  "Question 2 Ask 2 | Doesn’t count | Doesn’t Count | False |  | No answer, Slip, ignored",
+                  "Question 3 Ask 3 | Right | 1 / 1 | 12.5 |  | ",
+                  "Question 4 Ask 4 | Not Right | 0 / 1 | True | False | "
+                ],
+                "2": [
+                  "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | No answer |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 1 | No answer | True | ",
+                  "Question 3 Ask 3 | Right | 1 / 1 | 3 |  | ",
+                  "Question 4 Ask 4 | Not Right | 0 / 1 | No answer | False | "
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning |  | Too Few Questions", "Patterns |  | Too Few Questions"]
+              }
+            },
+            "s7": {
+              "figure": "4 / 6",
+              "total": "4 / 6",
+              "levels": ["Questioning | Emerging saved | 3.5 / 5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Right | Full Points for Everyone 3 / 3 | sun / water |  | ",
+                "Question 2 Ask 2 | Partly Right | Half Back 0.5 / 1 | No answer |  | True, , right",
+                "Question 3 Ask 3 | Partly Right | Half Back 0.5 / 1 | No answer |  | 12.5, , right",
+                "Question 4 Ask 4 | Not Right | Fix Not Right 0 / 1 | No answer | False | No answer, , wrong"
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "too_few"],
+              "saved": ["0 Emerging"],
+              "withNothingSaved": {
+                "levels": ["Questioning | Proficient suggested | 3.5 / 5", "Patterns |  | Too Few Questions"]
+              }
+            }
+          },
+          "questions": [
+            {
+              "right": 4,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["sun / water", 3, "s4 s7", false, [], []],
+                ["No Answer", 3, "s1 s2 s6", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["True", 1, "s2 s6", false, [], []],
+                ["No Answer", 0.5, "s1 s7", false, [], []],
+                ["False", null, "s4", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["12", 1, "s1 s2", false, [], []],
+                ["12.5", null, "s4 s6", true, [], []],
+                ["No Answer", 0.5, "s7", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["False", 1, "s2", false, [], []],
+                ["No Answer", 0, "s4 s6 s7", false, [], []],
+                ["True", 0, "s1", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Levels",
+              "Confirm 2 levels for 2 students on Check? They count toward each student’s grade. They stay drafts until you return them. 1 level you set on this piece stays as it is. 1 student is marked Missing or Excused and left out.",
+              "Confirm 2 Levels",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "t1": "3", "kept": "try 3: 4.5 / 6" },
+              "s2": { "t1": "4", "kept": "try 2: 6 / 6" },
+              "s3": { "t1": "4" },
+              "s4": { "t1": "1", "t2": "4", "kept": "try 2: 1 / 2" },
+              "s6": { "t1": "1+", "t2": "4", "kept": "try 3: 4.5 / 5" },
+              "s7": { "t1": "1", "kept": "try 1: 4 / 6" }
+            },
+            "grades": {
+              "s1": ["3.0", 3, 75, "B", 3, 3, 0],
+              "s2": ["4.0", 4, 100, "A", 4, 4, 0],
+              "s3": ["", null, null, null, 0, 0, 0],
+              "s4": ["2.5", 2.5, 62.5, "C", 2.5, 1, 4],
+              "s5": ["", null, null, null, 0, 0, 0],
+              "s6": ["2.7", 2.6666666667, 66.7, "C", 2.6666666667, 1.3333333333, 4],
+              "s7": ["1.0", 1, 25, "IE", 1, 1, 0]
+            },
+            "later": {
+              "q4": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["s1", "s4", "s7"],
+                "moves": ["s1 | t1 | Proficient | Extending"],
+                "marks": {
+                  "s1": { "t1": "4", "kept": "try 3: 5.5 / 6" },
+                  "s2": { "t1": "4", "kept": "try 2: 6 / 6" },
+                  "s3": { "t1": "4" },
+                  "s4": { "t1": "1", "t2": "4", "kept": "try 2: 1 / 2" },
+                  "s6": { "t1": "1+", "t2": "4", "kept": "try 3: 4.5 / 5" },
+                  "s7": { "t1": "1", "kept": "try 1: 4 / 6" }
+                },
+                "grades": {
+                  "s1": ["4.0", 4, 100, "A", 4, 4, 0],
+                  "s2": ["4.0", 4, 100, "A", 4, 4, 0],
+                  "s3": ["", null, null, null, 0, 0, 0],
+                  "s4": ["2.5", 2.5, 62.5, "C", 2.5, 1, 4],
+                  "s5": ["", null, null, null, 0, 0, 0],
+                  "s6": ["2.7", 2.6666666667, 66.7, "C", 2.6666666667, 1.3333333333, 4],
+                  "s7": ["1.0", 1, 25, "IE", 1, 1, 0]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 8",
+      "style": "letter",
+      "returns": "on_return",
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "points",
+          "outOf": 7,
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "latest", "corrections": "none" },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "text",
+              "prompt": "Ask 1",
+              "points": 3,
+              "competency": null,
+              "key": { "answer": null }
+            },
+            {
+              "id": "q2",
+              "kind": "short",
+              "prompt": "Ask 2",
+              "points": 2,
+              "competency": "t1",
+              "key": { "answer": ["cell", "a cell"] }
+            },
+            {
+              "id": "q3",
+              "kind": "number",
+              "prompt": "Ask 3",
+              "points": 1,
+              "competency": null,
+              "key": { "answer": 12.5, "tolerance": 0.5 }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 1,
+              "competency": "t1",
+              "body": { "levels": ["One", "Two", "Three", "Four"] },
+              "key": { "answer": null }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "status": "missing", "isAnswering": true },
+        { "student": "s2", "work": "w1", "status": "late" },
+        { "student": "s3", "work": "w1", "points": 0, "isReopened": true, "isAnswering": true },
+        { "student": "s4", "work": "w1", "status": "late", "later": "2026-11-20" },
+        { "student": "s5", "work": "w1", "isReopened": true },
+        { "student": "s6", "work": "w1", "status": "late", "points": 0 },
+        {
+          "student": "s7",
+          "work": "w1",
+          "status": "missing",
+          "points": 0,
+          "outOf": 8,
+          "isReopened": true,
+          "isAnswering": true
+        }
+      ],
+      "tries": [
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["Because.", 0], "q2": ["Cell", 1], "q3": [12], "q4": ["", null, 1] },
+          "reviews": { "q1": ["out"], "q2": ["answer", 1], "q3": ["right"] },
+          "fixes": { "q3": [12, "Slip"] }
+        },
+        {
+          "id": "s4-1",
+          "student": "s4",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["Because.", 0], "q2": ["cell", 1], "q4": ["Because."] },
+          "reviews": { "q1": ["answer", 0], "q2": ["out"], "q3": ["changed", 1], "q4": ["out"] },
+          "fixes": { "q3": [12.5] }
+        },
+        {
+          "id": "s5-1",
+          "student": "s5",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["Because.", 0.5], "q2": ["", 0], "q4": ["", null, 3] },
+          "reviews": { "q1": ["out"], "q2": ["changed", 0] },
+          "fixes": { "q2": ["atom", "Slip"], "q3": [12.5, "Slip"] }
+        },
+        {
+          "id": "s5-2",
+          "student": "s5",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["Because.", 0], "q2": ["", 0], "q3": [3, 0], "q4": ["Because.", null, 2] },
+          "reviews": { "q1": ["right"] }
+        },
+        {
+          "id": "s5-3",
+          "student": "s5",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["Because.", 2], "q2": ["atom", 0.5], "q3": [3, 1], "q4": ["Because.", null, 4] },
+          "reviews": { "q2": ["answer", 0.5] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["", 1], "q2": ["", 0], "q3": [12.5, 0], "q4": ["", null, 4] },
+          "reviews": { "q3": ["changed", 0], "q4": ["right"] },
+          "fixes": { "q2": [""], "q3": [12.5, "Slip"] }
+        },
+        {
+          "id": "s7-2",
+          "student": "s7",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q3": [12.5, 1], "q4": ["", null, 1] },
+          "reviews": { "q2": ["changed", 0.5] },
+          "fixes": { "q3": [12] }
+        },
+        {
+          "id": "s7-3",
+          "student": "s7",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q2": ["atom", 2], "q4": ["Because.", null, 1] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+        "s2": ["", null, null, null, 0, 0, 0],
+        "s3": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s4": ["", null, null, null, 0, 0, 0],
+        "s5": ["", null, null, null, 0, 0, 0],
+        "s6": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": { "figure": "Missing", "counted": null, "first": 0 },
+            "s2": { "figure": "Not Sent", "counted": null, "first": 0 },
+            "s3": {
+              "figure": "0 / 7",
+              "total": "0 / 7 · 0%",
+              "score": "0 / 7 0% saved",
+              "answers": [
+                "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | Because. |  | ",
+                "Question 2 Ask 2 | Partly Right | 1 / 2 | Cell | cell; a cell | ",
+                "Question 3 Ask 3 | Right | 1 / 1 | 12 |  | 12, Slip, ignored",
+                "Question 4 Ask 4 | Not Right |  | No answer |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "saved": ["0"],
+              "withNothingSaved": { "score": "2 / 4 50% suggested" }
+            },
+            "s4": {
+              "figure": "1 / 5",
+              "total": "1 / 5 · 20%",
+              "score": "1 / 5 20% suggested",
+              "answers": [
+                "Question 1 Ask 1 | Not Right | 0 / 3 | Because. |  | ",
+                "Question 2 Ask 2 | Doesn’t count | Doesn’t Count | cell |  | ",
+                "Question 3 Ask 3 | Right | 1 / 1 | No answer |  | 12.5, , ignored",
+                "Question 4 Ask 4 | Doesn’t count | Doesn’t Count | Because. |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "s5": {
+              "figure": "3.5 / 7",
+              "total": "3.5 / 7 · 50%",
+              "tries": "Latest of 3 Tries",
+              "score": "3.5 / 7 50% suggested",
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 2 / 3 | Because. |  | ",
+                "Question 2 Ask 2 | Partly Right | 0.5 / 2 | atom | cell; a cell | ",
+                "Question 3 Ask 3 | Right | 1 / 1 | 3 |  | ",
+                "Question 4 Ask 4 | Extending | Extending | Because. |  | "
+              ],
+              "counted": 3,
+              "first": 3,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Doesn’t count | Doesn’t Count | Because. |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 2 | No answer | cell; a cell | atom, Slip, ignored",
+                  "Question 3 Ask 3 | Not Right | Fixed 0 / 1 | No answer |  | 12.5, Slip, right",
+                  "Question 4 Ask 4 | Not Right |  | No answer |  | "
+                ],
+                "2": [
+                  "Question 1 Ask 1 | Right | 3 / 3 | Because. |  | ",
+                  "Question 2 Ask 2 | Not Right | 0 / 2 | No answer | cell; a cell | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 1 | 3 | 12.5, give or take 0.5 | ",
+                  "Question 4 Ask 4 | Developing | Developing | Because. |  | "
+                ]
+              }
+            },
+            "s6": { "figure": "Not Sent", "counted": null, "first": 0 },
+            "s7": { "figure": "Missing", "total": "0 / 8 · 0%", "tries": "Latest of 3 Tries", "counted": 3, "first": 3 }
+          },
+          "questions": [
+            {
+              "right": 0,
+              "assessed": 3,
+              "answered": 4,
+              "rows": [["Because.", null, "s3 s4 s5", false, [], []]],
+              "once": [["No Answer", 0, "s7", false, [], []]]
+            },
+            {
+              "right": 1,
+              "assessed": 3,
+              "answered": 4,
+              "rows": [["atom", null, "s5 s7", true, [], []]],
+              "once": [
+                ["Cell", 1, "s3", true, [], []],
+                ["cell", null, "s4", true, [], []]
+              ]
+            },
+            {
+              "right": 3,
+              "assessed": 4,
+              "answered": 4,
+              "rows": [
+                ["No Answer", null, "s4 s7", false, [], []],
+                ["12", 1, "s3", true, [], []],
+                ["3", 1, "s5", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 0,
+              "assessed": 3,
+              "answered": 4,
+              "rows": [],
+              "once": [
+                ["No Answer", 0, "s3", false, [], []],
+                ["Because.", null, "s4", false, [], []],
+                ["Because.", 0, "s5", false, [], []],
+                ["Because.", 0, "s7", false, [], []]
+              ]
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Scores",
+              "Confirm 2 scores for 2 students on Check? They count toward each student’s grade. They stay drafts until you return them. 1 score you set on this piece stays as it is. 1 student is marked Missing or Excused and left out.",
+              "Confirm 2 Scores",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s3": { "points": 0, "kept": "try 1: 2 / 3" },
+              "s4": { "points": 1, "outOf": 5, "kept": "try 1: 1 / 4" },
+              "s5": { "points": 3.5, "kept": "try 3: 3.5 / 6" },
+              "s6": { "points": 0 },
+              "s7": { "points": 0, "outOf": 8 }
+            },
+            "grades": {
+              "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+              "s2": ["", null, null, null, 0, 0, 0],
+              "s3": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s4": ["IE 20%", 1, 20, "IE", 1, 1, 1],
+              "s5": ["C- 50%", 2, 50, "C-", 2, 2, 2],
+              "s6": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+            },
+            "later": {
+              "q1": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["s4", "s5"],
+                "moves": ["s4 | points | 1 | 1", "s5 | points | 3.5 | 1.5"],
+                "marks": {
+                  "s3": { "points": 0, "kept": "try 1: 2 / 3" },
+                  "s4": { "points": 1, "outOf": 2, "kept": "try 1: 1 / 1" },
+                  "s5": { "points": 1.5, "kept": "try 3: 1.5 / 3" },
+                  "s6": { "points": 0 },
+                  "s7": { "points": 0, "outOf": 8 }
+                },
+                "grades": {
+                  "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+                  "s2": ["", null, null, null, 0, 0, 0],
+                  "s3": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s4": ["C- 50%", 2, 50, "C-", 2, 2, 2],
+                  "s5": ["IE 37.5%", 1, 37.5, "IE", 1, 1, 1],
+                  "s6": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+                }
+              },
+              "q2": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["s3", "s5"],
+                "moves": ["s5 | points | 3.5 | 5"],
+                "marks": {
+                  "s3": { "points": 0, "kept": "try 1: 2 / 3" },
+                  "s4": { "points": 1, "outOf": 5, "kept": "try 1: 1 / 4" },
+                  "s5": { "points": 5, "kept": "try 3: 5 / 6" },
+                  "s6": { "points": 0 },
+                  "s7": { "points": 0, "outOf": 8 }
+                },
+                "grades": {
+                  "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+                  "s2": ["", null, null, null, 0, 0, 0],
+                  "s3": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s4": ["IE 20%", 1, 20, "IE", 1, 1, 1],
+                  "s5": ["C+ 71.4%", 2, 71.4, "C+", 2, 2, 2],
+                  "s6": ["IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s7": ["IE 0%", 0, 0, "IE", 0, 0, 0]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 9",
+      "style": "proficiency",
+      "returns": "on_return",
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "complete",
+          "outOf": 1,
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 2, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "match",
+              "prompt": "Ask 1",
+              "points": 1,
+              "competency": "t1",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "body": {
+                "items": [
+                  { "id": "x", "text": "Item x" },
+                  { "id": "y", "text": "Item y" }
+                ]
+              },
+              "key": { "answer": { "x": "a", "y": "b" } }
+            },
+            {
+              "id": "q2",
+              "kind": "choice",
+              "prompt": "Ask 2",
+              "points": 3,
+              "competency": "t2",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "key": { "answer": ["a"] }
+            },
+            {
+              "id": "q3",
+              "kind": "text",
+              "prompt": "Ask 3",
+              "points": 1,
+              "competency": null,
+              "key": { "answer": null }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 0.5,
+              "competency": null,
+              "body": { "levels": ["One", "Two", "Three", "Four"] },
+              "key": { "answer": null }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "status": "late", "isReopened": true, "isAnswering": true },
+        { "student": "s2", "work": "w1", "status": "late", "points": 0 },
+        { "student": "s3", "work": "w1", "isAnswering": true },
+        { "student": "s4", "work": "w1", "points": 1, "isReopened": true },
+        { "student": "s5", "work": "w1", "later": "2026-11-20", "isAnswering": true },
+        { "student": "s6", "work": "w1", "later": "2026-11-20", "isReopened": true },
+        { "student": "s7", "work": "w1", "isReopened": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [[]], "q3": [""], "q4": ["", null, 1] },
+          "reviews": { "q3": ["out"] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [null], "q2": [["a"]], "q3": ["Because.", 0], "q4": ["Because.", null, 3] },
+          "reviews": { "q4": ["out"] }
+        },
+        {
+          "id": "s3-2",
+          "student": "s3",
+          "work": "w1",
+          "number": 2,
+          "answers": {
+            "q1": [{ "x": "b", "y": "b" }],
+            "q2": [["b"]],
+            "q3": ["Because.", 0],
+            "q4": ["Because.", null, 4]
+          },
+          "reviews": { "q1": ["right"] }
+        },
+        {
+          "id": "s4-1",
+          "student": "s4",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "a" }], "q2": [["a"]], "q3": ["Because.", 1], "q4": ["Because."] },
+          "reviews": { "q2": ["right"] }
+        },
+        {
+          "id": "s4-2",
+          "student": "s4",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": [{ "x": "a", "y": "b" }], "q2": [["a"]], "q3": ["Because.", 0], "q4": ["", null, 3] },
+          "reviews": { "q1": ["out"], "q2": ["out"] }
+        },
+        {
+          "id": "s5-1",
+          "student": "s5",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "a" }], "q2": [["a"]], "q4": ["", null, 4] },
+          "reviews": { "q2": ["changed", 0.5] }
+        },
+        {
+          "id": "s5-2",
+          "student": "s5",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q2": [["b"]], "q3": ["More light", 1], "q4": ["", null, 4] },
+          "reviews": { "q1": ["right"], "q2": ["out"], "q4": ["answer", 0] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "a" }], "q3": ["More light"], "q4": ["Because.", null, 2] },
+          "reviews": { "q1": ["right"], "q3": ["changed", 0.5], "q4": ["out"] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q2": [[]], "q4": ["", null, 1] },
+          "reviews": { "q2": ["changed", 0.5], "q3": ["answer", 1] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": [{ "x": "b", "y": "b" }], "q2": [["a"]], "q3": ["More light", 0.5], "q4": [""] },
+          "reviews": { "q1": ["answer", 1] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["", null, null, null, 0, 0, 0],
+        "s2": ["1.0", 1, 0, "IE", 1, 1, 1],
+        "s3": ["", null, null, null, 0, 0, 0],
+        "s4": ["4.0", 4, 100, "A", 4, 4, 4],
+        "s5": ["", null, null, null, 0, 0, 0],
+        "s6": ["", null, null, null, 0, 0, 0],
+        "s7": ["", null, null, null, 0, 0, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "3 Blanks",
+              "complete": "Incomplete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Left Blank |  | ",
+                "Question 2 Ask 2 |  |  | Left Blank |  | ",
+                "Question 3 Ask 3 |  |  | Left Blank |  | ",
+                "Question 4 Ask 4 |  |  | Left Blank |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            },
+            "s2": { "figure": "Not Sent", "counted": null, "first": 0 },
+            "s3": {
+              "figure": "Complete",
+              "tries": "Best of 2 Tries",
+              "complete": "Complete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Item x → Choice b; Item y → Choice b |  | ",
+                "Question 2 Ask 2 |  |  | Choice b |  | ",
+                "Question 3 Ask 3 |  |  | Because. |  | ",
+                "Question 4 Ask 4 |  |  | Because. |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | Left Blank |  | ",
+                  "Question 2 Ask 2 |  |  | Choice a |  | ",
+                  "Question 3 Ask 3 |  |  | Because. |  | ",
+                  "Question 4 Ask 4 |  |  | Because. |  | "
+                ]
+              }
+            },
+            "s4": {
+              "figure": "Complete",
+              "tries": "Best of 2 Tries",
+              "complete": "Complete saved",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Item x → Choice a; Item y → — |  | ",
+                "Question 2 Ask 2 |  |  | Choice a |  | ",
+                "Question 3 Ask 3 |  |  | Because. |  | ",
+                "Question 4 Ask 4 |  |  | Because. |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 |  |  | Item x → Choice a; Item y → Choice b |  | ",
+                  "Question 2 Ask 2 |  |  | Choice a |  | ",
+                  "Question 3 Ask 3 |  |  | Because. |  | ",
+                  "Question 4 Ask 4 |  |  | Left Blank |  | "
+                ]
+              },
+              "withNothingSaved": { "complete": "Complete suggested" }
+            },
+            "s5": {
+              "figure": "2 Blanks",
+              "tries": "Best of 2 Tries",
+              "complete": "Incomplete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Left Blank |  | ",
+                "Question 2 Ask 2 |  |  | Choice b |  | ",
+                "Question 3 Ask 3 |  |  | More light |  | ",
+                "Question 4 Ask 4 |  |  | Left Blank |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | Item x → Choice a; Item y → — |  | ",
+                  "Question 2 Ask 2 |  |  | Choice a |  | ",
+                  "Question 3 Ask 3 |  |  | Left Blank |  | ",
+                  "Question 4 Ask 4 |  |  | Left Blank |  | "
+                ]
+              }
+            },
+            "s6": {
+              "figure": "4 Blanks",
+              "tries": "Best of 2 Tries",
+              "complete": "Incomplete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Left Blank |  | ",
+                "Question 2 Ask 2 |  |  | Left Blank |  | ",
+                "Question 3 Ask 3 |  |  | Left Blank |  | ",
+                "Question 4 Ask 4 |  |  | Left Blank |  | "
+              ],
+              "counted": 2,
+              "first": 2,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | Item x → Choice a; Item y → — |  | ",
+                  "Question 2 Ask 2 |  |  | Left Blank |  | ",
+                  "Question 3 Ask 3 |  |  | More light |  | ",
+                  "Question 4 Ask 4 |  |  | Because. |  | "
+                ]
+              }
+            },
+            "s7": {
+              "figure": "1 Blank",
+              "complete": "Incomplete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | Item x → Choice b; Item y → Choice b |  | ",
+                "Question 2 Ask 2 |  |  | Choice a |  | ",
+                "Question 3 Ask 3 |  |  | More light |  | ",
+                "Question 4 Ask 4 |  |  | Left Blank |  | "
+              ],
+              "counted": 1,
+              "first": 1
+            }
+          },
+          "questions": [
+            {
+              "right": 3,
+              "assessed": 6,
+              "answered": 6,
+              "rows": [
+                ["Item x → Choice b; Item y → Choice b", 1, "s3 s7", true, [], []],
+                ["Item x → Choice a; Item y → —", 0.5, "s4", true, [], []],
+                ["No Answer", null, "s1 s5 s6", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 5,
+              "answered": 6,
+              "rows": [
+                ["Choice a", 3, "s4 s7", true, [], []],
+                ["No Answer", null, "s1 s6", false, [], []],
+                ["Choice b", 0, "s3 s5", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 6,
+              "rows": [
+                ["No Answer", 1, "s1 s6", false, [], []],
+                ["Because.", null, "s3 s4", false, [], []],
+                ["More light", null, "s5 s7", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 0,
+              "assessed": 5,
+              "answered": 6,
+              "rows": [],
+              "once": [
+                ["No Answer", 0, "s1", false, [], []],
+                ["Because.", 0, "s3", false, [], []],
+                ["Because.", null, "s4", false, [], []],
+                ["No Answer", 0, "s5", false, [], []],
+                ["No Answer", 0, "s6", false, [], []],
+                ["No Answer", 0, "s7", false, [], []]
+              ]
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 5 Scores",
+              "Confirm 5 scores for 5 students on Check? They count toward each student’s grade. They stay drafts until you return them. 1 score you set on this piece stays as it is.",
+              "Confirm 5 Scores",
+              5
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "points": 0, "kept": "try 1: 0 / 4" },
+              "s2": { "points": 0 },
+              "s3": { "points": 1, "kept": "try 2: 1 / 5" },
+              "s4": { "points": 1 },
+              "s5": { "points": 0, "kept": "try 2: 2 / 2" },
+              "s6": { "points": 0, "kept": "try 2: 1.5 / 5" },
+              "s7": { "points": 0, "kept": "try 1: 4.5 / 5" }
+            },
+            "grades": {
+              "s1": ["1.0", 1, 0, "IE", 1, 1, 1],
+              "s2": ["1.0", 1, 0, "IE", 1, 1, 1],
+              "s3": ["4.0", 4, 100, "A", 4, 4, 4],
+              "s4": ["4.0", 4, 100, "A", 4, 4, 4],
+              "s5": ["1.0", 1, 0, "IE", 1, 1, 1],
+              "s6": ["1.0", 1, 0, "IE", 1, 1, 1],
+              "s7": ["1.0", 1, 0, "IE", 1, 1, 1]
+            },
+            "later": {
+              "q2": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["s1", "s3", "s6", "s7"],
+                "moves": ["s6 | points | Incomplete | Complete"],
+                "marks": {
+                  "s1": { "points": 0, "kept": "try 1: 0 / 1" },
+                  "s2": { "points": 0 },
+                  "s3": { "points": 1, "kept": "try 2: 1 / 2" },
+                  "s4": { "points": 1 },
+                  "s5": { "points": 0, "kept": "try 2: 2 / 2" },
+                  "s6": { "points": 1, "kept": "try 1: 1.5 / 2" },
+                  "s7": { "points": 0, "kept": "try 1: 1.5 / 2" }
+                },
+                "grades": {
+                  "s1": ["1.0", 1, 0, "IE", 1, 1, 1],
+                  "s2": ["1.0", 1, 0, "IE", 1, 1, 1],
+                  "s3": ["4.0", 4, 100, "A", 4, 4, 4],
+                  "s4": ["4.0", 4, 100, "A", 4, 4, 4],
+                  "s5": ["1.0", 1, 0, "IE", 1, 1, 1],
+                  "s6": ["4.0", 4, 100, "A", 4, 4, 4],
+                  "s7": ["1.0", 1, 0, "IE", 1, 1, 1]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 10",
+      "style": "both",
+      "returns": "on_save",
+      "scale": {
+        "boundaries": [
+          { "min": 95, "proficiency": 4 },
+          { "min": 60, "proficiency": 3 },
+          { "min": 30, "proficiency": 2 },
+          { "min": 0, "proficiency": 1 }
+        ],
+        "percents": { "1": 25, "2": 50, "3": 75, "4": 100 },
+        "labels": null
+      },
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "complete",
+          "outOf": 1,
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "best", "corrections": "none" },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "number",
+              "prompt": "Ask 1",
+              "points": 0,
+              "competency": "t1",
+              "body": { "unit": "cm" },
+              "key": { "answer": 12 }
+            },
+            {
+              "id": "q2",
+              "kind": "choice",
+              "prompt": "Ask 2",
+              "points": 3,
+              "competency": "t2",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "key": { "answer": ["a"] }
+            },
+            {
+              "id": "q3",
+              "kind": "choice",
+              "prompt": "Ask 3",
+              "points": 2,
+              "competency": "t1",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["a", "b"] }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 0,
+              "competency": "t1",
+              "key": { "answer": null }
+            },
+            {
+              "id": "q5",
+              "kind": "choice",
+              "prompt": "Ask 5",
+              "points": 0.5,
+              "competency": "t1",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "key": { "answer": ["a"] }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "status": "missing", "points": 0, "isReopened": true, "isAnswering": true },
+        { "student": "s2", "work": "w1", "isReopened": true, "isAnswering": true },
+        { "student": "s3", "work": "w1", "points": 0, "isAnswering": true },
+        { "student": "s4", "work": "w1", "points": 0, "isAnswering": true },
+        { "student": "s5", "work": "w1", "status": "missing", "isReopened": true, "isAnswering": true },
+        { "student": "s6", "work": "w1", "later": "2026-11-20", "isAnswering": true },
+        { "student": "s7", "work": "w1", "points": 0 }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12 cm", 0], "q2": [["a"]], "q3": [[]], "q4": ["", 0], "q5": [["b"]] },
+          "reviews": { "q2": ["out"], "q3": ["right"], "q4": ["changed", 0], "q5": ["out"] },
+          "fixes": { "q5": [["a"]] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12", 0], "q2": [["a"]], "q3": [[]], "q4": [""] },
+          "reviews": { "q2": ["out"] },
+          "fixes": { "q3": [["a"]] }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["12 cm", 0], "q2": [["a"]], "q3": [["a", "c"]], "q4": ["Because.", 0] },
+          "fixes": { "q2": [[], "Slip"], "q5": [["a"], "Slip"] }
+        },
+        {
+          "id": "s2-3",
+          "student": "s2",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["12 cm", 0], "q3": [["a"]], "q4": ["Because.", 0] },
+          "reviews": { "q4": ["changed", 0], "q5": ["out"] },
+          "fixes": { "q1": ["3 cm"], "q5": [["a"]] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["12", 0], "q2": [["b"]], "q3": [["a", "c"]], "q4": ["Because.", 0], "q5": [[]] },
+          "reviews": { "q1": ["right"], "q4": ["out"], "q5": ["right"] },
+          "fixes": { "q2": [["a"]], "q5": [["a"]] }
+        },
+        {
+          "id": "s4-1",
+          "student": "s4",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["3 cm", 0], "q2": [["b"]], "q3": [[]], "q4": ["Because.", 0], "q5": [["b"]] },
+          "reviews": { "q2": ["right"], "q3": ["out"] },
+          "fixes": { "q5": [["a"]] }
+        },
+        {
+          "id": "s4-2",
+          "student": "s4",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["12", 0], "q2": [["b"]], "q3": [["a", "c"]], "q4": ["More light", 0], "q5": [[]] },
+          "reviews": { "q1": ["answer", 0], "q3": ["answer", 0], "q4": ["right"] },
+          "fixes": { "q1": ["3 cm", "Slip"], "q5": [["b"], "Slip"] }
+        },
+        {
+          "id": "s5-1",
+          "student": "s5",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [["a"]], "q3": [[]], "q4": ["Because."], "q5": [[]] },
+          "reviews": { "q2": ["out"], "q3": ["answer", 0.5] },
+          "fixes": { "q3": [["a", "b"], "Slip"] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["IE 0%", null, 0, "IE", 0, 0, 0],
+        "s2": ["", null, null, null, 0, 0, 0],
+        "s3": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+        "s5": ["IE 0%", null, 0, "IE", 0, 0, 0],
+        "s6": ["", null, null, null, 0, 0, 0],
+        "s7": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": { "figure": "Missing", "counted": 1, "first": 1 },
+            "s2": {
+              "figure": "1 Blank",
+              "tries": "Best of 3 Tries",
+              "complete": "Incomplete suggested",
+              "answers": [
+                "Question 1 Ask 1 |  |  | 12 cm |  | 3 cm, , ignored",
+                "Question 2 Ask 2 |  |  | Left Blank |  | ",
+                "Question 3 Ask 3 |  |  | Choice a |  | ",
+                "Question 4 Ask 4 |  |  | Because. |  | ",
+                "Question 5 Ask 5 |  |  | Left Blank |  | Choice a, , ignored"
+              ],
+              "counted": 3,
+              "first": 3,
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 |  |  | 12 |  | ",
+                  "Question 2 Ask 2 |  |  | Choice a |  | ",
+                  "Question 3 Ask 3 |  |  | Left Blank |  | Choice a, , wrong",
+                  "Question 4 Ask 4 |  |  | Left Blank |  | ",
+                  "Question 5 Ask 5 |  |  | Left Blank |  | "
+                ],
+                "2": [
+                  "Question 1 Ask 1 |  |  | 12 cm |  | ",
+                  "Question 2 Ask 2 |  |  | Choice a |  | No answer, Slip, ignored",
+                  "Question 3 Ask 3 |  |  | Choice a; Choice c |  | ",
+                  "Question 4 Ask 4 |  |  | Because. |  | ",
+                  "Question 5 Ask 5 |  |  | Left Blank |  | Choice a, Slip, right"
+                ]
+              }
+            },
+            "s3": {
+              "figure": "Incomplete",
+              "complete": "Incomplete saved",
+              "answers": [
+                "Question 1 Ask 1 |  |  | 12 |  | ",
+                "Question 2 Ask 2 |  |  | Choice b |  | Choice a, , right",
+                "Question 3 Ask 3 |  |  | Choice a; Choice c |  | ",
+                "Question 4 Ask 4 |  |  | Because. |  | ",
+                "Question 5 Ask 5 |  |  | Left Blank |  | Choice a, , ignored"
+              ],
+              "counted": 1,
+              "first": 1,
+              "withNothingSaved": { "complete": "Incomplete suggested" }
+            },
+            "s4": {
+              "figure": "Incomplete",
+              "tries": "Best of 2 Tries",
+              "complete": "Incomplete saved",
+              "answers": [
+                "Question 1 Ask 1 |  |  | 3 cm |  | ",
+                "Question 2 Ask 2 |  |  | Choice b |  | ",
+                "Question 3 Ask 3 |  |  | Left Blank |  | ",
+                "Question 4 Ask 4 |  |  | Because. |  | ",
+                "Question 5 Ask 5 |  |  | Choice b |  | Choice a, , right"
+              ],
+              "counted": 1,
+              "first": 1,
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 |  |  | 12 |  | 3 cm, Slip, ignored",
+                  "Question 2 Ask 2 |  |  | Choice b |  | ",
+                  "Question 3 Ask 3 |  |  | Choice a; Choice c |  | ",
+                  "Question 4 Ask 4 |  |  | More light |  | ",
+                  "Question 5 Ask 5 |  |  | Left Blank |  | Choice b, Slip, wrong"
+                ]
+              },
+              "withNothingSaved": { "complete": "Complete suggested" }
+            },
+            "s5": { "figure": "Missing", "counted": 1, "first": 1 },
+            "s6": { "figure": "Writes Nov 20", "counted": null, "first": 0 },
+            "s7": { "figure": "Not Sent", "counted": null, "first": 0 }
+          },
+          "questions": [
+            {
+              "right": 4,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["12 cm", 0, "s1 s2", false, [], []],
+                ["12", 0, "s3", true, [], []],
+                [
+                  "",
+                  0,
+                  "s4 s5",
+                  false,
+                  [],
+                  [
+                    ["3 cm", 0, "s4", true, [], []],
+                    ["No Answer", 0, "s5", false, [], []]
+                  ]
+                ]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 3,
+              "answered": 5,
+              "rows": [
+                ["Choice a", null, "s1 s5", true, [], []],
+                ["Choice b", null, "s3 s4", true, [], []],
+                ["No Answer", 0, "s2", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["No Answer", null, "s1 s4 s5", false, [], []],
+                [
+                  "",
+                  0,
+                  "s2 s3",
+                  false,
+                  [],
+                  [
+                    ["Choice a", 0, "s2", true, [], []],
+                    ["Choice a; Choice c", 0, "s3", true, [], []]
+                  ]
+                ]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 3,
+              "answered": 5,
+              "rows": [["Because.", null, "s2 s3 s4 s5", false, [], []]],
+              "once": [["No Answer", 0, "s1", false, [], []]]
+            },
+            {
+              "right": 1,
+              "assessed": 3,
+              "answered": 5,
+              "rows": [
+                ["No Answer", null, "s2 s3 s5", false, [], []],
+                ["Choice b", 0, "s1 s4", true, [], []]
+              ],
+              "once": []
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 1 Score",
+              "Confirm 1 score for 1 student on Check? It counts toward the student’s grade. Students see it at once. 2 scores you set on this piece stay as they are. 2 students are marked Missing or Excused and left out.",
+              "Confirm 1 Score",
+              1
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "points": 0 },
+              "s2": { "points": 0, "kept": "try 3: 0 / 5" },
+              "s3": { "points": 0, "kept": "try 1: 0.5 / 5.5" },
+              "s4": { "points": 0, "kept": "try 1: 3 / 3.5" },
+              "s7": { "points": 0 }
+            },
+            "grades": {
+              "s1": ["IE 0%", null, 0, "IE", 0, 0, 0],
+              "s2": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s3": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+              "s5": ["IE 0%", null, 0, "IE", 0, 0, 0],
+              "s6": ["", null, null, null, 0, 0, 0],
+              "s7": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1]
+            },
+            "later": {
+              "q2": {
+                "to": "dropped",
+                "asks": null,
+                "changed": ["s2", "s3", "s4"],
+                "moves": ["s2 | points | Incomplete | Complete"],
+                "marks": {
+                  "s1": { "points": 0 },
+                  "s2": { "points": 1, "kept": "try 3: 0 / 2" },
+                  "s3": { "points": 0, "kept": "try 1: 0.5 / 5.5" },
+                  "s4": { "points": 0, "kept": "try 1: 3 / 3.5" },
+                  "s7": { "points": 0 }
+                },
+                "grades": {
+                  "s1": ["IE 0%", null, 0, "IE", 0, 0, 0],
+                  "s2": ["4.0 · A 100%", 4, 100, "A", 4, 4, 4],
+                  "s3": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s4": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1],
+                  "s5": ["IE 0%", null, 0, "IE", 0, 0, 0],
+                  "s6": ["", null, null, null, 0, 0, 0],
+                  "s7": ["1.0 · IE 0%", 1, 0, "IE", 1, 1, 1]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "told": {
+      "name": "made up 11",
+      "style": "letter",
+      "returns": "on_save",
+      "scale": {
+        "boundaries": [
+          { "min": 95, "proficiency": 4 },
+          { "min": 60, "proficiency": 3 },
+          { "min": 30, "proficiency": 2 },
+          { "min": 0, "proficiency": 1 }
+        ],
+        "percents": { "1": 25, "2": 50, "3": 75, "4": 100 },
+        "labels": null
+      },
+      "students": [
+        ["s1", "Ash", "Adams"],
+        ["s2", "Bo", "Baker"],
+        ["s3", "Cam", "Clark"],
+        ["s4", "Dee", "Dunn"],
+        ["s5", "Eve", "Ellis"],
+        ["s6", "Fin", "Ford"],
+        ["s7", "Gia", "Gray"]
+      ],
+      "competencies": [
+        ["t1", "Questioning"],
+        ["t2", "Patterns"]
+      ],
+      "work": [
+        {
+          "id": "w1",
+          "title": "Check",
+          "date": "2026-11-01",
+          "scoring": "levels",
+          "competencies": ["t1", "t2"],
+          "quiz": { "tries": 0, "counts": "best", "corrections": null },
+          "questions": [
+            {
+              "id": "q1",
+              "kind": "short",
+              "prompt": "Ask 1",
+              "points": 3,
+              "competency": "t1",
+              "key": { "answer": ["cell", "a cell"] }
+            },
+            {
+              "id": "q2",
+              "kind": "blanks",
+              "prompt": "Ask 2",
+              "points": 1,
+              "competency": "t1",
+              "body": { "parts": ["The ", { "id": "x" }, " and ", { "id": "y" }] },
+              "forEveryone": "full_points",
+              "key": { "answer": { "x": ["sun"], "y": ["rain", "water"] } }
+            },
+            {
+              "id": "q3",
+              "kind": "choice",
+              "prompt": "Ask 3",
+              "points": 0.5,
+              "competency": "t1",
+              "choices": [
+                { "id": "a", "text": "Choice a" },
+                { "id": "b", "text": "Choice b" },
+                { "id": "c", "text": "Choice c" }
+              ],
+              "isMultiple": true,
+              "key": { "answer": ["a", "b"] }
+            },
+            {
+              "id": "q4",
+              "kind": "text",
+              "prompt": "Ask 4",
+              "points": 0,
+              "competency": "t1",
+              "key": { "answer": null }
+            }
+          ]
+        }
+      ],
+      "marks": [
+        { "student": "s1", "work": "w1", "status": "missing", "levels": { "t1": "4" }, "later": "2026-11-20" },
+        { "student": "s2", "work": "w1", "levels": { "t1": "2", "t2": "3" }, "isReopened": true },
+        { "student": "s3", "work": "w1", "levels": { "t1": "1" } },
+        {
+          "student": "s4",
+          "work": "w1",
+          "status": "missing",
+          "levels": { "t1": "3-", "t2": "2" },
+          "isAnswering": true
+        },
+        { "student": "s5", "work": "w1", "status": "late", "later": "2026-11-20", "isReopened": true },
+        { "student": "s6", "work": "w1", "isReopened": true }
+      ],
+      "tries": [
+        {
+          "id": "s1-1",
+          "student": "s1",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["cell", 2], "q2": [{ "x": "moon" }], "q3": [["a", "b"]], "q4": ["Because.", 0] },
+          "reviews": { "q1": ["out"], "q2": ["answer", 0.5], "q3": ["right"] }
+        },
+        {
+          "id": "s1-2",
+          "student": "s1",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["atom", 1], "q2": [{ "x": "sun", "y": "" }], "q3": [["a"]], "q4": ["More light"] },
+          "reviews": { "q3": ["answer", 0.5], "q4": ["right"] }
+        },
+        {
+          "id": "s1-3",
+          "student": "s1",
+          "work": "w1",
+          "number": 3,
+          "answers": {
+            "q1": ["cell", 0.5],
+            "q2": [{ "x": "sun", "y": "water" }],
+            "q3": [["a", "b"]],
+            "q4": ["More light", 0]
+          },
+          "reviews": { "q1": ["out"] }
+        },
+        {
+          "id": "s2-1",
+          "student": "s2",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["Cell", 2], "q2": [{ "x": "sun", "y": "water" }], "q3": [["a", "c"]] },
+          "reviews": { "q1": ["changed", 2] }
+        },
+        {
+          "id": "s2-2",
+          "student": "s2",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["cell", 1], "q2": [{ "x": "moon" }], "q3": [["a"]], "q4": ["More light", 0] },
+          "reviews": { "q1": ["answer", 1], "q4": ["out"] }
+        },
+        {
+          "id": "s2-3",
+          "student": "s2",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["atom", 1], "q2": [{ "x": "sun", "y": "" }], "q3": [["a"]] },
+          "reviews": { "q4": ["changed", 0] }
+        },
+        {
+          "id": "s3-1",
+          "student": "s3",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q2": [{ "x": "sun", "y": "water" }], "q3": [["a"]], "q4": ["", 0] },
+          "reviews": { "q2": ["answer", 0.5] }
+        },
+        {
+          "id": "s3-2",
+          "student": "s3",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q1": ["cell"], "q2": [{ "x": "moon" }], "q3": [[]], "q4": ["Because.", 0] }
+        },
+        {
+          "id": "s3-3",
+          "student": "s3",
+          "work": "w1",
+          "number": 3,
+          "answers": { "q1": ["cell", 0], "q2": [{ "x": "moon" }], "q3": [[]], "q4": ["Because."] },
+          "reviews": { "q1": ["right"] }
+        },
+        {
+          "id": "s6-1",
+          "student": "s6",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["", 2], "q2": [{ "x": "sun", "y": "" }], "q3": [["a", "b"]], "q4": ["Because.", 0] },
+          "reviews": { "q1": ["answer", 2], "q4": ["answer", 0] }
+        },
+        {
+          "id": "s6-2",
+          "student": "s6",
+          "work": "w1",
+          "number": 2,
+          "answers": { "q2": [{ "x": "sun", "y": "" }], "q3": [["a", "b"]], "q4": ["", 0] },
+          "reviews": { "q1": ["answer", 1], "q2": ["out"] }
+        },
+        {
+          "id": "s7-1",
+          "student": "s7",
+          "work": "w1",
+          "number": 1,
+          "answers": { "q1": ["cell", 0.5], "q3": [[]] },
+          "reviews": { "q1": ["answer", 0.5], "q2": ["right"], "q3": ["right"] }
+        }
+      ]
+    },
+    "old": {
+      "before": {
+        "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+        "s2": ["C 62.5%", 2.5, 62.5, "C", 2.5, 2, 3],
+        "s3": ["IE 25%", 1, 25, "IE", 1, 1, 0],
+        "s4": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+        "s5": ["", null, null, null, 0, 0, 0],
+        "s6": ["", null, null, null, 0, 0, 0],
+        "s7": ["", null, null, null, 0, 0, 0]
+      },
+      "work": {
+        "w1": {
+          "students": {
+            "s1": {
+              "figure": "Missing",
+              "total": "1.5 / 1.5",
+              "tries": "Best of 3 Tries",
+              "counted": 3,
+              "first": 3,
+              "states": ["too_few", "too_few"]
+            },
+            "s2": {
+              "figure": "3 / 4.5",
+              "total": "3 / 4.5",
+              "tries": "Best of 3 Tries",
+              "levels": ["Questioning | Developing saved | 3 / 4.5", "Patterns | Proficient saved | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 2 / 3 | Cell | cell; a cell | ",
+                "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | sun / water |  | ",
+                "Question 3 Ask 3 | Not Right | 0 / 0.5 | Choice a; Choice c | Choice a; Choice b | ",
+                "Question 4 Ask 4 | Not Right | 0 / 0 | No answer |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "too_few"],
+              "saved": ["0 Developing", "1 Proficient"],
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 | Partly Right | 1 / 3 | cell | cell; a cell | ",
+                  "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | moon / — | sun / rain | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 0.5 | Choice a | Choice a; Choice b | ",
+                  "Question 4 Ask 4 | Doesn’t count | Doesn’t Count | More light |  | "
+                ],
+                "3": [
+                  "Question 1 Ask 1 | Partly Right | 1 / 3 | atom | cell; a cell | ",
+                  "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | sun / — | sun / rain | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 0.5 | Choice a | Choice a; Choice b | ",
+                  "Question 4 Ask 4 | Right | 0 / 0 | No answer |  | "
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning | Proficient suggested | 3 / 4.5", "Patterns |  | Too Few Questions"]
+              }
+            },
+            "s3": {
+              "figure": "To Assess",
+              "tries": "Best of 3 Tries",
+              "levels": ["Questioning | Assess Question 4 | 0 / 4.5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Right | 3 / 3 | cell |  | ",
+                "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | moon / — | sun / rain | ",
+                "Question 3 Ask 3 | Not Right | 0 / 0.5 | No answer | Choice a; Choice b | ",
+                "Question 4 Ask 4 | Not Assessed Yet | To Assess | Because. |  | "
+              ],
+              "counted": null,
+              "first": 3,
+              "states": ["waiting", "too_few"],
+              "saved": ["0 Emerging"],
+              "otherTries": {
+                "1": [
+                  "Question 1 Ask 1 | Not Right | 0 / 3 | No answer | cell; a cell | ",
+                  "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | sun / water | sun / rain | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 0.5 | Choice a | Choice a; Choice b | ",
+                  "Question 4 Ask 4 | Right | 0 / 0 | No answer |  | "
+                ],
+                "2": [
+                  "Question 1 Ask 1 | Right | 3 / 3 | cell |  | ",
+                  "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | moon / — | sun / rain | ",
+                  "Question 3 Ask 3 | Not Right | 0 / 0.5 | No answer | Choice a; Choice b | ",
+                  "Question 4 Ask 4 | Right | 0 / 0 | Because. |  | "
+                ]
+              },
+              "withNothingSaved": {
+                "levels": ["Questioning | Assess Question 4 | ", "Patterns |  | Too Few Questions"]
+              }
+            },
+            "s4": { "figure": "Missing", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "s5": { "figure": "Writes Nov 20", "counted": null, "first": 0, "states": ["not_sent", "not_sent"] },
+            "s6": {
+              "figure": "3.5 / 4.5",
+              "total": "3.5 / 4.5",
+              "tries": "Best of 2 Tries",
+              "levels": ["Questioning | Proficient suggested | 3.5 / 4.5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 2 / 3 | No answer | cell; a cell | ",
+                "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | sun / — | sun / rain | ",
+                "Question 3 Ask 3 | Right | 0.5 / 0.5 | Choice a; Choice b |  | ",
+                "Question 4 Ask 4 | Right | 0 / 0 | Because. |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "too_few"],
+              "otherTries": {
+                "2": [
+                  "Question 1 Ask 1 | Partly Right | 1 / 3 | No answer | cell; a cell | ",
+                  "Question 2 Ask 2 | Doesn’t count | Doesn’t Count | sun / — |  | ",
+                  "Question 3 Ask 3 | Right | 0.5 / 0.5 | Choice a; Choice b |  | ",
+                  "Question 4 Ask 4 | Right | 0 / 0 | No answer |  | "
+                ]
+              }
+            },
+            "s7": {
+              "figure": "2 / 4.5",
+              "total": "2 / 4.5",
+              "levels": ["Questioning | Developing suggested | 2 / 4.5", "Patterns |  | Too Few Questions"],
+              "answers": [
+                "Question 1 Ask 1 | Partly Right | 0.5 / 3 | cell | cell; a cell | ",
+                "Question 2 Ask 2 | Right | Full Points for Everyone 1 / 1 | No answer |  | ",
+                "Question 3 Ask 3 | Right | 0.5 / 0.5 | No answer |  | ",
+                "Question 4 Ask 4 | Not Right | 0 / 0 | No answer |  | "
+              ],
+              "counted": 1,
+              "first": 1,
+              "states": ["level", "too_few"]
+            }
+          },
+          "questions": [
+            {
+              "right": 1,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [["cell", null, "s1 s3 s7", true, [], []]],
+              "once": [
+                ["Cell", 2, "s2", true, [], []],
+                ["No Answer", 2, "s6", false, [], []]
+              ]
+            },
+            {
+              "right": 5,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["sun / water", 1, "s1 s2", false, [], []],
+                ["moon / —", 1, "s3", false, [], []],
+                ["sun / —", 1, "s6", false, [], []],
+                ["No Answer", 1, "s7", false, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 3,
+              "assessed": 5,
+              "answered": 5,
+              "rows": [
+                ["Choice a; Choice b", 0.5, "s1 s6", false, [], []],
+                ["No Answer", null, "s3 s7", false, [], []],
+                ["Choice a; Choice c", 0, "s2", true, [], []]
+              ],
+              "once": []
+            },
+            {
+              "right": 2,
+              "assessed": 4,
+              "answered": 5,
+              "rows": [
+                ["No Answer", 0, "s2 s7", false, [], []],
+                ["Because.", null, "s3 s6", false, [], []]
+              ],
+              "once": [["More light", 0, "s1", false, [], []]]
+            }
+          ],
+          "confirm": {
+            "asks": [
+              "Confirm 2 Levels",
+              "Confirm 2 levels for 2 students on Check? They count toward each student’s grade. Students see them at once. 1 level you set on this piece stays as it is. 1 student is marked Missing or Excused and left out. 1 student waits for a short answer to be assessed and is left out.",
+              "Confirm 2 Levels",
+              2
+            ],
+            "changed": [],
+            "moves": [],
+            "marks": {
+              "s1": { "t1": "4" },
+              "s2": { "t1": "2", "t2": "3", "kept": "try 1: 3 / 4.5" },
+              "s3": { "t1": "1" },
+              "s4": { "t1": "3-", "t2": "2" },
+              "s6": { "t1": "3", "kept": "try 1: 3.5 / 4.5" },
+              "s7": { "t1": "2", "kept": "try 1: 2 / 4.5" }
+            },
+            "grades": {
+              "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+              "s2": ["C 62.5%", 2.5, 62.5, "C", 2.5, 2, 3],
+              "s3": ["IE 25%", 1, 25, "IE", 1, 1, 0],
+              "s4": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+              "s5": ["", null, null, null, 0, 0, 0],
+              "s6": ["B 75%", 3, 75, "B", 3, 3, 0],
+              "s7": ["C- 50%", 2, 50, "C-", 2, 2, 0]
+            },
+            "later": {
+              "q1": {
+                "to": "full_points",
+                "asks": null,
+                "changed": ["s2", "s6", "s7"],
+                "moves": ["s7 | t1 | Developing | Extending"],
+                "marks": {
+                  "s1": { "t1": "4" },
+                  "s2": { "t1": "2", "t2": "3", "kept": "try 1: 3 / 4.5" },
+                  "s3": { "t1": "1" },
+                  "s4": { "t1": "3-", "t2": "2" },
+                  "s6": { "t1": "3", "kept": "try 1: 3.5 / 4.5" },
+                  "s7": { "t1": "4", "kept": "try 1: 4.5 / 4.5" }
+                },
+                "grades": {
+                  "s1": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+                  "s2": ["C 62.5%", 2.5, 62.5, "C", 2.5, 2, 3],
+                  "s3": ["IE 25%", 1, 25, "IE", 1, 1, 0],
+                  "s4": ["IE 0%", 0, 0, "IE", 0, 0, 0],
+                  "s5": ["", null, null, null, 0, 0, 0],
+                  "s6": ["B 75%", 3, 75, "B", 3, 3, 0],
+                  "s7": ["A 100%", 4, 100, "A", 4, 4, 0]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+]

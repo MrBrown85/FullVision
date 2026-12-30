@@ -1,0 +1,4138 @@
+{
+  "rubrics": {
+    "R1": {
+      "id": "R1",
+      "name": "Standard",
+      "criteria": [
+        {
+          "id": "R1-1",
+          "name": "Criterion 0",
+          "competencyId": "t1",
+          "tagIds": ["t1"],
+          "displayOrder": 0,
+          "levels": { "1": "Row 0 at 1", "2": "Row 0 at 2", "3": "Row 0 at 3", "4": "Row 0 at 4" }
+        },
+        {
+          "id": "R1-2",
+          "name": "Criterion 1",
+          "competencyId": "t4",
+          "tagIds": ["t4", "t5"],
+          "displayOrder": 1,
+          "levels": { "1": "Row 1 at 1", "2": "Row 1 at 2", "3": "Row 1 at 3", "4": "Row 1 at 4" }
+        }
+      ]
+    },
+    "R2": {
+      "id": "R2",
+      "name": "Advanced",
+      "style": "advanced",
+      "criteria": [
+        {
+          "id": "R2-1",
+          "name": "Criterion 0",
+          "competencyId": "t1",
+          "tagIds": ["t1"],
+          "displayOrder": 0,
+          "levels": { "1": "Row 0 at 1", "2": "Row 0 at 2", "3": "Row 0 at 3", "4": "Row 0 at 4" },
+          "checks": [
+            { "id": "box00", "level": 1, "label": "Box 00", "displayOrder": 0 },
+            { "id": "box01", "level": 3, "label": "Box 01", "displayOrder": 1 },
+            { "id": "box02", "level": 3, "label": "Box 02", "displayOrder": 2 }
+          ]
+        },
+        {
+          "id": "R2-2",
+          "name": "Criterion 1",
+          "competencyId": "t4",
+          "tagIds": ["t4"],
+          "displayOrder": 1,
+          "levels": { "1": "Row 1 at 1", "2": "Row 1 at 2", "3": "Row 1 at 3", "4": "Row 1 at 4" },
+          "checks": [
+            { "id": "box10", "level": 1, "label": "Box 10", "displayOrder": 0 },
+            { "id": "box11", "level": 3, "label": "Box 11", "displayOrder": 1 },
+            { "id": "box12", "level": 3, "label": "Box 12", "displayOrder": 2 }
+          ]
+        }
+      ]
+    },
+    "R3": {
+      "id": "R3",
+      "name": "Single Point",
+      "style": "single_point",
+      "criteria": [
+        {
+          "id": "R3-1",
+          "name": "Criterion 0",
+          "competencyId": "t1",
+          "tagIds": ["t1"],
+          "displayOrder": 0,
+          "levels": { "1": "Row 0 at 1", "2": "Row 0 at 2", "3": "Row 0 at 3", "4": "Row 0 at 4" }
+        },
+        {
+          "id": "R3-2",
+          "name": "Criterion 1",
+          "competencyId": "t4",
+          "tagIds": ["t4"],
+          "displayOrder": 1,
+          "levels": { "1": "Row 1 at 1", "2": "Row 1 at 2", "3": "Row 1 at 3", "4": "Row 1 at 4" }
+        }
+      ]
+    },
+    "R4": {
+      "id": "R4",
+      "name": "Six Point",
+      "scale": [
+        { "k": 1, "name": "Unacceptable", "level": 1, "mod": 0 },
+        { "k": 2, "name": "Inadequate", "level": 1, "mod": 1 },
+        { "k": 3, "name": "Barely Adequate", "level": 2, "mod": 0 },
+        { "k": 4, "name": "Competent", "level": 3, "mod": 0 },
+        { "k": 5, "name": "Proficient", "level": 3, "mod": 1 },
+        { "k": 6, "name": "Superior", "level": 4, "mod": 0 }
+      ],
+      "criteria": [
+        {
+          "id": "R4-1",
+          "name": "Criterion 0",
+          "competencyId": "t1",
+          "tagIds": ["t1"],
+          "displayOrder": 0,
+          "levels": {
+            "1": "Row 0 at 1",
+            "2": "Row 0 at 2",
+            "3": "Row 0 at 3",
+            "4": "Row 0 at 4",
+            "5": "Row 0 at 5",
+            "6": "Row 0 at 6"
+          }
+        },
+        {
+          "id": "R4-2",
+          "name": "Criterion 1",
+          "competencyId": "t4",
+          "tagIds": ["t4"],
+          "displayOrder": 1,
+          "levels": {
+            "1": "Row 1 at 1",
+            "2": "Row 1 at 2",
+            "3": "Row 1 at 3",
+            "4": "Row 1 at 4",
+            "5": "Row 1 at 5",
+            "6": "Row 1 at 6"
+          }
+        }
+      ]
+    }
+  },
+  "classes": [
+    {
+      "id": "reported-1",
+      "course": { "name": "Made Up 10", "gradingSystem": "proficiency", "gradeLevel": "10", "block": "" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "student_page_enabled": true,
+        "return_grades": "on_return"
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "points", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "percent", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "points", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": true },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": false },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": false },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": true }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g0",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g0",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g1",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g0",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g0",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a1",
+          "title": "Lab 1",
+          "date": "2027-07-01",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a2",
+          "title": "Essay 2",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 10
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2026-10-15",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a4",
+          "title": "Lab 4",
+          "date": "",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a5",
+          "title": "Essay 5",
+          "date": "2026-09-20",
+          "tagIds": ["t2", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R1"
+        },
+        {
+          "id": "a6",
+          "title": "Quiz 6",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R1",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a7",
+          "title": "Essay 7",
+          "date": "",
+          "tagIds": ["t3", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        },
+        {
+          "id": "a9",
+          "title": "Lab 9",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a11",
+          "title": "Essay 11",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R2"
+        },
+        {
+          "id": "a13",
+          "title": "Lab 13",
+          "date": "2026-12-10",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R3"
+        },
+        {
+          "id": "a14",
+          "title": "Essay 14",
+          "date": "2026-11-27",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a15",
+          "title": "Quiz 15",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R4"
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a1", "t2", 3, -1],
+          ["a1", "t6", 3, 0],
+          ["a2", "t3", 8, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t6", 8, 0],
+          ["a3", "t3", 3, -1, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "t6", 3, 0],
+          ["a4", "t3", 2, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t6", 2, 0],
+          ["a5", "R1-1", 4, 0, { "critNote": "Say more of R1-1" }],
+          ["a5", "R1-2", 4, -1],
+          ["a6", "R1-1", 3, -1],
+          ["a6", "R1-2", 4, 0, { "critNote": "Say more of R1-2" }],
+          ["a7", "t3", 6, 0, { "note": "Well done a7.\n\nCheck it again.", "outOf": 6 }],
+          ["a7", "t4", 6, 0, { "outOf": 6 }],
+          ["a9", "R1-1", 3, 0, { "critNote": "Say more of R1-1" }],
+          ["a9", "R1-2", 1, 1],
+          ["a11", "R2-1", 4, -1, { "note": "Well done a11.\n\nCheck it again." }],
+          ["a11", "R2-2", 3, -1, { "critNote": "Say more of R2-2" }],
+          ["a13", "R3-1", 1, 1, { "critNote": "Say more of R3-1", "critBeyond": "Went beyond R3-1" }],
+          ["a13", "R3-2", 2, 0],
+          ["a15", "R4-1", 3, -1],
+          ["a15", "R4-2", 2, 0]
+        ],
+        "y": [
+          ["a2", "t3", 10, 0],
+          ["a2", "t6", 10, 0],
+          ["a3", "t3", 1, 1, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "t6", 2, 0],
+          ["a7", "t3", 0.75, 0, { "note": "Well done a7.\n\nCheck it again." }],
+          ["a7", "t4", 0.75, 0],
+          ["a11", "R2-1", 1, 0],
+          ["a11", "R2-2", 1, 1],
+          ["a14", "t2", 0, 0],
+          ["a14", "t5", 0, 0],
+          ["a15", "R4-1", 1, 0],
+          ["a15", "R4-2", 3, 1],
+          ["a4", "t3", 2, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t6", 2, 0],
+          ["a5", "R1-1", 4, 0],
+          ["a5", "R1-2", 4, -1, { "critNote": "Say more of R1-2" }],
+          ["a6", "R1-1", 3, -1],
+          ["a6", "R1-2", 4, 0, { "critNote": "Say more of R1-2" }],
+          ["a9", "R1-1", 3, 0],
+          ["a9", "R1-2", 1, 1],
+          ["a13", "R3-1", 1, 1, { "critNote": "Say more of R3-1" }],
+          ["a13", "R3-2", 2, 0]
+        ],
+        "z": [
+          ["a6", "R1-1", 3, -1],
+          ["a6", "R1-2", 4, 0, { "critNote": "Say more of R1-2" }],
+          ["a9", "R1-1", 3, 0, { "critNote": "Say more of R1-1" }],
+          ["a9", "R1-2", 1, 1]
+        ]
+      },
+      "statuses": {
+        "x:a2": "NS",
+        "x:a5": "EXC",
+        "x:a6": "EXC",
+        "x:a14": "NS",
+        "y:a1": "LATE",
+        "y:a3": "NS",
+        "y:a11": "LATE",
+        "y:a15": "NS"
+      },
+      "drafts": {
+        "a1": {
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t2": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a2": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0.5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a3": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t3": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t3": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a4": {},
+        "a5": {
+          "x": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R1-1": { "value": 1, "modifier": 0, "comment": null },
+                "R1-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          }
+        },
+        "a6": {
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R1-1": { "value": 1, "modifier": 0, "comment": null },
+                "R1-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          }
+        },
+        "a7": { "x": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a9": {},
+        "a11": {},
+        "a13": {},
+        "a14": {},
+        "a15": { "z": { "is_draft": true, "returned_at": null, "returned_copy": null } }
+      },
+      "byHand": {
+        "x": { "s3": { "level": 4, "reason": "Private reason for x on s3", "date": "2027-01-05" } },
+        "y": {
+          "s2": { "level": 4, "reason": "Private reason for y on s2", "date": "2027-01-05" },
+          "s3": { "level": 1, "reason": "Private reason for y on s3", "date": "2026-10-01" },
+          "s5": { "level": 4, "reason": "Private reason for y on s5", "date": "2026-11-27" },
+          "s6": { "level": 1, "reason": "Private reason for y on s6", "date": "2026-11-27" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "iep_goals" } }
+      },
+      "readings": {},
+      "ticks": { "x:a11": ["box00"], "y:a11": ["box12"] }
+    },
+    {
+      "id": "reported-2",
+      "course": { "name": "Made Up 10", "gradingSystem": "letter", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "median",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "roundPercent": true
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "points", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": true },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": false }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g1",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": null,
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": null,
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g2",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": null,
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        { "id": "x", "firstName": "Anastasia", "preferred": "Ana", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Same", "studentNumber": "100200" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1
+        },
+        {
+          "id": "a1",
+          "title": "Lab 1",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R1",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a2",
+          "title": "Lab 2",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R2"
+        },
+        {
+          "id": "a5",
+          "title": "Lab 5",
+          "date": "2026-09-20",
+          "tagIds": [],
+          "categoryId": "c1",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a6",
+          "title": "Quiz 6",
+          "date": "2026-12-10",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R3",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2026-10-15",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a8",
+          "title": "Quiz 8",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R4"
+        },
+        {
+          "id": "a9",
+          "title": "Essay 9",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a10",
+          "title": "Essay 10",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a11",
+          "title": "Lab 11",
+          "date": "2027-07-01",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a12",
+          "title": "Quiz 12",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "t1", 0, 0],
+          ["a0", "t5", 0, 0],
+          ["a1", "R1-1", 2, -1],
+          ["a1", "R1-2", 1, 0],
+          ["a2", "t3", 22, 0],
+          ["a2", "t6", 22, 0],
+          ["a3", "R2-1", 4, -1, { "critNote": "Say more of R2-1" }],
+          ["a3", "R2-2", 1, 0, { "critNote": "Say more of R2-2" }],
+          ["a6", "R3-1", 3, 1],
+          ["a6", "R3-2", 2, 0, { "critBeyond": "Went beyond R3-2" }],
+          ["a7", "t3", 20, 0],
+          ["a7", "t5", 20, 0],
+          ["a8", "R4-1", 3, 1, { "note": "Well done a8.\n\nCheck it again." }],
+          ["a8", "R4-2", 3, 0],
+          ["a11", "t3", 0, 0, { "note": "Well done a11.\n\nCheck it again." }],
+          ["a11", "t5", 0, 0],
+          ["a12", "R1-1", 1, 0],
+          ["a12", "R1-2", 1, 0],
+          ["a5", "overall", 2, 0, { "note": "Said of the whole." }]
+        ],
+        "y": [
+          ["a2", "t3", 2, 0, { "note": "Well done a2.\n\nCheck it again.", "outOf": 16 }],
+          ["a2", "t6", 2, 0, { "outOf": 16 }],
+          ["a3", "R2-1", 1, 0, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "R2-2", 1, 0, { "critNote": "Say more of R2-2" }],
+          ["a7", "t3", 0, 0],
+          ["a7", "t5", 0, 0],
+          ["a11", "t3", 1, 0],
+          ["a11", "t5", 1, 0],
+          ["a0", "t1", 0, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t5", 0, 0],
+          ["a1", "R1-1", 2, -1, { "note": "Well done a1.\n\nCheck it again.", "critNote": "Say more of R1-1" }],
+          ["a1", "R1-2", 1, 0],
+          ["a6", "R3-1", 3, 1, { "critNote": "Say more of R3-1", "critBeyond": "Went beyond R3-1" }],
+          ["a6", "R3-2", 2, 0],
+          ["a8", "R4-1", 3, 1, { "critNote": "Say more of R4-1" }],
+          ["a8", "R4-2", 3, 0],
+          ["a5", "overall", 4, -1, { "note": "Said of the whole." }]
+        ],
+        "z": [
+          ["a0", "t1", 0, 0],
+          ["a0", "t5", 0, 0],
+          ["a1", "R1-1", 2, -1],
+          ["a1", "R1-2", 1, 0]
+        ]
+      },
+      "statuses": {
+        "x:a2": "NS",
+        "x:a5": "EXC",
+        "x:a6": "NS",
+        "x:a9": "NS",
+        "x:a12": "NS",
+        "y:a0": "EXC",
+        "y:a1": "EXC",
+        "y:a5": "NS",
+        "y:a6": "NS",
+        "y:a7": "EXC",
+        "y:a11": "EXC"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": {
+          "s3": { "level": 2, "reason": "Private reason for x on s3", "date": "2027-01-05" },
+          "s6": { "level": 3, "reason": "Private reason for x on s6", "date": "2026-11-27" }
+        },
+        "y": {
+          "s3": { "level": 2, "reason": "Private reason for y on s3", "date": "2027-01-05" },
+          "s6": { "level": 2, "reason": "Private reason for y on s6", "date": "2026-10-01" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "ie" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "language_goals" }, "term-2": { "reportingBasis": "ie" } }
+      },
+      "readings": {},
+      "ticks": { "y:a3": ["box00"] }
+    },
+    {
+      "id": "reported-3",
+      "course": { "name": "Made Up 10", "gradingSystem": "both", "gradeLevel": "10", "block": "" },
+      "config": {
+        "calcMethod": "mostRecent",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "student_page_enabled": true,
+        "return_grades": "on_return"
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "percent", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "percent", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": true },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": false },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": true }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g2",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g2",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g1",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g0",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g2",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "100200" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1
+        },
+        {
+          "id": "a4",
+          "title": "Essay 4",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "complete",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "maxPoints": 1
+        },
+        {
+          "id": "a5",
+          "title": "Essay 5",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        },
+        {
+          "id": "a6",
+          "title": "Lab 6",
+          "date": "2027-07-01",
+          "tagIds": [],
+          "categoryId": null,
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a8",
+          "title": "Lab 8",
+          "date": "2026-12-10",
+          "tagIds": ["t2", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a9",
+          "title": "Lab 9",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 10
+        },
+        {
+          "id": "a10",
+          "title": "Quiz 10",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a11",
+          "title": "Essay 11",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a12",
+          "title": "Quiz 12",
+          "date": "2026-10-15",
+          "tagIds": ["t2", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R2"
+        },
+        {
+          "id": "a13",
+          "title": "Quiz 13",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a2", "t1", 0, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t4", 0, 0],
+          ["a4", "t1", 1, 0],
+          ["a4", "t5", 1, 0],
+          ["a5", "t1", 0.75, 0, { "outOf": 6 }],
+          ["a5", "t5", 0.75, 0, { "outOf": 6 }],
+          ["a7", "R1-1", 4, -1],
+          ["a7", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a8", "t2", 9, 0],
+          ["a8", "t6", 9, 0],
+          ["a9", "t3", 10, 0],
+          ["a9", "t5", 10, 0],
+          ["a10", "t1", 16, 0],
+          ["a10", "t4", 16, 0],
+          ["a11", "t3", 3, 0],
+          ["a11", "t5", 2, -1],
+          ["a12", "R2-1", 4, 0],
+          ["a12", "R2-2", 1, 0]
+        ],
+        "y": [
+          ["a0", "t2", 0, 0],
+          ["a0", "t4", 0, 0],
+          ["a5", "t1", 3.5, 0],
+          ["a5", "t5", 3.5, 0],
+          ["a7", "R1-1", 2, -1],
+          ["a7", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a9", "t3", 1, 0, { "outOf": 8 }],
+          ["a9", "t5", 1, 0, { "outOf": 8 }],
+          ["a2", "t1", 0, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t4", 0, 0],
+          ["a4", "t1", 1, 0],
+          ["a4", "t5", 1, 0],
+          ["a8", "t2", 9, 0],
+          ["a8", "t6", 9, 0],
+          ["a10", "t1", 16, 0],
+          ["a10", "t4", 16, 0],
+          ["a11", "t3", 3, 0, { "note": "Well done a11.\n\nCheck it again." }],
+          ["a11", "t5", 2, -1],
+          ["a12", "R2-1", 4, 0, { "note": "Well done a12.\n\nCheck it again.", "critNote": "Say more of R2-1" }],
+          ["a12", "R2-2", 1, 0],
+          ["a6", "overall", 1, 1, { "note": "Said of the whole." }]
+        ],
+        "z": [
+          ["a2", "t1", 0, 0],
+          ["a2", "t4", 0, 0],
+          ["a8", "t2", 9, 0, { "note": "Well done a8.\n\nCheck it again." }],
+          ["a8", "t6", 9, 0],
+          ["a10", "t1", 16, 0],
+          ["a10", "t4", 16, 0],
+          ["a11", "t3", 3, 0],
+          ["a11", "t5", 2, -1],
+          ["a12", "R2-1", 4, 0],
+          ["a12", "R2-2", 1, 0]
+        ]
+      },
+      "statuses": {
+        "x:a6": "LATE",
+        "x:a9": "LATE",
+        "y:a2": "EXC",
+        "y:a5": "EXC",
+        "y:a6": "EXC",
+        "y:a7": "LATE",
+        "y:a8": "EXC",
+        "y:a10": "NS",
+        "y:a13": "EXC"
+      },
+      "drafts": {
+        "a0": {
+          "x": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a2": {
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a4": {
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a5": {
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a6": {
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": { "overall": { "value": 1, "modifier": 0, "comment": null } },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a7": { "z": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a8": {},
+        "a9": {
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a10": { "x": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a11": { "y": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a12": { "x": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a13": {}
+      },
+      "byHand": {
+        "x": {},
+        "y": { "s1": { "level": 2, "reason": "Private reason for y on s1", "date": "2026-10-01" } }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "language_goals" }, "term-2": { "reportingBasis": "language_goals" } }
+      },
+      "readings": {},
+      "ticks": { "x:a12": ["box12"], "y:a12": ["box01"], "z:a12": ["box01"] }
+    },
+    {
+      "id": "reported-4",
+      "course": { "name": "Made Up 10", "gradingSystem": "proficiency", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "highest",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Term 1", "starts_on": "2026-09-08", "ends_on": "2026-11-19" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-20", "ends_on": "2027-01-29" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-01-30", "ends_on": "2027-04-22" },
+          { "ordinal": 4, "label": "Term 4", "starts_on": "2027-04-23", "ends_on": "2027-06-24" }
+        ],
+        "levelOrder": "asc"
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 0, "calcMode": "points", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 40, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 60, "calcMode": "percent", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [
+          { "id": "sub", "name": "Science" },
+          { "id": "other", "name": "Art" }
+        ],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": true },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": true }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": null,
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g1",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": "g0",
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g0",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "other",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "other",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g2",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R1"
+        },
+        {
+          "id": "a1",
+          "title": "Quiz 1",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a2",
+          "title": "Lab 2",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a3",
+          "title": "Quiz 3",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R2"
+        },
+        {
+          "id": "a6",
+          "title": "Quiz 6",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a8",
+          "title": "Essay 8",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a9",
+          "title": "Lab 9",
+          "date": "2026-10-15",
+          "tagIds": ["t2", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a10",
+          "title": "Lab 10",
+          "date": "2026-09-20",
+          "tagIds": ["t2", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R3"
+        },
+        {
+          "id": "a11",
+          "title": "Quiz 11",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R4"
+        },
+        {
+          "id": "a12",
+          "title": "Quiz 12",
+          "date": "2026-09-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a13",
+          "title": "Lab 13",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "complete",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "maxPoints": 1
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "R1-1", 2, -1, { "critNote": "Say more of R1-1" }],
+          ["a0", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a1", "t2", 0, 0, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "t6", 0, 0],
+          ["a2", "t3", 22, 0, { "outOf": 16 }],
+          ["a2", "t5", 22, 0, { "outOf": 16 }],
+          ["a3", "R2-1", 4, 0, { "critNote": "Say more of R2-1" }],
+          ["a3", "R2-2", 2, 1],
+          ["a6", "t1", 0, 0],
+          ["a6", "t4", 0, 0],
+          ["a7", "t1", 0, 0, { "note": "Well done a7.\n\nCheck it again.", "outOf": 8 }],
+          ["a7", "t4", 0, 0, { "outOf": 8 }],
+          ["a8", "t1", 20, 0],
+          ["a8", "t6", 20, 0],
+          ["a9", "t2", 2, 0],
+          ["a9", "t4", 1, 1],
+          ["a10", "R3-1", 2, -1, { "critNote": "Say more of R3-1" }],
+          ["a10", "R3-2", 2, 0],
+          ["a12", "t2", 0, 0, { "note": "Well done a12.\n\nCheck it again." }],
+          ["a12", "t6", 0, 0],
+          ["a13", "t2", 0, 0],
+          ["a13", "t6", 0, 0]
+        ],
+        "y": [
+          ["a1", "t2", 1, 0],
+          ["a1", "t6", 1, 0],
+          ["a2", "t3", 0, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t5", 0, 0],
+          ["a3", "R2-1", 1, 0, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "R2-2", 3, -1],
+          ["a10", "R3-1", 1, 1],
+          ["a10", "R3-2", 1, 0, { "critBeyond": "Went beyond R3-2" }],
+          ["a11", "R4-1", 4, -1],
+          ["a11", "R4-2", 1, 0, { "critNote": "Say more of R4-2" }],
+          ["a0", "R1-1", 2, -1],
+          ["a0", "R1-2", 1, 0],
+          ["a7", "t1", 0, 0, { "outOf": 8 }],
+          ["a7", "t4", 0, 0, { "outOf": 8 }],
+          ["a8", "t1", 20, 0],
+          ["a8", "t6", 20, 0],
+          ["a9", "t2", 2, 0],
+          ["a9", "t4", 1, 1],
+          ["a13", "t2", 0, 0],
+          ["a13", "t6", 0, 0]
+        ],
+        "z": [
+          ["a7", "t1", 0, 0, { "outOf": 8 }],
+          ["a7", "t4", 0, 0, { "outOf": 8 }]
+        ]
+      },
+      "statuses": {
+        "x:a0": "LATE",
+        "x:a2": "LATE",
+        "x:a7": "EXC",
+        "x:a10": "NS",
+        "x:a11": "EXC",
+        "x:a13": "EXC",
+        "y:a0": "NS",
+        "y:a2": "EXC",
+        "y:a3": "LATE",
+        "y:a6": "LATE",
+        "y:a7": "EXC",
+        "y:a8": "LATE",
+        "y:a9": "LATE",
+        "y:a10": "EXC",
+        "y:a11": "NS",
+        "y:a12": "NS"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": { "s6": { "level": 2, "reason": "Private reason for x on s6", "date": "2026-10-01" } },
+        "y": {
+          "s5": { "level": 3, "reason": "Private reason for y on s5", "date": "" },
+          "s6": { "level": 1, "reason": "Private reason for y on s6", "date": "2026-10-01" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "ie" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "language_goals" } }
+      },
+      "readings": {},
+      "ticks": { "x:a3": ["box12"], "y:a3": ["box01"] }
+    },
+    {
+      "id": "reported-5",
+      "course": { "name": "Made Up 10", "gradingSystem": "letter", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "mode",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": true,
+        "reportingTerms": []
+      },
+      "categories": [],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": false },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": false }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g0",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g0",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": "g0",
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g2",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g1",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g1",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "100200" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a1",
+          "title": "Essay 1",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R1"
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R2"
+        },
+        {
+          "id": "a4",
+          "title": "Essay 4",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a5",
+          "title": "Essay 5",
+          "date": "",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a6",
+          "title": "Quiz 6",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R3"
+        },
+        {
+          "id": "a8",
+          "title": "Lab 8",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a9",
+          "title": "Quiz 9",
+          "date": "2027-07-01",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a11",
+          "title": "Quiz 11",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a12",
+          "title": "Quiz 12",
+          "date": "2026-10-15",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R4"
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "t3", 0, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t5", 0, 0],
+          ["a1", "t3", 0, 0],
+          ["a1", "t5", 0, 0],
+          ["a2", "R1-1", 2, 0],
+          ["a2", "R1-2", 4, 0],
+          ["a3", "R2-1", 3, 0],
+          ["a3", "R2-2", 3, 1],
+          ["a4", "t1", 2, -1],
+          ["a4", "t6", 4, 0],
+          ["a5", "t2", 16, 0],
+          ["a5", "t5", 16, 0],
+          ["a6", "t3", 2, 0],
+          ["a6", "t6", 2, 1],
+          ["a7", "R3-1", 2, 0],
+          ["a7", "R3-2", 1, 1, { "critBeyond": "Went beyond R3-2" }],
+          ["a8", "t3", 1, 0],
+          ["a8", "t6", 2, -1],
+          ["a9", "t2", 0, 0, { "note": "Well done a9.\n\nCheck it again." }],
+          ["a9", "t5", 0, 0],
+          ["a12", "R4-1", 2, 0],
+          ["a12", "R4-2", 1, 0, { "critNote": "Say more of R4-2" }]
+        ],
+        "y": [
+          ["a0", "t3", 1, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t5", 1, 0],
+          ["a1", "t3", 0, 0, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "t5", 0, 0],
+          ["a3", "R2-1", 2, 0, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "R2-2", 2, -1, { "critNote": "Say more of R2-2" }],
+          ["a4", "t1", 3, 0],
+          ["a4", "t6", 3, -1],
+          ["a7", "R3-1", 3, 1, { "note": "Well done a7.\n\nCheck it again.", "critBeyond": "Went beyond R3-1" }],
+          ["a7", "R3-2", 4, -1, { "critBeyond": "Went beyond R3-2" }],
+          ["a8", "t3", 2, 0],
+          ["a8", "t6", 2, -1],
+          ["a2", "R1-1", 2, 0],
+          ["a2", "R1-2", 4, 0, { "critNote": "Say more of R1-2" }],
+          ["a6", "t3", 2, 0],
+          ["a6", "t6", 2, 1],
+          ["a9", "t2", 0, 0],
+          ["a9", "t5", 0, 0],
+          ["a12", "R4-1", 2, 0],
+          ["a12", "R4-2", 1, 0]
+        ],
+        "z": [
+          ["a2", "R1-1", 2, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "R1-2", 4, 0],
+          ["a9", "t2", 0, 0, { "note": "Well done a9.\n\nCheck it again." }],
+          ["a9", "t5", 0, 0],
+          ["a12", "R4-1", 2, 0, { "critNote": "Say more of R4-1" }],
+          ["a12", "R4-2", 1, 0]
+        ]
+      },
+      "statuses": {
+        "x:a0": "NS",
+        "x:a1": "LATE",
+        "x:a4": "EXC",
+        "x:a8": "EXC",
+        "x:a9": "EXC",
+        "x:a11": "NS",
+        "y:a0": "EXC",
+        "y:a6": "NS",
+        "y:a7": "LATE",
+        "y:a11": "EXC"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": { "s4": { "level": 2, "reason": "Private reason for x on s4", "date": "2027-01-05" } },
+        "y": { "s1": { "level": 3, "reason": "Private reason for y on s1", "date": "2026-11-27" } }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "ie" } },
+        "y": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "iep_goals" } }
+      },
+      "readings": {},
+      "ticks": { "y:a3": ["box12"] }
+    },
+    {
+      "id": "reported-6",
+      "course": { "name": "Made Up 10", "gradingSystem": "both", "gradeLevel": "9", "block": "" },
+      "config": {
+        "calcMethod": "decayingAvg",
+        "coursesCountEqually": true,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Term 1", "starts_on": "2026-09-08", "ends_on": "2026-11-19" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-20", "ends_on": "2027-01-29" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-01-30", "ends_on": "2027-04-22" },
+          { "ordinal": 4, "label": "Term 4", "starts_on": "2027-04-23", "ends_on": "2027-06-24" }
+        ]
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "points", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "percent", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [
+          { "id": "sub", "name": "Science" },
+          { "id": "other", "name": "Art" }
+        ],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": false },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": true }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g1",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": null,
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": "g0",
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g0",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "other",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "other",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g0",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        { "id": "x", "firstName": "Anastasia", "preferred": "Ana", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Same", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Quiz 0",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a1",
+          "title": "Quiz 1",
+          "date": "2027-01-20",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "dibels"
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "2027-07-01",
+          "tagIds": ["t2", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a3",
+          "title": "Quiz 3",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        },
+        {
+          "id": "a4",
+          "title": "Quiz 4",
+          "date": "2026-10-15",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a5",
+          "title": "Essay 5",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1
+        },
+        {
+          "id": "a6",
+          "title": "Essay 6",
+          "date": "2027-04-02",
+          "tagIds": [],
+          "categoryId": "c1",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a7",
+          "title": "Essay 7",
+          "date": "2026-11-27",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a8",
+          "title": "Essay 8",
+          "date": "2027-01-20",
+          "tagIds": ["t3", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R2"
+        },
+        {
+          "id": "a9",
+          "title": "Lab 9",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R3"
+        },
+        {
+          "id": "a10",
+          "title": "Quiz 10",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R4"
+        },
+        {
+          "id": "a11",
+          "title": "Lab 11",
+          "date": "2027-07-01",
+          "tagIds": ["t2", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency"
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a2", "t2", 16, 0, { "note": "Well done a2.\n\nCheck it again.", "outOf": 16 }],
+          ["a2", "t4", 16, 0, { "outOf": 16 }],
+          ["a3", "t3", 6, 0],
+          ["a3", "t5", 6, 0],
+          ["a4", "R1-1", 3, 0],
+          ["a4", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a7", "t2", 1, 1],
+          ["a7", "t5", 1, 0],
+          ["a8", "R2-1", 3, 0, { "note": "Well done a8.\n\nCheck it again." }],
+          ["a8", "R2-2", 1, 1],
+          ["a9", "R3-1", 4, 0],
+          ["a9", "R3-2", 1, 0],
+          ["a10", "R4-1", 1, 1, { "note": "Well done a10.\n\nCheck it again." }],
+          ["a10", "R4-2", 4, 0, { "critNote": "Say more of R4-2" }],
+          ["a11", "t2", 2, 0],
+          ["a11", "t5", 1, 0],
+          ["a6", "overall", 3, 0, { "note": "Said of the whole." }]
+        ],
+        "y": [
+          ["a0", "R1-1", 4, -1, { "critNote": "Say more of R1-1" }],
+          ["a0", "R1-2", 2, 1],
+          ["a2", "t2", 20, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t4", 20, 0],
+          ["a3", "t3", 7.5, 0],
+          ["a3", "t5", 7.5, 0],
+          ["a4", "R1-1", 4, 0],
+          ["a4", "R1-2", 4, 0],
+          ["a11", "t2", 1, 0],
+          ["a11", "t5", 1, 0],
+          ["a7", "t2", 1, 1, { "note": "Well done a7.\n\nCheck it again." }],
+          ["a7", "t5", 1, 0],
+          ["a8", "R2-1", 3, 0, { "note": "Well done a8.\n\nCheck it again." }],
+          ["a8", "R2-2", 1, 1, { "critNote": "Say more of R2-2" }],
+          ["a10", "R4-1", 1, 1, { "critNote": "Say more of R4-1" }],
+          ["a10", "R4-2", 4, 0],
+          ["a6", "overall", 2, -1, { "note": "Said of the whole." }]
+        ],
+        "z": [
+          ["a7", "t2", 1, 1, { "note": "Well done a7.\n\nCheck it again." }],
+          ["a7", "t5", 1, 0],
+          ["a8", "R2-1", 3, 0, { "note": "Well done a8.\n\nCheck it again.", "critNote": "Say more of R2-1" }],
+          ["a8", "R2-2", 1, 1]
+        ]
+      },
+      "statuses": {
+        "x:a2": "EXC",
+        "x:a7": "EXC",
+        "x:a8": "LATE",
+        "x:a11": "EXC",
+        "y:a0": "EXC",
+        "y:a1": "NS",
+        "y:a2": "NS",
+        "y:a5": "NS",
+        "y:a9": "EXC",
+        "y:a11": "NS"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": {
+          "s4": { "level": 1, "reason": "Private reason for x on s4", "date": "" },
+          "s6": { "level": 3, "reason": "Private reason for x on s6", "date": "2027-01-05" }
+        },
+        "y": {
+          "s1": { "level": 4, "reason": "Private reason for y on s1", "date": "2026-11-27" },
+          "s2": { "level": 3, "reason": "Private reason for y on s2", "date": "" },
+          "s4": { "level": 3, "reason": "Private reason for y on s4", "date": "2026-11-27" },
+          "s6": { "level": 4, "reason": "Private reason for y on s6", "date": "2026-11-27" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "iep_goals" }, "term-2": { "reportingBasis": "language_goals" } },
+        "y": { "term-1": { "reportingBasis": "ie" }, "term-2": { "reportingBasis": "language_goals" } }
+      },
+      "readings": {
+        "x:a1": { "boy": { "orfWrc": 100, "orfErrors": 4, "mazeCorrect": 20, "mazeIncorrect": 2 } },
+        "y:a1": {
+          "boy": { "orfWrc": 130, "orfErrors": 4, "mazeCorrect": 20, "mazeIncorrect": 2 },
+          "moy": { "orfWrc": 150, "orfErrors": 1, "mazeCorrect": null, "mazeIncorrect": null }
+        }
+      },
+      "ticks": { "x:a8": ["box01"], "y:a8": ["box01"], "z:a8": ["box00"] }
+    },
+    {
+      "id": "reported-7",
+      "course": { "name": "Made Up 10", "gradingSystem": "letter", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": true,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "student_page_enabled": true,
+        "return_grades": "on_return"
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "points", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": null,
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": null,
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": null,
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": null,
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "100200" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "",
+          "tagIds": ["t2", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "",
+          "tagIds": ["t2", "t5"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R1",
+          "weight": 2
+        },
+        {
+          "id": "a3",
+          "title": "Lab 3",
+          "date": "2026-12-10",
+          "tagIds": [],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "weight": 0.5
+        },
+        {
+          "id": "a4",
+          "title": "Lab 4",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]]
+        },
+        {
+          "id": "a5",
+          "title": "Lab 5",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "weight": 3
+        },
+        {
+          "id": "a6",
+          "title": "Lab 6",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a7",
+          "title": "Essay 7",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R2",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "weight": 2
+        },
+        {
+          "id": "a8",
+          "title": "Quiz 8",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R3",
+          "weight": 0.5
+        },
+        {
+          "id": "a10",
+          "title": "Quiz 10",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a11",
+          "title": "Quiz 11",
+          "date": "2026-12-10",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "maxPoints": 1,
+          "weight": 3
+        },
+        {
+          "id": "a12",
+          "title": "Lab 12",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a13",
+          "title": "Lab 13",
+          "date": "2026-09-20",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "weight": 2
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "t2", 20, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t6", 20, 0],
+          ["a2", "R1-1", 4, 0],
+          ["a2", "R1-2", 3, -1],
+          ["a4", "t1", 0.75, 0],
+          ["a4", "t5", 0.75, 0],
+          ["a5", "t3", 3, 1],
+          ["a5", "t5", 2, 0],
+          ["a6", "t3", 20, 0],
+          ["a6", "t5", 20, 0],
+          ["a7", "R2-1", 4, -1],
+          ["a7", "R2-2", 3, 1, { "critNote": "Say more of R2-2" }],
+          ["a10", "t1", 4, -1, { "note": "Well done a10.\n\nCheck it again." }],
+          ["a10", "t4", 4, 0],
+          ["a11", "t2", 1, 0],
+          ["a11", "t6", 1, 0],
+          ["a12", "t2", 1, 0],
+          ["a12", "t6", 1, 0],
+          ["a13", "t1", 7.5, 0],
+          ["a13", "t5", 7.5, 0],
+          ["a3", "overall", 4, 0, { "note": "Said of the whole." }]
+        ],
+        "y": [
+          ["a6", "t3", 9, 0, { "note": "Well done a6.\n\nCheck it again.", "outOf": 16 }],
+          ["a6", "t5", 9, 0, { "outOf": 16 }],
+          ["a8", "R3-1", 1, 0, { "critNote": "Say more of R3-1" }],
+          ["a8", "R3-2", 4, 0],
+          ["a10", "t1", 2, 0, { "note": "Well done a10.\n\nCheck it again." }],
+          ["a10", "t4", 2, 1],
+          ["a13", "t1", 3.5, 0, { "note": "Well done a13.\n\nCheck it again." }],
+          ["a13", "t5", 3.5, 0],
+          ["a0", "t2", 20, 0],
+          ["a0", "t6", 20, 0],
+          ["a2", "R1-1", 4, 0, { "critNote": "Say more of R1-1" }],
+          ["a2", "R1-2", 3, -1, { "critNote": "Say more of R1-2" }],
+          ["a4", "t1", 0.75, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t5", 0.75, 0],
+          ["a5", "t3", 3, 1],
+          ["a5", "t5", 2, 0],
+          ["a7", "R2-1", 4, -1],
+          ["a7", "R2-2", 3, 1, { "critNote": "Say more of R2-2" }],
+          ["a11", "t2", 1, 0],
+          ["a11", "t6", 1, 0],
+          ["a3", "overall", 4, 0, { "note": "Said of the whole." }]
+        ],
+        "z": [
+          ["a0", "t2", 20, 0],
+          ["a0", "t6", 20, 0],
+          ["a4", "t1", 0.75, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t5", 0.75, 0],
+          ["a5", "t3", 3, 1],
+          ["a5", "t5", 2, 0],
+          ["a7", "R2-1", 4, -1],
+          ["a7", "R2-2", 3, 1]
+        ]
+      },
+      "statuses": {
+        "x:a0": "LATE",
+        "x:a3": "LATE",
+        "x:a4": "LATE",
+        "x:a5": "LATE",
+        "x:a6": "NS",
+        "y:a7": "LATE",
+        "y:a8": "EXC",
+        "y:a12": "EXC",
+        "y:a13": "LATE"
+      },
+      "drafts": {
+        "a0": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0.5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0.5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a2": {
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R1-1": { "value": 1, "modifier": 0, "comment": null },
+                "R1-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          }
+        },
+        "a3": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": { "overall": { "value": 1, "modifier": 0, "comment": null } },
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": { "overall": { "value": 1, "modifier": 0, "comment": null } },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a4": {},
+        "a5": {
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t3": { "value": 1, "modifier": 0, "comment": null },
+                "t5": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a6": {
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0.5,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a7": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R2-1": { "value": 1, "modifier": 0, "comment": null },
+                "R2-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R2-1": { "value": 1, "modifier": 0, "comment": null },
+                "R2-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          }
+        },
+        "a8": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R3-1": { "value": 1, "modifier": 0, "comment": null },
+                "R3-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R3-1": { "value": 1, "modifier": 0, "comment": null },
+                "R3-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {
+                "R3-1": { "value": 1, "modifier": 0, "comment": null },
+                "R3-2": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "checks": []
+            }
+          }
+        },
+        "a10": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t1": { "value": 1, "modifier": 0, "comment": null },
+                "t4": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t1": { "value": 1, "modifier": 0, "comment": null },
+                "t4": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a11": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": 0,
+              "modifier": 0,
+              "comment": null,
+              "tags": {},
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a12": {
+          "x": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t2": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "y": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t2": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          },
+          "z": {
+            "is_draft": true,
+            "returned_at": "2026-10-20T18:00:00Z",
+            "returned_copy": {
+              "v": 1,
+              "value": null,
+              "modifier": 0,
+              "comment": null,
+              "tags": {
+                "t2": { "value": 1, "modifier": 0, "comment": null },
+                "t6": { "value": 1, "modifier": 0, "comment": null }
+              },
+              "criteria": {},
+              "checks": []
+            }
+          }
+        },
+        "a13": {}
+      },
+      "byHand": {
+        "x": {
+          "s2": { "level": 2, "reason": "Private reason for x on s2", "date": "2027-01-05" },
+          "s6": { "level": 1, "reason": "Private reason for x on s6", "date": "2026-11-27" }
+        },
+        "y": { "s4": { "level": 4, "reason": "Private reason for y on s4", "date": "2027-01-05" } }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "ie" }, "term-2": { "reportingBasis": "ie" } },
+        "y": { "term-1": { "reportingBasis": "language_goals" }, "term-2": { "reportingBasis": "language_goals" } }
+      },
+      "readings": {},
+      "ticks": { "x:a7": ["box01"], "y:a7": ["box01"], "z:a7": ["box01"] }
+    },
+    {
+      "id": "reported-8",
+      "course": { "name": "Made Up 10", "gradingSystem": "both", "gradeLevel": "10", "block": "" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": true,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "recentScoreLimit": 3
+      },
+      "categories": [],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": null,
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": null,
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": null,
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": null,
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3"],
+      "students": [
+        { "id": "x", "firstName": "Anastasia", "preferred": "Ana", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Same", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Same", "studentNumber": "100200" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Lab 0",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a1",
+          "title": "Essay 1",
+          "date": "2027-01-20",
+          "tagIds": ["t3", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "weight": 2
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "2026-11-27",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "maxPoints": 1,
+          "weight": 0.5
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a4",
+          "title": "Lab 4",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "weight": 3
+        },
+        {
+          "id": "a5",
+          "title": "Quiz 5",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a6",
+          "title": "Essay 6",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "weight": 2
+        },
+        {
+          "id": "a9",
+          "title": "Quiz 9",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "weight": 0.5
+        },
+        {
+          "id": "a10",
+          "title": "Quiz 10",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a11",
+          "title": "Essay 11",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R2",
+          "weight": 3
+        },
+        {
+          "id": "a12",
+          "title": "Lab 12",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 10
+        },
+        {
+          "id": "a13",
+          "title": "Essay 13",
+          "date": "2026-12-10",
+          "tagIds": ["t1", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R3",
+          "weight": 2
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "R1-1", 3, 1, { "critNote": "Say more of R1-1" }],
+          ["a0", "R1-2", 3, 1],
+          ["a1", "t3", 6, 0, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "t4", 6, 0],
+          ["a2", "t2", 0, 0, { "note": "Well done a2.\n\nCheck it again." }],
+          ["a2", "t5", 0, 0],
+          ["a3", "t1", 2, 0, { "outOf": 16 }],
+          ["a3", "t4", 2, 0, { "outOf": 16 }],
+          ["a5", "t1", 0, 0],
+          ["a5", "t6", 0, 0],
+          ["a6", "t2", 4, -1],
+          ["a6", "t5", 1, 0],
+          ["a9", "t2", 4, -1],
+          ["a9", "t6", 4, 0],
+          ["a10", "R1-1", 2, 1, { "critNote": "Say more of R1-1" }],
+          ["a10", "R1-2", 4, -1, { "critNote": "Say more of R1-2" }],
+          ["a11", "R2-1", 1, 0, { "note": "Well done a11.\n\nCheck it again." }],
+          ["a11", "R2-2", 4, 0, { "critNote": "Say more of R2-2" }],
+          ["a12", "t1", 10, 0, { "note": "Well done a12.\n\nCheck it again." }],
+          ["a12", "t4", 10, 0]
+        ],
+        "y": [
+          ["a1", "t3", 3.5, 0],
+          ["a1", "t4", 3.5, 0],
+          ["a2", "t2", 1, 0],
+          ["a2", "t5", 1, 0],
+          ["a4", "t3", 4.5, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t4", 4.5, 0],
+          ["a5", "t1", 0, 0, { "note": "Well done a5.\n\nCheck it again." }],
+          ["a5", "t6", 0, 0],
+          ["a6", "t2", 2, 1, { "note": "Well done a6.\n\nCheck it again." }],
+          ["a6", "t5", 4, 0],
+          ["a10", "R1-1", 4, 0],
+          ["a10", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a11", "R2-1", 3, -1],
+          ["a11", "R2-2", 3, 1],
+          ["a12", "t1", 11, 0, { "note": "Well done a12.\n\nCheck it again." }],
+          ["a12", "t4", 11, 0],
+          ["a3", "t1", 2, 0, { "outOf": 16 }],
+          ["a3", "t4", 2, 0, { "outOf": 16 }],
+          ["a9", "t2", 4, -1, { "note": "Well done a9.\n\nCheck it again." }],
+          ["a9", "t6", 4, 0]
+        ],
+        "z": []
+      },
+      "statuses": {
+        "x:a2": "NS",
+        "x:a3": "EXC",
+        "x:a6": "NS",
+        "x:a10": "EXC",
+        "x:a13": "NS",
+        "y:a1": "LATE",
+        "y:a2": "LATE",
+        "y:a3": "EXC",
+        "y:a4": "LATE",
+        "y:a5": "NS",
+        "y:a6": "LATE",
+        "y:a9": "NS",
+        "y:a10": "NS",
+        "y:a13": "NS"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": {},
+        "y": {
+          "s3": { "level": 4, "reason": "Private reason for y on s3", "date": "2027-01-05" },
+          "s6": { "level": 2, "reason": "Private reason for y on s6", "date": "2026-11-27" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "language_goals" } },
+        "y": { "term-1": { "reportingBasis": "ie" }, "term-2": { "reportingBasis": "language_goals" } }
+      },
+      "readings": {},
+      "ticks": { "x:a11": ["box01"], "y:a11": ["box12"] }
+    },
+    {
+      "id": "reported-9",
+      "course": { "name": "Made Up 10", "gradingSystem": "proficiency", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": true,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "student_page_enabled": true,
+        "return_grades": "on_return",
+        "levelOrder": "asc"
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "points", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": null,
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": null,
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": null,
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": null,
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        { "id": "x", "firstName": "Anastasia", "preferred": "Ana", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Same", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Same", "studentNumber": "100200" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Lab 0",
+          "date": "",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 20
+        },
+        {
+          "id": "a1",
+          "title": "Lab 1",
+          "date": "2026-12-10",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "weight": 2
+        },
+        {
+          "id": "a2",
+          "title": "Quiz 2",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R1",
+          "weight": 0.5
+        },
+        { "id": "a3", "title": "Essay 3", "date": "", "tagIds": [], "categoryId": null, "scoreMode": "proficiency" },
+        {
+          "id": "a4",
+          "title": "Quiz 4",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1,
+          "weight": 3
+        },
+        {
+          "id": "a5",
+          "title": "Quiz 5",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a6",
+          "title": "Lab 6",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "weight": 2
+        },
+        {
+          "id": "a7",
+          "title": "Essay 7",
+          "date": "",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R2",
+          "weight": 0.5
+        },
+        {
+          "id": "a8",
+          "title": "Lab 8",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t5"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a9",
+          "title": "Quiz 9",
+          "date": "2026-12-10",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R3",
+          "weight": 3
+        },
+        {
+          "id": "a10",
+          "title": "Essay 10",
+          "date": "",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R4"
+        },
+        {
+          "id": "a11",
+          "title": "Quiz 11",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R1",
+          "weight": 2
+        },
+        {
+          "id": "a12",
+          "title": "Essay 12",
+          "date": "",
+          "tagIds": ["t2", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "weight": 0.5
+        },
+        {
+          "id": "a13",
+          "title": "Essay 13",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a1", "t1", 0, 0],
+          ["a1", "t5", 0, 0],
+          ["a4", "t1", 1, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "t4", 1, 0],
+          ["a5", "t1", 20, 0],
+          ["a5", "t4", 20, 0],
+          ["a7", "R2-1", 4, 0, { "note": "Well done a7.\n\nCheck it again." }],
+          ["a7", "R2-2", 3, -1, { "critNote": "Say more of R2-2" }],
+          ["a8", "t1", 1, 0],
+          ["a8", "t5", 1, 0],
+          ["a9", "R3-1", 2, 1, { "critBeyond": "Went beyond R3-1" }],
+          ["a9", "R3-2", 1, 1],
+          ["a10", "R4-1", 1, 1, { "note": "Well done a10.\n\nCheck it again.", "critNote": "Say more of R4-1" }],
+          ["a10", "R4-2", 4, 0, { "critNote": "Say more of R4-2" }],
+          ["a11", "R1-1", 1, 0],
+          ["a11", "R1-2", 1, 0],
+          ["a13", "t1", 8.25, 0, { "note": "Well done a13.\n\nCheck it again." }],
+          ["a13", "t4", 8.25, 0]
+        ],
+        "y": [
+          ["a0", "t1", 9, 0],
+          ["a0", "t6", 9, 0],
+          ["a2", "R1-1", 3, 0, { "note": "Well done a2.\n\nCheck it again.", "critNote": "Say more of R1-1" }],
+          ["a2", "R1-2", 3, 0],
+          ["a6", "t3", 4, 0, { "note": "Well done a6.\n\nCheck it again." }],
+          ["a6", "t5", 3, 0],
+          ["a7", "R2-1", 3, -1, { "critNote": "Say more of R2-1" }],
+          ["a7", "R2-2", 3, 1, { "critNote": "Say more of R2-2" }],
+          ["a10", "R4-1", 3, 0],
+          ["a10", "R4-2", 3, 0],
+          ["a13", "t1", 0, 0, { "note": "Well done a13.\n\nCheck it again." }],
+          ["a13", "t4", 0, 0],
+          ["a1", "t1", 0, 0],
+          ["a1", "t5", 0, 0],
+          ["a4", "t1", 1, 0],
+          ["a4", "t4", 1, 0],
+          ["a5", "t1", 20, 0],
+          ["a5", "t4", 20, 0],
+          ["a8", "t1", 1, 0],
+          ["a8", "t5", 1, 0],
+          ["a11", "R1-1", 1, 0, { "note": "Well done a11.\n\nCheck it again.", "critNote": "Say more of R1-1" }],
+          ["a11", "R1-2", 1, 0],
+          ["a3", "overall", 2, 0, { "note": "Said of the whole." }]
+        ],
+        "z": [
+          ["a4", "t1", 1, 0],
+          ["a4", "t4", 1, 0],
+          ["a11", "R1-1", 1, 0],
+          ["a11", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }]
+        ]
+      },
+      "statuses": {
+        "x:a4": "EXC",
+        "x:a6": "NS",
+        "x:a7": "LATE",
+        "x:a8": "NS",
+        "x:a10": "EXC",
+        "x:a12": "NS",
+        "x:a13": "NS",
+        "y:a0": "NS",
+        "y:a1": "NS",
+        "y:a2": "NS",
+        "y:a3": "NS",
+        "y:a4": "NS",
+        "y:a5": "NS",
+        "y:a6": "NS",
+        "y:a7": "NS",
+        "y:a8": "NS",
+        "y:a9": "NS",
+        "y:a10": "NS",
+        "y:a11": "NS",
+        "y:a12": "NS",
+        "y:a13": "NS"
+      },
+      "drafts": {
+        "a0": { "y": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a1": { "z": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a2": {
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a3": { "y": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a4": { "y": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a5": {},
+        "a6": {
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a7": {
+          "x": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a8": {
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a9": {
+          "x": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "y": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a10": { "z": { "is_draft": true, "returned_at": null, "returned_copy": null } },
+        "a11": {
+          "x": { "is_draft": true, "returned_at": null, "returned_copy": null },
+          "z": { "is_draft": true, "returned_at": null, "returned_copy": null }
+        },
+        "a12": {},
+        "a13": {}
+      },
+      "byHand": {
+        "x": { "s6": { "level": 1, "reason": "Private reason for x on s6", "date": "" } },
+        "y": {
+          "s3": { "level": 3, "reason": "Private reason for y on s3", "date": "2027-01-05" },
+          "s5": { "level": 2, "reason": "Private reason for y on s5", "date": "2026-11-27" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "iep_goals" }, "term-2": { "reportingBasis": "iep_goals" } },
+        "y": { "term-1": { "reportingBasis": "iep_goals" }, "term-2": { "reportingBasis": "grade" } }
+      },
+      "readings": {},
+      "ticks": { "x:a7": ["box00"], "y:a7": ["box00"] }
+    },
+    {
+      "id": "reported-10",
+      "course": { "name": "Made Up 10", "gradingSystem": "letter", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "highest",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": false,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ]
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "points", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": true },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": false }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g2",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g2",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": "g2",
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g1",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g1",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g1",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3", "R4"],
+      "students": [
+        { "id": "x", "firstName": "Anastasia", "preferred": "Ana", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Same", "studentNumber": "100200" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Same", "studentNumber": "" }
+      ],
+      "work": [
+        {
+          "id": "a1",
+          "title": "Quiz 1",
+          "date": "2027-01-20",
+          "tagIds": ["t2", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "rubricId": "R1"
+        },
+        {
+          "id": "a2",
+          "title": "Essay 2",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "weight": 2
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2027-07-01",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "complete",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "maxPoints": 1,
+          "weight": 0.5
+        },
+        {
+          "id": "a4",
+          "title": "Essay 4",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a5",
+          "title": "Quiz 5",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "weight": 3
+        },
+        {
+          "id": "a6",
+          "title": "Lab 6",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "weight": 2
+        },
+        {
+          "id": "a8",
+          "title": "Quiz 8",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R2",
+          "weight": 0.5
+        },
+        {
+          "id": "a9",
+          "title": "Essay 9",
+          "date": "",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        },
+        {
+          "id": "a10",
+          "title": "Essay 10",
+          "date": "2027-07-01",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "rubricId": "R3",
+          "weight": 3
+        },
+        {
+          "id": "a11",
+          "title": "Essay 11",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "complete",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "maxPoints": 1
+        },
+        {
+          "id": "a13",
+          "title": "Essay 13",
+          "date": "2026-10-15",
+          "tagIds": ["t3", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "weight": 2
+        },
+        {
+          "id": "a15",
+          "title": "Essay 15",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]],
+          "weight": 0.5
+        },
+        {
+          "id": "a16",
+          "title": "Lab 16",
+          "date": "",
+          "tagIds": ["t2", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "rubricId": "R4"
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a1", "R1-1", 2, 1, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "R1-2", 2, 1],
+          ["a3", "t3", 0, 0],
+          ["a3", "t6", 0, 0],
+          ["a4", "R1-1", 2, -1, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "R1-2", 3, 0, { "critNote": "Say more of R1-2" }],
+          ["a5", "t3", 20, 0],
+          ["a5", "t4", 20, 0],
+          ["a7", "t1", 20, 0, { "outOf": 16 }],
+          ["a7", "t6", 20, 0, { "outOf": 16 }],
+          ["a9", "t3", 0, 0, { "note": "Well done a9.\n\nCheck it again." }],
+          ["a9", "t5", 0, 0],
+          ["a10", "R3-1", 2, 1, { "critNote": "Say more of R3-1", "critBeyond": "Went beyond R3-1" }],
+          ["a10", "R3-2", 2, 1],
+          ["a11", "t1", 0, 0, { "note": "Well done a11.\n\nCheck it again." }],
+          ["a11", "t4", 0, 0],
+          ["a13", "t3", 22, 0],
+          ["a13", "t5", 22, 0],
+          ["a15", "t1", 1, 1],
+          ["a15", "t6", 1, 1],
+          ["a16", "R4-1", 4, 0, { "note": "Well done a16.\n\nCheck it again." }],
+          ["a16", "R4-2", 3, 0]
+        ],
+        "y": [
+          ["a2", "t3", 20, 0, { "outOf": 16 }],
+          ["a2", "t5", 20, 0, { "outOf": 16 }],
+          ["a4", "R1-1", 4, 0, { "note": "Well done a4.\n\nCheck it again." }],
+          ["a4", "R1-2", 1, 0, { "critNote": "Say more of R1-2" }],
+          ["a5", "t3", 22, 0],
+          ["a5", "t4", 22, 0],
+          ["a6", "R1-1", 3, 0],
+          ["a6", "R1-2", 3, 0],
+          ["a7", "t1", 9, 0],
+          ["a7", "t6", 9, 0],
+          ["a8", "R2-1", 4, -1, { "critNote": "Say more of R2-1" }],
+          ["a8", "R2-2", 2, -1],
+          ["a9", "t3", 6, 0, { "note": "Well done a9.\n\nCheck it again." }],
+          ["a9", "t5", 6, 0],
+          ["a13", "t3", 20, 0],
+          ["a13", "t5", 20, 0],
+          ["a1", "R1-1", 2, 1, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "R1-2", 2, 1],
+          ["a3", "t3", 0, 0],
+          ["a3", "t6", 0, 0],
+          ["a10", "R3-1", 2, 1, { "note": "Well done a10.\n\nCheck it again." }],
+          ["a10", "R3-2", 2, 1, { "critBeyond": "Went beyond R3-2" }],
+          ["a11", "t1", 0, 0],
+          ["a11", "t4", 0, 0],
+          ["a15", "t1", 1, 1],
+          ["a15", "t6", 1, 1]
+        ],
+        "z": [
+          ["a10", "R3-1", 2, 1, { "critNote": "Say more of R3-1", "critBeyond": "Went beyond R3-1" }],
+          ["a10", "R3-2", 2, 1],
+          ["a11", "t1", 0, 0],
+          ["a11", "t4", 0, 0]
+        ]
+      },
+      "statuses": {
+        "x:a4": "LATE",
+        "x:a7": "LATE",
+        "x:a11": "EXC",
+        "x:a13": "EXC",
+        "x:a15": "LATE",
+        "y:a1": "NS",
+        "y:a2": "NS",
+        "y:a3": "NS",
+        "y:a4": "NS",
+        "y:a5": "NS",
+        "y:a6": "NS",
+        "y:a7": "NS",
+        "y:a8": "NS",
+        "y:a9": "NS",
+        "y:a10": "NS",
+        "y:a11": "NS",
+        "y:a13": "NS",
+        "y:a15": "NS",
+        "y:a16": "NS"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": {
+          "s2": { "level": 3, "reason": "Private reason for x on s2", "date": "2026-10-01" },
+          "s6": { "level": 4, "reason": "Private reason for x on s6", "date": "2026-11-27" }
+        },
+        "y": {
+          "s2": { "level": 3, "reason": "Private reason for y on s2", "date": "2027-01-05" },
+          "s3": { "level": 2, "reason": "Private reason for y on s3", "date": "2027-01-05" },
+          "s5": { "level": 1, "reason": "Private reason for y on s5", "date": "2026-11-27" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "iep_goals" }, "term-2": { "reportingBasis": "grade" } }
+      },
+      "readings": {},
+      "ticks": { "y:a8": ["box00"] }
+    },
+    {
+      "id": "reported-11",
+      "course": { "name": "Made Up 10", "gradingSystem": "both", "gradeLevel": "10", "block": "" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": false,
+        "foldersCountAsOne": true,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ]
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 20, "calcMode": "points", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 30, "calcMode": "percent", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 50, "calcMode": "percent", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [{ "id": "sub", "name": "Science" }],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": false },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": true },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": true }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": null,
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g1",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": "g2",
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": null,
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "sub",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": null,
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "sub",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g0",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2", "R3"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Quiz 0",
+          "date": "",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a1",
+          "title": "Lab 1",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "maxPoints": 1,
+          "weight": 2
+        },
+        {
+          "id": "a2",
+          "title": "Lab 2",
+          "date": "2026-10-15",
+          "tagIds": ["t2", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "weight": 0.5
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2027-04-02",
+          "tagIds": ["t2", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a4",
+          "title": "Essay 4",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "weight": 3
+        },
+        {
+          "id": "a5",
+          "title": "Essay 5",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t6"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1"
+        },
+        {
+          "id": "a6",
+          "title": "Essay 6",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "weight": 2
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "2026-11-27",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 20,
+          "weight": 0.5
+        },
+        {
+          "id": "a8",
+          "title": "Essay 8",
+          "date": "2027-04-02",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a10",
+          "title": "Quiz 10",
+          "date": "2027-01-20",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "weight": 3
+        },
+        {
+          "id": "a11",
+          "title": "Lab 11",
+          "date": "2027-07-01",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a12",
+          "title": "Essay 12",
+          "date": "2027-01-20",
+          "tagIds": ["t3", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R2",
+          "weight": 2
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a1", "t1", 1, 0],
+          ["a1", "t5", 1, 0],
+          ["a3", "t2", 0, 0],
+          ["a3", "t5", 0, 0],
+          ["a4", "t1", 0, 0],
+          ["a4", "t6", 0, 0],
+          ["a6", "t3", 3, 0],
+          ["a6", "t5", 2, -1],
+          ["a7", "t1", 0, 0],
+          ["a7", "t4", 0, 0],
+          ["a8", "t3", 2, 1, { "note": "Well done a8.\n\nCheck it again." }],
+          ["a8", "t6", 3, -1],
+          ["a11", "t1", 1, 0],
+          ["a11", "t4", 1, 0],
+          ["a12", "R2-1", 2, -1],
+          ["a12", "R2-2", 1, 0]
+        ]
+      },
+      "statuses": { "x:a0": "EXC", "x:a8": "EXC", "x:a10": "LATE", "x:a12": "NS" },
+      "drafts": {},
+      "byHand": { "x": {} },
+      "basis": { "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "ie" } } },
+      "readings": {},
+      "ticks": { "x:a12": ["box01"] }
+    },
+    {
+      "id": "reported-12",
+      "course": { "name": "Made Up 10", "gradingSystem": "letter", "gradeLevel": "10", "block": "A" },
+      "config": {
+        "calcMethod": "average",
+        "coursesCountEqually": true,
+        "foldersCountAsOne": true,
+        "reportingTerms": [
+          { "ordinal": 1, "label": "Fall", "starts_on": "2026-09-08", "ends_on": "2026-11-27" },
+          { "ordinal": 2, "label": "Term 2", "starts_on": "2026-11-30", "ends_on": "2027-02-26" },
+          { "ordinal": 3, "label": "Term 3", "starts_on": "2027-03-01", "ends_on": "2027-06-24" }
+        ],
+        "gradingScale": {
+          "boundaries": [
+            { "min": 86, "proficiency": 4 },
+            { "min": 73, "proficiency": 3 },
+            { "min": 50, "proficiency": 2 },
+            { "min": 0, "proficiency": 1 }
+          ],
+          "percents": { "1": 48, "2": 65, "3": 82, "4": 98 }
+        }
+      },
+      "categories": [
+        { "id": "c0", "name": "Labs", "weight": 0, "calcMode": "percent", "displayOrder": 0 },
+        { "id": "c1", "name": "Tests & Quizzes", "weight": 40, "calcMode": "points", "displayOrder": 1 },
+        { "id": "c2", "name": "Other", "weight": 60, "calcMode": "percent", "displayOrder": 2 }
+      ],
+      "map": {
+        "subjects": [
+          { "id": "sub", "name": "Science" },
+          { "id": "other", "name": "Art" }
+        ],
+        "competencyGroups": [
+          { "id": "g0", "name": "Folder g0", "sortOrder": 0, "countsAsOne": false },
+          { "id": "g1", "name": "Folder g1", "sortOrder": 1, "countsAsOne": false },
+          { "id": "g2", "name": "Folder g2", "sortOrder": 2, "countsAsOne": false },
+          { "id": "empty", "name": "Folder empty", "sortOrder": 3, "countsAsOne": false }
+        ],
+        "sections": [
+          {
+            "id": "s1",
+            "subject": "sub",
+            "name": "Section s1",
+            "shortName": "Short s1",
+            "groupId": "g0",
+            "tags": [{ "id": "t1", "label": "Competency s1" }]
+          },
+          {
+            "id": "s2",
+            "subject": "sub",
+            "name": "Section s2",
+            "shortName": "Short s2",
+            "groupId": "g0",
+            "tags": [{ "id": "t2", "label": "Competency s2" }]
+          },
+          {
+            "id": "s3",
+            "subject": "sub",
+            "name": "Section s3",
+            "shortName": "Short s3",
+            "groupId": null,
+            "tags": [{ "id": "t3", "label": "Competency s3" }]
+          },
+          {
+            "id": "s4",
+            "subject": "sub",
+            "name": "Section s4",
+            "shortName": "Short s4",
+            "groupId": "g2",
+            "tags": [{ "id": "t4", "label": "Competency s4" }]
+          },
+          {
+            "id": "s5",
+            "subject": "other",
+            "name": "Section s5",
+            "shortName": "Short s5",
+            "groupId": "g1",
+            "tags": [{ "id": "t5", "label": "Competency s5" }]
+          },
+          {
+            "id": "s6",
+            "subject": "other",
+            "name": "Section s6",
+            "shortName": "Short s6",
+            "groupId": "g0",
+            "tags": [{ "id": "t6", "label": "" }]
+          }
+        ]
+      },
+      "rubrics": ["R1", "R2"],
+      "students": [
+        {
+          "id": "x",
+          "firstName": "Anastasia",
+          "preferred": "Ana",
+          "lastName": "Number 0",
+          "studentNumber": "100200"
+        },
+        { "id": "y", "firstName": "Ben", "preferred": "", "lastName": "Number 1", "studentNumber": "" },
+        { "id": "z", "firstName": "Cy", "preferred": "Cy", "lastName": "Number 2", "studentNumber": "100200" }
+      ],
+      "work": [
+        {
+          "id": "a0",
+          "title": "Essay 0",
+          "date": "2026-12-10",
+          "tagIds": ["t3", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "maxPoints": 1
+        },
+        {
+          "id": "a1",
+          "title": "Quiz 1",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "rubricId": "R1",
+          "weight": 2
+        },
+        {
+          "id": "a2",
+          "title": "Essay 2",
+          "date": "2027-07-01",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c2",
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "weight": 0.5
+        },
+        {
+          "id": "a3",
+          "title": "Essay 3",
+          "date": "2026-12-10",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "proficiency",
+          "rubricId": "R2"
+        },
+        {
+          "id": "a4",
+          "title": "Quiz 4",
+          "date": "",
+          "tagIds": ["t1", "t4"],
+          "categoryId": "c0",
+          "scoreMode": "complete",
+          "maxPoints": 1,
+          "weight": 3
+        },
+        {
+          "id": "a5",
+          "title": "Lab 5",
+          "date": "2027-04-02",
+          "tagIds": ["t1", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 7.5
+        },
+        {
+          "id": "a6",
+          "title": "Quiz 6",
+          "date": "2026-11-27",
+          "tagIds": ["t2", "t5"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency",
+          "weight": 2
+        },
+        {
+          "id": "a7",
+          "title": "Lab 7",
+          "date": "",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 7.5,
+          "weight": 0.5
+        },
+        {
+          "id": "a9",
+          "title": "Essay 9",
+          "date": "2026-11-27",
+          "tagIds": ["t3", "t5"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "pair",
+          "pairs": [["x", "y"]]
+        },
+        {
+          "id": "a10",
+          "title": "Lab 10",
+          "date": "2026-11-27",
+          "tagIds": ["t2", "t4"],
+          "categoryId": "c1",
+          "scoreMode": "points",
+          "maxPoints": 10,
+          "weight": 3
+        },
+        {
+          "id": "a11",
+          "title": "Essay 11",
+          "date": "2027-07-01",
+          "tagIds": ["t3", "t6"],
+          "categoryId": "c0",
+          "scoreMode": "proficiency"
+        },
+        {
+          "id": "a13",
+          "title": "Quiz 13",
+          "date": "2026-10-15",
+          "tagIds": ["t1", "t4"],
+          "categoryId": null,
+          "scoreMode": "proficiency",
+          "collaboration": "group",
+          "groups": [["x", "y", "z"]],
+          "weight": 2
+        }
+      ],
+      "marks": {
+        "x": [
+          ["a0", "t3", 0, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t4", 0, 0],
+          ["a1", "R1-1", 2, 0, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "R1-2", 2, 1],
+          ["a2", "t3", 6, 0],
+          ["a2", "t6", 6, 0],
+          ["a3", "R2-1", 2, -1, { "note": "Well done a3.\n\nCheck it again." }],
+          ["a3", "R2-2", 3, 0],
+          ["a4", "t1", 1, 0],
+          ["a4", "t4", 1, 0],
+          ["a5", "t1", 8.25, 0],
+          ["a5", "t6", 8.25, 0],
+          ["a6", "t2", 1, 0],
+          ["a6", "t5", 1, 0],
+          ["a7", "t3", 3.5, 0],
+          ["a7", "t6", 3.5, 0],
+          ["a9", "t3", 2, 1],
+          ["a9", "t5", 1, 0],
+          ["a10", "t2", 0, 0],
+          ["a10", "t4", 0, 0],
+          ["a11", "t3", 1, 0],
+          ["a11", "t6", 4, -1]
+        ],
+        "y": [
+          ["a0", "t3", 0, 0, { "note": "Well done a0.\n\nCheck it again." }],
+          ["a0", "t4", 0, 0],
+          ["a1", "R1-1", 3, 0, { "note": "Well done a1.\n\nCheck it again." }],
+          ["a1", "R1-2", 4, 0],
+          ["a2", "t3", 7.5, 0],
+          ["a2", "t6", 7.5, 0],
+          ["a3", "R2-1", 1, 1, { "critNote": "Say more of R2-1" }],
+          ["a3", "R2-2", 2, -1],
+          ["a4", "t1", 0, 0],
+          ["a4", "t4", 0, 0],
+          ["a5", "t1", 7.5, 0],
+          ["a5", "t6", 7.5, 0],
+          ["a6", "t2", 2, 0, { "note": "Well done a6.\n\nCheck it again." }],
+          ["a6", "t5", 2, 0],
+          ["a7", "t3", 6, 0, { "note": "Well done a7.\n\nCheck it again." }],
+          ["a7", "t6", 6, 0],
+          ["a10", "t2", 10, 0],
+          ["a10", "t4", 10, 0],
+          ["a11", "t3", 2, 0],
+          ["a11", "t6", 1, 0],
+          ["a9", "t3", 2, 1],
+          ["a9", "t5", 1, 0]
+        ],
+        "z": []
+      },
+      "statuses": {
+        "x:a1": "LATE",
+        "x:a3": "EXC",
+        "x:a4": "LATE",
+        "x:a5": "LATE",
+        "x:a6": "LATE",
+        "x:a10": "EXC",
+        "x:a13": "LATE",
+        "y:a0": "LATE",
+        "y:a1": "LATE",
+        "y:a4": "EXC",
+        "y:a9": "NS",
+        "y:a10": "LATE"
+      },
+      "drafts": {},
+      "byHand": {
+        "x": { "s6": { "level": 3, "reason": "Private reason for x on s6", "date": "2026-10-01" } },
+        "y": {
+          "s2": { "level": 3, "reason": "Private reason for y on s2", "date": "2026-10-01" },
+          "s4": { "level": 1, "reason": "Private reason for y on s4", "date": "2027-01-05" }
+        }
+      },
+      "basis": {
+        "x": { "term-1": { "reportingBasis": "grade" }, "term-2": { "reportingBasis": "grade" } },
+        "y": { "term-1": { "reportingBasis": "iep_goals" }, "term-2": { "reportingBasis": "grade" } }
+      },
+      "readings": {},
+      "ticks": { "x:a3": ["box01"] }
+    }
+  ]
+}
