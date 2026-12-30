@@ -25,6 +25,8 @@ export const LABELS = {
   printWithout: 'Print Without It',
   whyDrafts: 'A rubric handout shows grades to students, so it leaves drafts out unless you return them.',
   returnFailed: 'Those grades couldn’t be returned, so nothing printed. Try again.',
+  print: 'Print',
+  printAnyway: 'Couldn’t confirm this class is up to date. Print the saved copy anyway?',
   // On the sheet.
   nameLine: 'Name',
   overall: 'Overall',

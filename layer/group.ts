@@ -71,6 +71,14 @@ export class GroupPress {
     if (isOut) return this.#giveWhileOut(edit);
     const row = this.#rowOf(edit);
     const isGroups = isShared(edit) && this.#isLinked();
+    if (isGroups && !isWithheld(was) && !this.#ownRows().has(row)) {
+      const isRepeat = isSame(was.parts[partKey(edit)]?.put, edit.put);
+      if (isRepeat && this.#receivers().some(peer => this.#hasOwn(peer, was, this.#apartFrom(peer)))) return;
+      if (this.#isOutnumbered(was)) {
+        this.#edit(edit.student, { part: 'separate', put: true });
+        return this.#putOn(edit.student, edit);
+      }
+    }
     this.#putOn(edit.student, edit, isGroups && !this.#ownRows().has(row));
     if (!isGroups || isWithheld(was)) return;
     for (const peer of this.#receivers()) {
@@ -82,6 +90,20 @@ export class GroupPress {
         this.#bring(this.#read(), peer, apart);
       }
     }
+  }
+
+  /** Whether at least two of the others have the same grade, and more of them than have this student's: a mark on this one is
+      then theirs alone (docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md). */
+  #isOutnumbered(was: MarkState): boolean {
+    const here = this.#receivers();
+    const isWith = (one: StudentId, other: StudentId): boolean => {
+      const apart = new Set([...this.#apartFrom(one), ...this.#apartFrom(other)]);
+      const theirs = this.#gradeOf(this.#read(one), apart);
+      return theirs.length > 0 && isAlike(theirs, this.#gradeOf(this.#read(other), apart));
+    };
+    const most = Math.max(0, ...here.map(one => here.filter(other => isWith(one, other)).length));
+    const mine = this.#hasGrade(this.#cell.student) ? 1 + here.filter(peer => this.#isAsMine(peer, was)).length : 1;
+    return most > mine;
   }
 
   /** Clears the student's grade, and that of everyone who shares it. Nobody is moved to Graded Separately by it. */

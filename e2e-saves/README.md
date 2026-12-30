@@ -34,4 +34,8 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 Only for a save where a grade, a comment or a student's work could be lost. Give it a value new to the run, read it back with `database.rows`, and see it fail once with the save broken. `saves.onSave` stands between the page and the database, for a save that is refused, slow or sent twice. `otherDevice()` opens the same teacher's second window, with nothing kept on it; one save from another device can also be `database.call`.
 
+No test marks Dev Elm's work in the shared class: `reports.spec.js` prints his report, and a grade not returned makes Print ask first. Type on Ada, Ben or Cleo, or on work of the test's own.
+
+A test that changes a class's settings, students or levels makes a class of its own (`own-class.js`, new layer only), with students no other file names, and `leavesNothing(test)` takes it away after the file. `heard(page, class)` waits until a page has sent all it had in a class and taken in what is new.
+
 A proof (`npm run prove`) whose fault is in `door/` or `layer/` is made, and replayed, with `FV_LAYER=new` before the command: the other layer never runs that code.

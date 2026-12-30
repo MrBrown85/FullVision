@@ -12,7 +12,7 @@ import { GradeState } from '../shared/grade-state.ts';
 import type { SheetStudent } from './printable.ts';
 import { canPrint, readSheetStudents } from './printable.ts';
 import { asHandout, readWorked } from './rubricSheets.ts';
-import { returnGrades } from './returns.ts';
+import { hasDraft, returnGrades } from './returns.ts';
 import { remember } from './undo.ts';
 
 /** cyrb53, as 14 hex digits: it only tells one sheet's words from another's. */
@@ -165,5 +165,5 @@ export function readDraftsLeftOut(
 /** Returns them. False when any is still a draft: then nothing may print. */
 export function returnLeftOut(classId: ClassId, assessmentId: AssessmentId, { students }: DraftsLeftOut): boolean {
   returnGrades(classId, assessmentId, students);
-  return !listOf(GradeState.draftsIn(classId, assessmentId, [...students])).length;
+  return !hasDraft(classId, assessmentId, students);
 }
