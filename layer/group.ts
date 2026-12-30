@@ -74,13 +74,9 @@ export class GroupPress {
     if (isGroups && !isWithheld(was) && !this.#ownRows().has(row)) {
       const isRepeat = isSame(was.parts[partKey(edit)]?.put, edit.put);
       if (isRepeat && this.#receivers().some(peer => this.#hasOwn(peer, was, this.#apartFrom(peer)))) return;
-      const most = this.#outnumberedBy(was);
-      if (most.length) {
-        this.#putOn(edit.student, edit);
-        const same = SCORES.has(edit.part) ? most.find(this.#hasMyScores) : undefined;
-        // Theirs now: with the group's comment too, or its next mark would set them apart.
-        if (same) return this.#bring(this.#read(same), edit.student, this.#apartFrom(same));
-        return this.#edit(edit.student, { part: 'separate', put: true });
+      if (this.#isOutnumbered(was)) {
+        this.#edit(edit.student, { part: 'separate', put: true });
+        return this.#putOn(edit.student, edit);
       }
     }
     this.#putOn(edit.student, edit, isGroups && !this.#ownRows().has(row));
@@ -96,27 +92,19 @@ export class GroupPress {
     }
   }
 
-  /** The others who share a grade, two or more, where they are more than have this student's: a mark on this one is then
-      theirs alone (docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md). */
-  #outnumberedBy(was: MarkState): readonly StudentId[] {
+  /** Whether at least two of the others have the same grade, and more of them than have this student's: a mark on this one is
+      then theirs alone (docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md). */
+  #isOutnumbered(was: MarkState): boolean {
     const here = this.#receivers();
     const isWith = (one: StudentId, other: StudentId): boolean => {
       const apart = new Set([...this.#apartFrom(one), ...this.#apartFrom(other)]);
       const theirs = this.#gradeOf(this.#read(one), apart);
       return theirs.length > 0 && isAlike(theirs, this.#gradeOf(this.#read(other), apart));
     };
-    const alike = here.map(one => here.filter(other => isWith(one, other)));
-    const most = Math.max(0, ...alike.map(({ length }) => length));
+    const most = Math.max(0, ...here.map(one => here.filter(other => isWith(one, other)).length));
     const mine = this.#hasGrade(this.#cell.student) ? 1 + here.filter(peer => this.#isAsMine(peer, was)).length : 1;
-    return most > mine ? alike.filter(({ length }) => length === most).flat() : [];
+    return most > mine;
   }
-
-  /** Whether this member has the student's grade as it is now, whatever each was told. */
-  #hasMyScores = (peer: StudentId): boolean => {
-    const scoresOf = (mark: MarkState): readonly Held[] =>
-      this.#gradeOf(mark, this.#apartFrom(peer)).filter(({ part }) => SCORES.has(part));
-    return isAlike(scoresOf(this.#read(peer)), scoresOf(this.#read()));
-  };
 
   /** Clears the student's grade, and that of everyone who shares it. Nobody is moved to Graded Separately by it. */
   clear(part: 'cleared' | 'cleared_all'): void {
