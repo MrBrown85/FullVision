@@ -14,6 +14,7 @@ interface Read {
 }
 
 const rowsIn = (put: Put): readonly Row[] => (Array.isArray(put) ? put.filter(isFields) : []);
+const under = (put: Put): readonly (readonly [string, Put])[] => (isFields(put) ? Object.entries(put) : []);
 
 /** A quiz's total goes without its questions dropped for everyone, as the questions stay behind. */
 function withTotals(file: Row, { rows, ids }: Read): readonly Row[] {
@@ -36,10 +37,40 @@ const savedWork = (file: Row) =>
     position: typeof position === 'number' ? position : at,
   }));
 
+/** 0 to 200, as the old app kept them. */
+const count = (put: Put): number | null =>
+  typeof put === 'number' && Number.isInteger(put) && put >= 0 && put <= 200 ? put : null;
+
+/** Days Absent and Times Late, also where a report has nothing else, and an IE that has no date yet (Colin, December 15 2026:
+    it is saved without one). */
+function withReports(file: Row, { rows, ids }: Read): readonly Row[] {
+  const students = new Set((rows['enrollments'] ?? []).map(({ id }) => id));
+  const read = rows['term_ratings'] ?? [];
+  const said = under(file['termRatings']).flatMap(([was, reports]) =>
+    under(reports).flatMap(([name, report]) => {
+      const [, term] = /^term-([1-6])$/.exec(name) ?? [];
+      const student = ids[was];
+      if (!term || !student || !students.has(student) || !isFields(report)) return [];
+      const [absences, lates] = [count(report['absences']), count(report['lates'])];
+      const isUndatedIE = report['reportingBasis'] === 'ie' && !text(report['ieDeadline']);
+      const place = { enrollment_id: student, term: Number(term) };
+      return [{ ...place, absences, lates, ...(isUndatedIE && { reporting_basis: 'ie' }) }];
+    }),
+  );
+  const isOf = (one: Row) => (other: Row) =>
+    one['enrollment_id'] === other['enrollment_id'] && one['term'] === other['term'];
+  const hasMore = ({ absences, lates, reporting_basis: basis }: Row): boolean =>
+    absences !== null || lates !== null || basis !== undefined;
+  return [
+    ...read.map(row => ({ ...row, ...said.find(isOf(row)) })),
+    ...said.filter(row => hasMore(row) && !read.some(isOf(row))),
+  ];
+}
+
 export function withLeftOut(file: Row, read: Read): Rows {
   const { rows, ids, newId } = read;
   const names = workNames(savedWork(file), newId);
   const now = new Map([...names].flatMap(([was, name]) => (ids[was] ? [[ids[was], name] as const] : [])));
-  const whole = { ...rows, assessments: withTotals(file, read) };
+  const whole = { ...rows, assessments: withTotals(file, read), term_ratings: withReports(file, read) };
   return withIds(whole, id => now.get(id) ?? id);
 }

@@ -433,3 +433,36 @@ test('a file today’s app made keeps the order of work of one day, and a quiz�
   const quizzed = device.grades().of.work.filter(({ outOf }) => outOf === 5);
   assert.equal(device.grades().percentOf(ada, quizzed), 80);
 });
+
+test('each student’s report comes back from a file today’s app made with all that was on it', async () => {
+  const approvedAt = '2026-11-20T18:00:00Z';
+  const full = {
+    ...{ narrative: 'Ada plans with care.', approvedAt, reportingBasis: 'ie', ieDeadline: '2027-01-15' },
+    habits: { completes: 4, ready: 3, others: 2, part: 1, feedback: 5, devices: 4 },
+    ...{ absences: 7, lates: 0, mentionAssessments: [LAB], mentionObs: [uuid(40)] },
+    draftMeta: { v: 1, sentences: [] },
+  };
+  const file = {
+    ...structuredClone(TODAYS),
+    termRatings: {
+      [ADA]: { 'term-1': full, 'term-2': { absences: 9 } },
+      // Colin, December 15 2026: an IE is saved with no date, and needs one to be approved.
+      [BEN]: {
+        'term-1': { reportingBasis: 'ie', narrative: 'Ben is catching up.', mentionObs: [uuid(40)], lates: 12 },
+      },
+    },
+  };
+  const { device, id, ada, ben } = await restoredOld(file);
+  const reportOf = (student, report) =>
+    device.things.list(id, 'report').find(each => each.student === student && each.report === report);
+  const noteOn = student => device.things.list(id, 'observation').find(each => each.student === student).id;
+  const { id: _id, ...first } = reportOf(ada, 1);
+  assert.deepEqual(first, {
+    ...{ student: ada, report: 1, words: full.narrative, approved: { at: approvedAt, words: full.narrative } },
+    ...{ record: full.draftMeta, basis: 'ie', deadline: '2027-01-15', ...full.habits, absences: 7, lates: 0 },
+    ...{ piece: named(device, id, 'assessment', 'Essay 1').id, quotes: [noteOn(ada)] },
+  });
+  assert.equal(reportOf(ada, 2).absences, 9);
+  const { basis, deadline, words, lates, quotes } = reportOf(ben, 1);
+  assert.deepEqual([basis, deadline, words, lates, quotes], ['ie', null, 'Ben is catching up.', 12, [noteOn(ben)]]);
+});

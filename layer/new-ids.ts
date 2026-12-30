@@ -1,5 +1,8 @@
 // New ids for what a backup holds, so nothing is written over a class the teacher still has.
+import type { Json } from './change.ts';
 import { madeFirst } from './grades/for-class.ts';
+import { list, text } from './reads.ts';
+import { slotId } from './slot.ts';
 
 const ANY_ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 
@@ -26,3 +29,7 @@ export function workNames(work: readonly SavedWork[], newId: () => string): Read
   const names = work.map(newId).sort((one, other) => one.localeCompare(other));
   return new Map(inOrder.flatMap(({ id }, at) => (names[at] ? [[id, names[at]] as const] : [])));
 }
+
+/** An old observation of several students is one for each. The first's keeps its id, and each other's is worked out from it. */
+export const idOfNote = (row: Readonly<Record<string, Json | undefined>>, student: string): string =>
+  list(row['enrollment_ids'])[0] === student ? text(row['id']) : slotId('observation', text(row['id']), student);
