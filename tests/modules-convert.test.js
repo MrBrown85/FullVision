@@ -30,7 +30,7 @@ describe('a plain file of top-level names (shared/leaf.js)', () => {
   });
 
   it('swaps its tag in place and loads it with loadModule() in tests/setup.js', () => {
-    const html = r.edits.get('teacher/app.html');
+    const html = r.edits.get('teacher-mobile/index.html');
     expect(html).toContain(
       '<script type="module" src="/shared/leaf.js"></script>\n    <script defer src="/shared/widget.js">',
     );
@@ -111,13 +111,13 @@ describe('what it refuses, writing nothing', () => {
 
   it('a tag without defer, and a module', () => {
     const r = convert(fixture, ['shared/sentry-init.js', 'shared/html.js']);
-    expect(r.plans[0].blockers).toEqual(['teacher/app.html loads it with src, not plain defer']);
+    expect(r.plans[0].blockers).toEqual(['teacher-mobile/index.html loads it with src, not plain defer']);
     expect(r.plans[1].blockers).toEqual(['is a module already']);
   });
 
   it('this at the top level, and this or arguments in code that was not strict', () => {
     const repo = memRepo({
-      'teacher/app.html': page(['shared/a.js', 'shared/b.js']),
+      'teacher-mobile/index.html': page(['shared/a.js', 'shared/b.js']),
       'shared/a.js': 'var A = this;\n',
       'shared/b.js':
         'function B() {\n  return arguments.length;\n}\nfunction C() {\n  "use strict";\n  return this;\n}\n' +
@@ -130,7 +130,7 @@ describe('what it refuses, writing nothing', () => {
 
   it('puts the imports above the doc comment of the first statement, not after a later one', () => {
     const repo = memRepo({
-      'teacher/app.html':
+      'teacher-mobile/index.html':
         '<script type="module" src="/shared/m.js"></script>\n<script defer src="/shared/a.js"></script>\n',
       'shared/m.js': 'export function m() {}\nObject.assign(window, { m });\n',
       'shared/a.js': '// @ts-check\n/* The file. */\n\nconst A = 1;\n\n/** Doc. */\nfunction B() {\n  return m();\n}\n',
@@ -143,19 +143,19 @@ describe('what it refuses, writing nothing', () => {
 
   it('a file another app file names, which may load it on demand', () => {
     const repo = memRepo({
-      'teacher/app.html': page(['shared/a.js', 'teacher/loader.js']),
+      'teacher-mobile/index.html': page(['shared/a.js', 'teacher-mobile/loader.js']),
       'shared/a.js': 'function A() {}\n',
-      'teacher/loader.js': "window.Loader = { src: '/shared/a.js' };\n",
+      'teacher-mobile/loader.js': "window.Loader = { src: '/shared/a.js' };\n",
     });
     expect(convert(repo, ['shared/a.js']).plans[0].blockers).toEqual([
-      'teacher/loader.js names it (it may load it on demand, which needs type=module there)',
+      'teacher-mobile/loader.js names it (it may load it on demand, which needs type=module there)',
     ]);
   });
 
   it('an import from a module a page loads after the file: none, the name stays a global (rule 3)', () => {
     /* Refused as LOAD_ORDER until rule 3 (rules.mjs); tests/modules-learn.test.js holds the rule's proof. */
     const repo = memRepo({
-      'teacher/app.html':
+      'teacher-mobile/index.html':
         '<script defer src="/shared/a.js"></script>\n<script type="module" src="/shared/m.js"></script>\n',
       'shared/a.js': 'function A() {\n  return m();\n}\n',
       'shared/m.js': 'export function m() {}\nObject.assign(window, { m });\n',
@@ -184,7 +184,7 @@ describe('the proof fails on anything the bridge does not allow', () => {
     ));
   it('a name left off the bridge that another file reads', () =>
     expect(prove({ 'shared/leaf.js': t => t.replace('{ twice, LIMIT }', '{ LIMIT }') })).toMatch(
-      /twice is read by shared\/widget.js, teacher\/page.js but is not on the bridge/,
+      /twice is read by shared\/widget.js, teacher-mobile\/page.js but is not on the bridge/,
     ));
   it('an export it never offered', () =>
     expect(prove({ 'shared/leaf.js': t => t + '\nexport const EXTRA = 1;\n' })).toMatch(
@@ -193,10 +193,10 @@ describe('the proof fails on anything the bridge does not allow', () => {
   it('a page tag changed beyond defer to module', () =>
     expect(
       prove({
-        'teacher/app.html': t =>
+        'teacher-mobile/index.html': t =>
           t.replace('<script defer src="/shared/widget.js">', '<script async src="/shared/widget.js">'),
       }),
-    ).toBe('NOT PROVED: teacher/app.html: the tag for shared/widget.js changed other than defer to module'));
+    ).toBe('NOT PROVED: teacher-mobile/index.html: the tag for shared/widget.js changed other than defer to module'));
   it('tests/setup.js still running it as text', () =>
     expect(
       prove({ 'tests/setup.js': t => t.replace("await loadModule('shared/leaf.js')", "load('shared/leaf.js')") }),

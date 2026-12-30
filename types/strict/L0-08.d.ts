@@ -1,16 +1,5 @@
 // Shapes of the Write Comments boxes (teacher/report-wc-boxes-more.ts), strict batch L0-08. Types only.
 
-/** A button of a fact row (ReportWcBoxes.btn). */
-/** A footer link to another page: it has an address and no action. */
-export interface WcLink {
-  label: string;
-  href: string;
-  title?: string;
-  act?: undefined;
-  data?: undefined;
-  on?: undefined;
-}
-
 export interface WcBtn {
   label: string;
   act: string;
@@ -64,15 +53,6 @@ export interface WcFact {
   look?: string;
   tip?: string;
   loose?: WcLine;
-}
-
-/** What a box hands the page: its facts, its closed line and its loose lines. */
-export interface WcBoxModel {
-  facts: WcFact[];
-  head: string;
-  foot: (WcBtn | WcLink)[];
-  top: WcLine[];
-  only?: string;
 }
 
 /** One answer of the student's own words (ReportWcEnv voiceFacts). */

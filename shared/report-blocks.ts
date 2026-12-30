@@ -475,10 +475,6 @@ export const ReportBlocks = (function () {
     if (ctx && ctx.narrativeOverride != null) narrative = ctx.narrativeOverride;
     else narrative = rating && rating.narrative;
     if (!narrative || !String(narrative).trim()) return '';
-    // old-app-only: start
-    if (HTML_COMMENT.test(String(narrative)))
-      return renderCommentBox(sanitizeHtml(printableComment(cid, rating, narrative).trim()));
-    // old-app-only: end
     narrative = printableComment(cid, rating, narrative);
     const content = narrative
       .trim()

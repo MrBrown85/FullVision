@@ -1,11 +1,11 @@
 /**
  * A points score is out of the student's own total when they have one (score.out_of; DECISIONS 2026-12-05, "A
- * Quiz's Grade Math"; calc.js pointsPossibleFor and studentPointsReading), so a teacher screen must not show one
- * student's points against the piece's total (`maxPoints`) alone. This guard lists every read of `maxPoints` in
- * the teacher and phone files, by count. Each is the piece's own total (a form, a copy, a class figure over the
- * piece, a column's heading) or a fallback after `cell.outOf`. A new read, or a new file with one, fails here: show
- * a student's points through studentPointsReading, formatPointsOutOf (with the cell's outOf) or pointsPossibleFor,
- * then add the file to this list with why it may read the piece's total.
+ * Quiz's Grade Math"; calc.ts pointsPossibleFor and studentPointsReading), so a teacher screen must not show one
+ * student's points against the piece's total (`maxPoints`, or calc.ts `pieceTotal`) alone. This guard lists every read of
+ * it in the phone page and in the shared files that draw a report or a file for a teacher, by count. Each is a fallback
+ * after `cell.outOf`. A new read, or a new file with one, fails here: show a student's points through
+ * studentPointsReading, formatPointsOutOf (with the cell's outOf) or pointsPossibleFor, then add the file to this list
+ * with why it may read the piece's total.
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
@@ -14,51 +14,30 @@ import { fileURLToPath } from 'url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** file → how many times it may name maxPoints, and why. */
+/** file → how many times it may read the piece's total: each time after the student's own (`cell.outOf || …`). */
 const PIECE_TOTAL = {
-  // The piece's total as a field, a copy, a list or a heading: no student's score beside it.
-  'teacher/add-from-class.ts': 1,
-  'teacher/assessment-copy.ts': 12,
-  'teacher/assign-form-checks.ts': 1,
-  'teacher/assign-form-helpers.ts': 1,
-  'teacher/assign-form-tips.ts': 1,
-  'teacher/assign-form.ts': 7,
-  'teacher/assign-list.ts': 1,
-  'teacher/assign-past.ts': 9,
-  'teacher/factor-field.ts': 4,
-  'teacher/page-assignments.ts': 2,
-  'teacher/rubric-print.ts': 2,
   'shared/report-blocks.ts': 1,
-  'teacher/grades-print.ts': 1,
   'shared/all-my-data.ts': 1,
-  // The fallback after the student's own total (`cell.outOf || a.maxPoints`), or a class figure over the piece
-  // (the class average and spread are pooled in calc.js and read as a % when totals differ).
-  'teacher/assign-grader-notes.ts': 1,
-  'teacher/assign-ledger.ts': 2,
-  'teacher/class-results.ts': 2,
-  'teacher/cm-withdrawn.ts': 4,
   'shared/grade-report.ts': 1,
-  'teacher/page-gradebook.ts': 10,
-  'teacher/page-student.ts': 2,
-  'teacher/quiz-results.ts': 4,
-  'teacher-mobile/student-card.ts': 1,
-  'teacher-mobile/student-detail.ts': 1,
-  'teacher-mobile/tab-grade.ts': 2,
 };
+const PHONE = readdirSync(resolve(ROOT, 'teacher-mobile'))
+  .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
+  .map(f => 'teacher-mobile/' + f);
+
+/** Comments may name it. */
+const readsIn = code =>
+  (code.replace(/\/\*[\s\S]*?\*\//g, '').match(/^(?!\s*\/\/).*$/gm) || [])
+    .join('\n')
+    .match(/\bmaxPoints\b|\bpieceTotal\(/g) || [];
 
 describe('a teacher screen reads the piece’s total only where it may', () => {
-  it('names maxPoints no more than the list allows', () => {
-    const found = {};
-    for (const dir of ['teacher', 'teacher-mobile']) {
-      for (const f of readdirSync(resolve(ROOT, dir))) {
-        if (!f.endsWith('.js')) continue;
-        // Type labels (`/** @param {number} maxPoints */`) name the field without reading it.
-        const code = readFileSync(resolve(ROOT, dir, f), 'utf-8').replace(/\/\*\*[\s\S]*?\*\//g, '');
-        const n = (code.match(/maxPoints/g) || []).length;
-        if (n) found[dir + '/' + f] = n;
-      }
-    }
-    const over = Object.keys(found).filter(f => found[f] > (PIECE_TOTAL[f] || 0));
-    expect(over.map(f => `${f}: ${found[f]} reads, ${PIECE_TOTAL[f] || 0} allowed`)).toEqual([]);
+  it('reads it no more than the list allows', () => {
+    // The phone's files are read, whatever they are written in.
+    expect(PHONE).toContain('teacher-mobile/tab-grade.ts');
+    const found = [...PHONE, ...Object.keys(PIECE_TOTAL)]
+      .map(f => [f, readsIn(readFileSync(resolve(ROOT, f), 'utf-8')).length])
+      .filter(([f, n]) => n > (PIECE_TOTAL[f] || 0));
+    expect(found.map(([f, n]) => `${f}: ${n} reads, ${PIECE_TOTAL[f] || 0} allowed`)).toEqual([]);
+    expect(readsIn('// maxPoints\nconst most = cell.outOf || pieceTotal(a) || a.maxPoints;')).toHaveLength(2);
   });
 });

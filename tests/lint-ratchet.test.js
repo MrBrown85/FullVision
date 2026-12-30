@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { pageGlobals } from '../scripts/lint-globals.mjs';
-import { NO_UNDEF_FILES } from '../scripts/lint-ratchet.mjs';
+import { guardedWhere, NO_UNDEF_FILES, strictGlobals } from '../scripts/lint-ratchet.mjs';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
 const SCRIPT = join(ROOT, 'scripts/lint-ratchet.mjs');
@@ -42,16 +42,22 @@ describe('lint ratchet', () => {
     expect(r.stdout).toContain("'rosterTypo' is not defined by any script the pages load");
   }, 60000);
 
-  it('fails when a covered file uses a name only the desktop page defines', () => {
-    // Router is teacher/router.ts, which the phone does not load.
-    const r = ratchet(
-      ['--stdin-filename', 'shared/data-assessments.ts'],
-      withLine('shared/data-assessments.ts', 'Router.getCurrentPage();'),
-    );
-    expect(r.status).toBe(1);
-    expect(r.stdout).toContain("'Router' is not on every page that loads this file");
-    expect(r.stdout).toContain('the phone does not load it');
-  }, 60000);
+  it('allows a file two pages load only a name both have, and says which page lacks the other', () => {
+    const page = (scripts, definedIn) => {
+      const globals = Object.fromEntries(Object.keys(definedIn).map(name => [name, 'writable']));
+      return { scripts, definedIn, globals, tagGlobals: globals, lazy: [], runtimeDefinedIn: {} };
+    };
+    const both = { esc: ['shared/html.ts'] };
+    const pages = {
+      phone: page(['shared/html.ts', 'shared/grader.ts'], { ...both, Grader: ['shared/grader.ts'] }),
+      student: page(['shared/html.ts'], both),
+    };
+    const byFile = { 'shared/made-up.ts': ['phone', 'student'] };
+    expect(strictGlobals('shared/made-up.ts', byFile, pages)).toEqual({ esc: 'writable' });
+    expect(guardedWhere('shared/made-up.ts', byFile, pages)).toEqual({
+      Grader: 'the phone loads it from shared/grader.ts; the student page does not load it.',
+    });
+  });
 
   it('does not fail on warnings', () => {
     const r = ratchet(
@@ -61,18 +67,13 @@ describe('lint ratchet', () => {
     expect(r.status).toBe(0);
   }, 60000);
 
-  it('reads the scripts each page loads on demand from the code', () => {
+  it('reads the scripts the phone loads on demand from the code', () => {
     const { pages } = pageGlobals(ROOT);
-    expect(pages.desktop.runtime).toEqual(
-      expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'shared/report-sheets.ts']),
-    );
     expect(pages.phone.runtime).toEqual(
       expect.arrayContaining(['shared/seed-data.js', 'curriculum_data.js', 'shared/bank-comment.js']),
     );
-    for (const p of ['desktop', 'phone']) {
-      for (const f of pages[p].runtime) expect(pages[p].scripts).not.toContain(f);
-      expect(pages[p].tagGlobals).not.toHaveProperty('DEFAULT_COURSES');
-    }
+    for (const f of pages.phone.runtime) expect(pages.phone.scripts).not.toContain(f);
+    expect(pages.phone.tagGlobals).not.toHaveProperty('DEFAULT_COURSES');
   });
 
   it('fails when a covered file uses an on-demand name unguarded', () => {
@@ -88,13 +89,13 @@ describe('lint ratchet', () => {
   }, 60000);
 
   it('fails on a new unguarded use of a name the file already uses guarded', () => {
-    // data-rubrics.js calls showSyncToast behind a typeof guard; this call is not.
+    // data-map-helpers.ts reads LEARNING_MAP behind a typeof guard; this read is not.
     const r = ratchet(
-      ['--stdin-filename', 'shared/data-rubrics.ts'],
-      withLine('shared/data-rubrics.ts', "showSyncToast('x', 'error');"),
+      ['--stdin-filename', 'shared/data-map-helpers.ts'],
+      withLine('shared/data-map-helpers.ts', 'var _ratchetMap = LEARNING_MAP.x;'),
     );
     expect(r.status).toBe(1);
-    expect(r.stdout).toContain("'showSyncToast' is not on every page");
+    expect(r.stdout).toContain("'LEARNING_MAP' is not on every page");
     expect(r.stdout).toContain('1 problem');
   }, 60000);
 
@@ -106,7 +107,7 @@ describe('lint ratchet', () => {
         [
           "var _r1 = typeof LEARNING_MAP === 'undefined' ? LEARNING_MAP : null;",
           "var _r2 = typeof LEARNING_MAP !== 'undefined' || LEARNING_MAP;",
-          "if (typeof Router === 'function') {} else Router.go();",
+          "if (typeof seedIfNeeded === 'function') {} else seedIfNeeded();",
         ].join('\n'),
       ),
     );
@@ -120,9 +121,9 @@ describe('lint ratchet', () => {
       withLine(
         'shared/data-roster.ts',
         [
-          "if (typeof showSyncToast === 'function') showSyncToast('x');",
+          "if (typeof seedIfNeeded === 'function') seedIfNeeded();",
           "var _g1 = typeof LEARNING_MAP !== 'undefined' && LEARNING_MAP.x;",
-          "var _g2 = typeof Router !== 'undefined' && Router.getCurrentPage ? Router.getCurrentPage() : null;",
+          "var _g2 = typeof DEFAULT_COURSES !== 'undefined' && DEFAULT_COURSES.x ? DEFAULT_COURSES.x : null;",
           "if (typeof seedIfNeeded === 'function') { Promise.resolve().then(function () { seedIfNeeded(); }); }",
         ].join('\n'),
       ),

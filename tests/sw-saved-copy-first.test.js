@@ -35,7 +35,7 @@ const built = swSource
   .replace(/const CACHE_NAME = '[^']*';/, `const CACHE_NAME = '${THIS}';`)
   .replace(
     /const PRECACHE_URLS = \[[\s\S]*?\n\];/,
-    "const PRECACHE_URLS = ['/teacher/app.html', '/a.js', '/b.css?v=3'];",
+    "const PRECACHE_URLS = ['/teacher-mobile/index.html', '/a.js', '/b.css?v=3'];",
   )
   .replace('const PRECACHE_FINGERPRINTS = null;', `const PRECACHE_FINGERPRINTS = ${JSON.stringify(PRINTS)};`);
 
@@ -159,17 +159,18 @@ function loadWorker({ source = built, saved = {}, network = {} } = {}) {
   return { ...inner, ask, asked, caches, state, savedText };
 }
 
+// The page is the phone's: asked for as /teacher-mobile/, and kept as /teacher-mobile/index.html.
 // The cache as the install leaves it for release r1 (its record written
 // last), and the network serving release r1 too.
 const installed = () => ({
-  '/teacher/app.html': page(THIS, '/teacher/app.html'),
+  '/teacher-mobile/index.html': page(THIS, '/teacher-mobile/index.html'),
   '/a.js': fromSite('a-r1', 'text/javascript', '/a.js'),
   '/b.css?v=3': fromSite('b-r1', 'text/css', '/b.css?v=3'),
   [RECORD]: new Response(JSON.stringify({ files: PRINTS }), { headers: { 'Content-Type': 'application/json' } }),
 });
 const serving = (release, tag) => ({
-  '/dashboard': () => page(release, '/dashboard'),
-  '/teacher/app.html': () => page(release, '/teacher/app.html'),
+  '/teacher-mobile/': () => page(release, '/teacher-mobile/'),
+  '/teacher-mobile/index.html': () => page(release, '/teacher-mobile/index.html'),
   '/a.js': () => fromSite('a-' + tag, 'text/javascript', '/a.js'),
   '/b.css?v=3': () => fromSite('b-' + tag, 'text/css', '/b.css?v=3'),
   '/c.js': () => fromSite('c-' + tag, 'text/javascript', '/c.js'),
@@ -178,49 +179,49 @@ const serving = (release, tag) => ({
 describe('the saved copy first', () => {
   it('answers a saved file without the network for a page that names this release', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    const html = await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    const html = await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await html.text()).toContain(THIS);
-    expect(worker.asked).toEqual(['/dashboard']);
+    expect(worker.asked).toEqual(['/teacher-mobile/']);
 
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r1');
     expect(await (await worker.ask('/b.css?v=3', { client: 'tab1' })).text()).toBe('b-r1');
-    expect(worker.asked).toEqual(['/dashboard']);
+    expect(worker.asked).toEqual(['/teacher-mobile/']);
   });
 
   it('always asks the network for the page itself, known tab or not', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
-    await worker.ask('/teacher/app.html', { client: 'tab1', accept: 'text/html,*/*' });
-    expect(worker.asked).toEqual(['/dashboard', '/dashboard', '/teacher/app.html']);
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/index.html', { client: 'tab1', accept: 'text/html,*/*' });
+    expect(worker.asked).toEqual(['/teacher-mobile/', '/teacher-mobile/', '/teacher-mobile/index.html']);
   });
 
   it('matches the whole address: another query string is not the saved file', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.state.network['/b.css'] = () => fromSite('b-plain', 'text/css', '/b.css');
     expect(await (await worker.ask('/b.css', { client: 'tab1' })).text()).toBe('b-plain');
-    expect(worker.asked).toEqual(['/dashboard', '/b.css']);
+    expect(worker.asked).toEqual(['/teacher-mobile/', '/b.css']);
   });
 });
 
 describe('the guard: a page from another release', () => {
   it('gets every file from the network, and nothing of it is kept', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(NEXT, 'r2') });
-    const html = await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    const html = await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await html.text()).toContain(NEXT);
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r2');
     expect(await (await worker.ask('/b.css?v=3', { client: 'tab1' })).text()).toBe('b-r2');
-    expect(worker.asked).toEqual(['/dashboard', '/a.js', '/b.css?v=3']);
+    expect(worker.asked).toEqual(['/teacher-mobile/', '/a.js', '/b.css?v=3']);
     // The cache is still exactly release r1: its files and its page.
     expect(await worker.savedText('/a.js')).toBe('a-r1');
     expect(await worker.savedText('/b.css?v=3')).toBe('b-r1');
-    expect(await worker.savedText('/teacher/app.html')).toContain(THIS);
+    expect(await worker.savedText('/teacher-mobile/index.html')).toContain(THIS);
   });
 
   it('is refused the saved copy even when the network fails: a missing file, not a mix', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(NEXT, 'r2') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.state.offline = true;
     const answer = await worker.ask('/a.js', { client: 'tab1' });
     expect(answer.status).toBe(503);
@@ -229,18 +230,18 @@ describe('the guard: a page from another release', () => {
 
   it('does not change what another tab on this release gets', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'r1net') });
-    await worker.ask('/dashboard', { client: 'old-tab', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'old-tab', navigate: true });
     worker.state.network = serving(NEXT, 'r2');
-    await worker.ask('/dashboard', { client: 'new-tab', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'new-tab', navigate: true });
     expect(await (await worker.ask('/a.js', { client: 'new-tab' })).text()).toBe('a-r2');
     expect(await (await worker.ask('/a.js', { client: 'old-tab' })).text()).toBe('a-r1');
   });
 
   it('a later load of the same tab is judged afresh', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.state.network = serving(NEXT, 'r2');
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r2');
   });
 });
@@ -263,7 +264,7 @@ describe('the guard: a page the worker cannot vouch for', () => {
 
   it('a page with no release name uses the network', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(null, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-net');
     expect(worker.pageReleases.has('tab1')).toBe(false);
   });
@@ -272,10 +273,10 @@ describe('the guard: a page the worker cannot vouch for', () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
     const cases = {
       error: () => new Response(`<meta name="fv-release" content="${THIS}" />`, { status: 503 }),
-      type: () => fromSite(`<meta name="fv-release" content="${THIS}" />`, 'text/plain', '/dashboard'),
-      empty: () => fromSite(`<meta name="fv-release" content="" />`, 'text/html', '/dashboard'),
+      type: () => fromSite(`<meta name="fv-release" content="${THIS}" />`, 'text/plain', '/teacher-mobile/'),
+      empty: () => fromSite(`<meta name="fv-release" content="" />`, 'text/html', '/teacher-mobile/'),
       unreadable: () => {
-        const response = page(THIS, '/dashboard');
+        const response = page(THIS, '/teacher-mobile/');
         response.clone = () => {
           throw new Error('body used');
         };
@@ -284,11 +285,11 @@ describe('the guard: a page the worker cannot vouch for', () => {
     };
     for (const [name, answer] of Object.entries(cases)) {
       // A tab known a moment ago is forgotten when its next page cannot be judged.
-      worker.state.network['/dashboard'] = () => page(THIS, '/dashboard');
-      await worker.ask('/dashboard', { client: name, navigate: true });
+      worker.state.network['/teacher-mobile/'] = () => page(THIS, '/teacher-mobile/');
+      await worker.ask('/teacher-mobile/', { client: name, navigate: true });
       expect(worker.pageReleases.get(name)).toBe(THIS);
-      worker.state.network['/dashboard'] = answer;
-      await worker.ask('/dashboard', { client: name, navigate: true });
+      worker.state.network['/teacher-mobile/'] = answer;
+      await worker.ask('/teacher-mobile/', { client: name, navigate: true });
       expect(worker.pageReleases.has(name), name).toBe(false);
       expect(await (await worker.ask('/a.js', { client: name })).text(), name).toBe('a-net');
     }
@@ -296,7 +297,7 @@ describe('the guard: a page the worker cannot vouch for', () => {
 
   it('a saved copy that is missing, or a cache that cannot be read, goes to the network', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.caches.stores.get(THIS).delete(ORIGIN + '/a.js');
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-net');
     worker.caches.broken = true;
@@ -317,27 +318,27 @@ describe('the guard: a page the worker cannot vouch for', () => {
 describe('what is not answered from the saved copy', () => {
   it('a file the install did not save: network first, kept when first used, for the network failing', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await (await worker.ask('/c.js', { client: 'tab1' })).text()).toBe('c-net');
     worker.state.network['/c.js'] = () => fromSite('c-later', 'text/javascript', '/c.js');
     expect(await (await worker.ask('/c.js', { client: 'tab1' })).text()).toBe('c-later');
-    expect(worker.asked).toEqual(['/dashboard', '/c.js', '/c.js']);
+    expect(worker.asked).toEqual(['/teacher-mobile/', '/c.js', '/c.js']);
     worker.state.offline = true;
     expect(await (await worker.ask('/c.js', { client: 'tab1' })).text()).toBe('c-later');
   });
 
   it('Supabase and anything but a GET are left to the browser', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await worker.ask('https://abc.supabase.co/rest/v1/rpc/x', { client: 'tab1' })).toBeUndefined();
     expect(await worker.ask('/a.js', { client: 'tab1', method: 'POST' })).toBeUndefined();
-    expect(worker.asked).toEqual(['/dashboard']);
+    expect(worker.asked).toEqual(['/teacher-mobile/']);
     expect(worker.caches.stores.get(THIS).size).toBe(4);
   });
 
   it('another site with the same path is never the saved file, and is not kept', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.state.network['https://cdn.example/a.js'] = () => new Response('theirs');
     expect(await (await worker.ask('https://cdn.example/a.js', { client: 'tab1' })).text()).toBe('theirs');
     expect(worker.caches.stores.get(THIS).size).toBe(4);
@@ -346,12 +347,12 @@ describe('what is not answered from the saved copy', () => {
   it('the source served directly has no fingerprints: every file takes the network first, as before', async () => {
     const dev = swSource.replace(
       /const PRECACHE_URLS = \[[\s\S]*?\n\];/,
-      "const PRECACHE_URLS = ['/teacher/app.html', '/a.js'];",
+      "const PRECACHE_URLS = ['/teacher-mobile/index.html', '/a.js'];",
     );
     const name = cacheName(swSource);
     const worker = loadWorker({ source: dev, network: serving(name, 'edited') });
     worker.caches.stores.set(name, new Map([[ORIGIN + '/a.js', fromSite('a-stale', 'text/javascript', '/a.js')]]));
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(worker.pageReleases.get('tab1')).toBe(name);
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-edited');
     // And, as before, the fresh answer replaces the copy.
@@ -372,12 +373,12 @@ describe('an install that is gone (Sign Out deletes every cache)', () => {
 
   it('is installed again behind the first page that misses a file, and later files come from the saved copy', async () => {
     const worker = loadWorker({ saved: {}, network: r1() });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r1');
     // The page's own request, then the install: the page and both files.
-    expect(worker.asked.slice(0, 2)).toEqual(['/dashboard', '/a.js']);
-    expect(worker.asked.slice(2).sort()).toEqual(['/a.js', '/b.css?v=3', '/teacher/app.html']);
-    expect(keys(worker)).toEqual([RECORD, '/a.js', '/b.css?v=3', '/teacher/app.html']);
+    expect(worker.asked.slice(0, 2)).toEqual(['/teacher-mobile/', '/a.js']);
+    expect(worker.asked.slice(2).sort()).toEqual(['/a.js', '/b.css?v=3', '/teacher-mobile/index.html']);
+    expect(keys(worker)).toEqual([RECORD, '/a.js', '/b.css?v=3', '/teacher-mobile/index.html']);
     expect(await worker.savedText('/a.js')).toBe('a-r1');
     expect(await worker.savedText(RECORD)).toBe(JSON.stringify({ files: PRINTS }));
 
@@ -388,10 +389,10 @@ describe('an install that is gone (Sign Out deletes every cache)', () => {
 
   it('is not installed again while its record is there: one missing file is put back alone', async () => {
     const worker = loadWorker({ saved: installed(), network: r1() });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     worker.caches.stores.get(THIS).delete(ORIGIN + '/a.js');
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r1');
-    expect(worker.asked).toEqual(['/dashboard', '/a.js']);
+    expect(worker.asked).toEqual(['/teacher-mobile/', '/a.js']);
     expect(await worker.savedText('/a.js')).toBe('a-r1');
   });
 
@@ -403,10 +404,10 @@ describe('an install that is gone (Sign Out deletes every cache)', () => {
     const b = network['/b.css?v=3'];
     network['/b.css?v=3'] = () => new Promise(done => setTimeout(() => done(b()), 20));
     const worker = loadWorker({ saved: {}, network });
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     // The page still gets the network's answer.
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r2');
-    expect(keys(worker)).toEqual(['/teacher/app.html']);
+    expect(keys(worker)).toEqual(['/teacher-mobile/index.html']);
     // A file whose bytes are wrong was asked for once more, under another address.
     expect(worker.asked.filter(address => address.startsWith('/a.js?sw='))).toHaveLength(1);
 
@@ -414,26 +415,26 @@ describe('an install that is gone (Sign Out deletes every cache)', () => {
     worker.asked.length = 0;
     expect(await (await worker.ask('/b.css?v=3', { client: 'tab1' })).text()).toBe('b-r2');
     expect(worker.asked).toEqual(['/b.css?v=3']);
-    expect(keys(worker)).toEqual(['/teacher/app.html']);
+    expect(keys(worker)).toEqual(['/teacher-mobile/index.html']);
   });
 
   it('keeps the files that are right when one is wrong, and never the wrong one', async () => {
     const worker = loadWorker({ saved: {}, network: r1() });
     worker.state.network['/b.css?v=3'] = () => fromSite('b-r2', 'text/css', '/b.css?v=3');
-    await worker.ask('/dashboard', { client: 'tab1', navigate: true });
+    await worker.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     await worker.ask('/a.js', { client: 'tab1' });
     await worker.ask('/b.css?v=3', { client: 'tab1' });
     // a.js was put back by its own request; the install as a whole failed.
-    expect(keys(worker)).toEqual(['/a.js', '/teacher/app.html']);
+    expect(keys(worker)).toEqual(['/a.js', '/teacher-mobile/index.html']);
     expect(await worker.savedText('/a.js')).toBe('a-r1');
   });
 
   it('is left alone for a page of another release, a page it does not know and the source served directly', async () => {
     const other = loadWorker({ saved: {}, network: serving(NEXT, 'r1') });
-    await other.ask('/dashboard', { client: 'tab1', navigate: true });
+    await other.ask('/teacher-mobile/', { client: 'tab1', navigate: true });
     await other.ask('/a.js', { client: 'tab1' });
     await other.ask('/a.js', { client: 'unknown-tab' });
-    expect(other.asked).toEqual(['/dashboard', '/a.js', '/a.js']);
+    expect(other.asked).toEqual(['/teacher-mobile/', '/a.js', '/a.js']);
     expect(other.caches.stores.get(THIS).size).toBe(0);
   });
 });
@@ -442,11 +443,11 @@ describe('with the network off', () => {
   it('the saved page opens with its saved files', async () => {
     const worker = loadWorker({ saved: installed(), network: serving(THIS, 'net') });
     worker.state.offline = true;
-    const html = await worker.ask('/dashboard?course=x', { client: 'tab1', navigate: true });
+    const html = await worker.ask('/teacher-mobile/?class=x', { client: 'tab1', navigate: true });
     expect(await html.text()).toContain(THIS);
     expect(await (await worker.ask('/a.js', { client: 'tab1' })).text()).toBe('a-r1');
     // Only the page was tried on the network.
-    expect(worker.asked).toEqual(['/dashboard?course=x']);
+    expect(worker.asked).toEqual(['/teacher-mobile/?class=x']);
   });
 
   it('a page that was never saved gets the Offline answer, and its tab is not known', async () => {
@@ -497,24 +498,25 @@ describe('the page kept for offline', () => {
 });
 
 describe('the release name in the pages', () => {
-  const pages = releasePages(swSource);
+  // The old computer app's page is tests/sw-saved-copy-first-old-page.test.js's.
+  const pages = releasePages(swSource).filter(rel => !rel.startsWith('teacher/'));
 
   it('is carried by every page the worker saves, and by no other page', () => {
-    expect(pages).toEqual(['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html']);
+    expect(pages).toEqual(['login.html', 'launch.html', 'teacher-mobile/index.html']);
     for (const rel of pages) expect(releaseIn(read(rel)), rel).toBe(cacheName(swSource));
     for (const rel of ['s/index.html', 'index.html', 'privacy.html']) expect(releaseIn(read(rel)), rel).toBeNull();
   });
 
   it('every page that registers the worker or loads the updater carries it', () => {
     /* A page's tags and inline scripts, and every file it runs through its entry (docs/plans/es-modules-plan.md,
-       slice 10): the desktop and the phone load the updater by an import now, not a tag. */
+       slice 10): the phone loads the updater by an import, not a tag. */
     const registers = (rel, rd = read) =>
       /serviceWorker\.register|auto-update\.(?:js|ts)/.test(rd(rel)) ||
       pageFiles(rel, rd).some(f => /(^|\/)auto-update\.(?:js|ts)$/.test(f) || /serviceWorker\.register/.test(rd(f)));
-    const ALL = ['login.html', 'launch.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
+    const ALL = ['login.html', 'launch.html', 'teacher-mobile/index.html', 's/index.html'];
     for (const rel of [...ALL, 'health.html']) if (registers(rel)) expect(pages, rel).toContain(rel);
-    expect(ALL.filter(rel => registers(rel))).toEqual(['login.html', 'teacher/app.html', 'teacher-mobile/index.html']);
-    expect(pageFiles('teacher/app.html', read)).toContain('shared/auto-update.ts');
+    expect(ALL.filter(rel => registers(rel))).toEqual(['login.html', 'teacher-mobile/index.html']);
+    expect(pageFiles('teacher-mobile/index.html', read)).toContain('shared/auto-update.ts');
     // It would see an import the health page's entry gained: that page names no release.
     const withUpdater = rel =>
       rel === 'shared/health-entry.ts'
@@ -565,7 +567,7 @@ describe('the release name in the pages', () => {
     expect(written).toBeGreaterThan(named);
     const checked = build.match(/for page in ([^;]+); do\n\s+grep -q "<meta name=\\"fv-release\\"/);
     expect(checked).not.toBeNull();
-    expect(checked[1].split(' ')).toEqual(pages);
+    expect(checked[1].split(' ').filter(rel => !rel.startsWith('teacher/'))).toEqual(pages);
   });
 
   it('the content policy file is not part of this: the edge function still sets it alone', () => {

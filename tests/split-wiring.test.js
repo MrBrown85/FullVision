@@ -27,7 +27,7 @@ import { analyze } from 'eslint-scope';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DIRS = ['teacher', 'teacher-mobile', 'shared', 's'];
+const DIRS = ['teacher-mobile', 'shared', 's'];
 
 const files = DIRS.flatMap(dir =>
   readdirSync(resolve(root, dir))
@@ -185,8 +185,8 @@ const real = check(Object.fromEntries(files.map(f => [f, appSource(resolve(root,
 
 describe('split wiring', () => {
   it('finds the pieces', () => {
-    // Class Settings (teacher/cm-*.js) and Assignments (teacher/assign-*.js) were cut with the tool.
-    expect(real.pieces.size).toBeGreaterThan(40);
+    // The student page's pieces were cut with the tool.
+    expect(real.pieces.size).toBeGreaterThan(3);
   });
 
   it('a piece assigns a handed name only inside configure', () => {
@@ -233,7 +233,7 @@ describe('split wiring: what the check catches', () => {
   return { show: show, hide: hide, reset: reset };
 })();
 `;
-  const run = (page, piece) => check({ 'teacher/page.js': page, 'teacher/piece.js': piece });
+  const run = (page, piece) => check({ 'shared/page.js': page, 'shared/piece.js': piece });
   const swap = (text, from, to) => {
     expect(text).toContain(from);
     return text.replace(from, to);
@@ -277,7 +277,7 @@ describe('split wiring: what the check catches', () => {
     [
       'the page hands a name the piece does not take',
       () => run(swap(PAGE, 'show: show }', 'show: show, extra: 1 }'), PIECE),
-      /hands extra, which teacher\/piece.js does not take/,
+      /hands extra, which shared\/piece.js does not take/,
     ],
     [
       'the page leaves out a name the piece takes',

@@ -67,25 +67,6 @@ describe('white on the primary blue fill', () => {
     expect((a + 0.05) / (b + 0.05)).toBeGreaterThanOrEqual(3.0);
   });
 
-  it('the Dashboard Inbox puts no white on the bare --active blue', () => {
-    // The Inbox's primary button is the app's .btn-primary (the fill token); any
-    // rule of the tile's own that puts white text on a blue fill must use the
-    // fill token too.
-    const files = fs.readdirSync('teacher').filter(f => /^dash-inbox.*\.css$/.test(f));
-    expect(files).toContain('dash-inbox.css');
-    for (const f of files) {
-      const css = read('teacher/' + f);
-      const rules = css.match(/[^{}]+\{[^}]*\}/g) || [];
-      for (const r of rules) {
-        expect(r, f).not.toMatch(
-          /background(-color)?:\s*var\(--active\)\s*;[^}]*color:\s*#fff|color:\s*#fff[^}]*background(-color)?:\s*var\(--active\)\s*;/,
-        );
-        if (/color:\s*#fff/.test(r) && /background(-color)?:\s*var\(--active/.test(r))
-          expect(r, f).toMatch(/background(-color)?:\s*var\(--active-fill\)/);
-      }
-    }
-  });
-
   it('the student page loads the same tokens and sets no blue of its own', () => {
     expect(read('s/index.html')).toMatch(/<link rel="stylesheet" href="\.\.\/shared\/tokens\.css" \/>/);
     for (const f of ['s/student.css', 's/page-view.css']) expect(tokens(read(f), '--active-fill'), f).toEqual([]);

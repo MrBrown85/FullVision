@@ -15,7 +15,6 @@ import { generateClass } from '../scripts/eval/generate.mjs';
 
 const WEEK1 = 1; // "Current Events: Week 1", dated first
 const TREATY = 5; // "Lesson 4: Treaty Debate", dated later
-const LENA = 4;
 
 /* The fixture's Letter class with two pieces scored out of 20 points:
    every student 20/20 on Week 1 and 18/20 on the Treaty Debate. */
@@ -96,28 +95,5 @@ describe('the best piece in a Letter class', () => {
     expect(r.summary.generated.total).toBe(0);
     expect(r.summary.verifierReplaced).toBe(0);
     r.students.forEach(s => expect(s.generated.text).not.toMatch(/highest mark[^.]*Treaty Debate/));
-  });
-});
-
-describe('the best piece’s mark on the Term Questionnaire (Step 4 group 2 #59)', () => {
-  it('is the same on a row’s source as on At a Glance: the piece’s own %', () => {
-    const { cid, student, f } = lena();
-    const RQ = window.ReportQuestionnaire;
-    const ctx = CommentBank.context(f, {});
-    const s = highest();
-    const treaty = f.work.find(w => w.title === 'Lesson 4: Treaty Debate');
-    // A row whose sentence names the 90% piece: its source says 90%, not
-    // the % its proficiency 4 counts as.
-    const row = {
-      id: s.id,
-      step: CommentBank.stepOf(s),
-      text: '',
-      s,
-      prov: Object.assign({}, CommentBank.provenance(s, ctx), {
-        factKeys: ['work:' + treaty.id],
-        sources: { piece: ['work:' + treaty.id] },
-      }),
-    };
-    expect(RQ.rowSource(row, cid, student, f, ctx)).toContain('Lesson 4: Treaty Debate · 90%');
   });
 });

@@ -10,7 +10,7 @@ import './setup.js';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
-import { desktopTestFiles, phoneFiles } from './helpers/entry-files.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -456,9 +456,9 @@ describe('the phone has the photo modules', () => {
     const phone = phoneFiles();
     ['photo-shrink.ts', 'photo-queue.ts'].forEach(f => {
       expect(phone).toContain('shared/' + f);
-      // tests/setup.js loads the shared files the phone runs (desktopTestFiles); tests/setup-mobile.js adds its own.
-      expect(desktopTestFiles()).toContain('shared/' + f);
     });
+    // tests/setup.js loads the shared files the phone runs; tests/setup-mobile.js adds its own.
+    expect([typeof PhotoShrink, typeof PhotoQueue]).toEqual(['object', 'object']);
     // Before the phone's own modules, which use them.
     expect(phone.indexOf('shared/photo-queue.ts')).toBeLessThan(phone.indexOf('teacher-mobile/components.ts'));
   });

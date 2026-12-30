@@ -6,7 +6,7 @@ import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
-import { desktopFiles } from './helpers/entry-files.js';
+import { moduleGraph } from '../scripts/modules/import-graph.mjs';
 
 const win = { window: null };
 win.window = win;
@@ -50,9 +50,9 @@ describe('the Add to Home Screen card', () => {
     expect(html(true)).toContain('Sign in once in the app.');
   });
   it('is not loaded by the teacher’s Preview as Student', () => {
-    expect(readFileSync('teacher/app.html', 'utf8')).not.toContain('home-screen-card');
-    // The desktop runs its files from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(desktopFiles().filter(f => f.includes('home-screen-card'))).toEqual([]);
-    expect(desktopFiles()).toContain('s/page-view.ts');
+    // Every file View as Student runs, from the page that opens it.
+    const files = moduleGraph(['shared/preview-page.ts'], file => readFileSync(file, 'utf8'));
+    expect(files.filter(f => f.includes('home-screen-card'))).toEqual([]);
+    expect(files).toContain('s/page-view.ts');
   });
 });

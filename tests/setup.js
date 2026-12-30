@@ -9,7 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach } from 'vitest';
-import { desktopTestFiles } from './helpers/entry-files.js';
+import { SHARED_TEST_FILES } from './helpers/entry-files.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -191,7 +191,7 @@ globalThis.__FV_CLASS_BUNDLE = false;
 // A saved class copy read before ClassCopies.ready() has read it throws here, and answers null in the app, so a reader
 // that runs too early fails a test instead of drawing an empty class (docs/plans/class-copies-indexeddb-plan.md).
 globalThis.__FV_COPIES_STRICT = true;
-// Override setTimeout to prevent teacher/ui.ts _populateDockUser from firing
+// A file that sets a timer as it loads sets none here
 const _realSetTimeout = globalThis.setTimeout;
 globalThis.setTimeout = (fn, ms) => {
   /* no-op during setup */
@@ -208,12 +208,7 @@ globalThis.addEventListener = () => {};
 globalThis.history = { replaceState() {}, pushState() {} };
 globalThis.location = { hash: '', href: '', pathname: '', search: '' };
 
-// Page module stubs (required by teacher/router.ts)
-['PageDashboard', 'PageAssignments', 'PageStudent', 'PageGradebook', 'PageObservations', 'PageReports'].forEach(p => {
-  globalThis[p] = { init() {}, destroy() {} };
-});
-
-// Boot dependency stubs (required by teacher/router.ts boot())
+// What starts a page, which no unit test does
 globalThis.requireAuth = () => {};
 globalThis.initAllCourses = async () => {};
 globalThis.initData = async () => {};
@@ -248,16 +243,14 @@ function seedClass() {
     ),
   );
 }
-// The desktop's files, in the order teacher/app.html runs them, less those left out, then what it loads later
-// (tests/helpers/entry-files.js desktopTestFiles, which says why). A new desktop file is an import line in
-// teacher/entry.js, and the tests load it with no line here.
+// The files the pages share, in the order a page runs them (tests/helpers/entry-files.js, SHARED_TEST_FILES).
 /* One await between files, which the browser's entry does not give (it runs every file in one go, microtasks after
    the last): a file that, as it loads, depends on a promise another file settles would pass here and fail in the
    browser. The browser specs catch that; docs/testing.md says so. */
-for (const file of desktopTestFiles()) {
+for (const file of SHARED_TEST_FILES) {
   await (file.startsWith('vendor/') ? load(file) : loadModule(file));
-  // Demo Mode's class, where it always came: right after line-icons-more.js.
-  if (file === 'shared/line-icons-more.ts') seedClass();
+  // Demo Mode's class, where it always came: right after the first typed-score file.
+  if (file === 'shared/points-typed.ts') seedClass();
 }
 
 // Step 2 of the server move exports its names and puts none on window (the count of bridged names only falls). A
@@ -270,10 +263,6 @@ for (const file of ['auth-check', 'session-ended', 'outbox-aside'])
   Object.assign(globalThis, await loadModule('shared/' + file + '.ts'));
 // The same for shared/quiz-model.ts (what a quiz's answers come to), which the sample class and To Grade import.
 Object.assign(globalThis, await loadModule('shared/quiz-model.ts'));
-// The same for teacher/held-score.ts (a score kept under Missing or Excused), which the grader imports.
-Object.assign(globalThis, await loadModule('teacher/held-score.ts'));
-// The same for teacher/take-back-ui.ts (Take Back in the menus), which the gradebook imports.
-Object.assign(globalThis, await loadModule('teacher/take-back-ui.ts'));
 // The same for shared/points-typed.ts (a typed number that can't be a score), which every score box imports.
 Object.assign(globalThis, await loadModule('shared/points-typed.ts'));
 // The same for shared/blank-cells.ts (Mark Blank Cells Missing or Excused), which the gradebook imports.
@@ -292,13 +281,6 @@ Object.assign(globalThis, await loadModule('shared/comment-bank-families.ts'));
 // And what a comment is told of a class: from today's data layer, or from the new one.
 Object.assign(globalThis, await loadModule('shared/comment-source.ts'), await loadModule('shared/comment-today.ts'));
 
-// Write Comments' boxes start closed but Work Habits; a test that reads a box's facts opens them all.
-globalThis.wcOpenAll = () => {
-  ReportWcParts.ORDER.forEach(k => {
-    ReportWc.ui.open[k] = true;
-  });
-};
-
 // Restore real setTimeout after loading (tests may need it)
 globalThis.setTimeout = _realSetTimeout;
 
@@ -311,5 +293,4 @@ beforeEach(() => {
   _refusalsReported = {}; // the refusals already reported to Sentry this page load
   _keptText = {}; // the fourth piece of per-session memory: each tab's own copy of scores and statuses
   _scoresApart = {}; // and whether a class's scores in memory may have parted from that copy
-  wcOpenAll();
 });

@@ -1,12 +1,10 @@
 /**
  * Undo on Set Everyone To, row and column fills, Set Unmarked to Complete
- * and Set Unmarked to points (teacher/page-assignments.ts) put back a copy
+ * and Set Unmarked to points put back a copy
  * of the whole class's scores, so a score typed on any work while the toast
  * was up was undone too. restoreScoreCells (shared/data.ts) puts back only
  * the cells the fill changed that still hold what it wrote.
  */
-import { assignAll } from './helpers/assign-sources.js';
-
 const CID = 'test';
 
 // A proficiency cell's level, or null when unscored (no entry, or 0).
@@ -169,16 +167,5 @@ describe('restoreScoreCells', () => {
     expect(getPointsScore(CID, 'a', 'pts')).toBe(15);
     expect(getPointsScore(CID, 'b', 'pts')).toBe(null);
     expect(getPointsScore(CID, 'c', 'pts')).toBe(null);
-  });
-});
-
-describe('the fills undo through restoreScoreCells', () => {
-  const src = assignAll();
-
-  // Through Grader.undo since S1-T3; tests/grader.test.js holds that undo
-  // calls restoreScoreCells with the same arguments.
-  it('no Undo puts back a whole copy of the class', () => {
-    expect(src).not.toContain('saveScores(cid, prevScores)');
-    expect(src.split('Grader.undo(cid, prevScores, filled)').length - 1).toBe(4);
   });
 });

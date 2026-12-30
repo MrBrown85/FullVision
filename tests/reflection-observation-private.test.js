@@ -23,7 +23,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const CID = 'f1111111-1111-4111-8111-1111111111bb';
 const SID = 'f3333333-3333-4333-8333-3333333333bb';
-const AID = 'f2222222-2222-4222-8222-2222222222bb';
 const ST = { id: SID, firstName: 'Cy', lastName: 'Young' };
 const WORDS = 'Next time I’ll find all three reasons first.';
 
@@ -80,11 +79,6 @@ describe('never printed', () => {
     expect(html).not.toContain('Plan after Letter');
   });
 
-  it('the grade report’s Observations card leaves it out', () => {
-    const rows = ReportFeedback.observations(CID, ST, null);
-    expect(rows.map(r => r.text)).toEqual(['Led the lab group.']);
-  });
-
   it('Generate has nothing of it', () => {
     const f = {
       name: 'Cy',
@@ -102,16 +96,5 @@ describe('never printed', () => {
     Object.keys(ctx)
       .filter(k => typeof ctx[k] === 'string')
       .forEach(k => expect(ctx[k], k).not.toContain(WORDS));
-  });
-});
-
-describe('the teacher still sees it, labelled', () => {
-  it('every list’s label says why it is not offered', () => {
-    expect(obsPrivateLabelHtml(FROM_REFLECTION)).toContain('From a reflection. Not used in reports.');
-    expect(obsPrivateLabelHtml({ sentiment: 'note' })).not.toContain('reflection');
-    const ctx = { cid: CID, quoted: {}, hasTerms: false, sameCapture: {}, studentsById: { [SID]: ST } };
-    const html = ObsCard.html({ ...FROM_REFLECTION, studentId: SID }, ctx);
-    expect(html).toContain('Plan after Letter');
-    expect(html).toContain('From a reflection. Not used in reports.');
   });
 });

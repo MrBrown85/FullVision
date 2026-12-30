@@ -96,13 +96,11 @@ describe('typeFitsAddress', () => {
     expect(fits('/a.woff2', 'application/octet-stream')).toBe(true);
   });
 
-  it('wants text/html for a page, a page route and a folder', () => {
-    expect(fits('/teacher/app.html', 'text/html; charset=utf-8')).toBe(true);
-    expect(fits('/teacher/app.html', 'application/javascript')).toBe(false);
+  it('wants text/html for a page and a folder', () => {
+    expect(fits('/teacher-mobile/index.html', 'text/html; charset=utf-8')).toBe(true);
+    expect(fits('/teacher-mobile/index.html', 'application/javascript')).toBe(false);
     expect(fits('/', 'text/html')).toBe(true);
     expect(fits('/', 'application/json')).toBe(false);
-    expect(fits('/gradebook?course=x', 'text/html')).toBe(true);
-    expect(fits('/gradebook', 'text/plain')).toBe(false);
     expect(fits('/teacher-mobile/', 'text/html')).toBe(true);
   });
 
@@ -114,7 +112,7 @@ describe('typeFitsAddress', () => {
   });
 
   it('refuses a missing type for scripts, stylesheets and pages, and accepts it elsewhere', () => {
-    for (const address of ['/a.js', '/a.mjs', '/a.css', '/a.html', '/', '/dashboard']) {
+    for (const address of ['/a.js', '/a.mjs', '/a.css', '/a.html', '/']) {
       expect(fits(address, null)).toBe(false);
       expect(fits(address, '')).toBe(false);
     }

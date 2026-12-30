@@ -135,10 +135,10 @@ async function expectQuietBehind(page) {
 }
 
 /* The entry's last act, after every file of the app has run, is to mark the page as opened. Here it throws instead. The
-   build puts that line in the entry's file or in the chunk it imports, both named for the page. */
+   build puts that line in the entry's file or in the chunk it imports, named for the page or for its folder. */
 async function throwAtTheEnd(page) {
   const mark = /document\.documentElement\.setAttribute\([`'"]data-fv-entry-ran[`'"],\s*[`'"]{2}\)/;
-  await page.route('**/bundle/index-*.js', async route => {
+  await page.route(/\/bundle\/(?:index|teacher-mobile)-[^/]+\.js$/, async route => {
     const res = await route.fetch();
     const body = (await res.text()).replace(mark, "(() => { throw new Error('a file that breaks'); })()");
     await route.fulfill({ response: res, body });

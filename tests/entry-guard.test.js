@@ -428,11 +428,10 @@ describe('a reused loading screen', () => {
   });
 
   /* The guard's key listener is on window in the capture phase, added when the screen shows: one an app file had
-     added there first would run before it. Two add one, each only while a view of theirs is open (a drag of report
-     words, the page view), which cannot be before the app has opened; none adds one as it loads. */
-  it('no app file adds a key listener on window in the capture phase but the two that do it from an open view', () => {
+     added there first would run before it. None does. */
+  it('no app file adds a key listener on window in the capture phase', () => {
     const own = /window\.addEventListener\(\s*['"]key(?:down|up|press)['"][^)]*,\s*(?:true|\{[^}]*capture:\s*true)/g;
-    const files = ['shared', 'teacher', 'teacher-mobile', 's'].flatMap(dir =>
+    const files = ['shared', 'teacher-mobile', 's'].flatMap(dir =>
       readdirSync(new URL('../' + dir + '/', import.meta.url))
         .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .map(f => dir + '/' + f),
@@ -448,9 +447,6 @@ describe('a reused loading screen', () => {
           });
     });
     expect(files.length).toBeGreaterThan(500);
-    expect(found.sort()).toEqual([
-      'teacher/add-work-page-view.ts inside a function',
-      'teacher/report-one-words.ts inside a function',
-    ]);
+    expect(found).toEqual([]);
   });
 });

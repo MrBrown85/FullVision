@@ -25,39 +25,6 @@ export interface ResponseHelpers {
   today: string;
 }
 
-/** What rank (teacher/student-comps.ts) reads of a competency: its level, scores, whether it has enough and its level as shown. */
-export interface RankedComp {
-  v: number;
-  n: number;
-  enough: boolean;
-  text: string;
-}
-
-/** One competency's bar on the student Overview (built in teacher/page-student.ts). */
-export interface CompBar extends RankedComp {
-  id: string;
-  name: string;
-  lv: number;
-  word: string;
-  trend: string;
-  dir: string;
-  aids: string[];
-  pieces: number;
-}
-
-/** One slice of the levels split: the level, how many competencies, its name. */
-export interface CompSplit {
-  lv: number;
-  n: number;
-  name: string;
-}
-
-/** The model the Your Competencies card is drawn from. */
-export interface CompsModel {
-  compFilter?: unknown;
-  comps: { items: CompBar[]; counts: CompSplit[]; scored: number; total: number };
-}
-
 /** One answer a student gave, as the Voice card reads it (its text is under v). */
 export interface VoiceItem {
   q?: unknown;
@@ -161,32 +128,6 @@ export interface WcButtonDrawn extends WcBtn {
   title?: string;
 }
 
-/** One box as ReportWcBoxes.build lists it and ReportWcDraw draws it. */
-export interface WcDrawBox {
-  key: string;
-  label: string;
-  tint: string;
-  icon: string;
-  head: string;
-  only: string;
-  said: number;
-  open: boolean;
-  float: boolean;
-  facts: WcFactDrawn[];
-  top: WcLineDrawn[];
-  foot: unknown[];
-  required: string;
-  writable: boolean;
-  browse: { part: string; label: string } | null;
-}
-
-/** What the page asks of ReportWcDraw's host. */
-export interface WcDrawHost {
-  habitSlider(key: string): string;
-  attFields(f: WcFactDrawn, box: WcDrawBox): string;
-  obsHtml(): string;
-}
-
 /** The comment's facts with the count of work not handed in always present (the main file's facts). */
 export type WcCardFacts = QnFacts & { notHandedIn: { count: number } };
 
@@ -216,46 +157,4 @@ export interface WcCardRq {
   habitsOf(cid: string, student: FvStudent, f: QnFacts): Record<string, number>;
   habitKept(student: FvStudent): boolean;
   habitNoteText(sentence: string, pron: QnPronouns, nh: { count: number }): string;
-}
-
-/** What the Teacher Comment card's notes show: a line and its buttons. */
-export interface WcNote {
-  text: string;
-  buttons: { label: string; act: string; data: Record<string, unknown> }[];
-}
-
-/** An approved comment that no longer matches, as the card's note reads it (staleFor). */
-export interface WcStaleNote {
-  changes: { kind: string; key?: string }[];
-  moved?: boolean;
-  pieces?: unknown[];
-  renamed?: unknown;
-}
-
-/** The part of the page's state that ReportWcDraw reads: the box being written in, if any. */
-export interface WcDrawUi {
-  write?: { box: string; text: string } | null;
-}
-
-/** What the main file keeps of the Teacher Comment card (ReportWcCard.parts). */
-export type WcCommentParts = ReturnType<typeof ReportWcCard.parts>;
-
-/** The state of the Print Sticker Sheets screen (teacher/scan-labels.ts). */
-export interface ScanLabelsState {
-  cid: string;
-  overlay: HTMLElement;
-  page: HTMLElement;
-  opener: Element | null;
-  students: FvStudent[];
-  codes: Record<string, string>;
-  loaded: boolean;
-  busy: boolean;
-  refused: string;
-  msg: string;
-  printOn: string;
-  sheetsFor: string;
-  chosen: Record<string, boolean>;
-  at: number;
-  renewed: string;
-  unbind: null | (() => void);
 }

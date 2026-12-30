@@ -1,27 +1,23 @@
 /**
- * The phone's To Return numbers and words are the gradebook's (S1-F3,
+ * The phone's To Return numbers and words are the computer's (S1-F3,
  * docs/plans/student-page-build-plan.md S1: "counts agree across gradebook,
  * grader and phone for the same class").
  *
- * One class with drafts is drawn twice: by the real gradebook
- * (teacher/page-gradebook.ts, on tests/helpers/gradebook-dom.js) and by the
- * phone's Grade tab (teacher-mobile/tab-grade.ts). With everyone on screen:
- * - the gradebook's "N to return" is the phone's To Return count, and both
- *   are GradeState.draftsWaiting, Class Settings' count;
- * - each Competencies header's Return N Graded is that row's Return N on the
- *   phone, and its line of names is the phone's;
- * - the gradebook's question and the phone's say the same three things;
- * - the phone's grading screen shows the Draft mark on exactly the cards the
- *   gradebook dashes;
- * - a Return N on the phone moves the gradebook's numbers by the same N.
- * The phone keeps its own copy of the gradebook's line of names
- * (MGrade.draftsSentence); this is what holds the two together.
+ * One class with drafts is counted twice: by the new gradebook's own read
+ * (data-api/waiting.ts) and by the phone's Grade tab
+ * (teacher-mobile/tab-grade.ts). With everyone on screen:
+ * - the class's count is the phone's To Return count, and both are
+ *   GradeState.draftsWaiting;
+ * - each piece's drafts are that row's Return N on the phone, with the names
+ *   and the question written out below;
+ * - the phone's grading screen has Return ready on exactly the drafts;
+ * - a Return N on the phone moves the computer's numbers by the same N.
  */
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { mount, unmount, showCompetencies, click } from './helpers/gradebook-dom.js';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
+import { draftsAmong, readWaiting } from '../data-api/waiting.ts';
 
 const CID = U(1);
 const AVA = U(11);
@@ -89,42 +85,34 @@ function seed() {
   Grader.setDibels(CID, AVA, BENCH, 'boy', { orfWrc: 90 });
 }
 
-/* ── The gradebook, as tests/gradebook-draft-cells.test.js reads it ──── */
-function gradebook() {
-  mount(() => {}, { course: CID });
-  showCompetencies();
-  const pill = document.querySelector('.atb-show [data-show="toreturn"] .atb-badge');
-  const out = { pill: pill ? parseInt(pill.textContent, 10) : 0, columns: {}, dashed: {} };
-  WORK.forEach(aid => {
-    const button = Array.from(document.querySelectorAll('.gb-return-drafts')).find(
-      b => b.getAttribute('data-aid') === aid,
-    );
-    if (button) {
-      click(button);
-      const dialog = document.querySelector('.confirm-overlay');
-      out.columns[aid] = {
-        n: parseInt(button.textContent.replace('Return ', ''), 10),
-        button: button.textContent,
-        line: button.getAttribute('title'),
-        asks: {
-          title: dialog.querySelector('.confirm-title').textContent,
-          message: dialog.querySelector('.confirm-message').textContent,
-          ok: document.getElementById('confirm-ok-btn').textContent,
-          cancel: document.getElementById('confirm-cancel-btn').textContent,
-        },
-      };
-      document.getElementById('confirm-cancel-btn').onclick();
-    }
-    // The students whose cells in the column are dashed.
-    out.dashed[aid] = EVERYONE.filter(sid =>
-      Array.from(
-        document.querySelectorAll('#gb-data td.gb-score[data-aid="' + aid + '"][data-sid="' + sid + '"]'),
-      ).some(td => td.classList.contains('gb-draft')),
-    );
-  });
-  unmount();
-  return out;
+/* ── The computer ─────────────────────────────────────────────────────── */
+function computer() {
+  const { toReturn } = readWaiting(CID, EVERYONE, WORK);
+  const drafts = Object.fromEntries(WORK.map(aid => [aid, [...draftsAmong(CID, aid, EVERYONE)].sort()]));
+  return { total: toReturn.total, assessments: [...toReturn.assessments].sort(), drafts };
 }
+
+/* What each piece's row says on the phone: its count, its names, and the question before they are returned. */
+const asks = (title, message, ok) => ({ title, message, ok, cancel: 'Cancel' });
+const ROWS = {
+  [ESSAY]: {
+    ...{ n: 5, button: 'Return 5 Graded', mark: '5 drafts', names: 'Ava, Ben, Cara, Dev, Eli' },
+    // Past three names the line counts the rest; the row lists them all.
+    asks: asks('Return 5 Grades Now?', '5 drafts: Ava, Ben, Cara and 2 others can’t see them yet.', 'Return 5 Graded'),
+  },
+  [QUIZ]: {
+    ...{ n: 1, button: 'Return 1 Graded', mark: '1 draft', names: 'Eli' },
+    asks: asks('Return 1 Grade Now?', '1 draft: Eli can’t see it yet.', 'Return 1 Graded'),
+  },
+  [EXIT]: {
+    ...{ n: 2, button: 'Return 2 Graded', mark: '2 drafts', names: 'Cara, Dev' },
+    asks: asks('Return 2 Grades Now?', '2 drafts: Cara and Dev can’t see them yet.', 'Return 2 Graded'),
+  },
+  [TALK]: {
+    ...{ n: 2, button: 'Return 2 Graded', mark: '2 drafts', names: 'Ava, Ben' },
+    asks: asks('Return 2 Grades Now?', '2 drafts: Ava and Ben can’t see them yet.', 'Return 2 Graded'),
+  },
+};
 
 /* ── The phone ──────────────────────────────────────────────────────── */
 let stubDocument = null;
@@ -192,7 +180,7 @@ function phone() {
 
 beforeEach(() => {
   stubDocument = globalThis.document;
-  // The clock only: the gradebook's own timers are left to run as they do.
+  // The clock only.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-10T18:00:00.000Z'));
   localStorage.clear();
@@ -205,58 +193,42 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('the phone’s To Return and the gradebook agree', () => {
+describe('the phone’s To Return and the computer agree', () => {
   it('on the count, on each assessment’s N and names, and on the question', () => {
-    const desk = gradebook();
+    const desk = computer();
     const hand = phone();
 
     // The class's count, three ways.
-    expect(desk.pill).toBe(10);
-    expect(hand.segment).toBe(desk.pill);
-    expect(GradeState.draftsWaiting(CID)).toBe(desk.pill);
+    expect(desk.total).toBe(10);
+    expect(hand.segment).toBe(10);
+    expect(GradeState.draftsWaiting(CID)).toBe(10);
 
     // The same assessments have something to return; a benchmark never does.
-    expect(Object.keys(hand.rows).sort()).toEqual(Object.keys(desk.columns).sort());
-    expect(Object.keys(hand.rows).sort()).toEqual([ESSAY, QUIZ, EXIT, TALK].sort());
-
-    Object.keys(desk.columns).forEach(aid => {
-      const column = desk.columns[aid];
-      const row = hand.rows[aid];
-      expect(row.n, aid).toBe(column.n);
-      expect(row.n, aid).toBe(GradeState.draftsIn(CID, aid, EVERYONE).length);
-      // "Return 3 Graded" is what the desktop's button says and what the
-      // phone's "Return 3" is called.
-      expect(row.button, aid).toBe(column.button);
-      // "3 drafts", then the line of names.
-      expect(column.line.indexOf(row.mark + ': '), aid).toBe(0);
-      // The question: title, who, the action, Cancel.
-      expect(row.asks, aid).toEqual(column.asks);
-      expect(row.asks.message, aid).toBe(column.line);
-    });
-    // Past three names the line counts the rest; the row lists them all.
-    expect(desk.columns[ESSAY].line).toBe('5 drafts: Ava, Ben, Cara and 2 others can’t see them yet.');
-    expect(hand.rows[ESSAY].names).toBe('Ava, Ben, Cara, Dev, Eli');
-    expect(hand.rows[QUIZ].asks).toEqual({
-      title: 'Return 1 Grade Now?',
-      message: '1 draft: Eli can’t see it yet.',
-      ok: 'Return 1 Graded',
-      cancel: 'Cancel',
+    expect(desk.assessments).toEqual([ESSAY, QUIZ, EXIT, TALK].sort());
+    expect(hand.rows).toEqual(ROWS);
+    Object.keys(ROWS).forEach(aid => {
+      expect(desk.drafts[aid].length, aid).toBe(ROWS[aid].n);
+      expect(GradeState.draftsIn(CID, aid, EVERYONE).length, aid).toBe(ROWS[aid].n);
     });
   });
 
-  it('on which grades are drafts: Return and Next is ready on the phone where the cell is dashed on the desktop', () => {
-    const desk = gradebook();
+  it('on which grades are drafts: Return and Next is ready on the phone for each draft the computer marks', () => {
+    const desk = computer();
     const hand = phone();
-    WORK.forEach(aid => {
-      expect(hand.drafts[aid], aid).toEqual(desk.dashed[aid].slice().sort());
-      expect(hand.drafts[aid], aid).toEqual(GradeState.draftsIn(CID, aid, EVERYONE).sort());
-    });
-    expect(hand.drafts[TALK]).toEqual([AVA, BEN]);
-    expect(hand.drafts[BENCH]).toEqual([]);
+    const drafts = {
+      [ESSAY]: [AVA, BEN, CARA, DEV, ELI],
+      [QUIZ]: [ELI],
+      [EXIT]: [CARA, DEV],
+      [TALK]: [AVA, BEN],
+      [BENCH]: [],
+    };
+    expect(hand.drafts).toEqual(drafts);
+    expect(desk.drafts).toEqual(drafts);
+    WORK.forEach(aid => expect(GradeState.draftsIn(CID, aid, EVERYONE).sort(), aid).toEqual(drafts[aid]));
   });
 
   it('after a Return N on the phone, by the same N', () => {
-    const before = gradebook();
+    const before = computer();
     page();
     // html-safe: MGrade.renderPicker escapes names and text; a test page
     stack().innerHTML = MGrade.renderPicker(CID);
@@ -264,13 +236,12 @@ describe('the phone’s To Return and the gradebook agree', () => {
     MGrade.askReturnAll(CID, ESSAY, null);
     document.querySelector('#m-sheet-container .m-confirm-ok').onclick();
     const count = document.querySelector('.m-seg-btn[data-val="toreturn"] .m-seg-count');
-    expect(parseInt(count.textContent, 10)).toBe(before.pill - before.columns[ESSAY].n);
+    expect(parseInt(count.textContent, 10)).toBe(5);
 
-    const after = gradebook();
-    expect(after.pill).toBe(before.pill - before.columns[ESSAY].n);
-    expect(after.columns[ESSAY]).toBeUndefined();
-    expect(after.dashed[ESSAY]).toEqual([]);
-    expect(after.columns[QUIZ]).toEqual(before.columns[QUIZ]);
-    expect(GradeState.draftsWaiting(CID)).toBe(after.pill);
+    const after = computer();
+    expect(after.total).toBe(5);
+    expect(after.assessments).toEqual([QUIZ, EXIT, TALK].sort());
+    expect(after.drafts).toEqual({ ...before.drafts, [ESSAY]: [] });
+    expect(GradeState.draftsWaiting(CID)).toBe(5);
   });
 });

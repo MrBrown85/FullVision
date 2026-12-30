@@ -10,7 +10,7 @@
 import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
-import { desktopFiles } from './helpers/entry-files.js';
+import { readFileSync } from 'node:fs';
 import { WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-student-submit.js';
 
 const TODAY = new Date().toLocaleDateString('en-CA');
@@ -380,7 +380,8 @@ describe('Preview as Student draws what the student page draws', () => {
     const src = appSource(new URL('../shared/preview-student.ts', import.meta.url));
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
-    // The desktop runs it from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).
-    expect(desktopFiles()).toContain('s/page-view.ts');
+    // The page that opens it brings the student page's own code (shared/preview-page.ts).
+    const page = readFileSync(new URL('../shared/preview-page.ts', import.meta.url), 'utf8');
+    expect(page).toMatch(/^import .*'\.\.\/s\/page-view\.ts';$/m);
   });
 });

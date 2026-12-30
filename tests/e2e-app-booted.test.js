@@ -18,13 +18,7 @@ import { resolve } from 'node:path';
 const E2E = resolve(__dirname, '../e2e');
 
 /* Specs that act during boot on purpose. file:line of the waitForURL. */
-const ON_PURPOSE = new Map([
-  ['account-open-failed.spec.js:31', 'makes the next boot fail, then reloads to see it'],
-  ['demo-mode-pill.spec.js:102', 'leaves for the sign-in page at once'],
-  ['signup-confirmation.spec.js:91', 'leaves for the sign-in page at once'],
-  ['mobile-bulletins.spec.js:20', 'only writes localStorage, then reloads'],
-  ['outbox-idb.spec.js:354', 'tests a class that waits for an outbox loading late, so its tab acts during boot'],
-]);
+const ON_PURPOSE = new Map([['mobile-bulletins.spec.js:20', 'only writes localStorage, then reloads']]);
 
 const ACTS = /Router\.navigate|page\.goto\(|page\.reload\(|page\.evaluate\(/;
 /* Opening an app page by its address is landing on the app too. Since slice 9 Demo Mode's class arrives by import(),

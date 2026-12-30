@@ -231,27 +231,6 @@ describe('the class’s two settings come from the server with the class', () =>
     expect(state(NOOR, CAUSES)).toBe('draft');
   });
 
-  it('the first time a class’s rows are in this session, the page on screen is drawn again (S2)', async () => {
-    await openClass();
-    const drawn = [];
-    const was = Router.getCurrentPage;
-    Router.getCurrentPage = () => ({ render: () => drawn.push('render') });
-    try {
-      // As at the start of a session: the class's rows not yet read.
-      delete _gradeReturnsLoadedFor[CID];
-      delete _gradeReturnsReadThisSession[CID];
-      expect(ReportScores.ready(CID)).toBe(false);
-      await _loadServerGradeReturns(CID, true);
-      expect(ReportScores.ready(CID)).toBe(true);
-      expect(drawn.length).toBe(1);
-      // Read again, nothing changed: no redraw.
-      await _loadServerGradeReturns(CID, true);
-      expect(drawn.length).toBe(1);
-    } finally {
-      Router.getCurrentPage = was;
-    }
-  });
-
   it('turned off from another device: the class reads off again and its rows are no longer read', async () => {
     await openClass();
     expect(callsTo('list_course_grade_returns').length).toBe(1);
@@ -352,7 +331,7 @@ describe('every caller of saveCourseConfig and update_course', () => {
   const read = file => appSource(resolve(root, file));
   const sources = () => {
     const out = [];
-    ['shared', 'teacher', 'teacher-mobile'].forEach(dir =>
+    ['shared', 'teacher-mobile'].forEach(dir =>
       readdirSync(resolve(root, dir))
         .filter(f => /\.(js|ts)$/.test(f) && !f.endsWith('.d.ts'))
         .forEach(f => out.push(dir + '/' + f)),
@@ -378,12 +357,6 @@ describe('every caller of saveCourseConfig and update_course', () => {
       // Reflect on Feedback's and Show My Learning's switches (S10, S13-W2: setCourseFeedbackOptions, Demo Mode only)
       'shared/data-reflect.ts': 1,
       'shared/seed-data.js': 1,
-      'teacher/cm-pts-save.ts': 1, // Points and Proficiency's Save and its Undo
-      'teacher/cm-pct-edit.ts': 1, // Show the % As, written by Save with Course Percentage (Colin, Nov 29 2026)
-      'teacher/cm-wizard.ts': 1,
-      'teacher/cm-edit-actions.ts': 7,
-      'teacher/cm-class-actions.ts': 1,
-      'teacher/grading-setup-copy.ts': 1,
     });
   });
 
@@ -585,29 +558,6 @@ describe('every caller of saveCourseConfig and update_course', () => {
     });
     expect(patches()).toEqual([{ level_order: 'asc' }, { round_percent: true }]);
   });
-
-  it('Duplicate Class: the copy goes up with the original’s choice, once, and never the switch', async () => {
-    course = { student_page_enabled: true, return_grades: 'on_save' };
-    await openClass();
-    fake.calls.length = 0;
-    COURSES[CID].gradingSystem = 'letter';
-    DashClassManager.duplicateCourse(CID, 'C');
-    await quiet();
-    const made = fake.committed.filter(c => c.name === 'create_course');
-    expect(made.length).toBe(1);
-    const copy = Object.keys(COURSES).find(cid => cid !== CID);
-    expect(copy).toMatch(UUID);
-    const sent = callsTo('update_course').filter(p => p.p_course_id === copy);
-    const carrying = sent.filter(p => 'return_grades' in p.p_patch || 'student_page_enabled' in p.p_patch);
-    expect(carrying.map(p => p.p_patch)).toEqual([{ return_grades: 'on_save' }]);
-    expect(getReturnSettings(copy)).toEqual({ student_page: false, return_grades: 'on_save' });
-    // And nothing was sent about the original.
-    callsTo('update_course')
-      .filter(p => p.p_course_id === CID)
-      .forEach(p => neither(p.p_patch));
-    delete COURSES[copy];
-    Object.keys(_DATA_KEYS).forEach(field => delete _cache[field][copy]);
-  });
 });
 
 describe('the device’s own stored value alone turns nothing on', () => {
@@ -623,27 +573,6 @@ describe('the device’s own stored value alone turns nothing on', () => {
     _cache.courseConfigs[CID] = cfg;
     localStorage.setItem('gb-courseconfig-' + CID, JSON.stringify(cfg));
   };
-
-  it('reads off, shows the switch alone, keeps no row, and sends and reads nothing new', async () => {
-    await openClass();
-    onThisDeviceOnly();
-    fake.calls.length = 0;
-    expect(getCourseConfig(CID).student_page_enabled).toBe(true);
-    expect(getReturnSettings(CID).student_page).toBe(false);
-    expect(CmStudentPage.isShown(CID)).toBe(true);
-    expect(CmStudentPage.render(CID)).not.toContain('sp-card');
-    level(NOOR, CAUSES, SIGNIFICANCE, 2);
-    expect(state(NOOR, CAUSES)).toBe('returned');
-    expect(getGradeReturns(CID)).toEqual({});
-    expect(Grader.returnGrades(CID, CAUSES, [NOOR]).returned).toBe(0);
-    saveCourseConfig(CID, Object.assign({}, getCourseConfig(CID), { calcMethod: 'mostRecent' }));
-    expect((await listStudentCards(CID)).data).toBe(null);
-    await quiet();
-    expect(names().filter(n => NEW_RPCS.test(n))).toEqual([]);
-    patches().forEach(neither);
-    // And the save took the stray switch off this device's copy.
-    expect('student_page_enabled' in getCourseConfig(CID)).toBe(false);
-  });
 
   it('a new session, the class unchanged on the server: still off', async () => {
     await openClass();

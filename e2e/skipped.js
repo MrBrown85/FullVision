@@ -6,7 +6,6 @@ const NEEDS_A_MAC = 'needs Helvetica Neue, which only Macs have';
 /** @type {Record<string, Record<string, string>>} */
 export const SKIPPED = {
   'audio-squeeze-numbers.spec.js': { numbers: 'measures, on a person’s own computer' },
-  'dashboard-competencies.spec.js': { screenshots: PICTURES },
   'grader-transcript-real.spec.js': {
     'the real model writes out the Demo recording on this computer, under the live policy':
       'needs the real model, a large download',

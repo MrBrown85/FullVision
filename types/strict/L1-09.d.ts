@@ -16,15 +16,6 @@ export interface WorkMark {
   points?: unknown;
 }
 
-/** What WritingDrafts.fetch answers with: the draft (or the writing returned) for a piece. */
-export interface WritingFetched {
-  doc: import('./L0-04.js').WritingDoc;
-  rev: number;
-  fromSent?: boolean;
-  comments?: unknown[];
-  savedAt?: string;
-}
-
 /** The run in progress that shared/transcribe.ts talks to its worker through. */
 export interface TranscribeRun {
   worker: Worker;

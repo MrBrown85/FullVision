@@ -61,22 +61,6 @@ describe('round to a whole %', () => {
     seedClass({ gradeLevel: '8' }, null, 29, 40);
     expect(getCourseLetterData(CID, SID)).toMatchObject({ R: 72.5, S: 'C+' });
   });
-
-  it('switches in the class manager', () => {
-    seedClass({ gradeLevel: '12' }, {}, 171, 200);
-    DashClassManager.resetState();
-    DashClassManager.configure({ activeCourse: CID, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-
-    DashClassManager.handleAction('cmSetRoundPercent', { dataset: { value: 'decimal' } });
-    expect(getCourseConfig(CID).roundPercent).toBe(false);
-    expect(getCourseLetterData(CID, SID).R).toBe(85.5);
-
-    DashClassManager.handleAction('cmSetRoundPercent', { dataset: { value: 'whole' } });
-    expect(getCourseConfig(CID).roundPercent).toBe(true);
-    expect(getCourseLetterData(CID, SID).R).toBe(86);
-    DashClassManager.resetState();
-  });
 });
 
 describe('round to a whole % on the server', () => {

@@ -517,32 +517,27 @@ test('nothing is cut beside the student’s work, in either font (E5 in part)', 
   }
 });
 
-test('beside the work, a level’s name is whole wherever today’s is (L11)', async ({ page, context }) => {
-  // Today's Grader on the same class: which names are whole, for each level chosen in turn.
-  const today = await context.newPage();
-  await today.goto('/login.html?demo=1');
-  await today.waitForFunction(() => window.PageAssignments && getStudents('sci8').length > 0);
-  await today.evaluate(who => {
-    const { id } = getStudents('sci8').find(each => `${each.firstName} ${each.lastName}` === who);
-    PageAssignments.openGrader('sci8', 'sci8a4', id);
-  }, HANNAH);
-  const todays = today.locator('#grader-overlay .grdl-seg').first();
+test('beside the work, a level’s name is whole wherever the old app’s was (L11)', async ({ page }) => {
+  // Which names were whole in the old computer app's Grader on this class, for each level chosen, on Dec 29, 2026.
+  const OLD = {
+    Emerging: ['Emerging', 'Developing', 'Proficient', 'Extending'],
+    Developing: ['Emerging', 'Proficient', 'Extending'],
+    Proficient: ['Emerging', 'Developing', 'Proficient', 'Extending'],
+    Extending: ['Emerging', 'Developing', 'Proficient', 'Extending'],
+  };
   await openGradebook(page);
   await openGrader(page, HANNAH, CHECKLISTS);
   await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
-  // In the wide font today's are whole and these are short: with its − and + Developing needs 155 px, and a level has 138.
-  for (const one of [page, today]) await one.setViewportSize({ width: 1440, height: 900 });
-  for (const [at, name] of NAMES.entries()) {
-    await todays.locator('button[data-level]').nth(at).click();
+  // In the wide font the old app's were whole and these are short: with its − and + Developing needs 155 px, and a level
+  // has 138.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const [name, whole] of Object.entries(OLD)) {
     await level(page, 'Scientific Inquiry', name).click();
-    const whole = async () => (await todays.innerText()).split(/\s+/).filter(word => NAMES.includes(word));
     const ours = () =>
       card(page, 'Scientific Inquiry')
         .locator('[data-name]:not([data-short])')
         .evaluateAll(all => all.filter(each => each.scrollWidth <= each.clientWidth + 1).map(each => each.textContent));
-    await expect.poll(whole, 'today’s').not.toEqual([]);
-    const wanted = await whole();
-    await expect.poll(ours, `${name} chosen`).toEqual(expect.arrayContaining(wanted));
+    await expect.poll(ours, `${name} chosen`).toEqual(expect.arrayContaining(whole));
   }
 });
 
