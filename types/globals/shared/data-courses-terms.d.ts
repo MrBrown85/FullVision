@@ -1,5 +1,3 @@
-// What shared/data-courses-terms.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var createCourse: typeof import('../../../shared/data-courses-terms.ts').createCourse;
 declare var updateCourse: typeof import('../../../shared/data-courses-terms.ts').updateCourse;
 declare var _clearCourseLocalState: typeof import('../../../shared/data-courses-terms.ts')._clearCourseLocalState;

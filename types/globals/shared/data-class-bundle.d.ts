@@ -1,5 +1,3 @@
-// What shared/data-class-bundle.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _classBundleMissing: typeof import('../../../shared/data-class-bundle.ts')._classBundleMissing;
 declare var _classVersion: typeof import('../../../shared/data-class-bundle.ts')._classVersion;
 declare var _classBundleEnabled: typeof import('../../../shared/data-class-bundle.ts')._classBundleEnabled;

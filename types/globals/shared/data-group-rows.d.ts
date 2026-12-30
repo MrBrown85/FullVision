@@ -1,5 +1,3 @@
-// What shared/data-group-rows.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var groupRowIds: typeof import('../../../shared/data-group-rows.ts').groupRowIds;
 declare var _groupRowList: typeof import('../../../shared/data-group-rows.ts')._groupRowList;
 declare var _groupRowApartOf: typeof import('../../../shared/data-group-rows.ts')._groupRowApartOf;

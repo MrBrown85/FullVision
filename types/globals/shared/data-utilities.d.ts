@@ -1,5 +1,3 @@
-// What shared/data-utilities.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var cssColor: typeof import('../../../shared/data-utilities.ts').cssColor;
 declare var initials: typeof import('../../../shared/data-utilities.ts').initials;
 declare var fullName: typeof import('../../../shared/data-utilities.ts').fullName;

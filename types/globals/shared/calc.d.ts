@@ -1,5 +1,3 @@
-// What shared/calc.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _tagScoresCache: typeof import('../../../shared/calc.ts')._tagScoresCache;
 declare var _criterionIndexCache: typeof import('../../../shared/calc.ts')._criterionIndexCache;
 declare var _tagProfCache: typeof import('../../../shared/calc.ts')._tagProfCache;

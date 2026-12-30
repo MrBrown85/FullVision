@@ -1,5 +1,3 @@
-// What shared/seed-data.js sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var SEED_LAST_DAY: typeof import('../../../shared/seed-data.js').SEED_LAST_DAY;
 declare var DEFAULT_COURSES: typeof import('../../../shared/seed-data.js').DEFAULT_COURSES;
 declare var LEARNING_MAP: typeof import('../../../shared/seed-data.js').LEARNING_MAP;

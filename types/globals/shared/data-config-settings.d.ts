@@ -1,5 +1,3 @@
-// What shared/data-config-settings.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _resolveCanonicalCourseId: typeof import('../../../shared/data-config-settings.ts')._resolveCanonicalCourseId;
 declare var _teacherPrefsPatchFromConfig: typeof import('../../../shared/data-config-settings.ts')._teacherPrefsPatchFromConfig;
 declare var _DASHBOARD_PREF_MAPS: typeof import('../../../shared/data-config-settings.ts')._DASHBOARD_PREF_MAPS;

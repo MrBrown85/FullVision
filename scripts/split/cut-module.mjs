@@ -353,12 +353,9 @@ function moveDeclarations(root, rel, target, bridged, changed) {
     else kept.push(line);
   }
   if (!gone.length) return;
-  const head =
-    `// What ${target} sets for other files to use through its bridge, as the type check sees it: the module's own\n` +
-    '// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.\n';
   fs.writeFileSync(path.join(root, from), kept.join('\n'));
   fs.mkdirSync(path.dirname(path.join(root, to)), { recursive: true });
-  fs.writeFileSync(path.join(root, to), head + gone.join('\n') + '\n');
+  fs.writeFileSync(path.join(root, to), gone.join('\n') + '\n');
   changed.add(from).add(to);
 }
 

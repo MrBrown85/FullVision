@@ -1,5 +1,3 @@
-// What shared/outbox-mirror.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var OutboxMirror: typeof import('../../../shared/outbox-mirror.ts').OutboxMirror;
 
 /** The tab's copy of a store's lists (OutboxMirror.open()). */

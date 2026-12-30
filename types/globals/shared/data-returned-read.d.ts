@@ -1,5 +1,3 @@
-// What shared/data-returned-read.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _returnedSets: typeof import('../../../shared/data-returned-read.ts')._returnedSets;
 declare var _gradeReturnsLoadedFor: typeof import('../../../shared/data-returned-read.ts')._gradeReturnsLoadedFor;
 declare var _gradeReturnsReadThisSession: typeof import('../../../shared/data-returned-read.ts')._gradeReturnsReadThisSession;

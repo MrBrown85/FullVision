@@ -1,5 +1,3 @@
-// What shared/quiz-try-rules.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var quizAnswerText: typeof import('../../../shared/quiz-try-rules.ts').quizAnswerText;
 declare var _quizMd5: typeof import('../../../shared/quiz-try-rules.ts')._quizMd5;
 declare var _quizJsonbText: typeof import('../../../shared/quiz-try-rules.ts')._quizJsonbText;

@@ -1,5 +1,3 @@
-// What shared/data-bulletins.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var BULLETIN_WORDS_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_WORDS_MAX;
 declare var BULLETIN_NAME_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_NAME_MAX;
 declare var BULLETIN_PAGES_MAX: typeof import('../../../shared/data-bulletins.ts').BULLETIN_PAGES_MAX;

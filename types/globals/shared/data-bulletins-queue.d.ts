@@ -1,5 +1,3 @@
-// What shared/data-bulletins-queue.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var _bltQueueWired: typeof import('../../../shared/data-bulletins-queue.ts')._bltQueueWired;
 declare var _bltPlacing: typeof import('../../../shared/data-bulletins-queue.ts')._bltPlacing;
 declare var _bltCommitting: typeof import('../../../shared/data-bulletins-queue.ts')._bltCommitting;

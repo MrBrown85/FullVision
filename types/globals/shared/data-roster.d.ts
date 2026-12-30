@@ -1,5 +1,3 @@
-// What shared/data-roster.ts sets for other files to use through its bridge, as the type check sees it: the module's own
-// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
 declare var getStudents: typeof import('../../../shared/data-roster.ts').getStudents;
 declare var saveStudents: typeof import('../../../shared/data-roster.ts').saveStudents;
 declare var _studentSaveQueue: typeof import('../../../shared/data-roster.ts')._studentSaveQueue;
