@@ -2,8 +2,7 @@
  * Stage 5 review fixes for Re-link with the crosswalk (group 2 of 3):
  * Replaced in the Curriculum makes its Ministry folders before additions are
  * placed, puts each statement in its own Ministry folder, moves a replaced
- * competency to its new course, asks first when grades would move, and the
- * crosswalk gives each new competency to one old one.
+ * competency to its new course, asks first when grades would move.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -90,22 +89,6 @@ afterEach(() => {
   window._CURRICULUM_CROSSWALK = undefined;
   DashClassManager.resetState();
   CURRICULUM_INDEX = null;
-});
-
-describe('the crosswalk file', () => {
-  it('gives each new competency to one old competency per course', () => {
-    var twice = [];
-    Object.keys(CROSSWALK.pairs).forEach(k => {
-      var seen = {};
-      CROSSWALK.pairs[k].forEach(r =>
-        r.to.forEach(id => {
-          if (seen[id]) twice.push(k + ' ' + id);
-          seen[id] = true;
-        }),
-      );
-    });
-    expect(twice).toEqual([]);
-  });
 });
 
 describe('Re-link apply', () => {

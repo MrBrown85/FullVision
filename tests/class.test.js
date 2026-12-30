@@ -87,7 +87,7 @@ describe('class-check-note', () => {
 
 describe('class-insights', () => {
   /**
-   * The dashboard's class insights (teacher/dash-insights.ts) and the calc.js
+   * The dashboard's class insights and the calc.js
    * helpers behind them: how many students sit at each proficiency on a
    * competency, Missing and Late, and the class average's
    * change since the term before.
@@ -161,49 +161,6 @@ describe('class-insights', () => {
       const d = competencyDistribution(CID, IDS, { sectionId: 'c' });
       expect(d.values.s4).toBeUndefined();
       expect(d.bands[1].ids).toEqual(['s1', 's2']);
-    });
-  });
-
-  describe('the Missing and Late cell', () => {
-    it('says so at zero and counts each kind otherwise', () => {
-      expect(DashInsights.missingGlanceHtml([], CID)).toContain('Nothing is missing or late.');
-      const html = DashInsights.missingGlanceHtml([{ kind: 'ns' }, { kind: 'late' }, { kind: 'late' }], CID);
-      expect(html).toContain('<b>1</b> Missing · <b>2</b> Late</span>');
-      expect(html).not.toContain('Past Due');
-    });
-
-    it('opens the gradebook, whether or not anything is missing or late (plan F.8; every card is a link, Nov 26)', () => {
-      const html = DashInsights.missingGlanceHtml([{ kind: 'ns' }], CID);
-      expect(html).toMatch(/^<a class="dash-glance-cell dash-glance-missing" role="link" tabindex="0"/);
-      expect(html).toContain('data-href="/gradebook?course=' + CID + '"');
-      expect(html).not.toContain('naFilter');
-      const none = DashInsights.missingGlanceHtml([], CID);
-      expect(none).toMatch(/^<a class="dash-glance-cell dash-glance-missing" role="link" tabindex="0"/);
-      expect(none).toContain('Nothing is missing or late.');
-    });
-
-    it('the Needs Attention card and the Who Needs Help rule are gone (Nov 25: the competency filter went with the old tile)', () => {
-      ['attentionCardHtml', 'attentionModel', 'belowLists', 'readRule', 'isBelowRule'].forEach(name =>
-        expect(DashInsights[name]).toBeUndefined(),
-      );
-    });
-  });
-
-  describe('Missing and Late', () => {
-    it('lists work labelled Missing or Late in the active term, never an empty cell past its due date', () => {
-      const A = [
-        { id: 'a1', title: 'Lab', date: '2026-10-01', dueDate: '2026-10-05' },
-        { id: 'a2', title: 'Quiz', date: '2026-10-10', dueDate: '2026-10-30' },
-      ];
-      globalThis.getAssessments = () => A;
-      // s3 has nothing on the Lab, which is past due: not missing.
-      globalThis.getAssignmentStatus = (cid, sid, aid) =>
-        sid === 's1' && aid === 'a2' ? 'NS' : sid === 's2' && aid === 'a1' ? 'LATE' : null;
-      const items = DashInsights.missingItems(CID, STUDENTS);
-      expect(items.map(it => [it.kind, it.student.id, it.assessment.id])).toEqual([
-        ['ns', 's1', 'a2'],
-        ['late', 's2', 'a1'],
-      ]);
     });
   });
 
@@ -312,44 +269,6 @@ describe('class-preload', () => {
     it('counts every class as loaded in Demo Mode and local-only use', () => {
       _useSupabase = false;
       expect(isClassLoaded(B)).toBe(true);
-    });
-  });
-
-  describe('Class Settings while classes load', () => {
-    var main;
-    var sidebar;
-    var originalGetElementById;
-    var originalQuery;
-    beforeEach(() => {
-      main = { innerHTML: '' };
-      sidebar = { innerHTML: '', style: {}, removeAttribute() {} };
-      originalGetElementById = document.getElementById;
-      document.getElementById = function (id) {
-        if (id === 'sidebar-mount') return sidebar;
-        return id === 'main' ? main : originalGetElementById(id);
-      };
-      DashClassManager.resetState();
-      DashClassManager.configure({ activeCourse: A, onRender() {}, onCourseChange() {} });
-    });
-    afterEach(() => {
-      document.getElementById = originalGetElementById;
-    });
-
-    it('shows Loading for a class not yet in, then its count; a picked class waits for its data', async () => {
-      DashClassManager.openClassManager();
-      // The class list sits where the student list goes.
-      expect(sidebar.innerHTML).toContain('Loading…');
-      DashClassManager.handleAction('cmSelectClass', { dataset: { cid: B } });
-      expect(main.innerHTML).toContain('Loading this class…');
-      expect(main.innerHTML).not.toContain('data-tab="students"');
-      await tick();
-      expect(calls).toEqual([B]);
-      release[B]();
-      await tick();
-      await tick();
-      expect(main.innerHTML).not.toContain('Loading this class');
-      expect(main.innerHTML).toContain('1 Student');
-      expect(main.innerHTML).toContain('data-tab="students"');
     });
   });
 

@@ -22,7 +22,8 @@ import {
 } from '../scripts/check-live-caching.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const router = appSource(resolve(root, 'teacher/router.ts'));
+// A router's list of pages, as the script reads one.
+const router = "var _routes = {\n  '/dashboard': PageDashboard,\n  '/observations/starters': PageStarters,\n};";
 
 const goodPage = {
   path: '/login.html',
@@ -62,7 +63,7 @@ describe('check-live-caching', () => {
 
   it('lists every clean route from the router, and the HTML pages', () => {
     const routes = routerRoutes(router);
-    expect(routes).toContain('/dashboard');
+    expect(routes).toEqual(['/dashboard', '/observations/starters']);
     const pages = pageAddresses(router, name => name === 'launch.html');
     for (const p of ['/', '/login.html', '/s/', '/teacher-mobile/', '/launch.html', '/help/', ...routes])
       expect(pages).toContain(p);

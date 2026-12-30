@@ -6,7 +6,7 @@
  * netlify.toml's [[edge_functions]] entry is read and matched by
  * scripts/edge-function-paths.mjs with the URLPattern standard that Netlify's
  * declarations page names for `path` and `excludedPath`. The shipped files
- * are the ones scripts/build-vite.sh copies, the five pages Vite builds, the
+ * are the ones scripts/build-vite.sh copies, the pages Vite builds, the
  * help pages scripts/build-help.mjs writes and the kinds of file in bundle/. A new page under an
  * excluded path, or a new kind of file the list misses, fails here.
  *
@@ -20,6 +20,7 @@ import { execFileSync } from 'child_process';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { edgeDeclarations, edgeFunctionRuns } from '../scripts/edge-function-paths.mjs';
+import { APP_PAGES } from '../scripts/new-app-site.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
@@ -39,7 +40,7 @@ function shippedFiles() {
   const out = new Set(['app-C4OANh9S.js', 'app-BzIvW1ab.css', 'app-C4OANh9S.js.map'].map(file => '/bundle/' + file));
   const copies = [...read('scripts/build-vite.sh').matchAll(/^copy (.+)$/gm)].map(m => m[1]).join(' ');
   const copied = execFileSync('bash', ['-c', `printf '%s\\n' ${copies}`], { encoding: 'utf-8' });
-  const built = ['login.html', 'health.html', 'teacher/app.html', 'teacher-mobile/index.html', 's/index.html'];
+  const built = ['login.html', 'health.html', 'teacher-mobile/index.html', 's/index.html'];
   for (const rel of [...copied.trim().split('\n'), ...built, 'help/img', 'help/video']) {
     const full = join(root, rel);
     if (!existsSync(full)) continue;
@@ -60,15 +61,10 @@ function helpSlugs() {
     .map(n => n.replace(/\.md$/, ''));
 }
 
-function routerRoutes() {
-  const block = read('teacher/router.ts').match(/var _routes(?:: [^=]+)? = \{([\s\S]*?)\};/);
-  return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
-}
-
 /** Every address that returns a page: clean routes, rewrites and the HTML files' own addresses. */
 function pageAddresses() {
   const pages = ['/', '/s/', '/teacher-mobile/', '/help', '/help/'];
-  for (const route of routerRoutes()) pages.push(route, route + '/');
+  for (const route of APP_PAGES) pages.push(route, ...(route.includes('.') ? [] : [route + '/']));
   for (const slug of helpSlugs()) pages.push('/help/' + slug);
   const toml = read('netlify.toml');
   for (const m of toml.matchAll(/\[\[redirects\]\]\s+from = "([^"]+)"/g)) {
@@ -91,7 +87,6 @@ describe('the edge function runs on pages only', () => {
     const files = shippedFiles();
     for (const f of [
       '/login.html',
-      '/teacher/app.html',
       '/s/index.html',
       '/teacher-mobile/index.html',
       '/shared/audio-squeeze-worker.js',

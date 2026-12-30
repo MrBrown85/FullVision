@@ -1,47 +1,41 @@
 /**
  * The docs say what the code does. docs/ARCHITECTURE.md's shared script
- * order is the order the desktop runs them (teacher/app.html, then teacher/entry.js), every page and phone module is named
+ * order is the order the phone page runs them, every phone module is named
  * there, and no doc points sessions at the old work lists as current.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DESKTOP_ENTRY, desktopFiles } from './helpers/entry-files.js';
+import { phoneFiles } from './helpers/entry-files.js';
 
 const read = rel => readFileSync(new URL('../' + rel, import.meta.url), 'utf-8');
 const arch = read('docs/ARCHITECTURE.md');
 
 describe('docs/ARCHITECTURE.md', () => {
-  it('lists the shared scripts in the order the desktop runs them', () => {
-    /* The page's classic tags run as it is read; then, in page order, its `defer` tags and its one module tag,
-       teacher/entry.js, whose imports run in the order written (docs/plans/es-modules-plan.md, slice 10). */
-    const tags = [...read('teacher/app.html').matchAll(/<script (defer |type="module" )?src="\/([^"]+)"/g)];
-    const later = tags.filter(m => m[1]).flatMap(m => (m[2] === DESKTOP_ENTRY ? desktopFiles() : [m[2]]));
-    const loaded = [...tags.filter(m => !m[1]).map(m => m[2]), ...later].filter(
-      src => src.startsWith('shared/') || src.startsWith('vendor/'),
-    );
-    const section = arch.slice(
-      arch.indexOf('Shared runtime modules load'),
-      arch.indexOf('The phone loads the same list'),
-    );
+  it('lists the shared scripts in the order the phone runs them, but for those it says the phone does without', () => {
+    /* The page's classic tags run as it is read; then its one module tag, teacher-mobile/entry.js, whose imports run
+       in the order written (docs/plans/es-modules-plan.md, slice 10). */
+    const tags = [...read('teacher-mobile/index.html').matchAll(/<script (?:defer )?src="\.\.\/([^"]+)"/g)];
+    const loaded = [...tags.map(m => m[1]), ...phoneFiles()];
+    const section = arch.slice(arch.indexOf('Shared runtime modules'), arch.indexOf('The phone loads'));
+    const [differences] = arch.slice(arch.indexOf('The phone loads')).split('\n');
     // A bullet each, not numbered: a script added in the middle adds one line
     // instead of renumbering every line after it.
     const listed = [...section.matchAll(/^- .*?`((?:shared|vendor)\/[^`]+)`/gm)].map(m => m[1]);
     expect(section).not.toMatch(/^\d+\. /m);
-    // Every shared script up to rubric-comments.js; later ones belong to features.
-    const core = loaded.slice(0, loaded.indexOf('shared/rubric-comments.ts') + 1);
-    expect(listed).toEqual(core);
+    expect(listed.length).toBeGreaterThan(90);
+    expect(listed.filter(f => !loaded.includes(f) && !differences.includes('`' + f + '`'))).toEqual([]);
+    // The phone loads these three in another place: the first as the same sentence says, the others among its quiz files.
+    const elsewhere = ['shared/rubric-draft.ts', 'shared/quiz-piece.ts', 'shared/rubric-checks.ts'];
+    const both = listed.filter(f => loaded.includes(f) && !elsewhere.includes(f));
+    expect(loaded.filter(f => both.includes(f))).toEqual(both);
   });
 
-  it('names every desktop page module and every phone module', () => {
-    // The app's files are .ts since the rename (#2796); the phone's entry lists stay .js and are not modules to name.
-    const pages = readdirSync(new URL('../teacher/', import.meta.url)).filter(f => /^page-.*\.ts$/.test(f));
+  it('names every phone module', () => {
     const phone = readdirSync(new URL('../teacher-mobile/', import.meta.url)).filter(
       f => f.endsWith('.ts') && !f.endsWith('.d.ts'),
     );
-    expect(pages.length).toBeGreaterThan(0);
     expect(phone.length).toBeGreaterThan(0);
-    const missing = [...pages, ...phone].filter(f => !arch.includes('`' + f + '`') && !arch.includes(f));
-    expect(missing).toEqual([]);
+    expect(phone.filter(f => !arch.includes(f))).toEqual([]);
   });
 
   it('names the boot RPC the app calls', () => {

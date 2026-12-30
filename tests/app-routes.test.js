@@ -5,13 +5,11 @@
  * page must be served as app.html: netlify.toml, the service worker, the e2e
  * and local dev servers (npm run dev and dev:local share scripts/dev-local.mjs). A page missing from one of them 404s
  * on refresh there, or fails offline.
- *
- * Links are plain paths. A "#/…" link left in the app would go through the
- * old-link redirect instead of the router.
+ * It goes with teacher/; a link's own shape is in tests/no-hash-links.test.js.
  */
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
-import { resolve, dirname, join } from 'path';
+import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,29 +56,11 @@ describe('app routes are served everywhere the router knows them', () => {
   });
 });
 
-/* Setting the hash (`location.hash = …`), not comparing it (`location.hash === '#signup'`, shared/login-auth.ts). */
-const SETS_HASH = /location\.hash\s*=(?!=)/;
-
 describe('app links are plain paths', () => {
-  it('catches a hash being set, not one being compared', () => {
-    expect(SETS_HASH.test("location.hash = '#/dashboard';")).toBe(true);
-    expect(SETS_HASH.test('window.location.hash=x')).toBe(true);
-    expect(SETS_HASH.test("if (window.location.hash === '#signup') switchTab('signup');")).toBe(false);
-    expect(SETS_HASH.test("if (location.hash == '#signup') go();")).toBe(false);
-  });
-
-  it('no "#/" route links in teacher/ or shared/ scripts', () => {
-    const offenders = [];
-    for (const dir of ['teacher', 'shared']) {
-      for (const file of readdirSync(join(root, dir))) {
-        if (!file.endsWith('.js') || (dir === 'teacher' && file === 'router.js')) continue;
-        read(join(dir, file))
-          .split('\n')
-          .forEach((line, i) => {
-            if (/['"`]#\//.test(line) || SETS_HASH.test(line)) offenders.push(dir + '/' + file + ':' + (i + 1));
-          });
-      }
-    }
+  it('no "#/" route links in teacher/ scripts', () => {
+    const offenders = readdirSync(resolve(root, 'teacher'))
+      .filter(file => file.endsWith('.js') && file !== 'router.js')
+      .filter(file => /['"`]#\/|location\.hash\s*=(?!=)/.test(read('teacher/' + file)));
     expect(offenders).toEqual([]);
   });
 });

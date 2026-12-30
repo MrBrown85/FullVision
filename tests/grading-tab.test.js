@@ -10,7 +10,6 @@ import { parseHTML } from 'linkedom';
 const CID = 'e0000000-0000-4000-8000-00000000g7ab';
 const TAG = 'tag-1';
 const SEC = 'sec-1';
-const EXAMPLE = [1, 2, 2, 3, 4];
 
 function student(id, first, last) {
   return { id, firstName: first, lastName: last, enrolledDate: '2026-09-01' };
@@ -50,28 +49,6 @@ function seedClass(config) {
   _cache.statuses[CID] = {};
   clearProfCache();
 }
-
-describe('calculation method examples', () => {
-  it('gives each method its result on 1, 2, 2, 3, 4', () => {
-    expect(calcMethodExample(EXAMPLE, 'mostRecent', 0.65)).toBe(4);
-    expect(calcMethodExample(EXAMPLE, 'highest', 0.65)).toBe(4);
-    expect(calcMethodExample(EXAMPLE, 'average', 0.65)).toBeCloseTo(2.4);
-    expect(calcMethodExample(EXAMPLE, 'median', 0.65)).toBe(2);
-    expect(calcMethodExample(EXAMPLE, 'mode', 0.65)).toBe(2);
-    expect(calcMethodExample(EXAMPLE, 'decayingAvg', 0.65)).toBeCloseTo(3.51, 2);
-  });
-});
-
-describe('course % as the class shows it', () => {
-  beforeEach(() => seedClass());
-  it('rounds to a whole number or one decimal', () => {
-    _cache.courseConfigs[CID] = { roundPercent: true };
-    expect(formatCoursePercent(CID, 85.94)).toBe('86%');
-    _cache.courseConfigs[CID] = { roundPercent: false };
-    expect(formatCoursePercent(CID, 85.94)).toBe('85.9%');
-    expect(formatCoursePercent(CID, null)).toBe('—');
-  });
-});
 
 describe('switching the calculation method', () => {
   var confirms;

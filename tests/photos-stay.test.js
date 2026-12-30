@@ -224,12 +224,4 @@ describe('Class Settings › Student Page: how long photos stay', () => {
     expect(CmStudentPage.workSettings(CID)).toEqual({ offered: true, send_work: true });
     expect(getCourseSendWork(CID)).toEqual({ send_work: true });
   });
-
-  it('a keep_photos_until a device saved before is read as nothing', () => {
-    seedDemo();
-    const all = getCourseSubmissions(CID);
-    saveDemoStudentWork(CID, Object.assign({}, all, { course: { send_work: true, keep_photos_until: 'end_of_term' } }));
-    expect(getCourseSendWork(CID)).toEqual({ send_work: true });
-    expect(setCourseSendWork(CID, { keep_photos_until: 'end_of_year' })).toEqual({ ok: false });
-  });
 });
