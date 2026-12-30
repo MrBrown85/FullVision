@@ -69,7 +69,9 @@ export interface Tries {
 export function confirmOf({ parts }: Pick<MarkState, 'parts'>, score: Confirmed): 'new' | 'moved' | 'same' | 'own' {
   const key = partKey(score);
   const now = parts[key]?.put ?? null;
-  if (now === null) return 'new';
+  // A Complete or Incomplete from before the quiz was scored in points is no score (layer/grades/marked.ts).
+  const hasPoints = (put: Json): boolean => fieldIn(put, 'points') !== undefined;
+  if (now === null || (hasPoints(score.put) && !hasPoints(now))) return 'new';
   const wrote = fieldIn(parts['wrote/']?.put, key);
   if (!isSame(now, fieldIn(wrote, 'put'))) return 'own';
   return isSame(fieldIn(wrote, 'from'), score.from ?? score.put) || isSame(now, score.put) ? 'same' : 'moved';
