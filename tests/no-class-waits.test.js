@@ -149,6 +149,43 @@ it('marks don’t wait for a photo that hangs, and it goes up once that has ende
   expect([page.layer.files.left(), page.dot()]).toEqual([0, SAVED]);
 });
 
+/** How long a mark takes to be in when it is made 20 milliseconds before the files' turn ends: a fifth of a second after
+    `end`, as the server is asked last what it has. */
+async function markAsItEnds(name, end) {
+  end();
+  await page.go(0.18);
+  const made = page.at();
+  page.mark('Y', name);
+  for (let step = 0; step < 6; step++) await page.go(0.01); // so the turn's end is seen before the mark goes
+  await page.go(5);
+  return (page.inAt[name] ?? Infinity) - made;
+}
+
+it.each([
+  ['gone up', done => done()],
+  ['failed', (_, failed) => failed(new TypeError('Failed to fetch'))],
+])('a mark made in the last moment of a photo’s upload goes at once: the photo has %s', async (what, end) => {
+  let ends;
+  page.goesUp = () => {
+    page.goesUp = async () => {};
+    return new Promise((...ways) => (ends = () => end(...ways)));
+  };
+  await page.addFile('X', `ends ${what}`);
+  await page.go(5);
+  expect(await markAsItEnds(`as it has ${what}`, ends)).toBeLessThan(1);
+});
+
+it('and in the last moment of the files’ turn when there is none to go up, as after every mark', async () => {
+  let ends;
+  const turn = new Promise(done => (ends = () => setTimeout(done, 200, false)));
+  const putUp = vi.spyOn(page.layer.files, 'putUp').mockReturnValueOnce(turn);
+  page.mark('Y', 'before the turn');
+  await page.go(1);
+  expect(putUp).toHaveBeenCalled();
+  expect(await markAsItEnds('as the turn ends', ends)).toBeLessThan(1);
+  putUp.mockRestore();
+});
+
 it('a big photo on slow internet goes up in one go', async () => {
   const before = page.uploads;
   page.goesUp = () => new Promise(resolve => setTimeout(resolve, 120_000));

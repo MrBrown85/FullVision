@@ -39,6 +39,8 @@ let filesAsked: 'due' | 'now' | null = null;
 /** When every class was last asked for its news. */
 let looked = 0;
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The timer is a change's, a moment away: nothing puts it off. */
+let isSoon = false;
 
 /** The database's own trouble: a lost connection, a change to it under way, only reading for now, two at once, no room, a
     time limit, a restart. The web server's: its schema on the way. */
@@ -86,6 +88,7 @@ function tell(): void {
 
 /** Sets the next try: when the first of what failed is due, or when it is time to look for news. */
 function setNext(): void {
+  if (isSoon) return;
   clearTimeout(timer);
   if (!isAllowed || line === 'signed out') return;
   const { changes, files } = layer();
@@ -158,6 +161,7 @@ async function sendAll(): Promise<void> {
 
 function goRound(): Promise<void> {
   isAskedAgain = true;
+  isSoon = false;
   clearTimeout(timer); // set again as it ends: a class on its way isn't asked for twice
   sending ??= sendAll();
   return sending;
@@ -219,6 +223,7 @@ export function sendSoon(classId?: ClassId): void {
   else if (isAllowed && line !== 'signed out') {
     clearTimeout(timer);
     timer = setTimeout(beginRound, SOON);
+    isSoon = true;
   }
 }
 
@@ -234,6 +239,7 @@ export function startSending(): void {
 export function stopSending(): void {
   isAllowed = false;
   allowed = new Promise<void>(resolve => (allow = resolve));
+  isSoon = false;
   clearTimeout(timer);
 }
 
