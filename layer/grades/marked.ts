@@ -13,6 +13,12 @@ export interface Given {
   readonly value: number;
 }
 
+/** `kept`: the sign as it was clicked. A level of the teacher's own above Extending is a 4 with a +, and one below Emerging
+    a 1 with a −. Both count as plain ones, so no sum reads it: only what names the level does. */
+interface Clicked extends Given {
+  readonly kept: number;
+}
+
 export interface Marked {
   readonly status: 'missing' | 'excused' | 'late' | null;
   /** Points and Complete/Incomplete: 0 is a score, and null is none. */
@@ -20,7 +26,7 @@ export interface Marked {
   /** This student's own total, when it isn't the piece's. */
   readonly ownOutOf: number | null;
   /** By what each is kept under: a rubric's row, a competency, or '' for the whole of it. */
-  readonly levels: ReadonlyMap<string, Given>;
+  readonly levels: ReadonlyMap<string, Clicked>;
   /** A reading benchmark's: words right, errors, maze right and maze wrong, by when in the year. */
   readonly readings: Readonly<Partial<Record<Period, Readings>>>;
   /** The day it counts from. */
@@ -34,10 +40,11 @@ export function given(level: number, sign: number): Given {
   return { level, sign: signOn(level, sign), value: valueOf(level, sign) };
 }
 
-function levelsIn(parts: readonly Held[]): ReadonlyMap<string, Given> {
+function levelsIn(parts: readonly Held[]): Marked['levels'] {
   const levels = parts.flatMap(({ part, criterion, competency, put }) => {
     const level = part === 'level' ? number(fieldIn(put, 'level')) : 0;
-    return level > 0 ? [[criterion ?? competency ?? '', given(level, number(fieldIn(put, 'sign')))] as const] : [];
+    const kept = number(fieldIn(put, 'sign'));
+    return level > 0 ? [[criterion ?? competency ?? '', { ...given(level, kept), kept }] as const] : [];
   });
   return new Map(levels);
 }
@@ -49,10 +56,17 @@ const readingsIn = (parts: readonly Held[]): Marked['readings'] =>
     ),
   );
 
-function scoreIn({ scoring }: Piece, parts: readonly Held[]): Pick<Marked, 'score' | 'ownOutOf'> {
+/** What was given stays as it was when the work is scored another way. Points above 0 are Complete and a 0 is Incomplete.
+    A Complete or Incomplete is no points: the work has no grade until some are given. */
+export function scoreIn(
+  { scoring }: Pick<Piece, 'scoring'>,
+  parts: readonly Held[],
+): Pick<Marked, 'score' | 'ownOutOf'> {
   const put = parts.find(({ part }) => part === 'score')?.put;
-  if (scoring === 'complete') return { score: put ? Number(isOn(fieldIn(put, 'complete'))) : null, ownOutOf: null };
-  return { score: put ? number(fieldIn(put, 'points')) : null, ownOutOf: number(fieldIn(put, 'outOf')) || null };
+  const points = amount(fieldIn(put, 'points'));
+  if (scoring === 'complete')
+    return { score: put ? Number(isOn(fieldIn(put, 'complete')) || (points ?? 0) > 0) : null, ownOutOf: null };
+  return { score: points, ownOutOf: number(fieldIn(put, 'outOf')) || null };
 }
 
 /** returned: only what the student has been given, so a Draft is never in it. Missing and Excused are never Drafts. */

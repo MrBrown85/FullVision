@@ -5,12 +5,12 @@
    grid, At a Glance (Work and Skills), the student's Voice, the Teacher
    Comment with Generate Comment, and the one-line Attendance card. The
    comment is plain text; Generate drafts it from the bank
-   (teacher/comment-bank.js). The class's roster is the app's sidebar, which
+   (shared/comment-bank-engine.ts). The class's roster is the app's sidebar, which
    this page marks Needs Approval or ticked. Approve and Next in the toolbar
    saves the comment as approved and opens the next student. */
-import { CommentRealiser } from './comment-realiser.ts';
+import { CommentRealiser } from '../shared/comment-realiser.ts';
 import { REPORTING_BASIS_NOTE, levelText, studentGradeBadges } from '../shared/calc.ts';
-import { ReportQnBrowseCases } from './report-qn-browse-cases.ts';
+import { ReportQnBrowseCases } from '../shared/report-qn-browse-cases.ts';
 import { ReportQnVoiceObservations } from './report-qn-voice-observations.ts';
 import { ReportWc } from './report-wc.ts';
 import { ReportWcComment } from './report-wc-comment.ts';
@@ -420,7 +420,7 @@ export const ReportQuestionnaire = (function () {
     _offerBank(true);
   }
 
-  /* ── The personal bank (plan PR 10, teacher/comment-personal.js) ── */
+  /* ── The personal bank (plan PR 10, shared/comment-personal.ts) ── */
 
   /* An approved comment's sentences that the teacher wrote or changed, as
      suggestions for their bank, read with the facts that were true now. */
@@ -4711,7 +4711,7 @@ export const ReportQuestionnaire = (function () {
     return CommentBank.fill(Object.assign({}, s, { text: text }), c, first);
   }
 
-  /* ── Browse Sentences: the cases are in teacher/report-qn-browse-cases.js ── */
+  /* ── Browse Sentences: the cases are in shared/report-qn-browse-cases.ts ── */
   var browseCases = ReportQnBrowseCases.browseCases;
   var browseCase = ReportQnBrowseCases.browseCase;
   var _caseFill = ReportQnBrowseCases._caseFill;

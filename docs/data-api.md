@@ -1,23 +1,30 @@
 # The Door
 
-`data-api/` is the only way a new screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). Behind it is the data layer and grade math the app has always had, in `shared/`. React imports it. The Mac and iPad app runs it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
+The door is the only way a screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). The computer app and the phone page import it. The iPhone and Mac apps run it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
+
+## Two Folders, One Door
+
+- **`door/` is the live one,** over the new data layer (`layer/README.md`) and its grades. fullvision.ca is built with it.
+- **`data-api/` is the older one,** over the data layer in `shared/` and the old tables. The Mac app still runs on it.
+- **Screens import `../data-api/…` whichever is meant.** In a build with `FV_LAYER=new`, `scripts/new-door.mjs` puts the file of the same name in `door/` in its place. A few `data-api/` files serve both, and are listed there. Without `FV_LAYER=new` everything runs on the old data layer.
+- **Both keep the same names and types.** A `door/` file takes its types from its namesake, and may build on it.
 
 ## How It Works
 
 - **Reads** are plain functions that answer at once from what is on the device. The same read gives the same object back until its own answer changes, whatever else does, so React can compare them. A component reads with `useDoor(() => readStudents(classId, 'lastName'))` (`useDoor.ts`). A count over a whole class waits for typing to rest (`useRest`), so a score shows at once.
-- **Saves** answer at once: saved, or why not (`Refusal`). The outbox does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
+- **Saves** answer at once: saved, or why not (`Refusal`). The data layer does the sending, and `readSaving()` says when the server has it. A screen never waits for the server.
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
-- **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed, whether the saves moved, and which new items got their real id.
-- **Signing in** in `signIn.ts` is the web's alone, so `door.mjs` leaves it out. The Mac signs in as the iPhone app does ("On the Mac"). Each step answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`, as they do today, so nothing at the server changes. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
-- **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`. The answer is always yes today, and every save asks too. When classes can be shared, only `access.ts` changes.
+- **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed and whether the saves moved. On the old data layer it also says which new items got their real id; on the new one an id is the one it keeps from the start.
+- **Signing in** in `signIn.ts` is the web's alone, so `door.mjs` leaves it out. The Mac signs in as the iPhone app does ("On the Mac"). Each step answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
+- **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`, and every save asks too. The answer is what the teacher's place in the class allows (`door/access.ts`); no screen offers sharing a class yet, so it is always their own. The database has the last word.
 
 ## Adding to It
 
 The door grows with each page, because the rules fail unused code. A page adds what it reads and saves, in the file for that subject:
 
-1. Import `./layer.ts`, which starts `shared/`, then the function from the `shared/` file it is in.
-2. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
-3. For the Mac, add it to the page's `features/<page>/mac/door.ts` (`export { readSpan } from '../../../data-api/results.ts';`; two pages may list the same one), and add it to `tests/door.test.js`.
+1. **In `door/`,** read and save through `layer()` (`door/parts.ts`), and take grades from `layer/grades/`.
+2. **In `data-api/`,** under the same name and types, for as long as the Mac app is on it: import `./layer.ts`, which starts `shared/`, then the function from the `shared/` file it is in. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
+3. For the Mac and iPhone apps, add it to the page's `features/<page>/mac/door.ts` (`export { readSpan } from '../../../data-api/results.ts';`; two pages may list the same one), and add it to `tests/door.test.js`.
 
 A new kind of id goes in the file for its subject; export `Id` and `idOf` from `ids.ts` for the first one.
 
@@ -25,7 +32,7 @@ Every value must cross to Swift as JSON: no `Map`, `Set` or `Date`.
 
 ## On the Mac
 
-There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the data layer touches of one, and `host.mjs` for the network and sign-in. The app has to:
+The Mac app is set aside and runs on the old data layer. There is no page, so `scripts/teacher-pack/window.mjs` stands in for what the data layer touches of one, and `host.mjs` for the network and sign-in. The app has to:
 
 - say when the internet comes and goes (`FullVisionTeacher.setOnline`), and say so once as it starts;
 - say when its window is shown again, so the class is checked for news;

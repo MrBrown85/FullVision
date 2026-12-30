@@ -6,7 +6,7 @@ import { AppLevel, FV_APP_LEVEL } from '../../shared/app-level.ts';
 import { tellData } from '../../shared/data-heard.ts';
 import { v2Queue } from '../../shared/offline-queue.ts';
 import { PhotoQueue } from '../../shared/photo-queue.ts';
-import { ReportIssues } from '../../teacher/report-issues.ts';
+import { ReportIssues } from '../../shared/report-issues.ts';
 // The curriculum bank's words for a level, here from the start. The web fetches them when they are first wanted
 // (shared/competency-wording.ts, loadBank), and until then says the general ones, which a rubric made meanwhile would keep.
 import '../../shared/bank-comment.js';

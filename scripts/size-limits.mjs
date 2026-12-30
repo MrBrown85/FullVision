@@ -175,7 +175,8 @@ export function measure(root = ROOT) {
   const functions = {};
   const generated = [];
   for (const rel of sourceFiles(root)) {
-    const src = fs.readFileSync(path.join(root, rel), 'utf8');
+    // The marks round what goes with teacher/ (scripts/delete-old-app.mjs) are not counted.
+    const src = fs.readFileSync(path.join(root, rel), 'utf8').replace(/^ *\/\/ old-app-only: (start|end)\n/gm, '');
     files[rel] = lineCount(src);
     if (isGeneratedList(src)) generated.push(rel);
     for (const [name, f] of Object.entries(longFunctions(codeOf(rel, src))))

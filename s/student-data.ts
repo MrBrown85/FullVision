@@ -393,20 +393,19 @@ export var StudentData = (function () {
     }
     if (isPointsScored(a)) {
       if (grade.value == null) return [];
-      const scored = entry(scoreTagIds(a)[0], grade.value);
-      if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
-      return [scored];
+      // One score, for every competency the work is about, as on the teacher's screens (layer/grades/evidence.ts).
+      return scoreTagIds(a).map(id => {
+        const scored = entry(id, grade.value);
+        if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
+        return scored;
+      });
     }
-    var rubric = a.rubricId
-      ? p.rubrics.filter(function (r) {
-          return r.id === a.rubricId;
-        })[0]
-      : null;
-    var out = (rubric ? grade.rubricScores : grade.tagScores).map(function (s) {
-      return entry(s.id, s.value, s.modifier);
-    });
-    // Work linked to no competency keeps its one level on the score itself.
-    if (!rubric && !out.length && grade.value != null) out.push(entry(scoreTagIds(a)[0], grade.value, grade.modifier));
+    var rubric = a.rubricId ? p.rubrics.find(r => r.id === a.rubricId) : null;
+    var out = (rubric ? grade.rubricScores : grade.tagScores).map(s => entry(s.id, s.value, s.modifier));
+    // Work linked to no competency keeps its one level on the score itself. Work linked to some since is marked by them: a
+    // level left from before says nothing of any of them, as on the teacher's report.
+    if (!rubric && !a.tagIds.length && grade.value != null)
+      out.push(entry(scoreTagIds(a)[0], grade.value, grade.modifier));
     return out;
   }
 
@@ -600,10 +599,10 @@ export var StudentData = (function () {
   // The folders (competency groups) come only through getGroupedSections: calc.js reads no other way to them.
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
      Learning uses (shared/student-view.js), over the class's own sentences
-     `page` sends (learning.next_steps), as teacher/comment-bank.js answers
+     `page` sends (learning.next_steps), as shared/comment-bank-engine.ts answers
      them in Preview: bankEntry's steps, and nextStepOf's rule word for word
      (the lowest skill with 2 or more returned pieces, not among the
-     strongest, never a sensitive set's), copied from teacher/comment-bank.js
+     strongest, never a sensitive set's), copied from shared/comment-bank-engine.ts
      (strongestOf, nextStepOf, with its constants): change both together. */
   var STRONGEST_PIECES = 3;
   var NEXT_STEP_PIECES = 2;

@@ -7,6 +7,7 @@ They exist because a stand-in server says yes to anything. Twice it passed while
 ```bash
 npm run test:saves                      # all of them
 npm run test:saves -- -g "typed score"  # one
+FV_CPU=4 npm run test:saves:new -- phone-markup --repeat-each=15  # over and over, the browser four times slower
 ```
 
 ## Where It Saves
@@ -27,8 +28,10 @@ The class is made up too (`seed.sql`): one teacher, four students, three assessm
 
 ## In GitHub
 
-`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`.
+`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. It has two halves, side by side, each with its own machine and database, and is green only when both are: `live-app` is `test:saves:new`, the app fullvision.ca serves, and `old-app` is `test:saves`, the one it replaced. Each half runs to its end whatever the other does. A failure opens or updates that half's own issue, naming the tests: `real-saves-failing` for the live app, `real-saves-old-app-failing` for the old one.
 
 ## Adding a Test
 
 Only for a save where a grade, a comment or a student's work could be lost. Give it a value new to the run, read it back with `database.rows`, and see it fail once with the save broken. `saves.onSave` stands between the page and the database, for a save that is refused, slow or sent twice. `otherDevice()` opens the same teacher's second window, with nothing kept on it; one save from another device can also be `database.call`.
+
+A proof (`npm run prove`) whose fault is in `door/` or `layer/` is made, and replayed, with `FV_LAYER=new` before the command: the other layer never runs that code.

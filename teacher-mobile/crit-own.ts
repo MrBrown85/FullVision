@@ -6,13 +6,13 @@
    leaving here. */
 import { readGroupOf } from '../data-api/groupRows.ts';
 import { type RowId, type StudentId, toRowId } from '../data-api/ids.ts';
-import { giveRowComment, readMarked } from '../data-api/marking.ts';
+import { giveRowComment, readBoxes } from '../data-api/marking.ts';
 import { type Cell, readMark } from '../data-api/marks.ts';
 import { isOwnRow } from '../data-api/rowsApart.ts';
 import type { Student } from '../data-api/students.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 
-const _said = (cell: Cell, rowId: RowId) => readMarked(cell.classId, cell.studentId, cell.assessmentId).comments[rowId];
+const _said = (cell: Cell, rowId: RowId) => readBoxes(cell.classId, cell.studentId, cell.assessmentId).rows[rowId];
 /** The comment under a criterion, '' for none. */
 export const _critComment = (cell: Cell, rowId: RowId): string => _said(cell, rowId)?.comment || '';
 const _ownLine = (cell: Cell, rowId: RowId): string => _said(cell, rowId)?.own || '';

@@ -8,6 +8,7 @@ import type { ClassFile } from '../layer/backup.ts';
 import type { Edit, Json } from '../layer/change.ts';
 import { editsFromRows } from '../layer/from-rows.ts';
 import type { Row, Rows } from '../layer/from-rows.ts';
+import { withLeftOut } from '../layer/old-file.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import { bring } from './open.ts';
@@ -93,7 +94,8 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
     return { id, edits: editsFromFile(own, { classId: id, name, newId, isKnown: person => known.has(person) }) };
   }
   const { parseBackup, planRestore } = await rules();
-  const { cid, course, payload } = fieldsOf(planRestore(parseBackup(text), { name }));
+  const file: unknown = parseBackup(text);
+  const { cid, course, payload, ids } = fieldsOf(planRestore(parseBackup(text), { name }));
   const about = {
     classId: toClassId(cid),
     newId,
@@ -103,7 +105,8 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
     now: new Date().toISOString(),
   };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its rows are plain data, a table at a time
-  return { id: about.classId, edits: editsFromRows(payload as Rows, about, plainText) };
+  const rows = withLeftOut(file as Row, { rows: payload as Rows, ids: ids as Readonly<Record<string, string>>, newId });
+  return { id: about.classId, edits: editsFromRows(rows, about, plainText) };
 }
 
 /** Null when the file reads as a backup but no class can be made of it. */

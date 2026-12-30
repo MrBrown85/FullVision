@@ -50,6 +50,15 @@ export const server = {
       values ('${id}', '${room.id}', '${by}', '${room.quiz}', ${place}, now(), now(), ${quoted(JSON.stringify(answers))},
               ${theNumber(room)});
     commit;`),
+  /** A group students made with a code, which stands. The first started it. */
+  addTeam: (room, { id, work, code, members }) => {
+    const joined = members.map(student => ({ student, joined: new Date().toISOString(), left: null, by: null }));
+    return ask(`begin; ${nextNumber(room)}
+    insert into fv.team (id, class_id, assessment_id, code, started_by, members, needs_ok, number)
+      values ('${id}', '${room.id}', '${work}', '${code}', '${members[0]}', ${quoted(JSON.stringify(joined))}, false,
+              ${theNumber(room)});
+    commit;`);
+  },
   /** A teacher's first sign-in, which gives them a place of their own. */
   signIn: person => askAs(person, `select public.me('Ms Owner')`),
   addReply: (room, { id, form, student: by, answers }) =>

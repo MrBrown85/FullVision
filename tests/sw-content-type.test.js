@@ -72,7 +72,7 @@ describe('typeFitsAddress', () => {
 
   it('accepts text/css, JSON, SVG and the image types where they belong', () => {
     expect(fits('/login.css', 'text/css')).toBe(true);
-    expect(fits('/teacher/styles.css?v=3', 'text/css; charset=utf-8')).toBe(true);
+    expect(fits('/shared/styles.css?v=3', 'text/css; charset=utf-8')).toBe(true);
     expect(fits('/manifest.json', 'application/json')).toBe(true);
     expect(fits('/manifest.json', 'application/manifest+json')).toBe(true);
     expect(fits('/favicon.svg', 'image/svg+xml')).toBe(true);

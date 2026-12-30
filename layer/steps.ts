@@ -1,5 +1,5 @@
 // The steps to undo and redo in each class, newest first.
-import type { Changes } from './changes.ts';
+import type { Back } from './back.ts';
 import type { ClassId } from './ids.ts';
 import type { Cell } from './work.ts';
 
@@ -18,17 +18,22 @@ export interface Step {
   /** How many steps there had been, with this one. */
   readonly at: number;
 }
+type BackFrom = (made: Pick<Step, 'classId' | 'cells'>, ids: readonly string[]) => Back;
+interface Kept {
+  readonly step: Step;
+  readonly back: Back;
+}
 
 export class Steps {
-  readonly #changes: Changes;
+  readonly #backFrom: BackFrom;
   readonly #isLocked: (classId: ClassId, cell: Cell) => boolean;
-  #done: readonly Step[] = [];
-  #undone: readonly Step[] = [];
+  #done: readonly Kept[] = [];
+  #undone: readonly Kept[] = [];
   #count = 0;
   #begun = 0;
 
-  constructor(changes: Changes, isLocked: (classId: ClassId, cell: Cell) => boolean) {
-    this.#changes = changes;
+  constructor(backFrom: BackFrom, isLocked: (classId: ClassId, cell: Cell) => boolean) {
+    this.#backFrom = backFrom;
     this.#isLocked = isLocked;
   }
 
@@ -40,47 +45,48 @@ export class Steps {
 
   /** Keeps a press as a step. `make` makes its change. Typing on in the same comment box goes on with the same step. */
   add({ classId, box, ...made }: Omit<Step, 'changes' | 'at'>, make: () => string): string {
-    this.#undone = this.#undone.filter(step => step.classId !== classId);
+    this.#undone = this.#undone.filter(({ step }) => step.classId !== classId);
     const last = this.#lastOf(this.#done, classId, this.#begun);
-    const goesOn = last && box !== null && last.box === box && this.#stands(last);
+    const goesOn = last && box !== null && last.step.box === box && last.back.stands();
     const change = make();
     if (goesOn) {
-      this.#done = this.#done.map(step => (step === last ? { ...step, changes: [...step.changes, change] } : step));
+      const on = this.#keep({ ...last.step, changes: [...last.step.changes, change] });
+      this.#done = this.#done.map(kept => (kept === last ? on : kept));
       return change;
     }
     this.#count += 1;
-    this.#done = [...this.#done, { classId, box, ...made, changes: [change], at: this.#count }].slice(-KEPT);
+    this.#done = [...this.#done, this.#keep({ classId, box, ...made, changes: [change], at: this.#count })].slice(
+      -KEPT,
+    );
     return change;
   }
 
   /** Takes back this class's last step made after `since`. Null: there is none, it waits, or newer work replaced it. */
   undo(classId: ClassId, since: number): Step | null {
-    const step = this.#lastOf(this.#done, classId, since);
-    if (!step || this.#waits(step)) return null;
-    this.#done = this.#done.filter(each => each !== step);
-    if (!this.#stands(step)) return null;
-    this.#undone = [...this.#undone, this.#turnBack(step)];
-    return step;
+    const last = this.#lastOf(this.#done, classId, since);
+    if (!last || this.#waits(last.step)) return null;
+    this.#done = this.#done.filter(kept => kept !== last);
+    if (!last.back.stands()) return null;
+    this.#undone = [...this.#undone, this.#turned(last)];
+    return last.step;
   }
 
   redo(classId: ClassId, since: number): Step | null {
-    const step = this.#lastOf(this.#undone, classId, since);
-    if (!step || this.#waits(step)) return null;
-    this.#undone = this.#undone.filter(each => each !== step);
-    if (!this.#stands(step)) return null;
-    this.#done = [...this.#done, this.#turnBack(step)];
-    return step;
+    const last = this.#lastOf(this.#undone, classId, since);
+    if (!last || this.#waits(last.step)) return null;
+    this.#undone = this.#undone.filter(kept => kept !== last);
+    if (!last.back.stands()) return null;
+    this.#done = [...this.#done, this.#turned(last)];
+    return last.step;
   }
 
-  /** Undoes each of its changes, newest first. What did that is the same step, the other way round. */
-  #turnBack(step: Step): Step {
-    return { ...step, changes: [...step.changes].reverse().flatMap(id => this.#changes.undo(id) ?? []) };
-  }
+  #keep = (step: Step): Kept => ({ step, back: this.#backFrom(step, step.changes) });
 
-  #lastOf = (steps: readonly Step[], classId: ClassId, since: number): Step | undefined =>
-    steps.filter(step => step.classId === classId && step.at > since).at(-1);
+  /** Takes a step back. What did that is the same step, the other way round. */
+  #turned = ({ step, back }: Kept): Kept => this.#keep({ ...step, changes: back.turn() });
 
-  #stands = (step: Step): boolean => this.#changes.stands(step.changes.at(-1) ?? '');
+  #lastOf = (list: readonly Kept[], classId: ClassId, since: number): Kept | undefined =>
+    list.filter(({ step }) => step.classId === classId && step.at > since).at(-1);
 
   #waits = ({ isScore, classId, cells }: Step): boolean =>
     isScore && cells.every(cell => this.#isLocked(classId, cell));

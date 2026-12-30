@@ -313,6 +313,7 @@ export function _className(cid: string) {
   return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
 }
 
+// old-app-only: start
 export function _toast(message: string) {
   try {
     if (typeof showSyncToast === 'function') showSyncToast(message, 'info');
@@ -320,6 +321,7 @@ export function _toast(message: string) {
     /* a toast is only a courtesy */
   }
 }
+// old-app-only: end
 
 export function _piece(cid: string, aid: string) {
   return (
@@ -382,7 +384,9 @@ Object.assign(window, {
   _gw,
   _dayNum,
   _className,
+  // old-app-only: start
   _toast,
+  // old-app-only: end
   _piece,
   obDay,
   _el,

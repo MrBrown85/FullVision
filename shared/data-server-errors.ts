@@ -22,18 +22,20 @@ export function _isMissingRpcError(error: { code?: string; message?: string; det
   return /PGRST202|function .*not found|could not find the function|schema cache/i.test(msg);
 }
 
-export function _isSessionExpiredRpcError(err: RpcError) {
-  var status = Number(err && (err.status || err.statusCode || err.code || 0));
-  if (status === 401) return true;
-  var msg = '';
-  if (err && err.message) msg += err.message + ' ';
-  if (err && err.details) msg += err.details + ' ';
-  if (err && err.hint) msg += err.hint + ' ';
-  return /jwt.*expired|session.*expired|refresh.*token|not authenticated|unauthorized|invalid jwt|auth session missing|401/i.test(
-    msg,
+/* Whether the server says the sign-in has ended. By its status or code: 401, our own functions' PT401, and PostgREST's for a
+   token it won't take. By words only in its `message`: `details` and `hint` hold what was sent (PostgreSQL puts the whole
+   refused row there) or the browser's own report of a lost connection, so a "401" in an id, or a teacher's "unauthorized",
+   is not the server's. */
+export function _isSessionExpiredRpcError(err: RpcError | null | undefined, status?: unknown) {
+  if (!err) return false;
+  if ([status, err.status, err.statusCode].some(each => Number(each) === 401)) return true;
+  if (/^(401|PT401|PGRST30[123])$/.test(String(err.code ?? ''))) return true;
+  return /jwt.*expired|session.*expired|refresh.*token|not authenticated|unauthorized|invalid jwt|auth session missing/i.test(
+    err.message || '',
   );
 }
 
+// old-app-only: start
 export function _handledSessionExpiredError(
   sourceError: { message?: string; code?: string; handledSessionExpired?: boolean } | null | undefined,
 ) {
@@ -78,6 +80,7 @@ export function _queueLongFormSessionRetry<N extends RpcName>(
   });
   return Promise.resolve({ data: null, error: _handledSessionExpiredError(sourceError) });
 }
+// old-app-only: end
 
 /* A write RPC the server doesn't have means a migration never reached
    production, and every call to it is silently lost. Report it once per name

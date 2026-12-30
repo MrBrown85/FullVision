@@ -1,6 +1,6 @@
 /**
  * Standard-resolution screens (the older Dell audit, Nov 28 2026): on a screen
- * under 2x in light mode, teacher/styles.css darkens the page a shade and
+ * under 2x in light mode, shared/styles.css darkens the page a shade and
  * firms the hairlines and small shadows, so white cards stand off the page on
  * a dim school laptop. A Retina screen, dark mode and print keep the values
  * the Mac shows. Demo Mode, Science 8, at the 1366 x 640 Dell size.

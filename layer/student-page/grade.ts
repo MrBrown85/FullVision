@@ -1,6 +1,7 @@
 // A returned copy of a mark as a student's page reads a grade, with only what the work is marked by now
 // (database/functions/student-grade.sql): a row since taken off its rubric, or a competency off the class, is left out.
 import type { Held, Json } from '../change.ts';
+import { scoreIn } from '../grades/marked.ts';
 import type { Rubrics } from '../rubrics.ts';
 import { amount, text, whole } from '../reads.ts';
 import type { Listed, PageOf } from './listed.ts';
@@ -33,9 +34,7 @@ const entriesOf = (rows: readonly (readonly [string, Reply | null])[]): Reply =>
   Object.fromEntries(rows.flatMap(([id, entry]) => (entry ? [[id, entry]] : [])));
 
 function valueOf({ scoring }: Listed, given: readonly Held[], isOnRows: boolean) {
-  const score = whole(putIn(given, 'score'));
-  if (scoring === 'points') return amount(score?.points);
-  if (scoring === 'complete') return typeof score?.complete === 'boolean' ? Number(score.complete) : null;
+  if (scoring === 'points' || scoring === 'complete') return scoreIn({ scoring }, given).score;
   return isOnRows ? null : amount(wholeLevel(given)?.level);
 }
 const isOnRow = ({ criterion, competency }: Held): boolean => Boolean(criterion ?? competency);

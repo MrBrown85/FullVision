@@ -135,7 +135,7 @@ describe('cache rules', () => {
       rules.filter(r => matches(r.for, path) && r.values.some(([n]) => n === 'Cache-Control')).map(r => r.for);
     for (const file of ['/bundle/app-C4OANh9S.js', '/bundle/app-BzIvW1ab.css', '/bundle/app-C4OANh9S.js.map'])
       expect(cacheRules(file), file).toEqual(['/bundle/*']);
-    for (const file of ['/shared/device.js', '/teacher/styles.css', '/vendor/pdfjs/pdf.min.js', '/sw.js'])
+    for (const file of ['/shared/device.js', '/shared/styles.css', '/vendor/pdfjs/pdf.min.js', '/sw.js'])
       expect(cacheRules(file), file).toEqual([]);
     expect(cacheRules('/curriculum_data.js')).toEqual(['/curriculum_data.js']);
     expect(cacheRules('/assets/fonts/InterVariable-4.1.woff2')).toEqual(['/assets/fonts/*.woff2']);

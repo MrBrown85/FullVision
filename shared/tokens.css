@@ -2,7 +2,7 @@
    layer and motion value, for the desktop app, the teacher's phone app and
    the student page alike (docs/design.md, "The look"). Every page links this
    first, after shared/fonts.css. A stylesheet may set a token again for print
-   or a narrow window (teacher/styles.css does), but never names a colour of
+   or a narrow window (shared/styles.css does), but never names a colour of
    its own where a token says it.
 
    .fv-light marks what is always drawn light, whatever the system says: the

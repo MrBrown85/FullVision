@@ -1,6 +1,6 @@
 # The New Data Layer
 
-What the screens will read and save through, on the new database (`database/`). The design's decision is `docs/decisions/2026-12-26-a-new-data-layer-and-database.md`. Nothing in the app uses it yet.
+What the screens read and save through, on the new database (`database/`), live since December 29 2026. They reach it only through `door/` (`docs/data-api.md`). The design's decision is `docs/decisions/2026-12-26-a-new-data-layer-and-database.md`.
 
 - `change.ts`: what a change is, and what the server is sent and answers.
 - `view.ts`: the server's copy with the waiting changes laid over it.
@@ -26,10 +26,13 @@ What the screens will read and save through, on the new database (`database/`). 
 - `rubrics.ts`: rubrics, each whole with its rows and boxes. A mark is kept under its row's `origin`, the same in every copy in the class, so a change to a rubric never moves a mark.
 - `whole.ts`: saving things that are edited together: only what differs is sent.
 - `class-list.ts`: a teacher's classes, opened here or not.
+- `each-student.ts`: pair and group work with some rows graded for each student.
+- `backup.ts`: a class as one file, and the changes that make a new class of it. `from-rows.ts` reads a backup the old app made, with what `old-file.ts` finds in it that the old app's own reading leaves out. `new-ids.ts` gives both their new ids, the work's in the order it was made.
 - `store.ts`: where a device keeps both. `browser-store.ts` is the browser's (`at-once.ts` keeps a change safe while it is being written), `memory-store.ts` the tests' and Demo Mode's.
 - `app/`: the same files for the iPhone app's pack, which has no browser: the store, Demo Mode's log and a file's hash, over what the app keeps (`app/shelf.ts`; `scripts/new-door.mjs` puts them in place).
 - `demo/`: Demo Mode's server, in the page, by the database's rules. The database's own tests are run on it too (`npm run test:demo-server`), so a rule changed in one and not the other fails.
-- `grades/`: every grade, by the rules of `shared/calc.ts`, which today's app keeps (`docs/decisions/2026-12-27-grade-code-rewritten.md`). Nothing else computes or writes out a grade.
+- `student-page/`: what a student's page would be sent, for Preview as Student.
+- `grades/`: every grade a teacher sees, by the rules of `shared/calc.ts`, which the student page keeps (`docs/decisions/2026-12-27-grade-code-rewritten.md`): a rule changed in one is changed in both. Nothing else in `layer/` works out a grade.
   - `for-class.ts`: where a screen starts. `gradesOf` gives a class's grades as they are now; when anything changes, ask again.
   - `grades.ts`: a student's levels, overall, course % and letter, each worked out once. The same class can be asked as a report has it, as returned, or with a setting tried and not saved.
   - `scale.ts`, `marked.ts`, `piece.ts`, `evidence.ts`: from the scale, to a mark, to one piece, to a competency.

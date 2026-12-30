@@ -48,10 +48,15 @@ async function openDatabase() {
     call,
     /** An assessment's id, by its title. */
     work: async title => (await only('assessment', { course_id: course, title })).id,
-    /** A student's place in the class, by their first name. */
+    /** A student's place in the class, by their first name. Another test's class can have someone of that name too. */
     student: async first => {
-      const { id } = await only('student', { first_name: first });
-      return (await only('enrollment', { course_id: course, student_id: id })).id;
+      const [named, places] = [
+        await rows('student', { first_name: first }),
+        await rows('enrollment', { course_id: course }),
+      ];
+      const found = places.filter(({ student_id }) => named.some(({ id }) => id === student_id));
+      if (found.length !== 1) throw new Error(`${CLASS} has ${found.length} students called ${first}, not one`);
+      return found[0].id;
     },
   };
 }
@@ -107,6 +112,18 @@ async function reach(route, unknown, said) {
   return () => route.fulfill({ status, headers: CORS, contentType: 'application/json', body: text });
 }
 
+/** FV_CPU=4: every page of a device runs that many times slower, for the order things happen in. */
+async function slowDown(context) {
+  const rate = Number(process.env.FV_CPU) || 1;
+  if (rate === 1) return;
+  const slow = async page => {
+    const client = await context.newCDPSession(page);
+    await client.send('Emulation.setCPUThrottlingRate', { rate });
+  };
+  context.on('page', page => slow(page).catch(() => {})); // it can close first
+  for (const page of context.pages()) await slow(page);
+}
+
 const failuresOf = new WeakMap();
 
 /** Whether a device has no internet. A request these tests answer would get through all the same. */
@@ -144,6 +161,7 @@ export async function answerPage(page, saves, course = null) {
   const { route: stand } = page;
   page.route = (address, ...rest) =>
     stand.call(page, typeof address === 'string' ? placeOf(address) : address, ...rest);
+  await slowDown(context);
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   const line = lineOf(context);

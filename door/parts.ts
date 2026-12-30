@@ -1,7 +1,7 @@
 // Every part of the new layer, put together for whoever is signed in. Until someone is, they are there and empty, so a
 // read before sign-in finds nothing rather than failing.
 import { openAssessments } from '../layer/assessments.ts';
-import type { MarkState, Server } from '../layer/change.ts';
+import type { Edit, MarkState, Server } from '../layer/change.ts';
 import { openBulletins } from '../layer/bulletins.ts';
 import { openChanges } from '../layer/changes.ts';
 import type { Changes } from '../layer/changes.ts';
@@ -64,12 +64,15 @@ function reading(changes: Changes, changed: () => void): Changes {
     refused: classId => (isOpen(classId) ? changes.refused(classId) : []),
     letGo: (classId, ids) => changes.letGo(classId, ids),
     stands: id => changes.stands(id),
+    did: ids => changes.did(ids),
+    isWrittenOver: ids => changes.isWrittenOver(ids),
     undo(id) {
       const back = changes.undo(id);
       changed();
       return back;
     },
     send: about => changes.send(about),
+    hasFailed: classId => changes.hasFailed(classId),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };
@@ -83,6 +86,17 @@ export function dayIn(timeZone: string, at = new Date()): string {
   return day.format(at);
 }
 
+/** Asks the server for one change now, and never keeps it to send later. False when it is refused. Rejects when no answer
+    came: the server may have it, and the next news says. */
+const askingNow =
+  ({ store, server }: Pick<Needs, 'store' | 'server'>) =>
+  async (classId: ClassId, edits: readonly Edit[]): Promise<boolean> => {
+    const change = { id: newId(), age: 0, edits };
+    const { number: since } = await store.glance(classId);
+    const { outcomes } = await server.exchange({ device: store.device, classId, since, changes: [change] });
+    return outcomes.some(({ id, is }) => id === change.id && is === 'done');
+  };
+
 export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const changes = reading(openChanges({ server, store, now: () => Date.now(), newId }), changed);
   const things = openThings(changes);
@@ -93,6 +107,10 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const work = openAssessments({ changes, things, rubrics, teams, newId, today });
   const isOnRoster = (classId: ClassId, student: Parameters<typeof things.read<'student'>>[2]) =>
     things.read(classId, 'student', student) !== null;
+  const holdsGrades = (classId: ClassId): boolean => {
+    const its = things.read(classId, 'class', classId);
+    return Boolean(its?.studentPage) && its?.returns === 'on_return';
+  };
   const files = openFiles({ changes, store, door });
   return {
     teacher,
@@ -106,7 +124,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     noSchool: openNoSchool({ things }),
     students: openStudents({ changes, things, newId }),
     stickers: openStickers({ things, newId }),
-    marks: openMarks({ changes, workOf: work.workOf, isOnRoster }),
+    marks: openMarks({ changes, workOf: work.workOf, isOnRoster, holdsGrades }),
     files,
     handouts: openHandouts({ changes, things, files, newId }),
     handins: openHandins({ changes, things, files, teams, newId }),
@@ -120,6 +138,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     bulletins: openBulletins({ changes, things, files, readers: bulletinReaders, now: () => new Date(), newId }),
     feedback: openFeedback({ things, now: () => new Date() }),
     own: teacher && openOwn({ changes, things, teacher, uses: starterUses, newId }),
+    askNow: askingNow({ store, server }),
   };
 }
 type Parts = ReturnType<typeof putTogether> & { readonly classes: ClassList };

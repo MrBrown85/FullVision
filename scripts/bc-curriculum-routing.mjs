@@ -3,7 +3,7 @@
 
    The design's name rule says every competency name must route through its
    family's Comment Bank skill table (CommentBank.skillOf in
-   teacher/comment-bank.ts), and the build must list the names that route
+   shared/comment-bank-engine.ts), and the build must list the names that route
    nowhere: the Comment Bank leaves those competencies out of every strength
    and next-step sentence. This reads data/bc-curriculum-derived.json and
    reports them. It changes nothing; whether to add skill rows or rename is
@@ -31,13 +31,13 @@ for (const f of [
   'shared/report-scores.ts',
   'shared/comment-source.ts',
   'shared/comment-bank.js',
-  'teacher/comment-realiser.ts',
-  'teacher/comment-bank-families.ts',
-  'teacher/comment-bank-habits.ts',
+  'shared/comment-realiser.ts',
+  'shared/comment-bank-families.ts',
+  'shared/comment-bank-habits.ts',
   'shared/work-habits.ts',
   'shared/comment-skill-words.ts',
-  'teacher/comment-today.ts',
-  'teacher/comment-bank.ts',
+  'shared/comment-today.ts',
+  'shared/comment-bank-engine.ts',
 ])
   vm.runInContext(appSource(resolve(f)), ctx, { filename: f }); // a module's text without its import and export words
 const CB = ctx.CommentBank;

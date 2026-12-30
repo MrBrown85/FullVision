@@ -10,12 +10,6 @@ extension Store {
       place INTEGER PRIMARY KEY, space TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, UNIQUE (space, key));
     """
 
-  struct Row {
-    let space: String
-    let key: String
-    let value: String
-  }
-
   /// A space's rows in the order they were first written, as JSON: `[["key", value], …]`. Nil when they can't be read,
   /// which must never look like none.
   func rows(in space: String) -> String? {
@@ -59,17 +53,6 @@ extension Store {
       ON CONFLICT (space, key) DO UPDATE SET value = excluded.value
       """, space, key, value)
   }
-
-  /// Every row that can be read, and how that went: what is saved of a damaged store.
-  func readableRows() -> (rows: [Row], answer: Int32) {
-    var rows: [Row] = []
-    let answer = query("SELECT space, key, value FROM rows ORDER BY place") {
-      rows.append(Row(space: text($0, 0), key: text($0, 1), value: text($0, 2)))
-    }
-    return (rows, answer)
-  }
-
-  func put(_ row: Row) { _ = write(["space": row.space, "key": row.key, "value": row.value]) }
 
   private static func quoted(_ text: String) -> String {
     (try? JSONEncoder().encode(text)).flatMap { String(bytes: $0, encoding: .utf8) } ?? "\"\""

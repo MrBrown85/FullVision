@@ -1,15 +1,17 @@
 name: Live site
 
 # After a release, fullvision.ca itself (e2e-live/): the sign-in page's policy, a teacher signing in, a mark saving
-# and surviving a reload with its audit row, the phone app, and the student page answered by the live function.
+# and surviving a reload with its audit row, the phone app, a photo a student hands in, and the student page answered
+# by the live function.
 # Nothing else looks at the deployed site: the browser tests on a pull request run a build of ours against a fake
 # server, so they cannot notice that the released site, or its database, stopped working (Dec 10 2026: students
 # could not hand in for a morning and every fake-server test passed).
 #
-# Runs on a push to `production` (Netlify deploys that branch) and by hand (Actions › Live site › Run workflow).
+# Runs on a push to `production` (Netlify deploys that branch), nightly at 10:30 UTC (2:30 am Pacific in winter), and
+# by hand (Actions › Live site › Run workflow).
 # On a push it first waits until fullvision.ca serves that commit: the build names the commit (COMMIT_REF) in the
 # service worker, so /sw.js carries its first 12 characters. A deploy that never
-# appears fails the run. By hand there is nothing to wait for; it checks whatever is live now.
+# appears fails the run. Nightly and by hand there is nothing to wait for; it checks whatever is live now.
 #
 # Never gates a merge and never touches production's code. It uses the shared live test account, so it shares a
 # concurrency group with the nightly run (live-student.yml) and must not run while someone runs e2e-real locally;
@@ -21,6 +23,9 @@ name: Live site
 on:
   push:
     branches: [production]
+  # Nightly, so a save that stops working on the live site is heard of without a release.
+  schedule:
+    - cron: '30 10 * * *'
   workflow_dispatch:
 
 permissions:

@@ -356,7 +356,7 @@ describe('the frame', () => {
 });
 
 describe('Preview as Student draws what the student page draws', () => {
-  /* The teacher's preview (teacher/preview-student.ts, loaded here by
+  /* The teacher's preview (shared/preview-student.ts, loaded here by
      tests/setup.js) and the student page (its own context) are each handed
      the same view, and draw the same HTML. */
   it.each(['proficiency', 'letter', 'both'])('a %s class: the same HTML, character for character', async system => {
@@ -377,7 +377,7 @@ describe('Preview as Student draws what the student page draws', () => {
   });
 
   it('the preview’s drawing is s/page-view.ts’s: no second copy', () => {
-    const src = appSource(new URL('../teacher/preview-student.ts', import.meta.url));
+    const src = appSource(new URL('../shared/preview-student.ts', import.meta.url));
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
     // The desktop runs it from its entry, teacher/entry.js (docs/plans/es-modules-plan.md, slice 10).

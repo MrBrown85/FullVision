@@ -1,6 +1,6 @@
 /* The phone's four tabs: Students, Observe, Grade and Bulletins share one top
    bar (MC.tabBar); Observe and Bulletins draw their own screens here.
-   Colours and sizes come from the tokens in teacher/styles.css. */
+   Colours and sizes come from the tokens in shared/styles.css. */
 
 /* ── The top bar ──────────────────────────────────────────────
    As the student page's header (s/page-view.css .sp-head): the class's name

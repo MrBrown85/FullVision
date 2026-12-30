@@ -1,6 +1,8 @@
-# How a Screen Is Built
+# How a Phone or Student Screen Is Built
 
-The house way to write the code behind a screen: pieces that only draw, one place for clicks, text that can never turn into markup. Decided in `docs/decisions/2026-12-10-house-template-for-screens.md`. How a screen looks is `docs/design.md`.
+The house way to write the code behind a screen of the phone page (`teacher-mobile/`) and the student page (`s/`): pieces that only draw, one place for clicks, text that can never turn into markup. Decided in `docs/decisions/2026-12-10-house-template-for-screens.md`. How a screen looks is `docs/design.md`.
+
+**The computer app is React and does not use this.** Its rules are in `docs/new-code.md`.
 
 **Old screens move over only when someone is working on them anyway.** A screen built the old way (strings joined around `esc()`) keeps working until a change takes someone into it.
 
@@ -8,10 +10,10 @@ The house way to write the code behind a screen: pieces that only draw, one plac
 
 1. **A piece of a screen is a function from data to HTML.** `rowView(student)` returns `` html`…` ``. It reads only what it is given, changes nothing, saves nothing and touches no page. Calling it twice with the same data gives the same HTML, so a unit test can call it and read the result.
 2. **Clicks are wired in one place.** Every button carries `data-action="whatItDoes"`. One listener on the screen's outer element finds the button (`e.target.closest('[data-action]')`) and looks its action up in one table. No listener per button, and no `onclick` in the HTML.
-3. **A screen keeps its state in one object.** What it shows and what the teacher has chosen so far (the list, the open row, a request on its way) live in one `state` object. Data comes from the app's own data layer (`getStudents`, `getAssessments`, …) and writes go through the app's own actions, as they always have.
-4. **A change draws the piece again.** An action changes the state, then calls `draw()`, which puts `view(state)` into the page with `setHtml(el, view(state))`. Nothing patches the page by hand. If the redraw takes the focus away, `draw()` puts it back where it belongs. A piece with a box the teacher types in, a menu or a scroll that must survive the redraw draws through `KeepDom.patch(el, String(view(state)))` (`teacher/keep-dom.js`) instead, which changes only what differs.
+3. **A screen keeps its state in one object.** What it shows and what the teacher has chosen so far (the list, the open row, a request on its way) live in one `state` object. On the phone page data is read and saved only through the door (`docs/data-api.md`; `teacher-mobile/redraw.ts` says how). The student page asks its server.
+4. **A change draws the piece again.** An action changes the state, then calls `draw()`, which puts `view(state)` into the page with `setHtml(el, view(state))`. Nothing patches the page by hand. If the redraw takes the focus away, `draw()` puts it back where it belongs. What a phone screen keeps when a sync redraws it (its scroll, its open rows) is in `teacher-mobile/screen-keep.ts`.
 
-## `` html`…` `` (shared/html.js)
+## `` html`…` `` (shared/html.ts)
 
 `` html`<p class="name">${student.name}</p>` `` escapes every `${…}`, as `esc()` does, so a name can never become markup. It is the only way new code builds HTML.
 
@@ -24,7 +26,7 @@ Where a `${…}` may go: in text, or inside an attribute value **in quotes** (`c
 
 `setHtml(el, view)` puts what `` html`…` `` built into `el`, in place of what was there. It refuses a plain string, so nothing unescaped reaches the page that way. Fixed text needs nothing: `el.innerHTML = ''` is still fine.
 
-A new file is an ES module and imports them: `import { html, raw, setHtml } from '../shared/html.js';`. A classic file someone is working on reads the same three as globals, as it reads `esc`.
+A new file is an ES module and imports them: `import { html, raw, setHtml } from '../shared/html.ts';`.
 
 Prettier leaves the markup inside `` html`…` `` as written (`.prettierrc`), so what the template says is what the page gets. Spaces and line breaks between blocks, and between the parts of a flex or grid row, draw nothing; inside a line of text or a button they draw a space, so keep a button's icon and words together (`${CHECK}OK`).
 
@@ -34,7 +36,7 @@ A list of a class's students, each with a Hide button, and Show All to bring the
 
 ```js
 // @ts-check
-import { html, setHtml } from '../shared/html.js';
+import { html, setHtml } from '../shared/html.ts';
 
 /** @typedef {{ id: string, name: string }} Student */
 /** @typedef {{ students: Student[], hidden: Set<string> }} ListState */
@@ -82,7 +84,7 @@ Its test calls the view with plain data and reads the HTML: no page, no clicks.
 expect(String(view({ students: [{ id: 's1', name: '<Ann>' }], hidden: new Set() }))).toContain('&lt;Ann&gt;');
 ```
 
-A real one: `teacher/team-asking.js`, the Groups Asking dialog, moved over as the pilot.
+A real one: Split a Scan on the phone page. `teacher-mobile/split-scan.ts` holds its state and its clicks, and `split-scan-view.ts` draws it. Its buttons carry `data-ss`.
 
 ## The Guard
 

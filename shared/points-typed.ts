@@ -6,7 +6,9 @@
    (docs/decisions/2026-12-18-a-score-over-the-limit-is-not-saved.md). */
 import { POINTS_EXTRA_CREDIT_FACTOR, formatPoints } from './constants.ts';
 
+// old-app-only: start
 const SHOWN_MS = 6000;
+// old-app-only: end
 
 /** What to tell the teacher about `text`, typed for a piece out of `max`; '' when it can be saved, is blank, is not a
  * number, or is the score the student already has (`saved`: the total may have been lowered since). */
@@ -20,6 +22,7 @@ export function refusedPointsText(text: unknown, max: number, saved: number | nu
   return said + 'This is out of ' + formatPoints(max) + ', and extra credit stops at ' + formatPoints(limit) + '.';
 }
 
+// old-app-only: start
 /** Tells the teacher when what they typed is not saved. True when it isn't: the caller saves nothing. The student is
  * named, because Return has often moved on to the next one by then. */
 export function tellRefusedPoints(cid: string, sid: string, text: unknown, max: number, saved?: number | null) {
@@ -31,3 +34,4 @@ export function tellRefusedPoints(cid: string, sid: string, text: unknown, max: 
   else showSyncToast(said, 'info', SHOWN_MS);
   return true;
 }
+// old-app-only: end

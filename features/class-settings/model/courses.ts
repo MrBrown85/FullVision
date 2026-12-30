@@ -11,6 +11,9 @@ export interface CourseGroup {
   readonly courses: readonly BcCourse[];
 }
 
+/** What a teacher may call a subject whose own name, and its courses' names, are in French. */
+const ALSO: Readonly<Record<string, string>> = { 'Français langue seconde - immersion': 'French Immersion' };
+
 /** Capitals and accents make no difference. */
 const plain = (text: string): string => text.normalize('NFD').replaceAll(/\p{M}/gu, '').toLowerCase();
 
@@ -20,7 +23,10 @@ export function findCourses(
 ): { readonly isLong: boolean; readonly groups: readonly CourseGroup[] } {
   const isLong = courses.length > LONG;
   const words = plain(find).split(/\s+/).filter(Boolean);
-  const found = courses.filter(({ name, subject }) => words.every(word => plain(`${name} ${subject}`).includes(word)));
+  const found = courses.filter(({ name, subject }) => {
+    const said = plain(`${name} ${subject} ${ALSO[subject] ?? ''}`);
+    return words.every(word => said.includes(word));
+  });
   if (!isLong) return { isLong, groups: found.length ? [{ subject: '', courses: found }] : [] };
   const subjects = [...new Set(found.map(({ subject }) => subject))].sort();
   return {

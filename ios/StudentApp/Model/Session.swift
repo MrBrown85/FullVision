@@ -33,6 +33,10 @@ final class Session {
   private let live: any StudentServer
   private let store: any SessionStore
   private(set) var signedIn: SignedIn?
+  /// Who is signed in couldn't be read, as on a locked phone: `resume()` asks again, and until then nothing is cleared.
+  private(set) var isLocked = false
+  /// A page being opened, by whatever way.
+  @ObservationIgnored private(set) var opening: Task<Void, Never>?
   /// The open class's handouts; gone with the session.
   private(set) var handouts: Handouts?
   private(set) var bulletins: Bulletins?
@@ -76,8 +80,23 @@ final class Session {
       live, store, outbox, drafts, device, shelf
     )
     self.quizWaiting = quizWaiting
-    let kept = store.read()
-    if kept == nil {
+    server = live
+    place = .opening
+    readKept()
+  }
+
+  /// Who is signed in, as the phone keeps it. With no one, nothing of a student stays on it.
+  @discardableResult func readKept() -> Kept<SignedIn> {
+    let over = device.bool(forKey: Self.overKey)
+    if over { forget() }
+    let kept = over ? .nothing : store.look()
+    isLocked = !kept.isKnown
+    switch kept {
+    case .found(let me): signedIn = me
+    case .locked: break
+    // Nothing says when it can be: the student may ask again, or sign out.
+    case .unreadable: place = .unreached
+    case .nothing:
       outbox.empty()
       drafts.empty()
       quizWaiting.empty()
@@ -85,10 +104,9 @@ final class Session {
       shelf.forget()
       lastPages.empty()
       outside.forget()
+      place = .start
     }
-    server = live
-    signedIn = kept
-    place = kept == nil ? .start : .opening
+    return kept
   }
 
   /// Reflect on Feedback as the student left it (Session.reflecting).
@@ -124,6 +142,7 @@ final class Session {
 
   func signOut() {
     if let token { tellServer(token) }
+    if demo == nil { outbox.empty() }
     leave(nil)
   }
 
@@ -136,8 +155,9 @@ final class Session {
 
   private func leave(_ words: String?) {
     turn += 1
+    isLocked = false
     if demo == nil {
-      store.write(nil)
+      forget()
       drafts.empty()
       quizWaiting.empty()
       Bulletins.forget(device)
@@ -172,12 +192,7 @@ final class Session {
     await open(SignedIn(token: token, enrollment: enrollment))
   }
 
-  /// The app opened with a student signed in, or Try Again.
-  func resume() async {
-    if let signedIn, page == nil { await open(signedIn) }
-  }
-
-  private func open(_ next: SignedIn, staying: Bool = false) async {
+  private func load(_ next: SignedIn, staying: Bool) async {
     turn += 1
     let mine = turn
     signedIn = next
@@ -200,7 +215,7 @@ final class Session {
     self.quizzes = quizzes
     let recordings = Recordings(session: self)
     self.recordings = recordings
-    if demo == nil { store.write(next) }
+    if demo == nil { keep(next) }
     message = nil
     reading = false
     if !staying {
@@ -289,20 +304,6 @@ final class Session {
     Task { await showOutside() }
   }
 
-  /// Photos and PDFs shared onto this class's pieces from another app go into each piece's Check and Hand In, for the
-  /// student to look over and send.
-  func pickUpShared() async {
-    guard let signedIn, let page, let handIns else { return }
-    for shared in shelf.waiting(for: signedIn.enrollment) {
-      let files = shelf.files(shared)
-      shelf.take(shared)
-      guard let piece = page.piece(shared.piece), piece.takesWork, !files.isEmpty else { continue }
-      handIns.open(piece, piece.stand == .revise ? .revision : .new)
-      await handIns.showing?.add(files)
-      (section, bringUp) = (.assignments, piece.id)
-    }
-  }
-
   func end(_ refusal: Refusal) {
     if refusal.code != "signed_out", let token { tellServer(token) }
     leave(refusal.pageWords)
@@ -323,15 +324,43 @@ final class Session {
     Task { try? await server.seen([piece.id], signedIn) }
     Task { await showOutside() }
   }
-
-  /// Brings a piece's card up on Assignments.
-  func showOnAssignments(_ piece: String) {
-    section = .assignments
-    bringUp = piece
-  }
 }
 
 extension Session {
+  /// Set while a sign-in that is over is still in the Keychain, which couldn't let go of it: it is no one's.
+  private static let overKey = "signed-out"
+
+  private func forget() { device.set(!store.forget(), forKey: Self.overKey) }
+
+  private func keep(_ me: SignedIn) {
+    store.write(me)
+    if device.bool(forKey: Self.overKey), store.look() == .found(me) { device.removeObject(forKey: Self.overKey) }
+  }
+
+  private func open(_ next: SignedIn, staying: Bool = false) async {
+    let mine = Task { await load(next, staying: staying) }
+    opening = mine
+    await mine.value
+    if opening == mine { opening = nil }
+  }
+
+  /// Reads who is signed in, if the phone couldn't say before. If it couldn't keep them, as when the card's answer came
+  /// as it locked, they are kept now.
+  func unlocked() {
+    if isLocked {
+      readKept()
+    } else if demo == nil, let signedIn, store.look() != .found(signedIn) {
+      keep(signedIn)
+    }
+  }
+
+  /// The app is on screen, the phone was unlocked, or Try Again: with someone signed in and no page open, theirs is
+  /// opened. Asked for twice at once, it opens once and both wait.
+  func resume() async {
+    unlocked()
+    if let opening { return await opening.value }
+    if let signedIn, page == nil { return await open(signedIn) }
+  }
 
   /// Asks again when the student looks back and what is there is older than 20 seconds (s/page-reread.ts). A call that
   /// fails changes nothing and says nothing.

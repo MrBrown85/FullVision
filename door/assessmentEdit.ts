@@ -14,11 +14,16 @@ export type { Edit, Edited, OpenedWork } from '../data-api/assessmentEdit.ts';
 
 const GIVEN = new Set(['score', 'level', 'line', 'beyond', 'own', 'comment', 'reading']);
 
-/** How many students have a score or feedback on it. */
-export const scoredOn = (classId: ClassId, assessmentId: AssessmentId): number =>
+/** How many students have a score or feedback on it. `isShown`: which parts of a mark count, those on it now if none is
+    given. */
+export const scoredOn = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  isShown: ReturnType<typeof isShownOn> = isShownOn({ classId, assessmentId }),
+): number =>
   everyone(classId).filter(({ id: studentId }) =>
     Object.values(markOn({ classId, studentId, assessmentId }).parts)
-      .filter(isShownOn({ classId, assessmentId }))
+      .filter(isShown)
       .some(({ part, put }) => GIVEN.has(part) && put !== null),
   ).length;
 
@@ -34,7 +39,10 @@ export const readOpened = kept((classId: ClassId, id: AssessmentId): OpenedWork 
 export function editedPiece(classId: ClassId, { id, was, now, assigns }: Edit): Opaque | null {
   const before = storedPiece(classId, id);
   if (!before) return null;
-  const after = { ...before, ...changedIn(storedFrom(classId, was), storedFrom(classId, now)) };
+  const changed = { ...before, ...changedIn(storedFrom(classId, was), storedFrom(classId, now)) };
+  // Individual work has no rows graded for each student: made pair or group work again, it starts as its rubric does.
+  const isAlone = [before, changed].some(piece => pieceFrom(piece).way === 'alone');
+  const after = isAlone ? { ...changed, eachStudent: [] } : changed;
   const { isDraft, assigned } = pieceFrom(after);
   if (!assigns || !isDraft) return after;
   const today = layer().today(classId);

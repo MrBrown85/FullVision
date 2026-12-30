@@ -4,7 +4,7 @@
    prints, choose the assessments, reword the questions. Everything it
    adds to a page is no-print; a printed copy is the layout's own HTML
    (report-one.js). docs/plans/one-report-build-plan.md. */
-import { ReportOne } from './report-one.ts';
+import { ReportOne } from '../shared/report-one.ts';
 
 export const ReportOnePage = (function () {
   'use strict';

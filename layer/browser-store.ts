@@ -67,8 +67,12 @@ class BrowserStore implements Store {
   readonly #name: string;
   readonly #tabs: BroadcastChannel;
   readonly #notes: Notes;
+  /** Until this ends nothing done here is written. Null once it has. */
+  #held: Promise<unknown> | null;
 
-  constructor(database: IDBDatabase, name: string, device: string) {
+  constructor(database: IDBDatabase, name: string, device: string, held: Promise<unknown> | null) {
+    this.#held = held;
+    held?.then(() => (this.#held = null)).catch(() => undefined);
     this.device = device;
     this.#database = database;
     this.#name = name;
@@ -104,6 +108,7 @@ class BrowserStore implements Store {
   }
 
   async add(change: Change): Promise<void> {
+    if (this.#held) await this.#held;
     this.#notes.note(change); // before anything waits
     await this.#write(change);
     this.#tabs.postMessage(change.classId);
@@ -142,6 +147,7 @@ class BrowserStore implements Store {
   }
 
   async dropRefused(classId: ClassId, ids: readonly string[]): Promise<void> {
+    if (this.#held) await this.#held;
     const work = this.#database.transaction('refused', 'readwrite');
     for (const id of ids) work.objectStore('refused').delete([classId, id]);
     await written(work);
@@ -171,6 +177,7 @@ class BrowserStore implements Store {
   }
 
   async keepFiles(files: readonly KeptFile[]): Promise<void> {
+    if (this.#held) await this.#held;
     const work = this.#database.transaction('files', 'readwrite', { durability: 'strict' });
     for (const file of files) work.objectStore('files').put(file);
     await written(work);
@@ -187,6 +194,7 @@ class BrowserStore implements Store {
   }
 
   async dropFile(id: FileId): Promise<void> {
+    if (this.#held) await this.#held;
     const work = this.#database.transaction('files', 'readwrite');
     const found = work.objectStore('files').index('id').getKey(id);
     found.onsuccess = () => found.result !== undefined && work.objectStore('files').delete(found.result);
@@ -206,11 +214,11 @@ class BrowserStore implements Store {
 
 const nameFor = (teacherId: TeacherId): string => `fullvision ${teacherId}`;
 
-/** Opens this browser's store for one account. */
-export async function browserStore(teacherId: TeacherId): Promise<Store> {
+/** Opens this browser's store for one account. `held`: until it ends, what is done waits in this page alone, and goes with it. */
+export async function browserStore(teacherId: TeacherId, held: Promise<unknown> | null = null): Promise<Store> {
   const name = nameFor(teacherId);
   const database = await openDatabase(name);
-  const store = new BrowserStore(database, name, await deviceId(database));
+  const store = new BrowserStore(database, name, await deviceId(database), held);
   await store.takeNotes().catch(() => undefined); // no room now: the notes stay for the next time
   return store;
 }

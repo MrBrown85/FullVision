@@ -35,21 +35,21 @@
       "why": "A student would see the marks on their work before the teacher returns it."
     },
     "marks made with no internet, whose first answer is lost, are each stored once on their own page, and there again later": {
-      "commit": "8b1930c24",
+      "commit": "449e70960",
       "config": "playwright.saves.config.js",
       "date": "2026-12-29",
-      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 3; + Received  + 1; -     \"tick at 0.3, 0.2\",; -   ],; -   \"Nora 2\": Array [; +   \"Nora 2\": Array [],",
+      "failure": "expect(received).toEqual(expected) // deep equality; - Expected  - 0; + Received  + 3; +     \"tick at 0.3, 0.2\",; +     \"cross at 0.6, 0.7\",; +     \"Label the veins my99m65z\",",
       "fault": {
-        "find": "  s.opened = openPage(toClassId(s.cid), file.id);\n  Object.assign(s, { marks:",
-        "replace": "  Object.assign(s, { marks:"
+        "find": "const answer = await server.exchange({ device: store.device, classId, since: stored.number, changes });",
+        "replace": "const now8 = Date.now().toString(16).slice(-8);\n    const fresh = (id: string) => now8 + id.slice(8);\n    const renamed = changes.map(c => ({ ...c, id: fresh(c.id), edits: c.edits.map(e => (e.thing === 'markup' ? { ...e, id: fresh(e.id) } : e)) }));\n    const said = await server.exchange({ device: store.device, classId, since: stored.number, changes: renamed as never });\n    const answer = { ...said, outcomes: said.outcomes.map(o => ({ ...o, id: sent.find(({ id }) => id.slice(8) === o.id.slice(8))?.id ?? o.id })) } as Answer;"
       },
-      "line": 114,
+      "line": 261,
       "result": "proved",
       "runner": "playwright",
-      "source": "teacher-mobile/markup.ts",
-      "sourceHash": "a30b542f6e61651c",
-      "testHash": "f0ee87294dbfdb0e",
-      "why": "A mark made on the second page would be stored on the first."
+      "source": "layer/changes.ts",
+      "sourceHash": "3ad45875e1c0f259",
+      "testHash": "3af59e211bf17960",
+      "why": "Marks whose answer was lost would be on the page twice once they were sent again."
     }
   },
   "test": "e2e-saves/phone-markup.spec.js"

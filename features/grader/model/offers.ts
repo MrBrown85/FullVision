@@ -13,7 +13,7 @@ import {
   readLastComment,
 } from '../../../data-api/keptComments.ts';
 import type { MarkingLevel } from '../../../data-api/marking.ts';
-import { readMarked, readMarking } from '../../../data-api/marking.ts';
+import { readBoxes, readMarked, readMarking } from '../../../data-api/marking.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { GraderTold } from './act.ts';
@@ -27,6 +27,7 @@ const DOOR = {
   readGradeUnits,
   readKeptComments,
   readLastComment,
+  readBoxes,
   readMarked,
   readMarking,
   readStudents,
@@ -62,7 +63,7 @@ export interface SameAs {
 export function sameAs(cell: Cell, rowId: RowId, door: OfferDoor = DOOR): readonly SameAs[] {
   const { students, units, at, name, nameOf } = peopleOf(cell, door);
   const offers = [...units.slice(0, at).reverse(), ...units.slice(at + 1)].flatMap(unit => {
-    const words = door.readMarked(cell.classId, unit.studentId, cell.assessmentId).comments[rowId]?.comment ?? '';
+    const words = door.readBoxes(cell.classId, unit.studentId, cell.assessmentId).rows[rowId]?.comment ?? '';
     const from = nameOf(unit);
     const blanked = name && from ? blankName(words, from) : words;
     if (!words || namesSomeone(blanked, students)) return [];
