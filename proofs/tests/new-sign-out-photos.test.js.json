@@ -1,7 +1,7 @@
 {
   "proofs": {
     "says what would be lost when another teacher’s photo waits": {
-      "commit": "6d12db3a9",
+      "commit": "5fc29c289",
       "date": "2026-12-29",
       "failure": "expected 'null' to match /^1 change hasn’t reached the server y…/",
       "fault": {
