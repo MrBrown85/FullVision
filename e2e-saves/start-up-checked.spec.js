@@ -1,7 +1,9 @@
 // The class saved on this device shows at once, and takes nothing until the server has said the sign-in is good
 // (docs/DECISIONS.md, "Start-up draws the saved class list first"): someone else at a shared computer can leave no mark that
 // goes in as the teacher's. What the teacher did before, and with no internet, is never lost. The new layer only.
+import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
+import { ask, quoted } from './local-database.js';
 import { CORS, expect, test } from './saves.js';
 import { IS_NEW, SERVER, TEACHER } from './where.js';
 
@@ -174,3 +176,51 @@ test('the server never answers, and the computer sleeps meanwhile: it opens, and
   await check.drop();
   await expect.poll(() => read('Ben'), { timeout: 45_000 }).toBe(6);
 });
+
+for (const isGood of [true, false])
+  test(`Bulletins asks the server for nothing of the class before the sign-in is checked, ${isGood ? 'and for it once that passes' : 'nor once it is turned down'}`, async ({
+    page,
+    database,
+    saves,
+  }) => {
+    const words = `Only for those signed in ${randomUUID()}`;
+    await page.goto(`/bulletins?course=${database.course}`);
+    await page.getByRole('button', { name: /^Write to/ }).click();
+    await page.getByRole('form').getByRole('textbox', { name: 'Words', exact: true }).fill(words);
+    await page.getByRole('form').getByRole('button', { name: 'Post', exact: true }).click();
+    const idOf = () => ask(`select id from fv.bulletin where words = ${quoted(words)}`);
+    await expect.poll(idOf).not.toBe('');
+    const id = await idOf();
+    // Once posted, the page asks who has seen it.
+    const isAsked = () =>
+      saves.sent.some(({ name, body }) => name === 'bulletin_readers' && body.p_bulletins.includes(id));
+    await expect.poll(isAsked).toBe(true);
+    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeAttached({ timeout: 45_000 });
+
+    const check = await holdCheck(page);
+    await page.goto('about:blank');
+    saves.sent.length = 0;
+    await page.goto('/bulletins');
+    await check.isAsked();
+    await isLocked(page);
+    await expect(page.getByRole('article').filter({ hasText: words })).toBeVisible(); // as this computer had it
+    // Looked at again, back on the internet, and longer than the page waits before it asks again.
+    await page.evaluate(() => {
+      for (const what of ['online', 'focus']) dispatchEvent(new Event(what));
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.waitForTimeout(3000);
+    expect(saves.sent).toEqual([]);
+    await isLocked(page);
+
+    if (!isGood) {
+      await check.end();
+      await expect(page).toHaveURL(/login/);
+      await expect(page.getByLabel('Email')).toBeVisible();
+      return expect(saves.sent).toEqual([]);
+    }
+    await check.pass();
+    await isOpen(page);
+    await expect.poll(isAsked).toBe(true);
+    await expect.poll(() => saves.sent.some(({ body }) => body.p_class === database.course)).toBe(true);
+  });
