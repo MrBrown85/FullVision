@@ -19,7 +19,7 @@ import { todayFrom } from './to-today.js';
 const OWN = 'demo';
 const sample = JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8'));
 const OLD_NAMES =
-  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus)/;
+  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus)|\bsaveQuickObs\(/;
 const TODAYS = new RegExp(`gb-|localStorage|${OLD_NAMES.source}`);
 /** What the page keeps for itself under these names, in either layer. */
 const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/;

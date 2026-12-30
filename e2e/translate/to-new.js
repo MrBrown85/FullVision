@@ -9,7 +9,8 @@ import { fieldsIn, isSame } from './small.js';
 import { quizzesInto } from './quizzes.js';
 import { workInto } from './to-new-work.js';
 
-const OWN = 'demo';
+/** The place that holds what is a teacher's own. A signed-in teacher's goes by their id (door/open.ts, placeOf). */
+const DEMO = 'demo';
 const SCIENCE = {
   name: 'Science 8',
   block: 'A',
@@ -162,6 +163,7 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
         recordingMinutes: each.recording_minutes ?? null,
         recordingPer: each.recording_minutes_per ?? 'all',
         selfGroups: each.self_groups ?? 'no',
+        selfGroupMax: each.self_group_max ?? null,
       });
   }
   workInto(ours, thing, mark);
@@ -258,7 +260,7 @@ function notesApart(edits, kept) {
   return [{ edits: rest.get(false) ?? [] }, ...notes, { edits: rest.get(true) ?? [] }];
 }
 
-export function changesFrom(was, now, planRestore, isDemo = true) {
+export function changesFrom(was, now, planRestore, isDemo = true, ownPlace = DEMO) {
   const names = new Set([
     ...(isDemo ? ['sci8'] : []),
     ...[was, now].flatMap(kept => Object.keys(fieldsIn(kept['gb-courses'], {}))),
@@ -308,13 +310,13 @@ export function changesFrom(was, now, planRestore, isDemo = true) {
         edit.part === 'here' && !starters[1].has(key) ? [{ ...edit, put: false }] : [],
       ),
     );
-  if (edits.length) byClass.push({ classId: OWN, edits, took: [], returned: [] });
+  if (edits.length) byClass.push({ classId: ownPlace, edits, took: [], returned: [] });
   const open = fieldsIn(now['gb-config'], {}).activeCourse;
   if (open && open !== fieldsIn(was['gb-config'], {}).activeCourse) {
-    const id = slotId('preference', OWN, 'open_class');
+    const id = slotId('preference', ownPlace, 'open_class');
     const say = { here: true, key: 'open_class', put: open };
     byClass.push({
-      classId: OWN,
+      classId: ownPlace,
       edits: Object.entries(say).map(([part, put]) => ({ thing: 'preference', id, part, put })),
       took: [],
       returned: [],

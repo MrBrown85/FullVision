@@ -178,7 +178,11 @@ function patchThings(at, cls, now, was) {
     );
   };
   const [new_, old] = [keyed(now.things), keyed(was?.things ?? [])];
-  const inOrder = [...new_.values()];
+  // What was deleted for good is in the class no more, not even as gone.
+  const forGood = [...old]
+    .filter(([key]) => !new_.has(key))
+    .map(([, row]) => ({ ...row, goneAt: row.goneAt ?? 'gone' }));
+  const inOrder = [...new_.values(), ...forGood];
   for (const row of inOrder) {
     const { thing, id, goneAt, fields } = row;
     const before = old.get(`${thing}/${id}`);
@@ -270,7 +274,7 @@ function patchThings(at, cls, now, was) {
       const found = mine.find(each => each.id === id);
       const about = {
         ...('work' in news && { assignmentContext: contextOf(new_, news.work) }),
-        ...('competency' in news && news.competency && { tagIds: [news.competency] }),
+        ...('competency' in news && news.competency && { tagIds: [news.competency], competencyId: news.competency }),
       };
       const next = { ...written(news, OBSERVED), ...about, ...(found ? {} : { created: row.madeAt }) };
       by[fields.student] = isGone

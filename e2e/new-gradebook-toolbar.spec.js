@@ -53,7 +53,7 @@ test('the class picker opens a class, and lists an archived one only while it is
   const art = { id: 'art9', name: 'Art 9', block: 'B' };
   const old = { id: 'old8', name: 'Science 8 Last Year', archived: true };
   await withKept(page, { 'gb-courses': { sci8: science, art9: art, old8: old } });
-  expect(await names()).toEqual(['A · Science 8', 'B · Art 9']);
+  await expect.poll(names).toEqual(['A · Science 8', 'B · Art 9']);
   await classes(page).selectOption('B · Art 9');
   await expect(page.getByText('This class has no students or assessments yet.')).toBeVisible();
   await expect(classes(page)).toHaveValue('art9');
@@ -62,7 +62,7 @@ test('the class picker opens a class, and lists an archived one only while it is
   // With every class archived, one of them is open.
   await withKept(page, { 'gb-courses': { sci8: { ...science, archived: true }, old8: old } });
   await expect(grid(page)).toBeVisible();
-  expect(await names()).toEqual(['A · Science 8']);
+  await expect.poll(names).toEqual(['A · Science 8']);
 });
 
 for (const name of ['Scores', 'Competencies'])

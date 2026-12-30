@@ -1,9 +1,11 @@
 // The signed-in tests answer for today's server in the page (e2e/helpers.js, mockAuth). This is the new one beside it: the calls
 // the new layer makes come here, to the server Demo Mode runs on, holding the classes the test left in localStorage.
 import { demoServer } from '../../layer/demo/server.ts';
+import { TEACHER } from '../helpers.js';
 import { changesFrom } from './to-new.js';
 import { fieldsIn, sentAs } from './small.js';
 
+/** What the ways back call the teacher's own place, as Demo Mode does. */
 const OWN = 'demo';
 const CALLS = [
   'exchange',
@@ -76,10 +78,13 @@ export class SignedIn {
 
   /** Every class as it stands. */
   async all() {
-    const ids = [...this.#rooms.keys(), OWN];
+    const ids = [...this.#rooms.keys(), TEACHER.id];
     return Object.fromEntries(
       await Promise.all(
-        ids.map(async id => [id, await this.play({ classId: id, sent: { device: 'a-test', changes: [] } })]),
+        ids.map(async id => [
+          id === TEACHER.id ? OWN : id,
+          await this.play({ classId: id, sent: { device: 'a-test', changes: [] } }),
+        ]),
       ),
     );
   }
@@ -99,6 +104,7 @@ export class SignedIn {
       kept,
       planRestore,
       false,
+      TEACHER.id,
     )) {
       if (classId === 'none') continue;
       for (const { edits, madeAt } of parts) if (edits.length) await this.#land(classId, edits, madeAt);

@@ -13,6 +13,7 @@ const SENDS = [
   ['recording_minutes', 'recordingMinutes'],
   ['recording_minutes_per', 'recordingPer'],
   ['self_groups', 'selfGroups'],
+  ['self_group_max', 'selfGroupMax'],
 ];
 
 const pageOf = (had, { id, fields }, at) => ({
