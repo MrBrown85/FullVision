@@ -28,7 +28,7 @@ test('a mark the database refuses is said on the dot, and holds up no other', as
     const holds = { enrollment_id: await database.student(first), assessment_id: work };
     return (await database.rows('score', holds))[0]?.value ?? null;
   };
-  const [had, other] = [await stored('Ben'), await stored('Dev')];
+  const [had, other] = [await stored('Ben'), await stored('Cleo')];
   const [refused, fresh] = [had === 11 ? 12 : 11, other === 9 ? 10 : 9];
   await refuse(await database.student('Ben'), refused);
   const type = async (name, score) => {
@@ -37,8 +37,8 @@ test('a mark the database refuses is said on the dot, and holds up no other', as
     await page.keyboard.press('Enter');
   };
   await type('Ben Cedar', refused);
-  await type('Dev Elm', fresh);
-  await expect.poll(() => stored('Dev'), { timeout: 45_000 }).toBe(fresh);
+  await type('Cleo Dale', fresh);
+  await expect.poll(() => stored('Cleo'), { timeout: 45_000 }).toBe(fresh);
   await expect(page.getByRole('button', { name: "Some changes couldn't be saved", exact: true })).toBeVisible();
   expect(await stored('Ben')).toBe(had);
   // What is on the page is what the student has.

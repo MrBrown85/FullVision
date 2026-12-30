@@ -95,7 +95,7 @@ for (const [how, isLost] of [
 ])
   test(`a class whose answer ${how} holds up no mark in another`, async ({ desk: page, database }) => {
     const stuck = await classOf(database, `Stuck ${isLost}`, 'Yew');
-    const holds = { enrollment_id: await database.student('Dev'), assessment_id: await database.work('Points Quiz') };
+    const holds = { enrollment_id: await database.student('Cleo'), assessment_id: await database.work('Points Quiz') };
     const stored = async () => (await database.rows('score', holds))[0]?.value ?? null;
     const fresh = (await stored()) === 18 ? 19 : 18;
     const loads = await hold(page, [stuck]);
@@ -111,7 +111,7 @@ for (const [how, isLost] of [
     await picker(page).selectOption(database.course);
     await expect(students(page).filter({ hasText: 'Birch' })).toBeVisible();
     await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
-    await chooseCell(await cell(page, 'Dev Elm', 'Points Quiz'));
+    await chooseCell(await cell(page, 'Cleo Dale', 'Points Quiz'));
     await page.keyboard.type(String(fresh));
     await page.keyboard.press('Enter');
     await expect.poll(stored, { timeout: 35_000 }).toBe(fresh);

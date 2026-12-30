@@ -74,14 +74,14 @@ const heldHere = page =>
   });
 
 test('Sign Out asks first while a mark has yet to be sent, and Cancel keeps it', async ({ page, database }) => {
-  const { before, fresh, stored } = await leaveScore(page, database, 'Dev', 'Dev Elm');
+  const { before, fresh, stored } = await leaveScore(page, database, 'Cleo', 'Cleo Dale');
   await pressSignOut(page);
   await expect(box(page)).toContainText(
     '1 change hasn’t reached the server yet. If you sign out now, it will be lost.',
   );
   await button(box(page), 'Cancel').click();
   await expect(box(page)).toBeHidden();
-  await expect(await cell(page, 'Dev Elm', QUIZ)).toHaveText(new RegExp(`^${fresh}`));
+  await expect(await cell(page, 'Cleo Dale', QUIZ)).toHaveText(new RegExp(`^${fresh}`));
   expect(await stored()).toBe(before);
   await page.context().setOffline(false);
   await expect.poll(stored, { timeout: 45_000 }).toBe(fresh);
@@ -92,7 +92,7 @@ test('after Sign Out Anyway nothing of the first teacher is on the computer, for
   database,
   saves,
 }) => {
-  const { student, before, stored } = await leaveScore(page, database, 'Dev', 'Dev Elm');
+  const { student, before, stored } = await leaveScore(page, database, 'Cleo', 'Cleo Dale');
   const email = await secondTeacher();
   // The sign-in page can come, and the save still can't go.
   saves.onSave = ({ route }) => route.abort('connectionfailed');
@@ -116,7 +116,7 @@ test('a mark left waiting as the sign-in ended is not the next teacher’s to se
   database,
   saves,
 }) => {
-  const { student, before, fresh, stored } = await leaveScore(page, database, 'Dev', 'Dev Elm');
+  const { student, before, fresh, stored } = await leaveScore(page, database, 'Cleo', 'Cleo Dale');
   const email = await secondTeacher();
   const letSignIn = await endSignIn(page);
   await page.context().setOffline(false);
