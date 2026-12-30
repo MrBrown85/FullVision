@@ -39,19 +39,47 @@ async function putIn(page, { entries }) {
   );
 }
 
-/** From the press reaching the page to the first frame that shows `done`. */
-async function timed(page, press, done) {
-  await page.evaluate(() => {
-    window.pressedAt = null;
-    const note = event => (window.pressedAt ??= event.timeStamp);
-    for (const kind of ['pointerdown', 'keydown']) addEventListener(kind, note, { capture: true, once: true });
-  });
-  await press();
-  await done();
-  return page.evaluate(
-    () => new Promise(tell => requestAnimationFrame(() => tell(Math.round(performance.now() - window.pressedAt)))),
+/** Looks at every frame for what a step shows, in the page itself: asked from outside, the answer waits behind Demo Mode's
+    server, which runs in the page and which no signed-in teacher has. */
+const watchFrames = () => {
+  window.until = (shows, from) =>
+    new Promise(tell => {
+      const look = () => (shows() ? tell(Math.round(performance.now() - from())) : requestAnimationFrame(look));
+      look();
+    });
+  window.gridShown = window.until(
+    () => document.querySelector('[role="grid"] [data-row]'),
+    () => 0,
   );
+};
+
+/** From the press reaching the page to the first frame where `shows`, given `what`, is true. */
+async function timed(page, press, shows, what = null) {
+  const took = await page.evaluateHandle(
+    ([test, given]) => {
+      let at = null;
+      for (const kind of ['pointerdown', 'keydown'])
+        addEventListener(kind, event => (at ??= event.timeStamp), { capture: true, once: true });
+      const isShown = new Function('what', `return (${test})(what)`);
+      return { ms: window.until(() => at !== null && isShown(given), () => at) }; // prettier-ignore
+    },
+    [String(shows), what],
+  );
+  await press();
+  return took.evaluate(({ ms }) => ms);
 }
+/** Run in the page. */
+const SHOWS = {
+  student: was => ![null, undefined, was].includes(document.querySelector('[role="dialog"] header p')?.textContent),
+  noGrader: () => !document.querySelector('[role="dialog"]'),
+  pressed: button => button.isConnected && button.getAttribute('aria-pressed') === 'true',
+  card: title => [...document.querySelectorAll('article')].some(each => each.textContent.includes(title)),
+  cardOpen: title =>
+    [...document.querySelectorAll('article')].some(
+      each => each.textContent.includes(title) && each.querySelector('section [data-row]'),
+    ),
+  grid: () => Boolean(document.querySelector('[role="grid"] [data-row]')),
+};
 
 const grid = page => page.getByRole('grid', { name: 'Scores' });
 const grader = page => page.getByRole('dialog').filter({ has: page.getByRole('button', { name: 'Done' }) });
@@ -60,59 +88,36 @@ const go = (page, name) => page.getByRole('navigation').getByRole('link', { name
 /** The piece's title in the Gradebook. It is the newest, so its column is in sight as the page opens. */
 const titleOf = page => page.getByRole('button', { name: new RegExp(`^${PIECE.title}`) });
 
+/** Presses the row's level that isn't chosen. */
+async function giveLevel(page, row) {
+  const levels = row.getByRole('button', { name: /^(Emerging|Extending)( [−+])?$/ });
+  const at = (await levels.first().getAttribute('aria-pressed')) === 'true' ? 1 : 0;
+  return timed(page, () => levels.nth(at).click(), SHOWS.pressed, await levels.nth(at).elementHandle());
+}
+
 /** One round: every step's time, by its name, into `took`. */
 async function round(page, took) {
   await page.goto(`${APP}/gradebook`);
-  await grid(page).waitFor();
-  took['Gradebook, opened'] = await page.evaluate(() => Math.round(performance.now()));
+  took['Gradebook, opened'] = await page.evaluate(() => window.gridShown);
 
   const column = await titleOf(page).getAttribute('data-title');
   const cell = page.locator(`[data-row][data-column="${column}"]`).first();
-  const who = grader(page).locator('header p').first();
-  took['Grader, from a cell'] = await timed(
-    page,
-    () => cell.click(),
-    () => who.waitFor(),
-  );
+  took['Grader, from a cell'] = await timed(page, () => cell.click(), SHOWS.student);
   // Its work beside it, or the class isn't the one this is about.
   await expect(grader(page).getByRole('region', { name: 'Student Work' })).toBeVisible();
-  const was = await who.textContent();
-  took['Grader, next student'] = await timed(
-    page,
-    () => grader(page).getByRole('button', { name: 'Next Student' }).click(),
-    () => expect(who).not.toHaveText(was),
-  );
-  const levels = grader(page)
-    .getByRole('group', { name: PIECE.row, exact: true })
-    .getByRole('button', { name: /^(Emerging|Extending)( [−+])?$/ });
-  const at = (await levels.first().getAttribute('aria-pressed')) === 'true' ? 1 : 0;
-  took['Grader, a level'] = await timed(
-    page,
-    () => levels.nth(at).click(),
-    () => expect(levels.nth(at)).toHaveAttribute('aria-pressed', 'true'),
-  );
-  took['Grader, closed'] = await timed(
-    page,
-    () => grader(page).getByRole('button', { name: 'Done' }).click(),
-    () => expect(grader(page)).toHaveCount(0),
-  );
+  const was = await grader(page).locator('header p').first().textContent();
+  const next = grader(page).getByRole('button', { name: 'Next Student' });
+  took['Grader, next student'] = await timed(page, () => next.click(), SHOWS.student, was);
+  took['Grader, a level'] = await giveLevel(page, grader(page).getByRole('group', { name: PIECE.row, exact: true }));
+  const done = grader(page).getByRole('button', { name: 'Done' });
+  took['Grader, closed'] = await timed(page, () => done.click(), SHOWS.noGrader);
 
   const card = page.getByRole('article', { name: PIECE.title, exact: true });
-  took['Assignments, from the Gradebook'] = await timed(
-    page,
-    () => go(page, 'Assignments').click(),
-    () => card.waitFor(),
-  );
-  took['Assignments, a piece opened'] = await timed(
-    page,
-    () => card.getByRole('button', { name: PIECE.title, exact: true }).click(),
-    () => card.locator('section [data-row]').first().waitFor(),
-  );
-  took['Gradebook, from Assignments'] = await timed(
-    page,
-    () => go(page, 'Gradebook').click(),
-    () => grid(page).waitFor(),
-  );
+  took['Assignments, from the Gradebook'] = await timed(page, () => go(page, 'Assignments').click(), SHOWS.card, PIECE.title); // prettier-ignore
+  const opener = card.getByRole('button', { name: PIECE.title, exact: true });
+  took['Assignments, a piece opened'] = await timed(page, () => opener.click(), SHOWS.cardOpen, PIECE.title);
+  took['Assignments, a level'] = await giveLevel(page, card.locator('section [data-row]').first());
+  took['Gradebook, from Assignments'] = await timed(page, () => go(page, 'Gradebook').click(), SHOWS.grid);
 }
 
 const middle = all => [...all].sort((one, other) => one - other)[Math.floor(all.length / 2)];
@@ -121,6 +126,7 @@ test('the Gradebook, the Grader and Assignments are as quick as they were', asyn
   const rounds = [];
   for (let at = 0; at < ROUNDS; at += 1) {
     const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
+    await context.addInitScript(watchFrames);
     const page = await context.newPage();
     await page.goto(`${APP}/login.html?demo=1`);
     await page.getByRole('complementary', { name: 'Student roster' }).getByRole('listitem').first().waitFor();
