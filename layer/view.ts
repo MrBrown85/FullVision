@@ -106,10 +106,6 @@ export function touchedBy(mark: MarkState, edit: Edit): readonly { edit: Edit; w
     .map(held => ({ edit: { ...held, student, work, put: null }, was: held.put }));
 }
 
-/** Whether an edit changes anything a teacher sees. */
-export const movesIt = (mark: MarkState, edit: Edit): boolean =>
-  touchedBy(mark, edit).some(({ edit: { put }, was }) => !isSame(put, was));
-
 /** When a thing was made, by the server's clock. Null: it isn't sent yet, or its time isn't kept. */
 export function madeAt({ parts }: MarkState): string | null {
   const at = parts['madeAt/']?.put;
