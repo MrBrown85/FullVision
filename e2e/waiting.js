@@ -6,6 +6,9 @@
 //   why    fake    it answers for the old server, or swaps out a function of the old app
 //          store   it looks in, or fills, a place only the old app kept things
 //          fault   the live app is wrong here, and it is being put right
+//          wanted  the live app rightly does otherwise, by a decision, and the test still asks for the old way
+//          never   what it starts from can't come about on the live layer, or no server ever held it
+//          carry   e2e/translate/ can't carry the class it starts from
 //          slow    it passes only on a faster machine
 //          being sorted since <day>    it failed, and nobody has said why yet: it may be a fault in the live app
 //   about  grade, save or access. Left out for anything else.

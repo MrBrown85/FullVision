@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { WAITING } from '../e2e/waiting.js';
 
-const REASONS = ['fake', 'store', 'fault', 'slow'];
+const REASONS = ['fake', 'store', 'fault', 'wanted', 'never', 'carry', 'slow'];
 /** Failed on the live layer and nobody has said why yet, since that day. */
 const SORTING = /^being sorted since \d{4}-\d{2}-\d{2}$/;
 const all = Object.entries(WAITING).flatMap(([file, titles]) =>
