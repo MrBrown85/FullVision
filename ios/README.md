@@ -44,6 +44,6 @@ The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs 
 
 A screen reads with `try await desk.door.readStudents(classId, order: .lastName)` in `.task(id: desk.version)`, and saves with a call such as `setLevel`. The door says when to read again.
 
-**It is on ice since Dec 29 2026: nothing builds or tests it, so it may no longer build** (`docs/decisions/2026-12-29-mac-app-on-ice.md`). Leave the script below alone until Colin takes it up again.
+**It is on ice since Dec 29 2026: nothing builds or tests `TeacherDesk/` or `TeacherMac/`, so they may no longer build** (`docs/decisions/2026-12-29-mac-app-on-ice.md`). Leave the whole script below alone until Colin takes it up again. `bash ios/test-mac.sh TeacherKit` is the part still in use: the engine's tests alone, for the teachers' iPhone app, on every pull request that reaches it.
 
 `bash ios/test-mac.sh` tests both packages and builds the app. No simulator is needed. It runs four tests at once; a run of your own with many suites needs the same (`SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4 xcrun swift test …`), or the system's JavaScript library can stop it (the script says why). The speed tests (`GradebookSpeedTests`) run by themselves afterwards: beside other tests their times are not the app's.

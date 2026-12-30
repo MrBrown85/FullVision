@@ -6,7 +6,7 @@
 # and iphone-app passes when each job ran and passed or was not needed (as browser-tests does in ci.yml).
 #
 # A pull request gets the quick check: the students' app, and the teachers' app's tests with one screen test (it signs
-# in and opens every tab). The teachers' other screen tests take minutes each in a simulator, so they run after the merge,
+# in and opens every tab) and its engine's (ios/TeacherKit). The teachers' other screen tests take minutes each in a simulator, so they run after the merge,
 # on main; a red run there is fixed next, as with the browser tests (Colin, Dec 22 2026: "do both", the short check and
 # his own Mac). No daily run (Colin, Dec 26 2026).
 #
@@ -148,6 +148,12 @@ jobs:
         run: >-
           bash ios/test.sh "${FV_SIMULATOR:-iPhone 17}" teachers
           -only-testing:TeacherAppTests -only-testing:TeacherAppUITests/FrameUITests
+
+      # Saves kept in the store, the sign-in and crash reports. They need no simulator and no Mac app.
+      - name: Test the engine the app is built on (TeacherKit)
+        if: ${{ !cancelled() }}
+        timeout-minutes: 12
+        run: bash ios/test-mac.sh TeacherKit
 
       - *failures
       - *screens
