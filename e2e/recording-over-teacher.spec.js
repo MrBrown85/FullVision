@@ -112,33 +112,3 @@ test.describe('desktop', () => {
     expect(errors).toEqual([]);
   });
 });
-
-test.describe('phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test('the phone grader says how far over under the waveform', async ({ page }) => {
-    const errors = await open(page);
-    await page.waitForFunction(() => getAssessments('sci8').length > 0);
-    await page.locator('.m-tab-item[data-tab="grade"]').click();
-    await page.locator('#m-grade-list .m-tg-row[data-aid="' + SOLO + '"]').click();
-    await expect(page.locator('#m-swiper')).toBeVisible();
-    const idx = await page.evaluate(
-      sid => [...document.querySelectorAll('#m-grade-progress .m-prog-seg')].findIndex(t => t.dataset.sid === sid),
-      AMARA,
-    );
-    await page.locator('#m-nav-bar-grade-swiper .m-nav-title-btn').click();
-    await page.locator('#m-sheet-container .m-roster-row[data-idx="' + idx + '"]').click();
-    const card = page.locator('#m-swiper .m-swiper-card[data-sid="' + AMARA + '"]');
-    const times = card.locator('.m-ra-times');
-    await expect(times).toContainText('5:05 (2:05 over)', { timeout: 10000 });
-    await noneClipped(card.locator('.m-ra-times, .m-ra-times span'));
-    const fits = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    expect(fits).toBe(true);
-    const line = await page.evaluate(
-      sid => MGradePhotos.sentLine(getStudentSubmission('sci8', sid, 'sci8a22'), null, 'sci8'),
-      AMARA,
-    );
-    expect(line).toMatch(/Recording · 5:05 \(2:05 over\)$/);
-    expect(errors).toEqual([]);
-  });
-});

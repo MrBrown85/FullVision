@@ -59,27 +59,3 @@ test.describe('Photo warning on a computer', () => {
     await expect(page.locator('.photo-expiry-line')).toHaveCount(0);
   });
 });
-
-test.describe('Photo warning on the phone', () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-
-  test('the Students screen shows the line; Open Class switches to the class and the line goes', async ({ page }) => {
-    await enterDemo(page, true);
-    await expect(page.locator('#m-screen-students-list')).toBeVisible();
-    const { cid, date } = await seedDueClass(page);
-    await page.reload();
-    const line = page.locator('#m-screen-students-list .photo-expiry-line');
-    await expect(line).toHaveCount(1);
-    await expect(line.locator('.photo-expiry-text')).toHaveText(sentence(date));
-    const btn = line.getByRole('button', { name: 'Open Class' });
-    const box = await btn.boundingBox();
-    expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-    if (SHOTS) await page.waitForTimeout(1200);
-    if (SHOTS) await page.screenshot({ path: SHOTS + '/photo-expiry-phone.png' });
-    await btn.click();
-    await expect.poll(() => page.evaluate(() => getActiveCourse())).toBe(cid);
-    await expect(page.locator('.m-tabbar-name').first()).toHaveText('Social Studies 10');
-    await expect(page.locator('.photo-expiry-line')).toHaveCount(0);
-  });
-});

@@ -50,29 +50,6 @@ test('the Growth Journal, a Complete/Incomplete quiz, saves from its edit form',
   expect(await page.evaluate(aid => QuizData.get('sci8', aid).questions.length, JOURNAL)).toBe(3);
 });
 
-for (const on of [true, false]) {
-  test('switch ' + (on ? 'on' : 'off') + ': the phone’s To Grade is the desktop’s', async ({ page }) => {
-    await demo(page, on);
-    const desk = await page.locator('.dash-glance-tograde .dash-glance-value').textContent();
-    // 7, Plant Growth's 18, the Growth Journal's 5 and Plant Words' three To Assess (quizTypes; the rest returned).
-    expect(desk).toBe(on ? '33' : '7');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/teacher-mobile/');
-    await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
-    await page.locator('.m-tab-item[data-tab="grade"]').click();
-    await expect(page.locator('[data-val="tograde"] .m-seg-count')).toHaveText(desk);
-    await expect(page.locator('.m-tab-item[data-tab="grade"] .m-tab-badge')).toHaveText(desk);
-    const row = page.locator('#m-grade-list .m-tg-row[data-aid="' + PLANT + '"]');
-    if (!on) return void (await expect(row).toBeHidden());
-    await expect(row.locator('.m-tg-pill')).toHaveText('18 to Grade');
-    await row.click();
-    await expect(page.locator('#m-sheet-container .m-tg-menu-quiz')).toHaveText(
-      '18 to grade. A quiz is graded in its card on Assignments, on a computer.',
-    );
-    await expect(page.locator('#m-sheet-container .m-tg-menu-item')).toHaveText(/Grade Everyone/);
-  });
-}
-
 test('under To Grade, a quiz’s card lists only the students waiting', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await demo(page, true);

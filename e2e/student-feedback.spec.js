@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
-import { appBooted } from './app-booted.js';
+import { demoOnAComputer, openPreview } from './in-the-new-app.js';
 
 /* Your Feedback (S4-F3; the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
    built site with the live site's CSP: opened from My Learning's Your
@@ -168,9 +168,7 @@ test.describe('inside Preview as Student', () => {
   test('the teacher sees the same feedback, an Advanced and a Single-Point rubric included', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await appBooted(page);
+    await demoOnAComputer(page);
     await page.waitForFunction(
       () => {
         var cid = typeof getActiveCourse === 'function' && getActiveCourse();
@@ -179,9 +177,10 @@ test.describe('inside Preview as Student', () => {
       null,
       { timeout: 15000 },
     );
+    await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), true));
+    const dialog = await openPreview(page);
     const found = await page.evaluate(() => {
       var cid = getActiveCourse();
-      setStudentPageSwitch(cid, true);
       var st = sortStudents(getStudents(cid), 'lastName')[0];
       var view = StudentView.fromCache(cid, st.id).view;
       var of = function (style) {
@@ -194,9 +193,6 @@ test.describe('inside Preview as Student', () => {
     });
     expect(found.advanced).not.toBe('');
     expect(found.single).not.toBe('');
-    await page.goto('/dashboard?manage=student-page');
-    await page.getByRole('button', { name: 'Open Preview' }).click();
-    const dialog = page.getByRole('dialog');
     await dialog.getByRole('radio', { name: 'Chromebook' }).click();
     for (const [id, name] of [
       [found.advanced, 'advanced'],

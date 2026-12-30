@@ -75,24 +75,3 @@ test('Demo Mode counts nothing and sends nothing', async ({ page }) => {
   expect(await reports(page)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem('device-only-count'))).toBeNull();
 });
-
-test('the phone reports too', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.clock.install({ time: NOW });
-  await mockAuth(page);
-  await seedCourse(page);
-  await sentryStandIn(page);
-  await page.goto('/teacher-mobile/');
-  await appBooted(page);
-  await page.clock.runFor(61_000);
-  expect(await reports(page)).toHaveLength(1);
-});
-
-test('the student page loads none of it', async ({ page }) => {
-  const asked = [];
-  page.on('request', r => asked.push(r.url()));
-  await page.goto('/s/');
-  await page.waitForLoadState('networkidle');
-  expect(asked.some(u => /device-only-count|term-ratings-load-send/.test(u))).toBe(false);
-  expect(asked.some(u => /\/s\//.test(u))).toBe(true);
-});

@@ -30,16 +30,3 @@ test('the gradebook, sidebar, student page and tab title all say Jas Gill', asyn
   await expect(row).toBeVisible();
   await expect(page.locator('#gb-sidebar .student-row[data-sid="st1"]')).toBeHidden();
 });
-
-test('the phone says Jas Gill', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
-  await page.waitForURL(/teacher-mobile\//);
-  await expect(page.locator('.m-card-stack-item[data-depth="0"]')).toBeVisible();
-  // The All Students sheet lists every student by the same name.
-  await page.locator('.m-card-stack-item[data-depth="0"] .m-sc-who').click();
-  const cell = page.locator('.m-cell[data-sid="st7"]').first();
-  await expect(cell).toContainText('Jas Gill');
-  await expect(cell.locator('.m-cell-avatar')).toHaveText('JG');
-});

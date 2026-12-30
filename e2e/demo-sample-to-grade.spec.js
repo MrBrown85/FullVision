@@ -9,7 +9,6 @@
  * the sample is changed by the test before it reads.
  */
 import { test, expect } from '@playwright/test';
-import { jumpTo } from './phone-jump.js';
 import { appBooted } from './app-booted.js';
 
 const LIGHT = 'sci8a21'; // Light Refraction Lab
@@ -144,56 +143,6 @@ test.describe('desktop, 1366 wide', () => {
     ]);
     await shot(page, 'Demo-sample-work-wall-1366');
     expect(errors).toEqual([]);
-  });
-});
-
-test.describe('phone, 375 wide', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-
-  test('the Grade tab opens on To Grade, from the one count', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
-    await page.waitForURL(/teacher-mobile\//);
-    await page.waitForFunction(n => getCourseSubmissions('sci8').submissions.length === n, SENT, {
-      timeout: 15000,
-    });
-    await page.evaluate(turnOn);
-    await page.reload();
-    await page.waitForFunction(() => GradeState.draftsWaiting('sci8') === 2, null, { timeout: 15000 });
-    const at = await page.evaluate(counts, LIGHT);
-    // The phone has not read the groups asking yet, so its first count is the sample's own.
-    expect(at.piece).toEqual({ tograde: 4, toreturn: 2, returned: 0, notin: 20, groups: 1 });
-    expect(await page.evaluate(() => MGradePhotos.classToGrade('sci8'))).toBe(at.classToGrade);
-
-    await expect(page.locator('.m-card-stack-item').first()).toBeVisible();
-    await page.locator('.m-tab-item[data-tab="grade"]').click();
-    await expect(page.locator('#m-screen-grade-picker')).toBeVisible();
-    const seg = page.locator('.m-seg-btn[data-val="tograde"]');
-    await expect(seg).toHaveClass(/m-seg-active/);
-    await expect(seg.locator('.m-seg-count')).toHaveText(String(at.classToGrade));
-    const row = page.locator('.m-tg-row[data-aid="' + LIGHT + '"]');
-    await expect(row.locator('.m-tg-pill')).toHaveText(at.piece.tograde + ' to Grade');
-    await expect(row.locator('.m-tg-notin')).toHaveText('16 Not In'); // once the phone has read the groups asking (20 before)
-    await expect(page.locator('#m-grade-caught')).toBeHidden();
-    await shot(page, 'Demo-sample-phone-to-grade-375');
-
-    // The speed grader on the work waiting.
-    await row.locator('[data-action="m-grade-row-menu"]').click();
-    await page.locator('#m-sheet-container .m-tg-menu [data-only="tograde"]').click();
-    await expect(page.locator('#m-screen-grade-swiper')).toBeVisible();
-    // The bar names the card on screen; the progress line has a segment for each piece waiting.
-    await expect(page.locator('#m-nav-bar-grade-swiper .m-nav-title-text')).not.toHaveText('');
-    await expect(page.locator('#m-grade-progress .m-prog-seg')).toHaveCount(at.piece.tograde);
-    // The pair comes first; the next is Ines, with her page.
-    await jumpTo(page, 1);
-    const card = page.locator('.m-swiper-card[data-sid="st11"]');
-    await expect(card.locator('.m-work-page img').first()).toHaveAttribute(
-      'src',
-      /sample-work\/light-lab-ines-1\.jpg$/,
-    );
-    await page.waitForTimeout(400);
-    await shot(page, 'Demo-sample-phone-speed-grader-375');
   });
 });
 

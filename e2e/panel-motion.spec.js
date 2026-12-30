@@ -550,22 +550,6 @@ test.describe('every slider', () => {
     const seen = await glideFrames(page, track, track + ' .qn-browse-tab[data-part="strengths"]');
     glidedAndLanded(seen, 'Strength', thumb);
   });
-
-  test("the phone's sliders glide too (Grade: To Return)", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
-    await page.waitForURL(/teacher-mobile\//);
-    await page.locator('.m-tab-item[data-tab="observe"]').click();
-    const track = '.m-obs-track';
-    await page.locator(track).waitFor();
-    const thumb = await page.evaluate(
-      t => getComputedStyle(SegGlide.lit(document.querySelector(t))).backgroundColor,
-      track,
-    );
-    const seen = await glideFrames(page, track, track + ' .m-seg-btn:nth-child(2)');
-    glidedAndLanded(seen, 'Strength', thumb);
-  });
 });
 
 test.describe('with reduced motion', () => {

@@ -158,37 +158,3 @@ test('scored in the gradebook grader, the cell and the levels move', async ({ pa
   expect(after.qp1).toBeLessThan(before.qp1);
   expect(after.overall).toBeLessThan(before.overall);
 });
-
-test('scored on the phone, a competency row per tag', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
-  await page.waitForURL(/teacher-mobile\//);
-  await page.waitForFunction(() => getAssessments('sci8').length > 0);
-  const aid = await page.evaluate(() => {
-    const list = getAssessments('sci8');
-    const a = {
-      id: 'e2e-competencies',
-      title: 'Phone Competency Check',
-      date: courseToday('sci8'),
-      dateAssigned: courseToday('sci8'),
-      type: 'summative',
-      tagIds: ['QP1', 'QP2'],
-      categoryId: 'sci8-cat-labs',
-      created: new Date().toISOString(),
-    };
-    saveAssessments('sci8', list.concat([a]));
-    return a.id;
-  });
-  await page.locator('.m-tab-item[data-tab="grade"]').click();
-  await page.locator('text=Phone Competency Check').first().click();
-  await expect(page.locator('#m-screen-grade-swiper')).toBeVisible();
-  const card = page.locator('.m-swiper-card').first();
-  const sid = await card.getAttribute('data-sid');
-  const before = await levels(page, sid);
-  await card.locator('.m-score-btn[data-tid="QP1"][data-score="1"]').click();
-  await expect.poll(() => tagScore(page, aid, sid, 'QP1')).toEqual({ score: 1, mod: 0 });
-  const after = await levels(page, sid);
-  expect(after.qp1).toBeLessThan(before.qp1);
-  expect(after.overall).toBeLessThan(before.overall);
-});

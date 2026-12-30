@@ -116,24 +116,3 @@ test('desktop, flag off: Demo Mode has none of it', async ({ page }) => {
   expect(got).toEqual({ subs: 19, pieces: 0, stacks: [LIGHT] });
   await expect(page.locator('.aa-sheet, .aa-min')).toHaveCount(0);
 });
-
-test.describe('phone', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-
-  test('the Grade tab says what waits', async ({ page }) => {
-    await open(page, true, '/login.html');
-    await page.locator('#demo-mode-btn').click();
-    await page.waitForURL(/teacher-mobile\//);
-    await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
-    // The phone counts the sample quizzes too since G8 (teacher-mobile/grade-quiz.ts): the work pieces alone, as here.
-    await dropSampleQuizzes(page);
-    await page.reload();
-    await page.waitForFunction(() => getAssessments('sci8').length > 0);
-    await page.locator('.m-tab-item[data-tab="grade"]').click();
-    await expect(page.locator('#m-screen-grade-picker')).toBeVisible();
-    await expect(page.locator('.m-seg-btn[data-val="tograde"] .m-seg-count')).toHaveText('7');
-    await expect(page.locator('.m-tg-row[data-aid="' + SOLO + '"] .m-tg-pill')).toHaveText('2 to Grade');
-    await expect(page.locator('.m-tg-row[data-aid="' + GROUP + '"] .m-tg-pill')).toHaveText('1 to Grade');
-    await expect(page.locator('.m-tg-row[data-aid="' + LIGHT + '"] .m-tg-pill')).toHaveText('4 to Grade');
-  });
-});

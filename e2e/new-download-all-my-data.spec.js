@@ -1,13 +1,19 @@
-// Download All My Data in the rebuilt app's account menu (app/AccountMenu.tsx), in Demo Mode, against today's. Each test
-// names the lines of docs/plans/settings-parity.md it holds.
+// Download All My Data in the rebuilt app's account menu (app/AccountMenu.tsx), in Demo Mode, against the file the old
+// computer app made of the same class on Dec 29, 2026, before it was deleted. Each test names the lines of
+// docs/plans/settings-parity.md it holds.
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
-import { appBooted } from './app-booted.js';
 import { NEW_APP } from './new-app.js';
 
 // A kept copy of ExcelJS would answer in place of the one held back below.
-test.use({ serviceWorkers: 'block' });
+test.use({ serviceWorkers: 'block', timezoneId: 'America/Vancouver', locale: 'en-CA' });
 
+/** The old app's file, its name and every sheet's rows, each cell with the colour behind it, and the Demo Mode class it was
+    made from, as this device had it saved. The sample class's ids are new each time and its days count from today, so the
+    file is only the same for that class with the clock at NOW. */
+const OLD = JSON.parse(gunzipSync(readFileSync('e2e/fixtures/all-my-data-kept.json.gz')).toString());
+const NOW = new Date('2026-12-02T10:00:00-08:00');
 const LIBRARY = '**/vendor/exceljs.min.js*';
 const SHEETS = [
   ...[
@@ -55,7 +61,6 @@ function moreClasses() {
   const { st1 } = JSON.parse(localStorage.getItem('gb-scores-sci8'));
   for (const id of ['sci9', 'sci7']) localStorage.setItem('gb-scores-' + id, JSON.stringify({ st1 }));
   localStorage.setItem('gb-courses', JSON.stringify(courses));
-  return { ...localStorage };
 }
 
 /** Every sheet in order: each cell's value and the colour behind it. */
@@ -78,27 +83,15 @@ const readFile = (page, path) =>
     [...readFileSync(path)],
   );
 
-test('saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)', async ({ page }) => {
+test('saves the file the old app saved, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8 E9)', async ({ page }) => {
   test.slow();
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/);
-  await appBooted(page);
-  await page.waitForFunction(() => getAssessments('sci8').length > 0);
-  const copy = await page.evaluate(moreClasses);
-  await page.reload();
-  await appBooted(page);
-  await page.locator('[data-action="toggleUserMenu"]').click();
-  const [theirs] = await Promise.all([
-    page.waitForEvent('download'),
-    page.locator('[data-action="exportAllData"]').click(),
-  ]);
-  const today = await readFile(page, await theirs.path());
-
+  await page.clock.setFixedTime(NOW);
   await page.goto(NEW_APP + '/login.html');
-  await page.evaluate(all => {
+  await page.evaluate(saved => {
     localStorage.clear();
-    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
-  }, copy);
+    for (const [key, value] of Object.entries(saved)) localStorage.setItem(key, value);
+  }, OLD.saved);
+  await page.evaluate(moreClasses);
   await page.goto(NEW_APP + '/gradebook');
   await expect(page.getByRole('grid')).toBeVisible();
   // The page brings none of what makes the file.
@@ -109,10 +102,10 @@ test('saves the file today’s app saves, cell for cell (E1 E2 E3 E4 E5 E6 E7 E8
 
   // Safari's engine on GitHub's Linux writes a space in a file's name as _.
   expect(ours.suggestedFilename()).toMatch(/^FullVision[ _]–[ _]Demo[ _]Teacher[ _]–[ _]\d{4}-\d\d-\d\d\.xlsx$/);
-  expect(ours.suggestedFilename()).toBe(theirs.suggestedFilename());
+  expect(ours.suggestedFilename().replaceAll('_', ' ')).toBe(OLD.name);
   const mine = await readFile(page, await ours.path());
-  expect(mine.map(({ name }) => name)).toEqual(today.map(({ name }) => name));
-  for (const [at, sheet] of today.entries()) expect(mine[at].rows, sheet.name).toEqual(sheet.rows);
+  expect(mine.map(({ name }) => name)).toEqual(OLD.sheets.map(({ name }) => name));
+  for (const [at, sheet] of OLD.sheets.entries()) expect(mine[at].rows, sheet.name).toEqual(sheet.rows);
   // Every kind of sheet there is, so none is the same only by being missing from both.
   expect(mine.map(({ name }) => name)).toEqual(expect.arrayContaining(SHEETS));
 });

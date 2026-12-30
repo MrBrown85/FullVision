@@ -44,16 +44,6 @@ async function demoDesktop(page) {
   await page.waitForFunction(() => GradeState.draftsWaiting('sci8') === 2, null, { timeout: 15000 });
 }
 
-async function demoPhone(page) {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
-  await page.waitForURL(/teacher-mobile\//);
-  await expect(page.locator('#m-loading')).toBeHidden();
-  await page.evaluate(sendWorkOn);
-  await page.reload();
-  await expect(page.locator('#m-loading')).toBeHidden();
-}
-
 // The row's words and its switch side by side inside `box`, none of it cut off or overlapping.
 async function rowFits(page, row, box) {
   const r = await page.evaluate(
@@ -158,48 +148,6 @@ test.describe('the desktop, 1366 wide', () => {
     await expect.poll(() => lastOnIcon(page), { timeout: 10000 }).toBe(after);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
-});
-
-test.describe('the phone, 375 wide', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-
-  test('in a browser tab Settings has no App Icon Count', async ({ page }) => {
-    await page.addInitScript(installedApp, { standalone: false });
-    await demoPhone(page);
-    await page.locator('[data-action="m-settings"]').first().click();
-    const sheet = page.locator('#m-sheet-container .m-sheet.m-sheet-visible');
-    await expect(sheet).toContainText('Sign Out');
-    await expect(sheet.locator('.m-badge-row')).toHaveCount(0);
-  });
-
-  for (const wide of [false, true]) {
-    test(
-      'installed: the switch in Settings asks, then puts To Grade on the icon' + (wide ? ' (wide font)' : ''),
-      async ({ page }) => {
-        const errors = [];
-        page.on('pageerror', e => errors.push(String(e)));
-        await page.addInitScript(installedApp, { answer: 'granted' });
-        await demoPhone(page);
-        if (wide) await page.addStyleTag({ content: WIDE_FONT });
-        await page.locator('[data-action="m-settings"]').first().click();
-        const sheet = page.locator('#m-sheet-container .m-sheet.m-sheet-visible');
-        const row = sheet.locator('.m-badge-row');
-        await expect(row).toBeVisible();
-        await expect(row).toContainText('App Icon Count');
-        await rowFits(page, '#m-sheet-container .m-badge-row', '#m-sheet-container .m-set-list');
-        const sw = row.getByRole('switch');
-        await expect(sw).not.toBeChecked();
-        await sw.tap();
-        await expect(sw).toBeChecked();
-        await expect(sheet).toBeVisible();
-        const want = await page.evaluate(toGradeEverywhere);
-        expect(want).toBeGreaterThan(0);
-        await expect.poll(() => lastOnIcon(page)).toBe(want);
-        // The phone's Grade tab says the open class's number; the icon says every class's.
-        expect(errors).toEqual([]);
-      },
-    );
-  }
 });
 
 /* Signed in (e2e/helpers.js mockAuth: the app's real write path to a fake

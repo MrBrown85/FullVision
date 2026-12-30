@@ -6,7 +6,7 @@
  * transition from opacity 0 or off screen must still be in place and usable
  * once the net's own timers for them have run. With the clock running, the
  * animations end by themselves and the net finishes none of them.
- * Demo Mode: desktop 1440 x 900, the phone app and the student page at 390 x 844.
+ * Demo Mode, 1440 x 900. The phone and the student page: e2e/motion-safety-phone-student.spec.js.
  */
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
@@ -182,49 +182,6 @@ const surfaces = {
       },
     },
   },
-  phone: {
-    use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-    async start(page) {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto('/login.html');
-      await page.locator('#demo-mode-btn').click();
-      await page.waitForURL(/teacher-mobile\//);
-      await expect(page.locator('#m-tab-bar')).toBeVisible();
-    },
-    cases: {
-      'a bottom sheet (Settings)': {
-        animates: true,
-        open: page => page.locator('[data-action="m-settings"]').first().click(),
-        shown: '#m-sheet-container .m-sheet',
-        usable: async page => {
-          await expect(page.locator('#m-sheet-container .m-sheet button').first()).toBeVisible();
-          await page.locator('#m-sheet-backdrop').click({ position: { x: 195, y: 30 } });
-          await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0, { timeout: 2000 });
-        },
-      },
-    },
-  },
-  student: {
-    use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
-    async start(page) {
-      await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto('/s/#demo-card-send');
-      await page.getByRole('button', { name: 'Continue' }).click();
-      await page.getByLabel('Student Number').fill('1234567');
-      await page.getByRole('button', { name: 'Yes' }).click();
-      await expect(page.locator('.sp-head [data-act="settings-open"]')).toBeVisible();
-    },
-    cases: {
-      'a sheet (Settings)': {
-        animates: true,
-        open: page => page.locator('.sp-head [data-act="settings-open"]').click(),
-        shown: '.sp-set',
-        usable: async page => {
-          await expect(page.locator('.sp-set [data-act="logout-ask"]')).toBeVisible();
-        },
-      },
-    },
-  },
 };
 
 for (const [name, surface] of Object.entries(surfaces)) {
@@ -263,58 +220,3 @@ for (const [name, surface] of Object.entries(surfaces)) {
     }
   });
 }
-
-/* Reduce Motion fades what would slide (docs/design.md "Motion"), and a fade from opacity 0 can hide a screen as a
-   slide can, so the net watches it like any other animation: it counts the toast's fade and finishes none while the
-   clock runs, and with the clock stalled the toast is in place all the same. */
-for (const stalled of [false, true]) {
-  test(`with Reduce Motion the net still watches the fade (clock ${stalled ? 'stalled' : 'running'})`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-    await appBooted(page);
-    if (stalled) await stall(page);
-    await page.evaluate(() =>
-      showUndoToast(
-        'Moved a thing.',
-        () => {},
-        () => {},
-        60000,
-      ),
-    );
-    await expect(page.locator('#undo-toast')).toBeVisible();
-    await page.waitForTimeout(1500);
-    const [watched, finished] = await page.evaluate(() => [window.MotionSafety.watched, window.MotionSafety.finished]);
-    expect(watched).toBeGreaterThan(0);
-    if (stalled) {
-      expect(finished).toBeGreaterThan(0);
-      expect(await inPlace(page, '#undo-toast')).toBe(true);
-    } else expect(finished).toBe(0);
-  });
-}
-
-test('with Reduce Motion the net watches nothing it need not', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await appBooted(page);
-  /* The toast is raised for the net to watch, not for its own timer: a GitHub runner's page stayed busy over 6 s
-     with Demo Mode's first load after this (main run 46776628712: the next evaluate took 6.45 s), and the toast's
-     5 s ran out before it was ever looked at, so it was gone (#undo-toast not found). It stays up a minute here. */
-  await page.evaluate(() =>
-    showUndoToast(
-      'Moved a thing.',
-      () => {},
-      () => {},
-      60000,
-    ),
-  );
-  await expect(page.locator('#undo-toast')).toBeVisible();
-  await page.waitForTimeout(500);
-  // The toast's fade is watched; nothing was cut short.
-  expect(await page.evaluate(() => window.MotionSafety.finished)).toBe(0);
-});

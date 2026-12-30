@@ -15,8 +15,6 @@ import { appBooted } from './app-booted.js';
 import { mockAuth, seedCourse, seedStudents } from './helpers.js';
 
 const SAVE = { p_enrollment_id: 'e0000000-0000-4000-8000-000000000001', p_section_id: 's1', p_body: 'Read more' };
-const WIDE =
-  '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
 async function oldTab(page, at = '/dashboard') {
   // FV_SLOW=4 runs it with the CPU slowed four times (Chromium), as docs/testing.md asks of timing tests.
@@ -127,45 +125,4 @@ test.describe('desktop', () => {
     await expect.poll(() => waiting(page), { timeout: 15_000 }).toBe(0);
     expect(await page.evaluate(() => window.__e2eSent)).toEqual(['upsert_goal']);
   });
-});
-
-test.describe('phone', () => {
-  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
-
-  for (const [name, css] of [
-    ['its own font', ''],
-    ['a wide font', WIDE],
-  ]) {
-    test(`the card is on screen, clear of the tab bar, in ${name}`, async ({ page }) => {
-      if (css)
-        await page.addInitScript(
-          c =>
-            addEventListener('DOMContentLoaded', () => {
-              const s = document.createElement('style');
-              s.textContent = c;
-              document.head.appendChild(s);
-            }),
-          css,
-        );
-      await oldTab(page, '/teacher-mobile/');
-      await expect(page.locator('#m-tab-bar')).toBeVisible({ timeout: 15_000 });
-      await page.locator('#m-tab-bar').tap();
-      await save(page);
-      const card = page.locator('#app-old-card');
-      await expect(card).toBeVisible();
-      const c = await card.boundingBox();
-      const bar = await page.locator('#m-tab-bar').boundingBox();
-      expect(c.x).toBeGreaterThanOrEqual(0);
-      expect(c.x + c.width).toBeLessThanOrEqual(375);
-      expect(c.y + c.height).toBeLessThanOrEqual(bar.y);
-      // Every word and both buttons inside the card.
-      for (const part of ['h2', 'p', 'button >> nth=0', 'button >> nth=1']) {
-        const b = await card.locator(part).boundingBox();
-        expect(b.x).toBeGreaterThanOrEqual(c.x);
-        expect(b.x + b.width).toBeLessThanOrEqual(c.x + c.width + 0.5);
-      }
-      const reload = await card.getByRole('button', { name: 'Reload' }).boundingBox();
-      expect(reload.height).toBeGreaterThanOrEqual(44);
-    });
-  }
 });

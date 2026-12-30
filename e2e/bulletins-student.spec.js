@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { demoOnAComputer, openPreview } from './in-the-new-app.js';
 
 /* Bulletins on the student's page (docs/plans/bulletins-plan.md, slice B1d;
    the Bulletins Artboard, C1 to C3; on since B1g), in Demo Mode, against the built site with the live site's CSP and
@@ -571,14 +572,8 @@ test.describe('Preview as Student, a desktop window', () => {
   test('the bar in the phone frame holds four tabs at every Text Size, in both fonts', async ({ page }) => {
     test.setTimeout(90_000);
     await page.clock.install({ time: NOW });
-    await page.goto('/login.html?demo=1');
-    await page.waitForFunction(
-      () =>
-        typeof PreviewStudent !== 'undefined' &&
-        typeof getStudents === 'function' &&
-        (getStudents('sci8') || []).length > 0,
-    );
-    await page.evaluate(() => PreviewStudent.open('sci8', 'st1'));
+    await demoOnAComputer(page);
+    await openPreview(page);
     const screen = '.ps-screen';
     await expect(page.locator(screen + ' .sp-tabs-bottom [data-tab="bulletins"]')).toBeVisible();
     for (const font of ['own', 'wide']) {

@@ -20,10 +20,8 @@
  */
 import { test, expect } from '@playwright/test';
 import { mockAuth, seedCourse, seedStudents } from './helpers.js';
-import { builtFile } from '../scripts/e2e-build.mjs';
 
 const PHONE = { width: 390, height: 844 };
-const DESKTOP = { width: 1440, height: 900 };
 
 // Responses a page got that an offline start must never see: a 503 (the
 // worker's answer when it has no copy) or the worker's "Offline" page.
@@ -45,13 +43,6 @@ async function expectPhoneClass(page, className) {
   await expect(page.locator('body')).not.toContainText('please check your connection');
   await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
   await expect(page.locator('.m-tab-item[data-tab="students"]')).toBeVisible();
-  await expect(page.locator('body')).toContainText(className);
-}
-
-async function expectDesktopClass(page, path, className) {
-  await expect(page).toHaveURL(path);
-  await expect(page.locator('body')).not.toContainText('please check your connection');
-  await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 15000 });
   await expect(page.locator('body')).toContainText(className);
 }
 
@@ -158,114 +149,6 @@ test.describe('Phone app offline after one visit', () => {
     await page.reload();
     await expectPhoneClass(page, 'Science 8');
     expect(await page.evaluate(() => CompetencyWording.loadBank())).toBe(true);
-    await context.setOffline(false);
-  });
-});
-
-test.describe('Desktop app offline after one visit (guard)', () => {
-  test.use({ viewport: DESKTOP });
-
-  test('Demo Mode: clean routes and /login.html?demo=1 open the class', async ({ page, context }) => {
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/);
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-    await workerControls(page);
-
-    const failed = watchFailures(page);
-    await context.setOffline(true);
-
-    await page.reload();
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-
-    for (const route of ['/gradebook?course=sci8', '/assignments?course=sci8', '/observations?course=sci8']) {
-      await page.goto(route);
-      await expectDesktopClass(page, new RegExp(route.split('?')[0]), 'Science 8');
-    }
-
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/);
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-
-    expect(failed).toEqual([]);
-    await context.setOffline(false);
-  });
-
-  test('signed in: /dashboard and /gradebook reload offline', async ({ page, context }) => {
-    await mockAuth(page);
-    await seedCourse(page);
-    await seedStudents(page);
-    await page.goto('/dashboard');
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-    await workerControls(page);
-
-    const failed = watchFailures(page);
-    await context.setOffline(true);
-    await page.reload();
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-    await page.goto('/gradebook?course=sci8');
-    await expectDesktopClass(page, /\/gradebook/, 'Science 8');
-    expect(failed).toEqual([]);
-    await context.setOffline(false);
-  });
-
-  // Lead 4 on the desktop: Generate's course-set wording, printed Tag
-  // Rubrics' bank wording and the Excel export each load a file on demand.
-  // The app files are modules fetched with import() (es-modules-plan.md,
-  // slice 9): each is imported here at the address its loader's import()
-  // asks, or through the loader itself where the app offers it; so are the
-  // sentence bank, the Core Competencies' wording and Add Work's Word files.
-  test('the bank files and the Excel library load offline before they were ever used', async ({ page, context }) => {
-    await page.goto('/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/);
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-    await workerControls(page);
-    await context.setOffline(true);
-    await page.reload();
-    await expectDesktopClass(page, /\/dashboard/, 'Science 8');
-
-    // Where the build under test serves each module. A chunk of the Vite build runs only through the file that
-    // imports it, so there the proof is that its saved copy answers with the network off.
-    const SOURCES =
-      'bank-sets.js bank-core-competencies.js writing-paste-lines.ts writing-paste.ts word-writing.ts word-equations.ts';
-    const at = Object.fromEntries(SOURCES.split(' ').map(name => [`/shared/${name}`, builtFile(`/shared/${name}`)]));
-    const loaded = await page.evaluate(async at => {
-      function load(src, ready) {
-        return new Promise(resolve => {
-          const s = document.createElement('script');
-          s.src = src;
-          s.onload = () => resolve(ready());
-          s.onerror = () => resolve(false);
-          document.head.appendChild(s);
-        });
-      }
-      const saved = file =>
-        fetch(file)
-          .then(r => r.ok)
-          .catch(() => false);
-      const imported = (src, ready) => (at[src] === src ? import(src).then(ready, () => false) : saved(at[src]));
-      return {
-        sets: await imported('/shared/bank-sets.js', () => !!window.BANK_SETS),
-        proficiency: await RubricPrint.loadBankLevels(),
-        sentences: await CommentBank.loadBank(),
-        core: await imported('/shared/bank-core-competencies.js', () => !!window.BANK_CORE_COMPETENCIES),
-        pasteLines: await imported('/shared/writing-paste-lines.ts', () => !!window.WritingPasteLines),
-        paste: await imported('/shared/writing-paste.ts', () => !!window.WritingPaste),
-        word: await imported('/shared/word-writing.ts', () => !!window.WordWriting),
-        equations: await imported('/shared/word-equations.ts', () => !!window.WordEquations),
-        excel: await load('/vendor/exceljs.min.js', () => !!window.ExcelJS),
-      };
-    }, at);
-    expect(loaded).toEqual({
-      sets: true,
-      proficiency: true,
-      sentences: true,
-      core: true,
-      pasteLines: true,
-      paste: true,
-      word: true,
-      equations: true,
-      excel: true,
-    });
     await context.setOffline(false);
   });
 });
