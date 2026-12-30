@@ -38,7 +38,6 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Other proofs
 
-- **"TypeScript:"** title (renaming files to `.ts`): run `node scripts/types/prove-ts.mjs`.
 - **"Comments only"** title: run `node scripts/prove-comments-only.mjs origin/main`.
 
 ### A new file must be registered
