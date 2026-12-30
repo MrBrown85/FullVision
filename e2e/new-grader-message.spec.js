@@ -55,6 +55,12 @@ async function clear(page, row, { keepsKeyboard = false } = {}) {
   await expect(message(page)).toContainText('Score cleared');
 }
 
+/** Where the message is once it has faded in. Until then Safari's engine gives its place up to a quarter of a pixel off. */
+async function restsAt(page) {
+  await message(page).evaluate(each => Promise.all(each.getAnimations().map(({ finished }) => finished)));
+  return place(message(page));
+}
+
 async function open(page, work, width, height) {
   // Where it comes to rest, at once.
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -91,18 +97,21 @@ for (const [width, height] of [
   test(`it stays as the page scrolls, and leaves a box once that is typed in, with its Undo and its time, ${width} wide`, async ({
     page,
   }) => {
+    await page.clock.install();
     await open(page, RUBRIC, width, height);
     await card(page, SECOND)
       .getByRole('button', { name: `Comment on ${SECOND}` })
       .click();
     const box = rowBox(page, SECOND);
     await scroller(page).evaluate(each => each.scrollTo(0, 0));
+    // The page's own time stands still but for what `runFor` gives it: on a slow computer the message was gone before the
+    // test had looked.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
     await clear(page, FIRST);
-    const cleared = Date.now();
-    const first = await place(message(page));
+    const first = await restsAt(page);
     await putUnder(page, box, 20);
     await box.focus();
-    await page.waitForTimeout(2500);
+    await page.clock.runFor(2500);
     expect(await place(message(page))).toEqual(first);
     expect(await isClear(page, box)).toBe(false);
     const at = await place(box);
@@ -112,8 +121,11 @@ for (const [width, height] of [
     await expect(box).toBeFocused();
     await expect(box).toHaveValue('a');
     // Its five seconds are from when it came.
+    await page.clock.runFor(2400);
+    await expect(message(page)).toHaveCount(1);
+    await page.clock.runFor(200);
     await expect(message(page)).toHaveCount(0);
-    expect(Date.now() - cleared).toBeLessThan(7000);
+    await page.clock.resume();
 
     await scroller(page).evaluate(each => each.scrollTo(0, 0));
     await level(page, FIRST, 'Developing').click();

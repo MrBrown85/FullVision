@@ -123,12 +123,16 @@ const press = async (page, name) => {
   await expect(box(page)).toHaveCount(0);
 };
 
-/** Types a comment on the first words of the writing, and leaves its box open. */
+/** Types a comment on the first words of the writing, and leaves its box open. News of the class draws the card again, and
+    the Comment button beside the tapped words goes with it: then they are tapped again, as a teacher would. */
 async function typeOnWriting(page, talk, words) {
-  await cardOf(page, talk)
-    .locator('.m-wr-sheet p')
-    .click({ position: { x: 20, y: 10 } });
-  await cardOf(page, talk).locator('.m-wr-comment-btn').click();
+  const card = cardOf(page, talk);
+  await expect(async () => {
+    if (await box(page).count()) return;
+    await card.locator('.m-wr-sheet p').click({ position: { x: 20, y: 10 }, timeout: 1000 });
+    await card.locator('.m-wr-comment-btn').click({ timeout: 1000 });
+    await expect(box(page)).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 15_000 });
   await box(page).fill(words);
 }
 /** The same at the start of the recording. */

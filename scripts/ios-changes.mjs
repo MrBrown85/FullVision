@@ -4,7 +4,7 @@
 //   git diff --name-only … | node scripts/ios-changes.mjs     prints students= and teacher=, each true|false
 import { fileURLToPath } from 'node:url';
 import { packDoorForMac } from './build-door-pack.mjs';
-import { packTeacherPack } from './build-teacher-pack.mjs';
+import { packForPhone } from './build-teacher-pack.mjs';
 import { madeSwift } from './door-swift.mjs';
 
 /* The apps themselves, what the students' app links to, and the sample class every app carries. */
@@ -24,7 +24,8 @@ const TEACHER = new Set([
 
 /** Every file of the web's that a teacher app is packed from, or its Swift made from. */
 export async function packedFrom() {
-  const packs = await Promise.all([packTeacherPack(), packDoorForMac()]);
+  // One after the other: they are on different data layers.
+  const packs = [await packForPhone(), await packDoorForMac()];
   return new Set([...packs.flatMap(({ sources }) => sources), ...madeSwift().from]);
 }
 
