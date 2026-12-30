@@ -27,7 +27,7 @@ export interface ResultRow {
   readonly name: string;
   /** In the class's order. */
   readonly levels: readonly LevelCount[];
-  /** '' when nobody has a level on it. */
+  /** '' when nobody counts. */
   readonly average: Shown;
 }
 

@@ -60,3 +60,28 @@ extension HandoutDocument.Kind {
     }
   }
 }
+
+extension Resource {
+  /// A `page` reply without the handouts of a kind this copy of the app does not know, as the server leaves out a kind
+  /// it does not know (card-routes.ts). The contract's list of kinds is closed, so one new kind would cost the student
+  /// the whole page, and an app is not updated the day the server is. A reply with none is passed on as it came.
+  static func known(in page: Data) -> Data {
+    guard var reply = (try? JSONSerialization.jsonObject(with: page)) as? [String: Any],
+      var pieces = reply["assessments"] as? [[String: Any]]
+    else { return page }
+    var dropped = false
+    for at in pieces.indices {
+      guard let handouts = pieces[at]["resources"] as? [[String: Any]] else { continue }
+      let known = handouts.filter { handout in
+        guard let kind = handout["kind"] as? String else { return true }
+        return kindPayload(rawValue: kind) != nil
+      }
+      guard known.count < handouts.count else { continue }
+      pieces[at]["resources"] = known
+      dropped = true
+    }
+    guard dropped else { return page }
+    reply["assessments"] = pieces
+    return (try? JSONSerialization.data(withJSONObject: reply)) ?? page
+  }
+}
