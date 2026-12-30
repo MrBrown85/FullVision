@@ -1,0 +1,2304 @@
+{
+  "asked": {
+    "by category": {
+      "letterhead": {
+        "school": true,
+        "teacher": true,
+        "termDates": true,
+        "studentNumber": true,
+        "name": "preferred",
+        "studentPageCode": false
+      },
+      "competencies": {
+        "rows": "as graded",
+        "order": "curriculum",
+        "withNoEvidence": true,
+        "overall": true,
+        "percent": true,
+        "word": false,
+        "change": true,
+        "pieces": true,
+        "lines": true,
+        "leftOff": [],
+        "foldersLeftOff": []
+      },
+      "assessments": {
+        "organize": "category",
+        "perCompetency": 5,
+        "order": "oldest",
+        "range": "year",
+        "notYetAssessed": true,
+        "onlyMissing": false,
+        "twoColumns": false,
+        "numbers": false,
+        "date": true,
+        "category": true,
+        "score": true,
+        "percent": true,
+        "word": false,
+        "categoryGrades": true,
+        "leftOff": []
+      }
+    },
+    "by competency": {
+      "letterhead": {
+        "school": true,
+        "teacher": true,
+        "termDates": true,
+        "studentNumber": true,
+        "name": "preferred",
+        "studentPageCode": false
+      },
+      "competencies": {
+        "rows": "competencies",
+        "order": "curriculum",
+        "withNoEvidence": true,
+        "overall": true,
+        "percent": true,
+        "word": true,
+        "change": true,
+        "pieces": true,
+        "lines": true,
+        "leftOff": [],
+        "foldersLeftOff": []
+      },
+      "assessments": {
+        "organize": "competency",
+        "perCompetency": 5,
+        "order": "newest",
+        "range": "year",
+        "notYetAssessed": true,
+        "onlyMissing": false,
+        "twoColumns": false,
+        "numbers": false,
+        "date": true,
+        "category": true,
+        "score": true,
+        "percent": true,
+        "word": true,
+        "categoryGrades": true,
+        "leftOff": []
+      }
+    },
+    "by month": {
+      "letterhead": {
+        "school": true,
+        "teacher": true,
+        "termDates": true,
+        "studentNumber": true,
+        "name": "preferred",
+        "studentPageCode": false
+      },
+      "competencies": {
+        "rows": "folders",
+        "order": "lowest first",
+        "withNoEvidence": false,
+        "overall": true,
+        "percent": true,
+        "word": false,
+        "change": true,
+        "pieces": true,
+        "lines": true,
+        "leftOff": [],
+        "foldersLeftOff": []
+      },
+      "assessments": {
+        "organize": "month",
+        "perCompetency": 5,
+        "order": "newest",
+        "range": "term",
+        "notYetAssessed": true,
+        "onlyMissing": false,
+        "twoColumns": false,
+        "numbers": true,
+        "date": true,
+        "category": true,
+        "score": true,
+        "percent": true,
+        "word": false,
+        "categoryGrades": true,
+        "leftOff": []
+      }
+    },
+    "only missing": {
+      "letterhead": {
+        "school": true,
+        "teacher": true,
+        "termDates": true,
+        "studentNumber": true,
+        "name": "preferred",
+        "studentPageCode": false
+      },
+      "competencies": {
+        "rows": "as graded",
+        "order": "curriculum",
+        "withNoEvidence": true,
+        "overall": true,
+        "percent": false,
+        "word": true,
+        "change": true,
+        "pieces": true,
+        "lines": true,
+        "leftOff": [],
+        "foldersLeftOff": []
+      },
+      "assessments": {
+        "organize": "list",
+        "perCompetency": 5,
+        "order": "oldest",
+        "range": "last 10",
+        "notYetAssessed": true,
+        "onlyMissing": true,
+        "twoColumns": false,
+        "numbers": false,
+        "date": true,
+        "category": true,
+        "score": true,
+        "percent": true,
+        "word": false,
+        "categoryGrades": true,
+        "leftOff": []
+      }
+    }
+  },
+  "answers": [
+    {
+      "class": "reported-1",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Tests & Quizzes | 1 | Developing", "Other | 2 | Developing"],
+          "before": "Report 1",
+          "overall": "Overall | Developing | Developing | Same | 6",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Proficient | Developing | ↓ Down | 4",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging | Emerging | Same | 1",
+            "Section s6 | Emerging | Emerging | Same | 2",
+            "# Folder g1",
+            "Competency s4 | Developing | Developing | Same | 4",
+            "# Other Competencies",
+            "Competency s3 | Emerging | Extending | ↑ Up | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s3 Extending. Best work: Essay 3 (Oct 15), Emerging.",
+            "Next focus: Competency s5 and Section s6 Emerging. Lowest work: Lab 4, 2 / 20."
+          ],
+          "work": [
+            "# Labs / 20% of grade · Emerging",
+            "a5 | Sep 20 | Essay 5 | Excused | ",
+            "a3 | Oct 15 | Essay 3 | Emerging | ",
+            "# Tests & Quizzes / 30% of grade · Developing",
+            "a13 | Dec 10 | Lab 13 | Developing − | ",
+            "# Other / 50% of grade · Developing",
+            "a2 | missing | Nov 27 | Essay 2 | Missing | ",
+            "a15 | Nov 27 | Quiz 15 | Developing + | ",
+            "# No Category",
+            "a7 |  | Essay 7 |  | ",
+            "a4 |  | Lab 4 | 2 / 20 | ",
+            "a11 | Sep 20 | Essay 11 | Proficient + | ",
+            "a9 | Oct 15 | Lab 9 | Developing + | ",
+            "a14 | missing | Nov 27 | Essay 14 | Missing | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Tests & Quizzes | 1 | Developing", "Other | 2 | —"],
+          "before": "Report 1",
+          "overall": "Overall | Developing | Developing | Same | 7",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Emerging | Emerging | Same | 4",
+            "Competency s2 | Emerging | Extending | ↑ Up | 1",
+            "Competency s5 | Extending | Extending | Same | 3",
+            "Section s6 | Emerging | Emerging | Same | 1",
+            "# Folder g1",
+            "Competency s4 | Emerging | Developing | ↑ Up | 5",
+            "# Other Competencies",
+            "Competency s3 | Emerging | Emerging | Same | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s2 and Competency s5 Extending. Best work: Lab 9 (Oct 15), Developing +.",
+            "Next focus: Competency s1, Section s6, and Competency s3 Emerging. Lowest work: Essay 7, 0.75 / 7.5."
+          ],
+          "work": [
+            "# Labs / 20% of grade · Emerging",
+            "a5 | Sep 20 | Essay 5 | Emerging | ",
+            "a3 | missing | Oct 15 | Essay 3 | Missing | ",
+            "# Tests & Quizzes / 30% of grade · Developing",
+            "a13 | Dec 10 | Lab 13 | Developing − | ",
+            "# Other / 50% of grade",
+            "a2 | Nov 27 | Essay 2 |  | ",
+            "a15 | missing | Nov 27 | Quiz 15 | Missing | ",
+            "# No Category",
+            "a7 |  | Essay 7 | 0.75 / 7.5 | ",
+            "a4 |  | Lab 4 | 2 / 20 | ",
+            "a11 | Sep 20 | Essay 11 | Emerging + | Late",
+            "a9 | Oct 15 | Lab 9 | Developing + | ",
+            "a14 | Nov 27 | Essay 14 | Incomplete | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Tests & Quizzes | 1 | —", "Other | 2 | —"],
+          "before": "Report 1",
+          "overall": "Overall | Developing | Developing | Same | 2",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Proficient | Proficient | Same | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging | Emerging | Same | 1",
+            "Section s6 | Emerging | Emerging | Same | 1",
+            "# Folder g1",
+            "Competency s4 | Emerging | Emerging | Same | 1",
+            "# Other Competencies",
+            "Competency s3 | Emerging | Emerging | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Proficient. Best work: Lab 9 (Oct 15), Developing +.",
+            "Next focus: Competency s5, Section s6, and Competency s4 Emerging. Lowest work: Essay 3 (Oct 15), Emerging."
+          ],
+          "work": [
+            "# Labs / 20% of grade · Emerging",
+            "a5 | Sep 20 | Essay 5 |  | ",
+            "a3 | Oct 15 | Essay 3 | Emerging | ",
+            "# Tests & Quizzes / 30% of grade",
+            "a13 | Dec 10 | Lab 13 |  | ",
+            "# Other / 50% of grade",
+            "a2 | Nov 27 | Essay 2 |  | ",
+            "a15 | Nov 27 | Quiz 15 |  | ",
+            "# No Category",
+            "a7 |  | Essay 7 |  | ",
+            "a4 |  | Lab 4 |  | ",
+            "a11 | Sep 20 | Essay 11 |  | ",
+            "a9 | Oct 15 | Lab 9 | Developing + | ",
+            "a14 | Nov 27 | Essay 14 |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-1",
+      "day": "2027-01-10",
+      "report": 1,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Other | 2 | Developing"],
+          "before": "Start of Term",
+          "overall": "Overall | Developing | Developing | Same | 5",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Proficient | Proficient | Same | 3",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging | Emerging | Same | 1",
+            "Section s6 | Emerging | Emerging | Same | 2",
+            "# Folder g1",
+            "Competency s4 | Developing | Developing | Same | 3",
+            "# Other Competencies",
+            "Competency s3 | Emerging | Emerging | Same | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Proficient. Best work: Essay 11 (Sep 20), Proficient +.",
+            "Next focus: Competency s5, Section s6, and Competency s3 Emerging. Lowest work: Lab 4, 2 / 20."
+          ],
+          "work": [
+            "# Competency s1",
+            "a15 | Nov 27 | Quiz 15 | Other | Proficient − | ",
+            "a9 | Oct 15 | Lab 9 |  | Proficient | ",
+            "a11 | Sep 20 | Essay 11 |  | Extending − | ",
+            "# Competency s5",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "# Section s6",
+            "a3 | Oct 15 | Essay 3 | Labs | Emerging | ",
+            "a4 |  | Lab 4 |  | Emerging | ",
+            "# Competency s4",
+            "a15 | Nov 27 | Quiz 15 | Other | Developing | ",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "a11 | Sep 20 | Essay 11 |  | Proficient − | ",
+            "# Competency s3",
+            "a3 | Oct 15 | Essay 3 | Labs | Emerging | ",
+            "a4 |  | Lab 4 |  | Emerging | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Other | 2 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | Emerging | Developing | ↑ Up | 6",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Emerging | Emerging | Same | 3",
+            "Competency s2 | Emerging | Emerging | Same | 1",
+            "Competency s5 | Emerging | Extending | ↑ Up | 3",
+            "Section s6 | — | Emerging | — | 1",
+            "# Folder g1",
+            "Competency s4 | Emerging | Emerging | Same | 4",
+            "# Other Competencies",
+            "Competency s3 | — | Emerging | — | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s5 Extending. Best work: Lab 9 (Oct 15), Developing +.",
+            "Next focus: Competency s1, Competency s2, and Section s6 Emerging. Lowest work: Lab 4, 2 / 20."
+          ],
+          "work": [
+            "# Competency s1",
+            "a9 | Oct 15 | Lab 9 |  | Proficient | ",
+            "a5 | Sep 20 | Essay 5 | Labs | Emerging | ",
+            "a11 | Sep 20 | Essay 11 |  | Emerging | Late",
+            "# Competency s2",
+            "a14 | Nov 27 | Essay 14 |  | Emerging | ",
+            "# Competency s5",
+            "a14 | Nov 27 | Essay 14 |  | Emerging | ",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "a5 | Sep 20 | Essay 5 | Labs | Emerging | ",
+            "# Section s6",
+            "a4 |  | Lab 4 |  | Emerging | ",
+            "# Competency s4",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "a5 | Sep 20 | Essay 5 | Labs | Emerging | ",
+            "a11 | Sep 20 | Essay 11 |  | Emerging + | Late",
+            "a7 |  | Essay 7 |  | Emerging | ",
+            "# Competency s3",
+            "a4 |  | Lab 4 |  | Emerging | ",
+            "a7 |  | Essay 7 |  | Emerging | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 2 | Emerging", "Other | 2 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | Developing | Developing | Same | 2",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | Proficient | Proficient | Same | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging | Emerging | Same | 1",
+            "Section s6 | Emerging | Emerging | Same | 1",
+            "# Folder g1",
+            "Competency s4 | Emerging | Emerging | Same | 1",
+            "# Other Competencies",
+            "Competency s3 | Emerging | Emerging | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Proficient. Best work: Lab 9 (Oct 15), Developing +.",
+            "Next focus: Competency s5, Section s6, and Competency s4 Emerging. Lowest work: Essay 3 (Oct 15), Emerging."
+          ],
+          "work": [
+            "# Competency s1",
+            "a9 | Oct 15 | Lab 9 |  | Proficient | ",
+            "# Competency s5",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "# Section s6",
+            "a3 | Oct 15 | Essay 3 | Labs | Emerging | ",
+            "# Competency s4",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "# Competency s3",
+            "a3 | Oct 15 | Essay 3 | Labs | Emerging | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-2",
+      "day": "2027-07-05",
+      "report": 2,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "F 36%",
+          "categories": ["Labs | 20% | 1 | F 0%", "Tests & Quizzes | 30% | 1 | —", "Other | 50% | 2 | C- 50%"],
+          "before": "Report 1",
+          "overall": "Overall | IE | F 36% | — | 2",
+          "competencies": [
+            "# Folder g1",
+            "Competency s1 | 83% Proficient | 83% Proficient | 0% | 1",
+            "# Folder g2",
+            "Competency s5 | 100% Extending | 100% Extending | 0% | 1",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | 100% Extending | 50% Developing | −50% | 1",
+            "Competency s4 | 75% Proficient | 75% Proficient | 0% | 1",
+            "Section s6 | 75% Proficient | 75% Proficient | 0% | 0"
+          ],
+          "lines": [
+            "Strongest now: Competency s5 100%. Best work: Lab 7 (Oct 15), 100%.",
+            "Next focus: Competency s3 50%."
+          ],
+          "work": [
+            "# Competency s1",
+            "a8 | Sep 20 | Quiz 8 |  | 3.3 | 4 | 83% | Proficient | ",
+            "# Competency s5",
+            "a7 | Oct 15 | Lab 7 | Other | 4.0 | 4 | 100% | Extending | ",
+            "# Competency s3",
+            "a7 | Oct 15 | Lab 7 | Other | 4.0 | 4 | 100% | Extending | ",
+            "# Competency s4",
+            "a8 | Sep 20 | Quiz 8 |  | 3.0 | 4 | 75% | Proficient | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "IE",
+          "categories": ["Labs | 20% | 1 | F 0%", "Tests & Quizzes | 30% | 1 | F 0%", "Other | 50% | 2 | F 13%"],
+          "before": "Report 1",
+          "overall": "Overall | No Letter Grade | IE | — | 2",
+          "competencies": [
+            "# Folder g1",
+            "Competency s1 | 83% Proficient | 83% Proficient | 0% | 1",
+            "# Folder g2",
+            "Competency s5 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | 50% Developing | — | 1",
+            "Competency s4 | 75% Proficient | 75% Proficient | 0% | 1",
+            "Section s6 | 50% Developing | 50% Developing | 0% | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 83%. Best work: Quiz 8 (Sep 20), 79%.",
+            "Next focus: Section s6 and Competency s3 50%. Lowest work: Lab 2 (Dec 10), 13%."
+          ],
+          "work": [
+            "# Competency s1",
+            "a8 | Sep 20 | Quiz 8 |  | 3.3 | 4 | 83% | Proficient | ",
+            "# Competency s3",
+            "a2 | Dec 10 | Lab 2 | Other | 1.0 | 4 | 13% | Emerging | ",
+            "# Competency s4",
+            "a8 | Sep 20 | Quiz 8 |  | 3.0 | 4 | 75% | Proficient | ",
+            "# Section s6",
+            "a2 | Dec 10 | Lab 2 | Other | 1.0 | 4 | 13% | Emerging | "
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "—",
+          "categories": ["Labs | 20% | 1 | —", "Tests & Quizzes | 30% | 1 | —", "Other | 50% | 2 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | — | — | — | 0",
+          "competencies": [
+            "# Folder g1",
+            "Competency s1 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s5 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | — | — | — | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-2",
+      "day": "2027-07-05",
+      "report": 1,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "IE",
+          "categories": ["Tests & Quizzes | 30% | 1 | —", "Other | 50% | 1 | A 100%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE | — | 2",
+          "competencies": [
+            "Folder g1 · 1 competency | 83% | 83% | 0% | 1",
+            "Folder g2 · 1 competency | 100% | 100% | 0% | 1",
+            "# Other Competencies",
+            "Competency s4 | 75% | 75% | 0% | 1",
+            "Section s6 | — | 75% | — | 0",
+            "Competency s3 | 100% | 100% | 0% | 1"
+          ],
+          "lines": [
+            "Strongest now: Folder g2 and Competency s3 100%. Best work: Lab 7 (Oct 15), 100%.",
+            "Next focus: Section s6 and Competency s4 75%. Lowest work: Quiz 8 (Sep 20), 79%."
+          ],
+          "work": [
+            "# October",
+            "a7 | 1 | Oct 15 | Lab 7 | Other | 20 | 20 | 100% | ",
+            "# September",
+            "a8 | 2 | Sep 20 | Quiz 8 |  | 3.2 | 4 | 79% | ",
+            "a5 | 3 | Sep 20 | Lab 5 | Tests & Quizzes |  |  |  | Excused"
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "No Letter Grade",
+          "categories": ["Tests & Quizzes | 30% | 1 | F 0%", "Other | 50% | 1 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | — | No Letter Grade | — | 1",
+          "competencies": [
+            "Folder g1 · 1 competency | 83% | 83% | 0% | 1",
+            "# Other Competencies",
+            "Section s6 | — | 50% | — | 0",
+            "Competency s4 | 75% | 75% | 0% | 1"
+          ],
+          "lines": ["Strongest now: Folder g1 83%. Best work: Quiz 8 (Sep 20), 79%.", "Next focus: Section s6 50%."],
+          "work": [
+            "# October",
+            "a7 | 1 | Oct 15 | Lab 7 | Other |  |  |  | Excused",
+            "# September",
+            "a8 | 2 | Sep 20 | Quiz 8 |  | 3.2 | 4 | 79% | ",
+            "a5 | missing | 3 | Sep 20 | Lab 5 | Tests & Quizzes |  |  |  | Missing"
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "—",
+          "categories": ["Tests & Quizzes | 30% | 1 | —", "Other | 50% | 1 | —"],
+          "work": [
+            "# October",
+            "a7 | 1 | Oct 15 | Lab 7 | Other |  |  |  | ",
+            "# September",
+            "a8 | 2 | Sep 20 | Quiz 8 |  |  |  |  | ",
+            "a5 | 3 | Sep 20 | Lab 5 | Tests & Quizzes |  |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-3",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Proficient · B 75%",
+          "categories": ["Labs | 20% | 0 | Developing · C- 58%", "Tests & Quizzes | 30% | 1 | Proficient · A 86%"],
+          "before": "Report 1",
+          "overall": "Overall | Developing · C+ 71% | Proficient · B 75% | ↑ Up | 6",
+          "competencies": [
+            "Folder g1 · 1 competency | Emerging · 25% | Emerging · 25% | Same | 2",
+            "Folder g2 · 3 competencies | Extending · 100% | Developing · 50% | ↓ Down | 4",
+            "Folder g0 · 1 competency | Developing · 42% | Extending · 100% | ↑ Up | 4",
+            "# Other Competencies",
+            "Competency s3 | Proficient · 75% | Extending · 100% | ↑ Up | 2"
+          ],
+          "lines": [
+            "Strongest now: Folder g0 and Competency s3 Extending · 100%. Best work: Lab 9 (Dec 10), 10 / 10 · 100%.",
+            "Next focus: Folder g1 Emerging · 25%. Lowest work: Lab 7 (Sep 20), Developing + · 58%."
+          ],
+          "work": [
+            "# December",
+            "a9 | 1 | Dec 10 | Lab 9 | Tests & Quizzes | 10 / 10 | 100% | Late",
+            "a8 | 2 | Dec 10 | Lab 8 |  | 9 / 20 | 45% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Emerging · No Letter Grade",
+          "categories": ["Labs | 20% | 0 | —", "Tests & Quizzes | 30% | 1 | Emerging · IE 11%"],
+          "before": "Report 1",
+          "overall": "Overall | Emerging · No Letter Grade | Emerging · No Letter Grade | Same | 3",
+          "competencies": [
+            "Folder g0 · 1 competency | Emerging · 25% | Emerging · 25% | Same | 2",
+            "Folder g1 · 1 competency | Emerging · 25% | Emerging · 25% | Same | 2",
+            "Folder g2 · 1 competency | Developing · 50% | Developing · 50% | Same | 3"
+          ],
+          "lines": [
+            "Strongest now: Folder g2 Developing · 50%. Best work: Quiz 12 (Oct 15), Proficient − · 63%.",
+            "Next focus: Folder g0 and Folder g1 Emerging · 25%. Lowest work: Lab 7 (Sep 20), Emerging + · 33%."
+          ],
+          "work": [
+            "# December",
+            "a9 | 1 | Dec 10 | Lab 9 | Tests & Quizzes |  |  | ",
+            "a8 | 2 | Dec 10 | Lab 8 |  | Excused |  | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Developing · IE 47%",
+          "categories": ["Labs | 20% | 0 | Developing · C- 58%", "Tests & Quizzes | 30% | 1 | Developing · IE 40%"],
+          "before": "Report 1",
+          "overall": "Overall | Developing · IE 47% | Developing · IE 47% | Same | 6",
+          "competencies": [
+            "Folder g2 · 3 competencies | Emerging · 25% | Emerging · 25% | Same | 5",
+            "Folder g0 · 1 competency | Developing · 42% | Developing · 42% | Same | 2",
+            "Folder g1 · 1 competency | Proficient · 75% | Proficient · 75% | Same | 3",
+            "# Other Competencies",
+            "Competency s3 | Proficient · 75% | Proficient · 75% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Folder g1 and Competency s3 Proficient · 75%. Best work: Quiz 10, 16 / 20 · 80%.",
+            "Next focus: Folder g2 Emerging · 25%. Lowest work: Lab 8 (Dec 10), 9 / 20 · 45%."
+          ],
+          "work": [
+            "# December",
+            "a9 | 1 | Dec 10 | Lab 9 | Tests & Quizzes |  |  | ",
+            "a8 | 2 | Dec 10 | Lab 8 |  | 9 / 20 | 45% | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-3",
+      "day": "2027-01-10",
+      "report": 1,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Developing · C+ 71%",
+          "categories": ["Labs | 20% | 1 | Developing · C- 58%", "Tests & Quizzes | 30% | 4 | Proficient · B 79%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | Developing · C+ 71% | — | 4",
+          "competencies": [
+            "# Folder g0",
+            "Competency s5 | Emerging · 25% | Developing · 42% | ↑ Up | 3",
+            "# Folder g1",
+            "Competency s4 | Emerging · 25% | Emerging · 25% | Same | 2",
+            "# Folder g2",
+            "Competency s1 | Developing · 58% | Extending · 100% | ↑ Up | 3",
+            "Competency s2 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s3 | Proficient · 75% | Proficient · 75% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Extending · 100%. Best work: Lab 7 (Sep 20), Developing + · 58%.",
+            "Next focus: Competency s4 Emerging · 25%."
+          ],
+          "work": [
+            "# Labs / 20% of grade · Developing · C- 58%",
+            "a11 | Nov 27 | Essay 11 | Developing + | 58% | ",
+            "# Tests & Quizzes / 30% of grade · Proficient · B 79%",
+            "a10 |  | Quiz 10 |  |  | ",
+            "a7 | Sep 20 | Lab 7 | Developing + | 58% | ",
+            "a13 | Sep 20 | Quiz 13 |  |  | ",
+            "a4 | Nov 27 | Essay 4 | Complete |  | ",
+            "# No Category",
+            "a2 | Sep 20 | Quiz 2 | Incomplete |  | ",
+            "a12 | Oct 15 | Quiz 12 |  |  | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Emerging · No Letter Grade",
+          "categories": ["Labs | 20% | 1 | —", "Tests & Quizzes | 30% | 4 | Emerging · IE 11%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | Emerging · No Letter Grade | — | 3",
+          "competencies": [
+            "# Folder g0",
+            "Competency s5 | Emerging · 25% | Emerging · 25% | Same | 2",
+            "# Folder g1",
+            "Competency s4 | Emerging · 25% | Emerging · 25% | Same | 2",
+            "# Folder g2",
+            "Competency s1 | Proficient · 71% | Developing · 50% | ↓ Down | 3",
+            "Competency s2 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s3 | — | — | — | 0"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Developing · 50%. Best work: Quiz 12 (Oct 15), Proficient − · 63%.",
+            "Next focus: Competency s5 and Competency s4 Emerging · 25%. Lowest work: Lab 7 (Sep 20), Emerging + · 33%."
+          ],
+          "work": [
+            "# Labs / 20% of grade",
+            "a11 | Nov 27 | Essay 11 |  |  | ",
+            "# Tests & Quizzes / 30% of grade · Emerging · IE 11%",
+            "a10 | missing |  | Quiz 10 | Missing |  | ",
+            "a7 | Sep 20 | Lab 7 | Emerging + | 33% | Late",
+            "a13 | Sep 20 | Quiz 13 | Excused |  | ",
+            "a4 | Nov 27 | Essay 4 | Incomplete |  | ",
+            "# No Category",
+            "a2 | Sep 20 | Quiz 2 | Excused |  | ",
+            "a12 | Oct 15 | Quiz 12 | Proficient − | 63% | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Developing · IE 47%",
+          "categories": ["Labs | 20% | 1 | Developing · C- 58%", "Tests & Quizzes | 30% | 4 | Developing · IE 40%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | Developing · IE 47% | — | 5",
+          "competencies": [
+            "# Folder g0",
+            "Competency s5 | Emerging · 25% | Developing · 42% | ↑ Up | 2",
+            "# Folder g1",
+            "Competency s4 | Emerging · 25% | Proficient · 75% | ↑ Up | 3",
+            "# Folder g2",
+            "Competency s1 | Proficient · 63% | Emerging · 25% | ↓ Down | 4",
+            "Competency s2 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s3 | Proficient · 75% | Proficient · 75% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s4 and Competency s3 Proficient · 75%. Best work: Quiz 10, 16 / 20 · 80%.",
+            "Next focus: Competency s1 Emerging · 25%. Lowest work: Quiz 12 (Oct 15), Proficient − · 63%."
+          ],
+          "work": [
+            "# Labs / 20% of grade · Developing · C- 58%",
+            "a11 | Nov 27 | Essay 11 | Developing + | 58% | ",
+            "# Tests & Quizzes / 30% of grade · Developing · IE 40%",
+            "a10 |  | Quiz 10 | 16 / 20 | 80% | ",
+            "a7 | Sep 20 | Lab 7 |  |  | ",
+            "a13 | Sep 20 | Quiz 13 |  |  | ",
+            "a4 | Nov 27 | Essay 4 | Incomplete |  | ",
+            "# No Category",
+            "a2 | Sep 20 | Quiz 2 | Incomplete |  | ",
+            "a12 | Oct 15 | Quiz 12 | Proficient − | 63% | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-4",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 3 | Developing", "Other | 5 | Emerging"],
+          "before": "Report 1",
+          "overall": "Overall | Emerging | Developing | ↑ Up | 7",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Emerging | Emerging | Same | 4",
+            "# Folder g1",
+            "Competency s2 | Emerging | Emerging | Same | 3",
+            "# Folder g2",
+            "Section s6 | Developing | Developing | Same | 3",
+            "# Other Competencies",
+            "Competency s1 | — | Extending | — | 4",
+            "Competency s5 | — | Emerging | — | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Extending. Best work: Essay 8 (Jan 20), 20 / 20.",
+            "Next focus: Competency s4, Competency s2, and Competency s5 Emerging. Lowest work: Quiz 6, 0 / 20."
+          ],
+          "work": [
+            "# Competency s4",
+            "a3 | Jan 20 | Quiz 3 | Labs | Developing + | ",
+            "a0 | Jan 20 | Essay 0 |  | Emerging | Late",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | ",
+            "a6 |  | Quiz 6 | Labs | Emerging | ",
+            "# Competency s2",
+            "a1 | Jan 20 | Quiz 1 | Other | Emerging | ",
+            "a9 | Oct 15 | Lab 9 |  | Developing | ",
+            "a12 | Sep 20 | Quiz 12 | Other | Emerging | ",
+            "# Section s6",
+            "a1 | Jan 20 | Quiz 1 | Other | Emerging | ",
+            "a8 | Jan 20 | Essay 8 |  | Extending | ",
+            "a12 | Sep 20 | Quiz 12 | Other | Emerging | ",
+            "# Competency s1",
+            "a3 | Jan 20 | Quiz 3 | Labs | Extending | ",
+            "a8 | Jan 20 | Essay 8 |  | Extending | ",
+            "a0 | Jan 20 | Essay 0 |  | Developing − | Late",
+            "a6 |  | Quiz 6 | Labs | Emerging | ",
+            "# Competency s5",
+            "a0 | Jan 20 | Essay 0 |  | Emerging | Late"
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Proficient",
+          "categories": ["Labs | 3 | Developing", "Other | 5 | Proficient"],
+          "before": "Report 1",
+          "overall": "Overall | Developing | Proficient | ↑ Up | 5",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Emerging | Emerging | Same | 2",
+            "# Folder g1",
+            "Competency s2 | Developing | Extending | ↑ Up | 3",
+            "# Folder g2",
+            "Section s6 | Emerging | Emerging | Same | 3",
+            "# Other Competencies",
+            "Competency s1 | — | Extending | — | 2",
+            "Competency s5 | Proficient | Proficient | Same | 0"
+          ],
+          "lines": [
+            "Strongest now: Competency s2 and Competency s1 Extending. Best work: Essay 8 (Jan 20), 20 / 20.",
+            "Next focus: Competency s4 and Section s6 Emerging. Lowest work: Lab 9 (Oct 15) and Quiz 3 (Jan 20), Developing −."
+          ],
+          "work": [
+            "# Competency s4",
+            "a3 | Jan 20 | Quiz 3 | Labs | Proficient − | Late",
+            "a9 | Oct 15 | Lab 9 |  | Emerging + | Late",
+            "# Competency s2",
+            "a1 | Jan 20 | Quiz 1 | Other | Extending | ",
+            "a13 | Jan 20 | Lab 13 | Other | Emerging | ",
+            "a9 | Oct 15 | Lab 9 |  | Developing | Late",
+            "# Section s6",
+            "a1 | Jan 20 | Quiz 1 | Other | Extending | ",
+            "a13 | Jan 20 | Lab 13 | Other | Emerging | ",
+            "a8 | Jan 20 | Essay 8 |  | Extending | Late",
+            "# Competency s1",
+            "a3 | Jan 20 | Quiz 3 | Labs | Emerging | Late",
+            "a8 | Jan 20 | Essay 8 |  | Extending | Late"
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Emerging",
+          "categories": ["Labs | 2 | —", "Other | 3 | Emerging"],
+          "before": "Start of Term",
+          "lines": [],
+          "work": [
+            "# Competency s4",
+            "a7 | Nov 27 | Lab 7 | Other | Emerging | ",
+            "# Competency s1",
+            "a7 | Nov 27 | Lab 7 | Other | Emerging | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-4",
+      "day": "2027-01-10",
+      "report": 3,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Proficient",
+          "categories": ["Labs | 0 | Developing", "Other | 0 | Emerging"],
+          "before": "Report 2",
+          "overall": "Overall | Developing | Proficient | ↑ Up | 8",
+          "competencies": [
+            "Folder g1 · 1 competency | Emerging | Emerging | Same | 3",
+            "Folder g2 · 1 competency | Developing | Developing | Same | 3",
+            "Folder g0 · 2 competencies | Emerging | Proficient | ↑ Up | 5",
+            "# Other Competencies",
+            "Competency s1 | Extending | Extending | Same | 4",
+            "Competency s5 | Emerging | Extending | ↑ Up | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 and Competency s5 Extending. Best work: Lab 2 (Apr 2), 22 / 16.",
+            "Next focus: Folder g1 Emerging. Lowest work: Lab 9 (Oct 15), Developing −."
+          ],
+          "work": ["# April", "a2 | 1 | Apr 2 | Lab 2 |  | 22 / 16 | Late"]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "Proficient",
+          "categories": ["Labs | 0 | Developing", "Other | 0 | Proficient"],
+          "before": "Report 2",
+          "overall": "Overall | Proficient | Proficient | Same | 5",
+          "competencies": [
+            "Folder g0 · 1 competency | Emerging | Emerging | Same | 2",
+            "Folder g2 · 1 competency | Emerging | Emerging | Same | 3",
+            "Folder g1 · 1 competency | Extending | Extending | Same | 3",
+            "# Other Competencies",
+            "Competency s5 | Proficient | Proficient | Same | 0",
+            "Competency s1 | Extending | Extending | Same | 2"
+          ],
+          "lines": [
+            "Strongest now: Folder g1 and Competency s1 Extending. Best work: Essay 8 (Jan 20), 20 / 20.",
+            "Next focus: Folder g0 and Folder g2 Emerging. Lowest work: Lab 9 (Oct 15) and Quiz 3 (Jan 20), Developing −."
+          ],
+          "work": ["# April", "a2 | 1 | Apr 2 | Lab 2 |  | Excused | "]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "Emerging",
+          "categories": ["Labs | 0 | —", "Other | 0 | Emerging"],
+          "before": "Report 2",
+          "overall": "Overall | Emerging | Emerging | Same | 1",
+          "competencies": [
+            "Folder g0 · 1 competency | Emerging | Emerging | Same | 1",
+            "# Other Competencies",
+            "Competency s1 | Emerging | Emerging | Same | 1"
+          ],
+          "lines": [],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-5",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "IE",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE | — | 7",
+          "competencies": [
+            "Folder g1 · 2 competencies | 79% | 42% | −37% | 4",
+            "Folder g2 · 1 competency | 63% | 50% | −13% | 4",
+            "Folder g0 · 3 competencies | 50% | 58% | +8% | 7"
+          ],
+          "lines": [
+            "Strongest now: Folder g0 58%. Best work: Essay 5, 80%.",
+            "Next focus: Folder g1 42%. Lowest work: Quiz 6 (Apr 2), 54%."
+          ],
+          "work": [
+            "# July",
+            "a9 | 1 | Jul 1 | Quiz 9 |  |  |  |  | Excused",
+            "a4 | 2 | Jul 1 | Essay 4 |  |  |  |  | Excused",
+            "# April",
+            "a6 | 3 | Apr 2 | Quiz 6 |  | 2.2 | 4 | 54% | ",
+            "a11 | missing | 4 | Apr 2 | Quiz 11 |  |  |  |  | Missing",
+            "a8 | 5 | Apr 2 | Lab 8 |  |  |  |  | Excused",
+            "a7 | 6 | Apr 2 | Lab 7 |  | 1.7 | 4 | 42% | ",
+            "# January",
+            "a3 | 7 | Jan 20 | Essay 3 |  | 3.2 | 4 | 79% | ",
+            "# December",
+            "a0 | missing | 8 | Dec 10 | Essay 0 |  |  |  |  | Missing",
+            "# November",
+            "a1 | 9 | Nov 27 | Essay 1 |  | Incomplete |  |  | Late",
+            "# October",
+            "a12 | 10 | Oct 15 | Quiz 12 |  | 1.5 | 4 | 38% | ",
+            "# September",
+            "a2 | 11 | Sep 20 | Quiz 2 |  | 3.0 | 4 | 75% | ",
+            "# Undated",
+            "a5 | 12 |  | Essay 5 |  | 16 | 20 | 80% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "No Letter Grade",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | No Letter Grade | — | 8",
+          "competencies": [
+            "Folder g1 · 2 competencies | 71% | 46% | −25% | 5",
+            "Folder g0 · 3 competencies | 33% | 50% | +17% | 8",
+            "Folder g2 · 1 competency | 63% | 92% | +29% | 4"
+          ],
+          "lines": [
+            "Strongest now: Folder g2 92%. Best work: Lab 7 (Apr 2), 88%.",
+            "Next focus: Folder g1 46%. Lowest work: Quiz 9 (Jul 1), 0%."
+          ],
+          "work": [
+            "# July",
+            "a9 | 1 | Jul 1 | Quiz 9 |  | 0 | 7.5 | 0% | ",
+            "a4 | 2 | Jul 1 | Essay 4 |  | 2.8 | 4 | 71% | ",
+            "# April",
+            "a6 | missing | 3 | Apr 2 | Quiz 6 |  |  |  |  | Missing",
+            "a11 | 4 | Apr 2 | Quiz 11 |  |  |  |  | Excused",
+            "a8 | 5 | Apr 2 | Lab 8 |  | 1.8 | 4 | 46% | ",
+            "a7 | 6 | Apr 2 | Lab 7 |  | 3.5 | 4 | 88% | Late",
+            "# January",
+            "a3 | 7 | Jan 20 | Essay 3 |  | 1.8 | 4 | 46% | ",
+            "# December",
+            "a0 | 8 | Dec 10 | Essay 0 |  |  |  |  | Excused",
+            "# November",
+            "a1 | 9 | Nov 27 | Essay 1 |  | Incomplete |  |  | ",
+            "# October",
+            "a12 | 10 | Oct 15 | Quiz 12 |  | 1.5 | 4 | 38% | ",
+            "# September",
+            "a2 | 11 | Sep 20 | Quiz 2 |  | 3.0 | 4 | 75% | ",
+            "# Undated",
+            "a5 | 12 |  | Essay 5 |  |  |  |  | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "IE 38%",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE 38% | — | 3",
+          "competencies": [
+            "Folder g1 · 1 competency | 100% | 25% | −75% | 2",
+            "Folder g2 · 1 competency | 100% | 25% | −75% | 2",
+            "Folder g0 · 2 competencies | 38% | 38% | 0% | 3"
+          ],
+          "lines": [
+            "Strongest now: Folder g0 38%. Best work: Quiz 2 (Sep 20), 75%.",
+            "Next focus: Folder g2 and Folder g1 25%. Lowest work: Quiz 9 (Jul 1), 0%."
+          ],
+          "work": [
+            "# July",
+            "a9 | 1 | Jul 1 | Quiz 9 |  | 0 | 7.5 | 0% | ",
+            "# December",
+            "a0 | 2 | Dec 10 | Essay 0 |  |  |  |  | ",
+            "# November",
+            "a1 | 3 | Nov 27 | Essay 1 |  |  |  |  | ",
+            "# October",
+            "a12 | 4 | Oct 15 | Quiz 12 |  | 1.5 | 4 | 38% | ",
+            "# September",
+            "a2 | 5 | Sep 20 | Quiz 2 |  | 3.0 | 4 | 75% | ",
+            "# Undated",
+            "a5 | 6 |  | Essay 5 |  |  |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-5",
+      "day": "2027-01-10",
+      "report": 1,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "C- 56%",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | C- 56% | — | 7",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | 50% | 50% | 0% | 4",
+            "Competency s2 | 75% | 75% | 0% | 1",
+            "Competency s3 | 25% | 50% | +25% | 2",
+            "# Folder g1",
+            "Competency s5 | 100% | 25% | −75% | 3",
+            "Section s6 | 58% | 58% | 0% | 1",
+            "Folder g2 · 1 competency | 63% | 50% | −13% | 4"
+          ],
+          "lines": [
+            "Strongest now: Competency s2 75%. Best work: Essay 5, 80%.",
+            "Next focus: Competency s5 25%. Lowest work: Quiz 2 (Sep 20), 75%."
+          ],
+          "work": [
+            "# No Category",
+            "a5 |  | Essay 5 | 16 | 20 | 80% | ",
+            "a2 | Sep 20 | Quiz 2 | 3.0 | 4 | 75% | ",
+            "a12 | Oct 15 | Quiz 12 | 1.5 | 4 | 38% | ",
+            "a1 | Nov 27 | Essay 1 | Incomplete |  |  | Late",
+            "a0 | missing | Dec 10 | Essay 0 |  |  |  | Missing",
+            "a3 | Jan 20 | Essay 3 | 3.2 | 4 | 79% | ",
+            "a7 | Apr 2 | Lab 7 | 1.7 | 4 | 42% | ",
+            "a8 | Apr 2 | Lab 8 |  |  |  | Excused",
+            "a11 | missing | Apr 2 | Quiz 11 |  |  |  | Missing",
+            "a6 | Apr 2 | Quiz 6 | 2.2 | 4 | 54% | ",
+            "a4 | Jul 1 | Essay 4 |  |  |  | Excused",
+            "a9 | Jul 1 | Quiz 9 |  |  |  | Excused"
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "IE 46%",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE 46% | — | 8",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | 50% | 75% | +25% | 5",
+            "Competency s2 | 25% | 25% | 0% | 1",
+            "Competency s3 | 25% | 50% | +25% | 2",
+            "# Folder g1",
+            "Competency s5 | 100% | 25% | −75% | 3",
+            "Section s6 | 42% | 67% | +25% | 2",
+            "Folder g2 · 1 competency | 63% | 92% | +29% | 4"
+          ],
+          "lines": [
+            "Strongest now: Folder g2 92%. Best work: Lab 7 (Apr 2), 88%.",
+            "Next focus: Competency s5 and Competency s2 25%. Lowest work: Quiz 9 (Jul 1), 0%."
+          ],
+          "work": [
+            "# No Category",
+            "a5 |  | Essay 5 |  |  |  | ",
+            "a2 | Sep 20 | Quiz 2 | 3.0 | 4 | 75% | ",
+            "a12 | Oct 15 | Quiz 12 | 1.5 | 4 | 38% | ",
+            "a1 | Nov 27 | Essay 1 | Incomplete |  |  | ",
+            "a0 | Dec 10 | Essay 0 |  |  |  | Excused",
+            "a3 | Jan 20 | Essay 3 | 1.8 | 4 | 46% | ",
+            "a7 | Apr 2 | Lab 7 | 3.5 | 4 | 88% | Late",
+            "a8 | Apr 2 | Lab 8 | 1.8 | 4 | 46% | ",
+            "a11 | Apr 2 | Quiz 11 |  |  |  | Excused",
+            "a6 | missing | Apr 2 | Quiz 6 |  |  |  | Missing",
+            "a4 | Jul 1 | Essay 4 | 2.8 | 4 | 71% | ",
+            "a9 | Jul 1 | Quiz 9 | 0 | 7.5 | 0% | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "IE 38%",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE 38% | — | 3",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | 50% | 50% | 0% | 2",
+            "Competency s2 | 25% | 25% | 0% | 1",
+            "Competency s3 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s5 | 100% | 25% | −75% | 2",
+            "Section s6 | — | — | — | 0",
+            "Folder g2 · 1 competency | 100% | 25% | −75% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 50%. Best work: Quiz 2 (Sep 20), 75%.",
+            "Next focus: Folder g2, Competency s5, and Competency s2 25%. Lowest work: Quiz 9 (Jul 1), 0%."
+          ],
+          "work": [
+            "# No Category",
+            "a5 |  | Essay 5 |  |  |  | ",
+            "a2 | Sep 20 | Quiz 2 | 3.0 | 4 | 75% | ",
+            "a12 | Oct 15 | Quiz 12 | 1.5 | 4 | 38% | ",
+            "a1 | Nov 27 | Essay 1 |  |  |  | ",
+            "a0 | Dec 10 | Essay 0 |  |  |  | ",
+            "a9 | Jul 1 | Quiz 9 | 0 | 7.5 | 0% | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-6",
+      "day": "2027-07-05",
+      "report": 2,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Developing · No Letter Grade",
+          "categories": [
+            "Labs | 20% | 0 | —",
+            "Tests & Quizzes | 30% | 2 | Developing · C- 52.1%",
+            "Other | 50% | 1 | Proficient · C 62.5%"
+          ],
+          "before": "Report 1",
+          "overall": "Overall | Developing · No Letter Grade | Developing · No Letter Grade | Same | 4",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Emerging · 25% | Emerging · 25% | Same | 4",
+            "Section s6 | — | Proficient · 75% | — | 0",
+            "# Folder g1",
+            "Competency s1 | Extending · 91% | Proficient · 81% | ↓ Down | 4",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging · 25% | Emerging · 25% | Same | 1"
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade · Developing · C- 52.1%",
+            "a4 | Oct 15 | Quiz 4 | Developing | 50% | ",
+            "a8 | Jan 20 | Essay 8 | Developing + | 54% | Late",
+            "# Other / 50% of grade · Proficient · C 62.5%",
+            "a9 | Oct 15 | Lab 9 | Proficient − | 63% | ",
+            "# No Category",
+            "a7 | Nov 27 | Essay 7 | Excused |  | ",
+            "a10 | Nov 27 | Quiz 10 | Proficient − | 67% | ",
+            "a0 | Jan 20 | Quiz 0 |  |  | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Extending · No Letter Grade",
+          "categories": [
+            "Labs | 20% | 0 | —",
+            "Tests & Quizzes | 30% | 2 | Proficient · B 77.1%",
+            "Other | 50% | 1 | —"
+          ],
+          "before": "Report 1",
+          "overall": "Overall | Extending · IE | Extending · No Letter Grade | Same | 4",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending · 100% | Proficient · 75% | ↓ Down | 3",
+            "Section s6 | — | Extending · 100% | — | 0",
+            "# Folder g1",
+            "Competency s1 | Extending · 100% | Extending · 100% | Same | 3",
+            "# Other Competencies",
+            "Competency s2 | Proficient · 75% | Proficient · 75% | Same | 1",
+            "Competency s5 | Extending · 100% | Extending · 100% | Same | 2"
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade · Proficient · B 77.1%",
+            "a4 | Oct 15 | Quiz 4 | Extending | 100% | ",
+            "a8 | Jan 20 | Essay 8 | Developing + | 54% | ",
+            "# Other / 50% of grade",
+            "a9 | Oct 15 | Lab 9 | Excused |  | ",
+            "# No Category",
+            "a7 | Nov 27 | Essay 7 | Emerging + | 29% | ",
+            "a10 | Nov 27 | Quiz 10 | Proficient − | 67% | ",
+            "a0 | Jan 20 | Quiz 0 | Excused |  | "
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "Emerging · C- 54.2%",
+          "categories": [
+            "Labs | 20% | 0 | —",
+            "Tests & Quizzes | 30% | 2 | Developing · C- 54.2%",
+            "Other | 50% | 1 | —"
+          ],
+          "before": "Start of Term",
+          "overall": "Overall | — | Emerging · C- 54.2% | — | 2",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Emerging · 33% | Emerging · 33% | Same | 1",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s1 | Proficient · 75% | Proficient · 75% | Same | 1",
+            "# Other Competencies",
+            "Competency s2 | Emerging · 33% | Emerging · 33% | Same | 1",
+            "Competency s5 | Emerging · 25% | Emerging · 25% | Same | 1"
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade · Developing · C- 54.2%",
+            "a4 | Oct 15 | Quiz 4 |  |  | ",
+            "a8 | Jan 20 | Essay 8 | Developing + | 54% | ",
+            "# Other / 50% of grade",
+            "a9 | Oct 15 | Lab 9 |  |  | ",
+            "# No Category",
+            "a7 | Nov 27 | Essay 7 | Emerging + | 29% | ",
+            "a10 | Nov 27 | Quiz 10 |  |  | ",
+            "a0 | Jan 20 | Quiz 0 |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-6",
+      "day": "2027-07-05",
+      "report": 1,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Developing · No Letter Grade",
+          "categories": ["Tests & Quizzes | 30% | 1 | Developing · C- 50%", "Other | 50% | 1 | Proficient · C 62.5%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | Developing · No Letter Grade | — | 2",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Emerging · 25% | Emerging · 25% | Same | 2",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s1 | Proficient · 75% | Extending · 91% | ↑ Up | 2",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | Emerging · 25% | Emerging · 25% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 Extending · 91%. Best work: Lab 9 (Oct 15), Proficient − · 63%.",
+            "Next focus: Competency s4 and Competency s5 Emerging · 25%. Lowest work: Quiz 4 (Oct 15), Developing · 50%."
+          ],
+          "work": [
+            "# Competency s4",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Emerging | 25% | ",
+            "a9 | Oct 15 | Lab 9 | Other | Emerging | 25% | ",
+            "# Competency s1",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Proficient | 75% | ",
+            "a9 | Oct 15 | Lab 9 | Other | Extending | 100% | ",
+            "# Competency s5",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Emerging | 25% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Extending · IE",
+          "categories": ["Tests & Quizzes | 30% | 1 | Extending · A 100%", "Other | 50% | 1 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | — | Extending · IE | — | 1",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending · 100% | Extending · 100% | Same | 1",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s1 | Extending · 100% | Extending · 100% | Same | 1",
+            "# Other Competencies",
+            "Competency s2 | — | Proficient · 75% | — | 0",
+            "Competency s5 | Extending · 100% | Extending · 100% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s4, Competency s1, and Competency s5 Extending · 100%. Best work: Quiz 4 (Oct 15), Extending · 100%.",
+            "Next focus: Competency s2 Proficient · 75%."
+          ],
+          "work": [
+            "# Competency s4",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Extending | 100% | ",
+            "# Competency s1",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Extending | 100% | ",
+            "# Competency s5",
+            "a4 | Oct 15 | Quiz 4 | Tests & Quizzes | Extending | 100% | "
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "—",
+          "categories": ["Tests & Quizzes | 30% | 1 | —", "Other | 50% | 1 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | — | — | — | 0",
+          "competencies": [
+            "# Folder g0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s1 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s2 | — | — | — | 0",
+            "Competency s5 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-7",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "IE",
+          "categories": ["Labs | 20% | 1 | IE 0%", "Tests & Quizzes | 30% | 0 | A 100%", "Other | 50% | 1 | C+ 67%"],
+          "before": "Report 1",
+          "overall": "Overall | IE | IE | — | 7",
+          "competencies": [
+            "Section s6 | 25% | 25% | 0% | 2",
+            "Competency s2 | 25% | 50% | +25% | 2",
+            "Competency s4 | 58% | 58% | 0% | 3",
+            "Competency s5 | 83% | 83% | 0% | 3",
+            "Competency s1 | 92% | 92% | 0% | 5"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 92%. Best work: Lab 13 (Sep 20), 100%.",
+            "Next focus: Section s6 25%. Lowest work: Essay 0, 3%."
+          ],
+          "work": [
+            "# December",
+            "a11 | 1 | Dec 10 | Quiz 11 | Labs | Incomplete |  |  | ",
+            "a3 | 2 | Dec 10 | Lab 3 | Other | 1.0 | 4 | 25% | Late"
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "No Letter Grade",
+          "categories": ["Labs | 20% | 1 | IE 0%", "Tests & Quizzes | 30% | 0 | IE 47%", "Other | 50% | 1 | B 77%"],
+          "before": "Report 1",
+          "overall": "Overall | No Letter Grade | No Letter Grade | — | 6",
+          "competencies": [
+            "Competency s2 | 100% | 25% | −75% | 2",
+            "Section s6 | 100% | 25% | −75% | 2",
+            "Competency s5 | 46% | 46% | 0% | 3",
+            "Competency s1 | 63% | 63% | 0% | 4",
+            "Competency s4 | 67% | 100% | +33% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s4 100%. Best work: Quiz 2, 83%.",
+            "Next focus: Section s6 and Competency s2 25%. Lowest work: Essay 0, 100%."
+          ],
+          "work": [
+            "# December",
+            "a11 | 1 | Dec 10 | Quiz 11 | Labs | Incomplete |  |  | ",
+            "a3 | 2 | Dec 10 | Lab 3 | Other | 1.0 | 4 | 25% | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "IE 18%",
+          "categories": ["Labs | 20% | 1 | IE 0%", "Tests & Quizzes | 30% | 0 | —", "Other | 50% | 1 | IE 25%"],
+          "before": "Report 1",
+          "overall": "Overall | IE 25% | IE 18% | −7% | 6",
+          "competencies": [
+            "Competency s1 | 25% | 25% | 0% | 4",
+            "Competency s2 | 25% | 25% | 0% | 2",
+            "Competency s4 | 25% | 25% | 0% | 3",
+            "Competency s5 | 25% | 25% | 0% | 2",
+            "Section s6 | 25% | 25% | 0% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s1, Competency s2, and Competency s4 25%. Best work: Quiz 8 (Nov 27) and Quiz 10 (Oct 15), 25%."
+          ],
+          "work": [
+            "# December",
+            "a11 | 1 | Dec 10 | Quiz 11 | Labs | Incomplete |  |  | ",
+            "a3 | 2 | Dec 10 | Lab 3 | Other |  |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-7",
+      "day": "2027-01-10",
+      "report": 1,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "IE",
+          "categories": ["Tests & Quizzes | 30% | 1 | A 100%", "Other | 50% | 2 | C+ 72%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE | — | 6",
+          "competencies": [
+            "Competency s1 | 63% | 92% | +29% | 5",
+            "Competency s2 | — | 25% | — | 1",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | 25% | 58% | +33% | 3",
+            "Competency s5 | 100% | 83% | −17% | 3",
+            "Section s6 | — | 25% | — | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 92%. Best work: Lab 13 (Sep 20), 100%.",
+            "Next focus: Section s6 and Competency s2 25%. Lowest work: Essay 0, 3%."
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade · A 100%",
+            "a13 | Sep 20 | Lab 13 | 7.5 | 7.5 | 100% | ",
+            "# Other / 50% of grade · C+ 72%",
+            "a2 |  | Quiz 2 | 3.3 | 4 | 83% | ",
+            "a8 | Nov 27 | Quiz 8 | 1.0 | 4 | 25% | ",
+            "# No Category",
+            "a0 |  | Essay 0 | 0.5 | 20 | 3% | Late",
+            "a10 | Oct 15 | Quiz 10 | 1.0 | 4 | 25% | ",
+            "a4 | Nov 27 | Lab 4 | 0.75 | 7.5 | 10% | Late"
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "No Letter Grade",
+          "categories": ["Tests & Quizzes | 30% | 1 | IE 47%", "Other | 50% | 2 | B 83%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | No Letter Grade | — | 5",
+          "competencies": [
+            "Competency s1 | 38% | 63% | +25% | 4",
+            "Competency s2 | — | 100% | — | 1",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | 58% | 67% | +9% | 2",
+            "Competency s5 | 25% | 46% | +21% | 3",
+            "Section s6 | — | 100% | — | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s2 and Section s6 100%. Best work: Essay 0, 100%.",
+            "Next focus: Competency s5 46%. Lowest work: Lab 4 (Nov 27), 10%."
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade · IE 47%",
+            "a13 | Sep 20 | Lab 13 | 3.5 | 7.5 | 47% | Late",
+            "# Other / 50% of grade · B 83%",
+            "a2 |  | Quiz 2 | 3.3 | 4 | 83% | ",
+            "a8 | Nov 27 | Quiz 8 |  |  |  | Excused",
+            "# No Category",
+            "a0 |  | Essay 0 | 20 | 20 | 100% | ",
+            "a10 | Oct 15 | Quiz 10 | 2.2 | 4 | 54% | ",
+            "a4 | Nov 27 | Lab 4 | 0.75 | 7.5 | 10% | "
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "IE 25%",
+          "categories": ["Tests & Quizzes | 30% | 1 | —", "Other | 50% | 2 | IE 25%"],
+          "before": "Start of Term",
+          "overall": "Overall | — | IE 25% | — | 5",
+          "competencies": [
+            "Competency s1 | 25% | 25% | 0% | 4",
+            "Competency s2 | — | 25% | — | 1",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | 25% | 25% | 0% | 3",
+            "Competency s5 | 25% | 25% | 0% | 2",
+            "Section s6 | — | 25% | — | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s1, Competency s2, and Competency s4 25%. Best work: Quiz 8 (Nov 27) and Quiz 10 (Oct 15), 25%."
+          ],
+          "work": [
+            "# Tests & Quizzes / 30% of grade",
+            "a13 | Sep 20 | Lab 13 |  |  |  | ",
+            "# Other / 50% of grade · IE 25%",
+            "a2 |  | Quiz 2 | 1.0 | 4 | 25% | ",
+            "a8 | Nov 27 | Quiz 8 | 1.0 | 4 | 25% | ",
+            "# No Category",
+            "a0 |  | Essay 0 | 0.5 | 20 | 3% | ",
+            "a10 | Oct 15 | Quiz 10 | 1.0 | 4 | 25% | ",
+            "a4 | Nov 27 | Lab 4 | 0.75 | 7.5 | 10% | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-8",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Extending · No Letter Grade",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | Extending · No Letter Grade | — | 3",
+          "competencies": [
+            "Competency s1 | Extending · 100% | Extending · 100% | Same | 1",
+            "Competency s2 | Extending · 92% | Extending · 92% | Same | 1",
+            "Competency s3 | Proficient · 75% | Proficient · 75% | Same | 1",
+            "Competency s4 | Proficient · 75% | Proficient · 83% | Same | 2",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | Extending · 100% | Extending · 100% | Same | 1"
+          ],
+          "work": [
+            "# No Category",
+            "a10 | Nov 27 | Quiz 10 | Excused |  | ",
+            "a2 | missing | Nov 27 | Quiz 2 | Missing |  | ",
+            "a13 | missing | Dec 10 | Essay 13 | Missing |  | ",
+            "a4 | Dec 10 | Lab 4 |  |  | ",
+            "a1 | Jan 20 | Essay 1 | 6 / 7.5 | 80% | ",
+            "a3 | Jan 20 | Essay 3 | Excused |  | ",
+            "a12 | Jan 20 | Lab 12 | 10 / 10 | 100% | ",
+            "a9 | Jan 20 | Quiz 9 | Extending − | 96% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Proficient · No Letter Grade",
+          "categories": [],
+          "before": "Report 1",
+          "overall": "Overall | Proficient · IE | Proficient · No Letter Grade | Same | 4",
+          "competencies": [
+            "Competency s1 | — | Extending · 100% | — | 1",
+            "Competency s2 | Extending · 100% | Extending · 100% | Same | 1",
+            "Competency s3 | — | Extending · 100% | — | 2",
+            "Competency s4 | — | Developing · 38% | — | 3",
+            "Competency s5 | Extending · 100% | Extending · 100% | Same | 1",
+            "Section s6 | Developing · 50% | Developing · 50% | Same | 0"
+          ],
+          "work": [
+            "# No Category",
+            "a10 | missing | Nov 27 | Quiz 10 | Missing |  | ",
+            "a2 | Nov 27 | Quiz 2 | Complete |  | Late",
+            "a13 | missing | Dec 10 | Essay 13 | Missing |  | ",
+            "a4 | Dec 10 | Lab 4 | 4.5 / 10 | 45% | Late",
+            "a1 | Jan 20 | Essay 1 | 3.5 / 7.5 | 47% | Late",
+            "a3 | Jan 20 | Essay 3 | Excused |  | ",
+            "a12 | Jan 20 | Lab 12 | 11 / 10 | 110% | ",
+            "a9 | missing | Jan 20 | Quiz 9 | Missing |  | "
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "—",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | — | — | 0",
+          "competencies": [
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": [
+            "# No Category",
+            "a10 | Nov 27 | Quiz 10 |  |  | ",
+            "a2 | Nov 27 | Quiz 2 |  |  | ",
+            "a13 | Dec 10 | Essay 13 |  |  | ",
+            "a4 | Dec 10 | Lab 4 |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-8",
+      "day": "2027-01-10",
+      "report": 3,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Proficient · C- 51%",
+          "categories": [],
+          "before": "Report 2",
+          "overall": "Overall | Extending · No Letter Grade | Proficient · C- 51% | ↓ Down | 5",
+          "competencies": [
+            "Competency s1 | Extending · 100% | Developing · 40% | ↓ Down | 3",
+            "Competency s2 | Extending · 92% | Extending · 92% | Same | 1",
+            "Competency s3 | Proficient · 75% | Proficient · 75% | Same | 1",
+            "Competency s4 | Proficient · 83% | Extending · 92% | ↑ Up | 3",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | Extending · 100% | Developing · 50% | ↓ Down | 2"
+          ],
+          "work": [
+            "# Competency s1",
+            "a5 | Apr 2 | Quiz 5 |  | Emerging | 0% | ",
+            "a11 | Apr 2 | Essay 11 |  | Emerging | 25% | ",
+            "a12 | Jan 20 | Lab 12 |  | Extending | 100% | ",
+            "# Competency s2",
+            "a9 | Jan 20 | Quiz 9 |  | Extending − | 92% | ",
+            "# Competency s3",
+            "a1 | Jan 20 | Essay 1 |  | Proficient | 80% | ",
+            "# Competency s4",
+            "a11 | Apr 2 | Essay 11 |  | Extending | 100% | ",
+            "a12 | Jan 20 | Lab 12 |  | Extending | 100% | ",
+            "a1 | Jan 20 | Essay 1 |  | Proficient | 80% | ",
+            "# Section s6",
+            "a5 | Apr 2 | Quiz 5 |  | Emerging | 0% | ",
+            "a9 | Jan 20 | Quiz 9 |  | Extending | 100% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Proficient · F 49%",
+          "categories": [],
+          "before": "Report 2",
+          "overall": "Overall | Proficient · No Letter Grade | Proficient · F 49% | Same | 6",
+          "competencies": [
+            "Competency s1 | Extending · 100% | Proficient · 75% | ↓ Down | 2",
+            "Competency s2 | Extending · 100% | Proficient · 67% | ↓ Down | 2",
+            "Competency s3 | Extending · 100% | Extending · 100% | Same | 2",
+            "Competency s4 | Developing · 38% | Proficient · 67% | ↑ Up | 4",
+            "Competency s5 | Extending · 100% | Extending · 100% | Same | 2",
+            "Section s6 | Developing · 50% | Developing · 50% | Same | 0"
+          ],
+          "work": [
+            "# Competency s1",
+            "a11 | Apr 2 | Essay 11 |  | Proficient − | 67% | ",
+            "a12 | Jan 20 | Lab 12 |  | Extending | 110% | ",
+            "# Competency s2",
+            "a6 | Apr 2 | Essay 6 |  | Developing + | 58% | Late",
+            "a2 | Nov 27 | Quiz 2 |  | Extending | 100% | Late",
+            "# Competency s3",
+            "a1 | Jan 20 | Essay 1 |  | Emerging | 47% | Late",
+            "a4 | Dec 10 | Lab 4 |  | Emerging | 45% | Late",
+            "# Competency s4",
+            "a11 | Apr 2 | Essay 11 |  | Proficient + | 83% | ",
+            "a12 | Jan 20 | Lab 12 |  | Extending | 110% | ",
+            "a1 | Jan 20 | Essay 1 |  | Emerging | 47% | Late",
+            "a4 | Dec 10 | Lab 4 |  | Emerging | 45% | Late",
+            "# Competency s5",
+            "a6 | Apr 2 | Essay 6 |  | Extending | 100% | Late",
+            "a2 | Nov 27 | Quiz 2 |  | Extending | 100% | Late"
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "—",
+          "categories": [],
+          "before": "Start of Term",
+          "overall": "Overall | — | — | — | 0",
+          "competencies": [
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-9",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 3 | —", "Tests & Quizzes | 3 | —", "Other | 2 | Developing"],
+          "before": "Report 1",
+          "overall": "Overall | Proficient | Developing | ↓ Down | 2",
+          "competencies": [
+            "Competency s1 | Extending | Developing | ↓ Down | 2",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending | Extending | Same | 1",
+            "Competency s5 | — | Emerging | — | 1",
+            "Section s6 | Emerging | Emerging | Same | 0"
+          ],
+          "lines": [
+            "Strongest now: Competency s4 Extending. Best work: Quiz 5 (Nov 27), 20 / 20.",
+            "Next focus: Competency s5 and Section s6 Emerging. Lowest work: Lab 1 (Dec 10), 0 / 10."
+          ],
+          "work": [
+            "# Competency s1",
+            "a1 | Dec 10 | Lab 1 | Other | Emerging | ",
+            "a5 | Nov 27 | Quiz 5 | Other | Extending | ",
+            "# Competency s4",
+            "a5 | Nov 27 | Quiz 5 | Other | Extending | ",
+            "# Competency s5",
+            "a1 | Dec 10 | Lab 1 | Other | Emerging | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Proficient",
+          "categories": ["Labs | 3 | —", "Tests & Quizzes | 3 | —", "Other | 2 | —"],
+          "before": "Report 1",
+          "overall": "Overall | Developing | Proficient | ↑ Up | 0",
+          "competencies": [
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | Proficient | — | 0",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | Developing | Developing | Same | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": ["Strongest now: Competency s3 Proficient.", "Next focus: Competency s5 Developing."],
+          "work": []
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "Extending",
+          "categories": ["Labs | 3 | —", "Tests & Quizzes | 3 | —", "Other | 2 | —"],
+          "before": "Report 1",
+          "overall": "Overall | Extending | Extending | Same | 1",
+          "competencies": [
+            "Competency s1 | Extending | Extending | Same | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending | Extending | Same | 1",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": [
+            "# Competency s1",
+            "a4 |  | Quiz 4 |  | Extending | ",
+            "# Competency s4",
+            "a4 |  | Quiz 4 |  | Extending | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-9",
+      "day": "2027-01-10",
+      "report": 3,
+      "asked": "only missing",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "Developing",
+          "categories": ["Labs | 1 | —", "Tests & Quizzes | 3 | —", "Other | 2 | Developing"],
+          "before": "Report 2",
+          "overall": "Overall | Developing | Developing | Same | 2",
+          "competencies": [
+            "Competency s1 | Developing | Developing | Same | 2",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending | Extending | Same | 1",
+            "Competency s5 | Emerging | Emerging | Same | 1",
+            "Section s6 | Emerging | Emerging | Same | 0"
+          ],
+          "lines": [
+            "Strongest now: Competency s4 Extending. Best work: Quiz 5 (Nov 27), 20 / 20.",
+            "Next focus: Competency s5 and Section s6 Emerging. Lowest work: Lab 1 (Dec 10), 0 / 10."
+          ],
+          "work": [
+            "- | missing |  | Essay 12 | Labs | Missing | ",
+            "- | missing |  | Essay 13 |  | Missing | ",
+            "- | missing | Dec 10 | Lab 6 | Tests & Quizzes | Missing | ",
+            "- | missing | Jan 20 | Lab 8 |  | Missing | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "Proficient",
+          "categories": ["Labs | 1 | —", "Tests & Quizzes | 3 | —", "Other | 2 | —"],
+          "before": "Report 2",
+          "overall": "Overall | Proficient | Proficient | Same | 0",
+          "competencies": [
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | Proficient | Proficient | Same | 0",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | Developing | Developing | Same | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": ["Strongest now: Competency s3 Proficient.", "Next focus: Competency s5 Developing."],
+          "work": [
+            "- | missing |  | Essay 10 | Labs | Missing | ",
+            "- | missing |  | Essay 12 | Labs | Missing | ",
+            "- | missing |  | Essay 13 |  | Missing | ",
+            "- | missing |  | Essay 3 |  | Missing | ",
+            "- | missing |  | Essay 7 | Tests & Quizzes | Missing | ",
+            "- | missing |  | Lab 0 | Tests & Quizzes | Missing | ",
+            "- | missing |  | Quiz 4 |  | Missing | ",
+            "- | missing | Oct 15 | Quiz 2 | Labs | Missing | ",
+            "- | missing | Nov 27 | Quiz 5 | Other | Missing | ",
+            "- | missing | Dec 10 | Lab 1 | Other | Missing | ",
+            "- | missing | Dec 10 | Lab 6 | Tests & Quizzes | Missing | ",
+            "- | missing | Dec 10 | Quiz 9 |  | Missing | ",
+            "- | missing | Jan 20 | Lab 8 |  | Missing | ",
+            "- | missing | Apr 2 | Quiz 11 |  | Missing | "
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "Extending",
+          "categories": ["Labs | 1 | —", "Tests & Quizzes | 3 | —", "Other | 2 | —"],
+          "before": "Report 2",
+          "overall": "Overall | Extending | Extending | Same | 1",
+          "competencies": [
+            "Competency s1 | Extending | Extending | Same | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0",
+            "Competency s4 | Extending | Extending | Same | 1",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-10",
+      "day": "2027-07-05",
+      "report": 2,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "A 86%",
+          "categories": ["Labs | 20% | 2 | A 88%", "Tests & Quizzes | 30% | 1 | —", "Other | 50% | 4 | A 86%"],
+          "before": "Report 1",
+          "overall": "Overall | A 86% | A 86% | 0% | 6",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | 100% | 100% | 0% | 4",
+            "Competency s5 | 75% | 75% | 0% | 3",
+            "Section s6 | 100% | 100% | 0% | 1",
+            "# Folder g2",
+            "Competency s1 | 100% | 100% | 0% | 4",
+            "Competency s2 | 75% | 75% | 0% | 0",
+            "Competency s3 | 100% | 100% | 0% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s4, Section s6, and Competency s1 100%. Best work: Quiz 5 (Nov 27), 100%.",
+            "Next focus: Competency s2 and Competency s5 75%. Lowest work: Essay 9, 0%."
+          ],
+          "work": [
+            "# Labs / 20% of grade · A 88%",
+            "a16 |  | Lab 16 | 3.5 | 4 | 88% | ",
+            "a13 | Oct 15 | Essay 13 |  |  |  | Excused",
+            "# Tests & Quizzes / 30% of grade",
+            "a8 | Jan 20 | Quiz 8 |  |  |  | ",
+            "# Other / 50% of grade · A 86%",
+            "a9 |  | Essay 9 | 0 | 7.5 | 0% | ",
+            "a4 | Oct 15 | Essay 4 | 2.3 | 4 | 58% | Late",
+            "a11 | Nov 27 | Essay 11 |  |  |  | Excused",
+            "a5 | Nov 27 | Quiz 5 | 20 | 20 | 100% | ",
+            "# No Category",
+            "a6 | Oct 15 | Lab 6 |  |  |  | ",
+            "a15 | Jan 20 | Essay 15 | 1.3 | 4 | 33% | Late",
+            "a1 | Jan 20 | Quiz 1 | 2.3 | 4 | 58% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "F 0%",
+          "categories": ["Labs | 20% | 2 | F 0%", "Tests & Quizzes | 30% | 1 | F 0%", "Other | 50% | 4 | F 0%"],
+          "before": "Report 1",
+          "overall": "Overall | No Letter Grade | F 0% | — | 0",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | 25% | 25% | 0% | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | 75% | — | 0",
+            "Competency s3 | — | 50% | — | 0"
+          ],
+          "lines": ["Strongest now: Competency s2 75%.", "Next focus: Competency s5 25%."],
+          "work": [
+            "# Labs / 20% of grade · F 0%",
+            "a16 | missing |  | Lab 16 |  |  |  | Missing",
+            "a13 | missing | Oct 15 | Essay 13 |  |  |  | Missing",
+            "# Tests & Quizzes / 30% of grade · F 0%",
+            "a8 | missing | Jan 20 | Quiz 8 |  |  |  | Missing",
+            "# Other / 50% of grade · F 0%",
+            "a9 | missing |  | Essay 9 |  |  |  | Missing",
+            "a4 | missing | Oct 15 | Essay 4 |  |  |  | Missing",
+            "a11 | missing | Nov 27 | Essay 11 |  |  |  | Missing",
+            "a5 | missing | Nov 27 | Quiz 5 |  |  |  | Missing",
+            "# No Category",
+            "a6 | missing | Oct 15 | Lab 6 |  |  |  | Missing",
+            "a15 | missing | Jan 20 | Essay 15 |  |  |  | Missing",
+            "a1 | missing | Jan 20 | Quiz 1 |  |  |  | Missing"
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "F 0%",
+          "categories": ["Labs | 20% | 2 | —", "Tests & Quizzes | 30% | 1 | —", "Other | 50% | 4 | F 0%"],
+          "before": "Report 1",
+          "overall": "Overall | F 0% | F 0% | 0% | 1",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | 25% | 25% | 0% | 1",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s1 | 25% | 25% | 0% | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0"
+          ],
+          "lines": ["Strongest now: Competency s4 and Competency s1 25%."],
+          "work": [
+            "# Labs / 20% of grade",
+            "a16 |  | Lab 16 |  |  |  | ",
+            "a13 | Oct 15 | Essay 13 |  |  |  | ",
+            "# Tests & Quizzes / 30% of grade",
+            "a8 | Jan 20 | Quiz 8 |  |  |  | ",
+            "# Other / 50% of grade · F 0%",
+            "a9 |  | Essay 9 |  |  |  | ",
+            "a4 | Oct 15 | Essay 4 |  |  |  | ",
+            "a11 | Nov 27 | Essay 11 | Incomplete |  |  | ",
+            "a5 | Nov 27 | Quiz 5 |  |  |  | ",
+            "# No Category",
+            "a6 | Oct 15 | Lab 6 |  |  |  | ",
+            "a15 | Jan 20 | Essay 15 |  |  |  | ",
+            "a1 | Jan 20 | Quiz 1 |  |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-10",
+      "day": "2027-07-05",
+      "report": 3,
+      "asked": "only missing",
+      "students": {
+        "x": {
+          "name": "Ana Same",
+          "courseGrade": "A 86%",
+          "categories": ["Labs | 20% | 1 | A 88%", "Tests & Quizzes | 30% | 2 | —", "Other | 50% | 3 | A 86%"],
+          "before": "Report 2",
+          "overall": "Overall | A 86% | A 86% | 0% | 7",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | Extending | Extending | 0% | 4",
+            "Competency s5 | Proficient | Proficient | 0% | 3",
+            "Section s6 | Extending | Extending | 0% | 2",
+            "# Folder g2",
+            "Competency s1 | Extending | Extending | 0% | 5",
+            "Competency s2 | Proficient | Proficient | 0% | 0",
+            "Competency s3 | Extending | Extending | 0% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s4, Section s6, and Competency s1 100%. Best work: Lab 7 (Apr 2), 125%.",
+            "Next focus: Competency s2 and Competency s5 75%. Lowest work: Essay 9, 0%."
+          ],
+          "work": []
+        },
+        "y": {
+          "name": "Ben Same",
+          "courseGrade": "F 0%",
+          "categories": ["Labs | 20% | 1 | F 0%", "Tests & Quizzes | 30% | 2 | F 0%", "Other | 50% | 3 | F 0%"],
+          "before": "Report 2",
+          "overall": "Overall | F 0% | F 0% | 0% | 0",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | — | — | — | 0",
+            "Competency s5 | Emerging | Emerging | 0% | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | Proficient | Proficient | 0% | 0",
+            "Competency s3 | Developing | Developing | 0% | 0"
+          ],
+          "lines": ["Strongest now: Competency s2 75%.", "Next focus: Competency s5 25%."],
+          "work": [
+            "- | missing |  | Essay 9 | Other |  |  |  | Missing",
+            "- | missing |  | Lab 16 | Labs |  |  |  | Missing",
+            "- | missing | Oct 15 | Essay 13 | Labs |  |  |  | Missing",
+            "- | missing | Oct 15 | Essay 4 | Other |  |  |  | Missing",
+            "- | missing | Oct 15 | Lab 6 |  |  |  |  | Missing",
+            "- | missing | Nov 27 | Essay 11 | Other |  |  |  | Missing",
+            "- | missing | Nov 27 | Quiz 5 | Other |  |  |  | Missing",
+            "- | missing | Jan 20 | Essay 15 |  |  |  |  | Missing",
+            "- | missing | Jan 20 | Quiz 1 |  |  |  |  | Missing",
+            "- | missing | Jan 20 | Quiz 8 | Tests & Quizzes |  |  |  | Missing",
+            "- | missing | Apr 2 | Essay 2 | Tests & Quizzes |  |  |  | Missing",
+            "- | missing | Apr 2 | Lab 7 |  |  |  |  | Missing"
+          ]
+        },
+        "z": {
+          "name": "Cy Same",
+          "courseGrade": "F 0%",
+          "categories": ["Labs | 20% | 1 | —", "Tests & Quizzes | 30% | 2 | —", "Other | 50% | 3 | F 0%"],
+          "before": "Report 2",
+          "overall": "Overall | F 0% | F 0% | 0% | 1",
+          "competencies": [
+            "# Folder g1",
+            "Competency s4 | Emerging | Emerging | 0% | 1",
+            "Competency s5 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s1 | Emerging | Emerging | 0% | 1",
+            "Competency s2 | — | — | — | 0",
+            "Competency s3 | — | — | — | 0"
+          ],
+          "lines": ["Strongest now: Competency s4 and Competency s1 25%."],
+          "work": []
+        }
+      }
+    },
+    {
+      "class": "reported-11",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by competency",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Proficient · IE",
+          "categories": [
+            "Labs | 20% | 1 | Extending · A 100%",
+            "Tests & Quizzes | 30% | 2 | IE 0%",
+            "Other | 50% | 2 | Emerging · IE 0%"
+          ],
+          "before": "Report 1",
+          "overall": "Overall | Proficient · IE 29% | Proficient · IE | Same | 2",
+          "competencies": [
+            "# Folder g0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s2 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s3 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s1 | Proficient · 85% | Proficient · 85% | Same | 2",
+            "Competency s4 | Emerging · 25% | Emerging · 25% | Same | 1",
+            "Competency s5 | Extending · 100% | Extending · 100% | Same | 1"
+          ],
+          "lines": [
+            "Strongest now: Competency s5 Extending · 100%.",
+            "Next focus: Competency s4 Emerging · 25%. Lowest work: Lab 7 (Nov 27), 0 / 20 · 0%."
+          ],
+          "work": [
+            "# Competency s1",
+            "a7 | Nov 27 | Lab 7 | Other | Emerging | 0% | ",
+            "a1 | Oct 15 | Lab 1 | Labs | Extending | 100% | ",
+            "# Competency s4",
+            "a7 | Nov 27 | Lab 7 | Other | Emerging | 0% | ",
+            "# Competency s5",
+            "a1 | Oct 15 | Lab 1 | Labs | Extending | 100% | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-11",
+      "day": "2027-01-10",
+      "report": 3,
+      "asked": "only missing",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "Developing · F 13%",
+          "categories": [
+            "Labs | 20% | 3 | Proficient · C+ 67%",
+            "Tests & Quizzes | 30% | 2 | F 0%",
+            "Other | 50% | 2 | Emerging · F 0%"
+          ],
+          "before": "Report 2",
+          "overall": "Overall | Proficient · IE | Developing · F 13% | ↓ Down | 4",
+          "competencies": [
+            "# Folder g0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s2 | — | Emerging | — | 1",
+            "Folder g2 · 1 competency | — | Proficient | — | 1",
+            "# Other Competencies",
+            "Competency s1 | Proficient | Proficient | Same | 2",
+            "Competency s4 | Emerging | Emerging | Same | 1",
+            "Competency s5 | Extending | Proficient | ↓ Down | 3"
+          ],
+          "work": ["- | missing | Jan 20 | Essay 12 | Tests & Quizzes | Missing |  | "]
+        }
+      }
+    },
+    {
+      "class": "reported-12",
+      "day": "2027-01-10",
+      "report": 2,
+      "asked": "by month",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "IE 47%",
+          "categories": ["Labs | 0% | 1 | C 66%", "Tests & Quizzes | 40% | 1 | IE 47%"],
+          "before": "Report 1",
+          "overall": "Overall | IE 47% | IE 47% | 0% | 6",
+          "competencies": [
+            "Folder g1 · 1 competency | 63% | 63% | 0% | 3",
+            "Folder g2 · 1 competency | 71% | 71% | 0% | 3",
+            "Folder g0 · 2 competencies | 74% | 74% | 0% | 3",
+            "# Other Competencies",
+            "Competency s3 | 48% | 48% | 0% | 3"
+          ],
+          "lines": [
+            "Strongest now: Folder g0 74%. Best work: Quiz 1, 68%.",
+            "Next focus: Competency s3 48%. Lowest work: Lab 7, 47%."
+          ],
+          "work": [
+            "# December",
+            "a3 | 1 | Dec 10 | Essay 3 | Tests & Quizzes |  |  |  | Excused",
+            "a0 | 2 | Dec 10 | Essay 0 | Labs | Incomplete |  |  | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "A 90%",
+          "categories": ["Labs | 0% | 1 | IE 43%", "Tests & Quizzes | 40% | 1 | A 90%"],
+          "before": "Report 1",
+          "overall": "Overall | No Letter Grade | A 90% | — | 6",
+          "competencies": [
+            "Folder g2 · 1 competency | 98% | 48% | −50% | 4",
+            "Folder g0 · 3 competencies | 82% | 73% | −9% | 5",
+            "Folder g1 · 1 competency | 98% | 98% | 0% | 2",
+            "# Other Competencies",
+            "Competency s3 | 82% | 82% | 0% | 2"
+          ],
+          "lines": [
+            "Strongest now: Folder g1 98%. Best work: Quiz 1, 90%.",
+            "Next focus: Folder g2 48%. Lowest work: Essay 3 (Dec 10), 57%."
+          ],
+          "work": [
+            "# December",
+            "a3 | 1 | Dec 10 | Essay 3 | Tests & Quizzes | 1.5 | 4 | 57% | ",
+            "a0 | 2 | Dec 10 | Essay 0 | Labs | Incomplete |  |  | Late"
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "—",
+          "categories": ["Labs | 0% | 1 | —", "Tests & Quizzes | 40% | 1 | —"],
+          "work": [
+            "# December",
+            "a3 | 1 | Dec 10 | Essay 3 | Tests & Quizzes |  |  |  | ",
+            "a0 | 2 | Dec 10 | Essay 0 | Labs |  |  |  | "
+          ]
+        }
+      }
+    },
+    {
+      "class": "reported-12",
+      "day": "2027-01-10",
+      "report": 3,
+      "asked": "by category",
+      "students": {
+        "x": {
+          "name": "Ana Number 0",
+          "courseGrade": "A 89%",
+          "categories": ["Labs | 0% | 3 | C 66%", "Tests & Quizzes | 40% | 4 | A 89%"],
+          "before": "Report 2",
+          "overall": "Overall | IE 47% | A 89% | +42% | 7",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | 65% | 98% | +33% | 3",
+            "Competency s2 | — | — | — | 1",
+            "Section s6 | 82% | 82% | 0% | 2",
+            "# Folder g1",
+            "Competency s5 | 63% | 63% | 0% | 3",
+            "# Folder g2",
+            "Competency s4 | 71% | 71% | 0% | 3",
+            "# Other Competencies",
+            "Competency s3 | 48% | 48% | 0% | 3"
+          ],
+          "lines": [
+            "Strongest now: Competency s1 98%. Best work: Lab 5 (Apr 2), 110%.",
+            "Next focus: Competency s3 48%. Lowest work: Lab 7, 47%."
+          ],
+          "work": [
+            "# Labs / 0% of grade · C 66%",
+            "a4 |  | Quiz 4 | Complete |  |  | Late",
+            "a6 | Nov 27 | Quiz 6 | 1.0 | 4 | 48% | Late",
+            "a0 | Dec 10 | Essay 0 | Incomplete |  |  | ",
+            "# Tests & Quizzes / 40% of grade · A 89%",
+            "a7 |  | Lab 7 | 3.5 | 7.5 | 47% | ",
+            "a10 | Nov 27 | Lab 10 |  |  |  | Excused",
+            "a3 | Dec 10 | Essay 3 |  |  |  | Excused",
+            "a5 | Apr 2 | Lab 5 | 8.25 | 7.5 | 110% | Late",
+            "# No Category",
+            "a1 |  | Quiz 1 | 2.2 | 4 | 68% | Late",
+            "a13 | Oct 15 | Quiz 13 |  |  |  | Late",
+            "a9 | Nov 27 | Essay 9 | 1.7 | 4 | 59% | "
+          ]
+        },
+        "y": {
+          "name": "Ben Number 1",
+          "courseGrade": "A 91%",
+          "categories": ["Labs | 0% | 3 | F 43%", "Tests & Quizzes | 40% | 4 | A 91%"],
+          "before": "Report 2",
+          "overall": "Overall | A 90% | A 91% | +1% | 7",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | 54% | 76% | +22% | 3",
+            "Competency s2 | 82% | 82% | 0% | 2",
+            "Section s6 | 82% | 93% | +11% | 2",
+            "# Folder g1",
+            "Competency s5 | 98% | 98% | 0% | 2",
+            "# Folder g2",
+            "Competency s4 | 48% | 48% | 0% | 4",
+            "# Other Competencies",
+            "Competency s3 | 82% | 82% | 0% | 2"
+          ],
+          "lines": [
+            "Strongest now: Competency s5 98%. Best work: Quiz 1, 90%.",
+            "Next focus: Competency s4 48%. Lowest work: Essay 3 (Dec 10), 57%."
+          ],
+          "work": [
+            "# Labs / 0% of grade · F 43%",
+            "a4 |  | Quiz 4 |  |  |  | Excused",
+            "a6 | Nov 27 | Quiz 6 | 2.0 | 4 | 65% | ",
+            "a0 | Dec 10 | Essay 0 | Incomplete |  |  | Late",
+            "# Tests & Quizzes / 40% of grade · A 91%",
+            "a7 |  | Lab 7 | 6 | 7.5 | 80% | ",
+            "a10 | Nov 27 | Lab 10 | 10 | 10 | 100% | Late",
+            "a3 | Dec 10 | Essay 3 | 1.5 | 4 | 57% | ",
+            "a5 | Apr 2 | Lab 5 | 7.5 | 7.5 | 100% | ",
+            "# No Category",
+            "a1 |  | Quiz 1 | 3.5 | 4 | 90% | Late",
+            "a13 | Oct 15 | Quiz 13 |  |  |  | ",
+            "a9 | missing | Nov 27 | Essay 9 |  |  |  | Missing"
+          ]
+        },
+        "z": {
+          "name": "Cy Number 2",
+          "courseGrade": "—",
+          "categories": ["Labs | 0% | 3 | —", "Tests & Quizzes | 40% | 3 | —"],
+          "before": "Start of Term",
+          "overall": "Overall | — | — | — | 0",
+          "competencies": [
+            "# Folder g0",
+            "Competency s1 | — | — | — | 0",
+            "Competency s2 | — | — | — | 0",
+            "Section s6 | — | — | — | 0",
+            "# Folder g1",
+            "Competency s5 | — | — | — | 0",
+            "# Folder g2",
+            "Competency s4 | — | — | — | 0",
+            "# Other Competencies",
+            "Competency s3 | — | — | — | 0"
+          ],
+          "lines": [],
+          "work": [
+            "# Labs / 0% of grade",
+            "a4 |  | Quiz 4 |  |  |  | ",
+            "a6 | Nov 27 | Quiz 6 |  |  |  | ",
+            "a0 | Dec 10 | Essay 0 |  |  |  | ",
+            "# Tests & Quizzes / 40% of grade",
+            "a7 |  | Lab 7 |  |  |  | ",
+            "a10 | Nov 27 | Lab 10 |  |  |  | ",
+            "a3 | Dec 10 | Essay 3 |  |  |  | ",
+            "# No Category",
+            "a1 |  | Quiz 1 |  |  |  | ",
+            "a13 | Oct 15 | Quiz 13 |  |  |  | ",
+            "a9 | Nov 27 | Essay 9 |  |  |  | "
+          ]
+        }
+      }
+    }
+  ]
+}

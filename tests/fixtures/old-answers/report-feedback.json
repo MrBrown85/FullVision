@@ -1,0 +1,965 @@
+{
+  "answers": [
+    {
+      "class": "reported-1",
+      "report": 2,
+      "students": {
+        "x": [
+          {
+            "piece": "a4 | undated | no category | 2 of 20, 10%",
+            "grade": "Emerging",
+            "status": "",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a11 | 2026-09-20 | no category | rubric: Advanced",
+            "grade": "Proficient",
+            "status": "",
+            "comment": "Well done a11. / Check it again.",
+            "rows": [
+              "Criterion 0 | Extending − | Row 0 at 4 | ·Box 01 ·Box 02 ✓Box 00",
+              "Criterion 1 | Proficient − | Row 1 at 3 | ·Box 11 ·Box 12 ·Box 10 | Say more of R2-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a9 | 2026-10-15 | no category | rubric: Standard",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient | Row 0 at 3 | Say more of R1-1",
+              "Criterion 1 | Emerging + | Row 1 at 1"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a15 | 2026-11-27 | Other | rubric: Six Point",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | 4 Competent | Row 0 at 4", "Criterion 1 | 3 Barely Adequate | Row 1 at 3"],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a13 | 2026-12-10 | Tests & Quizzes | rubric: Single Point",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Emerging + | Row 0 at 1 | Say more of R3-1 | beyond: Went beyond R3-1",
+              "Criterion 1 | Developing | Row 1 at 2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a7 | undated | no category | 0.75 of 7.5, 10%",
+            "grade": "Emerging",
+            "status": "",
+            "comment": "Well done a7. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a4 | undated | no category | 2 of 20, 10%",
+            "grade": "Emerging",
+            "status": "",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a11 | 2026-09-20 | no category | rubric: Advanced",
+            "grade": "Emerging",
+            "status": "Late",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Emerging | Row 0 at 1 | ·Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Emerging + | Row 1 at 1 | ·Box 11 ✓Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a5 | 2026-09-20 | Labs | rubric: Standard",
+            "grade": "Emerging",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Emerging | Row 0 at 1", "Criterion 1 | Emerging | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a9 | 2026-10-15 | no category | rubric: Standard",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Proficient | Row 0 at 3", "Criterion 1 | Emerging + | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a13 | 2026-12-10 | Tests & Quizzes | rubric: Single Point",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Emerging + | Row 0 at 1 | Say more of R3-1",
+              "Criterion 1 | Developing | Row 1 at 2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": [
+          {
+            "piece": "a9 | 2026-10-15 | no category | rubric: Standard",
+            "grade": "Developing",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient | Row 0 at 3 | Say more of R1-1",
+              "Criterion 1 | Emerging + | Row 1 at 1"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ]
+      }
+    },
+    {
+      "class": "reported-2",
+      "report": 2,
+      "students": {
+        "x": [
+          {
+            "piece": "a5 | 2026-09-20 | Tests & Quizzes | rubric: General Rubric",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Said of the whole.",
+            "rows": [
+              "Overall | Developing | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a8 | 2026-09-20 | no category | rubric: Six Point",
+            "grade": "B 79%",
+            "status": "",
+            "comment": "Well done a8. / Check it again.",
+            "rows": ["Criterion 0 | 5 Proficient | Row 0 at 5", "Criterion 1 | 4 Competent | Row 1 at 4"],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a6 | 2026-12-10 | Labs | rubric: Single Point",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient + | Row 0 at 3",
+              "Criterion 1 | Developing | Row 1 at 2 | beyond: Went beyond R3-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a5 | 2026-09-20 | Tests & Quizzes | rubric: General Rubric",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Said of the whole.",
+            "rows": [
+              "Overall | Extending − | The student demonstrates a sophisticated understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a8 | 2026-09-20 | no category | rubric: Six Point",
+            "grade": "B 79%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | 5 Proficient | Row 0 at 5 | Say more of R4-1",
+              "Criterion 1 | 4 Competent | Row 1 at 4"
+            ],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a2 | 2026-12-10 | Other | 2 of 16, 13%",
+            "grade": "IE 13%",
+            "status": "",
+            "comment": "Well done a2. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a6 | 2026-12-10 | Labs | rubric: Single Point",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient + | Row 0 at 3 | Say more of R3-1 | beyond: Went beyond R3-1",
+              "Criterion 1 | Developing | Row 1 at 2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": []
+      }
+    },
+    {
+      "class": "reported-3",
+      "report": 1,
+      "students": {
+        "x": [
+          {
+            "piece": "a7 | 2026-09-20 | Tests & Quizzes | rubric: Standard",
+            "grade": "Developing · C- 58%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Extending − | Row 0 at 4",
+              "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a2 | 2026-09-20 | no category | incomplete",
+            "grade": "Incomplete",
+            "status": "",
+            "comment": "Well done a2. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "y": [
+          {
+            "piece": "a7 | 2026-09-20 | Tests & Quizzes | rubric: Standard",
+            "grade": "Emerging · IE 33%",
+            "status": "Late",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing − | Row 0 at 2",
+              "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a12 | 2026-10-15 | no category | rubric: Advanced",
+            "grade": "Proficient · C 63%",
+            "status": "",
+            "comment": "Well done a12. / Check it again.",
+            "rows": [
+              "Criterion 0 | Extending | Row 0 at 4 | ✓Box 01 ·Box 02 ·Box 00 | Say more of R2-1",
+              "Criterion 1 | Emerging | Row 1 at 1 | ·Box 11 ·Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": [
+          {
+            "piece": "a12 | 2026-10-15 | no category | rubric: Advanced",
+            "grade": "Proficient · C 63%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Extending | Row 0 at 4 | ✓Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Emerging | Row 1 at 1 | ·Box 11 ·Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ]
+      }
+    },
+    {
+      "class": "reported-4",
+      "report": 3,
+      "students": {
+        "x": [
+          {
+            "piece": "a10 | 2026-09-20 | Labs | rubric: Single Point",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing − | Row 0 at 2 | Say more of R3-1",
+              "Criterion 1 | Developing | Row 1 at 2"
+            ],
+            "order": "Emerging, Developing, Proficient, Extending"
+          },
+          {
+            "piece": "a12 | 2026-09-20 | Other | incomplete",
+            "grade": "Incomplete",
+            "status": "",
+            "comment": "Well done a12. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a7 | 2026-11-27 | Other | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a7. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a0 | 2027-01-20 | no category | rubric: Standard",
+            "grade": "Emerging",
+            "status": "Late",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing − | Row 0 at 2 | Say more of R1-1",
+              "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"
+            ],
+            "order": "Emerging, Developing, Proficient, Extending"
+          },
+          {
+            "piece": "a1 | 2027-01-20 | Other | incomplete",
+            "grade": "Incomplete",
+            "status": "",
+            "comment": "Well done a1. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a3 | 2027-01-20 | Labs | rubric: Advanced",
+            "grade": "Proficient",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Extending | Row 0 at 4 | ·Box 00 ·Box 01 ·Box 02 | Say more of R2-1",
+              "Criterion 1 | Developing + | Row 1 at 2 | ·Box 10 ·Box 11 ✓Box 12"
+            ],
+            "order": "Emerging, Developing, Proficient, Extending"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a10 | 2026-09-20 | Labs | rubric: Single Point",
+            "grade": "",
+            "status": "Excused",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Emerging + | Row 0 at 1",
+              "Criterion 1 | Emerging | Row 1 at 1 | beyond: Went beyond R3-2"
+            ],
+            "order": "Emerging, Developing, Proficient, Extending"
+          },
+          {
+            "piece": "a11 | 2026-12-10 | Other | rubric: Six Point",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | 5 Proficient | Row 0 at 5",
+              "Criterion 1 | 1 Unacceptable | Row 1 at 1 | Say more of R4-2"
+            ],
+            "order": "1 Unacceptable, 2 Inadequate, 3 Barely Adequate, 4 Competent, 5 Proficient, 6 Superior"
+          },
+          {
+            "piece": "a3 | 2027-01-20 | Labs | rubric: Advanced",
+            "grade": "Developing",
+            "status": "Late",
+            "comment": "Well done a3. / Check it again.",
+            "rows": [
+              "Criterion 0 | Emerging | Row 0 at 1 | ·Box 00 ✓Box 01 ·Box 02",
+              "Criterion 1 | Proficient − | Row 1 at 3 | ·Box 10 ·Box 11 ·Box 12"
+            ],
+            "order": "Emerging, Developing, Proficient, Extending"
+          },
+          {
+            "piece": "a2 | 2027-04-02 | no category | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a2. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "z": []
+      }
+    },
+    {
+      "class": "reported-5",
+      "report": 2,
+      "students": {
+        "x": [
+          {
+            "piece": "a2 | 2026-09-20 | no category | rubric: Standard",
+            "grade": "B 75%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Developing | Row 0 at 2", "Criterion 1 | Extending | Row 1 at 4"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a12 | 2026-10-15 | no category | rubric: Six Point",
+            "grade": "IE 38%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | 3 Barely Adequate | Row 0 at 3",
+              "Criterion 1 | 1 Unacceptable | Row 1 at 1 | Say more of R4-2"
+            ],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a0 | 2026-12-10 | no category | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a0. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a3 | 2027-01-20 | no category | rubric: Advanced",
+            "grade": "B 79%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient | Row 0 at 3 | ·Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Proficient + | Row 1 at 3 | ·Box 11 ·Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a7 | 2027-04-02 | no category | rubric: Single Point",
+            "grade": "IE 42%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing | Row 0 at 2",
+              "Criterion 1 | Emerging + | Row 1 at 1 | beyond: Went beyond R3-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a9 | 2027-07-01 | no category | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a9. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "y": [
+          {
+            "piece": "a2 | 2026-09-20 | no category | rubric: Standard",
+            "grade": "B 75%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing | Row 0 at 2",
+              "Criterion 1 | Extending | Row 1 at 4 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a12 | 2026-10-15 | no category | rubric: Six Point",
+            "grade": "IE 38%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | 3 Barely Adequate | Row 0 at 3", "Criterion 1 | 1 Unacceptable | Row 1 at 1"],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a1 | 2026-11-27 | no category | incomplete",
+            "grade": "Incomplete",
+            "status": "",
+            "comment": "Well done a1. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a0 | 2026-12-10 | no category | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a0. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a3 | 2027-01-20 | no category | rubric: Advanced",
+            "grade": "IE 46%",
+            "status": "",
+            "comment": "Well done a3. / Check it again.",
+            "rows": [
+              "Criterion 0 | Developing | Row 0 at 2 | ·Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Developing − | Row 1 at 2 | ·Box 11 ✓Box 12 ·Box 10 | Say more of R2-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a7 | 2027-04-02 | no category | rubric: Single Point",
+            "grade": "A 88%",
+            "status": "Late",
+            "comment": "Well done a7. / Check it again.",
+            "rows": [
+              "Criterion 0 | Proficient + | Row 0 at 3 | beyond: Went beyond R3-1",
+              "Criterion 1 | Extending − | Row 1 at 4 | beyond: Went beyond R3-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": [
+          {
+            "piece": "a2 | 2026-09-20 | no category | rubric: Standard",
+            "grade": "B 75%",
+            "status": "",
+            "comment": "Well done a2. / Check it again.",
+            "rows": ["Criterion 0 | Developing | Row 0 at 2", "Criterion 1 | Extending | Row 1 at 4"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a12 | 2026-10-15 | no category | rubric: Six Point",
+            "grade": "IE 38%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | 3 Barely Adequate | Row 0 at 3 | Say more of R4-1",
+              "Criterion 1 | 1 Unacceptable | Row 1 at 1"
+            ],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a9 | 2027-07-01 | no category | 0 of 7.5, 0%",
+            "grade": "IE 0%",
+            "status": "",
+            "comment": "Well done a9. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ]
+      }
+    },
+    {
+      "class": "reported-6",
+      "report": 1,
+      "students": {
+        "x": [
+          {
+            "piece": "a9 | 2026-10-15 | Other | rubric: Single Point",
+            "grade": "Proficient · C 62.5%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Extending | Row 0 at 4", "Criterion 1 | Emerging | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a4 | 2026-10-15 | Tests & Quizzes | rubric: Standard",
+            "grade": "Developing · C- 50%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Proficient | Row 0 at 3", "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a4 | 2026-10-15 | Tests & Quizzes | rubric: Standard",
+            "grade": "Extending · A 100%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Extending | Row 0 at 4", "Criterion 1 | Extending | Row 1 at 4"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": []
+      }
+    },
+    {
+      "class": "reported-7",
+      "report": 2,
+      "students": {
+        "x": [
+          {
+            "piece": "a2 | undated | Other | rubric: Standard",
+            "grade": "B 83%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Extending | Row 0 at 4", "Criterion 1 | Proficient − | Row 1 at 3"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a8 | 2026-11-27 | Other | rubric: Single Point",
+            "grade": "IE 25%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Emerging | Row 0 at 1", "Criterion 1 | Emerging | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a2 | undated | Other | rubric: Standard",
+            "grade": "B 83%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Extending | Row 0 at 4 | Say more of R1-1",
+              "Criterion 1 | Proficient − | Row 1 at 3 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a13 | 2026-09-20 | Tests & Quizzes | 3.5 of 7.5, 47%",
+            "grade": "IE 47%",
+            "status": "Late",
+            "comment": "Well done a13. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a10 | 2026-10-15 | no category | rubric: Competency Rubric",
+            "grade": "C- 54%",
+            "status": "",
+            "comment": "Well done a10. / Check it again.",
+            "rows": [
+              "Competency s1 | Developing | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.",
+              "Competency s4 | Developing + | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a4 | 2026-11-27 | no category | 0.75 of 7.5, 10%",
+            "grade": "IE 10%",
+            "status": "",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "z": [
+          {
+            "piece": "a2 | undated | Other | rubric: Standard",
+            "grade": "IE 25%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Emerging | Row 0 at 1", "Criterion 1 | Emerging | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a4 | 2026-11-27 | no category | 0.75 of 7.5, 10%",
+            "grade": "IE 10%",
+            "status": "",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a8 | 2026-11-27 | Other | rubric: Single Point",
+            "grade": "IE 25%",
+            "status": "",
+            "comment": "",
+            "rows": ["Criterion 0 | Emerging | Row 0 at 1", "Criterion 1 | Emerging | Row 1 at 1"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ]
+      }
+    },
+    {
+      "class": "reported-8",
+      "report": 3,
+      "students": {
+        "x": [
+          {
+            "piece": "a10 | 2026-11-27 | no category | rubric: Standard",
+            "grade": "",
+            "status": "Excused",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Developing + | Row 0 at 2 | Say more of R1-1",
+              "Criterion 1 | Extending − | Row 1 at 4 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a2 | 2026-11-27 | no category | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a2. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a1 | 2027-01-20 | no category | 6 of 7.5, 80%",
+            "grade": "Proficient · B 80%",
+            "status": "",
+            "comment": "Well done a1. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a12 | 2027-01-20 | no category | 10 of 10, 100%",
+            "grade": "Extending · A 100%",
+            "status": "",
+            "comment": "Well done a12. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a11 | 2027-04-02 | no category | rubric: Advanced",
+            "grade": "Proficient · C 63%",
+            "status": "",
+            "comment": "Well done a11. / Check it again.",
+            "rows": [
+              "Criterion 0 | Emerging | Row 0 at 1 | ✓Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Extending | Row 1 at 4 | ·Box 11 ·Box 12 ·Box 10 | Say more of R2-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a10 | 2026-11-27 | no category | rubric: Standard",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": ["Criterion 0 | Extending | Row 0 at 4", "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a4 | 2026-12-10 | no category | 4.5 of 10, 45%",
+            "grade": "Emerging · F 45%",
+            "status": "Late",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a12 | 2027-01-20 | no category | 11 of 10, 110%",
+            "grade": "Extending · A 110%",
+            "status": "",
+            "comment": "Well done a12. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a9 | 2027-01-20 | no category | rubric: Competency Rubric",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a9. / Check it again.",
+            "rows": [
+              "Competency s2 | Extending − | The student demonstrates a sophisticated understanding of the concepts and competencies relevant to the expected learning.",
+              "Extending | The student demonstrates a sophisticated understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a11 | 2027-04-02 | no category | rubric: Advanced",
+            "grade": "Proficient · B 75%",
+            "status": "",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Proficient − | Row 0 at 3 | ·Box 01 ·Box 02 ·Box 00",
+              "Criterion 1 | Proficient + | Row 1 at 3 | ·Box 11 ✓Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a6 | 2027-04-02 | no category | rubric: Competency Rubric",
+            "grade": "Proficient · B 79%",
+            "status": "Late",
+            "comment": "Well done a6. / Check it again.",
+            "rows": [
+              "Competency s2 | Developing + | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.",
+              "Competency s5 | Extending | The student demonstrates a sophisticated understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a5 | 2027-04-02 | no category | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a5. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "z": []
+      }
+    },
+    {
+      "class": "reported-9",
+      "report": 1,
+      "students": {
+        "x": [
+          {
+            "piece": "a10 | undated | Labs | rubric: Six Point",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a10. / Check it again.",
+            "rows": [
+              "Criterion 0 | 2 Inadequate | Row 0 at 2 | Say more of R4-1",
+              "Criterion 1 | 6 Superior | Row 1 at 6 | Say more of R4-2"
+            ],
+            "order": "1 Unacceptable, 2 Inadequate, 3 Barely Adequate, 4 Competent, 5 Proficient, 6 Superior"
+          },
+          {
+            "piece": "a13 | undated | no category | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a13. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a4 | undated | no category | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "y": [
+          {
+            "piece": "a13 | undated | no category | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a13. / Check it again.",
+            "rows": [],
+            "order": ""
+          }
+        ],
+        "z": []
+      }
+    },
+    {
+      "class": "reported-10",
+      "report": 2,
+      "students": {
+        "x": [
+          {
+            "piece": "a9 | undated | Other | 0 of 7.5, 0%",
+            "grade": "IE 0%",
+            "status": "",
+            "comment": "Well done a9. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a16 | undated | Labs | rubric: Six Point",
+            "grade": "A 88%",
+            "status": "",
+            "comment": "Well done a16. / Check it again.",
+            "rows": ["Criterion 0 | 6 Superior | Row 0 at 6", "Criterion 1 | 4 Competent | Row 1 at 4"],
+            "order": "6 Superior, 5 Proficient, 4 Competent, 3 Barely Adequate, 2 Inadequate, 1 Unacceptable"
+          },
+          {
+            "piece": "a4 | 2026-10-15 | Other | rubric: Standard",
+            "grade": "C- 58%",
+            "status": "Late",
+            "comment": "Well done a4. / Check it again.",
+            "rows": [
+              "Criterion 0 | Developing − | Row 0 at 2",
+              "Criterion 1 | Proficient | Row 1 at 3 | Say more of R1-2"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a11 | 2026-11-27 | Other | no score",
+            "grade": "",
+            "status": "Excused",
+            "comment": "Well done a11. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a1 | 2027-01-20 | no category | rubric: Standard",
+            "grade": "C- 58%",
+            "status": "",
+            "comment": "Well done a1. / Check it again.",
+            "rows": ["Criterion 0 | Developing + | Row 0 at 2", "Criterion 1 | Developing + | Row 1 at 2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a9 | undated | Other | no score",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a9. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a4 | 2026-10-15 | Other | rubric: Standard",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a4. / Check it again.",
+            "rows": ["Criterion 0 | Extending | Row 0 at 4", "Criterion 1 | Emerging | Row 1 at 1 | Say more of R1-2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a1 | 2027-01-20 | no category | rubric: Standard",
+            "grade": "",
+            "status": "Missing",
+            "comment": "Well done a1. / Check it again.",
+            "rows": ["Criterion 0 | Developing + | Row 0 at 2", "Criterion 1 | Developing + | Row 1 at 2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a8 | 2027-01-20 | Tests & Quizzes | rubric: Advanced",
+            "grade": "",
+            "status": "Missing",
+            "comment": "",
+            "rows": [
+              "Criterion 0 | Extending − | Row 0 at 4 | ·Box 01 ·Box 02 ✓Box 00 | Say more of R2-1",
+              "Criterion 1 | Developing − | Row 1 at 2 | ·Box 11 ·Box 12 ·Box 10"
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": []
+      }
+    },
+    { "class": "reported-11", "report": 2, "students": { "x": [] } },
+    {
+      "class": "reported-12",
+      "report": 1,
+      "students": {
+        "x": [
+          {
+            "piece": "a1 | undated | no category | rubric: Standard",
+            "grade": "C+ 68%",
+            "status": "Late",
+            "comment": "Well done a1. / Check it again.",
+            "rows": ["Criterion 0 | Developing | Row 0 at 2", "Criterion 1 | Developing + | Row 1 at 2"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "y": [
+          {
+            "piece": "a7 | undated | Tests & Quizzes | 6 of 7.5, 80%",
+            "grade": "B 80%",
+            "status": "",
+            "comment": "Well done a7. / Check it again.",
+            "rows": [],
+            "order": ""
+          },
+          {
+            "piece": "a1 | undated | no category | rubric: Standard",
+            "grade": "A 90%",
+            "status": "Late",
+            "comment": "Well done a1. / Check it again.",
+            "rows": ["Criterion 0 | Proficient | Row 0 at 3", "Criterion 1 | Extending | Row 1 at 4"],
+            "order": "Extending, Proficient, Developing, Emerging"
+          },
+          {
+            "piece": "a6 | 2026-11-27 | Labs | rubric: Competency Rubric",
+            "grade": "C 65%",
+            "status": "",
+            "comment": "Well done a6. / Check it again.",
+            "rows": [
+              "Competency s2 | Developing | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.",
+              "Competency s5 | Developing | The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning."
+            ],
+            "order": "Extending, Proficient, Developing, Emerging"
+          }
+        ],
+        "z": []
+      }
+    }
+  ]
+}
