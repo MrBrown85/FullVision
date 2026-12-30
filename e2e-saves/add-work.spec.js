@@ -336,8 +336,7 @@ test('photos turned down and added again are in once, though the page closes bef
   await add(page).click();
   await expect.poll(() => landed, { timeout: 45_000 }).toBeGreaterThan(0);
   saves.onSave = null;
-  await page.goto('about:blank');
-  await page.goto(address);
+  await page.reload();
   const pages = [
     ['student', null],
     ['teacher', 610],
