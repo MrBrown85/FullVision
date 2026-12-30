@@ -9,6 +9,7 @@ import type { Edit, Json } from '../layer/change.ts';
 import { editsFromRows } from '../layer/from-rows.ts';
 import type { Row, Rows } from '../layer/from-rows.ts';
 import { withLeftOut } from '../layer/old-file.ts';
+import { editsOf } from '../layer/things.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import { bring } from './open.ts';
@@ -72,22 +73,39 @@ export async function readNotInBackup(): Promise<readonly string[]> {
   return [BULLETINS_NOT_IN_BACKUP, QUIZZES_NOT_IN_BACKUP, ...(takesWork ? [PHOTOS_NOT_IN_BACKUP] : [])];
 }
 
+type Known = ReturnType<typeof peopleIn>[number];
+const peopleIn = (classId: ClassId) => layer().things.list(classId, 'person');
+
 /** Everyone in the teacher's own classes, by their id and by their student number. */
-async function everyoneKnown(): Promise<ReadonlyMap<string, string>> {
-  const { classes, things } = layer();
-  const all = classes.read().flatMap(({ id, role }) => (role === 'owner' ? id : []));
+async function everyoneKnown(): Promise<ReadonlyMap<string, Known>> {
+  const all = layer()
+    .classes.read()
+    .flatMap(({ id, role }) => (role === 'owner' ? id : []));
   await Promise.all(all.map(id => bring(id).catch(() => undefined))); // one that won't come has nobody to match
-  const known = new Map<string, string>();
-  for (const { id, schoolNumber } of all.flatMap(each => things.list(each, 'person'))) {
-    known.set(id, id);
-    if (schoolNumber) known.set(`#${schoolNumber}`, id);
+  const known = new Map<string, Known>();
+  for (const person of all.flatMap(peopleIn)) {
+    known.set(person.id, person);
+    if (person.schoolNumber) known.set(`#${person.schoolNumber}`, person);
   }
   return known;
 }
 
+/** Who they are, for those of its students the teacher has already. The server sends it with the class, and until then it
+    is only shown: sent, it would be written over a newer name. */
+const alreadyKnown = (edits: readonly Edit[], known: ReadonlyMap<string, Known>): readonly Edit[] =>
+  edits.flatMap(edit => {
+    if (!('thing' in edit) || edit.thing !== 'student' || edit.part !== 'person') return [];
+    const { id, ...who } = known.get(textOf(edit.put)) ?? { id: null };
+    return id === null ? [] : editsOf('person', id, { here: true, ...who });
+  });
+
+interface Plan {
+  readonly id: ClassId;
+  readonly edits: readonly Edit[];
+}
+
 /** The new class, and the changes that make it. */
-async function planOf(text: string, name: string): Promise<{ readonly id: ClassId; readonly edits: readonly Edit[] }> {
-  const known = await everyoneKnown();
+async function planOf(text: string, name: string, known: ReadonlyMap<string, Known>): Promise<Plan> {
   const own = ownFile(text);
   if (own) {
     const id = toClassId(newId());
@@ -100,7 +118,7 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
     classId: toClassId(cid),
     newId,
     personOf: ({ match_id: was, student_number: number }: Row) =>
-      known.get(`#${textOf(number)}`) ?? known.get(textOf(was)) ?? null,
+      (known.get(`#${textOf(number)}`) ?? known.get(textOf(was)))?.id ?? null,
     dayOf: (moment: string) => dayIn(textOf(fieldsOf(course)['timezone']), new Date(moment)),
     now: new Date().toISOString(),
   };
@@ -112,12 +130,13 @@ async function planOf(text: string, name: string): Promise<{ readonly id: ClassI
 /** Null when the file reads as a backup but no class can be made of it. */
 export async function restoreClass(text: string, name: string): Promise<Restored | null> {
   try {
-    const { id, edits } = await planOf(text, name);
+    const known = await everyoneKnown();
+    const { id, edits } = await planOf(text, name, known);
     const { changes, things } = layer();
     const isUnsaved = `restore|${id}`;
     keepUnsaved(isUnsaved, true);
     await changes.open(id);
-    changes.add(id, edits);
+    changes.add(id, edits, { also: alreadyKnown(edits, known) });
     // With no internet it waits, and the class is here meanwhile. Refused, it is gone from here as well.
     const sent = sendNow(id)
       .catch(() => undefined)
