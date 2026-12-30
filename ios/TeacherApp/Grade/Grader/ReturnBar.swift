@@ -138,7 +138,7 @@ private struct RevisionSheet: View {
   private func send() async {
     guard let cell = grading.cell(page) else { return }
     busy = true
-    let day = dated ? by.formatted(.iso8601.year().month().day().dateSeparator(.dash)) : ""
+    let day = dated ? by.asDay() : ""
     let answer = try? await teacher.door.askForRevision(cell, asks: .init(whatToFix: fix, reviseBy: day, rowId: row))
     busy = false
     said = answer ?? ""

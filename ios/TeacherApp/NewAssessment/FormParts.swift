@@ -61,6 +61,13 @@ struct FormNote: View {
   }
 }
 
+extension Date {
+  /// The day it is where the phone is, as a save keeps one: 2026-12-26.
+  func asDay(in zone: TimeZone = .current) -> String {
+    formatted(.iso8601.year().month().day().dateSeparator(.dash))
+  }
+}
+
 /// A day, as the form keeps it: 2026-12-26, or '' for none.
 struct FormDay: View {
   let label: String

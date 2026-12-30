@@ -62,6 +62,21 @@ struct GradeTests {
     #expect(kept?.rowId == about)
   }
 
+  /// Picked in the evening, the day the student is held to is the one picked, though in London it is the next one already.
+  @Test func aReviseByPickedInTheEveningIsTheDayPicked() async throws {
+    let cell = cell("sci8a1", "st1")
+    let bc = try #require(TimeZone(identifier: "America/Vancouver"))
+    let evening = DateComponents(timeZone: bc, year: 2027, month: 1, day: 11, hour: 19, minute: 30)
+    let picked = try #require(Calendar(identifier: .gregorian).date(from: evening))
+    let again = try await restarted { engine in
+      let asks = Door.RevisionAsk(whatToFix: "The graph", reviseBy: picked.asDay(in: bc), rowId: nil)
+      #expect(try await Door(engine).askForRevision(cell, asks: asks) == "")
+    }
+    let card = try await Rules(again).readPhoneGradeCard(
+      cell.classId, assessmentId: cell.assessmentId, studentId: cell.studentId, byCompetency: false)
+    #expect(card?.bar.words.contains("Jan 11") == true, "\(card?.bar.words ?? "no card")")
+  }
+
   /// Return on the To Return list gives every student it names their grade, and they are still returned after a restart.
   @Test func gradesReturnedFromTheListStayReturned() async throws {
     let science = Door.ClassId(rawValue: "sci8")
