@@ -155,6 +155,37 @@ test('Return waits for a mark turned down before it, so the student never gets t
   assert.equal(await read(), 3);
 });
 
+test('work scored another way after it was returned shows what the teacher sees, and the first score once it is changed back', async () => {
+  // docs/decisions/2026-12-29-scores-when-the-scoring-changes.md
+  const page = await openPage(mine, mine.ada, BORN);
+  const cell = { student: mine.ada, work: mine.quiz };
+  const read = async () => {
+    const { grade } = pieceOn(await page('page'), mine.quiz);
+    return grade && [grade.value, grade.out_of ?? null];
+  };
+  const scoredBy = (scoring, outOf = null) => press(fields('assessment', mine.quiz, { scoring, outOf }));
+  const returned = put => press([{ ...cell, part: 'score', put }], [{ ...cell, part: 'return', put: true }]);
+  await scoredBy('points', 20);
+  for (const [points, complete] of [
+    [15, 1],
+    [0.5, 1],
+    [0, 0],
+  ]) {
+    await returned({ points, outOf: 18 });
+    assert.deepEqual(await read(), [points, 18]);
+    await scoredBy('complete');
+    assert.deepEqual(await read(), [complete, null]);
+    await scoredBy('points', 20);
+    assert.deepEqual(await read(), [points, 18]);
+  }
+  await scoredBy('complete');
+  await returned({ complete: true });
+  await scoredBy('points', 20);
+  assert.equal(await read(), null);
+  await scoredBy('complete');
+  assert.deepEqual(await read(), [1, null]);
+});
+
 test('nothing a student may not see is in any answer their page gets', async () => {
   const device = await workApp(mine);
   const notes = await noteApp(mine);

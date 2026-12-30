@@ -29,6 +29,13 @@ export function digitTyped(digit: string, { scoring, onRubric }: Assessment, cel
   return { tip: LEVEL_WORDS };
 }
 
+/** Why Delete leaves this score. '' when it clears it. Complete or Incomplete has no box, and is cleared all the same. */
+export function whyKept(assessment: Assessment, cell: CellShown): string {
+  if (assessment.scoring === 'complete' && !hasStatus(cell)) return '';
+  const typed = digitTyped('1', assessment, cell); // a key all work is scored with
+  return 'tip' in typed ? typed.tip : '';
+}
+
 /** What the box holds before anything is typed: the points, or the nearest whole level. */
 export function boxStart({ kind, text, level }: CellShown): string {
   if (kind === 'points') return text;

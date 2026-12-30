@@ -1,9 +1,10 @@
 import type { Block } from '../../../../data-api/blocks.ts';
-import { backToGroup, gradeSeparately, isReplacedByGroup } from '../../../../data-api/blocks.ts';
+import { gradeSeparately, isReplacedByGroup } from '../../../../data-api/blocks.ts';
 import type { AssessmentId, StudentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
 import { ActionMenu } from '../../../../ui/ActionMenu.tsx';
 import { Icon } from '../../../../ui/Icon.tsx';
+import { wentBackToGroup } from '../../model/act.ts';
 import { rowFilled } from '../../model/fill.ts';
 import type { BlockShown, CardGrading } from '../../model/grading.ts';
 import { LABELS } from '../../model/labels.ts';
@@ -51,12 +52,12 @@ export function SeparateNote({
   readonly shown: BlockShown;
   readonly group: string;
 }) {
-  const { ask } = usePage();
+  const { ask, tell } = usePage();
   if (!shown.separateFrom) return null;
   const back = async () => {
     const message = `${shown.called}’s own levels, comments and Overall Comment will be replaced by ${group}’s.`;
     const question = { title: LABELS.backToGroupAsk, message, yes: LABELS.backToGroup };
-    if (!isReplacedByGroup(cell) || (await ask(question))) backToGroup(cell);
+    if (!isReplacedByGroup(cell) || (await ask(question))) tell(wentBackToGroup(cell));
   };
   return (
     <span className={css['separate']}>

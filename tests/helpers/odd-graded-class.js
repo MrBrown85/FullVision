@@ -48,7 +48,7 @@ export function dice(seed) {
 
 const some = (d, ids, n) => [...new Set(Array.from({ length: n }, () => d.of(ids)))];
 
-function pieceOf(d, i, categories, competencies) {
+function pieceOf(d, i, categories, competencies, most) {
   const scoring = d.of(['levels', 'levels', 'levels', 'points', 'points', 'complete', 'reading']);
   const whole = d.chance(25) ? some(d, competencies, 1) : [];
   const row = k => ({
@@ -76,7 +76,7 @@ function pieceOf(d, i, categories, competencies) {
     outOf,
     factor: d.of([1, 1, 1, 0.5, 2, 2.3, 4, 0.1]),
     category: categories.length && d.chance(85) ? d.of(categories).id : null,
-    competencies: some(d, competencies, d.below(3)),
+    competencies: some(d, competencies, d.below(most)),
     rubric: rows && { rows, competencies: whole },
   };
 }
@@ -92,7 +92,12 @@ const pointsOn = (d, outOf) => (outOf === 43 && d.chance(15) ? 36.98 : d.below(o
 
 /** Levels under the piece's own keys, and now and then under one it isn't about any more. */
 function partsOf(d, piece, competencies) {
-  if (piece.scoring === 'complete') return d.chance(85) ? [{ part: 'score', put: { complete: d.chance(60) } }] : [];
+  if (piece.scoring === 'complete') {
+    // Scored in points, before the work was changed to Complete/Incomplete. (Under 1 point, and with a total of their own,
+    // today's app shows Complete and counts less than all of it.)
+    const old = d.chance(30) && { points: d.of([0, 1, 65]), outOf: null };
+    return d.chance(85) ? [{ part: 'score', put: old || { complete: d.chance(60) } }] : [];
+  }
   if (piece.scoring === 'points') {
     const own = d.chance(12) ? piece.outOf - piece.dropped - 1 : null;
     return d.chance(88) ? [{ part: 'score', put: { points: pointsOn(d, piece.outOf), outOf: own } }] : [];
@@ -132,8 +137,8 @@ function markOf(d, piece, competencies) {
   };
 }
 
-/** The class as the new grade code is told of it, with what each student has. */
-export function oddClass(d) {
+/** The class as the new grade code is told of it, with what each student has. `most`: one more than a piece can be about. */
+export function oddClass(d, most = 3) {
   const categories = d.chance(40)
     ? []
     : d.of(WEIGHTS).map((weight, i) => ({ id: `k${i}`, weight, counting: d.of(['points', 'percent']) }));
@@ -143,7 +148,7 @@ export function oddClass(d) {
     course: d.of(['c1', 'c1', 'c2']),
   }));
   const ids = competencies.map(({ id }) => id);
-  const pieces = Array.from({ length: 1 + d.below(9) }, (_, i) => pieceOf(d, i, categories, ids));
+  const pieces = Array.from({ length: 1 + d.below(9) }, (_, i) => pieceOf(d, i, categories, ids, most));
   const [starts, percents] = [d.of(STARTS), d.of(PERCENTS)];
   const boundaries = starts.map((min, i) => ({ min, proficiency: 4 - i }));
   const marks = {};

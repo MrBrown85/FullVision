@@ -2992,9 +2992,9 @@ export function getTagScores(cid: string, studentId: string, tagId: string) {
   const scale = _scaleOf(cid);
   var result: CalcEntry[] = filtered.map((s): CalcEntry | null => {
     const assess = assessMap.get(s.assessmentId);
-    if (isPointsScored(assess) && (assess as CalcAssessment).maxPoints! > 0) {
-      // A points 0 is a score (0% is the lowest level, like Incomplete); an
-      // entry with no score, which only carries a comment, is no score.
+    if (isPointsScored(assess) && pieceTotal(assess) > 0) {
+      // Complete is out of 1, given a total or not. A points 0 is a score (0% is the lowest level, like Incomplete);
+      // an entry with no score, which only carries a comment, is no score.
       if (!isScoreEntered(assess, s)) return null;
       return {
         ...s,

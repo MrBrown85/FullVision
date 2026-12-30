@@ -64,7 +64,7 @@ function planFor(from: ClassId, before: Fields, after: Fields, copy: LinkedCopy)
   const piece = storedPiece(to, copy.id);
   if (!piece) return null;
   const inWords = (part: Part, classId: ClassId, one: Fields) => {
-    const words = part.inWords(classId, one);
+    const words = part.inWords(classId, one, after);
     return part.name === 'competencies' ? onlyThere(words, to) : words;
   };
   const changed = PARTS.filter(part => inWords(part, from, before) !== inWords(part, from, after));

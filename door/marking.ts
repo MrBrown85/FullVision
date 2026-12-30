@@ -1,8 +1,7 @@
 // What work marked with levels is marked on, in full: its rubric, or its competencies. And the box ticked under a level.
 import type { Marked, Marking, MarkingLevel, MarkingRow, RowComment, RowComments } from '../data-api/marking.ts';
 import { signOn } from '../layer/grades/scale.ts';
-import { number, text } from '../layer/reads.ts';
-import { fieldIn } from '../layer/view.ts';
+import { text } from '../layer/reads.ts';
 import { PROF_CODES } from '../shared/constants.ts';
 import { RubricChecks } from '../shared/rubric-checks.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
@@ -114,12 +113,7 @@ export const ticksOf = (cell: Cell): CheckId[] =>
 
 const keyAt = (rubric: WorkRubric | null, cell: Cell, rowId: RowId): number => {
   const now = readMark(cell).levels[rowId];
-  if (!now) return 0;
-  // A level of the teacher's own above Extending is kept as Extending with a +, which no sum has: as it was given, then.
-  const held = Object.values(markOn(cell).parts).find(
-    ({ part, criterion }) => part === 'level' && criterion === keyOf(rowId),
-  );
-  return RubricScale.fromStored(rubric, now.level, number(fieldIn(held?.put, 'sign')));
+  return now ? RubricScale.fromStored(rubric, now.level, now.plusMinus) : 0;
 };
 
 /** Which part of a mark holds each. */

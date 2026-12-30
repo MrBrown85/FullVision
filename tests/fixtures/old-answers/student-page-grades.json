@@ -1,0 +1,2545 @@
+{
+  "the arrow": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (2.5)",
+        "colour": 3,
+        "move": null,
+        "line": "4,23.5 10.4,23.5 16.8,14.8 23.2,10.5 72.6,10.5 100,10.5",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (2.5)",
+        "colour": 3,
+        "move": null,
+        "line": "4,23.5 10.4,23.5 16.8,14.8 23.2,10.5 72.6,10.5 100,10.5",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": null,
+        "owed": [null, "e\nf", null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Proficient (2.5)",
+        "colour": 3,
+        "move": null,
+        "line": "4,23.5 10.4,23.5 16.8,14.8 23.2,10.5 29.6,10.5 32.3,10.5 72.6,10.5 100,10.5",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["e", "Sep 29", null],
+          ["f", "Oct 2", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": null,
+        "owed": ["e\nf", null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,4 10.4,4 16.8,21.3 23.2,30 72.6,30 100,30",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 68.4,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s6": {
+      "card": {
+        "grade": "Proficient (2.5)",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 59.4,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s7": {
+      "card": {
+        "grade": "Proficient (2.9)",
+        "colour": 3,
+        "move": null,
+        "line": "4,20.3 11.4,15.9 18.8,14.5 21.9,13.8 68.4,13.8 100,13.8",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.9", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s8": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      }
+    },
+    "s9": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,21.3 11.4,21.3 18.8,15.6 21.9,12.7 68.4,12.7 100,12.7",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    }
+  },
+  "chips, Proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 4.9,17 72.3,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (2.8)",
+        "colour": 3,
+        "move": null,
+        "line": "4,30 5.8,4 72.3,4 100,4",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["a1", "Sep 2", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": ["a1", null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "chips, Letter": {
+    "s1": {
+      "card": {
+        "grade": "B 75%",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 4.9,17 72.3,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["B", "75%"], "owed": [null, null, null], "competencies": "1 of 3 Scored" }
+    },
+    "s2": {
+      "card": {
+        "grade": "C- 54.2%",
+        "colour": 1,
+        "move": null,
+        "line": "4,25.1 5.8,8.9 72.3,8.9 100,8.9",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "54.2%"],
+        "owed": [null, null, null],
+        "competencies": "3 of 3 Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 72.3,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["a1", "Sep 2", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["IE", "0%"], "owed": ["a1", null, null], "competencies": "Not Scored" }
+    }
+  },
+  "chips, folder not one": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.0 · B 75%)",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 4.9,17 72.3,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": ["B", "75%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Developing (2.3 · C- 54.2%)",
+        "colour": 2,
+        "move": null,
+        "line": "4,25.1 5.8,8.9 72.3,8.9 100,8.9",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.3", "Developing", 2],
+        "letter": ["C-", "54.2%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 72.3,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["a1", "Sep 2", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": ["IE", "0%"],
+        "owed": ["a1", null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "missing work, letter": {
+    "s1": {
+      "card": {
+        "grade": "IE 32%",
+        "colour": 1,
+        "move": [false, "48% Since Nov 15"],
+        "line": "4,4 28,8.5 52,8.5 84,20.6 92,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["Source Essay", "Dec 10", "+21%"],
+          ["Short Response", "Dec 5", "+8%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "B 80%", 3]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "32%"],
+        "owed": ["Short Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Scored"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "IE 18%",
+        "colour": 1,
+        "move": [false, "27% Since Nov 15"],
+        "line": "4,4 28,20.3 52,20.3 84,25.7 92,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Quiz Two", "Oct 31", null],
+          ["Short Response", "Dec 5", null],
+          ["Source Essay", "Dec 10", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "18%"],
+        "owed": ["Quiz Two\nShort Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "B 73%",
+        "colour": 3,
+        "move": [true, "28% Since Nov 15"],
+        "line": "4,30 28,26.1 52,26.1 84,14.2 92,4 100,4",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["B", "73%"],
+        "owed": [null, null, "Source Essay"],
+        "competencies": "1 of 1 Scored"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "C- 53%",
+        "colour": 1,
+        "move": [false, "27% Since Nov 15"],
+        "line": "4,4 28,11 52,11 84,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Short Response", "Dec 5", "+27%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 80%", 3]
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "53%"],
+        "owed": ["Short Response", "Source Essay", null],
+        "competencies": "1 of 1 Scored"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["—", "—"], "owed": [null, null, null], "competencies": "Not Scored" }
+    }
+  },
+  "missing work, proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,4 28,30 52,30 84,30 92,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Short Response", "Dec 5", null],
+          ["Source Essay", "Dec 10", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": ["Short Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Extending (4.0)",
+        "colour": 4,
+        "move": null,
+        "line": "4,17 28,17 52,17 84,17 92,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Quiz Two", "Oct 31", null],
+          ["Short Response", "Dec 5", null],
+          ["Source Essay", "Dec 10", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": null,
+        "owed": ["Quiz Two\nShort Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Proficient (2.8)",
+        "colour": 3,
+        "move": [true, "From Developing Since Nov 15"],
+        "line": "4,30 28,22.6 52,22.6 84,10.2 92,4 100,4",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, "Source Essay"],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,4 28,30 52,30 84,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["Short Response", "Dec 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": ["Short Response", "Source Essay", null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "missing work, both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.0 · IE 32%)",
+        "colour": 3,
+        "move": [false, "48% Since Nov 15"],
+        "line": "4,4 28,8.5 52,8.5 84,20.5 92,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["Source Essay", "Dec 10", "+21%"],
+          ["Short Response", "Dec 5", "+8%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "B 80%", 3]
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": ["IE", "32%"],
+        "owed": ["Short Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Extending (4.0 · IE 18%)",
+        "colour": 4,
+        "move": [false, "27% Since Nov 15"],
+        "line": "4,4 28,20.3 52,20.3 84,25.7 92,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Quiz Two", "Oct 31", null],
+          ["Short Response", "Dec 5", null],
+          ["Source Essay", "Dec 10", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": ["IE", "18%"],
+        "owed": ["Quiz Two\nShort Response\nSource Essay", null, null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Proficient (2.8 · B 73%)",
+        "colour": 3,
+        "move": [true, "28% Since Nov 15"],
+        "line": "4,30 28,26.1 52,26.1 84,14.2 92,4 100,4",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": ["B", "73%"],
+        "owed": [null, null, "Source Essay"],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Proficient (3.0 · C- 53.3%)",
+        "colour": 3,
+        "move": [false, "27% Since Nov 15"],
+        "line": "4,4 28,11.1 52,11.1 84,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Short Response", "Dec 5", "+27%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 80%", 3]
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": ["C-", "53.3%"],
+        "owed": ["Short Response", "Source Essay", null],
+        "competencies": "1 of 1 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "shares of the grade": {
+    "s1": {
+      "card": {
+        "grade": "B 81%",
+        "colour": 3,
+        "move": null,
+        "line": "4,11.2 28,22.9 52,22.9 100,22.9",
+        "categories": [
+          ["Projects & Papers", "70%", "A 90%", 90],
+          ["Tests", "30%", "C 60%", 60]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["B", "81%"], "owed": [null, null, null], "competencies": "1 of 1 Scored" }
+    },
+    "s2": {
+      "card": {
+        "grade": "A 86%",
+        "colour": 4,
+        "move": [true, "5% Since Nov 15"],
+        "line": "4,11.2 28,22.9 52,22.9 60,16.4 100,16.4",
+        "categories": [
+          ["Projects & Papers", "70%", "A 90%", 90],
+          ["Tests", "30%", "B 75%", 75]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["A", "86%"],
+        "owed": ["Practice", null, null],
+        "competencies": "1 of 1 Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 36,17 100,17",
+        "categories": [
+          ["Projects & Papers", "70%", "—", 0],
+          ["Tests", "30%", "IE 0%", 0]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Test", "Oct 31", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["IE", "0%"], "owed": ["Test", null, null], "competencies": "Not Scored" }
+    },
+    "s4": {
+      "card": {
+        "grade": "IE 41%",
+        "colour": 1,
+        "move": [true, "6% Since Nov 15"],
+        "line": "4,7.3 28,26.8 52,26.8 60,19 100,19",
+        "categories": [
+          ["Projects & Papers", "70%", "C- 50%", 50],
+          ["Tests", "30%", "IE 20%", 20]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Test", "Oct 31", "+6%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "IE 47%", 1]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "41%"],
+        "owed": ["Test", null, null],
+        "competencies": "1 of 1 Scored"
+      }
+    }
+  },
+  "class averages, proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.4)",
+        "colour": 3,
+        "move": null,
+        "line": "4,15.6 5.3,19.9 6.6,15.6 7.8,15.6 9.1,15.6 10.4,14.1 61.6,14.1 100,14.1",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Nobody Did It", "Oct 4", null],
+          ["The \"Big\" One, Again", "Oct 5", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.4", "Proficient", 3],
+        "letter": null,
+        "owed": ["Nobody Did It\nThe \"Big\" One, Again", null, null],
+        "competencies": "2 of 2 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Developing (2.0)",
+        "colour": 2,
+        "move": null,
+        "line": "4,17 58.9,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Lab Report", "Oct 1", null],
+          ["Quiz", "Oct 2", null],
+          ["Homework", "Oct 3", null],
+          ["Nobody Did It", "Oct 4", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": null,
+        "owed": ["Lab Report\nQuiz\nHomework\nNobody Did It", null, null],
+        "competencies": "0 of 2 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["The \"Big\" One, Again", "Oct 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": ["The \"Big\" One, Again", "Lab Report\nQuiz\nHomework\nNobody Did It\nA Question Dropped", null],
+        "competencies": "Not Scored"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "class averages, letter": {
+    "s1": {
+      "card": {
+        "grade": "IE 45.2%",
+        "colour": 1,
+        "move": null,
+        "line": "4,4 5.3,5.2 6.6,4.6 7.8,7.3 9.1,30 10.4,24.2 61.6,24.2 100,24.2",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["The \"Big\" One, Again", "Oct 5", "+36%"],
+          ["Nobody Did It", "Oct 4", "+1%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "B 84.7%", 3]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "45.2%"],
+        "owed": ["Nobody Did It\nThe \"Big\" One, Again", null, null],
+        "competencies": "2 of 2 Scored"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "IE 14.1%",
+        "colour": 1,
+        "move": null,
+        "line": "4,26.2 5.3,26.2 6.6,26.2 7.8,26.2 9.1,26.2 10.4,7.8 61.6,7.8 100,7.8",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Lab Report", "Oct 1", null],
+          ["Quiz", "Oct 2", null],
+          ["Homework", "Oct 3", null],
+          ["Nobody Did It", "Oct 4", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "14.1%"],
+        "owed": ["Lab Report\nQuiz\nHomework\nNobody Did It", null, null],
+        "competencies": "1 of 2 Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 59.4,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["The \"Big\" One, Again", "Oct 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "0%"],
+        "owed": ["The \"Big\" One, Again", "Lab Report\nQuiz\nHomework\nNobody Did It\nA Question Dropped", null],
+        "competencies": "Not Scored"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["—", "—"], "owed": [null, null, null], "competencies": "Not Scored" }
+    }
+  },
+  "class averages, both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.4 · IE 45%)",
+        "colour": 3,
+        "move": null,
+        "line": "4,4 5.3,5.1 6.6,4.5 7.8,7.2 9.1,30 10.4,24.2 61.6,24.2 100,24.2",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["The \"Big\" One, Again", "Oct 5", "+36%"],
+          ["Nobody Did It", "Oct 4", "+1%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "B 85%", 3]
+      },
+      "header": {
+        "level": ["3.4", "Proficient", 3],
+        "letter": ["IE", "45%"],
+        "owed": ["Nobody Did It\nThe \"Big\" One, Again", null, null],
+        "competencies": "2 of 2 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Developing (2.0 · IE 14%)",
+        "colour": 2,
+        "move": null,
+        "line": "4,26.1 5.3,26.1 6.6,26.1 7.8,26.1 9.1,26.1 10.4,7.9 61.6,7.9 100,7.9",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Lab Report", "Oct 1", null],
+          ["Quiz", "Oct 2", null],
+          ["Homework", "Oct 3", null],
+          ["Nobody Did It", "Oct 4", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": ["IE", "14%"],
+        "owed": ["Lab Report\nQuiz\nHomework\nNobody Did It", null, null],
+        "competencies": "0 of 2 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 59.4,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["The \"Big\" One, Again", "Oct 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": ["IE", "0%"],
+        "owed": ["The \"Big\" One, Again", "Lab Report\nQuiz\nHomework\nNobody Did It\nA Question Dropped", null],
+        "competencies": "Not Scored"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "a rubric, Proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (2.5)",
+        "colour": 3,
+        "move": null,
+        "line": "4,23.5 34,10.5 56,14.8 65,23.5 70,23.5 86,23.5 100,23.5",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["Fourth Lab", "Dec 1", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": null,
+        "owed": ["Fourth Lab", null, null],
+        "competencies": "1 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2", "2+", "4", "—"], "3.5"],
+            ["Plans", ["3", "4−", "1", "—"], "1.6"],
+            ["Tidies Up", ["1", "—", "3−", "—"], "2.3"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (3.2)",
+        "colour": 3,
+        "move": null,
+        "line": "4,30 34,30 65,4 70,4 100,4",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["Second Lab", "Oct 10", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.2", "Proficient", 3],
+        "letter": null,
+        "owed": ["Second Lab", "Fourth Lab", "Third Lab"],
+        "competencies": "2 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2−", "—", "3", "—"], "2.7"],
+            ["Plans", ["2−", "—", "3+", "—"], "3.0"],
+            ["Tidies Up", ["2−", "—", "4", "—"], "3.5"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "Extending (4.0)",
+        "colour": 4,
+        "move": null,
+        "line": "4,17 34.5,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["—", "—", "—", "—"], "—"],
+            ["Plans", ["—", "—", "—", "—"], "—"],
+            ["Tidies Up", ["—", "—", "—", "—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "a rubric, Letter": {
+    "s1": {
+      "card": {
+        "grade": "C- 56.9%",
+        "colour": 1,
+        "move": [false, "10% Since Nov 15"],
+        "line": "4,13.4 34,7.5 56,9.2 65,13.4 70,13.4 86,26.5 100,26.5",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Fourth Lab", "Dec 1", "+10%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "C+ 67%", 2]
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "56.9%"],
+        "owed": ["Fourth Lab", null, null],
+        "competencies": "2 of 2 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2", "2+", "4", "—"], "89%"],
+            ["Plans", ["3", "4−", "1", "—"], "54%"],
+            ["Tidies Up", ["1", "—", "3−", "—"], "67%"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "B 74%",
+        "colour": 3,
+        "move": null,
+        "line": "4,17.2 34,30 65,4 70,4 100,4",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Second Lab", "Oct 10", "+7%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 81.4%", 3]
+      },
+      "header": {
+        "level": null,
+        "letter": ["B", "74%"],
+        "owed": ["Second Lab", "Fourth Lab", "Third Lab"],
+        "competencies": "2 of 2 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2−", "—", "3", "—"], "74%"],
+            ["Plans", ["2−", "—", "3+", "—"], "80%"],
+            ["Tidies Up", ["2−", "—", "4", "—"], "90%"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "A 100%",
+        "colour": 4,
+        "move": null,
+        "line": "4,17 34.5,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["A", "100%"], "owed": [null, null, null], "competencies": "1 of 2 Scored" },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["—", "—", "—", "—"], "—"],
+            ["Plans", ["—", "—", "—", "—"], "—"],
+            ["Tidies Up", ["—", "—", "—", "—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "a rubric, Both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (2.5 · IE 47.6%)",
+        "colour": 3,
+        "move": [false, "9% Since Nov 15"],
+        "line": "4,15.6 34,7.1 56,9.7 65,15.9 70,15.9 86,26.9 100,26.9",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Fourth Lab", "Dec 1", "+9%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "C- 56.1%", 1]
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": ["IE", "47.6%"],
+        "owed": ["Fourth Lab", null, null],
+        "competencies": "1 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2", "2+", "4", "—"], "3.5 · 87%"],
+            ["Plans", ["3", "4−", "1", "—"], "1.6 · 40%"],
+            ["Tidies Up", ["1", "—", "3−", "—"], "2.3 · 58%"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (3.2 · C+ 69.7%)",
+        "colour": 3,
+        "move": null,
+        "line": "4,21.4 34,30 65,4 70,4 100,4",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Second Lab", "Oct 10", "+7%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 76.7%", 3]
+      },
+      "header": {
+        "level": ["3.2", "Proficient", 3],
+        "letter": ["C+", "69.7%"],
+        "owed": ["Second Lab", "Fourth Lab", "Third Lab"],
+        "competencies": "2 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["2−", "—", "3", "—"], "2.7 · 68%"],
+            ["Plans", ["2−", "—", "3+", "—"], "3.0 · 75%"],
+            ["Tidies Up", ["2−", "—", "4", "—"], "3.5 · 88%"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "Extending (4.0 · A 100%)",
+        "colour": 4,
+        "move": null,
+        "line": "4,17 34.5,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": ["A", "100%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Lab Rubric",
+          "work": ["First Lab", "Second Lab", "Third Lab", "Fourth Lab"],
+          "rows": [
+            ["Asks", ["—", "—", "—", "—"], "—"],
+            ["Plans", ["—", "—", "—", "—"], "—"],
+            ["Tidies Up", ["—", "—", "—", "—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "a reading and no date": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (2.7 · C+ 71.3%)",
+        "colour": 3,
+        "move": null,
+        "line": "4,17 59.4,17 100,17",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.7", "Proficient", 3],
+        "letter": ["C+", "71.3%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 2 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "IE 0%",
+        "colour": 1,
+        "move": null,
+        "line": "4,17 59.4,17 100,17",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["No Date", "", null],
+          ["Same Day", "Oct 5", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": ["IE", "0%"],
+        "owed": ["No Date\nSame Day", null, null],
+        "competencies": "Not Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, "Reading\nNo Date", null],
+        "competencies": "Not Scored"
+      }
+    }
+  },
+  "work since deleted": {
+    "s1": {
+      "header": {
+        "level": ["17.0", "No Evidence", 0],
+        "letter": ["B", "75%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s2": {
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": ["C-", "54.2%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    },
+    "s3": {
+      "header": {
+        "level": ["17.0", "No Evidence", 0],
+        "letter": ["IE", "0%"],
+        "owed": ["a1", null, null],
+        "competencies": "1 of 3 Proficient"
+      }
+    }
+  },
+  "by dice 1, Proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Developing (1.8)",
+        "colour": 2,
+        "move": null,
+        "line": "4,4 21.9,12.9 48.8,24.1 61.6,24.1 80.8,30 85.9,30 100,30",
+        "categories": [
+          ["Tests", "60%", "3.0", 64],
+          ["Labs", "40%", "1.7", 41]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.8", "Developing", 2],
+        "letter": null,
+        "owed": [null, "Work 1\nWork 6", "Work 4"],
+        "competencies": "1 of 4 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (3.2)",
+        "colour": 3,
+        "move": [true, "From Developing Since Nov 15"],
+        "line": "4,30 21.9,14.2 61.6,13.5 85.9,4 100,4",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "2.8", 74]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Work 2", "Oct 1", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.2", "Proficient", 3],
+        "letter": null,
+        "owed": ["Work 2", "Work 9", "Work 8"],
+        "competencies": "3 of 4 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Proficient (3.3)",
+        "colour": 3,
+        "move": [true, "From Developing Since Nov 15"],
+        "line": "4,30 21.9,17.1 61.6,17.1 80.8,12.8 85.9,4 100,4",
+        "categories": [
+          ["Tests", "60%", "3.0", 69],
+          ["Labs", "40%", "3.2", 91]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.3", "Proficient", 3],
+        "letter": null,
+        "owed": [null, "Work 9", null],
+        "competencies": "4 of 4 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Proficient (2.8)",
+        "colour": 3,
+        "move": null,
+        "line": "4,30 21.9,19.3 48.8,4 61.6,4 80.8,7.8 85.9,7.8 100,7.8",
+        "categories": [
+          ["Tests", "60%", "2.0", 45],
+          ["Labs", "40%", "3.1", 35]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Work 1", "Dec 4", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": null,
+        "owed": ["Work 1", null, null],
+        "competencies": "2 of 4 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "Proficient (2.8)",
+        "colour": 3,
+        "move": null,
+        "line": "4,22.4 21.9,22.4 48.8,22.4 61.6,22.4 80.8,5.1 85.9,28.9 100,28.9",
+        "categories": [
+          ["Tests", "60%", "4.0", 33],
+          ["Labs", "40%", "1.0", 2]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Work 2", "Oct 1", null],
+          ["Work 5", "Oct 15", null],
+          ["Work 9", "Nov 5", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": null,
+        "owed": ["Work 2\nWork 5\nWork 9", null, "Work 4"],
+        "competencies": "3 of 4 Proficient"
+      }
+    }
+  },
+  "by dice 2, Letter": {
+    "s1": {
+      "card": {
+        "grade": "IE 47.6%",
+        "colour": 1,
+        "move": [false, "10% Since Nov 15"],
+        "line": "4,30 21.9,4 61.6,4 68,5.5 80.8,7.8 85.9,7.8 93.6,16 100,16",
+        "categories": [
+          ["Tests", "60%", "IE 34.6%", 35],
+          ["Labs", "40%", "C+ 67%", 67]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["Work 2", "Oct 1", "+7%"],
+          ["Work 3", "Dec 10", "+7%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "C+ 68.3%", 2]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "47.6%"],
+        "owed": ["Work 2\nWork 3", null, null],
+        "competencies": "3 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 7", "Work 1", "Work 8", "Work 4", "Work 6"],
+          "rows": [
+            ["Idea", ["4−", "1+", "1+", "—", "—"], "53%"],
+            ["Method", ["4", "3", "3−", "—", "—"], "77%"],
+            ["Finish", ["2", "2+", "3", "4−", "—"], "77%"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "C- 57.3%",
+        "colour": 1,
+        "move": [false, "12% Since Nov 15"],
+        "line": "4,4 21.9,15.5 61.6,15.5 68,21.3 85.9,21.3 93.6,30 100,30",
+        "categories": [
+          ["Tests", "60%", "IE 42.5%", 43],
+          ["Labs", "40%", "B 79.4%", 79]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "57.3%"],
+        "owed": [null, null, null],
+        "competencies": "3 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 7", "Work 1", "Work 8", "Work 4", "Work 6"],
+          "rows": [
+            ["Idea", ["3−", "1", "—", "3−", "—"], "59%"],
+            ["Method", ["4", "3", "—", "2−", "—"], "78%"],
+            ["Finish", ["1+", "3−", "—", "—", "4"], "79%"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "C 61.2%",
+        "colour": 2,
+        "move": [false, "20% Since Nov 15"],
+        "line": "4,4 21.9,11.6 61.6,11.6 68,14.8 80.8,30 85.9,30 93.6,27.1 100,27.1",
+        "categories": [
+          ["Tests", "60%", "B 83.3%", 83],
+          ["Labs", "40%", "IE 28%", 28]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 8", "Nov 30", "+18%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 79.1%", 3]
+      },
+      "header": {
+        "level": null,
+        "letter": ["C", "61.2%"],
+        "owed": ["Work 8", "Work 3", null],
+        "competencies": "3 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 7", "Work 1", "Work 8", "Work 4", "Work 6"],
+          "rows": [
+            ["Idea", ["3+", "3", "—", "3+", "2"], "75%"],
+            ["Method", ["2+", "3+", "—", "1", "3+"], "75%"],
+            ["Finish", ["3+", "—", "—", "2", "4"], "86%"]
+          ]
+        }
+      ]
+    },
+    "s4": {
+      "card": {
+        "grade": "B 85.9%",
+        "colour": 3,
+        "move": [true, "9% Since Nov 15"],
+        "line": "4,8.2 21.9,25.8 61.6,25.8 68,18 80.8,16.9 85.9,16.9 93.6,13.8 100,13.8",
+        "categories": [
+          ["Tests", "60%", "B 83.8%", 84],
+          ["Labs", "40%", "A 89%", 89]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["B", "85.9%"],
+        "owed": [null, null, "Work 8"],
+        "competencies": "3 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 7", "Work 1", "Work 8", "Work 4", "Work 6"],
+          "rows": [
+            ["Idea", ["3+", "3", "—", "3−", "4−"], "84%"],
+            ["Method", ["2", "3", "—", "2−", "2+"], "68%"],
+            ["Finish", ["3", "3", "4−", "2−", "2+"], "83%"]
+          ]
+        }
+      ]
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["—", "—"], "owed": [null, null, null], "competencies": "Not Scored" },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 7", "Work 1", "Work 8", "Work 4", "Work 6"],
+          "rows": [
+            ["Idea", ["—", "—", "—", "—", "—"], "—"],
+            ["Method", ["—", "—", "—", "—", "—"], "—"],
+            ["Finish", ["—", "—", "—", "—", "—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "by dice 3, Both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.2 · A 88%)",
+        "colour": 3,
+        "move": [true, "41% Since Nov 15"],
+        "line": "4,4 20.9,6.9 35.6,28.5 57.8,30 68.4,30 73.6,29 88.4,9.9 100,9.9",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.2", "Proficient", 3],
+        "letter": ["A", "88%"],
+        "owed": [null, null, "Work 8"],
+        "competencies": "2 of 4 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Developing (2.0 · IE 39%)",
+        "colour": 2,
+        "move": [false, "5% Since Nov 15"],
+        "line": "4,4 20.9,4 35.6,24.5 57.8,27.9 68.4,27.9 73.6,28.7 88.4,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 8", "Nov 5", "+1%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "IE 40%", 1]
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": ["IE", "39%"],
+        "owed": ["Work 8", null, null],
+        "competencies": "0 of 4 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Proficient (2.5 · C+ 67%)",
+        "colour": 3,
+        "move": [false, "7% Since Nov 15"],
+        "line": "4,30 35.6,4.3 57.8,4.3 68.4,4.3 73.6,4 88.4,6.8 100,6.8",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": ["C+", "67%"],
+        "owed": [null, null, null],
+        "competencies": "1 of 4 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Emerging (1.0 · IE 44%)",
+        "colour": 1,
+        "move": [false, "23% Since Nov 15"],
+        "line": "4,4 21.9,4 61.6,4 85.9,30 100,30",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.0", "Emerging", 1],
+        "letter": ["IE", "44%"],
+        "owed": [null, null, null],
+        "competencies": "0 of 4 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "Emerging (1.0 · IE 44%)",
+        "colour": 1,
+        "move": [false, "6% Since Nov 15"],
+        "line": "4,30 20.9,7.1 57.8,4 68.4,4 88.4,7.1 100,7.1",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.0", "Emerging", 1],
+        "letter": ["IE", "44%"],
+        "owed": [null, null, "Work 1"],
+        "competencies": "0 of 4 Proficient"
+      }
+    }
+  },
+  "by dice 4, Proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Extending (4.0)",
+        "colour": 4,
+        "move": [true, "From Proficient Since Nov 15"],
+        "line": "4,30 21.9,18.6 61.6,18.6 68,4 100,4",
+        "categories": [
+          ["Tests", "60%", "2.9", 69],
+          ["Labs", "40%", "1.6", 57]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": null,
+        "owed": [null, "Work 2\nWork 6", null],
+        "competencies": "4 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1"],
+          "rows": [
+            ["Idea", ["2"], "2.0"],
+            ["Method", ["2+"], "2.3"],
+            ["Finish", ["2+"], "2.3"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "Developing (1.7)",
+        "colour": 2,
+        "move": [true, "From Emerging Since Nov 15"],
+        "line": "4,10.5 21.9,10.5 48.8,23.5 61.6,23.5 68,10.5 100,10.5",
+        "categories": [
+          ["Tests", "60%", "1.7", 42],
+          ["Labs", "40%", "1.7", 42]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.7", "Developing", 2],
+        "letter": null,
+        "owed": [null, "Work 7", null],
+        "competencies": "1 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1"],
+          "rows": [
+            ["Idea", ["—"], "—"],
+            ["Method", ["—"], "—"],
+            ["Finish", ["—"], "—"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "Extending (4.0)",
+        "colour": 4,
+        "move": [true, "From Developing Since Nov 15"],
+        "line": "4,20.6 21.9,26.9 48.8,30 61.6,30 68,4 93.6,4 100,4",
+        "categories": [
+          ["Tests", "60%", "2.6", 66],
+          ["Labs", "40%", "3.0", 67]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["4.0", "Extending", 4],
+        "letter": null,
+        "owed": [null, null, "Work 9"],
+        "competencies": "4 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1"],
+          "rows": [
+            ["Idea", ["4−"], "3.7"],
+            ["Method", ["2+"], "2.3"],
+            ["Finish", ["2−"], "1.7"]
+          ]
+        }
+      ]
+    },
+    "s4": {
+      "card": {
+        "grade": "Proficient (3.3)",
+        "colour": 3,
+        "move": [true, "From Emerging Since Nov 15"],
+        "line": "4,30 52.8,30 60.7,4 92.1,4 100,4",
+        "categories": [
+          ["Tests", "60%", "2.7", 24],
+          ["Labs", "40%", "1.1", 13]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [
+          ["Work 8", "Oct 1", null],
+          ["Work 6", "Dec 10", null]
+        ],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.3", "Proficient", 3],
+        "letter": null,
+        "owed": ["Work 6\nWork 8", "Work 5", null],
+        "competencies": "3 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1"],
+          "rows": [
+            ["Idea", ["2−"], "1.7"],
+            ["Method", ["—"], "—"],
+            ["Finish", ["1"], "1.0"]
+          ]
+        }
+      ]
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["—", "No Evidence", 0],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "Not Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1"],
+          "rows": [
+            ["Idea", ["—"], "—"],
+            ["Method", ["—"], "—"],
+            ["Finish", ["—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "by dice 5, Letter": {
+    "s1": {
+      "card": {
+        "grade": "B 80%",
+        "colour": 3,
+        "move": [true, "7% Since Nov 15"],
+        "line": "4,4 21.9,25.3 61.6,25.3 68,30 93.6,19.8 100,19.8",
+        "categories": [
+          ["Tests", "60%", "B 83%", 83],
+          ["Labs", "40%", "B 74%", 74]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["B", "80%"],
+        "owed": [null, "Work 5", null],
+        "competencies": "3 of 4 Scored"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "C+ 72%",
+        "colour": 2,
+        "move": [true, "23% Since Nov 15"],
+        "line": "4,4 21.9,30 61.6,30 80.8,26.4 93.6,18.3 100,18.3",
+        "categories": [
+          ["Tests", "60%", "B 81%", 81],
+          ["Labs", "40%", "C- 59%", 59]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["C+", "72%"],
+        "owed": [null, null, "Work 4"],
+        "competencies": "3 of 4 Scored"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "B 80%",
+        "colour": 3,
+        "move": [true, "80% Since Nov 15"],
+        "line": "4,30 61.6,30 68,8.2 93.6,4 100,4",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "B 80%", 80]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["B", "80%"],
+        "owed": [null, "Work 3\nWork 7", "Work 6"],
+        "competencies": "3 of 4 Scored"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "C- 56%",
+        "colour": 1,
+        "move": [true, "42% Since Nov 15"],
+        "line": "4,4 21.9,30 61.6,30 68,24.3 80.8,22.1 93.6,17.3 100,17.3",
+        "categories": [
+          ["Tests", "60%", "C- 56%", 56],
+          ["Labs", "40%", "C- 56%", 56]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "56%"],
+        "owed": [null, null, "Work 1\nWork 6"],
+        "competencies": "3 of 4 Scored"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "IE 44%",
+        "colour": 1,
+        "move": [true, "44% Since Nov 15"],
+        "line": "4,30 21.9,30 61.6,30 80.8,22.3 93.6,4 100,4",
+        "categories": [
+          ["Tests", "60%", "C 64%", 64],
+          ["Labs", "40%", "IE 13%", 13]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 4", "Oct 15", "+26%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "C+ 70%", 2]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "44%"],
+        "owed": ["Work 4", "Work 1\nWork 2\nWork 3", null],
+        "competencies": "3 of 4 Scored"
+      }
+    }
+  },
+  "by dice 6, Both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (3.1 · F 38.3%)",
+        "colour": 3,
+        "move": null,
+        "line": "4,4 68,30 100,30",
+        "categories": [
+          ["Tests", "60%", "2.0 · F 38.3%", 38],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.1", "Proficient", 3],
+        "letter": ["F", "38.3%"],
+        "owed": ["Work 9", null, null],
+        "competencies": "3 of 4 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (2.8 · C- 50%)",
+        "colour": 3,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "2.0 · C- 50%", 50],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.8", "Proficient", 3],
+        "letter": ["C-", "50%"],
+        "owed": [null, "Work 7", null],
+        "competencies": "2 of 4 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Developing (2.4 · F 27.5%)",
+        "colour": 2,
+        "move": null,
+        "line": "4,17 68,17 100,17",
+        "categories": [
+          ["Tests", "60%", "1.0 · F 27.5%", 28],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.4", "Developing", 2],
+        "letter": ["F", "27.5%"],
+        "owed": [null, "Work 3\nWork 5", "Work 1"],
+        "competencies": "3 of 4 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Developing (2.0 · B 77.5%)",
+        "colour": 2,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "3.0 · B 77.5%", 78],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": ["B", "77.5%"],
+        "owed": ["Work 4", "Work 6", null],
+        "competencies": "2 of 4 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": ["—", "—"],
+        "owed": [null, null, null],
+        "competencies": "1 of 4 Proficient"
+      }
+    }
+  },
+  "by dice 7, Proficiency": {
+    "s1": {
+      "card": {
+        "grade": "Emerging (1.4)",
+        "colour": 1,
+        "move": null,
+        "line": "4,21.7 20.9,15.9 35.6,12.3 57.8,12.3 68.4,12.3 100,12.3",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["Work 7", "Nov 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.4", "Emerging", 1],
+        "letter": null,
+        "owed": ["Work 7", "Work 9", null],
+        "competencies": "0 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 7"],
+          "rows": [
+            ["Idea", ["2−", "—"], "1.7"],
+            ["Method", ["—", "—"], "—"],
+            ["Finish", ["—", "—"], "—"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "Proficient (3.0)",
+        "colour": 3,
+        "move": null,
+        "line": "4,30 20.9,13.8 35.6,4 68.4,4 100,4",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.0", "Proficient", 3],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "2 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 7"],
+          "rows": [
+            ["Idea", ["3", "—"], "3.0"],
+            ["Method", ["4−", "—"], "3.7"],
+            ["Finish", ["1", "—"], "1.0"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "Developing (2.0)",
+        "colour": 2,
+        "move": [false, "From Proficient Since Nov 15"],
+        "line": "4,4 20.9,14.7 35.6,15.1 57.8,18.4 68.4,18.4 84.2,30 100,30",
+        "categories": [],
+        "heads": ["Missing Work"],
+        "missing": [["Work 1", "Oct 15", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": null,
+        "owed": ["Work 1", null, null],
+        "competencies": "2 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 7"],
+          "rows": [
+            ["Idea", ["—", "2−"], "1.7"],
+            ["Method", ["—", "3"], "3.0"],
+            ["Finish", ["—", "—"], "—"]
+          ]
+        }
+      ]
+    },
+    "s4": {
+      "card": {
+        "grade": "Developing (1.9)",
+        "colour": 2,
+        "move": [false, "From Proficient Since Nov 15"],
+        "line": "4,4 20.9,8.9 35.6,8.7 57.8,19.5 68.4,19.5 84.2,30 100,30",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.9", "Developing", 2],
+        "letter": null,
+        "owed": [null, null, "Work 4"],
+        "competencies": "1 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 7"],
+          "rows": [
+            ["Idea", ["3+", "—"], "3.3"],
+            ["Method", ["3+", "1"], "1.8"],
+            ["Finish", ["2+", "1"], "1.4"]
+          ]
+        }
+      ]
+    },
+    "s5": {
+      "card": {
+        "grade": "Developing (1.7)",
+        "colour": 2,
+        "move": null,
+        "line": "4,4 20.9,23.2 35.6,17.4 57.8,23.7 68.4,23.7 84.2,30 100,30",
+        "categories": [],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["1.7", "Developing", 2],
+        "letter": null,
+        "owed": [null, null, null],
+        "competencies": "1 of 4 Proficient"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 7"],
+          "rows": [
+            ["Idea", ["—", "3"], "3.0"],
+            ["Method", ["2+", "1"], "1.4"],
+            ["Finish", ["3−", "2−"], "2.0"]
+          ]
+        }
+      ]
+    }
+  },
+  "by dice 8, Letter": {
+    "s1": {
+      "card": {
+        "grade": "IE 49.7%",
+        "colour": 1,
+        "move": [true, "23% Since Nov 15"],
+        "line": "4,4 35.6,30 68.4,30 73.6,30 88.4,7.5 100,7.5",
+        "categories": [
+          ["Tests", "60%", "C 65%", 65],
+          ["Labs", "40%", "IE 26.7%", 27]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 5", "Oct 15", "+11%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "C 60.3%", 2]
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "49.7%"],
+        "owed": ["Work 5\nWork 9", "Work 3\nWork 8", null],
+        "competencies": "4 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 3"],
+          "rows": [
+            ["Idea", ["3", "—"], "75%"],
+            ["Method", ["1+", "—"], "33%"],
+            ["Finish", ["2", "—"], "50%"]
+          ]
+        }
+      ]
+    },
+    "s2": {
+      "card": {
+        "grade": "IE 32%",
+        "colour": 1,
+        "move": [false, "15% Since Nov 15"],
+        "line": "4,4 35.6,4 57.8,14.3 68.4,14.3 73.6,14.3 88.4,30 100,30",
+        "categories": [
+          ["Tests", "60%", "IE 22%", 22],
+          ["Labs", "40%", "IE 46.9%", 47]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "32%"],
+        "owed": [null, null, "Work 9"],
+        "competencies": "4 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 3"],
+          "rows": [
+            ["Idea", ["2+", "1"], "42%"],
+            ["Method", ["1+", "4"], "67%"],
+            ["Finish", ["4", "1+"], "67%"]
+          ]
+        }
+      ]
+    },
+    "s3": {
+      "card": {
+        "grade": "IE 31%",
+        "colour": 1,
+        "move": [true, "29% Since Nov 15"],
+        "line": "4,30 28,30 40,30 73.6,4 100,4",
+        "categories": [
+          ["Tests", "60%", "C- 50%", 50],
+          ["Labs", "40%", "IE 2.5%", 3]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Work 2", "Nov 20", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["IE", "31%"],
+        "owed": ["Work 2", null, null],
+        "competencies": "4 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 3"],
+          "rows": [
+            ["Idea", ["—", "4−"], "92%"],
+            ["Method", ["—", "3−"], "67%"],
+            ["Finish", ["—", "3"], "75%"]
+          ]
+        }
+      ]
+    },
+    "s4": {
+      "card": {
+        "grade": "C- 52.7%",
+        "colour": 1,
+        "move": null,
+        "line": "4,6.1 35.6,27.9 68.4,27.9 73.6,27.9 88.4,27.9 100,27.9",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "C- 52.7%", 53]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Work 2", "Nov 20", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": null,
+        "letter": ["C-", "52.7%"],
+        "owed": ["Work 2", "Work 3\nWork 7\nWork 8\nWork 9", null],
+        "competencies": "4 of 4 Scored"
+      },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 3"],
+          "rows": [
+            ["Idea", ["—", "—"], "—"],
+            ["Method", ["3−", "—"], "67%"],
+            ["Finish", ["3", "—"], "75%"]
+          ]
+        }
+      ]
+    },
+    "s5": {
+      "card": {
+        "grade": "No Evidence",
+        "colour": -1,
+        "move": null,
+        "line": "",
+        "categories": [
+          ["Tests", "60%", "—", 0],
+          ["Labs", "40%", "—", 0]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": { "level": null, "letter": ["—", "—"], "owed": [null, null, null], "competencies": "Not Scored" },
+      "rubrics": [
+        {
+          "name": "Shared Rubric",
+          "work": ["Work 1", "Work 3"],
+          "rows": [
+            ["Idea", ["—", "—"], "—"],
+            ["Method", ["—", "—"], "—"],
+            ["Finish", ["—", "—"], "—"]
+          ]
+        }
+      ]
+    }
+  },
+  "by dice 9, Both": {
+    "s1": {
+      "card": {
+        "grade": "Proficient (2.5 · IE 33%)",
+        "colour": 3,
+        "move": [true, "3% Since Nov 15"],
+        "line": "4,4 37,30 52.8,30 92.1,26.1 100,26.1",
+        "categories": [
+          ["Tests", "60%", "2.7 · C- 56%", 56],
+          ["Labs", "40%", "1.0 · IE 0%", 0]
+        ],
+        "heads": ["Missing Work"],
+        "missing": [["Work 4", "Nov 5", null]],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["2.5", "Proficient", 3],
+        "letter": ["IE", "33%"],
+        "owed": ["Work 4", "Work 5", null],
+        "competencies": "2 of 4 Proficient"
+      }
+    },
+    "s2": {
+      "card": {
+        "grade": "Extending (3.8 · C+ 72%)",
+        "colour": 4,
+        "move": [false, "1% Since Nov 15"],
+        "line": "4,17 37,15.7 52.8,15.7 82.7,18.3 92.1,17 100,17",
+        "categories": [
+          ["Tests", "60%", "2.9 · C 63%", 63],
+          ["Labs", "40%", "3.8 · A 86%", 86]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 5", "Dec 10", "+2%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "B 74%", 3]
+      },
+      "header": {
+        "level": ["3.8", "Extending", 4],
+        "letter": ["C+", "72%"],
+        "owed": ["Work 5", null, null],
+        "competencies": "4 of 4 Proficient"
+      }
+    },
+    "s3": {
+      "card": {
+        "grade": "Extending (3.5 · C- 51%)",
+        "colour": 4,
+        "move": [true, "1% Since Nov 15"],
+        "line": "4,10.5 37,19.6 52.8,19.6 82.7,23.5 92.1,18.3 100,18.3",
+        "categories": [
+          ["Tests", "60%", "2.0 · IE 35%", 35],
+          ["Labs", "40%", "2.7 · B 75%", 75]
+        ],
+        "heads": [],
+        "missing": [],
+        "more": "",
+        "withAll": null
+      },
+      "header": {
+        "level": ["3.5", "Extending", 4],
+        "letter": ["C-", "51%"],
+        "owed": [null, "Work 5", null],
+        "competencies": "3 of 4 Proficient"
+      }
+    },
+    "s4": {
+      "card": {
+        "grade": "Developing (2.0 · C- 54%)",
+        "colour": 2,
+        "move": [false, "11% Since Nov 15"],
+        "line": "4,4.7 37,15.1 52.8,15.1 82.7,26.8 92.1,29.4 100,29.4",
+        "categories": [
+          ["Tests", "60%", "2.3 · C- 55%", 55],
+          ["Labs", "40%", "2.4 · C- 52%", 52]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [
+          ["Work 7", "Dec 4", "+9%"],
+          ["Work 8", "Oct 15", "+7%"]
+        ],
+        "more": "",
+        "withAll": ["With All 2 Handed In", "C+ 70%", 2]
+      },
+      "header": {
+        "level": ["2.0", "Developing", 2],
+        "letter": ["C-", "54%"],
+        "owed": ["Work 7\nWork 8", "Work 4", null],
+        "competencies": "1 of 4 Proficient"
+      }
+    },
+    "s5": {
+      "card": {
+        "grade": "Proficient (3.4 · B 83%)",
+        "colour": 3,
+        "move": [false, "1% Since Nov 15"],
+        "line": "4,14.4 37,18.3 52.8,18.3 92.1,19.6 100,19.6",
+        "categories": [
+          ["Tests", "60%", "3.3 · B 83%", 83],
+          ["Labs", "40%", "3.7 · B 83%", 83]
+        ],
+        "heads": ["Missing Work", "If Handed In"],
+        "missing": [["Work 4", "Nov 5", "+3%"]],
+        "more": "",
+        "withAll": ["With It Handed In", "A 86%", 4]
+      },
+      "header": {
+        "level": ["3.4", "Proficient", 3],
+        "letter": ["B", "83%"],
+        "owed": ["Work 4", "Work 7\nWork 9", null],
+        "competencies": "2 of 4 Proficient"
+      }
+    }
+  }
+}
