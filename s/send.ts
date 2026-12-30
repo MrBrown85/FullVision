@@ -46,6 +46,7 @@
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and the send it belongs to must still be the one showing. */
 import { esc } from '../shared/html.ts';
+import { mayWipe } from './kept-sign-in.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -990,7 +991,12 @@ export interface StudentSendState {
     return saveAll(Object.assign({}, send, { pages: [] }));
   }
 
-  function wipeDevice() {
+  function wipeDevice(mine: (enrollment: string) => boolean) {
+    // Somebody has signed in since, on another tab: theirs stays.
+    if (!mine(''))
+      return onDevice(st =>
+        st.list().then(rows => st.remove(rows.filter(r => mine(r.enrollment as string)).map(r => r.id))),
+      );
     pageState.device = null;
     if (pageState.storeFn) return pageState.storeFn.clear();
     try {
@@ -2056,13 +2062,6 @@ export interface StudentSendState {
       pageState.S.send = null;
       pageState.S.sendAsk = null;
       pageState.running = {};
-      if (act === 'card-done') {
-        pageState.S.demoSent = {};
-        letGo();
-        pageState.thumbs = {};
-        pageState.thumbsAsked = {};
-        if (pageState.realSeen) wipeDevice();
-      }
       return;
     }
     if (act === 'send-open' || act === 'revise-open') return open(attr('data-piece'), false);
@@ -2162,14 +2161,14 @@ export interface StudentSendState {
       // A new state is a sign-out (StudentPage.reset: Log Out, Log Out in another tab, another card,
       // signed_out): the last student's unfinished sends and thumbnails go with it, so coming
       // back online sends nothing of theirs under the next student, and so do the photos this device
-      // kept for them (ruling 138, "Yes, wipe them").
+      // kept for them (ruling 138, "Yes, wipe them"), never another's (s/kept-sign-in.ts).
       if (state !== pageState.S) {
         pageState.running = {};
         window.SendNote.clear();
         pageState.thumbs = {};
         pageState.thumbsAsked = {};
         letGo();
-        if (pageState.realSeen) wipeDevice();
+        if (pageState.realSeen) wipeDevice(mayWipe(pageState.S));
       }
       pageState.S = state;
     },

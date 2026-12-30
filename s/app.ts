@@ -49,6 +49,7 @@
 import { StudentDemoLearning } from './demo-learning.ts';
 import { demoScienceRubrics } from './demo-rubrics.ts';
 import { esc } from '../shared/html.ts';
+import { dropAnySignIn, dropSignIn, endsAt, readStored } from './kept-sign-in.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -1143,7 +1144,7 @@ export interface StudentAppState {
      (Colin, Dec 7; docs/decisions/2026-12-07-card-stays-signed-in.md). An end comes only from a server
      from before that. `size` is the Text Size and `badge` the App Icon Count chosen in Settings, which
      go with the session. `kept` is true once it is in localStorage, where the next visit and the
-     device's other tabs read it. Nothing else of the card path is stored. */
+     device's other tabs read it (s/kept-sign-in.ts). Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
@@ -1168,27 +1169,6 @@ export interface StudentAppState {
     return now == null ? Date.now() : now;
   }
 
-  function readStored() {
-    try {
-      var v = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-      if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
-      var stored: StudentAppSession = { token: v.t, expires: String(v.x || ''), enrollment: v.e, kept: true };
-      stored.size = sizeOf(v.z);
-      stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
-      return endsAt(stored) == null ? null : stored;
-    } catch (e) {
-      return null; // no storage (a private window): the session lasts while this tab is open
-    }
-  }
-
-  /* When a session ends, in milliseconds: Infinity for a session with no
-     end (it lasts until Log Out), null for an end this page cannot read. */
-  function endsAt(s: StudentAppSession) {
-    if (!s.expires) return Infinity;
-    var t = Date.parse(String(s.expires).replace(/(\.\d{3})\d+/, '$1'));
-    return isFinite(t) ? t : null;
-  }
-
   /* Why a session is over at `now`: 'ended' (the end a server gave it has
      come), or '' while it is live. Nothing on the device ends a session
      with no end: only Log Out, another card recognised, or the server
@@ -1211,6 +1191,10 @@ export interface StudentAppState {
       /* a private window: this tab only */
     }
   }
+  // One kept already, changed (its class, its end): kept again only while it is still the device's.
+  function keepAgain(s: StudentAppSession) {
+    if (s.kept && readStored()?.token === s.token) keep(s);
+  }
 
   // The one thing this page writes to the device, and the one place it does.
   function write(s: StudentAppSession) {
@@ -1220,8 +1204,9 @@ export interface StudentAppState {
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
   }
 
-  // `stored` false leaves another student's session, kept by another tab, where it is.
-  function forget(stored?: StudentAppSession | false | null) {
+  // This tab's sign-in goes, and what it kept. One another tab has made since stays (s/kept-sign-in.ts).
+  function forget() {
+    dropSignIn(pageState.session);
     // A questionnaire's draft from a card's page goes too (student.js): it is this tab's student's.
     StudentPage.wipeCardDrafts();
     // Quiz answers still waiting to be saved are this student's too, and their savers stop (s/quiz.js).
@@ -1234,12 +1219,6 @@ export interface StudentAppState {
     stopCamera();
     stopClocks();
     stopWatchingRows();
-    if (stored === false) return;
-    try {
-      localStorage.removeItem(SESSION_KEY);
-    } catch (e) {
-      /* nothing kept */
-    }
   }
 
   // Done on the server: the session's row is deleted. Nothing waits on it.
@@ -1287,6 +1266,7 @@ export interface StudentAppState {
     endOnServer(pageState.ending);
     if (shown && shown.token !== pageState.ending) endOnServer(shown.token);
     forget();
+    dropAnySignIn();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     pageState.S.page = null;
     pageState.S.reply = null;
@@ -1296,11 +1276,11 @@ export interface StudentAppState {
      the card's first screen is drawn, with `message` if the student did not
      ask for it. Demo Mode starts the sample again. `done` (the student
      pressed Done) draws After Done instead, in Demo Mode too. */
-  function leave(message: string, stored?: StudentAppSession | false | null, done?: boolean) {
+  function leave(message: string, done?: boolean) {
     var hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
-    forget(pageState.S.demo ? false : stored);
+    forget();
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
     if (done) {
@@ -1326,7 +1306,7 @@ export interface StudentAppState {
     var stored = s && s.kept ? readStored() : null;
     var others = !!(stored && stored.token !== (s as StudentAppSession).token);
     if (s && (!s.kept || (stored && !others))) endOnce(s.token);
-    leave(message, others ? false : undefined, done);
+    leave(message, done);
   }
 
   /* The card's own screens that show, or are opening, the session's page.
@@ -1354,8 +1334,7 @@ export interface StudentAppState {
     if (pageState.session.kept) {
       var stored = readStored();
       // Done in another tab, or another student signed in there.
-      if (!stored) return leave(MESSAGES.signed_out);
-      if (stored.token !== pageState.session.token) return leave(MESSAGES.signed_out, false);
+      if (!stored || stored.token !== pageState.session.token) return leave(MESSAGES.signed_out);
       // A Text Size chosen in another tab of this session.
       adoptSize(stored);
     }
@@ -1678,7 +1657,7 @@ export interface StudentAppState {
     StudentPage.newTurn();
     stopWatchingRows();
     pageState.session.enrollment = enrollment;
-    if (pageState.session.kept) keep(pageState.session);
+    keepAgain(pageState.session);
     pageState.S.page = null;
     pageState.S.reply = null;
     pageState.S.realForms = null;
@@ -2162,7 +2141,7 @@ export interface StudentAppState {
       // The session's end as the server has it now: none (null) since Dec 7, so an end a session had goes.
       if ('expires_at' in res && String(res.expires_at || '') !== mine.expires) {
         mine.expires = String(res.expires_at || '');
-        if (mine.kept) keep(mine);
+        keepAgain(mine);
       }
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
          class has one (s/bulletins.js, openingTab). The only place the opening tab is chosen: an answer
@@ -2341,7 +2320,8 @@ export interface StudentAppState {
     }
     pageState.session.enrollment = e;
     if ('expires_at' in res) pageState.session.expires = String(res.expires_at || '');
-    if (!pageState.S.demo) keep(pageState.session);
+    // The same sign-in, joined, is kept again; one the server started anew is this device's now.
+    if (!pageState.S.demo) (res.session_token ? keep : keepAgain)(pageState.session);
     pageState.S.page = null;
     pageState.S.reply = null;
     if (typeof StudentData !== 'undefined') StudentData.use(null);
@@ -2432,11 +2412,11 @@ export interface StudentAppState {
       return false;
     }
     setTitle();
+    pageState.session = stored;
     if (over(stored)) {
       leave(MESSAGES.signed_out);
       return true;
     }
-    pageState.session = stored;
     // The Text Size the student chose, kept with the session.
     pageState.S.textSize = stored.size as string;
     pageState.S.heading = TITLE;
@@ -2623,6 +2603,7 @@ export interface StudentAppState {
       pageState.S = state;
     },
     test: {
+      SESSION_KEY: SESSION_KEY,
       demoClass: demoClass,
       demoPage: demoPage,
       demoBirthday: demoBirthday,
@@ -2643,7 +2624,6 @@ export interface StudentAppState {
         return pageState.scanning;
       },
       SCAN_EVERY_MS: SCAN_EVERY_MS,
-      SESSION_KEY: SESSION_KEY,
       DEMO: DEMO,
     },
   });

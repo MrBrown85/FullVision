@@ -1,7 +1,7 @@
 {
-  "lines": 2201,
+  "lines": 2200,
   "functions": {
-    "onClick": 64,
+    "onClick": 57,
     "refused": 77,
     "resume": 106,
     "shrink": 59,

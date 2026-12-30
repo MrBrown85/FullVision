@@ -87,6 +87,7 @@ import './settings.ts';
 import './seen-watch.ts';
 import './keyboard-settle.ts';
 import './row-owner-demo.ts';
+import './kept-sign-in.ts';
 import './demo-learning.ts';
 import './demo-rubrics.ts';
 import './app.ts';

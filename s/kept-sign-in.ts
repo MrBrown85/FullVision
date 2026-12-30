@@ -1,0 +1,62 @@
+// @ts-check
+/* kept-sign-in.ts: the one student's sign-in this device keeps (localStorage, 'fv-s-session'), and what a sign-out
+   may take away.
+
+   s/app.ts signs in and out, and writes it.
+
+   A device keeps one sign-in, and its tabs share it. A tab left open on a sign-in that is over may still sign out or
+   tidy up after another student has signed in on a newer tab. So each is done for the sign-in the tab began with,
+   and leaves another's alone: dropSignIn and mayWipe (live-faults.md, G34). */
+import { StudentSettings } from './settings.ts';
+import type { StudentAppSession } from './app.ts';
+import type { StudentPageState } from './student.ts';
+
+const SESSION_KEY = 'fv-s-session';
+
+/** The sign-in the device keeps, or null. */
+export function readStored(): StudentAppSession | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+    if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
+    const stored: StudentAppSession = { token: v.t, expires: String(v.x || ''), enrollment: v.e, kept: true };
+    stored.size = StudentSettings.sizeOf(v.z);
+    stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
+    return endsAt(stored) == null ? null : stored;
+  } catch (e) {
+    return null; // no storage (a private window): the session lasts while this tab is open
+  }
+}
+
+/** When a session ends, in milliseconds: Infinity for a session with no end (it lasts until Sign Out), null for an
+    end this page cannot read. */
+export function endsAt(s: StudentAppSession): number | null {
+  if (!s.expires) return Infinity;
+  const t = Date.parse(String(s.expires).replace(/(\.\d{3})\d+/, '$1'));
+  return isFinite(t) ? t : null;
+}
+
+/** Signed out of `mine`: the device forgets it. A newer sign-in, another tab's, stays. */
+export function dropSignIn(mine: StudentAppSession | null): void {
+  const there = readStored();
+  if (!there || there.token === mine?.token) dropAnySignIn();
+}
+
+/** Any sign-in the device keeps, forgotten: a card has been recognised here. */
+export function dropAnySignIn(): void {
+  try {
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {
+    /* nothing kept */
+  }
+}
+
+/** What of the students' work on the device a sign-out may wipe, asked once its own sign-in is gone. `state` is the
+    page's state as it was. With nobody signed in, all of it (ruling 138); once somebody has signed in on another tab,
+    only the student's own; and nothing when that is the same student. */
+export function mayWipe(state: StudentPageState | null | undefined): (enrollment: string) => boolean {
+  const next = readStored()?.enrollment;
+  if (!next) return () => true;
+  const page = state?.page;
+  const own = page ? [page.student.id, ...(page.classes ?? []).map(c => c.enrollmentId)] : [];
+  return enrollment => !own.includes(next) && own.includes(enrollment);
+}
