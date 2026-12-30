@@ -117,6 +117,31 @@ describe('shared/supabase.ts', () => {
     expect(await gone()).toBe(true);
   });
 
+  it('and Sign Out takes this teacher’s saves off the device, but not what another has yet to send', async () => {
+    load();
+    const anothers = 'fv-outbox-aside-11111111-1111-4111-8111-111111111111';
+    for (const key of ['fv-sync-queue-v1', 'gb-owner', 'sb-example-auth-token', anothers])
+      localStorage.setItem(key, '{}');
+    globalThis.v2Queue = { stats: () => ({ queued: 0, deadLettered: 0 }), flush: async () => ({}) };
+    globalThis.PhotoQueue = { wipe: async () => ({ ok: true }) };
+    await window.signOut({ force: true });
+    expect(Array.from({ length: localStorage.length }, (_, at) => localStorage.key(at))).toEqual([anothers]);
+  });
+
+  it('and a sign-in that ended leaves who was here last, for the saves still theirs, and nothing else of their classes', async () => {
+    load();
+    const [ana, queue] = ['11111111-1111-4111-8111-111111111111', '{"entries":[]}'];
+    for (const key of ['gb-courses', 'gb-scores-c1', 'gb_theme']) localStorage.setItem(key, '{}');
+    localStorage.setItem('gb-owner', ana);
+    localStorage.setItem('fv-sync-queue-v1', queue);
+    getUser = async () => ({ data: { user: null }, error: { status: 401, name: 'AuthApiError', message: 'expired' } });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    void window.requireAuth();
+    const left = () =>
+      Object.fromEntries(Object.keys(localStorage._store).map(key => [key, localStorage.getItem(key)]));
+    await vi.waitFor(() => expect(left()).toEqual({ 'gb-owner': ana, 'fv-sync-queue-v1': queue }));
+  });
+
   it('when the session has expired', async () => {
     load();
     await open(DB);

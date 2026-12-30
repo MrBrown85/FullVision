@@ -235,7 +235,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/link-nav.js`
 - `shared/loading-screen.ts`: the loading screen's logo and line
 - `shared/app-level.ts`: this copy's version, sent with every call
-- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/unfinished.ts`: the keys that hold something begun and not finished, which outlast a sign-in that ends by itself (`door/setAside.ts` puts them by when someone else signs in). It also imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token
+- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/unfinished.ts`: the keys that hold something begun and not finished, which outlast a sign-in that ends by itself (`door/setAside.ts` puts them by when someone else signs in). It also imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token. The save queue asks the last one too, so a save waits whenever a call says the sign-in has ended
 - `shared/constants.ts`: scales, labels, BC designations
 - `shared/points-typed.ts`: says why a typed number was not saved as a score
 - `shared/line-icons-more.ts`
@@ -327,7 +327,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/data-curriculum-index.ts`
 - `shared/outbox-mirror.ts`: the tab's copy of the outbox
 - `shared/change-age.ts`: how old a change is, so the newer wins
-- `shared/offline-queue.ts`: the outbox, `window.v2Queue`
+- `shared/offline-queue.ts`: the outbox, `window.v2Queue`. It imports `shared/outbox-aside.ts`: whose the outbox's saves are, and where one teacher's wait while another is signed in
 - `shared/overwrite-count.ts`: counts older scores landing over newer ones
 - `shared/auto-update.ts`: reloads a long-open tab after a deploy
 - `shared/app-old.ts`: a copy too old for the server

@@ -191,6 +191,7 @@ const ONLY_HERE = [
   'fv-idmap-v1', // local ids and the server ids they became
   'fv-sync-queue-v1', // the outbox, when IndexedDB is off
   'fv-sync-dead-letter-v1', // its refused saves
+  'fv-outbox-aside-', // another teacher's, until they sign in here again (outbox-aside.ts)
   'fv-oq-j:', // its notes
   // Demo Mode and a class with no server: the only place these are kept.
   'gb-student-cards-',
@@ -280,7 +281,7 @@ const VIEW = [
   // Recently Deleted's count for a class, as its last load said: shows the ⋯ menu's item (shared/data-recently-deleted.js).
   'gb-deleted-count-',
   // Notes this device keeps for itself.
-  'gb-owner', // the teacher whose copies these are
+  'gb-owner', // the teacher whose copies these are, the last signed in here (outbox-aside.ts asks it too)
   'fv-sent-up:', // a first send this device has made for a class, by part (student-records-sync.js, server-copy.js)
   'device-only-count', // the day of its last report and its tallies, counts only (shared/device-only-count.js)
   'gb-class-opened', // when each class was last opened, for what to load first

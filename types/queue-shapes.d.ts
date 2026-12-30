@@ -62,6 +62,8 @@ interface QueueEntry {
   reloaded?: boolean;
   /** The one more try after a reload. */
   last_try?: boolean;
+  /** Made with nobody signed in: `owner` is the last teacher here, if this device knows one. */
+  no_sign_in?: boolean;
   /** The tab whose start-up re-check this entry waits on. */
   held?: string;
   /** The number of the app that queued it (shared/app-level.ts); none: an app from before it had one. */
