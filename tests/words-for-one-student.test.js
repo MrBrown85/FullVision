@@ -694,3 +694,141 @@ it('a comment typed while she is graded separately and undone: the pair’s word
     ['', ''],
   ]);
 });
+
+/* Groups students make themselves, with a code: nobody saves them, so nothing is noted as they are made. */
+const JOINED = '2026-10-06T09:00:00Z';
+const team = (id, ...members) => [
+  {
+    thing: 'team',
+    id,
+    fields: {
+      work: LAB,
+      code: 'BCDF',
+      startedBy: members[0],
+      members: members.map(student => ({ student, joined: JOINED, left: null })),
+      needsOk: false,
+      askedAt: JOINED,
+      answer: null,
+    },
+  },
+];
+const makeTeam = (...members) => parts.things.make(ID, team('team', ...members));
+const OWN_GROUPS = { ...LEVELS, selfGroups: 'yes' };
+/** As it was written before anything was noted. */
+const wroteBefore = (student, part, put, more = {}) =>
+  parts.changes.add(ID, [{ student, work: LAB, part, put, ...more }]);
+
+it.each([
+  [
+    'written now',
+    () => {
+      typed.typeComment(ANA, 'See me, Ana.');
+      marking.giveRowComment(ANA, 'plan', 'comment', 'Ana, plan first.');
+    },
+  ],
+  [
+    'written before it was noted whose they are',
+    () => {
+      wroteBefore('ana', 'comment', 'See me, Ana.');
+      wroteBefore('ana', 'line', 'Ana, plan first.', { competency: 'plan' });
+    },
+  ],
+])('a comment to one who works alone stays hers when she and another make a group: %s', async (_, write) => {
+  parts = await open(OWN_GROUPS);
+  write();
+  makeTeam('ana', 'ben');
+  // The group's boxes don't show it, from the moment they are a group.
+  const boxes = marking.readBoxes(ID, 'ana', LAB);
+  expect([boxes.comment, boxes.own, boxes.rows.plan.comment]).toEqual(['', 'See me, Ana.', '']);
+  typed.typeRowLevel(ANA, 'ask', 3);
+  expect([levels('ask'), comments(), lines()]).toEqual([
+    [3, 3],
+    ['See me, Ana.', ''],
+    ['Ana, plan first.', ''],
+  ]);
+  undo.undoLast(ID);
+  undo.redoLast(ID);
+  // He is Missing and back, set apart and back, and a third joins: still nobody has it but her.
+  marks.setStatus(BEN, 'missing');
+  marks.setStatus(BEN, null);
+  groupRows.gradeSeparately(BEN);
+  groupRows.backToGroup(BEN);
+  parts.things.make(ID, team('team', 'ana', 'ben', 'cal'));
+  typed.typeRowLevel(BEN, 'ask', 2);
+  expect([comments(), marks.readMark(CAL).comment]).toEqual([['See me, Ana.', ''], '']);
+  expect(marks.readMark(CAL).levels.ask.level).toBe(2);
+  // Written for the group, it reaches all of it.
+  graderAct.commentLeft(ANA, 'Good group work.');
+  marks.setStatus(CAL, 'missing');
+  marks.setStatus(CAL, null);
+  expect([comments(), marks.readMark(CAL).comment]).toEqual([
+    [both('Good group work.', 'See me, Ana.'), 'Good group work.'],
+    'Good group work.',
+  ]);
+});
+
+it('a comment for a group students made reaches one who was out, one graded separately and one who joins later', async () => {
+  parts = await open(OWN_GROUPS);
+  makeTeam('ana', 'ben');
+  marks.setStatus(BEN, 'missing');
+  graderAct.commentLeft(ANA, 'Good group work.');
+  marks.setStatus(BEN, null);
+  expect(comments()).toEqual(['Good group work.', 'Good group work.']);
+  groupRows.gradeSeparately(BEN);
+  graderAct.commentLeft(ANA, 'Even better.');
+  graderAct.rowCommentLeft(ANA, 'plan', 'comment', 'Plan together.');
+  groupRows.backToGroup(BEN);
+  parts.things.make(ID, team('team', 'ana', 'ben', 'cal'));
+  typed.typeRowLevel(BEN, 'ask', 2);
+  expect([comments(), lines(), marks.readMark(CAL).comment]).toEqual([
+    ['Even better.', 'Even better.'],
+    ['Plan together.', 'Plan together.'],
+    'Even better.',
+  ]);
+});
+
+it('hers stays hers when the teacher changes the group students made', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'comment', 'See me, Ana.');
+  makeTeam('ana', 'ben');
+  parts.teams.regroup(ID, LAB, [['ana', 'ben', 'cal']]);
+  typed.typeRowLevel(ANA, 'ask', 2);
+  expect(levels('ask')).toEqual([2, 2]);
+  expect([comments(), marks.readMark(CAL).comment]).toEqual([['See me, Ana.', ''], '']);
+});
+
+it('written to her while her partner is off the roster, it is hers when he is back', async () => {
+  parts = await open({ ...LEVELS, way: 'pair', groups: [['ana', 'ben']] });
+  parts.things.set(ID, 'student', 'ben', { here: false });
+  graderAct.commentLeft(ANA, 'See me, Ana.');
+  expect(marking.readBoxes(ID, 'ana', LAB).comment).toBe('See me, Ana.');
+  parts.things.set(ID, 'student', 'ben', { here: true });
+  typed.typeRowLevel(ANA, 'plan', 3);
+  expect([levels('plan'), comments()]).toEqual([
+    [3, 3],
+    ['See me, Ana.', ''],
+  ]);
+});
+
+it('hers stays hers when the teacher saves groups in the form, and then says No to the one students made', async () => {
+  parts = await open(OWN_GROUPS);
+  wroteBefore('ana', 'comment', 'See me, Ana.');
+  makeTeam('ana', 'ben');
+  parts.work.set(ID, LAB, { way: 'pair', groups: [['ana', 'ben']] });
+  parts.teams.answer(ID, 'team', 'no');
+  typed.typeRowLevel(ANA, 'ask', 2);
+  expect([levels('ask'), comments()]).toEqual([
+    [2, 2],
+    ['See me, Ana.', ''],
+  ]);
+});
+
+it('the same words told to two, each alone, don’t reach a third once students may make groups', async () => {
+  parts = await open(LEVELS);
+  typed.typeComment(ANA, 'See me.');
+  typed.typeComment(BEN, 'See me.');
+  parts.work.set(ID, LAB, { selfGroups: 'yes' });
+  makeTeam('ana', 'ben', 'cal');
+  typed.typeRowLevel(ANA, 'ask', 2);
+  expect([comments(), marks.readMark(CAL).comment]).toEqual([['See me.', 'See me.'], '']);
+});

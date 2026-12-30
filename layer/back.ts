@@ -1,7 +1,7 @@
 // What Undo puts back of a press on marks, when other things have happened since
 // (docs/decisions/2026-12-29-undo-after-something-changed.md). Where withdrawing the press leaves each mark as it should be
 // now, it is withdrawn, and a newer mark from another device stays. Otherwise the marks are given, as any others are.
-import { isWords, notesBack, wordKeys, wordsOn } from './alone.ts';
+import { isWords, notesBack, toldApart, wordKeys, wordsOn } from './alone.ts';
 import type { Words } from './alone.ts';
 import { isAlike, isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, MarkState } from './change.ts';
@@ -74,9 +74,11 @@ class MarksBack implements Back {
   #didTo(cell: Cell): readonly Did[] {
     const now = this.#now(cell);
     const mine = this.#puts.filter(({ left }) => markKey(left) === markKey(cell));
-    const before = new Press(() => now);
-    for (const { left, was } of mine) before.put({ ...left, put: was });
-    const then = before.read(cell);
+    const work = this.#workOf(cell);
+    const before = this.#press();
+    for (const { left, was } of this.#puts) before.put({ ...left, put: was });
+    const read = (student: StudentId): MarkState => before.read({ ...cell, student });
+    const then = work ? toldApart(work, cell.student, read) : before.read(cell);
     const groups = wordKeys(then, now).filter(key => this.#isInOn(then, cell, rowOf(key)));
     if (mine.length) this.#then.set(markKey(cell), { mark: then, groups });
     const others = mine.filter(({ left }) => !isWords(left) && left.part !== 'wrote');

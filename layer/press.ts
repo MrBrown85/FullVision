@@ -15,10 +15,21 @@ export class Press {
     this.#before = before;
   }
 
+  /** Marks as they were, with only a note added. */
+  readonly #noted = new Map<string, MarkState>();
+
   /** Whether a teacher would see anything different once it is done. */
   get hasMoved(): boolean {
     const partsOf = (mark: MarkState) => Object.values(mark.parts);
-    return [...this.#now].some(([key, mark]) => !isAlike(partsOf(mark), partsOf(this.#before(key))));
+    const from = (key: string) => this.#noted.get(key) ?? this.#before(key);
+    return [...this.#now].some(([key, mark]) => !isAlike(partsOf(mark), partsOf(from(key))));
+  }
+
+  /** Notes whose the words on a mark are. It changes none, and is no press of its own to undo. */
+  note(edit: MarkEdit): void {
+    const key = markKey(edit);
+    this.#noted.set(key, layEdit(this.#noted.get(key) ?? this.#before(key), edit));
+    this.put(edit);
   }
 
   read(cell: Cell): MarkState {

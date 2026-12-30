@@ -22,7 +22,7 @@ import { rubricOf } from './rubricOf.ts';
 import type { WorkRubric } from './rubricOf.ts';
 import { levelsInOrder } from './results.ts';
 import { isOwnRow } from './rowsApart.ts';
-import { markOn } from './separate.ts';
+import { markOn, saidOn } from './separate.ts';
 import { typeRowComment, undoably } from './typed.ts';
 
 export type { Boxes, Marked, Marking, MarkingLevel, MarkingRow, RowComment, RowComments } from '../data-api/marking.ts';
@@ -159,7 +159,7 @@ export const readBoxes = keptForStudent((classId: ClassId, studentId: StudentId,
     return row !== undefined && isOwnRow(cell, toRowId(row));
   };
   const isInGroup = isWithGroup(cell);
-  const mark = isInGroup ? asGroups(markOn(cell), held => !isTheirs(held)) : markOn(cell);
+  const mark = isInGroup ? asGroups(saidOn(cell), held => !isTheirs(held)) : markOn(cell);
   const rows = readAssessment(classId, assessmentId)?.rows ?? [];
   const rowOf = (id: RowId): RowComments => {
     const said = commentsOn(mark, id);
@@ -168,7 +168,7 @@ export const readBoxes = keptForStudent((classId: ClassId, studentId: StudentId,
   };
   return {
     comment: text(mark.parts['comment/']?.put),
-    own: isInGroup ? (wordsOn(markOn(cell).parts, 'comment/').own ?? '') : null,
+    own: isInGroup ? (wordsOn(saidOn(cell).parts, 'comment/').own ?? '') : null,
     rows: Object.fromEntries(rows.map(({ id }) => [id, rowOf(id)])),
   };
 });
@@ -177,7 +177,7 @@ export const readBoxes = keptForStudent((classId: ClassId, studentId: StudentId,
     comment, and shows on the line for this student. */
 function aloneOn(cell: Cell, rowId: RowId) {
   if (isOwnRow(cell, rowId)) return [];
-  const { parts } = markOn(cell);
+  const { parts } = saidOn(cell);
   return (['line', 'beyond'] as const).flatMap(part => {
     const { own: words } = wordsOn(parts, partKey({ part, ...rowAt(cell, rowId) }));
     return words === null ? [] : [{ part, words }];

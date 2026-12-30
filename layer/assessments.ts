@@ -1,6 +1,6 @@
 // A class's work as a screen reads and changes it: assignments, quizzes and reading benchmarks, Drafts too. It also
 // answers what the marks need to know of each piece.
-import { notesCarried, notesFor } from './alone.ts';
+import { noteAllOwn, notesApart, notesCarried, notesFor } from './alone.ts';
 import { isSame, markKey, partKey } from './change.ts';
 import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
@@ -72,7 +72,7 @@ interface Needs {
   readonly changes: Changes;
   readonly things: Things;
   readonly rubrics: Rubrics;
-  readonly teams: Pick<Teams, 'on'>;
+  readonly teams: Pick<Teams, 'on' | 'byStudents' | 'mayMake'>;
   readonly newId: () => string;
   /** The day it is where the class is, as YYYY-MM-DD. */
   readonly today: (classId: ClassId) => string;
@@ -201,6 +201,8 @@ class OpenAssessments implements Assessments {
     const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);
     const rows = rubric ? rubric.rows.map(({ origin }) => origin) : work.competencies;
     const boxes = rubric ? rubric.rows.flatMap(row => row.boxes.map(box => [box.origin, row.origin] as const)) : [];
+    const { teams } = this.#needs;
+    const groups = teams.on(classId, id).map(({ members }) => members);
     const scored = rubric ? [...rubric.competencies, ...rubric.rows.flatMap(row => row.competencies)] : [];
     return {
       scoring: work.scoring,
@@ -209,7 +211,9 @@ class OpenAssessments implements Assessments {
       rows: work.scoring === 'levels' ? rows : [],
       besides: rubric?.rows.length ? work.competencies.filter(id => !scored.includes(id)) : [],
       boxes: Object.fromEntries(boxes),
-      groups: this.#needs.teams.on(classId, id).map(({ members }) => members),
+      groups,
+      byStudents: teams.byStudents(classId, id),
+      mayGroup: teams.mayMake(classId, id) || groups.some(({ length }) => length < 2),
       eachStudent: work.eachStudent,
     };
   };
@@ -237,20 +241,36 @@ class OpenAssessments implements Assessments {
       same save `carried` under another row. */
   #kept(
     classId: ClassId,
-    { id, way, groups }: Assessment,
+    { id, way, groups, selfGroups }: Assessment,
     after: Assessment,
     carried: readonly MarkEdit[],
   ): readonly Edit[] {
-    if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return [];
+    const opens = selfGroups === 'no' && after.selfGroups !== 'no' ? this.#ownOnly(classId, id) : [];
+    if (after.way === 'alone' || (way === after.way && isSame(groups, after.groups))) return opens;
     const { things, changes, teams } = this.#needs;
     const was = teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
-    return after.groups.flatMap(group => {
+    const work = this.workOf(classId, id);
+    const markOf = (student: StudentId) => changes.read(classId, markKey({ student, work: id }));
+    const told = work ? notesApart(work, id, markOf) : [];
+    const kept = after.groups.flatMap(group => {
       const here = group.filter(student => things.read(classId, 'student', student));
       const marks = here.map(student => {
         const own = carried.filter(edit => edit.student === student);
-        return { student, ...own.reduce(layEdit, changes.read(classId, markKey({ student, work: id }))) };
+        return { student, ...own.reduce(layEdit, markOf(student)) };
       });
       return notesFor(id, marks, ({ student }) => !was.includes(student));
+    });
+    return [...opens, ...told, ...kept];
+  }
+
+  /** From here on students can make groups by themselves: what each who works alone was told is theirs. */
+  #ownOnly(classId: ClassId, id: AssessmentId): readonly MarkEdit[] {
+    const inGroup = this.#needs.teams.on(classId, id).flatMap(({ members }) => (members.length > 1 ? members : []));
+    return this.#marksOn(classId, id).flatMap(({ key, parts }) => {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a mark's key starts with its student
+      const student = key.split('/')[0] as StudentId;
+      const note = inGroup.includes(student) ? null : noteAllOwn({ parts, returned: {} });
+      return note ? [{ ...note, student, work: id }] : [];
     });
   }
 

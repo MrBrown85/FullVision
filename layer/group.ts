@@ -1,7 +1,20 @@
 // Pair and group work is graded once: what is given to one member reaches everyone still graded with the group
 // (docs/decisions/2026-12-02-group-rows-and-student-rows.md). Each member keeps a mark of their own, so a grade reads
 // like anyone's. Their own are a status, the Note for the Report and the line for one student.
-import { asGroups, isAlone, isNotedGroups, isWords, lineLeft, saying, wordsIn, wordsOn } from './alone.ts';
+import {
+  asGroups,
+  isAlone,
+  isNotedGroups,
+  isWords,
+  lineLeft,
+  noteApart,
+  noteGroups,
+  rowsApart,
+  saying,
+  wordsAlone,
+  wordsIn,
+  wordsOn,
+} from './alone.ts';
 import type { Words } from './alone.ts';
 import { isAlike, isSame, partKey } from './change.ts';
 import type { Held, MarkEdit, MarkState } from './change.ts';
@@ -16,10 +29,6 @@ import type { Cell, Work } from './work.ts';
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'comment']);
 const SCORES = new Set(['score', 'level', 'line', 'beyond']);
 export const isShared = ({ part }: Held): boolean => GRADE.has(part) || part === 'tick';
-
-/** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
-const rowsApart = ({ parts }: MarkState): readonly string[] =>
-  Object.values(parts).flatMap(held => (held.part === 'separate' ? [held.criterion ?? held.competency ?? ''] : []));
 
 /** Whether the student is on their own for a row, or for the whole work. */
 export const isApartOn = (mark: MarkState, row: string): boolean =>
@@ -45,12 +54,17 @@ export class GroupPress {
 
   /** A part given to the student, and to everyone who shares it. */
   give(edit: MarkEdit, whose?: Whose): void {
+    this.#noted(() => this.#give(edit, whose));
+  }
+
+  #give(edit: MarkEdit, whose?: Whose): void {
     this.#settle();
     const was = this.#read();
     if (edit.part === 'status') {
       this.#press.put(edit);
       return this.#afterStatus(isWithheld(was));
     }
+    if (isWords(edit) && this.#worksAlone()) return this.#say(edit.student, edit, wordsAlone(was.parts, edit));
     const isOut = isWithheld(was) && edit.part === 'comment' && this.#isLinked();
     if (isWords(edit) && (whose === 'student' || (isOut && !whose)))
       return this.#say(edit.student, edit, { own: wordsIn(edit.put) });
@@ -72,6 +86,10 @@ export class GroupPress {
 
   /** Clears the student's grade, and that of everyone who shares it. Nobody is moved to Graded Separately by it. */
   clear(part: 'cleared' | 'cleared_all'): void {
+    this.#noted(() => this.#clear(part));
+  }
+
+  #clear(part: 'cleared' | 'cleared_all'): void {
     this.#settle();
     const { student } = this.#cell;
     const was = this.#read();
@@ -97,6 +115,10 @@ export class GroupPress {
   /** Grade Separately: the whole work, or one row. The student keeps what they have, and it is noted which words of it were
       the group's, for when they go back. */
   leave(row: Omit<Held, 'part' | 'put'>): void {
+    this.#noted(() => this.#leave(row));
+  }
+
+  #leave(row: Omit<Held, 'part' | 'put'>): void {
     const { student } = this.#cell;
     const isIn = this.#isLinked();
     const words = this.#wordsOf(row.criterion ?? row.competency);
@@ -113,6 +135,10 @@ export class GroupPress {
       their own left there would set them apart again at the group's next level. A line that was theirs in the group stays
       while it stands in their comment, and what else they were told on their own goes. */
   rejoin(row: Omit<Held, 'part' | 'put'>): void {
+    this.#noted(() => this.#rejoin(row));
+  }
+
+  #rejoin(row: Omit<Held, 'part' | 'put'>): void {
     const { student } = this.#cell;
     this.#edit(student, { ...row, part: 'separate', put: null });
     if (!this.#isLinked()) return;
@@ -129,10 +155,32 @@ export class GroupPress {
 
   /** After Undo of Missing or Excused: the group's grade as it is now, where theirs was the group's (`hadIt`) or they had none. */
   comeBack(hadIt: boolean): void {
+    this.#noted(() => this.#comeBack(hadIt));
+  }
+
+  #comeBack(hadIt: boolean): void {
     if (!this.#isLinked() || (!hadIt && this.#hasGrade(this.#cell.student))) return;
     const from = this.#source();
     if (from) this.#bring(this.#read(from), this.#cell.student, this.#apartFrom(from));
   }
+
+  /** In a group students made: notes first which words are one member's own, so none of them pass to another, and after the
+      press which are the group's though not all of it has them. */
+  #noted(act: () => void): void {
+    const note = (noteOf: typeof noteApart): void => {
+      for (const student of this.#members.filter(each => this.#work.byStudents?.includes(each))) {
+        const held = noteOf(this.#work, student, this.#read);
+        if (held) this.#press.note({ ...this.#cell, ...held, student });
+      }
+    };
+    note(noteApart);
+    act();
+    note(noteGroups);
+  }
+
+  /** In no group now, where one can come without the teacher saving it. */
+  #worksAlone = (): boolean =>
+    this.#work.mayGroup === true && this.#members.length < 2 && !rowsApart(this.#read()).includes('');
 
   #read = (student: StudentId = this.#cell.student): MarkState => this.#press.read({ ...this.#cell, student });
 

@@ -87,6 +87,96 @@ export function notesBack(
   return [{ part: 'wrote', put: Object.keys(next).length ? next : null }];
 }
 
+/** Work done in groups, as far as whose words are whose goes. */
+interface Setup {
+  readonly groups: readonly (readonly StudentId[])[];
+  readonly byStudents?: readonly StudentId[];
+  readonly eachStudent: readonly string[];
+}
+type ReadMark = (student: StudentId) => MarkState;
+
+/** A student's rows graded apart from the group: `separate` on the row, or the whole work for no row. */
+export const rowsApart = ({ parts }: MarkState): readonly string[] =>
+  Object.values(parts).flatMap(held => (held.part === 'separate' ? [held.criterion ?? held.competency ?? ''] : []));
+
+/** The notes on a mark with `as` for those of its words that none is on yet, where `isMeant`. Null: there are none. */
+function noting(
+  { parts }: MarkState,
+  isMeant: (key: string, held: Held) => boolean,
+  as: (words: Json) => Json,
+): Held | null {
+  const isNoted = (key: string): boolean => isAlone(parts, key) || isNotedGroups(parts, key);
+  const found = Object.entries(parts).filter(
+    ([key, held]) => isWords(held) && wordsIn(held.put) !== null && !isNoted(key) && isMeant(key, held),
+  );
+  const notes = Object.fromEntries(found.map(([key, { put }]) => [key, as(put)]));
+  return found.length ? { part: 'wrote', put: { ...notesOn(parts), ...notes } } : null;
+}
+
+const asOwn = (put: Json): Json => ({ put, from: null });
+export const noteAllOwn = (mark: MarkState): Held | null => noting(mark, () => true, asOwn);
+
+/** Nobody saves a group that students make, so nothing is noted as they come together. What the group was told all of it has,
+    or a note says so (`noteGroups`): so words without one, that no other member has, were told to that student before. The
+    note for that, or null. */
+export function noteApart(work: Setup, student: StudentId, read: ReadMark): Held | null {
+  return noteIn(work, student, read, (put, others) => others.every(each => each !== put), asOwn);
+}
+
+/** The note that words which not all of the group has are the group's: for one who is out, graded separately, or not yet in. */
+export function noteGroups(work: Setup, student: StudentId, read: ReadMark): Held | null {
+  return noteIn(
+    work,
+    student,
+    read,
+    (put, others) => others.some(each => each !== put),
+    from => ({ put: null, from }),
+  );
+}
+
+function noteIn(
+  { groups, byStudents = [], eachStudent }: Setup,
+  student: StudentId,
+  read: ReadMark,
+  isMeant: (put: Json, others: readonly Json[]) => boolean,
+  as: (words: Json) => Json,
+): Held | null {
+  const mates = groups.find(group => group.includes(student))?.filter(mate => mate !== student) ?? [];
+  const mark = read(student);
+  const apart = [...eachStudent, ...rowsApart(mark)];
+  if (!byStudents.includes(student) || apart.includes('')) return null;
+  return noting(
+    mark,
+    (key, held) =>
+      !apart.includes(held.criterion ?? held.competency ?? '-') &&
+      isMeant(
+        held.put,
+        mates.map(mate => wordsOn(read(mate).parts, key).groups),
+      ),
+    as,
+  );
+}
+
+/** A member's mark with that note. */
+export function toldApart(work: Setup, student: StudentId, read: ReadMark): MarkState {
+  const [mark, note] = [read(student), noteApart(work, student, read)];
+  return note ? { ...mark, parts: { ...mark.parts, [partKey(note)]: note } } : mark;
+}
+
+/** The same for each student in a group students made. */
+export const notesApart = (work: Setup, id: AssessmentId, read: ReadMark): readonly MarkEdit[] =>
+  (work.byStudents ?? []).flatMap(student => {
+    const note = noteApart(work, student, read);
+    return note ? [{ ...note, student, work: id }] : [];
+  });
+
+/** What words typed to one who works alone are: theirs, but for the group's that still stand at the start. */
+export function wordsAlone(parts: Parts, at: Held): Words {
+  const key = partKey(at);
+  const next = { ...parts, [key]: at };
+  return isNotedGroups(next, key) ? wordsOn(next, key) : { groups: null, own: wordsIn(at.put) };
+}
+
 /** The mark as its group's, without what is for the student alone. */
 export function asGroups(mark: MarkState, isGroups: (held: Held) => boolean = () => true): MarkState {
   const parts = Object.entries(mark.parts).flatMap(([key, held]) => {

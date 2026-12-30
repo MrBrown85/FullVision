@@ -61,6 +61,10 @@ export const readGradeUnits = kept((classId: ClassId, assessmentId: AssessmentId
 export const gradedWith = ({ classId, studentId, assessmentId }: Cell): readonly StudentId[] =>
   readGradeUnits(classId, assessmentId)?.find(({ members }) => members.includes(studentId))?.members ?? [studentId];
 
-/** Whether their grade is a group's, though everyone else in it is graded separately. */
+/** Whether their grade is a group's, though everyone else in it is graded separately. A group of one is none. */
 export const isWithGroup = ({ classId, studentId, assessmentId }: Cell): boolean =>
-  Boolean(readGradeUnits(classId, assessmentId)?.some(({ group, members }) => group && members.includes(studentId)));
+  groupsAmong(
+    classId,
+    assessmentId,
+    everyone(classId).map(({ id }) => id),
+  )?.some(({ members, graded }) => members.length > 1 && graded.includes(studentId)) ?? false;
