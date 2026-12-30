@@ -11,8 +11,7 @@ describe('grader-return-area', () => {
    * Return shows for one student's piece; the desktop grader's row
    * (teacher/page-assignments.ts) and the phone's bar (teacher-mobile/
    * tab-grade.js) each draw it. The move changed nothing either draws:
-   * tests/grader-dialog-return.test.js and tests/phone-return.test.js hold
-   * their HTML to the byte, and tests/markup-desktop.test.js holds "Marks
+   * tests/phone-return.test.js holds the phone's HTML to the byte, and tests/markup-desktop.test.js holds "Marks
    * saved. Not returned yet.". This file holds the part's own answers in
    * every state a piece can be in.
    */

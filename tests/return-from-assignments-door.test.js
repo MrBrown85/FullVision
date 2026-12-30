@@ -1,8 +1,7 @@
 /**
  * Who can see what: Return on the Assignments page and Return N Graded in the Grader give the grades they name to the students
  * they name, on that piece of work and no other, with a partner's; and in a class whose students see nothing until then, or
- * see every save, they give nothing. Read back from the server, on the live layer. The old app's were
- * tests/assignments-return.test.js ("signed in") and tests/cm-student-page-return-grades.test.js.
+ * see every save, they give nothing. Read back from the server, on the live layer.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { studentNamed } from './helpers/class-on-door.js';
