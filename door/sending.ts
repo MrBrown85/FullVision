@@ -162,7 +162,7 @@ function goRound(): Promise<void> {
   return sending;
 }
 
-const beginRound = (): void => void goRound().catch(reportError);
+const beginRound = (): void => void goRound().catch((error: unknown) => reportError(error));
 
 /** Beside the rest and not in turn with it: a mark doesn't wait for a photo. */
 function putFilesUp(): void {
