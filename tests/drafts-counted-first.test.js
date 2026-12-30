@@ -8,7 +8,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
 import { openFullVision } from '../door/open.ts';
-import { putTogether } from '../door/parts.ts';
+import { layer, putTogether } from '../door/parts.ts';
 import { changePage, countDrafts, readPageSwitches } from '../door/pageSwitches.ts';
 import { countWaiting } from '../door/saving.ts';
 import { sendNow, stopSending } from '../door/sending.ts';
@@ -28,18 +28,21 @@ const CLASS = {
     { thing: 'assessment', id: 'a1', fields: { title: 'Essay', scoring: 'levels', assigned: '2026-10-01' } },
   ],
 };
+/** Another class of theirs. */
+const OTHER = { things: [{ thing: 'class', id: 'maths', fields: { name: 'Maths', timeZone: 'America/Vancouver' } }] };
 const DRAFT = { student: 's1', work: 'a1', part: 'level', put: { level: 3, sign: 0 } };
 
-let isOut, atChange, tablet;
+let isOut, atChange, stuck, tablet;
 beforeEach(async () => {
   stopSending();
   isOut = false;
+  stuck = null; // the class whose saves the server can't take
   atChange = null; // or the internet goes as a change is sent: 'before' the server has it, 'after', or 'after, for a moment'
   vi.stubGlobal('reportError', failure => Promise.reject(failure)); // Node has none
   const answers = demoServer({
     now: () => Date.now(),
-    classIds: () => ['art'],
-    classOf: id => (id === 'art' ? CLASS : id === TEACHER ? { things: [] } : undefined),
+    classIds: () => ['art', 'maths'],
+    classOf: id => (id === 'art' ? CLASS : id === 'maths' ? OTHER : id === TEACHER ? { things: [] } : undefined),
     isOwn: id => id === TEACHER,
   });
   standFor({
@@ -47,6 +50,7 @@ beforeEach(async () => {
     async ask(name, { p_device: device, p_class: classId, p_since: since, p_changes: changes }) {
       if (isOut) throw new TypeError('Failed to fetch');
       if (name === 'exchange') {
+        if (changes.length && classId === stuck) throw Object.assign(new Error('Turned down'), { code: 'P0001' });
         const goes = changes.length ? atChange : null;
         isOut = goes === 'before' || goes === 'after';
         if (goes === 'before') throw new TypeError('Failed to fetch');
@@ -147,4 +151,26 @@ it('Student Page off, its answer lost and the internet back at once: made, and s
   atChange = 'after, for a moment';
   expect(await changePage('art', { isOn: false })).toBe(true);
   expect(readPageSwitches('art').isOn).toBe(false);
+});
+
+it.each(RELEASES)('%s, while a save is stuck in another class: counted and changed', async (_, change) => {
+  stuck = 'maths';
+  await layer().changes.open('maths');
+  layer().changes.add('maths', [{ thing: 'class', id: 'maths', part: 'name', put: 'Mathematics' }]);
+  await markOnTablet();
+  expect(await countDrafts('art')).toBe(1);
+  expect(await changePage('art', change)).toBe(true);
+  expect(readPageSwitches('art')).toMatchObject(change);
+  expect(await anaHas()).toEqual([{ part: 'level', put: DRAFT.put }]);
+  expect(countWaiting()).toBe(1);
+});
+
+it.each(RELEASES)('%s, while a save is stuck in the class itself: not changed', async (_, change) => {
+  expect(await countDrafts('art')).toBe(0);
+  stuck = 'art';
+  layer().changes.add('art', [{ ...DRAFT, put: { level: 1, sign: 0 } }]);
+  expect(await countDrafts('art')).toBe(null);
+  expect(await changePage('art', change)).toBe(false);
+  expect(readPageSwitches('art')).toMatchObject({ isOn: true, returns: 'on_return' });
+  expect(await anaHas()).toBe(undefined);
 });

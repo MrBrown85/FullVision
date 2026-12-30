@@ -29,6 +29,8 @@ let hasMet = false;
 let isListDue = true;
 let hasList = false;
 let sending: Promise<void> | null = null;
+/** Whether the last round got through all it was asked for, though some classes may have failed in it. */
+let isRoundWhole = false;
 type About = readonly ClassId[] | 'every class';
 /** What the next round is to ask for news of, beside those with something to send. Null: nobody has asked for a round. */
 let asked: About | null = null;
@@ -93,6 +95,7 @@ async function readList(): Promise<void> {
 }
 
 async function sendAll(): Promise<void> {
+  isRoundWhole = false;
   try {
     if (!hasMet) await meet(savedTeacher()?.name ?? '');
     hasMet = true;
@@ -109,6 +112,7 @@ async function sendAll(): Promise<void> {
         });
       if (isListDue) await readList();
     } while (asked);
+    isRoundWhole = true;
     if (faults.length) throw faults[0];
     wait = FIRST_WAIT;
     failingSince = null;
@@ -140,6 +144,17 @@ async function send(about: About): Promise<void> {
 /** Sends now, and takes in what is new, in this class or in every one open. Rejects when there was no answer; it is tried
     again all the same. Asked while it is sending, it goes round once more, so what was just made is in it. */
 export const sendNow = (classId?: ClassId): Promise<void> => send(classId ? [classId] : 'every class');
+
+/** Whether the server has all this device did to this class, and this device all it has of it. Another class's stuck save is
+    no matter. */
+export async function isInStep(classId: ClassId): Promise<boolean> {
+  try {
+    await sendNow(classId);
+    return true;
+  } catch {
+    return isRoundWhole && !layer().changes.hasFailed(classId);
+  }
+}
 
 /** After a change, or to hear what is new in a class. While there is no answer the next try is already set. */
 export function sendSoon(classId?: ClassId): void {

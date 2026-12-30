@@ -8,7 +8,7 @@ import { classEdits, saveEdits } from './asIf.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
-import { sendNow } from './sending.ts';
+import { isInStep } from './sending.ts';
 import { isDraft } from './standing.ts';
 import { everyone } from './students.ts';
 
@@ -52,7 +52,7 @@ function inTime(asked: Promise<boolean>): Promise<boolean> {
 }
 
 /** Whether this device has all the server has of the class now. */
-const isUpToDate = (classId: ClassId): Promise<boolean> => inTime(sendNow(classId).then(() => true));
+const isUpToDate = (classId: ClassId): Promise<boolean> => inTime(isInStep(classId));
 
 /** How many grades wait as drafts, those marked on another device too. Null when the server can't be asked: this device's own
     count could leave some out, and they would be given with the rest. */
