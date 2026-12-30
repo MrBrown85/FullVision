@@ -14,7 +14,7 @@ import { copyOf } from '../../layer/view.ts';
 import { partKey } from '../../layer/change.ts';
 import { changesFrom } from './to-new.js';
 import { NOT_A_CLASS, notCarried } from './lost.js';
-import { fieldsIn, sentAs } from './small.js';
+import { sentAs } from './small.js';
 import { todayFrom } from './to-today.js';
 
 const OWN = 'demo';
@@ -395,28 +395,41 @@ const wrapped = what =>
 
 /** In the page: it is told as if another tab had changed it. */
 const tellPage = () => document.dispatchEvent(new Event('visibilitychange'));
-/** In the page: whether this device has its class list and its copy of Science 8. What was planted took both, and an open page
-    soon has them again. The next page opens on them: with an older list it knows of no class planted beside the open one. */
-const hasCopy = async ids => {
+/** In the page: whether this device has its class list and all of each class it holds, up to the number the server is at. What was
+    planted took both, and an open page soon has them again. A test's next press is on a page that has heard, and its next page
+    opens on them: with an older list it knows of no class planted beside the open one. */
+const hasHeard = async numbers => {
   if (!(await indexedDB.databases()).some(({ name }) => name === 'fullvision demo')) return true;
   return new Promise(go => {
     const asked = indexedDB.open('fullvision demo');
     asked.onerror = () => go(true);
     asked.onsuccess = () => {
       const look = asked.result.transaction(['classes', 'about']);
-      const [copy, list] = [look.objectStore('classes').getKey('sci8'), look.objectStore('about').get('class list')];
+      const list = look.objectStore('about').get('class list');
+      const ids = Object.keys(numbers);
+      const held = ids.map(id => look.objectStore('classes').get(id));
       look.oncomplete = () => {
         asked.result.close();
         const listed = (list.result ?? []).map(({ id }) => id);
-        const isWhole = listed.length === ids.length && ids.every(id => listed.includes(id));
-        go(isWhole && (copy.result !== undefined || !ids.includes('sci8')));
+        const has = held.map(({ result }) => result);
+        go(
+          listed.length === ids.length &&
+            ids.every(id => listed.includes(id)) &&
+            has.some(number => number !== undefined) &&
+            ids.every((id, at) => (has[at] === undefined ? id !== 'sci8' : has[at] >= numbers[id])),
+        );
       };
     };
   });
 };
-async function tell(evaluate, ids) {
+async function tell(evaluate, now) {
+  const numbers = Object.fromEntries(
+    Object.entries(now)
+      .filter(([id]) => id !== OWN)
+      .map(([id, { number }]) => [id, number]),
+  );
   await evaluate(tellPage);
-  for (let tries = 0; tries < 25 && !(await evaluate(hasCopy, ids)); tries += 1) await pause(40);
+  for (let tries = 0; tries < 50 && !(await evaluate(hasHeard, numbers)); tries += 1) await pause(40);
 }
 
 /** @param {(page: import('@playwright/test').Page) => boolean} isOurs whether this is a page of the new app */
@@ -456,7 +469,7 @@ export function between(page, signed, isOurs, note = () => {}) {
       now: then.now,
       kept: Object.fromEntries(Object.entries(after).filter(([name]) => !NOT_A_CLASS.test(name))),
     };
-    await tell(evaluate, Object.keys(fieldsIn(after['gb-courses'], {}))).catch(() => undefined);
+    await tell(evaluate, then.now).catch(() => undefined);
     return said;
   };
   return page;
