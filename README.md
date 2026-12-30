@@ -193,7 +193,7 @@ FullVision/
 ├── vendor/                  third-party libraries
 ├── docs/                    architecture, status, plans, decisions and reference
 ├── e2e/                     Playwright specs
-├── e2e-real/                Playwright specs against a real Supabase project
+├── e2e-live/                Playwright specs against the live site, after a release
 ├── tests/                   Vitest specs
 ├── scripts/                 local/dev/build scripts
 ├── .github/                 CI workflow

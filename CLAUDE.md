@@ -24,7 +24,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `database/`: the live tables and functions, one file each (`database/README.md`).
 - `migrations/`: SQL applied to the old tables, one file per change, each saying what broke and why. `schema.sql`: a readable snapshot, not a replayable log.
 - `data/bc-curriculum-*.json`: the curriculum bank's source. `scripts/build-curriculum-bank.mjs` builds `curriculum_by_course.json` and `curriculum_data.js`; never edit those by hand.
-- `tests/`: Vitest. `e2e/`: Playwright (`npm run test:e2e`). `e2e-saves/`: saves to a throwaway database (`npm run test:saves:new`). `e2e-real/`: against a live account.
+- `tests/`: Vitest. `e2e/`: Playwright (`npm run test:e2e`). `e2e-saves/`: saves to a throwaway database (`npm run test:saves:new`). `e2e-live/`: against the live site, after a release.
 - `GLOSSARY.md`: what each word means.
 - `docs/`: also `ARCHITECTURE.md`, `screens.md` and `plans/`.
 

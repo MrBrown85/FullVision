@@ -1,11 +1,5 @@
-// What both checks of the deployed site share: which app it serves, and what no page of it may do.
+// What no page of the deployed site may do.
 import { expect } from '@playwright/test';
-
-/** Whether fullvision.ca serves the new app (scripts/build-new-site.sh) or the one before it, which can be put back. */
-export async function servesNewApp(baseURL) {
-  const page = await fetch(new URL('/login.html', baseURL));
-  return (await page.text()).includes('<div id="root">');
-}
 
 /** Adds to `problems` what no release may ship: a page error, a policy violation, a same-origin 404 or 5xx.
     @param {import('@playwright/test').BrowserContext} ctx @param {string} origin @param {string[]} problems */
