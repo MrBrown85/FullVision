@@ -67,9 +67,8 @@ test('with no internet it stops at the second class, and all are kept and go in 
   for (const { id } of rooms) silent.add(id);
   await assert.rejects(app.send());
   assert.equal(asked.length, 2);
-  assert.equal(app.isOut(), true);
   assert.deepEqual(
-    rooms.map(({ id }) => app.hasFailed(id)),
+    rooms.map(({ id }) => app.isOwed(id)),
     [true, true, true, true],
   );
   assert.equal(app.saving().waiting, 4);

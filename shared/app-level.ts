@@ -20,6 +20,8 @@ export const AppLevel = {
   /** Writes to the server on their way now, and when the last one ended. */
   sending: 0,
   endedAt: 0,
+  /** Asks the server. The teacher's app puts one here that doesn't wait for ever (shared/in-time.ts). */
+  fetch: (input: RequestInfo | URL, init: RequestInit): Promise<Response> => fetch(input, init),
   /** Reload, as the card's button does: set by shared/app-old.js. @type {(() => void) | null} */
   reload: null as (() => void) | null,
 };
@@ -65,7 +67,7 @@ async function refusedFor(answer: Response) {
  **/
 export async function appFetch(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
   const reads = /^(GET|HEAD)$/i.test((init && init.method) || 'GET') || /\/rpc\/(get|list)_/.test(String(input));
-  const asked = fetch(input, init);
+  const asked = AppLevel.fetch(input, init);
   const answer = await (reads ? asked : countSend(asked));
   if (answer.status !== 503) return answer;
   const needs = await refusedFor(answer.clone());

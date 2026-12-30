@@ -1,37 +1,26 @@
 /**
- * A mark waits, and the server gives no answer from the moment FullVision opens: it is tried again at longer and longer
- * waits, never over and over (S13's other half). The door's own files, on a pretend server.
+ * The server gives no answer from the moment FullVision opens, so not even who is signed in is known to it (S13). The marks
+ * made meanwhile all go in once it answers, and it is never asked over and over.
  */
 import './setup.js';
-import { expect, it, vi } from 'vitest';
-import { memoryStore } from '../layer/memory-store.ts';
-it('with no answer from the first, a mark that waits is not tried over and over', async () => {
-  vi.useFakeTimers();
-  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-  const [session, parts, sending] = await Promise.all(
-    ['session', 'parts', 'sending'].map(n => import(`../door/${n}.ts`)),
-  );
-  let asked = 0;
-  session.standFor({
-    teacher: 'teacher',
-    ask: async () => {
-      asked++;
-      throw new Error('Failed to fetch');
-    },
-  });
-  const layer = parts.putTogether({
-    teacher: 'teacher',
-    server: session.server,
-    store: memoryStore('made-up'),
-    door: session.files,
-    changed: sending.sendSoon,
-  });
-  parts.openFor({ ...layer, classes: { read: () => [], refresh: async () => {} } });
-  await layer.changes.open('good');
-  layer.changes.add('good', [{ student: 'ada', work: 'lab', part: 'comment', put: 'Seen' }]);
-  sending.startSending();
-  await vi.advanceTimersByTimeAsync(20_000);
-  expect(asked).toBeLessThan(12);
-  sending.stopSending();
-  vi.useRealTimers();
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { hang, lost, ok, openPage } from './helpers/slow-server.js';
+
+let page;
+beforeAll(async () => (page = await openPage(['X', 'Y'], () => lost)));
+afterAll(() => page.leave());
+
+it('is asked at longer and longer waits, whatever is marked, and then has it all', async () => {
+  await page.go(60);
+  const from = page.at();
+  for (let mark = 0; mark < 100; mark++) {
+    page.mark('XY'[mark % 2], `early ${mark}`);
+    await page.go(2);
+  }
+  expect(page.timesAsked(null, from)).toBeLessThanOrEqual(8);
+  page.how = () => hang;
+  await page.go(31);
+  page.how = () => ok(8);
+  await page.go(100);
+  expect([Object.keys(page.inAt).length, page.dot()]).toEqual([100, 'All changes saved']);
 });

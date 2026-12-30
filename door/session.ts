@@ -6,12 +6,14 @@ import type { Answer, ClassRow, Server } from '../layer/change.ts';
 import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
+import { AppLevel } from '../shared/app-level.ts';
 import { _isSessionExpiredRpcError } from '../shared/data-server-errors.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
+import { fetchInTime } from '../shared/in-time.ts';
 import { session } from '../shared/session-calls.ts';
 
-import { inTime } from './timeLimit.ts';
+AppLevel.fetch = fetchInTime;
 
 export { session };
 
@@ -61,24 +63,15 @@ function renewed(): Promise<boolean> {
   return renewing;
 }
 
-/** As long as the server is given to answer before the connection is called silent. The answer may still come. */
-const SILENT_AFTER = 30_000;
-let hearSilence = (): void => undefined;
-export const onSilence = (hear: () => void): void => void (hearSilence = hear);
-
 /** The check of the sign-in, as FullVision opens. Nothing is asked of the server before it has ended. */
 let checked: Promise<unknown> = Promise.resolve();
 export const askAfter = (check: Promise<unknown>): void => void (checked = check);
 
-async function ask(name: string, asks: object, cut?: AbortSignal): Promise<unknown> {
+async function ask(name: string, asks: object): Promise<unknown> {
   if (standIn) return standIn.ask(name, asks);
   await checked;
   const send = async () => {
-    const silence = setTimeout(hearSilence, SILENT_AFTER);
-    const asked = session.client()?.rpc(name, asks);
-    const answer = await Promise.resolve(cut ? (asked?.abortSignal?.(cut) ?? asked) : asked).finally(() =>
-      clearTimeout(silence),
-    );
+    const answer = await session.client()?.rpc(name, asks);
     if (!answer) throw new Error('There is no server to ask.');
     const { error, status = 0 } = answer;
     return { ...answer, status, hasEnded: Boolean(error) && _isSessionExpiredRpcError(error, status) };
@@ -94,18 +87,16 @@ async function ask(name: string, asks: object, cut?: AbortSignal): Promise<unkno
 }
 
 export const server: Server = {
-  exchange: async ({ device, classId, since, changes }) => {
-    const asks = { p_device: device, p_class: classId, p_since: since, p_changes: changes };
+  exchange: async ({ device, classId, since, changes }) =>
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
-    return (await inTime(classId, cut => ask('exchange', asks, cut))) as Answer;
-  },
+    (await ask('exchange', { p_device: device, p_class: classId, p_since: since, p_changes: changes })) as Answer,
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
-  classes: async () => (await inTime('my_classes', cut => ask('my_classes', {}, cut))) as readonly ClassRow[],
+  classes: async () => (await ask('my_classes', {})) as readonly ClassRow[],
 };
 
 /** At every sign-in: a new teacher's row, and the place that holds what is their own. */
 export async function meet(name: string): Promise<void> {
-  await inTime('me', cut => ask('me', { p_name: name }, cut));
+  await ask('me', { p_name: name });
 }
 
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>

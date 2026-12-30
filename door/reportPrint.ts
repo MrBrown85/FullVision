@@ -4,7 +4,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { reportGrades } from './reportGrades.ts';
 import { readToReturn, returnGrades } from './returns.ts';
-import { sendNow } from './sending.ts';
+import { isInStep } from './sending.ts';
 import { holdsGrades } from './waiting.ts';
 
 export type { DraftsLeftOut } from '../data-api/reportPrint.ts';
@@ -40,9 +40,5 @@ const LONGEST_CHECK = 15_000;
 /** Whether the class is known to be as the server has it now. Offline it never is. */
 export async function isUpToDate(classId: ClassId): Promise<boolean> {
   const tooLong = new Promise<false>(resolve => setTimeout(() => resolve(false), LONGEST_CHECK));
-  const asked = sendNow(classId).then(
-    () => true,
-    () => false,
-  );
-  return Promise.race([asked, tooLong]);
+  return Promise.race([isInStep(classId), tooLong]);
 }

@@ -1,130 +1,163 @@
 /**
- * One class's trouble holds up no other's marks (S13): the server answers for one of a teacher's classes, and for the other
- * it gives no answer, or never says a thing. The words on the sync dot are the app's own (CLAUDE.md, rule 5). The door's own
- * files, on a pretend server, with the clock in the test's hands.
+ * One class's trouble holds up no other's marks (S13), nor does a photo (LB12). The reviewer's scenarios: a teacher's
+ * classes, where some get no answer, a late one, or one a little at a time. The words on the sync dot are the app's own
+ * (CLAUDE.md, rule 5). A limit in seconds is what a teacher is to wait at most: a request that hangs is given up after 30.
  */
 import './setup.js';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { memoryStore } from '../layer/memory-store.ts';
+import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
+import { hang, lost, ok, openPage, slowly } from './helpers/slow-server.js';
 
-const [GOOD, BAD] = ['good', 'bad'];
 const OFFLINE = 'Offline — changes are saved on this device';
+const SAVED = 'All changes saved';
 
-let door;
-let answer; // what becomes of a request for the class that fails
-let landed;
-let asked; // how many requests there have been
-let isDown;
-beforeEach(async () => {
-  vi.useFakeTimers();
-  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-  const [session, parts, sending, saving] = await Promise.all(
-    ['session', 'parts', 'sending', 'saving'].map(name => import(`../door/${name}.ts`)),
-  );
-  [landed, asked, isDown] = [[], 0, false];
-  const good = ({ p_class: classId, p_changes: changes }) => {
-    landed.push(...changes.map(() => classId));
-    const outcomes = changes.map(({ id }) => ({ id, is: 'done', passedOver: [] }));
-    return { number: 1, whole: false, outcomes, things: [], marks: [], returns: [] };
-  };
-  answer = good;
-  session.standFor({
-    teacher: 'teacher',
-    ask: async (name, asks) => {
-      asked++;
-      if (isDown) throw new Error('Failed to fetch');
-      return name !== 'exchange' ? [] : asks.p_class === BAD ? answer(asks) : good(asks);
-    },
-  });
-  const layer = parts.putTogether({
-    teacher: 'teacher',
-    server: session.server,
-    store: memoryStore('made-up'),
-    door: session.files,
-    changed: sending.sendSoon,
-  });
-  parts.openFor({ ...layer, classes: { read: () => [], refresh: async () => {} } });
-  for (const id of [BAD, GOOD]) await layer.changes.open(id);
-  sending.startSending();
-  await vi.advanceTimersByTimeAsync(100);
-  door = {
-    good,
-    mark: classId => layer.changes.add(classId, [{ student: 'ada', work: 'lab', part: 'comment', put: 'Seen' }]),
-    dot: () => saving.readSaving().words,
-    leave: sending.stopSending,
-  };
+let page;
+beforeAll(async () => {
+  page = await openPage(['X', 'Z', 'Y', 'W', 'V'], () => ok());
+  await page.go(3);
 });
-afterEach(async () => {
-  answer = door.good;
-  await vi.advanceTimersByTimeAsync(200_000);
-  door.leave();
-  vi.useRealTimers();
-});
+afterEach(() => page.heal());
+afterAll(() => page.leave());
 
-const marksIn = classId => landed.filter(each => each === classId).length;
-const never = () => new Promise(() => {});
-const seconds = many => vi.advanceTimersByTimeAsync(many * 1000);
+const only = (classes, is) => who => (classes.includes(who) ? is : ok());
 
-it('a request that never ends is given up after half a minute: the mark behind it goes, and the dot says why one waits', async () => {
-  answer = never;
-  door.mark(BAD);
-  await seconds(1);
-  door.mark(GOOD);
-  await seconds(27);
-  expect([marksIn(GOOD), door.dot()]).toEqual([0, 'Syncing...']);
-  await seconds(4);
-  expect([marksIn(GOOD), door.dot()]).toEqual([1, OFFLINE]);
-  answer = door.good;
-  await seconds(100); // the one on its way is given a minute
-  expect([marksIn(BAD), door.dot()]).toEqual([1, 'All changes saved']);
-});
-
-it('while a class goes on never answering, a mark in another is in within seconds', async () => {
-  answer = never;
-  door.mark(BAD);
-  await seconds(200); // by now it is given two minutes at a time
-  let longest = 0;
-  for (let time = 0; time < 12; time++) {
-    door.mark(GOOD);
-    const before = marksIn(GOOD);
-    let took = 0;
-    for (; marksIn(GOOD) === before && took < 180; took++) await seconds(1);
-    longest = Math.max(longest, took);
-    await seconds(17);
+/** How long each of these marks in class Y took to be in, made some way apart so they fall all over the tries. */
+async function waits(many, name) {
+  const each = [];
+  for (let mark = 0; mark < many; mark++) {
+    const made = page.at();
+    page.mark('Y', name + mark);
+    await page.go(97);
+    each.push((page.inAt[name + mark] ?? Infinity) - made);
   }
-  expect(longest).toBeLessThanOrEqual(6);
+  return each;
+}
+
+it.each([
+  ['is lost', lost, 5],
+  ['never comes', hang, 62],
+])('two classes whose answer %s: marks in the others go in', async (what, is, longest) => {
+  page.how = only(['X', 'Z'], is);
+  const made = page.at();
+  page.mark('X', `x ${what}`);
+  page.mark('Z', `z ${what}`);
+  page.mark('Y', `y ${what}`);
+  await page.go(200);
+  expect(page.inAt[`y ${what}`] - made).toBeLessThan(longest);
+  expect(page.dot()).toBe(OFFLINE);
+  await page.heal();
+  expect([page.inAt[`x ${what}`], page.inAt[`z ${what}`], page.dot()]).toEqual([
+    expect.any(Number),
+    expect.any(Number),
+    SAVED,
+  ]);
 });
 
-it('after a class fails, a mark in another goes at once, not at the next try', async () => {
-  answer = async () => {
-    throw new Error('Failed to fetch');
+it('with one class hanging, a mark in another is in within half a minute, every time', async () => {
+  page.how = only(['X'], hang);
+  page.mark('X', 'one hangs');
+  await page.go(1);
+  expect(Math.max(...(await waits(12, 'beside one ')))).toBeLessThan(31);
+});
+
+it('with two hanging too, but for the first minute', async () => {
+  page.how = only(['X', 'Z'], hang);
+  page.mark('X', 'first hangs');
+  page.mark('Z', 'second hangs');
+  await page.go(61);
+  expect(Math.max(...(await waits(12, 'beside two ')))).toBeLessThan(31);
+});
+
+it('a class that hung before gets its time though marks are made all along in another', async () => {
+  page.how = only(['X'], hang);
+  page.mark('X', 'late');
+  await page.go(33);
+  page.how = only(['X'], ok(12));
+  const from = page.at();
+  for (let mark = 0; mark < 40; mark++) {
+    page.mark('Y', `along ${mark}`);
+    await page.go(5);
+  }
+  expect(page.inAt.late - from).toBeLessThan(75);
+});
+
+it('a class whose first load is lost once comes at its own next try, whatever is done in another', async () => {
+  let times = 0;
+  page.how = who => (who === 'new' && times++ < 1 ? lost : ok());
+  await page.layer.changes.open('new');
+  const from = page.at();
+  page.sendNow('new').catch(() => {});
+  await page.go(1);
+  page.mark('Y', 'meanwhile');
+  await page.go(5);
+  expect(page.cameAt.new - from).toBeLessThan(3);
+});
+
+it('a big class on slow internet comes in one go, however long it takes', async () => {
+  page.how = (who, time) => (who === 'big' && time === 1 ? slowly(130) : ok());
+  await page.layer.changes.open('big');
+  const from = page.at();
+  const come = page.sendNow('big').then(() => 'came');
+  await page.go(130);
+  expect(page.timesAsked('big', from)).toBe(1);
+  await page.go(70);
+  await expect(come).resolves.toBe('came');
+});
+
+it('a class asked for in one that hangs is not said to be up to date, and one beside it is', async () => {
+  page.how = only(['X'], hang);
+  const said = Promise.allSettled([page.sendNow('X'), page.sendNow('Y')]);
+  await page.go(70);
+  expect((await said).map(({ status }) => status)).toEqual(['rejected', 'fulfilled']);
+});
+
+it('marks don’t wait for a photo that hangs, and it is tried again', async () => {
+  page.goesUp = () => new Promise(() => {});
+  await page.addFile('X', 'hung');
+  await page.go(2);
+  const made = page.at();
+  page.mark('Y', 'beside a photo');
+  await page.go(2);
+  expect(page.inAt['beside a photo'] - made).toBeLessThan(1);
+  expect(page.dot()).toBe('Syncing...');
+  await page.go(30);
+  expect(page.dot()).toBe(OFFLINE);
+  await page.heal();
+  expect([page.layer.files.left(), page.dot()]).toEqual([0, SAVED]);
+});
+
+it('a big photo on slow internet goes up in one go', async () => {
+  const before = page.uploads;
+  page.goesUp = async moved => {
+    for (let part = 0; part < 12; part++) {
+      await new Promise(resolve => setTimeout(resolve, 10_000));
+      moved();
+    }
   };
-  door.mark(BAD);
-  await seconds(100); // the tries are half a minute apart
-  door.mark(GOOD);
-  await seconds(1);
-  expect(marksIn(GOOD)).toBe(1);
+  await page.addFile('X', 'slow');
+  await page.go(130);
+  expect([page.uploads - before, page.layer.files.left()]).toEqual([1, 0]);
 });
 
-it('a class that takes over a minute to come, on slow internet, comes in the end', async () => {
-  const slowly = asks => new Promise(resolve => setTimeout(() => resolve(door.good(asks)), 70_000));
-  answer = slowly;
-  door.mark(BAD);
-  await seconds(300);
-  expect(door.dot()).toBe('All changes saved');
+it('with only one class failing, it is asked at its own times, not with each mark in another', async () => {
+  page.how = only(['X'], lost);
+  page.mark('X', 'failing');
+  await page.go(60);
+  const from = page.at();
+  for (let mark = 0; mark < 150; mark++) {
+    page.mark('Y', `often ${mark}`);
+    await page.go(2);
+  }
+  expect(page.timesAsked('X', from)).toBeLessThanOrEqual(11); // each half minute, for five minutes
 });
 
-it('with no answer to anything, a mark is tried once and then no oftener than before', async () => {
-  isDown = true;
-  answer = async () => {
-    throw new Error('Failed to fetch');
-  };
-  await seconds(70); // it looks again each minute, and finds nobody
-  const before = asked;
-  door.mark(GOOD);
-  await seconds(20);
-  expect(asked - before).toBeLessThan(12);
-  isDown = false;
-  await seconds(31);
-  expect(marksIn(GOOD)).toBe(1);
+it('with no answer to anything, marks don’t have the server asked oftener', async () => {
+  page.how = () => lost;
+  await page.go(120);
+  const from = page.at();
+  for (let mark = 0; mark < 150; mark++) {
+    page.mark('XZYWV'[mark % 5], `nobody ${mark}`);
+    await page.go(2);
+  }
+  expect(page.timesAsked(null, from)).toBeLessThan(35);
+  expect(page.dot()).toBe(OFFLINE);
 });

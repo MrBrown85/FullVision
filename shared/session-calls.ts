@@ -14,13 +14,9 @@ export interface SessionAnswer {
   readonly user?: SessionUser | null;
   readonly session?: Session | null;
 }
-/** A call on its way. A test's stand-in can't be cut off. */
-type Asked = PromiseLike<{ data: unknown; error: Error | null; status?: number }> & {
-  abortSignal?(cut: AbortSignal): Asked;
-};
 /** What data-api/ asks of the Supabase client itself. */
 export interface SessionClient {
-  rpc(name: string, asks: object): Asked;
+  rpc(name: string, asks: object): PromiseLike<{ data: unknown; error: Error | null; status?: number }>;
   readonly storage: {
     from(bucket: string): {
       upload(name: string, data: Blob, how: { contentType: string; upsert: boolean }): Promise<{ error: Error | null }>;
