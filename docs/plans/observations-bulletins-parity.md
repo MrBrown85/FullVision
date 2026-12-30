@@ -470,7 +470,7 @@ Read these again before the new pages replace today's.
 
 - **Cancel** empties the box with no warning. It can't be got back. See question 1.
 - **Save on a bulletin deleted on another device.** If this page has already heard, Save shuts the box and the changes are gone. If not, Save says "That bulletin is no longer there." and keeps them, but a second Save loses them. They can't be got back.
-- **Signing out** with one half written, or one waiting to be put back. It is wiped, and the warning about unsent work doesn't count it. The same when the sign-in has ended by the time the app opens. It can't be got back.
+- **Signing out** with one half written, or one waiting to be put back. It is wiped, and the warning about unsent work doesn't count it. It can't be got back. (When the sign-in ends by itself it stays for that teacher, since 2026-12-30.)
 - **Post before a chosen file has become a chip.** The words go without the file, and nothing says so. Nothing is lost for good: press Edit and add the file again.
 
 **Other bugs today, not to copy:**

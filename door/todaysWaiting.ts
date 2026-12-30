@@ -5,8 +5,9 @@ import '../data-api/layer.ts';
 import { resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
 import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
 import { _resumeHandoutUploads } from '../shared/data-resources.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 import { _sendOnlyFor } from '../shared/data-server-calls.ts';
-import { _resumeWorkUploads } from '../shared/data-student-work.ts';
+import { _resumeWorkUploads, _wireWorkQueue } from '../shared/data-student-work.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { PhotoQueue } from '../shared/photo-queue.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
@@ -14,19 +15,27 @@ import { openBefore } from '../layer/before.ts';
 import type { Before } from '../layer/before.ts';
 import type { TeacherId } from '../layer/ids.ts';
 import { savedTeacher } from './session.ts';
+import { leftByAnother, putBack, putBy, takeOldNewClass } from './setAside.ts';
 
 let sendsFor: string | null = null;
 /** The iPhone app's own copy of it. Null in a browser, whose dot and Sign Out go by today's outbox alone. */
 let before: Before | null = null;
 
-/** As the page opens, and again once someone has signed in. */
+/** As the page opens, and again once someone has signed in. In Demo Mode nothing of theirs is here, though they may be
+    signed in still. */
 export function sendTodays(): void {
+  if (inDemoMode()) return;
   const teacher = savedTeacher();
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
+  takeOldNewClass(teacher.id);
+  const left = leftByAnother(teacher.id);
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
+  putBy(left);
+  putBack(teacher.id);
   keepBefore(teacher.id);
   _sendOnlyFor(teacher.id);
+  _wireWorkQueue(); // so that no other teacher's photo is counted as this one's
   if (document.readyState !== 'complete') {
     window.addEventListener('load', () => resumeBulletinUploads(), { once: true }); // today's code starts the others itself then
     return;
@@ -43,7 +52,6 @@ function keepBefore(teacher: TeacherId): void {
     reportError(error); // what the phone kept can't be read: today's outbox still has its own, and sends it
   }
   if (!before) return;
-  // On the phone it counts no other teacher's. In a browser it has to: Sign Out there deletes everyone's.
   PhotoQueue.configure({ owner: () => sendsFor });
   v2Queue.subscribe((event: unknown) => {
     const { kind, meta } = fieldsOf(event);

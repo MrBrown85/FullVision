@@ -1445,15 +1445,16 @@ export const PhotoQueue = (function () {
     _retryTimer = null;
   }
 
-  /* Delete every waiting photo from this device. For Sign Out, and Done on
-     the student page. Always resolves: { ok, error }. */
-  async function wipe(): Promise<{ ok: boolean; error: string | null }> {
+  /* Deletes the waiting photos (Sign Out; Done on the student page), but those of an owner `keep` says yes to. */
+  async function wipe(opts?: PqWipeOpts): Promise<{ ok: boolean; error: string | null }> {
     _epoch++;
     _stopTimers();
     _sendingId = null;
     var error: string | null = null;
     try {
-      await _getStore().clear();
+      const all = opts?.keep ? await _getStore().list() : [];
+      const gone = all.filter(m => !(m.owner && opts?.keep?.(m.owner)));
+      await (gone.length < all.length ? _getStore().remove(gone.map(m => m.id)) : _getStore().clear());
     } catch (err) {
       error = _message(err);
     }
@@ -1466,8 +1467,7 @@ export const PhotoQueue = (function () {
     return { ok: !error, error: error };
   }
 
-  /* The page is going away: stop timers, stop work in progress, close the
-     channel. A test loading this file again stands for a reload. */
+  /* The page goes away: stop timers and work in progress, close the channel. A test loading this again is a reload. */
   function release() {
     _released = true;
     _epoch++;

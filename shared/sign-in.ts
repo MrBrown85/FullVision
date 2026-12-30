@@ -35,9 +35,9 @@ export function _demoToken() {
 }
 
 /* Wipe this device's gb-* state and turn Demo Mode on. With opts.confirm,
- * asks first when there is data to lose and returns false if the teacher
- * says no. The caller decides where to go next. */
-export function startDemoMode(opts?: { confirm?: boolean }) {
+ * asks first when there is data to lose ('always': the caller knows there
+ * is) and returns false if the teacher says no. The caller decides where to go next. */
+export function startDemoMode(opts?: { confirm?: boolean | 'always' }) {
   var keys = Object.keys(localStorage).filter(function (k) {
     return k.indexOf('gb-') === 0;
   });
@@ -48,7 +48,7 @@ export function startDemoMode(opts?: { confirm?: boolean }) {
       return k !== 'gb-demo-mode' && k !== 'gb-demo-mode-token';
     });
     if (
-      hasExistingState &&
+      (hasExistingState || opts.confirm === 'always') &&
       !window.confirm(
         'Demo Mode will erase the FullVision data on this device and load a sample class.\n\n' +
           'Anything not synced to your account will be lost. Continue?',

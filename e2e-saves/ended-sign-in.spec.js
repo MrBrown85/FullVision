@@ -48,6 +48,25 @@ test('no class stays on the computer, and a mark not sent yet goes at the next s
   await expect.poll(async () => (await database.rows('score', mark))[0]?.value).toBe(13);
 });
 
+test('a mark not sent yet stays through Demo Mode, and goes at the next sign-in', async ({ page, database, saves }) => {
+  saves.onSave = ({ route }) => route.abort('internetdisconnected');
+  const read = await giveBen(page, database, 5);
+  await expect.poll(() => kept(page)).toMatchObject({ waiting: 1 });
+
+  await page.goto('/login.html?demo=1');
+  await page.getByRole('button', { name: 'Demo Mode', exact: true }).click();
+  expect(await kept(page)).toMatchObject({ waiting: 1 });
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/login/);
+  await expect(page.getByLabel('Email')).toBeVisible();
+  expect(await kept(page)).toMatchObject({ waiting: 1 });
+  expect(await read()).not.toBe(5);
+
+  saves.onSave = null;
+  await signIn(page);
+  await expect.poll(read).toBe(5);
+});
+
 test('an observation not sent yet goes at the next sign-in', async ({ page }) => {
   const words = `Helped a classmate ${randomUUID()}`;
   await page.context().setOffline(true);

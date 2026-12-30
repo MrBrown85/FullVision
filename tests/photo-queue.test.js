@@ -1080,6 +1080,21 @@ describe('PhotoQueue', () => {
       expect(next.stats().queued).toBe(0);
     });
 
+    it('as Demo Mode is left takes the demo’s own pages, and keeps a teacher’s', async () => {
+      let teacher = 'the-teacher';
+      const Q = openTab();
+      Q.configure({ store, owner: () => teacher });
+      await Q.add(SERVER_REF, [page(1)]);
+      teacher = null; // in Demo Mode a page is nobody's
+      await Q.add(LOCAL_REF, [page(2)]);
+
+      await Q.wipe({ keep: () => true });
+      const next = openTab();
+      next.configure({ store, owner: () => 'the-teacher' });
+      await next.ready();
+      expect(next.pages().map(({ name }) => name)).toEqual(['page-1.jpg']);
+    });
+
     it('in the middle of a send leaves nothing behind when the upload answers', async () => {
       const Q = openTab();
       const held = deferred();

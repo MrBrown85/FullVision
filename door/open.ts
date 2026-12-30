@@ -7,12 +7,12 @@ import { browserStore } from '../layer/browser-store.ts';
 import { openClassList } from '../layer/class-list.ts';
 import type { TeacherId } from '../layer/ids.ts';
 import { inDemoMode } from '../shared/data-demo.ts';
-import { startDemoMode } from '../shared/sign-in.ts';
 import { may } from './access.ts';
 import { noteChoice, tellElsewhere, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
 import { askAfter, files, savedTeacher, server, standFor } from './session.ts';
+import { openKeeping } from './setAside.ts';
 import { hasListCome, readLine, sendNow, sendSoon, startSending, stopSending } from './sending.ts';
 
 /** The class last open, kept with the account and so the same on every device. */
@@ -192,7 +192,7 @@ export function leaveArchived(): void {
 
 /** Demo Mode, with its sample class. */
 export async function openDemo(): Promise<ClassId | null> {
-  startDemoMode();
+  openKeeping(false);
   return openFullVision();
 }
 

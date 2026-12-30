@@ -281,6 +281,8 @@ Object.assign(globalThis, await loadModule('shared/blank-cells.ts'));
 Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
 // The same for shared/student-card.ts (what the card on a student's name says), which student-outlook.ts imports.
 Object.assign(globalThis, await loadModule('shared/student-card.ts'));
+// The same for shared/unfinished.ts (what a sign-in that ends leaves), which shared/supabase.ts imports.
+Object.assign(globalThis, await loadModule('shared/unfinished.ts'));
 // The same for shared/work-habits.ts (the six habits' names) and shared/all-my-data.ts (Download All My Data's file).
 Object.assign(globalThis, await loadModule('shared/work-habits.ts'), await loadModule('shared/all-my-data.ts'));
 // And how a comment names a skill, which shared/comment-bank-engine.ts reads.

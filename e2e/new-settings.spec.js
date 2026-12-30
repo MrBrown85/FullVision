@@ -253,8 +253,10 @@ test('a teacher with no classes and no password is sent a link to choose one', a
   await button(page, 'Done').click();
   await button(page, 'Open Demo Mode').click();
   const question = page.getByRole('alertdialog', { name: 'Open Demo Mode' });
-  await expect(question).toContainText('clears the FullVision data stored on it');
-  await expect(question).toContainText('choose Sign Out in the account menu, then sign in');
+  await expect(question).toContainText(
+    'Demo Mode opens a sample Science 8 class on this device. Classes saved to your account are not changed. ' +
+      'To return to your account, choose Sign Out in the account menu, then sign in.',
+  );
   await expect(question).toContainText('1 change on this device has not been sent to your account and will be lost.');
   await context.setOffline(false);
   await button(question, 'Cancel').click();

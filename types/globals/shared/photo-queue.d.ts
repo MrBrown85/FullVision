@@ -3,6 +3,9 @@
 // `window.PhotoQueue = PhotoQueue` at the end of that file checks against it. (`typeof import(...).PhotoQueue` is
 // circular: the module reads window.PhotoQueue itself.)
 declare var PhotoQueue: Window['PhotoQueue'];
+interface PqWipeOpts {
+  keep?: (owner: string) => boolean;
+}
 interface PhotoQueueApi {
   configure(opts?: PqConfig): void;
   ready(): Promise<PqMeta[]>;
@@ -20,7 +23,7 @@ interface PhotoQueueApi {
   blobs(id: string): Promise<PqBlobs | null>;
   retry(id: string, opts?: { again?: boolean }): Promise<{ ok: boolean; reason?: string }>;
   remove(id: string | null): Promise<{ ok: boolean; reason?: string }>;
-  wipe(): Promise<{ ok: boolean; error: string | null }>;
+  wipe(opts?: PqWipeOpts): Promise<{ ok: boolean; error: string | null }>;
   release(): void;
   subscribe(listener: (event: PqEvent) => void): () => void;
   pathFor(ids: PqIds): string;

@@ -20,3 +20,8 @@ export function keepHere(key: string, words: string): void {
     // As the comment above says.
   }
 }
+
+export function dropHere(key: string): void {
+  // oxlint-disable-next-line no-restricted-globals -- what keepHere kept
+  localStorage.removeItem(key);
+}

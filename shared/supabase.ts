@@ -17,6 +17,7 @@
 import { FV_APP_LEVEL, appFetch } from './app-level.ts';
 import { _isPassingAuthError, _renewIfExpired, _renewSession, _within } from './auth-check.ts';
 import type { Within } from './auth-check.ts';
+import { goesWithSignIn } from './unfinished.ts';
 
 (function () {
   'use strict';
@@ -284,9 +285,7 @@ import type { Within } from './auth-check.ts';
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
         if (!key) continue;
-        if (key.startsWith('gb-') || key.startsWith('gb_') || (andSession === true && key.startsWith('sb-'))) {
-          keys.push(key);
-        }
+        if (goesWithSignIn(key) || (andSession === true && key.startsWith('sb-'))) keys.push(key);
       }
       keys.forEach(k => localStorage.removeItem(k));
     } catch (e) {
@@ -311,15 +310,14 @@ import type { Within } from './auth-check.ts';
     });
   }
 
-  /* The photo queue: through PhotoQueue.wipe() where the page has it (it
-     also stops a send under way and tells the other tabs), else by deleting
-     its database. Resolves either way, after 2 s at most. */
-  function _deletePhotoQueue() {
+  /* The photo queue: through PhotoQueue.wipe() where the page has it (it also stops a send under way and tells the other
+     tabs), else by deleting its database. Resolves either way, after 2 s at most. `keep`: whose stay. */
+  function _deletePhotoQueue(keep: (owner: string) => boolean) {
     const q = window.PhotoQueue;
     if (q && typeof q.wipe === 'function') {
       return Promise.race([
         Promise.resolve()
-          .then(() => q.wipe())
+          .then(() => q.wipe({ keep }))
           .catch(e => console.warn('Could not clear waiting photos:', e)),
         new Promise((r: (v?: void) => void) => setTimeout(r, 2000)),
       ]);
@@ -341,7 +339,7 @@ import type { Within } from './auth-check.ts';
      the browser goes to Sign In. Start-up may have drawn the saved class
      already (docs/DECISIONS.md, "Start-up draws the saved class list
      first"): the page is hidden at once, and whatever it saves on its way
-     out is removed again. The outbox (fv-*) always stays. A forged session
+     out is removed again. The outbox (fv-*) and what is unfinished stay. A forged session
      is removed as well, or Sign In would come straight back in with it.
      Never resolves: the browser is leaving. */
   function _leaveSignedOut(forged?: unknown) {
@@ -480,6 +478,7 @@ import type { Within } from './auth-check.ts';
     const late = opts.force ? 0 : _countUnsent();
     if (late > 0) return { unsent: late };
     _signingOut = true;
+    const [isDemo, leaving] = [window.isDemoMode(), window._teacherId];
     try {
       _clearDeviceData();
     } catch (err) {
@@ -495,9 +494,8 @@ import type { Within } from './auth-check.ts';
     }
     // Printed report copies (shared/report-issues.ts) hold every student's full report, in IndexedDB.
     await _deleteDatabase('fv-report-issues', 'printed report copies');
-    // Photos of student work waiting on this device (shared/photo-queue.js,
-    // IndexedDB) never outlive a sign-out on a shared device.
-    await _deletePhotoQueue();
+    // A teacher's waiting photos never outlive their own sign-out. Demo Mode, or someone else, leaving takes none of them.
+    await _deletePhotoQueue(owner => isDemo || (!!leaving && owner !== leaving));
     // All portals share the same login page — it routes to the right interface after sign-in.
     // opts.redirect picks its tab (Leave Demo Mode's Create an Account: /login.html#signup).
     window.location.href = opts.redirect || '/login.html';
