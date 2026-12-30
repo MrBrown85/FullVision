@@ -3,10 +3,21 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
-import { ask, makeDatabase } from '../throwaway.mjs';
+import { ask, askAs, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
 import { putFile, storedNames, sweep } from './student-app.mjs';
-import { addClass, addTeacher, change, deviceFor, fields, level, newStudent, stored, undoOf } from './world.mjs';
+import {
+  addAdult,
+  addClass,
+  addTeacher,
+  change,
+  deviceFor,
+  fields,
+  level,
+  newStudent,
+  stored,
+  undoOf,
+} from './world.mjs';
 import { storedThing, words } from './world.mjs';
 
 let stop = () => {};
@@ -223,6 +234,58 @@ test('files students handed in go once a class is a year unopened, and the grade
   assert.deepEqual(await stored(mine, mine.ben, 'level'), { level: 3, sign: 0 });
   assert.equal((await storedThing(mine, 'markup', markup)).put.text, said);
   assert.notEqual(await storedThing(mine, 'handin', handin), null);
+});
+
+test('the owner is told which classes will lose their files and when, and nobody else is', async () => {
+  const others = [await addClass(owner), await addClass(owner), await addClass(owner)];
+  const [empty, recent, deleted] = others;
+  for (const room of [mine, recent, deleted]) await handIn(room, room.ben, 'Neat.');
+  const unopenedFor = (room, days) =>
+    ask(`update fv.class set opened_at = now() - interval '${days} days' where id = '${room.id}'`);
+  for (const room of [mine, empty, deleted]) await unopenedFor(room, 340);
+  await unopenedFor(recent, 200);
+  await goneFor('class', deleted.id, 1);
+  const going = async person => JSON.parse(await askAs(person, 'select public.photos_going()'));
+  // The page and the recording: what is in fv.recording_part and fv.take was never handed in.
+  assert.deepEqual(
+    (await going(owner)).map(({ class: id, files }) => [id, files]),
+    [[mine.id, 2]],
+  );
+  // Asking is not opening it.
+  assert.equal((await going(owner)).length, 1);
+
+  for (const person of [await addTeacher(), await addAdult(mine, 'edit'), await addAdult(mine, 'view')])
+    assert.deepEqual(await going(person), []);
+  await assert.rejects(going(null), /42501/);
+
+  await unopenedFor(mine, 366);
+  assert.equal((await going(owner)).length, 1);
+  await clearOut();
+  assert.deepEqual(await going(owner), []);
+});
+
+test('the night named is the one that takes them, about February 29 too and wherever the one asking is', async () => {
+  await handIn(mine, mine.ben, 'Neat.');
+  // Opened, and the last night that leaves them. The next night's run is over a year after it was opened.
+  const nights = [
+    ['2023-02-28T02:00Z', '2024-02-27T03:47Z'],
+    ['2023-02-28T18:00Z', '2024-02-29T03:47Z'], // a year before February 29 is February 28
+    ['2023-03-01T02:00Z', '2024-02-29T03:47Z'],
+    ['2024-02-29T02:00Z', '2025-02-28T03:47Z'],
+    ['2024-02-29T18:00Z', '2025-02-28T03:47Z'],
+    ['2025-03-08T23:30Z', '2026-03-08T03:47Z'],
+    ['2025-11-02T09:30Z', '2026-11-02T03:47Z'],
+  ];
+  for (const zone of ['UTC', 'America/Vancouver', 'Pacific/Auckland'])
+    for (const [opened, night] of nights) {
+      await ask(`update fv.class set opened_at = '${opened}' where id = '${mine.id}'`);
+      const said = await askAs(owner, `set local timezone = '${zone}'; select public.photos_going()`);
+      assert.deepEqual(
+        JSON.parse(said).map(({ goAfter }) => Date.parse(goAfter)),
+        [Date.parse(night)],
+        `${zone} ${opened}: ${said}`,
+      );
+    }
 });
 
 test('files with nothing left that uses them are taken out of storage, and no others', async () => {

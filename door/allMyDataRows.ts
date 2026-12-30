@@ -23,7 +23,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { toClassId, toStudentId } from './ids.ts';
 import { bring, isHere } from './open.ts';
 import { layer } from './parts.ts';
-import { sendNow } from './sending.ts';
+import { isInStep } from './sending.ts';
 import { markOn } from './separate.ts';
 import { levelOnRow } from './studentRubrics.ts';
 import { rowsByName } from './students.ts';
@@ -215,10 +215,7 @@ export const rowSource: ExSource = {
     await bring(classId).catch(() => undefined);
     if (!isHere(classId)) throw new ClassMissing(cid);
     // What others did since comes with the answer. With none, it is this device's copy.
-    const isNow = await sendNow(classId).then(
-      () => true,
-      () => false,
-    );
+    const isNow = await isInStep(classId);
     return (await askReaders(classId)) && isNow;
   },
   rows: cid => rowsOf(toClassId(cid)),

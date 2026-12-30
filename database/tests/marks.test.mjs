@@ -27,9 +27,10 @@ async function groupWork({ eachStudent = [], holds = false } = {}) {
   const [cal, dee] = [await addStudent(room, 'Cal'), await addStudent(room, 'Dee')];
   const team = [room.ada, room.ben, cal, dee];
   const withdrawn = await addStudent(room, 'Eve');
+  const clock = { behind: 0 };
   const changes = openChanges({
     store: memoryStore(randomUUID()),
-    now: fineClock,
+    now: () => fineClock() - clock.behind,
     newId: randomUUID,
     server: { exchange: sent => server.exchange(room.owner, sent) },
   });
@@ -55,6 +56,7 @@ async function groupWork({ eachStudent = [], holds = false } = {}) {
   const give = (student, part, put, row) => marks.give(room.id, [{ ...cell(student), part, put, ...about(row) }]);
   return {
     room,
+    clock,
     team,
     withdrawn,
     marks,
@@ -638,8 +640,11 @@ test('changed on two devices at once, neither reaches the wrong student, and the
   });
   await phone.open(room.id);
   await phone.send();
-  // The group's on this one, then hers on the phone, which hasn't seen it.
+  // The group's on this one, and a minute later hers on the phone, which hasn't seen it. How long a save takes to arrive
+  // is never that.
+  work.clock.behind = 60_000;
   comment(ben, 'Clear steps.');
+  work.clock.behind = 0;
   const onPhone = openMarks({
     changes: phone,
     workOf: () => ({

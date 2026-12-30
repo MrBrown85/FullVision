@@ -125,7 +125,7 @@ export async function bring(classId: ClassId): Promise<void> {
       return sendSoon(classId);
     }
     let failure = new Error('The class did not come.');
-    // Another class can be what failed.
+    // It can be here all the same, when only a later part of it failed.
     await sendNow(classId).catch((error: Error) => (failure = error));
     if (!isHere(classId)) throw failure;
     broken.delete(classId);

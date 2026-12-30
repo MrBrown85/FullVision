@@ -5,6 +5,7 @@ export {
   copyKept,
   copyOpened,
   draftsReturned,
+  isStillReturned,
   readCopiesOf,
   readDraftsLeftOut,
   readGradesTo,

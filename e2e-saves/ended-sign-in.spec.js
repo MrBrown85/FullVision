@@ -1,7 +1,10 @@
 // A sign-in that ends by itself, on a computer someone else may sit down at next: no class stays on it, and a mark that had
 // yet to be sent waits for its teacher. The new layer only: today's app has e2e/start-up-saved-list.spec.js.
+import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
+import { ask, quoted } from './local-database.js';
 import { CORS, expect, test } from './saves.js';
+import { endSignIn } from './second-teacher.js';
 import { IS_NEW, SERVER, TEACHER } from './where.js';
 
 test.skip(!IS_NEW, 'The new layer only');
@@ -18,6 +21,13 @@ const kept = page =>
     return { classes, marks, waiting };
   });
 
+async function signIn(page) {
+  await page.getByLabel('Email').fill(TEACHER);
+  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/dashboard/);
+}
+
 test('no class stays on the computer, and a mark not sent yet goes at the next sign-in', async ({ page, database }) => {
   const context = page.context();
   await context.setOffline(true);
@@ -26,25 +36,14 @@ test('no class stays on the computer, and a mark not sent yet goes at the next s
   await page.keyboard.press('Enter');
   await expect.poll(() => kept(page)).toMatchObject({ waiting: 1 });
 
-  const ended = { code: 400, error_code: 'refresh_token_not_found', msg: 'Refresh Token Not Found' };
-  const isRefresh = url => url.pathname.startsWith('/auth/v1/');
-  await context.route(isRefresh, route =>
-    route.fulfill({ status: 400, headers: CORS, contentType: 'application/json', body: JSON.stringify(ended) }),
-  );
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find(each => each.endsWith('-auth-token'));
-    localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), expires_at: 1 }));
-  });
+  const letSignIn = await endSignIn(page);
   await context.setOffline(false);
   await page.reload();
   await expect(page).toHaveURL(/login/);
   await expect.poll(() => kept(page)).toEqual({ classes: 0, marks: 0, waiting: 1 });
 
-  await context.unroute(isRefresh);
-  await page.getByLabel('Email').fill(TEACHER);
-  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await letSignIn();
+  await signIn(page);
   const mark = { enrollment_id: await database.student('Ben'), assessment_id: await database.work('Points Quiz') };
   await expect.poll(async () => (await database.rows('score', mark))[0]?.value).toBe(13);
 });
@@ -64,11 +63,29 @@ test('a mark not sent yet stays through Demo Mode, and goes at the next sign-in'
   expect(await read()).not.toBe(5);
 
   saves.onSave = null;
-  await page.getByLabel('Email').fill(TEACHER);
-  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await signIn(page);
   await expect.poll(read).toBe(5);
+});
+
+test('an observation not sent yet goes at the next sign-in', async ({ page }) => {
+  const words = `Helped a classmate ${randomUUID()}`;
+  await page.context().setOffline(true);
+  await page.getByRole('rowheader').getByRole('link', { name: 'Ben Cedar', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Add Observation' }).click();
+  await page.getByRole('textbox', { name: 'Observation note' }).fill(words);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(page.getByRole('dialog', { name: 'Add Observation' })).toBeHidden();
+
+  const letSignIn = await endSignIn(page);
+  await page.context().setOffline(false);
+  await page.reload();
+  await expect(page).toHaveURL(/login/);
+  const count = () => ask(`select count(*) from fv.observation where words = ${quoted(words)} and gone_at is null`);
+  expect(await count()).toBe('0');
+
+  await letSignIn();
+  await signIn(page);
+  await expect.poll(count, { timeout: 45_000 }).toBe('1');
 });
 
 const isRenewal = url => new URL(url).searchParams.get('grant_type') === 'refresh_token';
@@ -122,9 +139,6 @@ test('one that can’t be renewed is said on the dot, and the mark waits for its
   saves.onSave = null;
   await page.context().unroute(isRenewal);
   await page.goto('/login.html');
-  await page.getByLabel('Email').fill(TEACHER);
-  await page.getByLabel('Password', { exact: true }).fill(SERVER.password);
-  await page.getByRole('button', { name: 'Sign In', exact: true }).click();
-  await expect(page).toHaveURL(/dashboard/);
+  await signIn(page);
   await expect.poll(read).toBe(9);
 });

@@ -33,6 +33,8 @@ class LiveServer {
   isOff = false;
   #refuses = () => '';
   #held = new Map();
+  #ways = [];
+  #faults = new Map();
   #demo;
 
   constructor(classes) {
@@ -49,14 +51,24 @@ class LiveServer {
   hold(classId) {
     let land;
     this.#held.set(classId, new Promise(done => (land = done)));
-    return () => {
+    const letGo = () => {
       this.#held.delete(classId);
       land();
     };
+    this.#ways.push(letGo);
+    return letGo;
+  }
+  /** Lets every answer go, so that one test's never holds up the next. */
+  letAllGo() {
+    this.#ways.splice(0).forEach(letGo => letGo());
   }
   /** `why` is asked of each change, { classId, edits }: words refuse it, and '' takes it. */
   refuse(why) {
     this.#refuses = why;
+  }
+  /** The server answers of this class that it can't: `failure` has a `code`. */
+  fault(classId, failure) {
+    this.#faults.set(classId, failure);
   }
   /** What another device is given of a class. */
   read(classId) {
@@ -78,6 +90,7 @@ class LiveServer {
     this.sent.push(...changes.map(({ edits }) => ({ classId, edits: structuredClone(edits) })));
     await this.#held.get(classId);
     if (this.isOff) throw new TypeError('Failed to fetch');
+    if (this.#faults.has(classId)) throw this.#faults.get(classId);
     const whys = new Map(changes.map(({ id, edits }) => [id, this.#refuses({ classId, edits })]));
     const taken = changes.filter(({ id }) => !whys.get(id));
     const answer = await this.#demo.exchange({ device, classId, since, changes: structuredClone(taken) });
