@@ -9,7 +9,6 @@ import type { Marked } from '../layer/grades/marked.ts';
 import { readMark as gradedAs } from '../layer/grades/marked.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
-import { levelText } from '../layer/grades/words.ts';
 import { copyIn } from '../layer/revision.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { formatShortDate, parseLocalDate } from '../shared/data-utilities.ts';
@@ -79,8 +78,7 @@ function rowsOf(cell: Cell, { asked }: Again, isGradedAgain: boolean): readonly 
 /** "2.8", "18", "✓". '' for nothing given. */
 function shown(grades: Pick<Grades, 'of' | 'mark'>, studentId: StudentId, piece: Piece): string {
   const given = givenOn(grades, studentId, piece);
-  if (given.kind === 'level') return levelText(grades.of, given.value);
-  if (given.kind === 'points') return given.text;
+  if (given.kind === 'level' || given.kind === 'points') return given.text;
   return given.kind === 'complete' ? '✓' : given.kind === 'incomplete' ? '✗' : '';
 }
 
