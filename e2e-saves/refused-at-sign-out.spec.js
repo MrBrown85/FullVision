@@ -19,6 +19,8 @@ async function classOf(database, name) {
   const lab = await database.call('create_assessment', work);
   const student = { p_course_id: course, p_first_name: 'Nora', p_last_name: 'Pike' };
   const { enrollment_id: nora } = await database.call('create_student_and_enroll', student);
+  await ask(`update fv.class set student_page = true, send_work = true where id = ${quoted(course)};
+    update fv.assessment set takes = array['photos'] where id = ${quoted(lab)}`);
   await openUsualNext(database);
   return { course, lab, nora };
 }
@@ -65,7 +67,12 @@ test('on the computer, Sign Out asks before it deletes photos that were turned d
   database,
   saves,
 }) => {
-  const place = await classOf(database, 'Turned Down, Leaving');
+  const name = 'Turned Down, Leaving';
+  const place = await classOf(database, name);
+  // This device hasn't heard of the class yet.
+  await page.goto('/gradebook');
+  await page.getByRole('combobox', { name: 'Select course' }).selectOption({ label: name });
+  await expect(page.getByText('Leaf Lab').first()).toBeVisible();
   await page.goto(`/add-work?course=${place.course}&assessment=${place.lab}`);
   const own = page
     .locator('[data-student]')
