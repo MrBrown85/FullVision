@@ -34,7 +34,7 @@ next:
 walk:
   - do:
       - click role=link[name="Assignments"]
-    alt: The Dashboard, with Assignments ringed in the bar at the top.
+    alt: The Assignments page, with Assignments ringed in the bar at the top.
   - do:
       - scroll main >> role=button[name="Plant Growth Quick Check"]
       - click main >> role=button[name="Plant Growth Quick Check"]
@@ -68,21 +68,21 @@ walk:
 
 1. Choose **Assignments**.
 2. Scroll to the quiz, here **Plant Growth Quick Check**, and select it.
-3. Choose **Grade Submissions**.
+3. Choose **Grade Submissions**. Writes Later is on the screen this opens, not under the quiz on the Assignments page.
 4. Select a student who reads **Not Sent**, here Hannah Berg.
 5. Choose **Writes Later**.
 
-The day starts at tomorrow. To change it, pick a day beside **On**: today or later. Choosing **Writes Later** again takes the day off.
+The day starts at tomorrow. To change it, pick a day beside **On**. A day before today is not accepted. Choosing **Writes Later** again takes the day off.
 
-Until the day, the quiz sits under **Coming Up** on that student's page, with the day it opens, and cannot be started.
+Until the day, the quiz sits under **Coming Up** on that student's page and cannot be started. Ethan Dubois already has a day in Demo Mode. To see his page, select him in the class list on the Dashboard, choose View as Student, then Coming Up.
 
 A student has a day or a status, not both. **Missing** or **Excused** takes the day off.
 
 ## Release the Right Answers
 
-While a student with a day has not written the quiz, a returned quiz shows each classmate the grade and their own answers, but not which were right. Ethan Dubois already has a day in Demo Mode.
+While a student with a day has not written the quiz, the right answers are held back from the rest of the class. Once the quiz is returned ([Grade a Quiz](grade-a-quiz)), View as Student in the quiz's ⋯ menu shows a classmate's copy: the grade and the student's own answers, with a note that the right answers come after everyone has written it.
 
-1. To release the answers sooner, choose **Answers Wait for** at the top of the quiz.
+1. To release the answers sooner, before or after returning the quiz, choose **Answers Wait for** at the top of the quiz.
 2. Choose **Excuse** Hannah to excuse her from the quiz, or **Mark** Hannah **Missing**.
 
 The same list can take a student's day off and leave no status. The answers wait until no student with a day is left.

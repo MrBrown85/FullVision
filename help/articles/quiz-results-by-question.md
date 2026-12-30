@@ -36,7 +36,7 @@ next:
 walk:
   - do:
       - click role=link[name="Assignments"]
-    alt: The Dashboard, with Assignments ringed in the bar at the top.
+    alt: The Assignments page, with Assignments ringed in the bar at the top.
   - do:
       - scroll main >> role=button[name="Plant Growth Quick Check"]
       - click main >> role=button[name="Plant Growth Quick Check"]
@@ -57,7 +57,7 @@ walk:
   - do:
       - click role=link[name="Gradebook"]
     fresh: true
-    alt: The Dashboard, with Gradebook ringed in the bar at the top.
+    alt: The Assignments page, with Gradebook ringed in the bar at the top.
   - do:
       - scroll role=button[name=/^Class Results for Explaining Plant Growth/]
       - click role=button[name=/^Class Results for Explaining Plant Growth/]
@@ -78,16 +78,16 @@ walk:
 1. Choose **Assignments**.
 2. Scroll to the quiz, here **Plant Growth Quick Check**, and select it.
 3. Open the ⋯ menu of **Plant Growth Quick Check**.
-4. Choose **Class Results**, then scroll down to **Results by Question**.
+4. Choose **Class Results**, then scroll the results panel down to **Results by Question**.
 
-Opening the results changes no grade.
+For this quiz no grades are confirmed yet, so the averages at the top of the panel show dashes. The questions below already count the answers sent. Opening the results changes no grade.
 
 ## Read a Row
 
 Each question is one row, in the quiz's order, with the competency it counts toward, if it has one.
 
 - The numbers count the students who were **Right**, **Partly Right** and **Not Right**. Answers not assessed yet are counted apart, such as 3 to Assess.
-- A written question assessed by level counts the students given each level instead.
+- A written question assessed by level counts the students given each level instead. No Answer counts those who left it blank.
 - The percent is the share of students right, out of those whose answer has been assessed.
 - **Most Picked Wrong** names the wrong answer given most, with how many gave it.
 

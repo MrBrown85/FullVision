@@ -149,11 +149,11 @@ Choice, number and other set answers are scored by the quiz. A written answer wa
 
 1. Choose **Assignments**.
 2. Scroll to the quiz, here **Plant Growth Quick Check**, and select the blue line 18 **Answered** · Confirm Levels.
-3. The first student is open. A dashed level is the quiz's suggestion. To change one, select another, here **Proficient** in **Data Patterns** for Cece Adeyemi. It saves at once.
+3. The first student is open. A dashed level is the quiz's suggestion. To change one, select another, here **Proficient** in **Data Patterns** for Cece Adeyemi. It saves at once, and a **Return** 1 Graded button appears. Leave that until step 7.
 4. Select a student who reads **To Assess**, here Noor Al-Rashid. Read the answer to Question 8 and type its **Points**.
 5. Type the **Points** for each other student who reads **To Assess**, here Mateo Cruz and Fatima Hassan, until none is left.
-6. Choose **Confirm**, at the top right. In the message, choose **Confirm** again. **Undo** takes it back until the grades are returned.
-7. Choose **Return**. In the message, choose **Return** again.
+6. Choose **Confirm** 18 Students, at the top right. In the message, choose **Confirm** 53 Levels. **Undo** takes it back until the grades are returned.
+7. Choose **Return** 18 Graded. In the message, choose **Return** 18 Graded again.
 8. Choose **Back**. The quiz now reads 18 **Returned**.
 
 The numbers on **Confirm** and **Return** count what each will do. Confirm leaves alone any level chosen by hand, and leaves out a student whose written answer still waits. A class set to show grades as soon as they are saved has no **Return** step: students see the levels once they are confirmed.
@@ -169,7 +169,7 @@ Before the quiz is confirmed, the suggested level follows the change and only **
 
 ## Drop a Question for Everyone
 
-1. Choose **By Question**, then the question, here **Question** 4. Choose **Drop This Question**.
+1. Choose **By Question**, then the question, here **Question** 4. All the questions are on one page. Choose the **Drop This Question** under Question 4.
 2. In the message, choose **Drop Question**. The quiz's total goes down for everyone. **Put It Back** undoes it.
 3. If the quiz was already confirmed, choose **Update**. In the message, choose **Update** again. If the levels stay the same, students see the new marks once **Return** is chosen.
 
@@ -179,7 +179,7 @@ Two other buttons there help with an unfair question. **Give Everyone Full Point
 
 1. Choose **By Student**, then a student who reads **Not Sent**, here Hannah Berg. Choose **Missing** or **Excused**.
 
-**Reopen for** a student, at the top right, gives one more try, even after the quiz closes.
+To give one more try instead, even after the quiz closes, choose **Reopen for** the student, at the top right. It is hidden while the student is marked Missing or Excused. Choosing the mark again removes it.
 
 ## Comment on an Answer
 

@@ -112,12 +112,13 @@ walk:
       see: role=link[name="No Answers Yet"]
       alt: The new quiz at the foot of Assignments, with No Answers Yet beside its dates.
   - do:
+      - hover role=link[name="No Answers Yet"]
       - click article:has(a:text-is("No Answers Yet")) >> [aria-haspopup="menu"]
-      - hover role=menuitem[name="Edit Assessment"]
-      - click role=menuitem[name="Edit Assessment"]
-    alt: The quiz's menu, with Edit Assessment ringed.
+    alt: The new quiz at the foot of the list, with the ⋯ at its right ringed.
     crop: main
   - do:
+      - hover role=menuitem[name="Edit Assessment"]
+      - click role=menuitem[name="Edit Assessment"]
       - scroll role=region[name="Quiz Settings"]
       - click role=region[name="Quiz Settings"] >> role=button[name=/^Tries/]
       - click role=button[name="Two"]
@@ -193,7 +194,7 @@ A class has quizzes once its Student Page is on: [Turn On the Student Page and P
 
 1. Choose **Assignments**.
 2. Select **More Ways to Add**, the arrow beside **+ New Assessment**, then choose **New Quiz**.
-3. The form opens at its first question. Scroll to the top. Type the **Assignment Title**, then choose a **Category**, here **Quizzes & Checks**.
+3. The form opens at its first question. Scroll to the top. The **Assignment Title** already reads Quiz: replace it, here with Plant Patterns Quiz. Then choose a **Category**, here **Quizzes & Checks**.
 4. Choose + **Choose Competencies**. Tick what the quiz assesses, here **Data Patterns**, then choose **Done**.
 5. The first question is a **Choice** question. Type the **Question** and its choices. Then select the circle beside the right answer, here **More hours of light, taller plants**.
 6. Open the menu that reads **No Competency** and choose **Data Patterns**. Set the **Points**, then choose **Done**.
@@ -206,7 +207,7 @@ A competency needs three questions before the quiz suggests a level for it. **Ev
 
 ## Change the Settings
 
-1. On the quiz, here the one that reads **No Answers Yet**, open the ⋯ menu and choose **Edit Assessment**.
+1. Point to the quiz, here the one that reads **No Answers Yet**, to show the ⋯ at its right. Open it and choose **Edit Assessment**.
 2. Scroll to **Quiz Settings**. Select a line, here **Tries**, then a choice, here **Two**.
 3. Choose **Save Changes**.
 
@@ -218,7 +219,7 @@ A competency needs three questions before the quiz suggests a level for it. **Ev
 
 ## See It as Students Do
 
-1. On the quiz that reads **No Answers Yet**, open the ⋯ menu and choose **Edit Assessment**. Scroll to the questions and choose **Preview as a Student**.
+1. Point to the quiz that reads **No Answers Yet**, open the ⋯ at its right and choose **Edit Assessment**. Scroll to the questions and choose **Preview as a Student**.
 
 **Back to Questions** closes the preview.
 
@@ -226,4 +227,4 @@ A competency needs three questions before the quiz suggests a level for it. **Ev
 
 **Edit Assessment** still opens the questions. An answered question reads **Type and Choices Locked**: its type and its number of choices stay. Its words, points and right answer can change. After **Done**, a line says how many scores change, with **Undo**.
 
-**Duplicate**, in the ⋯ menu, copies a quiz as a draft.
+**Duplicate**, in the ⋯ menu, copies a quiz with its dates and no answers. A copy of an assigned quiz is assigned at once. A copy of a **Draft** is a draft.

@@ -29,6 +29,10 @@ labels:
   - More Ways to Add
   - + New Assessment
   - New Quiz
+  - Choose Competencies
+  - Data Patterns
+  - Done
+  - No Competency
   - Add Question
   - Cancel
   - Discard
@@ -93,6 +97,13 @@ walk:
       - click role=button[name="More Ways to Add"]
       - click role=menuitem[name="New Quiz"]
     alt: Assignments, with New Quiz ringed in the menu under the arrow beside + New Assessment.
+  - do:
+      - scroll role=button[name=/Choose Competencies/]
+      - click role=button[name=/Choose Competencies/]
+      - scroll role=checkbox[name=/Data Patterns/]
+      - click role=checkbox[name=/Data Patterns/]
+      - click role=dialog >> role=button[name="Done"]
+    alt: The list of competencies with Data Patterns ticked, and Done ringed.
   - do:
       - scroll role=group[name=/^Question/] >> role=textbox[name="Question"]
       - fill role=textbox[name="Question"] | Which unit is plant height measured in?
@@ -206,7 +217,10 @@ done:
 
 Each type is added while a quiz is being made. [Make a Quiz](make-a-quiz) covers the rest of the form. The types can be tried in one new quiz, in the order below: **Cancel**, then **Discard**, closes it without saving.
 
-1. Choose **Assignments**. Select **More Ways to Add**, the arrow beside **+ New Assessment**, then choose **New Quiz**. The other types are under **Add Question**, below the first question.
+1. Choose **Assignments**. Select **More Ways to Add**, the arrow beside **+ New Assessment**, then choose **New Quiz**.
+2. Scroll up and choose + **Choose Competencies**. Tick what the quiz assesses, here **Data Patterns**, then choose **Done**.
+
+The first question is open. The other types are under **Add Question**, below it.
 
 ## Choice
 
@@ -235,7 +249,7 @@ Each type is added while a quiz is being made. [Make a Quiz](make-a-quiz) covers
 
 1. Under **Add Question**, choose **Text**. Type the **Question**. Under **Assessed By**, keep **Points** or choose **Level**.
 
-The teacher scores every Text answer. With Level, each of the four **Descriptors** can be changed. Level is offered when the assessment is scored by competencies. **Long Answer** gives students a bigger box.
+The teacher scores every Text answer. With Level, each of the four **Descriptors** can be changed. Level is offered when the assessment is scored by competencies, and the question needs a competency: a menu that reads **No Competency** must be changed. **Long Answer** gives students a bigger box.
 
 ## Fill in the Blanks
 
