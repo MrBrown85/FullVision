@@ -135,7 +135,7 @@ Send Work, feedback and the rest sit behind the per-class switch in Class Settin
 
 [`../ios/README.md`](../ios/README.md) is their guide.
 
-- **The teacher's** (`ios/TeacherApp/`) runs the door, the layer and the page rules in Apple's JavaScript engine and draws in SwiftUI. `scripts/build-teacher-pack.mjs` packs them when Xcode builds. The pack is on the new data layer only when the build is given `FV_LAYER=new`; `tests/phone-new-layer.test.js` runs it that way. A copy installed before December 29 is on the old tables until it is replaced.
+- **The teacher's** (`ios/TeacherApp/`) runs the door, the layer and the page rules in Apple's JavaScript engine and draws in SwiftUI. `scripts/build-teacher-pack.mjs` packs them when Xcode builds. The pack is on the new data layer, with nothing to set (`tests/phone-new-layer.test.js`). A copy installed before December 29 is on the old tables until it is replaced.
 - **The students'** (`ios/StudentApp/`) asks `student-submit`, whose calls are in [`api/student-app.json`](api/student-app.json), so it moved with the server and needed no new build.
 
 ## Edge functions
