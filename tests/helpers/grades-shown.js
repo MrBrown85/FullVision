@@ -195,8 +195,15 @@ function newSpread(grades, piece) {
   };
 }
 
-const todaysRows = grid =>
-  (grid?.rows ?? []).map(({ id, ids, avg, percent }) => [id, sorted(ids), paper(avg), paper(percent)]);
+/** Today's app left Missing out of a Letter class's averages by row and by competency. It is 0%, as in the Gradebook
+    (docs/decisions/2026-12-18-class-averages-in-percent.md, 2 and 3), so its average is put over them too. */
+const todaysRows = (grid, missing) =>
+  (grid?.rows ?? []).map(({ id, ids, avg, percent }) => {
+    const levelled = Object.values(ids).flat().length;
+    const zeros = COURSES[CID].gradingSystem === 'letter' ? missing.length : 0;
+    const over = value => paper(zeros ? ((value ?? 0) * levelled) / (levelled + zeros) : value);
+    return [id, sorted(ids), over(avg), over(percent)];
+  });
 const newRows = rows =>
   rows.map(({ row, competency, each, average, percent }) => [
     ...[row ?? competency, levelIds(each), paper(average), paper(percent)],
@@ -263,8 +270,8 @@ export function todaysPiece(id) {
     spread: todaysSpread(piece),
     bands: bands && bands.bands.map(({ lo, hi, ids }) => [lo, hi, [...ids].sort()]),
     ranges: bands && bands.levelRanges,
-    byRow: todaysRows(calc.classRubricGrid(CID, roster, piece)),
-    byCompetency: todaysRows(calc.classCompetencyGrid(CID, roster, piece)),
+    byRow: todaysRows(calc.classRubricGrid(CID, roster, piece), counts.missing),
+    byCompetency: todaysRows(calc.classCompetencyGrid(CID, roster, piece), counts.missing),
     has: [counts.scored, counts.missing, counts.excused, counts.late, counts.unmarked],
     earlier: (calc.earlierInCategory(CID, piece) ?? []).map(({ assessment, text }) => [assessment.id, text]),
     ...todaysWorth(piece),
