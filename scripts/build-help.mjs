@@ -6,7 +6,8 @@
  *   help/<slug>.html            the full page, on the splash page's look
  *   help/index.html             the landing page (Getting Started, then every topic)
  *   help/fragments/<slug>.html  the article body alone, for the in-app Help panel
- *   help/index.json             [{slug, title, section, summary, pages, video, demo}]
+ *   help/index.json             [{slug, title, section, summary, pages, video, demo, aliases}]
+ * An old slug in an article's `aliases` gets a page that opens the new one, and a fragment.
  *
  * Plain node, no dependencies. The Markdown is a small subset: ## headings,
  * paragraphs, numbered and bulleted lists, **bold**, [links](slug), and
@@ -15,7 +16,7 @@
  * Run: node scripts/build-help.mjs   (scripts/build.sh runs it on every deploy)
  */
 
-import { readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync, readdirSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -141,11 +142,38 @@ export function inline(text) {
   return s;
 }
 
-export function markdown(md, { narrow = new Set() } = {}) {
+const isOl = l => /^\d+\.\s/.test(l);
+
+/** The numbered steps of a body, in the order they appear, over every heading. @param {string} md */
+export function numberedSteps(md) {
+  const steps = [];
+  let isIn = false;
+  for (const line of md.split('\n')) {
+    if (isOl(line)) steps.push(line.replace(/^\d+\.\s+/, ''));
+    else if (isIn && /^\s{2,}\S/.test(line)) steps[steps.length - 1] += ' ' + line.trim();
+    isIn = isOl(line) || (isIn && /^\s{2,}\S/.test(line));
+  }
+  return steps;
+}
+
+// The picture opens full size; on a phone it scrolls sideways at a readable size, or fits the page under a step, where
+// the ring has to show.
+function figure(src, alt, { look = '', caption = '' } = {}) {
+  // A step's picture is shown at about the size its screen has, so a small box isn't blown up to the page's width.
+  const size = look === 'step' ? ` srcset="${src} 1.8x"` : '';
+  return (
+    `<figure${look ? ` class="${look}"` : ''}><div class="pic"><a href="${src}">` +
+    `<img src="${src}"${size} alt="${esc(alt)}" loading="lazy" /></a></div>${caption}</figure>`
+  );
+}
+
+/** `under` is what goes under each numbered step, and `last` what follows the last one. */
+export function markdown(md, { narrow = new Set(), under = [], last = '' } = {}) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
-  const isOl = l => /^\d+\.\s/.test(l);
+  let step = 0;
+  const count = numberedSteps(md).length;
   const isUl = l => /^[-*]\s/.test(l);
   const isImg = l => /^!\[[^\]]*\]\([^)]*\)\s*$/.test(l.trim());
 
@@ -169,11 +197,8 @@ export function markdown(md, { narrow = new Set() } = {}) {
       const im = line.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+(["'])(.*)\3)?\)$/);
       if (!im) throw new Error('Picture not understood: ' + line);
       const cap = im[4] ? `<figcaption>${inline(im[4])}</figcaption>` : '';
-      // The picture opens full size; on a phone it scrolls sideways at a readable size.
-      const src = esc(imgSrc(im[2]));
-      out.push(
-        `<figure${narrow.has(im[2].replace(/^.*\//, '')) ? ' class="narrow"' : ''}><div class="pic"><a href="${src}"><img src="${src}" alt="${esc(im[1])}" loading="lazy" /></a></div>${cap}</figure>`,
-      );
+      const look = narrow.has(im[2].replace(/^.*\//, '')) ? 'narrow' : '';
+      out.push(figure(esc(imgSrc(im[2])), im[1], { look, caption: cap }));
       i++;
     } else if (isOl(line) || isUl(line)) {
       const ordered = isOl(line);
@@ -184,7 +209,7 @@ export function markdown(md, { narrow = new Set() } = {}) {
         i++;
         // Indented lines continue the item.
         while (i < lines.length && /^\s{2,}\S/.test(lines[i])) item += ' ' + lines[i++].trim();
-        items.push(`<li>${inline(item)}</li>`);
+        items.push(`<li>${inline(item)}${ordered ? (under[step++] ?? '') : ''}</li>`);
         // A blank line between items keeps the same list.
         if (i < lines.length && lines[i].trim() === '' && i + 1 < lines.length) {
           const next = lines[i + 1];
@@ -194,6 +219,7 @@ export function markdown(md, { narrow = new Set() } = {}) {
       const tag = ordered ? 'ol' : 'ul';
       const startAttr = ordered && start !== 1 ? ` start="${start}"` : '';
       out.push(`<${tag}${startAttr}>${items.join('')}</${tag}>`);
+      if (ordered && step === count && last) out.push(last);
     } else if (/^>\s?/.test(line)) {
       const para = [];
       while (i < lines.length && /^>\s?/.test(lines[i])) para.push(lines[i++].replace(/^>\s?/, ''));
@@ -227,7 +253,7 @@ export function readArticle(file) {
   for (const key of REQUIRED) if (!meta[key]) throw new Error(`${slug}: front matter needs "${key}"`);
   if (!SECTIONS.includes(meta.section)) throw new Error(`${slug}: unknown section "${meta.section}"`);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw new Error(`${slug}: slugs are lower-case words joined by -`);
-  return {
+  const article = {
     slug,
     title: meta.title,
     section: meta.section,
@@ -244,8 +270,17 @@ export function readArticle(file) {
     next: meta.next || [],
     shots: meta.shots || [],
     scenes: meta.scenes || [],
+    kind: meta.kind || 'job',
+    aliases: meta.aliases || [],
+    window: meta.window || '',
+    open: meta.open || '',
+    setup: meta.setup || [],
+    walk: meta.walk || [],
+    done: meta.done || null,
     body: m[2],
   };
+  // A misspelled key would be lost without a word: scripts/help-checks.mjs lists them.
+  return { ...article, unknown: Object.keys(meta).filter(key => !(key in article)) };
 }
 
 /* ── Keyboard Shortcuts from the app's own list ─────────────
@@ -282,20 +317,45 @@ export function shortcutsMarkdown(list) {
     .join('\n\n');
 }
 
-export function readArticles(dir = ARTICLES) {
+const stop = fault => {
+  throw new Error(fault);
+};
+
+/** Any fault stops it, unless `onFault` takes it: then an article that can't be read is left out. */
+export function readArticles(dir = ARTICLES, { onFault = stop } = {}) {
   const shortcuts = readShortcuts();
   const list = readdirSync(dir)
     .filter(f => f.endsWith('.md'))
-    .map(f => readArticle(join(dir, f)))
+    .flatMap(f => {
+      try {
+        const a = readArticle(join(dir, f));
+        markdown(a.body);
+        return [a];
+      } catch (e) {
+        onFault(`${f}: ${e.message}`);
+        return [];
+      }
+    })
     .map(a =>
       a.generated === 'keyboard-shortcuts' ? { ...a, body: shortcutsMarkdown(shortcuts) + '\n\n' + a.body } : a,
     );
   list.sort((a, b) => SECTIONS.indexOf(a.section) - SECTIONS.indexOf(b.section) || a.order - b.order);
   const slugs = new Set(list.map(a => a.slug));
+  const now = new Map(list.flatMap(a => a.aliases.map(old => [old, a.slug])));
+  for (const old of now.keys())
+    if (slugs.has(old)) {
+      onFault(`aliases names "${old}", which is still an article`);
+      now.delete(old);
+    }
   for (const a of list) {
-    for (const n of a.next) if (!slugs.has(n)) throw new Error(`${a.slug}: next names "${n}", which has no article`);
+    // A link to an old slug leads straight to its new page.
+    a.next = a.next.map(slug => now.get(slug) ?? slug);
+    a.body = a.body.replace(/\]\(([a-z0-9-]+)(?=[#)])/g, (link, slug) => (now.has(slug) ? `](${now.get(slug)}` : link));
+    for (const n of a.next) if (!slugs.has(n)) onFault(`${a.slug}: next names "${n}", which has no article`);
+    a.next = a.next.filter(n => slugs.has(n));
+    a.aliases = a.aliases.filter(old => now.has(old));
     for (const [, target] of a.body.matchAll(/\]\(([a-z0-9-]+)(#[\w-]*)?\)/g))
-      if (!slugs.has(target)) throw new Error(`${a.slug}: links to "${target}", which has no article`);
+      if (!slugs.has(target)) onFault(`${a.slug}: links to "${target}", which has no article`);
   }
   return list;
 }
@@ -365,6 +425,20 @@ export function trailerCard() {
   );
 }
 
+/** A walk's pictures (scripts/help-walk.mjs): one for each numbered step, and one of each finished screen. */
+export const pictureOf = (slug, k) => `${slug}-${k}.jpg`;
+export const isPhoneSized = a => Number(a.window.split('x')[0] || 1440) < 600;
+
+function walkPictures(a) {
+  if (!a.walk.length) return {};
+  const look = isPhoneSized(a) ? 'narrow' : 'step';
+  const picture = (k, alt) => figure(`/help/img/${pictureOf(a.slug, k)}`, alt || '', { look });
+  const under = a.walk.map(
+    ({ alt, done }, i) => picture(i + 1, alt) + (done ? picture(`${i + 1}-done`, done.alt) : ''),
+  );
+  return { under, last: a.done ? picture('done', a.done.alt) : '' };
+}
+
 // The article body shared by the page and the fragment: lead sentence, Try It,
 // steps and the Next box. Links and pictures are absolute so the fragment works
 // inside the app at any address. On a page with a video, theatre() carries the
@@ -389,7 +463,10 @@ export function articleBody(a, bySlug, { fragment = false } = {}) {
     video +
     '\n' +
     // A phone-sized picture (a shot narrower than 600px) is shown at phone size.
-    markdown(a.body, { narrow: new Set(a.shots.filter(s => Number(s.width) < 600).map(s => s.file)) }) +
+    markdown(a.body, {
+      narrow: new Set(a.shots.filter(s => Number(s.width) < 600).map(s => s.file)),
+      ...walkPictures(a),
+    }) +
     '\n' +
     next
   );
@@ -465,6 +542,8 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
 .card figure .pic a { display: block; }
 .card figcaption { font-size: 14px; color: #58585d; }
 .card figure.narrow { max-width: 320px; }
+.card li figure { margin: 12px 0 4px; }
+.card figure.step img { width: auto; max-width: 100%; }
 .card dl { margin: 0; display: flex; flex-direction: column; gap: 14px; font-size: 17px; line-height: 1.5; }
 .next { margin-top: 8px; padding: 16px 20px; border-radius: 12px; background: #f2f2f4; display: flex; flex-direction: column; gap: 6px; }
 .next-h { font-size: 15px; font-weight: 600; }
@@ -502,6 +581,7 @@ h1 { margin: 0; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; font
   .card figure .pic { overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; padding: 1px; }
   .card figure .pic img { width: 960px; max-width: none; }
   .card figure.narrow .pic img { width: 100%; max-width: 320px; }
+  .card figure.step .pic img { width: 100%; }
 }
 @media (max-width: 620px) {
   .cta-demo { display: none; }
@@ -680,6 +760,19 @@ function foot(checked) {
   );
 }
 
+/** At an old slug's address: opens the article's own. */
+const movedPage = a => `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${esc(a.title)} · FullVision Help</title>
+<meta http-equiv="refresh" content="0; url=/help/${a.slug}" />
+<link rel="canonical" href="/help/${a.slug}" />
+</head>
+<body><a href="/help/${a.slug}">${esc(a.title)}</a></body>
+</html>
+`;
+
 export function indexEntries(articles) {
   return articles.map(a => ({
     slug: a.slug,
@@ -689,11 +782,12 @@ export function indexEntries(articles) {
     pages: a.pages,
     video: a.video || null,
     demo: a.demo || null,
+    aliases: a.aliases,
   }));
 }
 
-export function build({ outDir = HELP, articlesDir = ARTICLES } = {}) {
-  const articles = readArticles(articlesDir);
+export function build({ outDir = HELP, articlesDir = ARTICLES, onFault = stop } = {}) {
+  const articles = readArticles(articlesDir, { onFault });
   const bySlug = Object.fromEntries(articles.map(a => [a.slug, a]));
   const entries = indexEntries(articles);
   // The page's own search data adds each article's labels, keywords and headings.
@@ -734,6 +828,10 @@ export function build({ outDir = HELP, articlesDir = ARTICLES } = {}) {
         indexJson,
       }),
     );
+    for (const old of a.aliases) {
+      copyFileSync(join(fragDir, a.slug + '.html'), join(fragDir, old + '.html'));
+      writeFileSync(join(outDir, old + '.html'), movedPage(a));
+    }
   }
 
   // The landing page: Getting Started in order, then every topic.
@@ -787,6 +885,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const outArg = process.argv.indexOf('--out');
   const outDir = outArg > 0 ? resolve(process.argv[outArg + 1]) : HELP;
   mkdirSync(outDir, { recursive: true });
-  const { articles } = build({ outDir });
+  // While several articles are being written at once: --tolerant names what is wrong and builds the rest.
+  const onFault = process.argv.includes('--tolerant') ? fault => console.log('! ' + fault) : stop;
+  const { articles } = build({ outDir, onFault });
   console.log(`Help: ${articles.length} pages written to ${outDir}`);
 }

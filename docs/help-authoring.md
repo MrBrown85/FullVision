@@ -1,27 +1,30 @@
 # Writing Help Articles
 
-The help site at fullvision.ca/help is built from Markdown in `help/articles/`. The in-app Help panel reads the same articles. This page covers how to add or change an article, retake its picture, and what the tests check.
+The help site at fullvision.ca/help is built from Markdown in `help/articles/`. The in-app Help panel reads the same articles. This page covers how to add or change an article, make its pictures, and what the tests check.
 
 ## How the Site Is Built
 
 `scripts/build-help.mjs` reads `help/articles/*.md` and writes:
 
-| File                         | What it is                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------- |
-| `help/<slug>.html`           | The full page, served at `/help/<slug>`.                                                     |
-| `help/index.html`            | The landing page, served at `/help`: Getting Started in order, then every topic.             |
-| `help/fragments/<slug>.html` | The article alone (`<article class="help-article">`), for the in-app Help panel.             |
-| `help/index.json`            | `[{slug, title, section, summary, pages, video, demo}]`, for Search Help and the Help panel. |
+| File                         | What it is                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `help/<slug>.html`           | The full page, served at `/help/<slug>`.                                                              |
+| `help/index.html`            | The landing page, served at `/help`: Getting Started in order, then every topic.                      |
+| `help/fragments/<slug>.html` | The article alone (`<article class="help-article">`), for the in-app Help panel.                      |
+| `help/index.json`            | `[{slug, title, section, summary, pages, video, demo, aliases}]`, for Search Help and the Help panel. |
 
 These four are built on every deploy and not committed. The repo holds only the Markdown and the pictures in `help/img/`. To see the site locally, run `node scripts/build-help.mjs`, then open `/help/<slug>.html` (not `/help/<slug>`) on `npm run dev:local`.
 
 ## Add an Article
 
-1. Drive the task in local Demo Mode first (`node scripts/dev-local.mjs`, then `/login.html?demo=1`). Write the steps from what the screen shows, never from memory.
-2. Create `help/articles/<slug>.md`. The slug is the address: lower-case words joined by `-`.
-3. Fill in the front matter (below), then the body.
-4. Run `node scripts/help-shots.mjs <slug>` to take the picture.
-5. Run `node node_modules/.bin/vitest run tests/help-labels.test.js tests/help-build.test.js`.
+An article is one job in the new app, or a reference page (Glossary, What's New, an overview: `kind: reference`). One file makes the page, its pictures and its video.
+
+1. Serve a build of the site: `node scripts/help-site.mjs` (its first lines say how to build it).
+2. Do the job in Demo Mode first, and write the steps from what the screen shows, never from memory. `node scripts/help-look.mjs --at /assignments '<step>' …` saves a picture and every name on screen after each step.
+3. Create `help/articles/<slug>.md`. The slug is the address: lower-case words joined by `-`.
+4. Fill in the front matter and the walk (below), then the body.
+5. Run `node scripts/help-walk.mjs <slug>` until its list is empty. It plays the walk, takes the pictures and names every fault.
+6. See the page: `node scripts/build-help.mjs`, then `/help/<slug>.html`. While other articles are half-written, `--tolerant` names what is wrong with them and builds the rest, and `--out <folder>` keeps it apart.
 
 ### Front Matter
 
@@ -44,15 +47,28 @@ labels: # every label the body puts in bold, exactly as the app shows it
   - 'Import Roster: Review Changes' # quote a label that holds ": "
 next: # optional: slugs for the Next box
   - set-up-grading
-shots: # optional: pictures for scripts/help-shots.mjs
-  - file: add-your-students.jpg
-    route: /dashboard
-    steps:
-      - click role=button[name="Class Settings"]
-      - click main >> text=/^Students/
+aliases: # optional: old slugs whose addresses open this page
+  - import-students
+window: 390x844 # optional: the phone app's size (default 1440x900)
+open: /s/#demo-card # optional: an address opened in place of Demo Mode's sign-in
+setup: # optional: steps played before step 1, with no picture
+  - click role=link[name="Class Settings"]
+walk: # one entry for each numbered step of the body, in order
+  - do:
+      - click role=tab[name="Students"]
+    alt: Class Settings, with the Students tab ringed.
+  - do:
       - click role=button[name="Add Student"]
-    clip: 252,252,1176,548 # x,y,width,height in CSS pixels; or selector: <css>
-    # width: 390 and height: 844 take a phone-sized picture (default 1440 by 900)
+    alt: The Students tab, with Add Student ringed.
+    crop: role=tabpanel[name="Students"] # optional: the panel the picture shows
+    ring: role=button[name="Add Student"] # optional: what is ringed, when it is not the last action's target
+    fresh: true # optional: a new Demo Mode before this step, for a second short job
+    done: # optional: a finished screen after this step
+      see: role=dialog
+      alt: The form for a new student.
+done: # the finished screen at the end: `see` must be on it
+  see: role=heading[name="Add Student"]
+  alt: The form for a new student, ready to fill in.
 ---
 ```
 
@@ -67,7 +83,8 @@ The summary opens the article. Search Help matches the title, summary, labels, h
 The Markdown is a small subset: `##` and `###` headings, paragraphs, numbered and bulleted lists, `**bold**`, `*italic*` (or `_italic_`, as Prettier writes it), `> note` paragraphs, links and pictures.
 
 - Link to another article by its slug: `[Set Up Grading](set-up-grading)`. The build fails on a slug that has no article.
-- A picture is a line of its own: `![What the picture shows](img/file.jpg 'The caption.')`. A numbered list can stop for a picture and carry on with `3.`.
+- A numbered step has its picture put under it by the build. More than eight steps may be two jobs.
+- On a reference page a picture is a line of its own: `![What the picture shows](img/file.jpg 'The caption.')`. A numbered list can stop for a picture and carry on with `3.`.
 - Put every label the steps quote in bold, and list it under `labels`.
 
 ### Wording
@@ -78,23 +95,33 @@ Help is written in textbook register: neutral, precise and short, in the words a
 - Steps are imperative and quote labels word for word: "Select a **Grade**, a **Subject** and one or more **Courses**, then choose **Next**."
 - State conditions plainly ("If a class already exists, …"). Use the passive where the actor is obvious ("These can be changed later in Class Settings.").
 - No "you", "let's" or "we", no questions, exclamations, reassurance or filler.
-- One picture per article, one Next box. No email address anywhere: the footer's Report a Problem link opens the form in the app.
+- A picture for every step, one Next box. No email address anywhere: the footer's Report a Problem link opens the form in the app.
 - Student names come only from the Demo Mode sample class (`shared/seed-data.js`).
 
-## Retake the Pictures
+## The Walk
+
+Steps are one per line, with Playwright selectors: `click <selector>`, `fill <selector> | <text>`, `select <selector> | <option label>`, `upload <selector> | <repo file>`, `hover <selector>`, `press <key>`, `scroll <selector>`, `wait <ms>`, and `point <selector>`, which touches nothing: for a step that only reads the screen. The first match on screen is used.
+
+**A step finds its button by the name the page prints:** `role=button[name="Save"]` or `text="Save"`. The name of what a step's last action presses is in bold in that step. Any other name in its selectors, such as the region or the row it is in, is in bold there or earlier in the same `##` section. A student's name need not be bold. A selector must match one thing on screen, and never depend on order alone. Every bold phrase in a step must be on screen during it.
 
 ```bash
-node scripts/help-shots.mjs                 # every article
-node scripts/help-shots.mjs add-your-students
+node scripts/help-walk.mjs reporting-terms            # play it, take its pictures
+node scripts/help-walk.mjs reporting-terms --check    # play it only
 ```
 
-It builds `dist/`, serves it under the production CSP, opens a fresh Demo Mode at 1440 wide and 2x for each shot, goes to `route`, runs the `steps`, and saves the `selector` element or the `clip` area as a JPEG. Set `HELP_SHOTS_URL` to use a server already running. Run it by hand after a UI change; CI does not.
+`HELP_URL` names a running site; without it the script serves `test-results/help-site` itself. Run it by hand after a UI change. The pictures are replaced only when the page passes.
 
-Steps are one per line, with Playwright selectors: `click <selector>`, `fill <selector> | <text>`, `select <selector> | <option label>`, `upload <selector> | <repo file>`, `hover <selector>`, `press <key>`, `scroll <selector>`, `wait <ms>`. Clicks and fills use the first matching element that is on screen. A shot can list `flags:` (build flags from `shared/build-flags.js`) to turn on for its picture, for work still behind one.
+- Picture _k_ (`help/img/<slug>-<k>.jpg`) is taken just before step _k_'s last action, its target ringed. The first is the whole window. Later ones show the step's `crop`, else the open dialog, else the main area, which is often half empty: give most steps a `crop`.
+- A finished screen (`<slug>-done.jpg`, or `<slug>-<k>-done.jpg` after a step) has no ring and is the whole window unless it has a `crop`. Each page needs at least one. Its `see` must be something that shows only once the job is done, never before or on the way.
+- Everything a step touches must be in the window: `scroll` to it first.
+- `alt` is one plain sentence saying what the picture shows, for a teacher who can't see it.
+- `HELP_RING` is the ring's look: `a` (the default), `b` (the rest a little darker) or `c` (with the step's number).
+
+A reference page may keep one picture under `shots:` (`file`, `route`, `steps`, and a `clip` or `selector`), taken by `node scripts/help-shots.mjs <slug>` from the same site, with a picture line in its body.
 
 ## Make a Video
 
-An article with `scenes:` gets a narrated video, built from Demo Mode like the pictures and rebuilt the same way after a UI change. Each scene is one line the narrator says and the steps shown while it is said:
+An article with `scenes:` gets a narrated video, built from Demo Mode like the pictures and rebuilt the same way after a UI change. It may leave a step of the walk out, never add or reorder one (`point`, `scroll`, `hover` and `wait` are free). Each scene is one line the narrator says and the steps shown while it is said:
 
 ```yaml
 video: create-a-class.mp4 # the file in help/video/
@@ -121,7 +148,7 @@ The trailer on the help home page is made by `node scripts/help-video/trailer.mj
 
 ## What the Tests Check
 
-- `tests/help-labels.test.js` (the drift test): every `labels` entry appears word for word in `teacher/*.js`, `teacher/*.html`, `teacher-mobile/*.js`, `teacher-mobile/index.html`, `shared/*.js` or `login.html`, and every bold phrase in an article is one of its labels. Renaming a button fails this until the article is updated, and its `checked` date moved.
+- `tests/help-labels.test.js` (the drift test), by the rules in `scripts/help-checks.mjs`: every `labels` entry is word for word in the new app's code (`app/`, `features/`, `ui/`, `data-api/`, `shared/`, `login.html`, and `teacher-mobile/` or `s/` for a page about those), or is a course, a competency or a student in Demo Mode; every bold phrase is a label; the walk matches the numbered steps; its names are in bold; the links lead somewhere; people are from Demo Mode's class; and each action in `scenes` is in `walk`, in order. A label that other screens use too is still found after one is renamed: only playing the page catches that. Pages in `tests/help-old-pages.json` are still written for the old computer app and are listed, not checked. Take a slug out when its page is converted.
 - `tests/help-build.test.js`: the build runs; every `index.json` entry has a page and a fragment; Getting Started comes first in order; every picture exists; the home page opens with the trailer; every page has the Updated line and Report a Problem, and no email address; fragments hold only the article.
 
-When a test fails after a UI change, follow the article's steps in Demo Mode again, fix the wording and labels, retake the picture, and set `checked` to the day.
+When a test fails after a UI change, fix the wording, labels and walk, run `node scripts/help-walk.mjs <slug>`, and set `checked` to the day.
