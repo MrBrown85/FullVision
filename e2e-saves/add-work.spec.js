@@ -194,3 +194,28 @@ test('more pages go on the end of what a student handed in, and Replace Them tak
   });
   expect(await ask(`select id from submission where enrollment_id = ${quoted(place.ids.Viktor)}`)).toBe(newer);
 });
+
+/** The photo as a phone takes it, saying where it was taken. */
+function takenAt(place, { buffer, ...file }) {
+  const note = Buffer.from(`Exif\0\0${place}`);
+  const size = Buffer.alloc(2);
+  size.writeUInt16BE(note.length + 2);
+  const [start, rest] = [buffer.subarray(0, 2), buffer.subarray(2)];
+  return { ...file, buffer: Buffer.concat([start, Buffer.from([0xff, 0xe1]), size, note, rest]) };
+}
+
+test('a photo is stored without the place it was taken', async ({ page, database }) => {
+  const place = await classOf(database, 'Photo Taken at Home', [['Wilhelmina', 'Yates']]);
+  await open(page, 'Photo Taken at Home', place);
+  const home = `TAKEN-AT-HOME-${Date.now()}`;
+  const file = takenAt(home, await photo(page, 'home.jpg', 510));
+  expect(file.buffer.includes(home)).toBe(true);
+  await choose(page, row(page, 'Wilhelmina Yates').getByRole('button', { name: /^Choose files for / }), [file]);
+  await add(page).click();
+  await saved(page);
+  await expect.poll(async () => (await workOf(page, place, 'Wilhelmina')).work[0]?.pages).toEqual([['teacher', 510]]);
+  const paths = await ask(`select string_agg(f.path, ' ') from submission_file f join submission s
+    on s.id = f.submission_id where s.enrollment_id = ${quoted(place.ids.Wilhelmina)}`);
+  const kept = paths.split(' ').map(path => stored(`student-photos/${path}`));
+  expect(kept.map(bytes => bytes.includes(home))).toEqual([false]);
+});
