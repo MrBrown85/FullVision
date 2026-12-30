@@ -7,14 +7,11 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { isAlike } from '../../layer/change.ts';
 import { sampleOf, movedTo } from '../../layer/demo/sample.ts';
 import { demoServer } from '../../layer/demo/server.ts';
-import { copyOf } from '../../layer/view.ts';
-import { partKey } from '../../layer/change.ts';
 import { changesFrom } from './to-new.js';
 import { NOT_A_CLASS, notCarried } from './lost.js';
-import { sentAs } from './small.js';
+import { isDraftOf, sentAs } from './small.js';
 import { todayFrom } from './to-today.js';
 
 const OWN = 'demo';
@@ -139,12 +136,6 @@ function serverOf({ opened }) {
   };
 }
 
-const isDraftOf = (whole, { student, work, given }) => {
-  const mark = whole.marks.find(each => each.student === student && each.work === work);
-  const parts = Object.fromEntries((mark?.parts ?? []).map(held => [partKey(held), held]));
-  return !isAlike(given ?? [], copyOf({ parts, returned: {} }));
-};
-
 /** What the new layer holds now, in today's words, and the server it is on. */
 async function asToday(log, since, room) {
   // The log only grows: what was played into this test's server stays there, and the rest is played after it.
@@ -239,7 +230,7 @@ export async function refusal(at, classId, edits, why) {
 }
 
 async function plant(evaluate, at, was, now, moment, room) {
-  for (const { classId, sent, took, returned } of changesFrom(was, now, await reader(), moment !== undefined)) {
+  for (const { classId, sent, took, returned } of changesFrom(was, now, await reader(), moment !== undefined, at.who)) {
     const entries = [
       ...sent.map(changes => ({ sent: sentAs(changes, moment) })),
       ...(took.length ? [{ took }] : []),

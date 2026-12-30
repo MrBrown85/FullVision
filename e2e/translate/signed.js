@@ -1,9 +1,10 @@
 // The signed-in tests answer for today's server in the page (e2e/helpers.js, mockAuth). This is the new one beside it: the calls
 // the new layer makes come here, to the server Demo Mode runs on, holding the classes the test left in localStorage.
 import { demoServer } from '../../layer/demo/server.ts';
-import { TEACHER } from '../helpers.js';
+import { notCarried } from './lost.js';
 import { changesFrom } from './to-new.js';
-import { fieldsIn, sentAs } from './small.js';
+import { todayFrom } from './to-today.js';
+import { fieldsIn, isDraftOf, sentAs } from './small.js';
 
 /** What the ways back call the teacher's own place, as Demo Mode does. */
 const OWN = 'demo';
@@ -28,6 +29,11 @@ export const goPast = ({ calls, oldApp }) => {
     client.rpc = function (name, asks) {
       if (!calls.includes(name)) return rpc.call(this, name, asks);
       const kept = Object.fromEntries(Object.entries({ ...localStorage }).filter(([key]) => key.startsWith('gb-')));
+      // A test that says what was sent reads it in the same list, whichever layer it is on.
+      window.__e2eRpcLog?.push({ name, params: structuredClone(asks ?? {}) });
+      // The server knows who asks by their sign-in, as the app does (v2Queue.savedUser).
+      const session = Object.keys(localStorage).find(key => /^sb-.+-auth-token$/.test(key));
+      const who = JSON.parse(localStorage.getItem(session) ?? 'null')?.user?.id;
       const failing = window.__e2eFailReads;
       // The list is on the device already, as in today's tests: it is a class that can't be had.
       if (
@@ -41,10 +47,7 @@ export const goPast = ({ calls, oldApp }) => {
       // A save that got no answer, as today's stand-in has it.
       if (window.__e2eFailWrites && asks?.p_changes?.length)
         return Promise.resolve({ data: null, error: { message: 'simulated 504 timeout', code: '504' }, status: 504 });
-      return window.__newServer(name, asks ?? {}, kept).then(
-        data => ({ data, error: null }),
-        error => ({ data: null, error: { message: error.message } }),
-      );
+      return window.__newServer(name, asks ?? {}, kept, who);
     };
     return client;
   };
@@ -57,45 +60,70 @@ export const goPast = ({ calls, oldApp }) => {
 };
 export const NEW_CALLS = CALLS;
 
+/** What a test calls a part of its class for today's stand-in (loadServerDb in e2e/helpers.js), where the app's name is another. */
+const NAMES = {
+  learningMaps: 'learningmap',
+  observations: 'quick-obs',
+  termRatings: 'term-ratings',
+  customTags: 'custom-tags',
+  reportConfig: 'report-config',
+  courseConfigs: 'courseconfig',
+};
+const asTheApp = kept =>
+  Object.fromEntries(
+    Object.entries(kept).map(([name, text]) => [
+      name.replace(/^gb-([A-Za-z]+)-/, (whole, part) => (NAMES[part] ? `gb-${NAMES[part]}-` : whole)),
+      text,
+    ]),
+  );
+/** As the server says it (database/functions/exchange.sql). */
+const NOT_THEIRS = { data: null, error: { message: 'not your class', code: '42501' } };
+
 export class SignedIn {
+  /** The teacher, whose id is also their own place's. */
+  who = null;
   kept = null;
   first = null;
   /** Demo Mode's own server, as this test's log has made it. */
   room = {};
   #reader;
   #refusal;
+  #note;
   #rooms = new Map();
   #server = demoServer({
     now: () => Date.now(),
     classIds: () => [...this.#rooms.keys()],
     classOf: id => this.#rooms.get(id),
-    isOwn: id => !this.#rooms.has(id),
+    isOwn: id => id === this.who,
   });
 
-  constructor(reader, refusal) {
+  constructor(reader, refusal, note = () => {}) {
     this.#reader = reader;
     this.#refusal = refusal;
+    this.#note = note;
   }
 
   /** Every class as it stands. */
   async all() {
-    const ids = [...this.#rooms.keys(), TEACHER.id];
+    const ids = [...this.#rooms.keys(), this.who];
     return Object.fromEntries(
       await Promise.all(
         ids.map(async id => [
-          id === TEACHER.id ? OWN : id,
+          id === this.who ? OWN : id,
           await this.play({ classId: id, sent: { device: 'a-test', changes: [] } }),
         ]),
       ),
     );
   }
 
-  play({ classId, sent, took }) {
+  play({ classId: place, sent, took }) {
+    const classId = place === OWN ? this.who : place;
     if (took) return this.#server.take(classId, took);
     return this.#server.exchange({ ...structuredClone(sent), classId, since: null });
   }
 
-  async #begin(kept) {
+  async #begin(asked) {
+    const kept = asTheApp(asked);
     this.kept = kept;
     const classes = Object.keys(fieldsIn(kept['gb-courses'], {}));
     for (const id of classes) this.#rooms.set(id, {});
@@ -105,7 +133,7 @@ export class SignedIn {
       kept,
       planRestore,
       false,
-      TEACHER.id,
+      this.who,
     )) {
       if (classId === 'none') continue;
       for (const changes of sent) await this.#land(classId, changes);
@@ -113,6 +141,13 @@ export class SignedIn {
       if (returned.length) await this.#land(classId, [{ edits: returned }]);
     }
     this.first = await this.all();
+    const silent = new Set();
+    const missing = notCarried({}, kept, todayFrom({}, this.first, {}, isDraftOf), silent);
+    for (const each of silent) this.#note(each);
+    if (missing.length)
+      throw new Error(
+        `translator: can’t carry ${missing.length} of the class it starts from: ${missing.slice(0, 6).join(' | ')}`,
+      );
   }
 
   async #land(classId, changes) {
@@ -121,14 +156,20 @@ export class SignedIn {
     if (bad >= 0) throw await this.#refusal(this, classId, changes[bad].edits, outcomes[bad].why);
   }
 
-  async ask(name, asks, kept) {
+  /** @returns {Promise<{ data: unknown, error: { message: string, code?: string } | null }>} */
+  async ask(name, asks, kept, who) {
+    this.who ??= who;
     this.begun ??= this.#begin(kept);
     await this.begun;
     const { p_class: classId } = asks;
-    // A class made on the page. Any other place not known is the teacher's own.
     const isMade = ({ thing, id, part, put }) => thing === 'class' && id === classId && part === 'here' && put === true;
     if (name === 'exchange' && asks.p_changes?.some(({ edits }) => edits?.some(isMade)))
       this.#rooms.set(classId, this.#rooms.get(classId) ?? {});
+    if ('p_class' in asks && classId !== who && !this.#rooms.has(classId)) return NOT_THEIRS;
+    return { data: await this.#answer(name, asks), error: null };
+  }
+
+  #answer(name, { p_class: classId, ...asks }) {
     if (name === 'exchange')
       return this.#server.exchange({ device: asks.p_device, classId, since: asks.p_since, changes: asks.p_changes });
     if (name === 'my_classes') return this.#server.classes();

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { isAlike, partKey } from '../../layer/change.ts';
+import { copyOf } from '../../layer/view.ts';
 
 /** JSON kept as text, or `none` when there is none. */
 export function fieldsIn(text, none) {
@@ -23,3 +25,10 @@ export const sentAs = (changes, now = Date.now()) => ({
     edits,
   })),
 });
+
+/** Whether a student's grade waits for a Return: what they were given isn't what it now is. */
+export const isDraftOf = (whole, { student, work, given }) => {
+  const mark = whole.marks.find(each => each.student === student && each.work === work);
+  const parts = Object.fromEntries((mark?.parts ?? []).map(held => [partKey(held), held]));
+  return !isAlike(given ?? [], copyOf({ parts, returned: {} }));
+};

@@ -466,6 +466,22 @@ function patchMarks(at, now, was) {
   if (isGiven) at.write('grade-returns', given);
 }
 
+/** A grade put on since, where students see one only once it is returned, and never returned: the live layer has no row for it. */
+function heldBack(whole, was, isDraftOf) {
+  const { things, marks, returns } = whole;
+  const holds = things.some(
+    ({ thing, fields }) => thing === 'class' && fields.studentPage && fields.returns === 'on_return',
+  );
+  if (!holds) return [];
+  const nameOf = ({ student, work }) => `${student}/${work}`;
+  const returned = new Set(returns.map(nameOf));
+  const before = cellsOf(was?.marks ?? []);
+  return marks
+    .filter(mark => !returned.has(nameOf(mark)) && !isSame(before.get(nameOf(mark))?.parts, mark.parts))
+    .map(({ student, work }) => ({ student, work }))
+    .filter(each => isDraftOf(whole, each));
+}
+
 /** @param {Record<string, string>} base what today's Demo Mode keeps @param {Record<string, object>} now by class @param {Record<string, object>} first */
 export function todayFrom(base, now, first, isDraftOf) {
   const kept = { ...base };
@@ -485,9 +501,10 @@ export function todayFrom(base, now, first, isDraftOf) {
     patchMap(at, whole, first[cls]);
     patchSent(at, whole, first[cls]);
     patchQuizzes(at, whole, first[cls]);
+    const returns = [...whole.returns, ...heldBack(whole, first[cls], isDraftOf)];
     patchMarks(
       at,
-      { ...whole, returns: whole.returns.map(each => ({ ...each, isDraft: isDraftOf(whole, each) })) },
+      { ...whole, returns: returns.map(each => ({ ...each, isDraft: isDraftOf(whole, each) })) },
       first[cls],
     );
   }

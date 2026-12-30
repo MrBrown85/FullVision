@@ -11,10 +11,11 @@ export const NOT_A_CLASS = /^gb-(demo|owner|data-wiped|report-zoom|nav|sidebar)/
 const ITS_OWN =
   /^(created|created_at|modified|updated_at|sent_at|saved_at|posted_at|returned_at|rev|given_rev|sortName|id|shortName|path|thumb_path|thumb_bytes|chars|start|grades_visible|quizAssessing|quizDroppedPoints|_\w+)$/;
 /** Kept by the old app and read by none of the new one's pages: what was rated on a report before its habits, a kind of work before
-    its categories, and a student's email. When a student joined is the server's own to say, and a follow-up's day is
+    its categories, and a student's email. When a student joined, and who they are in
+    every class, is the server's own to say, and a follow-up's day is
     when it was added. A competency that is a section by itself has the section's name, and a note's work its own title. */
 const RETIRED =
-  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate)|learningmap-.+\.family|quizzes-.+\.seeded|learningmap-.+\.([^.]+)\.tags\.\1\.name|quick-obs-.+\.(?:followUps\.[^.]+\.date|assignmentContext\.assessmentTitle))$/;
+  /^gb-(?:term-ratings-.+\.dims|(?:assessments|scores)-.+\.type|students-.+\.(?:email|enrolledDate|personId)|learningmap-.+\.family|quizzes-.+\.seeded|learningmap-.+\.([^.]+)\.tags\.\1\.name|quick-obs-.+\.(?:followUps\.[^.]+\.date|assignmentContext\.assessmentTitle))$/;
 /** A copy of the whole of Science 8 to stand beside it comes without its students' work and what is said to its families. */
 const LEFT_BEHIND =
   /^gb-(?:bulletins|student-|quiz-(?:tries|written|extras|pictures)|questionnaires|responses|teams|core-self|grade-returns)/;
@@ -60,10 +61,12 @@ function lost(before, wanted, got, { points, silent, now }, path = []) {
   if (path.at(-1) === 'assignmentContext' && wanted && !wanted.assessmentId) return excused();
   if (typeof wanted === 'object' && wanted !== null && typeof got === 'object' && got !== null) {
     // A score goes by what it is on: its id is the old app's own. One in points is on the whole of the work.
-    const nameOf = each =>
-      each?.assessmentId && each.tagId !== undefined
-        ? `${each.assessmentId}/${points.has(each.assessmentId) ? 'whole' : each.tagId}`
-        : each?.id;
+    // A section goes by its one competency, which is all the live layer has of it.
+    const nameOf = each => {
+      if (each?.tags?.length === 1) return each.tags[0].id;
+      if (!each?.assessmentId || each.tagId === undefined) return each?.id;
+      return `${each.assessmentId}/${points.has(each.assessmentId) ? 'whole' : each.tagId}`;
+    };
     // A level of 0 is a row with none, there only for the comment on the whole of the work. Where another row of that work has a
     // level the comment is on that one too, and else it goes by the work: today's layer keeps it under no row.
     const hasNone = each =>
@@ -83,7 +86,7 @@ function lost(before, wanted, got, { points, silent, now }, path = []) {
     const all = new Set([...(typeof had === 'object' && had ? Object.keys(had) : []), ...Object.keys(put)]);
     return [...all].flatMap(key =>
       (key === 'tagId' && (points.has(wanted.assessmentId) || hasNone(wanted))) ||
-      (key === 'maxPoints' && wanted.scoreMode === 'complete')
+      (key === 'maxPoints' && (wanted.scoreMode === 'complete' || !wanted.maxPoints))
         ? []
         : lost(had?.[key], put[key], is[key], { points, silent, now }, [...path, key]),
     );

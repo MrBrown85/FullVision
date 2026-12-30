@@ -69,7 +69,7 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
   const [students, assessments, config, work] = [
     ours('students', []),
     ours('assessments', []),
-    ours('courseconfig', ours('courseConfigs')),
+    ours('courseconfig'),
     ours('student-work'),
   ];
   const file = {
@@ -80,20 +80,20 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
     config,
     categories: ours('categories', []),
     scores: ours('scores'),
-    learningMap: ours('learningmap', ours('learningMaps', { subjects: [], sections: [] })),
+    learningMap: ours('learningmap', { subjects: [], sections: [] }),
     modules: ours('modules', []),
     rubrics: ours('rubrics', []),
     rubricChecks: ours('rubric-checks'),
     statuses: ours('statuses'),
-    observations: ours('quick-obs', ours('observations')),
-    termRatings: ours('term-ratings', ours('termRatings')),
-    reportConfig: ours('report-config', ours('reportConfig', null)),
+    observations: ours('quick-obs'),
+    termRatings: ours('term-ratings'),
+    reportConfig: ours('report-config', null),
     notes: ours('notes'),
     goals: ours('goals'),
     reflections: ours('reflections'),
     overrides: ours('overrides'),
     flags: ours('flags'),
-    customTags: ours('custom-tags', ours('customTags', [])),
+    customTags: ours('custom-tags', []),
   };
   const about = { classId: cls, newId: randomUUID, personOf: () => null, dayOf, now: '2026-01-01T00:00:00.000Z' };
   for (const edit of editsFromRows(rowsOf(file, planRestore), about, words => words)) {
@@ -168,7 +168,7 @@ export function newFrom(kept, cls, planRestore, isDemo = true) {
   }
   workInto(ours, thing, mark);
   quizzesInto(ours, thing);
-  for (const [student, terms] of Object.entries(ours('term-ratings', ours('termRatings'))))
+  for (const [student, terms] of Object.entries(ours('term-ratings')))
     for (const [term, rating] of Object.entries(terms)) {
       const report = Number(/^term-(\d)$/.exec(term)?.[1]);
       if (report)
@@ -275,7 +275,7 @@ export function changesFrom(was, now, planRestore, isDemo = true, ownPlace = DEM
     const [before, after] = [was, now].map(kept => newFrom(kept, cls, planRestore, isDemo));
     if (before.size && !after.size)
       return { classId: cls, edits: [{ thing: 'class', id: cls, part: 'here', put: false }], took: [], returned: [] };
-    const notes = fieldsIn(now[`gb-quick-obs-${cls}`], fieldsIn(now[`gb-observations-${cls}`], {}));
+    const notes = fieldsIn(now[`gb-quick-obs-${cls}`], {});
     const same = key => JSON.stringify(before.get(key)?.put) === JSON.stringify(after.get(key)?.put);
     const put = [...after]
       .filter(([key, { put: is }]) => !same(key) && !(is === null && !before.has(key)))
