@@ -1,19 +1,5 @@
-/**
- * A class average in percent is the mean of the percents in the students'
- * cells, and the median, lowest and highest come from those percents too.
- * Golden cases worked out by hand. The class counts 4, 3, 2 and 1 as 100,
- * 80, 63 and 45 (the BC letter bands), so a level's percent is not level ÷ 4
- * and averaging levels first gives another number.
- */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resolve, dirname } from 'path';
-import { fileURLToPath } from 'url';
-import { runInThisContext } from 'vm';
-
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(appSource(resolve(root, 'teacher/class-results.ts')), { filename: 'class-results.js' });
 
 const CID = 'course-cap';
 const TAG = 'T1';
@@ -133,13 +119,6 @@ describe('every place that shows the average agrees', () => {
     [1, 1],
   ]; // 100 and 45: 72.5, which prints 73. Averaging levels first gives 2.5, 70%.
 
-  it('the printed grade sheet', () => {
-    const students = seed('letter', ROWS);
-    const col = { id: 'essay', assessment: essay };
-    expect(GradesPrint.columnAverageText(CID, students, col, { scoresAs: 'percent' })).toBe('73%');
-    expect(GradesPrint.columnAverageText(CID, students, col, { scoresAs: 'proficiency' })).toBe('2.5');
-  });
-
   it('a competency column', () => {
     const students = seed('letter', ROWS);
     const avg = classColumnAverage(CID, students, { assessment: essay, tagIds: ['c1'] });
@@ -151,13 +130,6 @@ describe('every place that shows the average agrees', () => {
     const text = grid => grid.rows.map(r => formatColumnAverageLevel(CID, r.avg, r.percent));
     expect(text(classRubricGrid(CID, students, essay))).toEqual(['73%', '73%']);
     expect(text(classCompetencyGrid(CID, students, essay))[0]).toBe('73%');
-  });
-
-  it('the Class Average card', () => {
-    const students = seed('letter', ROWS);
-    const html = ClassResults.cardHtml(CID, students, essay);
-    expect(html).toContain('73%');
-    expect(html).not.toContain('70%');
   });
 
   it("the dashboard's Class Avg by competency", () => {

@@ -1,13 +1,6 @@
-/**
- * score: the tests that were tests/score-*.test.js, one describe
- * block per former file, named after it. Each block keeps its own setup
- * and hooks. Merged 2026-11-11 to cut the file count (CI time).
- */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
-import { assignAll, assignBetween, assignFiles } from './helpers/assign-sources.js';
 import { dataFiles } from './helpers/data-files.js';
 
 describe('score-comments', () => {
@@ -194,13 +187,14 @@ describe('score-save-parity', () => {
 
   describe('No score writer works out the type on its own', () => {
     const files = [
-      ...assignFiles(),
-      'teacher/page-gradebook.ts',
       // The phone's Grade tab.
       ...readdirSync(new URL('../teacher-mobile/', import.meta.url))
         .filter(f => /^(tab-grade|grade-.*)\.ts$/.test(f))
         .map(f => 'teacher-mobile/' + f),
       ...dataFiles(),
+      ...readdirSync(new URL('../data-api/', import.meta.url))
+        .filter(f => f.endsWith('.ts'))
+        .map(f => 'data-api/' + f),
     ];
     it.each(files)('%s passes scoreTypeFor to upsertScore', file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
@@ -210,32 +204,10 @@ describe('score-save-parity', () => {
       expect(src).not.toMatch(/: assessment\.type \|\| 'formative'/);
       expect(src).not.toMatch(/\(assessment && assessment\.type\) \|\| 'summative'/);
     });
-
-    // Through Grader.setPoints since S1-T3; tests/grader.test.js holds that
-    // setPoints calls setPointsScore with the same arguments.
-    it('desktop points entry saves the score once, through setPointsScore', () => {
-      const fn = assignBetween('function commitPointsScore(', 'function focusPointsBox(');
-      expect(fn).toContain('Grader.setPoints(cid, sid, aid, raw)');
-      expect(fn).not.toContain('setScore(cid, sid, aid, aid');
-    });
-
-    // Both through Grader.setPoints since S1-T3, as the points entry above.
-    it('the grader dialog and Set Unmarked to max save points once, through setPointsScore', () => {
-      const src = assignAll();
-      const grader = assignBetween('function _graderCommitPoints(', 'function _focusGraderCard(');
-      // For the box's own student, not the page's when the blur runs (tests/grader-box-student.test.js).
-      expect(grader).toContain('Grader.setPoints(cid, sid, aid, raw)');
-      expect(grader).not.toMatch(/\bsetScore\(/);
-      const fill = assignBetween('function confirmFillPoints(', 'function livePointsUpdate(');
-      expect(fill).toContain('Grader.setPoints(cid, st.id, aid, max)');
-      expect(fill).not.toMatch(/\bsetScore\(/);
-      // No points writer anywhere keys a score by the assessment's own id.
-      expect(src).not.toMatch(/setScore\([^)]*\baid, aid\b/);
-    });
   });
 
   // setPointsScore keeps one entry per points cell, so an edit after the
-  // grader replaces its score. The source check above keeps the grader on it.
+  // grader replaces its score.
   describe('a points score saved twice through setPointsScore', () => {
     it('shows the new points in the cell and the course %', () => {
       // A student no earlier test marked Missing.

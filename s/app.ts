@@ -1185,13 +1185,14 @@ export interface StudentAppState {
 
   // This tab's sign-in goes, and what it kept. One another tab has made since stays (s/kept-sign-in.ts).
   function forget(ended?: boolean) {
-    dropSignIn(pageState.session, ended);
-    // A questionnaire's draft from a card's page goes too (student.js): it is this tab's student's.
-    StudentPage.wipeCardDrafts();
-    // Quiz answers still waiting to be saved are this student's too, and their savers stop (s/quiz.js).
-    if (typeof (StudentPage as StudentPageFull).quizLetGo === 'function') (StudentPage as StudentPageFull).quizLetGo();
-    pageState.session = null;
-    pageState.adding = null;
+    // Demo Mode has none, and a real student may have left theirs: it takes nothing (live-faults.md, G47).
+    if (!pageState.S.demo) {
+      dropSignIn(pageState.session, ended);
+      // Theirs too: a questionnaire's draft (student.js), and quiz answers still waiting to be saved (s/quiz.js).
+      StudentPage.wipeCardDrafts();
+      (StudentPage as StudentPageFull).quizLetGo?.();
+    }
+    pageState.session = pageState.adding = null;
     // The Text Size went with the session: the page is at Normal again, whatever is drawn next.
     if (pageState.S) pageState.S.textSize = '';
     sizeClasses('');
@@ -1240,7 +1241,7 @@ export interface StudentAppState {
     if (pageState.S.demo) return;
     var shown = pageState.session;
     var stored = readStored();
-    if (!shown && !stored) return;
+    if (!shown && !stored) return forget(true); // signed out on another tab: what they left on this one goes
     pageState.ending = ((stored || shown) as StudentAppSession).token;
     endOnServer(pageState.ending);
     if (shown && shown.token !== pageState.ending) endOnServer(shown.token);
@@ -1258,8 +1259,7 @@ export interface StudentAppState {
   function leave(message: string, done?: boolean) {
     var hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
-    // Demo Mode keeps nothing, and leaves a real session on the device alone.
-    holdWork(done || pageState.S.demo ? null : pageState.session);
+    if (!pageState.S.demo) holdWork(done ? null : pageState.session);
     forget(!done);
     StudentPage.reset();
     if (typeof StudentData !== 'undefined') StudentData.use(null);
@@ -2342,10 +2342,10 @@ export interface StudentAppState {
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
     // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
-    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
-    // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
+    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js). #demo-card-fix: the
+    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.js).
     var m =
-      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
+      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|fix|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
       );
     if (!m) return false;
@@ -2364,12 +2364,12 @@ export interface StudentAppState {
     };
     pageState.adding = null;
     pageState.S.demo = true;
-    pageState.S.demoSend = !kind || kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    pageState.S.demoSend = ['', 'send', 'reflect', 'group', 'revise', 'fix'].includes(kind);
     // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
     pageState.S.demoGroup = kind === 'group';
-    pageState.S.demoReflect = kind === 'reflect';
+    Object.assign(pageState.S, { demoReflect: kind === 'reflect', demoFix: kind === 'fix' });
     pageState.S.demoRevise = kind === 'revise';
     pageState.S.demoRevisions = null;
     pageState.S.typed = prettyCode(DEMO.code);

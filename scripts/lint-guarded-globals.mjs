@@ -83,7 +83,7 @@ export const guardedGlobals = {
           const message = known
             ? `'${name}' is not on every page that loads this file: ${known} ` +
               `Guard this use with \`typeof ${name}\` (if, ? : or &&), or load its script with a <script> tag on both pages.`
-            : `'${name}' is not defined by any script the pages load. A typo, or a script missing from teacher/app.html and teacher-mobile/index.html?`;
+            : `'${name}' is not defined by any script the pages load. A typo, or a script missing from teacher-mobile/index.html?`;
           context.report({ node: id, message });
         }
       },

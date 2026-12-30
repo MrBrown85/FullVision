@@ -30,13 +30,11 @@ describe('sourceTypeOf', () => {
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
     for (const f of [
       'shared/html.ts',
-      'teacher/dash-bulletins-strip.ts',
       'shared/calc.ts',
       'shared/constants.ts',
       's/student.ts',
       'shared/data.ts',
       'teacher-mobile/shell.ts',
-      'teacher/router.ts',
     ])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
@@ -77,7 +75,6 @@ describe('the tools on a small module', () => {
   it('globals lint: a bridge of plain functions, Object.assign(window, { … }), offers each name', () => {
     pageGlobals(process.cwd());
     expect(definedBy('shared/html.ts').sort()).toEqual(['ICON16_GRIP', 'esc', 'html', 'icon16', 'raw', 'setHtml']);
-    expect(definedBy('teacher/dash-bulletins-strip.ts')).toEqual(['DashBulletinsStrip']);
   });
 });
 
@@ -114,7 +111,5 @@ describe('loadModule', () => {
     expect(globalThis.esc).toBe(html.esc);
     expect(globalThis.icon16).toBe(html.icon16);
     expect(globalThis.ICON16_GRIP).toBe(html.ICON16_GRIP);
-    const strip = await loadModule('teacher/dash-bulletins-strip.ts');
-    expect(globalThis.DashBulletinsStrip).toBe(strip.DashBulletinsStrip);
   });
 });

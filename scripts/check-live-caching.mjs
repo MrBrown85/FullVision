@@ -24,6 +24,7 @@
 // is passed and that check fails.
 import { readFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { APP_PAGES } from './new-app-site.mjs';
 
 const REPO = fileURLToPath(new URL('..', import.meta.url));
 const USER_AGENT = 'Mozilla/5.0 (compatible; cache-check/1.0)';
@@ -49,16 +50,9 @@ export const SECURITY_HEADERS = [
 
 export const PLACEHOLDERS = ['__SUPABASE_URL__', '__SUPABASE_KEY__'];
 
-/** The desktop app's clean routes, from teacher/router.ts (as tests/app-routes.test.js reads them). */
-export function routerRoutes(routerSource) {
-  const block = routerSource.match(/var _routes\b[^=]*=\s*\{([\s\S]*?)\};/);
-  if (!block) return [];
-  return [...block[1].matchAll(/'(\/[^']*)':/g)].map(m => m[1]);
-}
-
-/** Every page address the app serves: the clean routes plus the HTML pages. */
-export function pageAddresses(routerSource, hasFile) {
-  const pages = ['/', '/login.html', ...routerRoutes(routerSource), '/s/', '/teacher-mobile/'];
+/** Every page address the app serves: the teacher's pages for a computer (scripts/new-app-site.mjs) and the HTML pages. */
+export function pageAddresses(hasFile) {
+  const pages = ['/', '/login.html', ...APP_PAGES, '/s/', '/teacher-mobile/'];
   if (hasFile('launch.html')) pages.push('/launch.html');
   if (hasFile('privacy.html')) pages.push('/privacy.html');
   pages.push('/help/');
@@ -203,7 +197,6 @@ const yn = v => (v ? 'yes' : 'no');
 
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
-  const router = readFileSync(REPO + 'teacher/router.ts', 'utf8');
   const hasFile = name => {
     try {
       readFileSync(REPO + name);
@@ -212,7 +205,7 @@ async function main() {
       return false;
     }
   };
-  const pages = pageAddresses(router, hasFile);
+  const pages = pageAddresses(hasFile);
 
   console.log('Caching and page protection on ' + opts.base + ' (' + new Date().toISOString() + ')');
   console.log('');

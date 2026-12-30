@@ -13,63 +13,6 @@ let root;
 // Files a page fetches later with document.createElement('script').
 // Found with: rg -n "createElement\(['\"]script" shared teacher teacher-mobile s
 const LAZY = {
-  desktop: [
-    'shared/bank-core-competencies.js', // teacher/page-assignments.ts:2298
-    'shared/bank-proficiency.js', // teacher/rubric-print.ts:225, shared/competency-wording.ts:77
-    'shared/bank-comment.js', // shared/competency-wording.ts:80
-    'shared/bank-sets.js', // shared/comment-bank-engine.ts:1224
-    'shared/comment-bank.js', // shared/comment-bank-engine.ts:8244
-    'curriculum_data.js', // shared/data-curriculum-index.ts:23
-    'shared/seed-data.js', // shared/data-demo.ts:12
-    // Reports' own scripts, loaded the first time Reports opens (teacher/router.ts _onDemand).
-    'shared/report-sheets.ts',
-    'shared/report-issues.ts',
-    'shared/report-qn-browse-cases.ts',
-    'teacher/report-qn-voice-observations.ts',
-    'teacher/report-qn-motion.ts',
-    'teacher/report-wc-parts.ts',
-    'teacher/report-wc-look.ts',
-    'teacher/report-wc-boxes-more.ts',
-    'teacher/report-wc-boxes.ts',
-    'teacher/report-wc-habits.ts',
-    'teacher/report-wc-draw.ts',
-    'teacher/report-wc-comment.ts',
-    'teacher/report-wc-class.ts',
-    'teacher/report-wc-card.ts',
-    'teacher/report-wc-host.ts',
-    'teacher/report-wc-env.ts',
-    'teacher/report-wc-act.ts',
-    'teacher/report-wc.ts',
-    'teacher/report-questionnaire.ts',
-    'shared/grade-report.ts',
-    'teacher/report-preview.ts',
-    'teacher/report-feedback.ts',
-    'teacher/report-feedback-cards.ts',
-    'teacher/report-feedback-recording.ts',
-    'shared/report-one.ts',
-    'teacher/report-one-panel.ts',
-    'teacher/report-one-page.ts',
-    'teacher/report-one-comment.ts',
-    'teacher/report-one-word-ops.ts',
-    'teacher/report-one-words.ts',
-    'teacher/report-one-copy.ts',
-    'teacher/report-one-undo.ts',
-    'teacher/report-one-zoom.ts',
-    'teacher/report-one-head.ts',
-    'teacher/report-one-opts.ts',
-    'teacher/report-print-paper.ts',
-    'teacher/report-print-box.ts',
-    'teacher/report-toolbar.ts',
-    'teacher/page-reports.ts',
-    // Assignments' rubric scripts, loaded before Assignments first draws (teacher/router.ts _onDemand).
-    'teacher/rubric-library.ts',
-    'teacher/rubric-bank.ts',
-    // Loaded the first time a button uses them (teacher/router.ts withScripts).
-    'teacher/grades-print.ts',
-    'teacher/grading-setup-copy.ts',
-    'teacher/grading-setup-copy-dialog.ts',
-    'vendor/qrcode.js',
-  ],
   phone: ['shared/bank-proficiency.js', 'shared/bank-comment.js', 'curriculum_data.js', 'shared/seed-data.js'],
   student: [
     'shared/constants.ts', // s/app.ts:2072 (GRADE_FILES)
@@ -82,7 +25,6 @@ const LAZY = {
   login: [],
 };
 const PAGES = {
-  desktop: 'teacher/app.html',
   phone: 'teacher-mobile/index.html',
   student: 's/index.html',
   login: 'login.html',
@@ -127,7 +69,7 @@ function parse(rel) {
 
 // The scripts a page adds while it runs, read from the code rather than LAZY:
 // every string in a loaded script that names a .js file in the repo (such as
-// '/shared/bank-sets.js' or the paths in teacher/router.ts's _onDemand)
+// '/shared/bank-sets.js')
 // and is not one of the page's <script> tags, and the same for those files.
 // A relative path is read from the page's folder, as a script's src is, but an
 // import()'s from the folder of the file that holds it, as the browser reads it

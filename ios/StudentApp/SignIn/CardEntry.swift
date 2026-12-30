@@ -15,7 +15,7 @@ final class CardEntry {
   var steps: [Step] = []
   var by = CheckBy.birthday
   var birthday: Date?
-  var number = ""
+  var number = "" { didSet { if number.unicodeScalars.count > numberRoom { number = number.fitting(numberRoom) } } }
   private(set) var card: CardReply?
   private(set) var message: String?
   private(set) var busy = false
@@ -26,6 +26,9 @@ final class CardEntry {
   var firstName: String { card?.student.first_name ?? "" }
   var byPassword: Bool { card?.check == "password" }
   var alsoPassword: Bool { card?.also_password == true }
+  /// All the server takes (student-submit, identity): a student number of 32 characters, a password of 16. A box
+  /// that takes either holds 32, and what is in it goes as a password only when it is 16 or shorter.
+  var numberRoom: Int { byPassword ? 16 : 32 }
 
   static func clean(_ text: String) -> String {
     String(text.uppercased().unicodeScalars.filter { ("A"..."Z").contains($0) || ("0"..."9").contains($0) })
@@ -79,11 +82,15 @@ final class CardEntry {
       }
       await session.start(reply)
     } catch {
+      let noMatch =
+        byPassword
+        ? "This password does not match. Check the password on your card."
+        : "The information does not match. Check your birthday or student number."
       if error.code == "wrong_identity" {
-        message =
-          (byPassword
-            ? "This password does not match. Check the password on your card."
-            : "The information does not match. Check your birthday or student number.") + error.triesWords
+        message = noMatch + error.triesWords
+      } else if error.code == "bad_request" {
+        // The server answered that what was given cannot be a birthday, number or password. No try was used.
+        message = noMatch
       } else {
         message = error.words
         if error.stopsCard { steps = [] }

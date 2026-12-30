@@ -186,17 +186,6 @@ export function _invalidateAndRerender() {
     }
     return;
   }
-  // old-app-only: start
-  // Re-render current page (desktop)
-  var currentPage = typeof Router !== 'undefined' && Router.getCurrentPage ? Router.getCurrentPage() : null;
-  if (currentPage && currentPage.render) {
-    try {
-      currentPage.render();
-    } catch (e) {
-      /* page may not be ready */
-    }
-  }
-  // old-app-only: end
   // Re-render current tab (mobile)
   if (window.__MOBILE && typeof _mobileRerender === 'function') {
     try {

@@ -1,8 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
-import { appBooted } from './app-booted.js';
+import { demoOnAComputer, openPreview as openPreviewOf } from './in-the-new-app.js';
 
-// My Learning in Preview as Student, Demo Mode (S13-F2; redrawn by Colin's
+// My Learning in the new app's Preview as Student, Demo Mode (S13-F2; redrawn by Colin's
 // ruling of 2026-11-14). The tab always lists Your Work; once the class's
 // Show My Learning is on (S13-F1 sets it), the grade sits above it in the
 // class's grading style, from returned grades only. SHOTS=dir saves a
@@ -15,9 +15,7 @@ const SHOTS = process.env.SHOTS || '';
 async function openPreview(page, system) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await appBooted(page);
+  await demoOnAComputer(page);
   await page.waitForFunction(
     () => {
       var cid = typeof getActiveCourse === 'function' && getActiveCourse();
@@ -37,8 +35,7 @@ async function openPreview(page, system) {
     var st = sortStudents(getStudents(cid), 'lastName')[0];
     return { cid: cid, sid: st.id, name: displayNameWithLast(st) };
   }, system);
-  await page.goto('/dashboard?manage=student-page');
-  await page.getByRole('button', { name: 'Open Preview' }).click();
+  await openPreviewOf(page);
   const dialog = page.getByRole('dialog', { name: 'Previewing as ' + at.name });
   await expect(dialog).toBeVisible();
   const screen = dialog.locator('.ps-screen');
@@ -51,7 +48,7 @@ async function shot(page, name) {
 }
 
 test('with Show My Learning off: Your Work, and no grade', async ({ page }) => {
-  const { dialog, screen, errors } = await openPreview(page, null);
+  const { screen, errors } = await openPreview(page, null);
   await expect(screen.getByRole('heading', { name: 'My Learning' })).toBeVisible();
   await expect(screen.locator('.sp-ml-work .sp-ml-row').first()).toBeVisible();
   await expect(screen.locator('.sp-ml-overall')).toHaveCount(0);
@@ -105,12 +102,14 @@ test('a Proficiency class: You’re at and Your Work, with no Work On Next', asy
 test('Class Settings says what Show My Learning shows', async ({ page }) => {
   await openPreview(page, 'proficiency');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#sp-learning-hint')).toHaveText(
+  await expect(page.getByRole('switch', { name: 'Show Overall Grade' })).toHaveAccessibleDescription(
     'Students see their overall grade, from work you’ve returned, at the top of My Learning. Off, they still see each piece’s result.',
   );
-  await expect(page.locator('#sp-learning-would')).toHaveText(
-    "Students would see their grade in this class’s grading style (Proficiency), only from work you've returned.",
-  );
+  await expect(
+    page.getByText(
+      'Students would see their grade in this class’s grading style (Proficiency), only from work you’ve returned.',
+    ),
+  ).toBeVisible();
 });
 
 test('a Letter class: the letter and %, and What Makes Up Your Grade', async ({ page }) => {
@@ -147,17 +146,17 @@ test('a Both class: the letter and %, and What Makes Up Your Grade', async ({ pa
 });
 
 test('nothing returned yet: no grade, and Your Work lists only what is still owed', async ({ page }) => {
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await appBooted(page);
+  await demoOnAComputer(page);
   await page.waitForFunction(() => typeof getActiveCourse === 'function' && getStudents(getActiveCourse()).length > 0);
   await page.evaluate(() => {
     var cid = getActiveCourse();
     setStudentPageSwitch(cid, true);
     saveCourseConfig(cid, Object.assign({}, getCourseConfig(cid), { show_my_learning: true }));
   });
-  await page.goto('/dashboard?manage=student-page');
-  await page.getByRole('button', { name: 'Open Preview' }).waitFor();
+  // Opened once and closed, so the student page's own code is here to be asked.
+  await openPreviewOf(page);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   // A student with no grade at all, in this page's memory only.
   const at = await page.evaluate(() => {
     var cid = getActiveCourse();

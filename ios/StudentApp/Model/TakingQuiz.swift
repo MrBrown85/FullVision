@@ -15,10 +15,17 @@ struct Answered {
 final class TakingQuiz: Identifiable {
   enum Mode: Equatable { case loading, failed(again: Bool), resume, take, check, sent, closed, returned }
   enum Saving: Equatable { case idle, saving, saved(Date?), offline, refused }
-  /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device.
+  /// An answer waiting to be saved: what it is, and the question's version the student saw. Kept on the device, with
+  /// what it was given over, so that by itself it never replaces one given since elsewhere.
   struct Waiting: Codable, Equatable {
     var value: JSON?
     var version: Int?
+    var over: Held?
+  }
+  /// What the server last told this phone it holds for a question, nothing included, and in which try.
+  struct Held: Codable, Equatable {
+    var answer: JSON?
+    var tryNumber: Int?
   }
 
   private(set) var mode: Mode = .loading
@@ -50,6 +57,8 @@ final class TakingQuiz: Identifiable {
   @ObservationIgnored private var note: String?
   @ObservationIgnored private let saver: QuizSaver
   @ObservationIgnored private var asking = false
+  /// The loads under way: until each is over, the saver may be about to start.
+  @ObservationIgnored private var loading = 0
 
   /// The returned view as it now stands: the fixes sent.
   func show(_ got: QuizBack) { back = got }
@@ -79,12 +88,17 @@ final class TakingQuiz: Identifiable {
   var closedOn: String? { Day(closesOn).map(\.short) }
   /// Waiting to be saved, so Sign Out says so.
   var isWaiting: Bool { saver.isWaiting }
+  /// Its own saver sends its answers, or is about to: nothing else may send them (Quizzes.pickUp).
+  var holdsAnswers: Bool { loading > 0 || !saver.stopped }
 
   // MARK: Opening
 
   func load(again: Bool = false) async {
     if again { busy = true } else if mode != .returned { mode = .loading }
-    defer { busy = false }
+    loading += 1
+    defer { (busy, loading) = (false, loading - 1) }
+    // Answers an earlier visit kept may be on their way by themselves: this quiz's saver starts after them.
+    await home.pickedUp(id)
     do throws(Refusal) {
       let reply = try await home.server.quiz(id, newTry: again, home.me)
       adopt(reply, first: !again)
@@ -112,7 +126,7 @@ final class TakingQuiz: Identifiable {
     changed = Set(reply.changed)
     (message, note, saving) = (note, nil, .idle)
     if canAnswer {
-      for (qid, value) in saver.start(questions) { answers[qid] = value }
+      for (qid, value) in saver.start(questions, reply) { answers[qid] = value }
       if saver.isWaiting { saving = .saving }
     } else {
       home.waiting?.drop(home.me.enrollment, id)

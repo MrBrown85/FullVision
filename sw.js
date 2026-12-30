@@ -6,7 +6,7 @@ const CACHE_NAME = 'fullvision-dev';
 // What the worker saves at install, exactly as the pages request it (query
 // strings included). Only what the app asks for by address is written here:
 // the pages and routes, the workers and libraries loaded when needed, fonts
-// and the Demo class's pictures. Every file login.html, teacher/app.html and
+// and the Demo class's pictures. Every file login.html and
 // teacher-mobile/index.html load by a tag, and every file those import, now or
 // on demand, is added when the site is built (scripts/sw-precache.mjs), so a
 // new app file needs no line here. Served from source (npm run dev) the list
@@ -78,8 +78,6 @@ const PRECACHE_URLS = [
   // The Word converter's library, fetched the first time a Word file is chosen (docs/status/word-files.md), so one
   // chosen offline still becomes writing.
   '/vendor/mammoth/mammoth.browser.min.js',
-  // Teacher desktop
-  '/teacher/app.html',
   // The class's Excel export needs its library (shared/export-all.ts).
   '/vendor/exceljs.min.js',
   '/vendor/qrcode.js',
@@ -90,28 +88,8 @@ const PRECACHE_URLS = [
   '/teacher-mobile/index.html',
 ];
 
-// The desktop app's pages (teacher/router.ts _routes). Each is app.html under
-// another address, so one cached copy serves them all: the copy is stored as
-// /teacher/app.html, and an offline reload of /gradebook?course=… gets it.
-const APP_SHELL = '/teacher/app.html';
-const APP_ROUTES = [
-  '/dashboard',
-  '/assignments',
-  '/student',
-  '/gradebook',
-  '/bulletins',
-  '/observations',
-  '/observations/starters',
-  '/reports',
-];
-
-function isAppRoute(url) {
-  const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname;
-  return url.origin === self.location.origin && APP_ROUTES.includes(path);
-}
-
 // The address a page of this site is cached under, the one PRECACHE_URLS
-// names: the desktop app's routes share app.html; a folder is its
+// names: a folder is its
 // index.html (/teacher-mobile/ is /teacher-mobile/index.html, as the server
 // serves it); the query string is dropped, since the server sends the same
 // page for any query (/login.html?demo=1 is /login.html). Without this, the
@@ -119,7 +97,6 @@ function isAppRoute(url) {
 // /login.html?demo=1, missed the precached copies offline.
 function pageKey(url) {
   if (url.origin !== self.location.origin) return url.href;
-  if (isAppRoute(url)) return APP_SHELL;
   return url.pathname.length > 1 && url.pathname.endsWith('/') ? url.pathname + 'index.html' : url.pathname;
 }
 
@@ -145,8 +122,8 @@ function typeFitsAddress(address, contentType) {
   const ext = (url.pathname.match(/\.([a-z0-9]+)$/i) || [])[1];
   const type = (contentType || '').split(';')[0].trim().toLowerCase();
   if (ext === undefined) {
-    // A page route (the app shell's addresses, "/" or a folder) is a page.
-    return isAppRoute(url) || url.pathname.endsWith('/') ? type === 'text/html' : true;
+    // "/" or a folder is a page.
+    return url.pathname.endsWith('/') ? type === 'text/html' : true;
   }
   switch (ext.toLowerCase()) {
     case 'js':

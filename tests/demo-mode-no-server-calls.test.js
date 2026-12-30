@@ -10,8 +10,10 @@ import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
-import { assignFiles } from './helpers/assign-sources.js';
 import { dataFiles } from './helpers/data-files.js';
+import { makeCards, markPrinted, readCards, unlockCard, unlockCards } from '../data-api/cards.ts';
+import { createClass } from '../data-api/newClass.ts';
+import { readPercentSetup, savePercent } from '../data-api/percentSetup.ts';
 
 const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
 
@@ -54,7 +56,6 @@ describe('Demo Mode sends nothing to Supabase', () => {
     globalThis.alert = originals.alert;
     CURRICULUM_INDEX = originals.index;
     localStorage.clear();
-    DashClassManager.resetState();
   });
 
   it('makes no RPC from the v2 write and read helpers', async () => {
@@ -67,7 +68,7 @@ describe('Demo Mode sends nothing to Supabase', () => {
     expect(calls).toEqual([]);
   });
 
-  it('saves categories locally from the class manager', async () => {
+  it('saves categories locally', async () => {
     const cid = 'course-demo-cats';
     saveCourses({ [cid]: { id: cid, name: 'Science 8', gradingSystem: 'letter' } });
     _cache.assessments[cid] = [];
@@ -75,17 +76,14 @@ describe('Demo Mode sends nothing to Supabase', () => {
       { id: 'd1', name: 'Labs', weight: 60, displayOrder: 0 },
       { id: 'd2', name: 'Quizzes', weight: 40, displayOrder: 1 },
     ]);
-    DashClassManager.resetState();
-    DashClassManager.configure({ activeCourse: cid, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-    await tick();
-
-    DashClassManager.handleAction('cmCatAdd', { dataset: {} });
-    DashClassManager.handleInput({ dataset: { actionInput: 'cmCatNameLive', idx: '2' }, value: 'Homework' });
-    DashClassManager.handleInput({ dataset: { actionInput: 'cmCatWeightLive', idx: '0' }, value: '50' });
-    DashClassManager.handleInput({ dataset: { actionInput: 'cmCatWeightLive', idx: '1' }, value: '30' });
-    DashClassManager.handleInput({ dataset: { actionInput: 'cmCatWeightLive', idx: '2' }, value: '20' });
-    DashClassManager.handleAction('cmCatSave', { dataset: {} });
+    const weights = { Labs: 50, Quizzes: 30, Homework: 20 };
+    const categories = [...readPercentSetup(cid).categories, { id: 'd3', name: 'Homework', mode: 'points' }].map(
+      each => ({
+        ...each,
+        weight: weights[each.name],
+      }),
+    );
+    expect(await savePercent(cid, { categories, moves: [], isWhole: null, scale: null })).toBe(true);
     await tick();
 
     const cats = getCategories(cid);
@@ -112,16 +110,18 @@ describe('Demo Mode sends nothing to Supabase', () => {
       },
     };
     saveCourses({});
-    DashClassManager.resetState();
-    DashClassManager.configure({ activeCourse: null, onRender() {}, onCourseChange() {} });
-    DashClassManager.openClassManager();
-    DashClassManager.handleAction('cmStartCreate', { dataset: {} });
-    DashClassManager.handleAction('cwToggleCourse', { dataset: { tag: 'SCI9' } });
-    DashClassManager.handleAction('cwGoToStep2', { dataset: {} });
-    const originalGetElementById = document.getElementById;
-    document.getElementById = id => (id === 'cm-new-name' ? { value: 'Science 9 Demo' } : originalGetElementById(id));
-    DashClassManager.handleAction('cwFinishCreate', { dataset: {} });
-    document.getElementById = originalGetElementById;
+    const made = await createClass({
+      name: 'Science 9 Demo',
+      block: '',
+      grade: '9',
+      style: 'proficiency',
+      method: 'average',
+      newer: 65,
+      terms: [],
+      courses: ['SCI9'],
+      skipped: [],
+    });
+    expect(made.why).toBeNull();
     await tick(50);
 
     const cid = Object.keys(COURSES).find(id => COURSES[id].name === 'Science 9 Demo');
@@ -282,58 +282,41 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
       _useSupabase = signedIn;
       const fetched = [];
       const realFetch = globalThis.fetch;
-      const realSheet = QrSlips.printSheet;
-      const printed = [];
       globalThis.fetch = async url => {
         fetched.push(String(url));
         throw new TypeError('Failed to fetch');
       };
-      // The sheet itself is drawn elsewhere (tests/student-cards.test.js); here, what goes on it.
-      QrSlips.printSheet = items => printed.push(items.length);
+      const refused = () => fetched.push('refused');
+      const here = () => true;
+      vi.stubGlobal('reportError', error => fetched.push(String(error)));
       try {
         setStudentPageSwitch(CID, true);
-        expect((await listStudentCards(CID)).data).toEqual([]);
-        const made = (await makeStudentCards(CID, [{ enrollment_id: 's1', replaces: null }])).data;
-        expect(made.results[0].result).toBe('made');
-        expect((await markStudentCardsPrinted(CID, [made.results[0].card_id])).data.printed).toBe(1);
-        // A second student, and the screen's own press: it makes and prints a card, on the device.
+        expect(await readCards(CID)).toEqual([]);
+        // A second student, and a card made and printed for each.
         saveStudents(CID, getStudents(CID).concat([{ id: 's2', firstName: 'Avery', lastName: 'Test' }]));
-        const realQuery = document.querySelector;
-        const wasOpen = DashClassManager.classManagerOpen;
-        const realDraw = DashClassManager.renderClassManager;
-        document.querySelector = sel =>
-          sel === '.sc-card' ? { dataset: { cid: CID } } : realQuery.call(document, sel);
-        DashClassManager.classManagerOpen = true;
-        DashClassManager.renderClassManager = () => {};
-        const realConfirm = globalThis.showConfirm;
-        // Every question is answered Yes.
-        globalThis.showConfirm = (title, message, ok, style, onOk) => onOk();
-        let pressed;
-        try {
-          StudentCards._reset();
-          StudentCards.render(CID);
-          await StudentCards.load(CID);
-          pressed = await StudentCards.makeAndPrint(CID);
-          // Print New Card, New Codes for This Class, Unlock and Unlock All: on the device too.
-          await StudentCards.printNewCard(CID, 's1');
-          await tick();
-          StudentCards.newCodes(CID);
-          await tick();
-          const kept = JSON.parse(localStorage.getItem('gb-student-cards-' + CID));
-          kept.forEach(c => (c.locked_at = new Date().toISOString()));
-          localStorage.setItem('gb-student-cards-' + CID, JSON.stringify(kept));
-          await StudentCards.load(CID);
-          StudentCards.unlock(CID, kept[0].id);
-          StudentCards.unlockAll(CID);
-          await tick();
-        } finally {
-          document.querySelector = realQuery;
-          DashClassManager.classManagerOpen = wasOpen;
-          DashClassManager.renderClassManager = realDraw;
-          globalThis.showConfirm = realConfirm;
-        }
-        expect(pressed).toBe(1);
-        expect(printed).toEqual([1, 1, 2]);
+        const made = await makeCards(
+          CID,
+          ['s1', 's2'].map(studentId => ({ studentId, replaces: null })),
+          here,
+        );
+        expect(made.map(card => card.studentId)).toEqual(['s1', 's2']);
+        markPrinted(CID, made);
+        // Print New Card, then New Codes for This Class: each card in place of the one before.
+        const again = async ids => {
+          const cards = await readCards(CID);
+          const asks = ids.map(id => ({ studentId: id, replaces: cards.find(card => card.studentId === id).id }));
+          const next = await makeCards(CID, asks, here);
+          expect(next).toHaveLength(ids.length);
+          markPrinted(CID, next);
+        };
+        await again(['s1']);
+        await again(['s1', 's2']);
+        // Unlock and Unlock All: on the device too.
+        const locked = JSON.parse(localStorage.getItem('gb-student-cards-' + CID));
+        locked.forEach(c => (c.locked_at = new Date().toISOString()));
+        localStorage.setItem('gb-student-cards-' + CID, JSON.stringify(locked));
+        unlockCard(CID, locked[0].id, refused);
+        unlockCards(CID, refused);
         // Unlock and Unlock All finish after their screens' own steps: waited for, not timed (a 20 ms tick was too
         // short once on a busy CI runner, main's run of #2681).
         await vi.waitFor(() =>
@@ -345,14 +328,13 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
         const kept = localStorage.getItem('gb-student-cards-' + CID);
         expect(JSON.parse(kept).length).toBe(2);
         expect(JSON.parse(kept).every(c => !!c.printed_at)).toBe(true);
-        expect(kept).not.toContain(made.results[0].code);
+        made.forEach(card => expect(kept).not.toContain(card.code));
         expect(kept).not.toMatch(/"(code|password)":/);
         // Nothing waits in an outbox either.
         expect(localStorage.getItem('fv-sync-queue-v1')).toBe(null);
       } finally {
         globalThis.fetch = realFetch;
-        QrSlips.printSheet = realSheet;
-        StudentCards._reset();
+        vi.unstubAllGlobals();
       }
     },
   );
@@ -376,8 +358,8 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
   );
 
   it('the rule and the grader name no server function', () => {
-    // Mark Up (S9-F1) too: it saves through data.js's saveMarkup only.
-    ['shared/grade-state.ts', 'shared/grader.ts', 'shared/markup-draw.ts', 'teacher/markup.ts'].forEach(file => {
+    // The drawing of Mark Up (S9-F1) too: it is saved through data.js's saveMarkup only.
+    ['shared/grade-state.ts', 'shared/grader.ts', 'shared/markup-draw.ts'].forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       expect(src, file).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
     });
@@ -385,8 +367,7 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
     // list of rows or its count of drafts. Now shared/data.ts sends all
     // three, for a signed-in teacher only (tests/grade-return-server.test.js);
     // no other file names them.
-    // The Assignments page is teacher/page-assignments.ts and the teacher/assign-*.ts cut from it.
-    ['shared/grade-state.ts', 'shared/grader.ts'].concat(assignFiles()).forEach(file => {
+    ['shared/grade-state.ts', 'shared/grader.ts'].forEach(file => {
       const src = readFileSync(new URL('../' + file, import.meta.url), 'utf-8');
       expect(src, file).not.toMatch(/['"`](return_grades|list_course_grade_returns|course_draft_count)['"`]\s*,/);
       expect(src, file).not.toMatch(/rpc:\s*['"`](return_grades|list_course_grade_returns|course_draft_count)/);

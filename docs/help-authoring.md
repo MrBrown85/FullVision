@@ -109,6 +109,8 @@ node scripts/help-walk.mjs reporting-terms            # play it, take its pictur
 node scripts/help-walk.mjs reporting-terms --check    # play it only
 ```
 
+Every page is played each night (`new-app-nightly.yml`, the `help` job: `node scripts/help-walk.mjs --all --check`). A button renamed or moved since a page was written fails that run, which names the page and the step, and opens or updates the issue labelled `new-app-nightly-failing`. Mend the page, retake its pictures and, if it has one, record its video again.
+
 `HELP_URL` names a running site; without it the script serves `dist-help` itself. Run it by hand after a UI change. The pictures are replaced only when the page passes.
 
 - Picture _k_ (`help/img/<slug>-<k>.jpg`) is taken just before step _k_'s last action, its target ringed. The first is the whole window. Later ones show the step's `crop`, else the open dialog, else the main area, which is often half empty: give most steps a `crop`.

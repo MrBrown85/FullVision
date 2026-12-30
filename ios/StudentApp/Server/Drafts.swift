@@ -29,6 +29,10 @@ struct Drafts: Sendable {
       try? FileManager.default.removeItem(at: folder.appending(path: name))
     }
   }
+  /// What this class has a draft of.
+  func kept(_ enrollment: String) -> [String] {
+    names.filter { $0.hasPrefix(enrollment + ".") }.map { String($0.dropFirst(enrollment.count + 1)) }
+  }
   func drop(_ enrollment: String, _ id: String) { try? FileManager.default.removeItem(at: place(enrollment, id)) }
   var isEmpty: Bool { names.isEmpty }
   func empty() { try? FileManager.default.removeItem(at: folder) }

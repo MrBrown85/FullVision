@@ -9,6 +9,8 @@
  * No test waits on real time.
  */
 import { appSource } from './helpers/app-source.js';
+import { clockWords } from '../data-api/clockWords.ts';
+import { dayName } from '../features/bulletins/model/feed.ts';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -443,8 +445,6 @@ describe('what the page reads from an answer', () => {
 
   it('says days as the teacher’s page says them', () => {
     const V = window.StudentBulletinsView || runView();
-    runInThisContext(appSource('teacher/bulletins-format.ts'), { filename: 'teacher/bulletins-format.ts' });
-    const H = window.BulletinsFormat;
     const now = new Date(2026, 10, 18, 12, 0);
     for (const d of [
       new Date(2026, 10, 18, 9, 58),
@@ -454,9 +454,9 @@ describe('what the page reads from an answer', () => {
       new Date(2026, 10, 9, 8, 42),
       new Date(2025, 11, 9, 8, 42),
     ]) {
-      expect(V.dayHeading(d.toISOString(), now)).toBe(H.dayHeading(d.toISOString(), now));
+      expect(V.dayHeading(d.toISOString(), now)).toBe(dayName(d, '2026-11-18'));
       // The time on a bubble is the time the teacher's page shows for today.
-      expect(V.timeOf(d.toISOString())).toBe(H.timeLabel(d.toISOString(), d));
+      expect(V.timeOf(d.toISOString())).toBe(clockWords(d));
     }
   });
 

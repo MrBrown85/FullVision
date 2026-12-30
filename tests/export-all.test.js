@@ -1,5 +1,5 @@
 /**
- * Download All My Data (teacher/export-all.ts): the sheets a teacher's
+ * Download All My Data (shared/all-my-data.ts): the sheets a teacher's
  * workbook holds, built from the loaded classes. Every grade comes through
  * calc.js, so the tests compare the sheets with calc.js's own answers
  * rather than retyping figures. The completeness test at the end keeps the
@@ -9,16 +9,14 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { runInThisContext } from 'vm';
 import { dataFiles } from './helpers/data-files.js';
+import { AllMyData } from '../shared/all-my-data.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = appSource(resolve(root, 'shared/all-my-data.ts'));
-runInThisContext(appSource(resolve(root, 'teacher/export-all.ts')), { filename: 'export-all.js' });
 
 const CID = 'course-xa';
 const TAG = 'T1';
@@ -79,7 +77,7 @@ function seed(o) {
 }
 
 const sheet = (sheets, name) => sheets.find(s => s.name === name);
-const rows = opts => ExportAll.rows(Object.assign({ cids: [CID], teacher: 'Colin Brown', date: '2026-11-06' }, opts));
+const rows = opts => AllMyData.rows(Object.assign({ cids: [CID], teacher: 'Colin Brown', date: '2026-11-06' }, opts));
 
 afterEach(() => {
   delete COURSES[CID];
@@ -98,11 +96,11 @@ describe('the workbook', () => {
   });
 
   it('names a class sheet after the class, safe for Excel and unique', () => {
-    expect(ExportAll.sheetName('Humanities 8: Block A/B?', {})).toBe('Humanities 8 Block A B');
+    expect(AllMyData.sheetName('Humanities 8: Block A/B?', {})).toBe('Humanities 8 Block A B');
     const taken = {};
-    expect(ExportAll.sheetName('Science 8', taken)).toBe('Science 8');
-    expect(ExportAll.sheetName('Science 8', taken)).toBe('Science 8 (2)');
-    expect(ExportAll.sheetName('A very long class name that runs past thirty-one characters', {})).toHaveLength(31);
+    expect(AllMyData.sheetName('Science 8', taken)).toBe('Science 8');
+    expect(AllMyData.sheetName('Science 8', taken)).toBe('Science 8 (2)');
+    expect(AllMyData.sheetName('A very long class name that runs past thirty-one characters', {})).toHaveLength(31);
   });
 });
 
@@ -125,13 +123,13 @@ describe('the file', () => {
     }
     expect(saved).toEqual(['FullVision – Colin Brown – 2026-12-22.xlsx']);
     // What shows meanwhile, and nothing once it is saved.
-    const each = ExportAll.classIds().map((_, i, all) => `Loading class ${i + 1} of ${all.length}…`);
+    const each = AllMyData.classIds().map((_, i, all) => `Loading class ${i + 1} of ${all.length}…`);
     expect(said).toEqual(['Loading classes…', ...each, 'Building the file…', '']);
   });
 
   it('names on Contents a class that may not be whole', () => {
     seed();
-    const { notes } = sheet(ExportAll.rows({ cids: [CID], partly: [CID] }), 'Contents');
+    const { notes } = sheet(AllMyData.rows({ cids: [CID], partly: [CID] }), 'Contents');
     expect(notes).toContain('Science 9 could not be checked. Its newest changes may be missing.');
   });
 });
@@ -149,7 +147,7 @@ describe('an archived class', () => {
     COURSES[OLD] = { ...active, id: OLD, name, archived: true };
     COURSES[CID] = active;
     clearProfCache();
-    return rows({ cids: ExportAll.classIds().filter(id => id === OLD || id === CID) });
+    return rows({ cids: AllMyData.classIds().filter(id => id === OLD || id === CID) });
   }
 
   it('is in the file after the others, marked Archived wherever it is named', () => {

@@ -96,16 +96,6 @@ export interface StageListed {
   had?: string;
 }
 
-/** A class and assessment as a target takes them. */
-export interface TargetGiven {
-  cid: string;
-  aid: string;
-  a?: FvAssessment | null;
-  name?: string;
-  list?: FvStudent[];
-  subs?: Record<string, AwcSubmission | null>;
-}
-
 /** What a sticker read on a piece's first page says. */
 export interface ScanSticker {
   sid?: string;
@@ -148,21 +138,6 @@ export interface StageRunTarget {
   drop(sid: string): StagedPiece[];
   setOnPaper(sid: string, on: boolean): unknown;
 }
-
-/** A target as the run takes it: its class's name and its staging model. */
-export interface RunTarget {
-  name: string;
-  stage: StageRunTarget;
-}
-
-/** The set of targets as the run takes it. */
-export interface RunSet {
-  targets(): RunTarget[];
-  classes(): RunTarget[];
-}
-
-/** The calls that give one target's data-layer calls; a method type, so a caller may take a narrower target. */
-export type RunApiFor = { bivarianceHack(t: RunTarget): StageApi }['bivarianceHack'];
 
 /** PhotoShrink's page, as the split model renames and numbers it. */
 export interface ScanPageFile extends AwsPage {

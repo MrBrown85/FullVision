@@ -1,7 +1,7 @@
 // scripts/typecheck-ratchet.mjs: every app file is type-checked (Phase 1 of
 // docs/status/type-check-the-rest.md is done).
 //
-// tsconfig.json reads every .js file under shared/, teacher/, teacher-mobile/
+// tsconfig.json reads every .js file under shared/, teacher-mobile/
 // and s/ (folder globs, no file list), and TypeScript checks the ones whose
 // first line is `// @ts-check`. This guard holds the rule:
 //   - every file starts with `// @ts-check`, with no list of exceptions. A new
@@ -18,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isCodeFile } from './source-code.mjs';
 
-export const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
+export const DIRS = ['shared', 'teacher-mobile', 's'];
 export const EXEMPT = [
   /^shared\/bank-[^/]*\.js$/,
   /^shared\/comment-bank\.js$/,

@@ -8,9 +8,6 @@
 /** The pronouns of a student (ReportBlocks.getPronouns). */
 type QnPronouns = CbPronouns;
 
-/** Who a comment is about, for the realiser (_whoOf). */
-type QnWho = CbWho;
-
 /** A bank sentence (COMMENT_BANK.sentences) or one the teacher wrote (My Bank, a course set). */
 interface QnSentence extends CbSentence {
   claims?: string[];
@@ -59,21 +56,8 @@ interface QnRow {
   derived?: boolean;
 }
 
-/** A comment part (PARTS), each with the draft steps it covers. */
-interface QnPart {
-  id: string;
-  label: string;
-  steps: string[];
-}
-
 /** One scored competency in the facts (compsOf in shared/comment-bank-engine.ts). */
 interface QnComp extends CbComp {}
-
-/** A piece of marked work in the facts. */
-interface QnWork extends CbWork {}
-
-/** What the comment says about the grade (facts.grade). */
-interface QnGrade extends CbGrade {}
 
 /** What FullVision has for one student's report (CommentBank.facts). */
 interface QnFacts extends CbFacts {}
@@ -86,11 +70,6 @@ interface QnCtx extends CbCtx {
   habitsToBuild?: string;
 }
 
-/** A draft (CommentBank.draft, redrawHabits). */
-type QnDraft = CbDraft;
-
-/** The record kept with a comment (term_rating.draft_meta, CommentBank.draftMeta). */
-type QnMetaSentence = CbMetaSentence;
 /** What the rating holds: a record from before a field was added lacks it. */
 type QnDraftMeta = Partial<CbMeta>;
 
@@ -106,16 +85,6 @@ interface QnChange {
   keptAsApproved?: boolean;
   /** A class sentence's name (kind 'class'). */
   key?: string;
-}
-
-/** A change on a draft row, with the row it is on (claimChanges). */
-type QnClaim = QnChange & { row: number };
-
-/** A sentence of a saved comment not yet matched to a bank sentence (recoverRows). */
-interface QnPending {
-  text: string;
-  i: number;
-  id?: undefined;
 }
 
 /** An approved comment that no longer matches (staleFor). */
@@ -148,221 +117,3 @@ interface QnAttendance {
   prevLates?: number | null;
   [field: string]: number | string | boolean | null | undefined; // also each field's PrevTerm and ThisTerm (shared/data-term-ratings.ts getTermAttendance)
 }
-
-/** What page-reports.js hands configure(). */
-interface QnConfigureOpts {
-  activeCourse: string;
-  renderReports: () => void;
-  onLastStudent?: () => void;
-  openEditStudent?: (cid: string, sid: string) => void;
-}
-
-/** The classmate whose comment shares sentences with this one (nearTwin). */
-interface QnTwin {
-  student: FvStudent;
-  shared: number;
-  pairs: number[][];
-}
-
-/** What the Teacher Comment card's switch offers (basisChoices). */
-interface QnBasisChoices {
-  ie: boolean;
-  goals: string[];
-  basis: string;
-}
-
-/** A Required part of the comment, as _requiredRowHtml draws it. */
-interface QnRequiredPart {
-  key: string;
-  label: string;
-  text?: string;
-  source?: string;
-}
-
-/** A row's length in sentences, with its sentences joined (alignRows). */
-interface QnUnitLen {
-  len: number;
-  text: string;
-}
-
-/** The old pronoun words to look for, and the sentences kept as they are (pronounCheck). */
-interface QnPronounCheck {
-  gone: string[];
-  ok: string[];
-}
-
-/** The comment as it was, for an Undo toast (_snapshot). */
-interface QnSnapshot {
-  key: string;
-  termId: string;
-  text: string;
-  rows: QnRow[];
-  last: QnDraft | null;
-  seed: number | undefined;
-}
-
-/** A sentence bank: COMMENT_BANK, or one passed in to draft from. */
-interface QnBank {
-  sentences: QnSentence[];
-  retired?: QnSentence[];
-}
-
-/** Browse Sentences while its sheet is open (pageState._browse). */
-interface QnBrowse {
-  part: string;
-  fits: boolean;
-  q: string;
-  open: Record<string, boolean>;
-  openQ: Record<string, boolean>;
-  init: Record<string, boolean>;
-  gap: number | null;
-  timer?: number;
-}
-
-/** What browseList takes. */
-interface QnBrowseOpts {
-  fits?: boolean;
-  q?: string;
-  usage?: Record<string, number>;
-  inUse?: Record<string, boolean>;
-  bank?: QnBank;
-  own?: string[];
-}
-
-/** What a draft is built with beyond the context (_insertOpts, insertChoices). */
-interface QnInsertOpts {
-  path?: string | null;
-  seed?: number;
-  comments?: { sid: string; text: string; names: string[] }[];
-  exclude?: string[];
-  bank?: QnBank;
-}
-
-/** One of the student's shared answers a sentence can quote (wordsAnswers). */
-interface QnWordsAnswer {
-  key: string;
-  label: string;
-  question: string;
-  text: string;
-  status: string;
-}
-
-/** The control an action came from: only its data attributes and, for a box, its value are read. */
-interface QnControl {
-  dataset: DOMStringMap;
-  value?: string;
-}
-
-/** What a sentence of the teacher's own is bound to (_ownCaseBind). */
-interface QnBind {
-  step?: string | null;
-  when?: Record<string, string | number | boolean>;
-  needs?: string[];
-  group?: string;
-  row?: QnRow | null;
-}
-
-/** What PersonalBank.compose gives back for the box under the line. */
-interface QnCompose {
-  template?: unknown;
-  preview: string;
-  offered: string;
-  blocked?: string;
-  advice: string[];
-}
-
-/** The box for a sentence of the teacher's own while it is open (pageState._own). */
-interface QnOwn {
-  where: string;
-  mode: string;
-  index?: number;
-  gap?: number;
-  step?: string;
-  text: string;
-  part: string;
-  caseKey: string;
-  from?: string;
-  key: string;
-}
-
-/** What _ownOpen reads from its caller. */
-interface QnOwnOpts {
-  index?: number;
-  gap?: string | number;
-  step?: string;
-  text?: string;
-  part?: string;
-}
-
-/** A line the class can tick (CommentBank.supportChecklist, languageGoalsChecklist). */
-interface QnLine {
-  id: string;
-  text: string;
-  on?: boolean;
-}
-
-/** A support line, with what it fits. */
-interface QnSupportLine extends QnLine {
-  fits: string[];
-}
-
-/** A step of the draft (CommentBank.DRAFT_STEPS). */
-interface QnStep {
-  key: string;
-  part: string;
-  line?: string;
-  groups: string[];
-  prefer?: string;
-  never?: string[];
-}
-
-/** Which observations the drawer shows (_obsView). */
-interface QnObsView {
-  shown: Record<string, boolean>;
-  n: number;
-  total: number;
-  months: Record<string, number>;
-  cp: string | null;
-  filtering: boolean;
-}
-
-/** A sentence the + menu offers at a gap (insertChoices). */
-interface QnChoice {
-  step: string;
-  part: string;
-  label: string;
-  id: string;
-  s: QnSentence | null;
-  classLine: boolean;
-  text: string;
-}
-
-/** A case a Browse Sentences list is grouped under. */
-interface QnCase {
-  id: string;
-  label: string;
-}
-
-/** One sentence under one case in Browse Sentences (browseList). */
-interface QnBrowseRow {
-  id: string;
-  text: string;
-  fits: boolean;
-  used: number;
-  mine: boolean;
-  general: boolean;
-  inUse: boolean;
-  case: string;
-  at: number;
-}
-
-/** A drawn observation in the drawer, with what it is searched by (_obsIndex). */
-interface QnObsRow {
-  ob: FvObservation;
-  day: string;
-  month: string;
-  hay: string;
-}
-
-/** A row built from a bank sentence: it always has the draft sentence and its provenance. */
-type QnBankRow = QnRow & { raw: QnRaw; prov: QnProv };

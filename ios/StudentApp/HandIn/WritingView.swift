@@ -79,7 +79,9 @@ struct WritingView: View {
   private var status: String {
     switch draft.status {
     case .opening, .unopened: ""
-    case .saved: draft.isUnsaved ? "Saving…" : draft.hasWords ? "Saved" : ""
+    // Writing over the limit is never sent, so it is not on its way.
+    case .saved where draft.isUnsaved: draft.count > Writing.most ? "Not Saved" : "Saving…"
+    case .saved: draft.hasWords ? "Saved" : ""
     case .saving: "Saving…"
     case .unsaved: "Not Saved"
     }

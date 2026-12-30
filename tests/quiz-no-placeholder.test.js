@@ -1,12 +1,11 @@
 /**
- * No grey words inside a box (docs/design.md, "No grey helper text"): every box the Quiz Creator and the student page
- * draw is named by words in the text's colour beside or above it, or for a screen reader, never by a placeholder. The
- * Creator's editors are drawn in tests/quiz-creator.test.js; here, every kind of question as a student takes it and
- * gets it back, the Creator's files, and the student page with every script it loads.
+ * No grey words inside a box (docs/design.md, "No grey helper text"): every box the student page draws is named by
+ * words in the text's colour beside or above it, or for a screen reader, never by a placeholder. Every kind of question
+ * as a student takes it and gets it back, and the student page with every script it loads.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
@@ -68,14 +67,6 @@ describe('a quiz has no placeholder words in a box', () => {
       })),
     });
     expect(named(StudentQuizView.html({ mode: 'returned', title: 'Quiz', back, top: '' }))).toEqual([]);
-  });
-
-  it('no file that draws the Quiz Creator writes a placeholder', () => {
-    const files = readdirSync('teacher')
-      .filter(f => /^quiz-creator.*\.(js|ts)$/.test(f))
-      .map(f => 'teacher/' + f);
-    expect(files.length).toBeGreaterThan(10);
-    expect(files.filter(f => /placeholder/i.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 
   /* The whole student page: its page and every script it loads, quiz or not (a questionnaire's Other box, a
