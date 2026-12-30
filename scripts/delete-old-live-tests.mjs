@@ -86,13 +86,6 @@ const EDITS = [
   ['eslint.config.mjs', ["      'e2e-real/**/*.js',\n", '']],
   ['package.json', [/^ {4}"test:e2e:real[^\n]*\n/gm, '']],
   ['CLAUDE.md', [/ `e2e-real\/`: against a live account\./, ' `e2e-live/`: against the live site, after a release.']],
-  [
-    'README.md',
-    [
-      '├── e2e-real/                Playwright specs against a real Supabase project\n',
-      '├── e2e-live/                Playwright specs against the live site, after a release\n',
-    ],
-  ],
   ['docs/migrations.md', [/ \(The card test in `e2e-real\/`[^)]*\)/, '']],
   [
     'docs/testing.md',
