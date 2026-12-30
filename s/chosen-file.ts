@@ -32,3 +32,6 @@ StudentPage.addScreens({
     now = state;
   },
 });
+
+// A module that offers nothing: it gives StudentPage what it does (rules.mjs, OFFERS_NOTHING).
+export {};
