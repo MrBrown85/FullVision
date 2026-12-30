@@ -14,9 +14,10 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import * as appLevel from '../shared/app-level.ts';
+import * as authCheck from '../shared/auth-check.ts';
 
 // shared/supabase.ts imports these; run as text here, it reads them as globals.
-Object.assign(globalThis, appLevel);
+Object.assign(globalThis, appLevel, authCheck);
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
