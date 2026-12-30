@@ -112,7 +112,8 @@ public final class Engine: @unchecked Sendable {
         self.thrown = nil
         // Only part of it ran, so the next start is a fresh one.
         self.timers.values.forEach { $0.cancel() }
-        (self.timers, self.context) = ([:], nil)
+        self.timers = [:]
+        self.context = nil
         throw Failure.script(problem.toString())
       }
     }

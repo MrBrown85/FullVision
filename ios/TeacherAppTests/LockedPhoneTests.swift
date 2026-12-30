@@ -173,7 +173,12 @@ final class LockedPhoneTests {
     #expect(teacher.phase == .full)
     #expect(store.get("fv-sync-queue-v1")?.contains(mark) == true)
     store.query("PRAGMA max_page_count = 1000000") { _ in }
-    await teacher.open()
+    // Try Again, and the loading screen that comes up while it opens (RootView). That one leaves the opening alone.
+    let again = Task { await teacher.open() }
+    while teacher.phase == .full { await Task.yield() }
+    await teacher.openOnce()
+    #expect(teacher.phase == .opening)
+    await again.value
     #expect(teacher.phase == .open)
     #expect(store.rows(in: "fullvision a aside")?.contains(mark) == true)
   }
