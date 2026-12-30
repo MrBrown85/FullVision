@@ -14,6 +14,8 @@ final class Teacher {
     case open
     /// Signed in to an account set to be deleted on that day: Restore, or Continue Deletion.
     case restore(String)
+    /// The phone has no room to open it.
+    case full
     case failed(String)
   }
 
@@ -119,7 +121,7 @@ final class Teacher {
       phase = .open
       watch()
     } catch {
-      phase = .failed(Self.didNotOpen)
+      phase = (error as? Engine.Failure)?.isFull == true ? .full : .failed(Self.didNotOpen)
     }
   }
 

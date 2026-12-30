@@ -162,6 +162,22 @@ final class LockedPhoneTests {
     #expect(start().teacher?.phase == .signIn)
   }
 
+  /// Another teacher's waiting work has to be put aside first (scripts/teacher-pack/waiting.mjs), and there is no room.
+  @Test func aFullPhoneAsksForStorageAndOpensOnTryAgain() async throws {
+    let store = try #require(Store(url: url))
+    let mark = String(repeating: "m", count: 500_000)
+    #expect(store.set("gb-owner", "a") && store.set("fv-sync-queue-v1", #"{"entries":[{"id":"\#(mark)"}]}"#))
+    store.query("PRAGMA max_page_count = 1") { _ in }
+    let teacher = Teacher(account: .nobody(), store: store)
+    await teacher.startDemo()
+    #expect(teacher.phase == .full)
+    #expect(store.get("fv-sync-queue-v1")?.contains(mark) == true)
+    store.query("PRAGMA max_page_count = 1000000") { _ in }
+    await teacher.open()
+    #expect(teacher.phase == .open)
+    #expect(store.rows(in: "fullvision a aside")?.contains(mark) == true)
+  }
+
   @Test func itOpensOnce() throws {
     let app = start()
     let teacher = try #require(app.teacher)

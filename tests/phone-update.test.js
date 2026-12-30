@@ -333,6 +333,38 @@ it.each([
   expect(kept(endpoint)).toEqual([]);
 });
 
+/** Its own total of 25 refused with an 18, then `after` with nothing said of the total, which leaves it as it was. */
+async function afterItsOwnTotal(after) {
+  const save = (ctx, sets) =>
+    ctx._writeRpc('upsert_score', { p_enrollment_id: cell.sid, p_assessment_id: cell.aid, ...sets });
+  refuse(({ path, body }) => path.endsWith('/upsert_score') && body.p_out_of === 25);
+  await refusedBefore(
+    ctx => save(ctx, { p_value: 18, p_out_of: 25 }),
+    ['upsert_score'],
+    ctx => {
+      goOffline(ctx);
+      save(ctx, after);
+    },
+  );
+  host.online = true;
+  const ctx = await open();
+  await expect.poll(() => sent('upsert_score').at(-1), { timeout: 4000 }).toMatchObject(after);
+  await settle(500);
+  return ctx;
+}
+
+it('goes on saying so for a refused score’s own total when the next score leaves it alone', async () => {
+  const ctx = await afterItsOwnTotal({ p_value: 20 });
+  expect(saving(ctx)).toEqual(NOT_SAVED);
+  expect(kept('upsert_score')).toMatchObject([{ p_value: 18, p_out_of: 25 }]);
+});
+
+it('does not go on about a refused score’s own total once the score is cleared', async () => {
+  const ctx = await afterItsOwnTotal({ p_value: null });
+  expect(saving(ctx)).toEqual(SAVED);
+  expect(kept('upsert_score')).toEqual([]);
+});
+
 it('opens on a phone that is full, still says the mark waits, and sends it', async () => {
   await usedBefore(ctx => {
     goOffline(ctx);
