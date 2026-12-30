@@ -138,6 +138,11 @@ jobs:
       - name: Check that no more browser tests wait
         run: node scripts/waiting-shrinks.mjs HEAD^1
 
+      # Only layer/grades/ works out a grade. What still does elsewhere is listed in tests/one-grade-place.json, which
+      # tests/one-grade-place.test.js holds to the code; this fails when the list has a name or a sum more.
+      - name: Check that no more grade math is outside its one place
+        run: node scripts/one-grade-place/place.mjs HEAD^1
+
       # ESLint's no-undef and no-unused-vars, warnings everywhere except the
       # covered files above (eslint.config.mjs). It reports and never fails the job.
       - name: Lint (warnings only)
