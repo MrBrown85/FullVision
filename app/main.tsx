@@ -40,8 +40,9 @@ async function start(): Promise<void> {
   await countEveryClass();
 }
 
-/** A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it, and it
-    asks first where changes wait to be sent. */
+/** A link straight into Demo Mode, as today's sign-in page has. It takes this device out of the teacher's own classes,
+    so no other address does it. What the old app had yet to send would be lost, so there it asks first. The new layer's own
+    changes stay, and go at the next sign-in. */
 async function openDemoLink(): Promise<void> {
   if (await countUnsentAtStart()) return show(<DemoAddress />);
   startDemo(false);

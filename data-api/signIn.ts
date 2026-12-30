@@ -200,7 +200,7 @@ async function signedInUser() {
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
 
-/** How many changes on this device the account hasn't had, which Demo Mode would lose. */
+/** How many changes the old app had yet to send from this device, which Demo Mode would lose. */
 export function countUnsent(): number {
   const { queued, deadLettered } = fieldsOf(v2Queue.stats());
   return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);

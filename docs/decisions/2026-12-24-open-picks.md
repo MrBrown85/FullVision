@@ -1,5 +1,7 @@
 # Open Picks, Decided for Colin (2026-12-24)
 
+Superseded by `2026-12-29-demo-mode-opens-at-once.md` (point 28 only, for the live app).
+
 Colin handed these over on Dec 24 in these words: "Things waiting for me: you make the decision based on the app itself and what users would expect." The lead decided each one below by that rule: do what today's app does where it has an answer a teacher would expect, keep the new way where it protects a teacher's work or today's way is a listed bug. Colin can reverse any of them; each says what it replaces.
 
 Not decided here, still Colin's alone: releases, grade math (`claude/check-student-grade`), any database change, anything that deletes data, anything created in his accounts, and anything he has to see or try himself.
