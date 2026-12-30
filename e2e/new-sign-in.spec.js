@@ -358,6 +358,12 @@ test('the Demo Mode link keeps a score not sent yet unless the teacher says to g
   await expect.poll(waiting).toEqual([3]);
 
   await page.goto(SIGN_IN + '?demo=1');
+  if (ON_LIVE_LAYER) {
+    // Nothing is asked: Demo Mode clears none of it there, and it goes at this teacher's next sign-in.
+    await expect(button(page, 'Demo Mode')).toBeVisible();
+    expect(await waiting()).toEqual([3]);
+    return;
+  }
   await expect(page.getByRole('alertdialog')).toContainText('1 change on this device has not been sent');
   await button(page, 'Cancel').click();
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
