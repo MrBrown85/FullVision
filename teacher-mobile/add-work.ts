@@ -11,6 +11,9 @@
    Pages, Replace Them or Skip (Adding Work for a Student Who Already Sent
    Some).
 
+   Photos the server turned down after the screen had gone on come back with
+   the student they were for (add-work-kept.ts).
+
    Every photo is made smaller as a student's is (data-api/workPages.ts),
    and kept on the phone until it has gone up (data-api/sendWork.ts).
    Replace Them deletes only the work this screen showed: with anything newer
@@ -30,12 +33,14 @@ import {
   toClassId,
   toStudentId,
 } from '../data-api/ids.ts';
+import type { Cell } from '../data-api/marks.ts';
 import { type HowAdded, sendPages, type Sent } from '../data-api/sendWork.ts';
 import { readStudents, type Student } from '../data-api/students.ts';
 import { readNotIn, takesWork } from '../data-api/waiting.ts';
 import { pagesFrom, type WorkPage } from '../data-api/workPages.ts';
 import { holdPictures, readPagesIn } from '../data-api/workPictures.ts';
 import { html, setHtml } from '../shared/html.ts';
+import { hasKept, keptAreIn, keptWords, openKept } from './add-work-kept.ts';
 import { cameraHtml, conflictHtml, FILE_REFUSED, saveRefused, shutterHtml, topHtml } from './add-work-view.ts';
 
 /** What the student has in, as the screen shows it. */
@@ -53,6 +58,8 @@ interface AddWorkState {
   idx: number;
   pages: WorkPage[];
   thumbs: string[];
+  /** Those of `pages` that this phone still had: the uploads they were in. */
+  kept: readonly string[];
   msg: string;
   busy: boolean;
   conflict: Conflict | null;
@@ -94,6 +101,7 @@ function shortOf(st: Student | null): string {
 }
 
 const sidOf = (s: AddWorkState): StudentId => s.pile[s.idx];
+const cellNow = (s: AddWorkState): Cell => ({ classId: s.cid, studentId: sidOf(s), assessmentId: s.aid });
 
 // The next student in the pile who still has nothing in, or -1.
 const nextIdx = (s: AddWorkState): number => s.pile.findIndex((sid, i) => i > s.idx && !readWorkIn(s.cid, sid, s.aid));
@@ -105,7 +113,8 @@ const nextIdx = (s: AddWorkState): number => s.pile.findIndex((sid, i) => i > s.
 function open(cid: string, aid: string, sid: string, opts?: { then?: string }): boolean {
   if (!cid || !aid || !sid) return false;
   const [classId, id, student] = [toClassId(cid), toAssessmentId(aid), toStudentId(sid)];
-  if (!takesWork(classId, id) || !studentOf(classId, student)) return false;
+  const isTaken = takesWork(classId, id) || hasKept({ classId, studentId: student, assessmentId: id });
+  if (!isTaken || !studentOf(classId, student)) return false;
   close();
   const then = opts && opts.then === 'grade' ? 'grade' : 'next';
   const pile = then === 'next' ? [...readNotIn(classId, id)] : [student];
@@ -118,6 +127,7 @@ function open(cid: string, aid: string, sid: string, opts?: { then?: string }): 
     idx: pile.indexOf(student),
     pages: [],
     thumbs: [],
+    kept: [],
     msg: '',
     busy: false,
     conflict: null,
@@ -134,6 +144,7 @@ function open(cid: string, aid: string, sid: string, opts?: { then?: string }): 
   document.addEventListener('keydown', onKey);
   draw();
   root.querySelector<HTMLElement>('.m-addwork-shutter')?.focus();
+  bringBack().catch(reportError);
   return true;
 }
 
@@ -141,6 +152,7 @@ function forgetPages(s: AddWorkState) {
   s.thumbs.forEach(url => URL.revokeObjectURL(url));
   s.thumbs = [];
   s.pages = [];
+  s.kept = [];
 }
 
 function close() {
@@ -165,7 +177,16 @@ function bodyHtml(s: AddWorkState, st: Student) {
   const { busy, msg, conflict } = s;
   if (conflict) {
     const { work, when, pages } = conflict;
-    return conflictHtml({ first: st.shortName, isOnPaper: work.isOnPaper, photos: pages.length, when, busy, msg });
+    const kept = s.kept.length ? s.thumbs : [];
+    return conflictHtml({
+      first: st.shortName,
+      isOnPaper: work.isOnPaper,
+      photos: pages.length,
+      when,
+      kept,
+      busy,
+      msg,
+    });
   }
   return cameraHtml({
     pile: s.then === 'next' ? s.pile.map(sid => shortOf(studentOf(s.cid, sid))) : [],
@@ -188,7 +209,7 @@ function draw() {
   const count = s.then === 'next' && !s.conflict ? `${s.idx + 1} of ${s.pile.length}` : '';
   const top = topHtml({ title: piece.title, name: st.name, isThenGrade: s.then === 'grade', count });
   setHtml(root, html`${top}${bodyHtml(s, st)}`);
-  const cell = { classId: s.cid, studentId: sidOf(s), assessmentId: s.aid };
+  const cell = cellNow(s);
   _pics.show(root, s.cid, img => {
     const pageId = s.conflict?.pages[Number(img.getAttribute('data-aw-page'))];
     return pageId ? { cell, pageId } : null;
@@ -257,26 +278,49 @@ function advance(s: AddWorkState) {
   _seq++;
   s.idx = next;
   draw();
+  bringBack().catch(reportError);
 }
 
 // What the student has in now, to ask about.
-function conflictOf(cell: { classId: ClassId; studentId: StudentId; assessmentId: AssessmentId }): Conflict | null {
+function conflictOf(cell: Cell): Conflict | null {
   const work = readWorkIn(cell.classId, cell.studentId, cell.assessmentId);
   return work && { work, ...readPagesIn(cell) };
+}
+
+/* The photos this phone still has for the student: in the camera, or over
+   the choice where work is in by now, with why they weren't added. */
+async function bringBack(): Promise<void> {
+  if (!_s || !hasKept(cellNow(_s))) return;
+  const [state, seq, cell] = [_s, _seq, cellNow(_s)];
+  state.busy = true;
+  draw();
+  const { uploads, pages } = await openKept(cell);
+  if (seq !== _seq) return;
+  state.busy = false;
+  if (pages.length) {
+    keep(state, pages);
+    state.kept = uploads;
+    state.msg = keptWords(cell, studentOf(cell.classId, cell.studentId)?.shortName ?? '');
+    state.conflict = conflictOf(cell);
+  }
+  draw();
 }
 
 /* mode: 'new' (Save), 'add' or 'replace' (the already-sent choice). */
 async function save(mode: HowAdded): Promise<AddWorkSaved | void> {
   if (!_s || _s.busy || !_s.pages.length) return;
   const [state, seq] = [_s, _seq];
-  const cell = { classId: state.cid, studentId: sidOf(state), assessmentId: state.aid };
+  const cell = cellNow(state);
   const first = studentOf(cell.classId, cell.studentId)?.shortName ?? '';
   state.busy = true;
   state.msg = '';
   draw();
   const sent = await sendPages(cell, state.pages, mode, state.conflict?.work.seen ?? '');
   const result = sent.why ?? 'sent';
-  if (result === 'sent') filed(state.cid, state.aid);
+  if (result === 'sent') {
+    await keptAreIn(state.kept);
+    filed(state.cid, state.aid);
+  }
   if (seq !== _seq || _s !== state) return { result };
   state.busy = false;
   if (result === 'sent') {
