@@ -1,7 +1,6 @@
 // When what waits is sent, and the server asked for what is new: a moment after each change, again and again while there is
 // no answer, when the internet is back, when the page is looked at again, and now and then while it is open.
 import { note } from '../data-api/news.ts';
-import { isOwnFault } from '../layer/aside.ts';
 import { wasAnswered } from '../layer/change.ts';
 import type { ClassId } from './ids.ts';
 import { tellElsewhere } from './changes.ts';
@@ -36,6 +35,16 @@ let asked: About | null = null;
 let wait = FIRST_WAIT;
 let timer: ReturnType<typeof setTimeout> | undefined;
 
+/** The database's own trouble: a lost connection, no room, a time limit, a restart. The web server's: its schema on the way. */
+const PASSES = /^(08|40|53|55|57|58|XX|PGRST00)/;
+
+/** Whether the server answered that what it was sent is at fault, and not that it is in trouble itself. */
+function isOwnFault(failure: unknown): boolean {
+  if (!wasAnswered(failure)) return false;
+  const { code, status }: { code: unknown; status?: unknown } = failure;
+  return !(Number(status) >= 500 || status === 408 || status === 429 || PASSES.test(String(code)));
+}
+
 /** How the last try went. */
 export const readLine = (): Line => line;
 
@@ -52,7 +61,7 @@ function setLine(now: Line): void {
 function lineAfter(failure: unknown): Line {
   if (failure instanceof Refused) return 'signed out';
   failingSince ??= Date.now();
-  // What was sent is at fault, so time won't mend it.
+  // What was sent is at fault. It is tried again, in its place, and what the teacher did after it waits behind it.
   if (isOwnFault(failure)) return 'trouble';
   if (Date.now() - failingSince < SAID_AFTER) return 'no answer';
   return wasAnswered(failure) ? 'trouble' : 'silent';

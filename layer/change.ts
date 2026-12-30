@@ -73,9 +73,6 @@ export interface Change {
   readonly touched: readonly Touched[];
   /** Refused, it stays on the device for the teacher to deal with. */
   readonly staysIfRefused?: true;
-  /** The server couldn't take it, or it needs one that is so (aside.ts). `covered`: by the place of its edit, the change
-      that has done it over since, here. `makes`: the ids that are nowhere until it is in. */
-  readonly aside?: { readonly covered: Readonly<Record<number, string>>; readonly makes: readonly string[] };
 }
 
 /** A change the server would not take, and why. */

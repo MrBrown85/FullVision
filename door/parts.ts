@@ -70,8 +70,6 @@ function reading(changes: Changes, changed: () => void): Changes {
       return back;
     },
     send: about => changes.send(about),
-    tryAside: () => changes.tryAside(),
-    isAside: (classId, key) => isOpen(classId) && changes.isAside(classId, key),
     saving: () => changes.saving(),
     onNews: hear => changes.onNews(hear),
   };

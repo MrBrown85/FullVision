@@ -52,7 +52,6 @@ export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 
 /** A click on the dot when there is a problem, or Try Again on a page. */
 export const trySavingAgain = (): void => {
-  layer().changes.tryAside();
   const open = openClassId();
   const again = open && !isHere(open) ? readClassAgain(open) : sendNow();
   again.catch(() => undefined); // the dot says so

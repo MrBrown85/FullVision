@@ -24,8 +24,6 @@ export interface Landing {
   readonly answered: readonly string[];
   /** Those of them to keep. */
   readonly refused: readonly Refusal[];
-  /** Those still waiting that are not as they were (aside.ts), each in its own place. */
-  readonly moved: readonly Change[];
 }
 
 /** A file the server hasn't said it has. */
