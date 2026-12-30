@@ -3,11 +3,12 @@ import type { AssessmentId, ClassId } from '../../../../data-api/ids.ts';
 import type { MadeQuiz } from '../../../../data-api/quizMade.ts';
 import { lookForMaking, mayMakeQuiz } from '../../../../data-api/quizMaking.ts';
 import { useDoor } from '../../../../data-api/useDoor.ts';
-import type { HeldQuiz } from '../../model/held.ts';
+import type { HeldQuiz, KeptQuiz } from '../../model/held.ts';
 import {
   answeredOf,
-  isHeldChanged,
+  isTypedOn,
   NO_QUIZ,
+  placedOn,
   READING,
   readHeld,
   savedHeld,
@@ -21,12 +22,6 @@ import type { MadeOn } from '../../model/problems.ts';
 
 /** What the assessment's form says, for the quiz on it. */
 export type FormSays = Omit<MadeOn, 'answered'>;
-
-/** The quiz as it was when its form was left for a moment. */
-export interface KeptQuiz {
-  readonly held: HeldQuiz;
-  readonly started: MadeQuiz | null;
-}
 
 /** Reads the saved quiz, once, or goes on with the one kept. */
 function useHeld(classId: ClassId, assessmentId: AssessmentId | null, was: KeptQuiz | null) {
@@ -56,10 +51,14 @@ export function useMaking(says: FormSays, assessmentId: AssessmentId | null, was
   const { opened, making } = held;
   const [note, setNote] = useState('');
   const [started, setStarted] = useState<MadeQuiz | null>(was?.started ?? null);
+  const asItIs: KeptQuiz = { held, started };
+  const now = placedOn(asItIs, says);
+  if (now !== asItIs) {
+    setHeld(now.held);
+    setStarted(now.started);
+  }
   const isOffered = useDoor(() => mayMakeQuiz(classId));
   const on: MadeOn = { ...says, answered: answeredOf(held) };
-  // A new quiz as it opened is nothing to lose.
-  const isTyped = isHeldChanged(held) && JSON.stringify(making?.quiz) !== JSON.stringify(started);
   const update = (change: (now: Making) => Making) =>
     setHeld(now => (now.making ? { ...now, making: change(now.making) } : now));
 
@@ -80,13 +79,13 @@ export function useMaking(says: FormSays, assessmentId: AssessmentId | null, was
     opened,
     making,
     isOffered,
-    isTyped,
+    isTyped: isTypedOn(asItIs),
     said: note || opened?.said || (opened ? '' : LABELS.readingQuiz),
     update,
     start,
     mayBeSaved,
     /** To go on with later. */
-    asItIs: { held, started } satisfies KeptQuiz,
+    asItIs,
     /** Saves the quiz after its assessment, which may have just been made. */
     save: (id: AssessmentId) => setHeld(savedHeld(classId, id, held)),
     /** Changed on another computer: whose questions to go on with. */

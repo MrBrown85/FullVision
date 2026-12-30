@@ -19,19 +19,27 @@ export type Ask = (question: Question) => Promise<boolean>;
 
 /** The Confirm Box. Put `box` on the screen, then `await ask({…})`: true for Yes. */
 export function useQuestion(): { readonly box: ReactNode; readonly ask: Ask } {
-  const [asked, setAsked] = useState<{ question: Question; answer: (isYes: boolean) => void } | null>(null);
+  const [asked, setAsked] = useState<{ question: Question; answer: (isYes: boolean) => void; nth: number } | null>(
+    null,
+  );
+  const count = useRef(0);
   const pressed = useRef<Point | null>(null);
   useEffect(() => {
     const note = ({ clientX: x, clientY: y }: PointerEvent) => (pressed.current = { x, y });
     document.addEventListener('pointerdown', note, { capture: true });
     return () => document.removeEventListener('pointerdown', note, { capture: true });
   }, []);
-  const ask: Ask = question => new Promise(resolve => setAsked({ question, answer: resolve }));
+  const ask: Ask = question =>
+    new Promise(resolve => setAsked({ question, answer: resolve, nth: (count.current += 1) }));
   const answer = (isYes: boolean) => {
     asked?.answer(isYes);
     setAsked(null);
   };
-  return { box: asked && <ConfirmBox question={asked.question} pressed={pressed} onAnswer={answer} />, ask };
+  // Each question is a box of its own, one asked as another is answered too.
+  return {
+    box: asked && <ConfirmBox key={asked.nth} question={asked.question} pressed={pressed} onAnswer={answer} />,
+    ask,
+  };
 }
 
 interface Point {

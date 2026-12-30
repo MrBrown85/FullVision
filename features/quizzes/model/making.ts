@@ -33,6 +33,8 @@ export interface Making {
   readonly undo: MadeUndo | null;
   /** Shows only this competency's questions, or those with none. */
   readonly only: CompetencyId | 'none' | null;
+  /** Those started while the assessment had no competency, until the teacher chooses for one. */
+  readonly unplaced: readonly string[];
 }
 
 export const makingOf = (quiz: MadeQuiz, open: string | null = null): Making => ({
@@ -44,6 +46,7 @@ export const makingOf = (quiz: MadeQuiz, open: string | null = null): Making => 
   changed: {},
   undo: null,
   only: null,
+  unplaced: [],
 });
 
 const placeOf = ({ quiz }: Making, key: string): number => quiz.questions.findIndex(each => each.key === key);
@@ -52,11 +55,29 @@ const withQuestions = (making: Making, questions: readonly MadeQuestion[]): Maki
   quiz: { ...making.quiz, questions },
 });
 
-export const changeQuestion = (making: Making, question: MadeQuestion): Making =>
-  withQuestions(
-    making,
-    making.quiz.questions.map(each => (each.key === question.key ? question : each)),
-  );
+export function changeQuestion(making: Making, question: MadeQuestion): Making {
+  const was = making.quiz.questions[placeOf(making, question.key)];
+  const isChosen = was?.competencyId !== question.competencyId;
+  return {
+    ...withQuestions(
+      making,
+      making.quiz.questions.map(each => (each === was ? question : each)),
+    ),
+    unplaced: isChosen ? making.unplaced.filter(key => key !== question.key) : making.unplaced,
+  };
+}
+
+/** Each question started before the assessment had a competency takes one now, as a new question does. */
+export function placed(making: Making, { competencyIds }: Pick<MadeOn, 'competencyIds'>): Making {
+  const isWaiting = ({ key, competencyId: id }: MadeQuestion) =>
+    making.unplaced.includes(key) && !(id && competencyIds.includes(id));
+  return making.quiz.questions.filter(isWaiting).reduce((now, question) => {
+    const competencyId = thinnest(now.quiz.questions, competencyIds);
+    if (competencyId === question.competencyId) return now;
+    const questions = now.quiz.questions.map(each => (each.key === question.key ? { ...each, competencyId } : each));
+    return withQuestions(now, questions);
+  }, making);
+}
 
 /** Done: the open one closes. A new key or new points on an answered question say how many scores they move. */
 export function closed(making: Making, on: MadeOn, assessmentId: AssessmentId | null): Making {
@@ -108,7 +129,11 @@ export function added(making: Making, kind: QuizQuestionKind, on: MadeOn, passag
   const question = { ...newQuestion(kind, thinnest(questions, on.competencyIds)), passageId };
   const last = passageId ? questions.map(each => each.passageId).lastIndexOf(passageId) : -1;
   const at = last < 0 ? questions.length : last + 1;
-  return { ...opened(withQuestions(making, replacedAt(questions, at, 0, question)), question.key), only: null };
+  return {
+    ...opened(withQuestions(making, replacedAt(questions, at, 0, question)), question.key),
+    only: null,
+    unplaced: on.competencyIds.length ? making.unplaced : [...making.unplaced, question.key],
+  };
 }
 
 const undoing = (making: Making, key: string, words: string): MadeUndo => ({
@@ -122,8 +147,12 @@ export function copied(making: Making, key: string): Making {
   const at = placeOf(making, key);
   const question = making.quiz.questions[at];
   if (!question || isFull(making.quiz)) return making;
-  const questions = replacedAt(making.quiz.questions, at + 1, 0, copyOf(question));
-  return { ...withQuestions(making, questions), undo: undoing(making, key, `Question ${at + 1} copied.`) };
+  const copy = copyOf(question);
+  return {
+    ...withQuestions(making, replacedAt(making.quiz.questions, at + 1, 0, copy)),
+    undo: undoing(making, key, `Question ${at + 1} copied.`),
+    unplaced: making.unplaced.includes(key) ? [...making.unplaced, copy.key] : making.unplaced,
+  };
 }
 
 export function removed(making: Making, key: string): Making {
