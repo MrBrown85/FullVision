@@ -235,7 +235,7 @@ Shared runtime modules load before the page modules, in this order in the old co
 - `shared/link-nav.js`
 - `shared/loading-screen.ts`: the loading screen's logo and line
 - `shared/app-level.ts`: this copy's version, sent with every call
-- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/unfinished.ts`: the keys that hold something begun and not finished, which outlast a sign-in that ends by itself (`door/setAside.ts` puts them by when someone else signs in). It also imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token. The save queue asks the last one too, so a save waits whenever a call says the sign-in has ended
+- `shared/supabase.ts`: auth, session, sign-out wipe. It imports `shared/unfinished.ts`: the keys that hold something begun and not finished, which outlast a sign-in that ends by itself (`door/setAside.ts` puts them by when someone else signs in; `door/keptTooLong.ts` deletes what is kept for a teacher not signed in here for 30 days). It also imports `shared/auth-check.ts`: how long to wait for the sign-in's server, what its error says, and a new token. `shared/session-ended.ts` says whether a call's error means the sign-in has ended; the save queue asks it too, so a save waits whenever a call says so
 - `shared/constants.ts`: scales, labels, BC designations
 - `shared/points-typed.ts`: says why a typed number was not saved as a score
 - `shared/line-icons-more.ts`

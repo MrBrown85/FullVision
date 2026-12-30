@@ -4,8 +4,11 @@
    here. When someone else signs in, it leaves the outbox for a place of its teacher's own on this device, unseen, unsent
    and uncounted, and comes back at that teacher's next sign-in. Another's Sign Out leaves it (shared/supabase.ts). */
 
+import { ASIDE } from './unfinished.ts';
+
+export { isAside } from './unfinished.ts';
+
 const LAST = 'gb-owner'; // the teacher signed in here last; only data-landing.ts writes it
-const ASIDE = 'fv-outbox-aside-'; // then whose they are; NOBODY when nothing here says
 const NOBODY = 'nobody';
 const IDS = 'fv-idmap-v1'; // the creates that wait, with the local ids what waits behind them names (data-pending-ids.ts)
 
@@ -51,9 +54,6 @@ function name(all: QueueEntry[], last: string | null, openedAt: string): boolean
   unnamed.forEach((each, at) => (each.owner = owners[at]));
   return unnamed.length > 0;
 }
-
-/** Sign Out takes this device's data with it, but not what another teacher has yet to send. */
-export const isAside = (key: string): boolean => key.startsWith(ASIDE);
 
 const added = (some: QueueEntry[], more: QueueEntry[]): QueueEntry[] => [
   ...some,

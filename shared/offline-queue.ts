@@ -96,7 +96,7 @@
  *
  * Everything here is a window.v2Queue.* public surface; no new globals.
  */
-import { _isSessionExpiredRpcError } from './auth-check.ts';
+import { _isSessionExpiredRpcError } from './session-ended.ts';
 import { ChangeAge } from './change-age.ts';
 import { outboxOwners } from './outbox-aside.ts';
 export const v2Queue = (function () {
@@ -1280,9 +1280,7 @@ export const v2Queue = (function () {
       });
     if (!changed) return;
     _writeDead(keep);
-    var kept = keep.map(function (e) {
-      return e.id;
-    });
+    var kept = keep.map(e => e.id);
     dead.forEach(function (e) {
       if (kept.indexOf(e.id) < 0) _notify('dead-letter:dismiss', { id: e.id, superseded: true });
     });
@@ -1467,12 +1465,8 @@ export const v2Queue = (function () {
     var owner = currentOwner();
     var q = _waiting();
     var d = _readDead();
-    q.entries = q.entries.filter(function (e) {
-      return !_isForeign(e, owner);
-    });
-    d = d.filter(function (e) {
-      return !_isForeign(e, owner);
-    });
+    q.entries = q.entries.filter(e => !_isForeign(e, owner));
+    d = d.filter(e => !_isForeign(e, owner));
     return {
       queued: q.entries.length,
       blocked: q.entries.filter(_isBlocked).length,
@@ -1506,13 +1500,11 @@ export const v2Queue = (function () {
      (shared/data.js _unsentCourseChanges). */
   function queued(endpoint: string): QueuedCopy[] {
     var owner = currentOwner();
-    return _waiting()
-      .entries.filter(function (e) {
-        return e.endpoint === endpoint && !_isForeign(e, owner);
-      })
-      .map(function (e) {
-        return { id: e.id, created_at: e.created_at, payload: JSON.parse(JSON.stringify(e.payload || {})) };
-      });
+    const own = _waiting().entries.filter(e => e.endpoint === endpoint && !_isForeign(e, owner));
+    return own.map(e => ({
+      ...{ id: e.id, created_at: e.created_at },
+      payload: JSON.parse(JSON.stringify(e.payload || {})),
+    }));
   }
 
   /* queued() for several endpoints from one read of the outbox and one look
@@ -1522,9 +1514,7 @@ export const v2Queue = (function () {
   function queuedEach(endpoints: string[]): Record<string, QueuedCopy[]> {
     var owner = currentOwner();
     var out: Record<string, QueuedCopy[]> = {};
-    endpoints.forEach(function (endpoint) {
-      out[endpoint] = [];
-    });
+    endpoints.forEach(endpoint => (out[endpoint] = []));
     _waiting().entries.forEach(function (e) {
       if (!Object.prototype.hasOwnProperty.call(out, e.endpoint) || _isForeign(e, owner)) return;
       out[e.endpoint].push({
@@ -1619,9 +1609,18 @@ export const v2Queue = (function () {
 
   function deadLetter(): QueueEntry[] {
     var owner = currentOwner();
-    return _readDead().filter(function (e) {
-      return !_isForeign(e, owner);
-    });
+    return _readDead().filter(e => !_isForeign(e, owner));
+  }
+
+  /* Whose each save here is, and one teacher's taken out for good (door/keptTooLong.ts). Null: nobody's. */
+  const owners = (): (string | null)[] => [..._readQueue().entries, ..._readDead()].map(e => e.owner || null);
+  function forget(owner: string | null): void {
+    const stays = (e: QueueEntry) => (e.owner || null) !== owner;
+    const q = _readQueue();
+    q.entries = q.entries.filter(stays);
+    _writeQueue(q);
+    _writeDead(_readDead().filter(stays));
+    _notify('update');
   }
 
   /* Start-up's sign-in re-check (Held, above): hold() as it is asked,
@@ -1770,9 +1769,7 @@ export const v2Queue = (function () {
   }
 
   function dismissDeadLetter(id: string): number {
-    var d = _readDead().filter(function (e) {
-      return e.id !== id;
-    });
+    var d = _readDead().filter(e => e.id !== id);
     _writeDead(d);
     _notify('dead-letter:dismiss', { id: id });
     return d.length;
@@ -1850,6 +1847,8 @@ export const v2Queue = (function () {
     dropBlockedOn: dropBlockedOn,
     deadLetter: deadLetter,
     dismissDeadLetter: dismissDeadLetter,
+    owners: owners,
+    forget: forget,
     markReloaded: markReloaded,
     releaseDiscarded: releaseDiscarded,
     resume: resume,

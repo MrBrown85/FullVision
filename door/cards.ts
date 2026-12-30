@@ -8,7 +8,7 @@ import type { ClassId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { cards } from './session.ts';
-import { asideOfClass } from './setAside.ts';
+import { asidesOfClass } from './setAside.ts';
 
 export { cardAddress } from '../data-api/cards.ts';
 export type * from '../data-api/cards.ts';
@@ -20,9 +20,9 @@ const classIn = (classId: ClassId) => layer().things.read(classId, 'class', clas
 /* A card that went to the printer may be in a student's hand, so it must never read as Not Printed, which the next press
    replaces without asking. What this device printed is kept here until the server's own list says so too. */
 const PRINTED = 'fv-cards-printed-';
-const asideFrom = (classId: ClassId): string => asideOfClass(PRINTED + classId);
+const asidesFrom = (classId: ClassId): readonly string[] => asidesOfClass(PRINTED + classId);
 const printedHere = (classId: ClassId): readonly string[] => {
-  const kept = [PRINTED + classId, asideFrom(classId)].map(name => readHere(name) ?? '');
+  const kept = [PRINTED + classId, ...asidesFrom(classId)].map(name => readHere(name) ?? '');
   return [...new Set(kept.join(' ').split(' '))].filter(Boolean);
 };
 const keepPrinted = (classId: ClassId, ids: readonly string[]): void => keepHere(PRINTED + classId, ids.join(' '));
@@ -62,7 +62,7 @@ export async function readCards(classId: ClassId): Promise<readonly PageCard[] |
   const owed = here.filter(id => isKnown.get(id) === false);
   // One made since the list was asked for isn't in it, and stays.
   keepPrinted(classId, [...owed, ...printedHere(classId).filter(id => !here.includes(id))]);
-  dropHere(asideFrom(classId));
+  asidesFrom(classId).forEach(dropHere);
   tellPrinted(classId, owed);
   const chosen = classIn(classId)?.cardsWorkUntil ?? null;
   return said.map(row => cardOf(row, owed.includes(textOf(fieldsOf(row)['id'])), chosen));

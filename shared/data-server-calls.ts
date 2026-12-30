@@ -10,7 +10,7 @@ import { _noteOutboxSend } from './data-server-changes.ts';
 import { _applyKnownRekeys, _blockedLocalIds, _markPendingQueued } from './data-pending-ids.ts';
 import { _baselineUndo, _onWriteRefused, _snapshotBaselineRow } from './data-refused-writes.ts';
 import { _onOutboxEvent, _prunePendingCreates, _sentDirect } from './data-created.ts';
-import { _isSessionExpiredRpcError } from './auth-check.ts';
+import { _isSessionExpiredRpcError } from './session-ended.ts';
 import { _isMissingRpcError, _queueLongFormSessionRetry, _reportMissingRpc } from './data-server-errors.ts';
 
 /* Flags, goals, goal dates, Core Competency self-assessments and reflections are in shared/data-student-records.js. */

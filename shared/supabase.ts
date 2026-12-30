@@ -17,8 +17,7 @@
 import { FV_APP_LEVEL, appFetch } from './app-level.ts';
 import { _isPassingAuthError, _renewIfExpired, _renewSession, _within } from './auth-check.ts';
 import type { Within } from './auth-check.ts';
-import { isAside } from './outbox-aside.ts';
-import { goesWithSignIn } from './unfinished.ts';
+import { goesWithSignIn, isAside } from './unfinished.ts';
 
 (function () {
   'use strict';

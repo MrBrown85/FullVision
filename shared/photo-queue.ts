@@ -551,14 +551,8 @@ export const PhotoQueue = (function () {
   /* Counts for the sync dot. Sync, from this tab's copy (see ready()). */
   function stats(): PqStats {
     var owner = _ownerNow();
-    var mine = (_metas || []).filter(function (m) {
-      return _mine(m, owner);
-    });
-    function count(state: string): number {
-      return mine.filter(function (m) {
-        return _pageState(m) === state;
-      }).length;
-    }
+    var mine = (_metas || []).filter(m => _mine(m, owner));
+    const count = (state: string): number => mine.filter(m => _pageState(m) === state).length;
     return {
       queued: mine.length,
       blocked: count('blocked'),
@@ -1113,9 +1107,7 @@ export const PhotoQueue = (function () {
     }
     await _reload();
     _changed(transient ? 'retry' : 'failed', {
-      ids: metas.map(function (m) {
-        return m.id;
-      }),
+      ids: metas.map(m => m.id),
       error: _errorText(res),
     });
   }
@@ -1290,11 +1282,7 @@ export const PhotoQueue = (function () {
         await _recordFailure(rows, res);
         continue;
       }
-      await _getStore().remove(
-        rows.map(function (m) {
-          return m.id;
-        }),
-      );
+      await _getStore().remove(rows.map(m => m.id));
       _storageFull = false;
       out.committed++;
       await _reload();
@@ -1467,6 +1455,13 @@ export const PhotoQueue = (function () {
     return { ok: !error, error: error };
   }
 
+  /* Whose each photo here is, and one teacher's deleted (door/keptTooLong.ts). Null: nobody's. */
+  const owners = (): Promise<(string | null)[]> => _reload().then(all => all.map(m => m.owner || null));
+  async function forget(owner: string | null): Promise<void> {
+    await _getStore().remove((await _reload()).filter(m => (m.owner || null) === owner).map(m => m.id));
+    await _reload();
+  }
+
   /* The page goes away: stop timers and work in progress, close the channel. A test loading this again is a reload. */
   function release() {
     _released = true;
@@ -1520,6 +1515,8 @@ export const PhotoQueue = (function () {
     retry: retry,
     remove: remove,
     wipe: wipe,
+    owners: owners,
+    forget: forget,
     release: release,
     subscribe: subscribe,
     pathFor: pathFor,

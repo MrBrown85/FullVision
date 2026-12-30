@@ -24,6 +24,8 @@ interface PhotoQueueApi {
   retry(id: string, opts?: { again?: boolean }): Promise<{ ok: boolean; reason?: string }>;
   remove(id: string | null): Promise<{ ok: boolean; reason?: string }>;
   wipe(opts?: PqWipeOpts): Promise<{ ok: boolean; error: string | null }>;
+  owners(): Promise<(string | null)[]>;
+  forget(owner: string | null): Promise<void>;
   release(): void;
   subscribe(listener: (event: PqEvent) => void): () => void;
   pathFor(ids: PqIds): string;

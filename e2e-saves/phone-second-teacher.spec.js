@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
+import { onDay, open } from './on-day.js';
 import { answerPage, signOut } from './saves.js';
 import { endSignIn, FIRST, SECOND_CLASS, secondTeacher } from './second-teacher.js';
 import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
@@ -112,4 +113,41 @@ test('after a sign-in that ended by itself, the next teacher on the phone sends 
   await expect(phone.locator('#m-form-signin')).toBeVisible();
   await letSignIn();
   await secondSignsIn(phone, saves, words);
+});
+
+test('on the phone too, what a teacher left stays on day 30 and is gone on day 31', async ({ phone }) => {
+  test.skip(!IS_NEW, 'The new layer only');
+  const saves = { sent: [], onSave: null };
+  const words = `Seen in the gym ${randomUUID()}`;
+  await onDay(phone, 0);
+  await answerPage(phone, saves);
+  await phone.goto(APP);
+  await signIn(phone, TEACHER);
+  await leaveOneWaiting(phone, saves, words);
+  await open(phone, APP);
+  const letSignIn = await endSignIn(phone);
+  await phone.reload();
+  await expect(phone.locator('#m-form-signin')).toBeVisible();
+  await letSignIn();
+
+  const waits = () =>
+    phone.evaluate(async words => {
+      const done = asked => new Promise(resolve => (asked.onsuccess = () => resolve(asked.result)));
+      const names = (await indexedDB.databases())
+        .map(({ name }) => name)
+        .filter(name => /^fullvision [\da-f]{8}-/.test(name));
+      const all = names.map(async name => {
+        const database = await done(indexedDB.open(name));
+        const rows = await done(database.transaction('waiting').objectStore('waiting').getAll());
+        database.close();
+        return JSON.stringify(rows);
+      });
+      return (await Promise.all(all)).join().includes(words);
+    }, words);
+  await onDay(phone, 30);
+  await open(phone, APP);
+  expect(await waits()).toBe(true);
+  await onDay(phone, 31);
+  await open(phone, APP);
+  await expect.poll(waits).toBe(false);
 });

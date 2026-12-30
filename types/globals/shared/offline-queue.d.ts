@@ -22,6 +22,8 @@ interface V2QueueApi {
   dropBlockedOn(localId: string, opts?: { deadLetter?: boolean; error?: string }): number;
   deadLetter(): QueueEntry[];
   dismissDeadLetter(id: string): number;
+  owners(): (string | null)[];
+  forget(owner: string | null): void;
   markReloaded(classId: string): number;
   releaseDiscarded(classId: string, opts?: { earlierPage?: boolean }): number;
   resume(): Promise<QueueFlushResult>;

@@ -15,7 +15,7 @@ import { openBefore } from '../layer/before.ts';
 import type { Before } from '../layer/before.ts';
 import type { TeacherId } from '../layer/ids.ts';
 import { savedTeacher } from './session.ts';
-import { leftByAnother, putBack, putBy, takeOldNewClass } from './setAside.ts';
+import { isHereNow, leftByAnother, putBack, putBy, takeOldNewClass } from './setAside.ts';
 
 let sendsFor: string | null = null;
 /** The iPhone app's own copy of it. Null in a browser, whose dot and Sign Out go by today's outbox alone. */
@@ -28,6 +28,7 @@ export function sendTodays(): void {
   const teacher = savedTeacher();
   if (!teacher || teacher.id === sendsFor) return;
   sendsFor = teacher.id;
+  isHereNow(teacher.id);
   takeOldNewClass(teacher.id);
   const left = leftByAnother(teacher.id);
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's

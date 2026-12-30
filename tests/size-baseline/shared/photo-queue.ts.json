@@ -1,7 +1,7 @@
 {
-  "lines": 1537,
+  "lines": 1534,
   "functions": {
-    "_commitBatches": 107,
+    "_commitBatches": 103,
     "_sendOne": 53,
     "add": 69,
     "addBulletin": 64,

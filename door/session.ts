@@ -7,7 +7,7 @@ import type { Bulletins } from '../layer/bulletins.ts';
 import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
 import { AppLevel } from '../shared/app-level.ts';
-import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
+import { _isSessionExpiredRpcError } from '../shared/session-ended.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { fetchInTime } from '../shared/in-time.ts';

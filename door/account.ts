@@ -15,6 +15,7 @@ import { takeBackNow } from './returns.ts';
 import { countWaiting } from './saving.ts';
 import { filesSent, sendNow, stopSending } from './sending.ts';
 import { session } from './session.ts';
+import { isHereNow } from './setAside.ts';
 import { countGivenUp } from './todaysWaiting.ts';
 
 export * from '../data-api/account.ts';
@@ -40,6 +41,7 @@ export async function signOut(force: boolean): Promise<string | null> {
   stopSending();
   await forgetCount();
   if (teacher) await forgetAccount(teacher);
+  if (teacher) isHereNow(teacher); // nothing of theirs is left to count the days of
   await session.signOut({ force: true });
   return null;
 }

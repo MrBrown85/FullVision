@@ -7,13 +7,15 @@ import { startDemoMode } from '../shared/sign-in.ts';
 import { UNFINISHED } from '../shared/unfinished.ts';
 import { dropHere, keepHere, readHere } from './device.ts';
 
-/** Named by the class they are of, which says whose they are whoever was here last. */
+/** Named by the class they are of. */
 const OF_A_CLASS = ['fv-cards-printed-'];
+/** What the last teacher here has left in its own place. */
+export const IN_PLACE: readonly string[] = [...UNFINISHED, ...OF_A_CLASS];
 
 /** Where one teacher's is put by, or what is of a class. */
 const asideOf = (whose: TeacherId | 'class'): string => `fullvision ${whose} aside `;
 
-const namesFrom = (starts: readonly string[]): readonly string[] =>
+export const namesFrom = (starts: readonly string[]): readonly string[] =>
   // oxlint-disable-next-line no-restricted-globals -- what device.ts keeps, found by how its name begins
   Array.from(localStorage, (_, at) => localStorage.key(at) ?? '').filter(name =>
     starts.some(start => name.startsWith(start)),
@@ -21,7 +23,12 @@ const namesFrom = (starts: readonly string[]): readonly string[] =>
 
 /** The last teacher signed in here, whose everything here is (shared/data-landing.ts). */
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id of the last sign-in here
-const lastHere = (): TeacherId | null => readHere('gb-owner') as TeacherId | null;
+export const lastHere = (): TeacherId | null => readHere('gb-owner') as TeacherId | null;
+
+/** The last day a teacher was signed in here (keptTooLong.ts). */
+export const lastInOf = (whose: string): string => `fullvision ${whose} last in`;
+/** They are here: until the day is known, nothing says they have been away. */
+export const isHereNow = (teacher: TeacherId): void => dropHere(lastInOf(teacher));
 
 type Kept = readonly (readonly [name: string, words: string])[];
 const copied = (whose: TeacherId | 'class', starts: readonly string[]): Kept =>
@@ -33,7 +40,7 @@ export const putBy = (kept: Kept): void => {
 /** Turns Demo Mode on. False when the teacher was asked, and would rather keep what is on this device. */
 export function openKeeping(asks: boolean): boolean {
   const owner = inDemoMode() ? null : lastHere(); // in the demo, what is here is the demo's
-  const own = [...(owner ? copied(owner, UNFINISHED) : []), ...(inDemoMode() ? [] : copied('class', OF_A_CLASS))];
+  const own = owner ? copied(owner, IN_PLACE) : inDemoMode() ? [] : copied('class', OF_A_CLASS);
   if (!startDemoMode({ confirm: asks && 'always' })) return false;
   putBy(own);
   return true;
@@ -49,17 +56,20 @@ function back(aside: string, name: string): void {
 /** What the last teacher here left, now that someone else is: to `putBy` once their place is cleared, which makes the room. */
 export function leftByAnother(teacherId: TeacherId): Kept {
   const last = lastHere();
-  return last && last !== teacherId ? [...copied(last, UNFINISHED), ...copied('class', OF_A_CLASS)] : [];
+  return last && last !== teacherId ? copied(last, IN_PLACE) : [];
 }
 
 /** This teacher is here again. One whose place has been taken since stays put by. */
 export function putBack(teacherId: TeacherId): void {
   const aside = asideOf(teacherId);
-  for (const kept of namesFrom([aside])) back(aside, kept.slice(aside.length));
+  const isOfClass = (name: string): boolean => OF_A_CLASS.some(start => name.startsWith(start));
+  for (const name of namesFrom([aside]).map(kept => kept.slice(aside.length))) if (!isOfClass(name)) back(aside, name);
 }
 
-/** Where what is of a class is put by. Only a page of that class reads it, and drops it once the server has it. */
-export const asideOfClass = (name: string): string => asideOf('class') + name;
+/** Where what is of a class may be put by: under its teacher, or under no one when nothing said whose it was. It is not put
+    back, as a Sign Out would take it from there: a page of that class reads it here, and drops it once the server has it. */
+export const asidesOfClass = (name: string): readonly string[] =>
+  [lastHere() ?? [], 'class' as const].flat().map(whose => asideOf(whose) + name);
 
 /** A class half made before the update, under a name that said nobody's: it was the last teacher's here. It goes to them,
     and with nobody known it goes, as the next one here would be shown it. */

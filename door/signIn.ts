@@ -13,6 +13,16 @@ export * from '../data-api/signIn.ts';
 
 sendTodays();
 
+/** What was left here too long goes, on this and every other page. One left open is still its teacher's being here. */
+const letOldWorkGo = (): unknown =>
+  document.visibilityState === 'visible' &&
+  import('./keptTooLong.ts').then(kept => kept.letOldWorkGo()).catch(() => undefined); // the next time it opens
+const HALF_A_DAY = 12 * 3_600_000;
+if (document.readyState === 'complete') letOldWorkGo();
+else window.addEventListener('load', letOldWorkGo, { once: true });
+document.addEventListener('visibilitychange', letOldWorkGo);
+setInterval(letOldWorkGo, HALF_A_DAY);
+
 /** The server has just turned this device's sign-in down, though it may still look good here. Nobody is in by it: gone in
     with again, it would only come back to this page. Only until the form has been opened: the next sign-in is another. */
 let isTurnedAway = session.wasTurnedAway();
