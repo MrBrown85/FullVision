@@ -233,3 +233,22 @@ test('a student deleted for good takes their reports and printed pages with them
   assert.deepEqual(laptop.reports.of(mine.id, mine.ada), []);
   assert.equal(phone.app.saving().hasProblem, false);
 });
+
+/* As the app before December 29 2026 did (public.create_report_issue). */
+test('a report of more than 20 sheets is kept whole with the rest of its copy, and counts as 20', async () => {
+  const { app, printed } = await openApp();
+  await app.send();
+  const pages = `<p>${'Long. '.repeat(50)}${randomUUID()}</p>`;
+  const { id } = printed.keep(mine.id, { report: 1, paper: 'letter' }, [
+    { student: mine.ada, sheets: 21, hash: 'a', pages },
+    { student: mine.ben, sheets: 2, hash: 'b', pages: '<p>Short.</p>' },
+  ]);
+  await app.send();
+  const other = await openApp();
+  await other.app.send();
+  const [copy] = other.printed.copies(mine.id, 1);
+  assert.equal(copy?.id, id);
+  const sheetsOf = new Map(copy.students.map(({ student, sheets }) => [student, sheets]));
+  assert.deepEqual([sheetsOf.get(mine.ada), sheetsOf.get(mine.ben)], [20, 2]);
+  assert.equal((await other.printed.open(mine.id, id)).get(mine.ada), pages);
+});
