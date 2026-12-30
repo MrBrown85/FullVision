@@ -4,10 +4,10 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { analyze as scopes } from 'eslint-scope';
-import { parse } from '../split/analyze.mjs';
-import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
+import { sourceTypeOf } from '../source-type.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import { codeOf, isCodeFile } from '../source-code.mjs';
 import { definedIn } from '../lint-globals.mjs';
@@ -101,6 +101,19 @@ export function windowAliases(ast) {
   return names;
 }
 
+/** A script or a module, parsed: { ast, comments }. */
+export function parse(src) {
+  const comments = [];
+  const ast = acorn.parse(src, {
+    ecmaVersion: 'latest',
+    sourceType: sourceTypeOf(src),
+    ranges: true,
+    locations: true,
+    onComment: comments,
+  });
+  return { ast, comments };
+}
+
 /** One app file: what it offers, reads and writes as globals. */
 export function readAppFile(rel, src) {
   const { ast, comments } = parse(codeOf(rel, src));
@@ -153,7 +166,7 @@ export function readAppFile(rel, src) {
     comments,
     module: ast.sourceType === 'module',
     offers: new Set(definedIn(ast)),
-    top: topNames(src, rel),
+    top: declaredAtTop(ast),
     bare,
     reads,
     optional,
@@ -301,6 +314,73 @@ export function isAssignBridge(e) {
       p => p.type === 'Property' && p.shorthand && p.key.type === 'Identifier' && p.value.type === 'Identifier',
     )
   );
+}
+
+/* Where an HTML comment that starts at c ends, as a browser reads it:
+   `<!-->` and `<!--->` close at once; otherwise the first `-->` or `--!>`. */
+function commentEnd(html, c) {
+  const k = c + 4;
+  if (html.startsWith('>', k)) return k + 1;
+  if (html.startsWith('->', k)) return k + 2;
+  const a = html.indexOf('-->', k);
+  const b = html.indexOf('--!>', k);
+  const end = Math.min(a < 0 ? Infinity : a + 3, b < 0 ? Infinity : b + 4);
+  return end === Infinity ? html.length : end;
+}
+
+/** Every <script> tag outside HTML comments: { start, end, attrs, repeated, content }.
+    A repeated attribute keeps its first value, as a browser does, and is named in `repeated`. */
+export function scriptTags(html) {
+  const lower = html.toLowerCase();
+  const tags = [];
+  let i = 0;
+  while (i < html.length) {
+    const s = lower.indexOf('<script', i);
+    if (s < 0) break;
+    const c = lower.indexOf('<!--', i);
+    if (c >= 0 && c < s) {
+      i = commentEnd(html, c);
+      continue;
+    }
+    if (!/[\s>/]/.test(html[s + 7] || '')) {
+      i = s + 7;
+      continue;
+    }
+    let j = s + 7;
+    let q = null;
+    for (; j < html.length; j++) {
+      const ch = html[j];
+      if (q) {
+        if (ch === q) q = null;
+      } else if (ch === '"' || ch === "'") q = ch;
+      else if (ch === '>') break;
+    }
+    const attrs = {};
+    const repeated = [];
+    const re = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+    let a;
+    const text = html.slice(s + 7, j);
+    while ((a = re.exec(text))) {
+      const name = a[1].toLowerCase();
+      if (name in attrs) repeated.push(name);
+      else attrs[name] = a[2] ?? a[3] ?? a[4] ?? '';
+    }
+    const close = lower.indexOf('</script', j + 1);
+    const contentEnd = close < 0 ? html.length : close;
+    const end = close < 0 ? html.length : lower.indexOf('>', close) + 1 || html.length;
+    tags.push({ start: s, end, attrs, repeated, content: html.slice(j + 1, contentEnd) });
+    i = end;
+  }
+  return tags;
+}
+
+/** A tag's src as a repo path, 'external', or null for an inline script. */
+export function srcPath(page, src) {
+  if (src === undefined) return null;
+  const clean = src.replace(/[?#].*$/, '');
+  if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(clean)) return 'external';
+  if (clean.startsWith('/')) return path.posix.normalize(clean.slice(1));
+  return path.posix.normalize(path.posix.join(path.posix.dirname(page), clean));
 }
 
 /** Every page and its script tags, each tag with the repo path it loads. */

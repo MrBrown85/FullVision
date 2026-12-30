@@ -31,7 +31,6 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { codeOf } from '../source-code.mjs';
-import { sameNode } from '../split/plain.mjs';
 import { bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, isAssignBridge } from './repo.mjs';
 import { guardedBridgeOf, overlay, sharedBridgeNames, sharedOf, study, windowName } from './repo.mjs';
 import { declaredNames } from './declarations.mjs';
@@ -83,6 +82,28 @@ function isBridge(st) {
   if (isAssignBridge(e) || sharedBridgeNames(e)) return true;
   const name = e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
   return !!name && e.right.type === 'Identifier' && e.right.name === name;
+}
+
+const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent']);
+
+/** The same program text: positions, comments and a literal's spelling aside. */
+export function sameNode(a, b) {
+  if (a === b) return true;
+  if (a === null || b === null || typeof a !== 'object' || typeof b !== 'object') {
+    return typeof a === 'number' && typeof b === 'number' ? Object.is(a, b) : a === b;
+  }
+  if (a instanceof RegExp || b instanceof RegExp) return String(a) === String(b);
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameNode(x, b[i]));
+  }
+  if (a.type !== b.type) return false;
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  for (const k of keys) {
+    if (POSITION.has(k)) continue;
+    if (a.type === 'Literal' && k === 'raw') continue;
+    if (!sameNode(a[k], b[k])) return false;
+  }
+  return true;
 }
 
 /** (name, its file) → why the name's bridge must stay, or '' when nothing reads it as a global. */

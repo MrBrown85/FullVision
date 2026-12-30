@@ -5,13 +5,13 @@ Every app file is type-checked and strict mode is at 0 errors (Dec 2026); the fi
 ## Rules for Every Pull Request Here
 
 1. **A type-check pull request changes no running code, and a tool proves it** (`scripts/split/same-program.mjs --prove origin/main`). A change to running code is its own pull request first, with a test.
-2. **A gather or a cut is its own pull request and carries its proof** (`scripts/split/state.mjs` or `scripts/split/cut.mjs`, `--prove origin/main`). Nothing is retyped by hand.
+2. **A gather or a cut is its own pull request and carries its proof** (`scripts/split/cut-module.mjs --prove origin/main`). Nothing is retyped by hand.
 3. **No silencing.** No `@ts-ignore`, `@ts-expect-error`, `@ts-nocheck`, and no cast to `any` to make an error go away.
 4. **State gets a named type** with every field, named after its file (`SendState`, `GradebookPageState`).
 
 ## Left to Cut
 
-A section leaves its file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (`node scripts/split/map.mjs <file>`; measured Dec 2 2026, measure again first). A piece cut from a closure file is handed the main file's functions through `configure(h)`, and the checker no longer catches a wrong call across the cut.
+A section leaves its file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (measured Dec 2 2026, measure again first). A piece cut from a closure file is handed the main file's functions through `configure(h)`, and the checker no longer catches a wrong call across the cut.
 
 | File                            | Lines that leave | Sections                                                                 |
 | ------------------------------- | ---------------: | ------------------------------------------------------------------------ |

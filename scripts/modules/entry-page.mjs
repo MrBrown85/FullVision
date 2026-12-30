@@ -9,8 +9,7 @@
 // (a `defer` tag between two modules), which entry-checks.mjs judges.
 import path from 'node:path';
 import * as acorn from 'acorn';
-import { scriptTags, srcPath } from '../split/plain.mjs';
-import { importPath, isAppFile } from './repo.mjs';
+import { importPath, isAppFile, scriptTags, srcPath } from './repo.mjs';
 import { ENTRY_ATTR, GENERATED_MARK } from './entry-list.mjs';
 
 /** The four pages, in the order slice 10 takes them (the phone first). */
@@ -280,26 +279,6 @@ export function readEntry(text, entryRel) {
     prevLine = st.loc.end.line;
   }
   return { items, problems };
-}
-
-/** Each page's entry that imports `mainRel`, with an import line for `pieceRel` put right before that file's (above
-    its `//` notes, which stay with it): [{ entryRel, text }]. A split's new module goes there (scripts/split/cut.mjs),
-    where its tag went before the entries: run before the file it was cut from, which imports it anyway. An entry
-    that does not import `mainRel`, or imports `pieceRel` already, is left out. `read` gives a file's text or null. */
-export function entriesWithPiece(read, mainRel, pieceRel) {
-  const out = [];
-  for (const entryRel of ENTRY_PAGES.map(entryRelOf)) {
-    const text = read(entryRel);
-    if (text === null) continue;
-    const lines = text.split('\n');
-    const piece = `import '${importPath(entryRel, pieceRel)}';`;
-    let at = lines.indexOf(`import '${importPath(entryRel, mainRel)}';`);
-    if (at < 0 || lines.includes(piece)) continue;
-    while (at > 0 && lines[at - 1].startsWith('//')) at--;
-    lines.splice(at, 0, piece);
-    out.push({ entryRel, text: lines.join('\n') });
-  }
-  return out;
 }
 
 /** `html` with every cut range out and the guard and entry tags where the last module tag was. */

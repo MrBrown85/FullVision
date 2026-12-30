@@ -6,7 +6,6 @@ import { runInNewContext } from 'node:vm';
 import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { parse, countLoadChecks, countVar } from '../scripts/debt-counts.mjs';
 import { longFunctions } from '../scripts/size-limits.mjs';
-import { analyzeSource } from '../scripts/split/analyze.mjs';
 import { pageGlobals, definedBy } from '../scripts/lint-globals.mjs';
 import { appSource } from './helpers/app-source.js';
 
@@ -50,21 +49,6 @@ describe('the tools on a small module', () => {
 
   it('size limits: finds a long function inside a module', () => {
     expect(Object.keys(longFunctions(bridge, 3)).length).toBeGreaterThan(0);
-  });
-
-  it('split tools: study its statements', () => {
-    // A module made of one closure (export const Doubler = (function () { … })()) is studied as one, like a
-    // classic page file (slice 3: cut.mjs cuts it); the import is not a global it reads.
-    const study = analyzeSource(bridge, BRIDGE);
-    expect(study.closure.name).toBe('Doubler');
-    expect(Object.keys(study.names)).toEqual(['run']);
-    expect(study.globalsRead).toEqual(['NotLoadedYet', 'window']);
-    // A module of plain top-level code: the import counts as a name the file has.
-    const plain = analyzeSource(
-      "import { twice } from './helper.js';\nexport function four() {\n  return twice(2);\n}\n",
-    );
-    expect(Object.keys(plain.names)).toEqual(['twice', 'four']);
-    expect(plain.globalsRead).toEqual([]);
   });
 
   it('globals lint: a module offers the page only what it puts on window', () => {

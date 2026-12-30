@@ -3,8 +3,7 @@
  * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
  * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
  * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page, the desktop, the sign-in
- * and health pages): the same files in the same order as their tags had, and a second run changes nothing. Last, a
- * split's new file in the entries (scripts/split/cut.mjs).
+ * and health pages): the same files in the same order as their tags had, and a second run changes nothing.
  */
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
@@ -15,7 +14,6 @@ import {
   EARLY,
   ENTRY_PAGES,
   GENERATED_MARK,
-  entriesWithPiece,
   entryRelOf,
   readEntry,
 } from '../scripts/modules/entry-page.mjs';
@@ -639,67 +637,6 @@ describe('the tests read the entries', () => {
 
   it('the other pages can be read for their dry run', () => {
     for (const page of PAGES.slice(2)) expect(reportLines(planEntry(disk, page))[0]).toMatch(/^(READY|REFUSED) /);
-  });
-});
-
-/* A split's new module (scripts/split/cut.mjs) goes into each entry that imports the file it was cut from, right
-   before it: where its tag went before the entries. */
-describe("a split's new file in the entries", () => {
-  const disk = diskRepo(process.cwd());
-  const read = rel => disk.read(rel);
-
-  it('goes right before the file it came from, in every entry that imports that file, and nowhere else', () => {
-    const out = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
-      e => e.entryRel !== 'teacher/entry.js',
-    );
-    expect(out.map(e => e.entryRel).sort()).toEqual(['teacher-mobile/entry.js']);
-    for (const { entryRel, text } of out) {
-      const before = readEntry(read(entryRel), entryRel).items.map(i => i.rel);
-      const after = readEntry(text, entryRel);
-      expect(after.problems).toEqual([]);
-      const at = before.indexOf('shared/student-voice.ts');
-      expect(after.items.map(i => i.rel)).toEqual([
-        ...before.slice(0, at),
-        'shared/student-voice-quote.js',
-        ...before.slice(at),
-      ]);
-    }
-  });
-
-  it("goes above the file's own comment lines, which stay with it", () => {
-    // teacher-mobile/entry.js carries a comment above outbox-store.js's import.
-    const [phone] = entriesWithPiece(read, 'shared/outbox-store.ts', 'shared/outbox-first.js').filter(
-      e => e.entryRel === 'teacher-mobile/entry.js',
-    );
-    const items = readEntry(phone.text, 'teacher-mobile/entry.js').items;
-    const at = items.findIndex(i => i.rel === 'shared/outbox-store.ts');
-    expect(items[at - 1]).toEqual({ rel: 'shared/outbox-first.js', notes: [] });
-    expect(items[at].notes).toEqual(
-      readEntry(read('teacher-mobile/entry.js'), 'teacher-mobile/entry.js').items[at - 1].notes,
-    );
-    expect(items[at].notes.length).toBeGreaterThan(0);
-  });
-
-  it('leaves an entry that does not import the file, or imports the new one already', () => {
-    expect(entriesWithPiece(read, 'teacher-mobile/none.js', 'teacher-mobile/x.js')).toEqual([]);
-    expect(entriesWithPiece(read, 'shared/student-voice.ts', 'shared/questionnaires.ts')).toEqual([]);
-  });
-
-  it('is read back by the generator unchanged: a second run keeps the line where it is', () => {
-    const [phone] = entriesWithPiece(read, 'shared/student-voice.ts', 'shared/student-voice-quote.js').filter(
-      e => e.entryRel === 'teacher-mobile/entry.js',
-    );
-    const now = overlay(
-      disk,
-      new Map([
-        ['teacher-mobile/entry.js', phone.text],
-        ['shared/student-voice-quote.js', 'export {};\n'],
-      ]),
-    );
-    const plan = planEntry(now, 'teacher-mobile/index.html');
-    expect(plan.refusals).toEqual([]);
-    expect(plan.entry).toBe(phone.text);
-    expect(plan.html).toBe(disk.read('teacher-mobile/index.html'));
   });
 });
 

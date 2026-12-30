@@ -16,7 +16,6 @@
 //     the same modules in the same order as the entry alone. A page without them has no data-fv-early;
 //   - the page links shared/loading-screen.css, which styles the guard's screen (the generator writes the link into a
 //     page with no loading screen of its own), so the screen is styled even when the connection drops later.
-import { srcPath } from '../split/plain.mjs';
 import {
   EARLY,
   GUARD_STYLES,
@@ -29,6 +28,7 @@ import {
   readPage,
 } from './entry-page.mjs';
 import { refusals, runOrder } from './entry-checks.mjs';
+import { srcPath } from './repo.mjs';
 
 const classic = tags => tags.filter(t => t.kind === 'parse' || t.kind === 'deferred');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

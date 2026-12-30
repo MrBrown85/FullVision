@@ -16,10 +16,9 @@
 // named by that code. That counts some functions that run later (a listener added then), never misses one that runs
 // then, so a refusal can be wrong in the safe direction only.
 import { analyze as scopes } from 'eslint-scope';
-import { parse } from '../split/analyze.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import { staticImports, resolveImport } from './import-graph.mjs';
-import { windowName } from './repo.mjs';
+import { parse, windowName } from './repo.mjs';
 
 const FUNCTION = /^(FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
 
