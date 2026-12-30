@@ -8,7 +8,16 @@ export const clockWords = (at: Date, timeZone?: string): string =>
     .format(at)
     .replace(/\s*([ap])\.?m\.?$/i, (_, half: string) => ` ${half.toLowerCase()}.m.`);
 
+const clocks = new Map<string, ReturnType<typeof makeClock>>();
+/** Kept for each zone: a class's page asks once for every date on it, and a clock is slow to make. Throws for a zone this
+    browser doesn't know. */
 export function clockIn(timeZone: string) {
+  const kept = clocks.get(timeZone) ?? makeClock(timeZone);
+  clocks.set(timeZone, kept);
+  return kept;
+}
+
+function makeClock(timeZone: string) {
   return {
     day: new Intl.DateTimeFormat('sv-SE', { timeZone }), // which writes a day as 2026-10-16
     /** "9:05 p.m." */

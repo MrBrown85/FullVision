@@ -12,7 +12,8 @@ import type { QuizOn } from '../features/new-assessment/web/NewAssessment.tsx';
 import type { Form } from '../features/new-assessment/web/useNewAssessment.tsx';
 import { totalPoints } from '../features/quizzes/model/problems.ts';
 import { Maker } from '../features/quizzes/web/making/Maker.tsx';
-import type { FormSays, KeptQuiz, Maker as MakerOf } from '../features/quizzes/web/making/useMaking.ts';
+import type { KeptQuiz } from '../features/quizzes/model/held.ts';
+import type { FormSays, Maker as MakerOf } from '../features/quizzes/web/making/useMaking.ts';
 import { useMaking } from '../features/quizzes/web/making/useMaking.ts';
 import { Card } from '../ui/Card.tsx';
 

@@ -1,5 +1,7 @@
 // A student's own work beside the grading, in the new Grader: the right pictures and the right writing under the right
 // name. Demo Mode's made-up class and its drawn sample pages.
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {
@@ -20,10 +22,29 @@ import {
 
 const LAB = 'Cell Microscope Lab';
 const side = page => grader(page).getByRole('region', { name: 'Student Work' });
+const SAMPLES = readdirSync(resolve('assets/sample-work')).filter(name => /\d\.jpg$/.test(name));
+/** The sample pictures drawn, known by what is in them: where the page has one from is its own business. */
 const addresses = page =>
   side(page)
     .getByRole('img')
-    .evaluateAll(all => all.map(each => new URL(each.src).pathname));
+    .evaluateAll(async (all, names) => {
+      const look = picture => {
+        const canvas = new OffscreenCanvas(24, 32);
+        const pen = canvas.getContext('2d');
+        pen.drawImage(picture, 0, 0, 24, 32);
+        return pen.getImageData(0, 0, 24, 32).data.join();
+      };
+      const known = (window.__samples ??= new Map());
+      for (const name of names.filter(each => ![...known.values()].includes(each))) {
+        const picture = Object.assign(new Image(), { src: `/assets/sample-work/${name}` });
+        const isThere = await picture.decode().then(
+          () => true,
+          () => false,
+        );
+        if (isThere) known.set(look(picture), name);
+      }
+      return all.map(each => `/assets/sample-work/${each.naturalWidth ? known.get(look(each)) : 'not drawn yet'}`);
+    }, SAMPLES);
 
 /** Turns the students' page and Send Work on, and gives Hannah, who comes after Noor, a piece of the sample writing. */
 function withWork() {

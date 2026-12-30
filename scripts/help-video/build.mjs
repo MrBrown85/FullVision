@@ -39,13 +39,27 @@
  *   --render-only   reuse the last narration and recording; redraw the video
  *   --check         run the steps in Demo Mode and save a still after each,
  *                   with no narration or video: a quick test of new scenes
+ *
+ * It records the new app: HELP_VIDEO_URL, else the site already running on
+ * 8600, else its own copy of dist-help (scripts/help-site.mjs).
+ * One video is made at a time on this Mac; a second waits (takeTurn).
  */
 
-import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, rmSync, writeFileSync, readFileSync, copyFileSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+  readFileSync,
+  copyFileSync,
+  existsSync,
+  renameSync,
+  statSync,
+} from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readArticles } from '../build-help.mjs';
+import { helpSite } from '../help-site.mjs';
 import { musicTrack } from './music.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -85,6 +99,18 @@ async function findBox(page, s) {
   const box = await el.boundingBox();
   if (!box || box.y < 0 || box.y + box.height > SCREEN.height + 1 || box.x >= SCREEN.width || box.x + box.width <= 0)
     throw new Error(`step "${s.raw}": the element is off screen`);
+  // The mouse presses the middle, so nothing may lie over it (a footer that stays put as the page scrolls).
+  if (['click', 'fill'].includes(s.verb)) {
+    const isCovered = await el.evaluate(e => {
+      const b = e.getBoundingClientRect();
+      const top = globalThis.document.elementFromPoint(
+        (Math.max(0, b.left) + Math.min(globalThis.innerWidth, b.right)) / 2,
+        b.top + b.height / 2,
+      );
+      return !!top && !e.contains(top) && top.closest('label')?.control !== e;
+    });
+    if (isCovered) throw new Error(`step "${s.raw}": something covers the element; scroll to it first`);
+  }
   // A row of a table that scrolls sideways runs past the window: keep the
   // part that shows.
   const x = Math.max(0, box.x);
@@ -94,6 +120,29 @@ async function findBox(page, s) {
 // The cursor moves for every step but a `point` at something large, which is
 // lit instead. Remotion draws the same rule (src/Tutorial.jsx).
 const movesCursor = s => s.box && (s.verb !== 'point' || s.box.width * s.box.height < 60000);
+
+// Every scene step that does something must be in the page's walk, in the same order: what is wrong, one line each.
+// Null when the article has no walk yet.
+export function scenesOffWalk(article) {
+  if (!article.walk?.length) return null;
+  const doing = raws =>
+    raws.map(parseStep).filter(s => ['click', 'fill', 'select', 'upload', 'press', 'drag'].includes(s.verb));
+  const same = (a, b) => a.verb === b.verb && a.sel === b.sel && a.arg === b.arg;
+  const walk = doing(article.walk.flatMap(w => w.do || []));
+  const wrong = [];
+  let from = 0;
+  article.scenes.forEach((scene, i) => {
+    for (const s of doing(scene.steps || [])) {
+      const at = walk.findIndex((w, k) => k >= from && same(w, s));
+      if (at >= 0) from = at + 1;
+      else
+        wrong.push(
+          `scene ${i + 1}: "${s.raw}" is ${walk.some(w => same(w, s)) ? 'out of order with' : 'not in'} the walk`,
+        );
+    }
+  });
+  return wrong;
+}
 
 /* ── 1. Narration ──────────────────────────────────────────── */
 
@@ -177,20 +226,15 @@ export function schedule(article, voice) {
 /* ── 2. Recording ──────────────────────────────────────────── */
 
 export async function startServer() {
-  if (process.env.HELP_VIDEO_URL) return { base: process.env.HELP_VIDEO_URL, stop() {} };
-  const port = Number(process.env.PORT) || 8483;
-  const build = spawnSync('bash', ['scripts/build-e2e.sh'], { cwd: ROOT, stdio: 'inherit' });
-  if (build.status !== 0) process.exit(build.status || 1);
-  const server = spawn(process.execPath, ['scripts/e2e-server.mjs'], {
-    cwd: ROOT,
-    env: { ...process.env, PORT: String(port) },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  await new Promise((ok, fail) => {
-    server.stdout.on('data', d => String(d).includes('E2E server') && ok());
-    server.on('exit', code => fail(new Error('e2e-server exited ' + code)));
-  });
-  return { base: 'http://localhost:' + port, stop: () => server.kill() };
+  const running = process.env.HELP_VIDEO_URL || 'http://localhost:8600';
+  const isUp = await fetch(running + '/login.html').then(
+    r => r.ok,
+    () => false,
+  );
+  if (process.env.HELP_VIDEO_URL || isUp) return { base: running, stop() {} };
+  const folder = join(ROOT, 'dist-help');
+  if (!existsSync(join(folder, 'login.html'))) throw new Error('no built site: see scripts/help-site.mjs');
+  return helpSite(folder, 0);
 }
 
 // A real 2x window, not Playwright's emulated one: Chrome's screencast only
@@ -221,7 +265,8 @@ async function openDemo(browser, base, article) {
     await page.waitForTimeout(1500);
   } else {
     await page.goto(base + '/login.html?demo=1');
-    await page.waitForURL(/\/dashboard/, { timeout: 20000 });
+    const roster = page.getByRole('complementary', { name: 'Student roster' });
+    await roster.getByRole('listitem').first().waitFor({ timeout: 20000 });
     await page.waitForTimeout(1200);
     if (article.demo && !page.url().endsWith(article.demo)) {
       await page.goto(base + article.demo);
@@ -434,7 +479,9 @@ export function remotion(dir, command, out, flags = [], comp = 'Tutorial') {
 function render(dir, a) {
   const mp4 = join(dir, 'video.mp4');
   const png = join(dir, 'poster.png');
-  remotion(dir, 'render', mp4, ['--codec=h264', '--crf=' + (process.env.HELP_VIDEO_CRF || '20')]);
+  // About 7 MB a minute, for a school's internet; the app's small text is still sharp (at crf 20 it was twice that).
+  const crf = process.env.HELP_VIDEO_CRF || '26';
+  remotion(dir, 'render', mp4, ['--codec=h264', '--crf=' + crf, '--x264-preset=slow', '--audio-bitrate=128k']);
   remotion(dir, 'still', png, ['--frame=45']);
   copyFileSync(mp4, join(OUT, a.video));
   const jpg = join(OUT, a.video.replace(/\.mp4$/, '.jpg'));
@@ -454,7 +501,67 @@ function render(dir, a) {
   if (sips.status !== 0) throw new Error(String(sips.stderr));
 }
 
+// One video at a time on this Mac, across every checkout: a busy Mac spoils the timing. The folder is the lock and
+// holds its owner's process number; a lock whose process is gone is cleared.
+const TURN = '/tmp/fullvision-help-video.lock';
+async function takeTurn() {
+  let hasSaid = false;
+  for (;;) {
+    try {
+      mkdirSync(TURN);
+      writeFileSync(join(TURN, 'pid'), String(process.pid));
+      break;
+    } catch (e) {
+      if (e.code !== 'EEXIST') throw e;
+    }
+    const pid = turnHolder();
+    if (pid && !isAlive(pid)) {
+      // Moved aside first, so of two waiting makers only one clears it.
+      const aside = `${TURN}.${process.pid}`;
+      try {
+        renameSync(TURN, aside);
+        rmSync(aside, { recursive: true });
+      } catch (e) {
+        if (e.code !== 'ENOENT') throw e;
+      }
+      continue;
+    }
+    if (!hasSaid) console.log(`waiting: process ${pid || '?'} is making a video`);
+    hasSaid = true;
+    await new Promise(ok => setTimeout(ok, 2000));
+  }
+  process.on('exit', giveTurn);
+  for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(signal, () => process.exit(1));
+}
+function turnHolder() {
+  try {
+    return Number(readFileSync(join(TURN, 'pid'), 'utf-8'));
+  } catch {
+    // Taken this instant, its number not written yet; or a maker that died before writing it.
+    const age = existsSync(TURN) ? Date.now() - statSync(TURN).mtimeMs : 0;
+    return age > 10000 ? -1 : 0;
+  }
+}
+function isAlive(pid) {
+  if (pid < 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === 'EPERM';
+  }
+}
+function giveTurn() {
+  if (turnHolder() === process.pid) rmSync(TURN, { recursive: true, force: true });
+}
+
 export const length = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+
+const namesPressed = a =>
+  a.scenes
+    .flatMap(scene => scene.steps || [])
+    .map(raw => raw.match(/name="([^"]+)"/)?.[1])
+    .filter(Boolean);
 
 async function main() {
   const args = process.argv.slice(2);
@@ -467,7 +574,7 @@ async function main() {
     console.log('No videos to build.');
     return 0;
   }
-  if (!existsSync(join(HERE, 'node_modules', 'remotion'))) {
+  if (!check && !existsSync(join(HERE, 'node_modules', 'remotion'))) {
     console.error('Run "npm install" in scripts/help-video first.');
     return 1;
   }
@@ -475,11 +582,24 @@ async function main() {
   let server = null;
   let browser = null;
   let failed = 0;
+  if (!check) await takeTurn();
   try {
     for (const a of articles) {
       if (!a.video || !/\.mp4$/.test(a.video)) throw new Error(`${a.slug}: scenes need "video: <name>.mp4"`);
       const dir = join(WORK, a.slug);
+      const [width, height] = String(a.window || '1440x900')
+        .split('x')
+        .map(Number);
       try {
+        const wrong = scenesOffWalk(a);
+        if (!wrong) console.log(`${a.slug}: no walk yet, so its scenes are not checked against one`);
+        else if (wrong.length) throw new Error(wrong.join('; '));
+        // The browser opens at the window's size, so a page with another size needs its own.
+        if (browser && (width !== SCREEN.width || height !== SCREEN.height)) {
+          await browser.close();
+          browser = null;
+        }
+        setScreen({ width, height });
         if (check) {
           // Its own folder, so a check never spoils the last recording.
           const checkDir = join(WORK, a.slug + '-check');
@@ -506,7 +626,8 @@ async function main() {
           const timeline = {
             title: a.title,
             next: next ? next.title : '',
-            labels: a.labels,
+            // Bold in the captions: the page's labels, and what the steps press by name ("Grade 8", not just "Grade").
+            labels: [...a.labels, ...namesPressed(a)],
             screen: SCREEN,
             seconds: rec.seconds,
             audio: plan.audio,

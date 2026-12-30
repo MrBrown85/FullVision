@@ -50,6 +50,40 @@
       "sourceHash": "c0148e301d3ca9c8",
       "testHash": "da5fb122cf8efb7c",
       "why": "Work the student handed in meanwhile is deleted, and nobody has seen it."
+    },
+    "photos turned down after the teacher closes the page are back on their student, still there after a reload, and go in when added again": {
+      "commit": "542a81ee7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(locator).toContainText(expected) failed; Locator: locator('[data-student]').filter({ has: getByRole('rowheader', { name: 'Zora Abbey', exact: true }) }); Expected substring: \"Not added. Work from Zora came in first.\"; Received string:    \"Zora AbbeyDrop here, or click to choose1 Photo, Dec 29",
+      "fault": {
+        "find": "{ staysIfRefused: true }",
+        "replace": "{}"
+      },
+      "line": 143,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "layer/handins.ts",
+      "sourceHash": "b954cb45322c5baf",
+      "testHash": "9dabcb25d704b521",
+      "why": "Pages the server turns down after the teacher has left Add Work are gone, and nobody is told."
+    },
+    "photos turned down after the teacher goes to another page are back on their student, still there after a reload, and go in when added again": {
+      "commit": "542a81ee7",
+      "config": "playwright.saves.config.js",
+      "date": "2026-12-29",
+      "failure": "expect(locator).toContainText(expected) failed; Locator: locator('[data-student]').filter({ has: getByRole('rowheader', { name: 'Zora Abbey', exact: true }) }); Expected substring: \"Not added. Work from Zora came in first.\"; Received string:    \"Zora AbbeyDrop here, or click to choose1 Photo, Dec 29",
+      "fault": {
+        "find": "{ staysIfRefused: true }",
+        "replace": "{}"
+      },
+      "line": 143,
+      "result": "proved",
+      "runner": "playwright",
+      "source": "layer/handins.ts",
+      "sourceHash": "b954cb45322c5baf",
+      "testHash": "9dabcb25d704b521",
+      "why": "Pages the server turns down after the teacher has left Add Work are gone, and nobody is told."
     }
   },
   "test": "e2e-saves/add-work.spec.js"

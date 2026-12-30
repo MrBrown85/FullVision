@@ -1,9 +1,10 @@
 ---
 title: Let Students Fix Their Quiz Answers
+kind: job
 section: Assignments
-order: 4.3
-summary: With Corrections on, a student fixes the answers marked Not Right on a returned quiz and says what went wrong. A right fix earns back none, half or all of the points missed, once the teacher updates the grade.
-checked: 2026-12-08
+order: 15
+summary: With Corrections on, a student corrects the answers marked Not Right on a returned quiz and can say what went wrong. A correct answer can earn back half or all of the points missed.
+checked: 2026-12-29
 pages:
   - /assignments
 demo: /assignments
@@ -16,6 +17,9 @@ keywords:
   - points back
   - test corrections
 labels:
+  - Assignments
+  - Plant Growth Quick Check
+  - Edit Assessment
   - Quiz Settings
   - Corrections
   - Allow Corrections
@@ -24,83 +28,111 @@ labels:
   - Half
   - All
   - Save Changes
-  - Shown on Return
   - Right and Wrong
+  - Not Right
+  - Light and Growth Review
+  - Sent Fixes
+  - Show Answers to Everyone
+  - Show Answers
+  - Half Back
   - Fixed To
   - What Went Wrong
-  - Half Back
-  - All Back
-  - Fixed
   - Fix Not Right
-  - Update and Return
-  - Changed Since Returned
-  - Show Answers to Everyone
-  - Answers Shown to Everyone
 next:
   - grade-a-quiz
   - make-a-quiz
-shots:
-  - file: let-students-fix-quiz-answers.jpg
-    route: /assignments
-    steps:
-      - click [data-action="openQuizResults"][data-aid="sci8-quiz-light-review"]
-      - wait 800
-      - scroll .quiz-grade-answers > li:nth-child(8)
-      - wait 400
-    selector: '.quiz-grade'
+walk:
+  - do:
+      - click role=link[name="Assignments"]
+    alt: The Assignments page, with Assignments ringed in the bar at the top.
+  - do:
+      - scroll main >> role=button[name="Plant Growth Quick Check"]
+      - click main >> role=button[name="Plant Growth Quick Check"]
+    alt: The list of assessments, with the quiz Plant Growth Quick Check ringed.
+  - do:
+      - click role=button[name=/^More for Plant Growth Quick Check/]
+      - hover role=menuitem[name="Edit Assessment"]
+      - click role=menuitem[name="Edit Assessment"]
+    alt: The quiz's ⋯ menu, with Edit Assessment ringed.
+    crop: main
+  - do:
+      - scroll role=region[name="Quiz Settings"]
+      - click role=button[name=/^Corrections/]
+    alt: Quiz Settings on the assessment form, with Corrections ringed.
+    crop: role=region[name="Quiz Settings"]
+  - do:
+      - click role=switch[name="Allow Corrections"]
+    alt: The Corrections row open, with the switch Allow Corrections ringed.
+    crop: role=region[name="Quiz Settings"]
+  - do:
+      - scroll role=group[name="Points Back"]
+      - click role=group[name="Points Back"] >> role=button[name="All"]
+    alt: Points Back under Allow Corrections, with All ringed beside None and Half.
+    crop: role=region[name="Quiz Settings"]
+    done:
+      see: role=button[name="Corrections On, All Points Back"]
+      alt: Quiz Settings with Corrections on and all the points back, ready to save.
+  - do:
+      - click role=button[name="Save Changes"]
+    alt: The assessment form, with Save Changes ringed.
+  - do:
+      - click role=link[name="Assignments"]
+    fresh: true
+    alt: The Assignments page, with Assignments ringed in the bar at the top.
+  - do:
+      - scroll main >> role=button[name="Light and Growth Review"]
+      - click main >> role=button[name="Light and Growth Review"]
+    alt: The list of assessments, with the quiz Light and Growth Review ringed.
+  - do:
+      - click role=link[name=/Sent Fixes$/]
+    alt: The open quiz, with the line that reads 17 Answered and 3 Sent Fixes ringed.
+    crop: role=article[name="Light and Growth Review"]
+  - do:
+      - click role=button[name=/^Marcus Lee/]
+    alt: The three students who sent corrections, with Marcus Lee ringed.
+    done:
+      see: role=region[name="Marcus Lee"] >> text=Half Back
+      alt: Marcus Lee's answers, with Half Back beside a corrected answer, what it was corrected to and what went wrong.
+  - do:
+      - click role=button[name="Show Answers to Everyone"]
+    alt: The top of the quiz, with Show Answers to Everyone ringed.
+  - do:
+      - click role=alertdialog >> role=button[name="Show Answers"]
+    alt: The message saying no one can send fixes after this, with Show Answers ringed.
 ---
 
-Corrections lets a student fix the answers marked Not Right once a quiz comes back, and say what went wrong. A right fix earns back a share of the points the answer missed. A fix moves the suggested grade only; the grade itself moves when the teacher updates and returns it.
+1. Choose **Assignments**.
+2. Scroll to the quiz, here **Plant Growth Quick Check**, and select it.
+3. Open the ⋯ menu of **Plant Growth Quick Check** and choose **Edit Assessment**.
+4. In **Quiz Settings**, choose **Corrections**.
+5. Turn on **Allow Corrections**.
+6. Under **Points Back**, choose **None**, **Half** or **All**, here All. It starts as Half.
+7. Choose **Save Changes**.
 
-## Turn On Corrections
+**Save Changes** goes back to the list of assessments, with no message. To check the setting, open **Edit Assessment** again: the Corrections row reads On, with the points back.
 
-1. Open the quiz on the assessment form. In **Quiz Settings**, open **Corrections** and turn on **Allow Corrections**.
-2. Choose **Points Back**: **None**, **Half** or **All**. It starts at Half.
-3. Choose **Save Changes**.
+A student can correct only what shows as wrong. Turning on Corrections turns on **Right and Wrong** under Shown on Return, and turning Right and Wrong off turns Corrections off.
 
-A student can fix only what they can see was wrong, so turning on Corrections turns on **Right and Wrong** under **Shown on Return**, and turning Right and Wrong off turns Corrections off.
+## See What the Student Sees
 
-## Which Answers Can Be Fixed
+Demo Mode has a returned quiz with Corrections on. On the Dashboard, select Jas Gill and choose View as Student. Then choose My Learning, Light and Growth Review and View Quiz.
 
-A student can fix an answer marked Not Right on a choice, True or False, Number or Short Answer question worth points. These cannot be fixed:
+The Student Page says how many answers to correct and what a correct answer earns back. Each answer marked **Not Right** has a Correction and a What Went Wrong box, and an answer marked Partly Right has neither. No right answers are shown. The preview sends nothing, so Submit Corrections cannot be chosen.
 
-- A Text answer, or a Short Answer given points by hand, since those points are the teacher's.
-- An answer to Fill in the Blanks, Matching or Ordering.
-- An answer marked Partly Right.
-- An answer the teacher decided for that student: Change Points, Count As Right, Doesn’t Count, or full points given to everyone with that answer.
-- A question dropped or given full points for everyone.
-- A question worth no points.
+## See the Corrections
 
-A quiz that shows the grade only offers no fixes, and neither does one whose answers wait for a classmate who writes later ([Let a Student Write a Quiz Later](let-a-student-write-a-quiz-later)).
+The teacher's screens call a correction a fix: the two words mean the same thing. In Demo Mode, three students have already sent fixes on the same quiz.
 
-## What the Student Does
+1. Choose **Assignments**.
+2. Select the quiz, here **Light and Growth Review**.
+3. Under the quiz's name, select the blue line that ends in **Sent Fixes**.
+4. Select a student, here Marcus Lee.
 
-On the returned quiz, each answer that can be fixed has Fix It, with the same kind of answer as the question, and a What Went Wrong box, which is optional. A line at the top says how many to fix and what a right fix earns back. A count such as 1 of 2 fixed sits at the foot with Send Fixes.
+Under an answer, **Fixed To** gives the new answer and **What Went Wrong** gives what the student wrote. **Half Back** shows the points earned back. **Fix Not Right** means the new answer is also wrong.
 
-Send Fixes sends every fix at once, and only once. The page then says the fixes were sent and that the teacher checks them before they count.
+## End Corrections for the Whole Class
 
-Until the fixes are sent, the right answers stay hidden: the student sees only which answers were right and which were not. Once they are sent, the right answers show if the quiz shows them.
+1. With the returned quiz open, here **Light and Growth Review**, choose **Show Answers to Everyone**.
+2. In the message, choose **Show Answers**.
 
-## Points Back
-
-A fix that is right by the key earns back a share of the points the answer missed: none, half or all, never more than the question is worth. On a 2-point question marked Not Right, a right fix earns 1 point under Half and 2 under All. A fix that is still wrong changes nothing.
-
-## See the Fixes
-
-The quiz's line on Assignments says how many students sent fixes, such as 17 Answered · 3 Sent Fixes. Selecting it opens the card on those students.
-
-Each fix shows under its answer: **Fixed To** with the new answer, and **What Went Wrong** if the student wrote it. A tag beside the points says how it went: **Half Back** or **All Back**, **Fixed** under None, or **Fix Not Right** when nothing moved.
-
-![A quiz's card with Cece Adeyemi's fixes: one fixed right for half the points back, and one fix that is still not right](img/let-students-fix-quiz-answers.jpg 'Each fix shows under the answer it changed, with what the student said went wrong.')
-
-## Update and Return
-
-A fix changes the suggested level or score, not the grade. **Update and Return** on the card writes the new grades and returns them, as for any change made after Confirm. A level picked by hand is never moved. A student whose returned grade has changed since reads **Changed Since Returned** beside their name until it is returned again. More on Confirm and Update: [Grade a Quiz](grade-a-quiz).
-
-If a student's try is reopened, sent and returned again, the new try can be fixed again. The fixes on the earlier try stay with it.
-
-## Show Answers to Everyone
-
-**Show Answers to Everyone** on the card's bar ends fixing for the whole quiz. After it, no student can send fixes, every student sees the right answers as the quiz shows them, and the fixes already sent still count. It is the way to give the answers to students who never send fixes.
-
-It asks first and cannot be undone. Turning Corrections off and on again does not reopen fixing, since students may already have seen the answers. The Corrections row in Quiz Settings then reads **Answers Shown to Everyone** with the day.
+After this no student can send fixes. Students see the right answers as the quiz shows them, and fixes already sent still count.

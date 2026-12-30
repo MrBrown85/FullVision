@@ -1,124 +1,186 @@
 ---
 title: Grade a Quiz
 section: Assignments
-order: 4
-summary: A quiz is graded in its own card on Assignments, by student, by question or by competency. Nothing reaches students until the quiz is returned.
-checked: 2026-12-08
+order: 12
+summary: A quiz is scored from its right answers as students send it. The teacher scores the written answers, checks the suggested levels and confirms them.
+checked: 2026-12-29
 pages:
   - /assignments
-  - /dashboard
-demo: /assignments
+  - /quizzes
 keywords:
   - quiz
-  - grade
-  - marks
-  - points
-  - drop
-  - update
+  - confirm
+  - suggested level
+  - written answers
+  - drop a question
+  - change points
   - return
-  - inbox
-  - missing
-  - excused
 labels:
-  - To Grade
+  - Assignments
+  - Plant Growth Quick Check
   - Answered
+  - Question
+  - Proficient
+  - Data Patterns
   - To Assess
-  - Not Sent
+  - Points
+  - Confirm
+  - Return
+  - Returned
+  - Back
+  - Undo
   - By Student
   - By Question
-  - By Competency
-  - Next Student
-  - Assess Question
-  - Change Points
-  - Back to the Key
-  - Doesn’t Count for
-  - Count It for
-  - Reopen for
-  - Count As Right
   - Give Everyone Full Points
+  - Count As Right
   - Drop This Question
+  - Drop Question
+  - Dropped for Everyone
   - Put It Back
+  - Update
+  - To Grade
+  - Change Points
+  - Update and Return
+  - Changed Since Returned
+  - Doesn’t Count for
+  - Not Sent
+  - Missing
+  - Excused
+  - Reopen for
   - Add a Comment
   - For the Student
   - Only Me
-  - Confirm
-  - Undo
-  - Return
-  - Update and Return
-  - Results Screen
-  - Results by Question
-  - Missing
-  - Excused
-  - Late
-  - Writes Later
-  - Points for This Answer
-  - Record an Observation for These
-  - Use It
-  - Changed Since Returned
-  - Show Answers to Everyone
-  - Class Results
 next:
+  - return-grades
   - make-a-quiz
-  - quiz-results-by-question
-shots:
-  - file: grade-a-quiz.jpg
-    route: /assignments
-    steps:
-      - click [data-action="openQuizResults"][data-aid="sci8-quiz-plant-growth"]
-      - wait 800
-    selector: '.quiz-grade'
+walk:
+  - do:
+      - click role=link[name="Assignments"]
+    alt: The Dashboard, with Assignments ringed in the bar at the top.
+  - do:
+      - scroll role=article[name="Plant Growth Quick Check"] >> role=link[name=/Answered/]
+      - click role=article[name="Plant Growth Quick Check"] >> role=link[name=/Answered/]
+    alt: The list of assessments, with 18 Answered · Confirm Levels ringed on Plant Growth Quick Check.
+    crop: main
+  - do:
+      - click role=group[name="Data Patterns for Cece Adeyemi"] >> role=button[name="Proficient"]
+    alt: Cece Adeyemi's suggested levels, each with a dashed line round it, and Proficient ringed for Data Patterns.
+    crop: main
+  - do:
+      - click role=button[name=/^Noor Al-Rashid/]
+      - scroll role=textbox[name=/^Points for Question 8/]
+      - fill role=textbox[name=/^Points for Question 8/] | 2
+      - point role=textbox[name=/^Points for Question 8/]
+    alt: Noor Al-Rashid's answer to Question 8, with 2 typed in its Points box and ringed.
+    crop: main
+  - do:
+      - click role=button[name=/^Mateo Cruz/]
+      - scroll role=textbox[name=/^Points for Question 8/]
+      - fill role=textbox[name=/^Points for Question 8/] | 1
+      - click role=button[name=/^Fatima Hassan/]
+      - scroll role=textbox[name=/^Points for Question 8/]
+      - fill role=textbox[name=/^Points for Question 8/] | 1.5
+      - point role=textbox[name=/^Points for Question 8/]
+    alt: Fatima Hassan's answer to Question 8, with 1.5 typed in its Points box and ringed.
+    crop: main
+  - do:
+      - click role=button[name=/^Confirm/]
+      - click role=alertdialog >> role=button[name=/^Confirm/]
+    alt: The message that asks before 53 levels are confirmed, with Confirm 53 Levels ringed.
+  - do:
+      - click main >> role=button[name=/^Return/]
+      - click role=alertdialog >> role=button[name=/^Return/]
+    alt: The message that asks before 18 grades are returned, with Return 18 Graded ringed.
+  - do:
+      - click role=button[name="Back"]
+      - scroll role=article[name="Plant Growth Quick Check"] >> role=link[name=/Answered/]
+    alt: The quiz with every answer scored, and Back ringed at the top left.
+    crop: main
+    done:
+      see: role=article[name="Plant Growth Quick Check"] >> text=/18 Returned/
+      alt: Plant Growth Quick Check on Assignments, with 18 Returned beside its dates.
+  - do:
+      - scroll role=article[name="Plant Growth Quick Check"] >> role=link[name=/Answered/]
+      - click role=article[name="Plant Growth Quick Check"] >> role=link[name=/Answered/]
+      - scroll role=button[name=/^Change Points for Question 9/]
+      - click role=button[name=/^Change Points for Question 9/]
+      - fill role=textbox[name=/^Points for Question 9/] | 1
+      - point role=textbox[name=/^Points for Question 9/]
+      - press Tab
+    alt: Cece Adeyemi's answer to Question 9, with 1 typed in its Points box and ringed.
+    crop: main
+  - do:
+      - click main >> role=button[name=/^Update and Return/]
+      - click role=alertdialog >> role=button[name="Update and Return"]
+    alt: The message that says Drawing Conclusions moves from Developing to Proficient, with Update and Return ringed.
+  - do:
+      - click role=tab[name="By Question"]
+      - click role=list >> role=button[name=/^Question 4/]
+      - click role=region[name=/^Question 4/] >> role=button[name="Drop This Question"]
+    alt: By Question, with Question 4 open and Drop This Question ringed.
+    crop: main
+  - do:
+      - click role=button[name="Drop Question"]
+    alt: The message that says the quiz becomes out of 11, with Drop Question ringed.
+    done:
+      see: text="Dropped for Everyone"
+      alt: Question 4 reading Dropped for Everyone, with Put It Back beside it and Update 18 Students at the top.
+  - do:
+      - click main >> role=button[name=/^Update/]
+      - click role=alertdialog >> role=button[name="Update"]
+    alt: The message that says only the marks on each question change, with Update ringed.
+  - do:
+      - click role=tab[name="By Student"]
+      - click role=button[name=/^Hannah Berg/]
+      - click role=button[name="Missing"]
+    alt: Hannah Berg, who has not sent the quiz, with Missing ringed beside Excused and Writes Later.
+    crop: main
+  - do:
+      - click role=button[name=/^Cece Adeyemi/]
+      - scroll role=button[name=/^Add a Comment for Question 7/]
+      - click role=button[name=/^Add a Comment for Question 7/]
+      - fill textarea:focus | The data shows more light helped, not that nothing else does.
+      - point role=button[name="For the Student"]
+    alt: A comment typed under Cece Adeyemi's answer to Question 7, with For the Student ringed beside Only Me.
+    crop: main
 ---
 
-A quiz is graded in its own card on Assignments. Each answer is marked from the key as it comes in, and only a written answer waits for the teacher's points. Levels and scores are suggested from the marks and count only once they are confirmed. How a quiz is written is in [Make a Quiz](make-a-quiz).
+Choice, number and other set answers are scored by the quiz. A written answer waits for the teacher. Nothing counts toward a grade until it is confirmed.
 
-## Find a Quiz to Grade
+1. Choose **Assignments**.
+2. Scroll to the quiz, here **Plant Growth Quick Check**, and select the blue line 18 **Answered** · Confirm Levels.
+3. The first student is open, here Cece Adeyemi. A level with a dashed line is the quiz's suggestion. To change one, select another, here **Proficient** in **Data Patterns**. It saves at once, and **Return** 1 Graded appears: leave it until step 7.
+4. Select a student who reads **To Assess**, here Noor Al-Rashid. Read the answer to Question 8 and type its **Points**.
+5. Type the **Points** for each other student who reads **To Assess**, here Mateo Cruz and Fatima Hassan, until none is left.
+6. Choose **Confirm** 18 Students, at the top right. In the message, choose **Confirm** 53 Levels. **Undo** takes it back until the grades are returned.
+7. Choose **Return** 18 Graded. In the message, choose **Return** 18 Graded again.
+8. Choose **Back**. The quiz now reads 18 **Returned**.
 
-A quiz with answers waiting counts in **To Grade** on the Dashboard and on Assignments, and it is one stack in the Inbox. The quiz's card on Assignments has a line such as 18 **Answered** · Confirm Levels. Selecting the line, or the Inbox stack, opens the card on its grading.
+The numbers on **Confirm** and **Return** are how many students or levels each covers. Confirm does not change a level chosen by hand, and leaves out a student whose written answer still waits. The students stay counted in **To Grade** until their levels are confirmed.
 
-![A quiz's card, graded By Student](img/grade-a-quiz.jpg 'The card lists the students, with one student’s answers beside the list.')
+A class set to show grades as soon as they are saved has no **Return** step: students see the levels once they are confirmed.
 
-## Grade One Student at a Time
+## Change the Points on an Answer
 
-**By Student** lists the class with each student's total, such as 9 / 13. A student whose written answer waits reads **To Assess**, and one who sent nothing reads **Not Sent**. Selecting a student shows their answers beside the list; **Next Student** moves down it.
+1. On the quiz, **Plant Growth Quick Check**, select 18 **Answered**. Point to an answer, here Cece Adeyemi's to Question 9, and choose **Change Points**. Type the **Points**, here 1, and press Tab.
+2. The student now reads **Changed Since Returned**. Choose **Update and Return**. In the message, choose **Update and Return** again.
 
-- A choice, true or false or number answer is marked Right, Partly Right or Not Right from the key. A written answer waits for points, typed in its box or stepped by half a point, and so does a Short Answer or a Number with a unit that the key sends To Assess. **Assess Question** jumps to the first answer still waiting.
-- A Text answer assessed by level shows the four levels to pick from, with the descriptor of the one given. A level picked saves at once; picked again, it is taken away and the answer waits again.
-- **Change Points** gives one student's answer a different score. **Back to the Key** undoes it.
-- **Doesn’t Count for** a student takes the question out for that student alone, and their own total is smaller: 8 / 9 rather than 8 / 10. **Count It for** that student puts it back.
-- On a quiz graded in levels, each competency shows its suggested level, dashed. Selecting a level saves it at once.
-- **Reopen for** a student gives them one more try. It asks first.
+Before the quiz is confirmed, the suggested level follows the change and only **Confirm** is needed. **Doesn’t Count for**, beside Change Points, takes the question out for that student alone.
 
-For a student who sent nothing, the card offers **Missing**, **Excused** and **Writes Later**, which gives the student their own day to write it ([Let a Student Write a Quiz Later](let-a-student-write-a-quiz-later)). On a quiz not graded in levels, a student who sent answers can be marked **Excused** or **Late**.
+## Drop a Question for Everyone
 
-## Grade One Question at a Time
+1. Choose **By Question**, then the question, here **Question** 4. The page lists every question: choose the **Drop This Question** under Question 4.
+2. In the message, choose **Drop Question**. The quiz's total goes down for everyone. **Put It Back** undoes it.
+3. If the quiz was already confirmed, choose **Update**. In the message, choose **Update** again. If the levels stay the same, students see the new marks once **Return** is chosen.
 
-**By Question** lists the questions with how many students were right. Selecting one groups equal answers, so one decision covers every student who gave that answer. A written answer has its own box for each student.
+Two other buttons there change how a question is scored. **Give Everyone Full Points** gives full points whatever the answer. **Count As Right**, beside a wrong answer, adds that answer to the right ones.
 
-- The points box beside a group, **Points for This Answer**, gives every student with that answer those points.
-- **Count As Right** adds a wrong answer to the key, for everyone who gave it and anyone who answers later. **Back to the Key** on that answer takes it out again.
-- **Give Everyone Full Points** gives every student full points for the question, whatever they answered.
-- **Drop This Question** takes the question out for everyone and lowers the quiz's total for everyone: 13 becomes 11 when a 2-point question is dropped. **Put It Back** reverses either.
+## Mark a Student Who Sent Nothing
 
-Count As Right, Give Everyone Full Points and Drop This Question each ask first. Points typed for a group of answers show a bar naming them, with **Undo**.
+1. Choose **By Student**, then a student who reads **Not Sent**, here Hannah Berg. Choose **Missing** or **Excused**.
 
-**Record an Observation for These** students, under an answer several gave, writes one observation for each of them on the question's competency, with the words filled in to keep or change. It is a private note.
+To give one more try instead, even after the quiz closes, choose **Reopen for** the student, at the top right. It is hidden while the student is marked Missing or Excused: choose the mark again to remove it.
 
-**By Competency** (a quiz graded in levels) is a table of each student's level and points on each competency, with their total.
+## Comment on an Answer
 
-## Comments
-
-**Add a Comment** under an answer opens a box with **For the Student** and **Only Me**. A For the Student comment shows under that answer on the Student Page once the quiz is returned; in a class that holds grades, it shows as of the last return. An Only Me comment never reaches a student.
-
-## Confirm, Return and Update
-
-**Confirm** (Confirm 15 Students) turns every dashed suggestion into a grade. It asks first, naming how many levels or scores it writes, and leaves out a student whose written answer still waits. **Undo** takes back the whole Confirm until the grades are returned.
-
-In a class that holds grades, the confirmed grades are drafts until **Return** (Return 16 Graded) on the card sends them. A student whose written answer still waits is not returned.
-
-When a change made after Confirm moves a grade, such as a dropped question, an answer counted as right or a student's fixes, the card keeps the grade as it was and says so: the card's line reads N Changed, and a level shows what it would be now, with **Use It** to take it for that student. **Update and Return** writes the new grades and returns them to the students who had them; in a class that does not hold grades, Update N Levels writes them. A level picked by hand is never moved. A change that moves only the marks on each question reads Update N Students, and students see the new marks when their grade is next returned. A returned student whose grade has changed since reads **Changed Since Returned** beside their name.
-
-On a quiz with Corrections on, each student's fixes show on their answers, and **Show Answers to Everyone** on the card's bar ends fixing for the whole quiz ([Let Students Fix Their Quiz Answers](let-students-fix-quiz-answers)).
-
-## Results
-
-**Results Screen** opens the quiz's results, with every student's answers and the suggested levels. **Class Results**, from the card's menu or the Gradebook, shows **Results by Question**: how many students were right, partly right and not right on each question, and the wrong answer picked most. Selecting a question opens it in the card. [See How the Class Did on Each Question](quiz-results-by-question) covers it.
+1. Select the student, here Cece Adeyemi. Point to an answer and choose **Add a Comment**. Type it, then keep **For the Student** or choose **Only Me**.

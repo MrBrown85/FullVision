@@ -1,8 +1,14 @@
 ---
 title: Get a Class List From MyEducation BC
+kind: job
 section: Getting Started
 order: 3
-summary: A class list is downloaded from MyEducation BC (MyEd) as a CSV file, one class at a time, then imported on the Students tab. A FullVision field set, made once in MyEd, puts the right columns in every file.
+summary: A class list is downloaded from MyEducation BC (MyEd) as a CSV file, one class at a time, then added to a class on its Students tab. A FullVision field set, made once in MyEd, puts the right columns in every file.
+checked: 2026-12-29
+pages:
+  - /dashboard
+  - /class-settings
+demo: /dashboard
 keywords:
   - MyEd
   - MyEdBC
@@ -15,63 +21,87 @@ keywords:
   - download
   - field set
   - Pupil #
-checked: 2026-11-29
-pages:
-  - /dashboard
-demo: /dashboard
 labels:
   - Class Settings
+  - Humanities 8
   - Students
-  - Import Roster
-  - Choose File
   - Add Your Students
+  - Choose File
+  - Add
+  - Pronouns From Gender
+  - Import Roster
   - What This File Will Change
   - Save Changes
-  - Pronouns From Gender
 next:
   - add-your-students
   - set-up-grading
+setup:
+  - click role=link[name="Class Settings"]
+  - click role=button[name="+ New Class"]
+  - click role=button[name="Grade 8"]
+  - click role=checkbox[name=/^Humanities 8/]
+  - click role=button[name="Next"]
+  - click role=button[name="B"]
+  - click role=button[name="Create Class"]
+  - click role=navigation[name="Breadcrumb"] >> role=link[name="Dashboard"]
+walk:
+  - do:
+      - click role=link[name="Class Settings"]
+    alt: The Dashboard of a class with no students, with Class Settings ringed.
+  - do:
+      - click role=button[name=/^Humanities 8/]
+      - click role=tab[name="Students"]
+    alt: Class Settings with Humanities 8 chosen, and the Students tab ringed.
+    crop: main
+  - do:
+      - upload input[type=file] | roster-template.csv
+    ring: role=button[name="Choose File"]
+    alt: The Add Your Students panel, with Choose File ringed.
+    crop: role=region[name="Humanities 8"]
+  - do:
+      - click role=button[name=/^Add \d+ Students/]
+    alt: The students read from the file, ticked, with the button that adds them ringed.
+    crop: role=region[name="Humanities 8"]
+done:
+  see: role=heading[name=/Students Added to Humanities 8/]
+  alt: A message giving the number of students added to Humanities 8, with the students in the table under it.
+  crop: role=region[name="Humanities 8"]
 ---
 
-Each class list is saved from that class's roster in the MyEd Gradebook. Only the columns on the screen go into the file, so a field set with the columns FullVision reads is made once, then used for every class. Labels in italics below are MyEd's; labels in bold are FullVision's.
+Labels in _italics_ are MyEd's. Labels in bold are FullVision's. Only the columns on the MyEd screen go into the file, so a field set is made once, then used for every class.
 
-## Step 1: Make a FullVision Field Set (Once)
+## Make a FullVision Field Set in MyEd, Once
 
-A field set is MyEd's name for the columns a list shows.
+- Sign in to MyEd. Open the _Gradebook_ tab at the top of the page, click a class's name, then choose _Roster_ on the left.
+- Select the field set icon above the list (the grid, beside _a-z_), then choose _Manage Field Sets_.
+- Choose _New_, then type FullVision in _Name_.
+- Leave _Student_ selected above _Available Fields_. Select each of these fields, then choose _Add >>_: _Legal last name_, _Legal first name_, _Usual Name_, _Pupil #_, _Date of birth (mm/dd/yyyy)_, _Gender_ and _Primary email_. The _A-Z_ button sorts the list, which makes them easier to find.
+- Choose _Save_.
+- Close the _Manage Field Sets_ window. Its list shows the new field set only when it is opened again.
+- To make FullVision the field set every roster opens with, open _Manage Field Sets..._ again, select only _FullVision [User]_, choose _Up_ until it is first, then choose _Save_.
 
-1. Sign in to MyEd. Open the _Gradebook_ tab at the top of the page, click a class's name, then choose _Roster_ on the left.
-2. Select the field set icon above the list (the grid, beside _a-z_), then choose _Manage Field Sets_.
-3. Choose _New_, then type FullVision in _Name_.
-4. Leave _Student_ selected above _Available Fields_. Select each of these fields, then choose _Add >>_: _Legal last name_, _Legal first name_, _Usual Name_, _Pupil #_, _Date of birth (mm/dd/yyyy)_, _Gender_ and _Primary email_. The _A-Z_ button sorts the list, which makes them easier to find.
+## Download Each Class List From MyEd
 
-![The FullVision field set in MyEd, with its seven fields selected](img/get-a-class-list-from-myeducation-bc.jpg 'The field set editor in MyEd, ready to save.')
+- Open _Gradebook_, click the class's name, then choose _Roster_.
+- If the list does not show the FullVision columns, select the field set icon and choose _FullVision_.
+- Select the printer icon above the list, then choose _CSV_. Choose CSV, not Excel.
+- The file is saved to the computer's Downloads folder.
 
-5. Choose _Save_.
-6. Close the _Manage Field Sets_ window. Its list shows the new field set only when it is opened again.
-7. To make FullVision the field set every roster opens with, open _Manage Field Sets..._ again, select only _FullVision [User]_, choose _Up_ until it is first, then choose _Save_.
+A list that holds students from other classes came from the _Student_ tab. Download it again from _Gradebook_, then _Roster_.
 
-The field set is kept in MyEd, so this step is done once, not once a class.
+## Add the File to a Class
 
-## Step 2: Download Each Class List
+The class here is new and has no students: **Humanities 8**, made as in [Create a Class](create-a-class).
 
-1. Open _Gradebook_, click the class's name, then choose _Roster_.
-2. If the list does not show the FullVision columns, select the field set icon and choose _FullVision_.
-3. Select the printer icon above the list, then choose _CSV_. Choose CSV, not Excel.
-4. The file is saved to the computer's Downloads folder.
+1. On the Dashboard, choose **Class Settings**.
+2. Select the class, here **Humanities 8**, then the **Students** tab.
+3. Under **Add Your Students**, choose **Choose File** and select the file from the Downloads folder.
+4. Check the list, then choose **Add**. The button gives the number of students.
 
-## Step 3: Import It Into FullVision
+The file does not need to be opened in Excel first. MyEd's column names are read as they are. Primary email, Grade and Homeroom are left out: FullVision does not keep them. The pictures show a sample spreadsheet, roster-template.csv, which has other columns left out.
 
-1. Open **Class Settings**, select the class, then open the **Students** tab.
-2. In a new class, choose **Choose File** under **Add Your Students**, or drop the file there. In a class that has students, choose **Import Roster** first. Select the file from the Downloads folder. There is no need to open it in Excel first.
-3. MyEd column names, such as Legal last name, Usual Name and Pupil #, are read as they are, so a MyEd class list goes straight to Ready to Add with nothing to match. Grade and Homeroom are left out.
-4. Gender suggests pronouns: M he/him, F she/her, X they/them. They show under **Pronouns From Gender** beside each name. Gender is a legal record, not a student's pronouns, so check each one and change any that are wrong before adding. A suggestion never replaces pronouns already in FullVision, and Gender itself is not kept.
-5. Check the list, then choose the button that adds the students. In a class that has students, check **What This File Will Change**, then choose **Save Changes**.
+With a MyEd list, Gender suggests pronouns, in a column headed **Pronouns From Gender**: M he/him, F she/her, X they/them. Gender is a legal record, not a student's pronouns. Check each suggestion, and change any that is wrong, before adding the students. A suggestion never replaces pronouns already in FullVision, and Gender itself is not kept.
 
-Repeat Steps 2 and 3 for each class.
+In a class that already has students, choose **Import Roster**, then **Choose File**. Check **What This File Will Change**, then choose **Save Changes**. For how students are matched, see [Add Your Students](add-your-students).
 
-## If Something Is Missing
-
-- If a column is missing, choose the FullVision field set on the roster, then download the file again. Importing the new file updates the same students; it does not add them twice.
-- If designations do not appear, the district may hide them from the teacher's roster in MyEd. The school office or learning support team can supply them, and they can be typed into the student table.
-- If students from other classes appear, the file came from the _Student_ tab instead of the class's _Roster_. Download it again from _Gradebook_, then _Roster_.
-- If FullVision says the file is an Excel file, download it again and choose _CSV_.
+Designations that are missing from the file may be hidden from the teacher's roster by the district. The school office or learning support team can supply them, to be typed into the student table.
