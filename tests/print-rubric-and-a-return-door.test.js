@@ -39,6 +39,7 @@ vi.mock('../features/rubric-print/web/useFit.ts', () => ({
 }));
 
 let app;
+let live;
 beforeAll(async () => {
   useLive();
   app = {
@@ -75,6 +76,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   root?.unmount();
+  live.letAllGo();
   root = undefined;
   vi.unstubAllGlobals();
 });
@@ -94,6 +96,7 @@ async function openClass(n) {
       ],
     },
   ]);
+  live = server;
   await started;
   const put = { level: 4, sign: 0 };
   app.layer().marks.give(classId, [{ student: 'ash', work: 'root', part: 'level', competency: 'plan', put }]);
@@ -101,9 +104,8 @@ async function openClass(n) {
   return { classId, server };
 }
 
-/** The web's box, with Print pressed and the drafts asked about. */
-async function openBox(n) {
-  const { classId, server } = await openClass(n);
+function drawBox(classId) {
+  Object.assign(at, { box: null, drafts: null });
   root = app.createRoot(document.createElement('div'));
   const onPrinted = words => told.push(words);
   const onClose = () => {
@@ -111,7 +113,13 @@ async function openBox(n) {
     root = undefined;
   };
   root.render(app.createElement(app.PrintRubrics, { classId, asked: ASKED, onPrinted, onClose }));
-  await vi.waitFor(() => expect(at.box).not.toBeNull());
+  return vi.waitFor(() => expect(at.box).not.toBeNull());
+}
+
+/** The web's box, with Print pressed and the drafts asked about. */
+async function openBox(n) {
+  const { classId, server } = await openClass(n);
+  await drawBox(classId);
   at.box.onPrint();
   await vi.waitFor(() => expect(at.drafts).not.toBeNull());
   expect(at.drafts.drafts).toMatchObject({ count: 1, students: ['ash'] });
@@ -245,4 +253,75 @@ it('the Mac app, with no internet: it asks, and Yes prints unless the server has
     await app.isUpToDate(classId);
   };
   expect(await onTheMac(classId, ['return', 'yes'], refusedSince)).toMatchObject({ end: 'failed' });
+});
+
+/** What an earlier press leaves: the Return on its way, and that print ended. Each answers with what lets the server answer. */
+const ENDED = {
+  'No to the saved copy': async (classId, server) => {
+    server.isOff = true;
+    at.drafts.onAnswer('return');
+    await vi.waitFor(() => expect(at.question).not.toBeNull());
+    at.answer(false);
+    await later();
+    const answers = server.hold(classId); // the internet is back, and the server slow
+    server.isOff = false;
+    return answers;
+  },
+  'a changed choice': async (classId, server) => {
+    const answers = server.hold(classId);
+    at.drafts.onAnswer('return');
+    await vi.waitFor(() => expect(at.box.isOff).toBe(true));
+    const { choices, choose } = at.box.settings.props;
+    choose({ ...choices, size: 'half' });
+    await vi.waitFor(() => expect(at.box.isOff).toBe(false));
+    return answers;
+  },
+  'Cancel, and the box opened again': async (classId, server) => {
+    const answers = server.hold(classId);
+    at.drafts.onAnswer('return');
+    await vi.waitFor(() => expect(at.box.isOff).toBe(true));
+    root.unmount();
+    await drawBox(classId);
+    return answers;
+  },
+};
+
+it.each(Object.keys(ENDED))('Print again after %s: refused, it prints nothing, marks nobody and says so', async how => {
+  const { classId, server } = await openBox(`again-${how.length}`);
+  const answers = await ENDED[how](classId, server);
+  server.refuse(noReturn);
+  Object.assign(at, { question: null, drafts: null });
+  at.box.onPrint();
+  await later();
+  expect(at.drafts).toBeNull(); // the teacher has said to return it
+  nothingPrinted(classId);
+  answers();
+  await vi.waitFor(() => expect(at.box.foot).toBe(FAILED));
+  nothingPrinted(classId);
+  // It is a draft again, so the next Print asks.
+  at.box.onPrint();
+  await vi.waitFor(() => expect(at.drafts?.drafts).toMatchObject({ count: 1 }));
+});
+
+it.each(Object.keys(ENDED))('Print again after %s: returned, it prints once and marks the student', async how => {
+  const { classId, server } = await openBox(`again-right-${how.length}`);
+  const answers = await ENDED[how](classId, server);
+  at.box.onPrint();
+  await later();
+  answers();
+  await vi.waitFor(() => expect(told).toHaveLength(1));
+  await later();
+  expect(at.papers).toHaveLength(1);
+  expect(isPrinted(classId)).toBe(true);
+});
+
+it('the Mac app, Print again with the Return on its way: it asks as before, and refused it is "failed"', async () => {
+  const { classId, server } = await openClass('mac-again');
+  server.isOff = true;
+  await onTheMac(classId, ['return', 'cancel']);
+  expect(await onTheMac(classId, ['cancel'])).toEqual({ asked: [STALE], end: '' });
+  server.isOff = false;
+  server.refuse(noReturn);
+  expect(await onTheMac(classId, [])).toEqual({ asked: [], end: 'failed' });
+  expect(stands(classId)).toBe('draft');
 });

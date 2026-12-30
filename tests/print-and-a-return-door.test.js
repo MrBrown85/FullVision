@@ -19,6 +19,7 @@ vi.mock('../ui/useQuestion.tsx', () => ({
 }));
 
 let app;
+let live;
 beforeAll(async () => {
   useLive();
   app = {
@@ -59,30 +60,63 @@ beforeEach(() => {
 });
 afterEach(() => {
   root?.unmount();
+  live.letAllGo();
   vi.unstubAllGlobals();
 });
 
 /** The page behind the box, as Print Reports has it: one student's report, drawn from what is kept now. */
-function pageOf(classId) {
+function pageOf(classId, view) {
   const setup = { ...app.madeSetup('grades'), parts: ['header', 'assessments', 'course-grade'] };
   const paper = document.body.appendChild(document.createElement('div'));
-  const ash = { id: 'ash', name: 'Ash Lake' };
+  const [ash, elm] = [
+    { id: 'ash', name: 'Ash Lake' },
+    { id: 'elm', name: 'Elm Ray' },
+  ];
+  const picked = view === 'all' ? [ash] : [ash, elm];
   const fillNow = () => {
-    const { report } = app.readStudentReport(classId, 'ash', REPORT, 'Fall', setup);
-    paper.innerHTML = `<div data-student="ash">${app.renderToStaticMarkup(app.createElement(app.ReportToMeasure, { report }))}</div>`;
-    return new Map([['ash', { report, fit: { sheets: 1 } }]]);
+    const reports = picked.map(({ id }) => [id, app.readStudentReport(classId, id, REPORT, 'Fall', setup).report]);
+    const drawn = report => app.renderToStaticMarkup(app.createElement(app.ReportToMeasure, { report }));
+    paper.innerHTML = reports.map(([id, report]) => `<div data-student="${id}">${drawn(report)}</div>`).join('');
+    return new Map(reports.map(([id, report]) => [id, { report, fit: { sheets: 1 } }]));
   };
   return {
     page: {
-      ...{ classId, report: REPORT, reportName: 'Fall', view: 'all', shown: null, setup, paper: 'letter' },
-      ...{ picked: [ash], inOrder: [ash], isWhole: true, filled: fillNow(), fillNow },
+      ...{
+        classId,
+        report: REPORT,
+        reportName: 'Fall',
+        view,
+        shown: view === 'all' ? null : ash,
+        setup,
+        paper: 'letter',
+      },
+      ...{ picked, inOrder: picked, isWhole: true, filled: fillNow(), fillNow },
     },
     paper,
   };
 }
 
-/** Opens the Print box on a class with the Seed Lab returned, and the Root Lab graded and not returned. */
-async function openBox(n) {
+/** Draws the Print box, as the page does when it is opened. */
+async function drawBox(classId, view = 'all') {
+  const { page, paper } = pageOf(classId, view);
+  root = app.createRoot(document.createElement('div'));
+  const Box = () => {
+    printing = app.usePrinting(
+      page,
+      printed => kept.push(printed),
+      () => undefined,
+    );
+    return null;
+  };
+  printing = undefined;
+  root.render(app.createElement(Box));
+  await vi.waitFor(() => expect(printing).toBeDefined());
+  printing.paper.current = paper;
+}
+
+/** Opens the Print box on a class with the Seed Lab returned, and the Root Lab graded and not returned. `view`: 'one' for a
+    class of two, opened on the first. */
+async function openBox(n, view) {
   const classId = `print-${n}`;
   const work = (id, title) => ['assessment', id, { title, assigned: '2026-10-05', category: 'labs', competencies: ['plan'], scoring: 'levels' }]; // prettier-ignore
   const { server, started } = await startLive([
@@ -96,11 +130,13 @@ async function openBox(n) {
         ['category', 'labs', { name: 'Labs', weight: 100 }],
         ['competency', 'plan', { name: 'Planning' }],
         ...studentNamed('ash', 'Ash', 'Lake'),
+        ...studentNamed('elm', 'Elm', 'Ray'),
         work('seed', 'Seed Lab'),
         work('root', 'Root Lab'),
       ],
     },
   ]);
+  live = server;
   await started;
   const level = (work, put) =>
     app.layer().marks.give(classId, [{ student: 'ash', work, part: 'level', competency: 'plan', put }]);
@@ -109,19 +145,7 @@ async function openBox(n) {
   level('root', { level: 4, sign: 0 });
   await app.isUpToDate(classId);
 
-  const { page, paper } = pageOf(classId);
-  root = app.createRoot(document.createElement('div'));
-  const Box = () => {
-    printing = app.usePrinting(
-      page,
-      printed => kept.push(printed),
-      () => undefined,
-    );
-    return null;
-  };
-  root.render(app.createElement(Box));
-  await vi.waitFor(() => expect(printing).toBeDefined());
-  printing.paper.current = paper;
+  await drawBox(classId, view);
   printing.print();
   await vi.waitFor(() => expect(printing.asked).not.toBeNull());
   expect(printing.asked).toMatchObject({ count: 1, pieces: [{ title: 'Root Lab', students: ['ash'] }] });
@@ -255,3 +279,140 @@ it('the Mac app hears that the server refused it, before it prints', async () =>
   expect(isStillReturned()).toBe(true);
   expect(rootStands(classId)).toBe('returned');
 });
+
+/** What an earlier press leaves: the Return on its way, and that print ended. Each answers with what lets the server answer. */
+const ENDED = {
+  'No to the saved copy': async (classId, server) => {
+    server.isOff = true;
+    printing.answer('return');
+    await vi.waitFor(() => expect(question.asked).not.toBeNull());
+    question.answer(false);
+    await later();
+    question.asked = null;
+    const answers = server.hold(classId); // the internet is back, and the server slow
+    server.isOff = false;
+    return answers;
+  },
+  'a changed choice': async (classId, server) => {
+    const answers = server.hold(classId);
+    printing.answer('return');
+    await later();
+    printing.setWho('all');
+    await vi.waitFor(() => expect([printing.who, printing.isWaiting]).toEqual(['all', false]));
+    return answers;
+  },
+  'Cancel, and the box opened again': async (classId, server) => {
+    const answers = server.hold(classId);
+    printing.answer('return');
+    await later();
+    root.unmount();
+    await drawBox(classId, 'one');
+    return answers;
+  },
+};
+const later = () => new Promise(done => setTimeout(done, 20));
+
+it.each(Object.keys(ENDED))('Print again after %s: refused, it prints nothing and says so', async how => {
+  const { classId, server } = await openBox(`again-${how.length}`, 'one');
+  const answers = await ENDED[how](classId, server);
+  server.refuse(noReturn);
+  printing.print();
+  await later();
+  expect(printing.asked).toBeNull(); // the teacher has said to return it
+  answers();
+  await vi.waitFor(() => expect(printing.hasFailed || kept.length > 0).toBe(true));
+  expect(printing.hasFailed).toBe(true);
+  expect(papers).toEqual([]);
+  expect(copies(classId)).toEqual([]);
+  // It is a draft again, so the next Print asks.
+  printing.print();
+  await vi.waitFor(() => expect(printing.asked).toMatchObject({ count: 1 }));
+});
+
+it.each(Object.keys(ENDED))('Print again after %s: returned, it prints once, with the grade on it', async how => {
+  const { classId, server } = await openBox(`again-right-${how.length}`, 'one');
+  const answers = await ENDED[how](classId, server);
+  printing.print();
+  await later();
+  answers();
+  await vi.waitFor(() => expect(kept).toHaveLength(1));
+  await later();
+  expect(papers).toHaveLength(1);
+  expect(papers[0]).toContain('Extending');
+});
+
+it('a grade returned elsewhere on this device, and not taken in yet: refused, nothing prints', async () => {
+  const { classId, server } = await openBox('grader');
+  printing.answer('cancel');
+  const answers = server.hold(classId);
+  app.returnGrades(classId, 'root', ['ash']);
+  server.refuse(noReturn);
+  await later();
+  printing.print();
+  answers();
+  await vi.waitFor(() => expect(printing.hasFailed || kept.length > 0).toBe(true));
+  expect(printing.hasFailed).toBe(true);
+  expect(papers).toEqual([]);
+});
+
+it.each([
+  ['one', 'all'],
+  ['all', 'one'],
+])('pressed for %s and changed to %s while it waits: that print ends', async (from, to) => {
+  const { classId, server } = await openBox(`choice-${from}`, 'one');
+  printing.answer('return');
+  await vi.waitFor(() => expect(kept).toHaveLength(1));
+  kept = [];
+  papers = [];
+  printing.setWho(from);
+  await vi.waitFor(() => expect(printing.who).toBe(from));
+  const answers = server.hold(classId);
+  printing.print();
+  await vi.waitFor(() => expect(printing.isWaiting).toBe(true));
+  printing.setWho(to);
+  await vi.waitFor(() => expect(printing.isWaiting).toBe(false));
+  answers();
+  await app.isUpToDate(classId);
+  await later();
+  expect(papers).toEqual([]);
+  expect(copies(classId)).toHaveLength(1);
+  // Pressed again, it is for the choice as it is now: the paper, the copy and who is marked printed.
+  const chosen = to === 'all' ? ['ash', 'elm'] : ['ash'];
+  printing.print();
+  await vi.waitFor(() => expect(kept).toHaveLength(1));
+  expect(kept[0].students).toEqual(chosen);
+  expect(printing.onPaper.map(({ id }) => id)).toEqual(chosen);
+  expect(copies(classId)).toHaveLength(2);
+});
+
+it('another class’s stuck save asks nothing', async () => {
+  const { classId, server } = await openBox('stuck');
+  const stuck = Object.assign(new Error('canceling statement'), { code: '57014' });
+  await app.layer().changes.open('stuck-class');
+  server.fault('stuck-class', stuck);
+  app.layer().changes.add('stuck-class', [{ thing: 'class', id: 'stuck-class', part: 'name', put: 'Science 9' }]);
+  expect(await app.isUpToDate(classId)).toBe(true);
+  printing.answer('return');
+  await vi.waitFor(() => expect(kept).toHaveLength(1));
+  expect(question.asked).toBeNull();
+});
+
+it.each([true, false])(
+  'the Mac app, Print again with the Return on its way: refused, nothing may print',
+  async isAnswered => {
+    const { classId, server } = await openBox(`mac-again-${isAnswered}`);
+    const { draftsReturned, isStillReturned, readDraftsLeftOut } =
+      await import('../features/print-reports/mac/copies.ts');
+    server.isOff = true;
+    readDraftsLeftOut(classId, REPORT, ['ash']);
+    expect(draftsReturned()).toBe(true);
+    expect(await app.isUpToDate(classId)).toBe(false); // No, another choice, or Cancel ended it here
+    expect(readDraftsLeftOut(classId, REPORT, ['ash'])).toBeNull();
+    if (isAnswered) {
+      server.isOff = false;
+      server.refuse(noReturn);
+      expect(await app.isUpToDate(classId)).toBe(true);
+    }
+    expect(isStillReturned()).toBe(!isAnswered); // with no answer the teacher is asked
+  },
+);

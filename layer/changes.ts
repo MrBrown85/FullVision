@@ -47,6 +47,8 @@ export interface Changes {
   add(classId: ClassId, edits: readonly Edit[], more?: More): string;
   /** Whether the server has yet to answer for it. */
   isWaiting(classId: ClassId, id: string): boolean;
+  /** What was done here to one mark that the server has yet to answer for, in the order made. */
+  waitingOn(classId: ClassId, key: string): readonly Edit[];
   /** Those the server refused that stay until they are dealt with, the oldest first. */
   refused(classId: ClassId): readonly Refusal[];
   letGo(classId: ClassId, ids: readonly string[]): Promise<void>;
@@ -135,6 +137,10 @@ class OneList implements Changes {
   }
 
   isWaiting = (classId: ClassId, id: string): boolean => this.#at(classId).kept.waiting.some(each => each.id === id);
+  waitingOn = (classId: ClassId, key: string): readonly Edit[] =>
+    this.#at(classId)
+      .kept.waiting.flatMap(({ edits }) => edits)
+      .filter(edit => placeKey(edit) === key);
   refused = (classId: ClassId): readonly Refusal[] => this.#at(classId).kept.refused;
 
   async letGo(classId: ClassId, ids: readonly string[]): Promise<void> {

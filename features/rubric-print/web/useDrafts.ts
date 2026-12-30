@@ -1,44 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ClassId } from '../../../data-api/ids.ts';
+import { useState } from 'react';
+import type { ClassId, StudentId } from '../../../data-api/ids.ts';
+import { readUnconfirmed } from '../../../data-api/returns.ts';
 import type { DraftsLeftOut, PrintedStudent } from '../../../data-api/rubricPrints.ts';
-import { readDraftsLeftOut } from '../../../data-api/rubricPrints.ts';
+import { readDraftsLeftOut, returnLeftOut } from '../../../data-api/rubricPrints.ts';
 import { useQuestion } from '../../../ui/useQuestion.tsx';
+import { useWaiting } from '../../../ui/useWaiting.ts';
 import type { RubricChoices } from '../model/choices.ts';
 import { mayBePrinted } from '../model/choices.ts';
 import { LABELS } from '../model/labels.ts';
+import { confirmReturns } from './confirmReturns.ts';
 import type { DraftsAnswer } from './Drafts.tsx';
-import { returnFirst } from './returnFirst.ts';
 
 const STALE = { title: LABELS.printRubrics, message: LABELS.printAnyway, yes: LABELS.print };
 
-/** The print waiting for the server, if any. Another choice ends it, and so does closing the box. */
-function useWait() {
-  const latest = useRef<symbol | null>(null);
-  const [isWaiting, setIsWaiting] = useState(false);
-  const end = () => {
-    latest.current = null;
-    setIsWaiting(false);
-  };
-  useEffect(
-    () => () => {
-      latest.current = null;
-    },
-    [],
-  );
-  return {
-    isWaiting,
-    end,
-    /** Answers with whether it is still wanted. */
-    begin: () => {
-      const mine = Symbol();
-      latest.current = mine;
-      setIsWaiting(true);
-      return () => latest.current === mine;
-    },
-  };
-}
-
-/** In a class that holds grades, Print asks first about any draft it would leave out. */
+/** In a class that holds grades, Print asks first about any draft it would leave out, and waits for the server where a Return
+    of one it would print is still on its way. Another choice ends that print, and so does closing the box. */
 export function useDrafts(
   classId: ClassId,
   choices: RubricChoices,
@@ -49,11 +25,14 @@ export function useDrafts(
   const [drafts, setDrafts] = useState<DraftsLeftOut | null>(null);
   const [failed, setFailed] = useState('');
   const { box: question, ask } = useQuestion();
-  const { isWaiting, begin, end } = useWait();
-  const returnThenPrint = async (of: DraftsLeftOut) => {
-    if (!assessmentId) return;
+  const { isWaiting, begin, end } = useWaiting();
+  const ids = mayBePrinted(choices, students);
+  const onItsWay = () => (assessmentId && !isBlank ? readUnconfirmed(classId, assessmentId, ids) : []);
+  const [before, setBefore] = useState<readonly StudentId[]>([]);
+  const print = async (returned: readonly StudentId[]) => {
+    if (!assessmentId || !returned.length) return onReady();
     const isWanted = begin();
-    const how = await returnFirst(classId, assessmentId, of, async () => isWanted() && ask(STALE));
+    const how = await confirmReturns(classId, assessmentId, returned, async () => isWanted() && ask(STALE));
     if (!isWanted()) return;
     end();
     if (how === 'print') onReady();
@@ -69,15 +48,18 @@ export function useDrafts(
       end();
     },
     ask: () => {
-      const ids = mayBePrinted(choices, students);
       const found = assessmentId && !isBlank ? readDraftsLeftOut(classId, assessmentId, ids) : null;
+      setFailed('');
+      setBefore(onItsWay());
       if (found) setDrafts(found);
-      else onReady();
+      else print(onItsWay()).catch(reportError);
     },
     answer: (answer: DraftsAnswer) => {
       setDrafts(null);
-      if (answer === 'without') onReady();
-      if (answer === 'return' && drafts) returnThenPrint(drafts).catch(reportError);
+      if (answer === 'cancel' || !drafts || !assessmentId) return;
+      if (answer === 'return' && !returnLeftOut(classId, assessmentId, drafts)) setFailed(LABELS.returnFailed);
+      // Those on their way when Print was pressed too: one refused while the question was up is a draft again.
+      else print([...before, ...onItsWay()]).catch(reportError);
     },
   };
 }

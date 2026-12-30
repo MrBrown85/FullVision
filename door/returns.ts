@@ -1,6 +1,7 @@
 // Giving students their grades on a piece of work, and taking them back, in a class that holds grades until the teacher
 // returns them.
 import type { ReturnLists, Returned, ReturnState, RunToReturn, ToReturn } from '../data-api/returns.ts';
+import { markKey } from '../layer/change.ts';
 import { dropChange, lastChange, remember } from '../data-api/undo.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
@@ -169,6 +170,25 @@ export function returnGrades(classId: ClassId, assessmentId: AssessmentId, stude
   if (waiting.length) give(classId, assessmentId, waiting);
   return waiting.length > 0;
 }
+
+/** Those whose grade on the work was returned here, where the server has yet to answer. It reads as returned, and the server
+    can still refuse it: what prints it waits for the answer. */
+export function readUnconfirmed(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+): readonly StudentId[] {
+  const lastReturn = (student: StudentId) =>
+    layer()
+      .changes.waitingOn(classId, markKey({ student, work: assessmentId }))
+      .filter(({ part }) => part === 'return')
+      .at(-1);
+  return studentIds.filter(id => lastReturn(id)?.put === true);
+}
+
+/** Whether any of these students' grades on the work is a draft now. */
+export const hasDraft = (classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]): boolean =>
+  studentIds.some(studentId => isDraft({ classId, studentId, assessmentId }));
 
 /** One already on its way back is left out. */
 export const readReturned = kept(

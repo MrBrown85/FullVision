@@ -7,7 +7,7 @@ import { assessmentInYearToDate, readAsOfTerm } from '../shared/calc.ts';
 import { getAssignedAssessments } from '../shared/data-assessments.ts';
 import { ensureClassFresh } from '../shared/data-class-bundle.ts';
 import { inTime } from '../shared/whole-class.ts';
-import { readToReturn, returnGrades } from './returns.ts';
+import { hasDraft, readToReturn, returnGrades } from './returns.ts';
 import { holdsGrades } from './waiting.ts';
 
 export interface DraftsLeftOut {
@@ -19,6 +19,12 @@ export interface DraftsLeftOut {
     /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
     readonly who: string;
   }[];
+}
+
+/** A piece of work, and those whose Return of it the server has yet to answer for. */
+export interface Unconfirmed {
+  readonly assessmentId: AssessmentId;
+  readonly students: readonly StudentId[];
 }
 
 /** The drafts these students' reports leave out, on the work this report counts, with those of anyone graded in a group with
@@ -44,14 +50,22 @@ export function draftsLeftOut(
   return count ? { count, pieces } : null;
 }
 
-/** Whether none of those is a draft now. A Return is laid on at once, and comes off again if the server refuses it. */
-export const areReturned = (classId: ClassId, { pieces }: DraftsLeftOut): boolean =>
-  pieces.every(({ assessmentId, students }) => !readToReturn(classId, assessmentId, students));
+/** The grades on these students' reports whose Return the server has yet to answer for (door/reportPrint.ts). None: this
+    layer takes a Return as done. */
+export const readUnconfirmedIn = (
+  _classId: ClassId,
+  _report: number,
+  _studentIds: readonly StudentId[],
+): readonly Unconfirmed[] => [];
+
+/** Whether the server has refused any of those since: it is a draft again. */
+export const isAnyRefused = (classId: ClassId, returns: readonly Unconfirmed[]): boolean =>
+  returns.some(({ assessmentId, students }) => hasDraft(classId, assessmentId, students));
 
 /** Returns exactly those. False when any is still a draft after it: then nothing may print. */
-export function returnDrafts(classId: ClassId, drafts: DraftsLeftOut): boolean {
-  for (const { assessmentId, students } of drafts.pieces) returnGrades(classId, assessmentId, students);
-  return areReturned(classId, drafts);
+export function returnDrafts(classId: ClassId, { pieces }: DraftsLeftOut): boolean {
+  for (const { assessmentId, students } of pieces) returnGrades(classId, assessmentId, students);
+  return pieces.every(({ assessmentId, students }) => !readToReturn(classId, assessmentId, students));
 }
 
 /** Whether the class is known to be as the server has it now. Offline it never is. */

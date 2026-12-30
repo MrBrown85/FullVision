@@ -8,8 +8,8 @@ import type { CopyListed, ToKeep } from '../../../data-api/reportCopies.ts';
 import { keepCopy, openCopy, readCopies, readPrinted } from '../../../data-api/reportCopies.ts';
 import { readReportBadges, readReportRoster } from '../../../data-api/reportRoster.ts';
 import type { RosterBadge } from '../../../data-api/roster.ts';
-import type { DraftsLeftOut } from '../../../data-api/reportPrint.ts';
-import { areReturned, draftsLeftOut, returnDrafts } from '../../../data-api/reportPrint.ts';
+import type { DraftsLeftOut, Unconfirmed } from '../../../data-api/reportPrint.ts';
+import { draftsLeftOut, isAnyRefused, readUnconfirmedIn, returnDrafts } from '../../../data-api/reportPrint.ts';
 import { draftsTitle } from '../model/printing.ts';
 
 interface DraftPiece {
@@ -23,25 +23,26 @@ interface DraftsAsked {
   readonly pieces: readonly DraftPiece[];
 }
 
-interface DraftsOf {
+/** The last press of Print. */
+interface Press {
   readonly classId: ClassId;
-  readonly drafts: DraftsLeftOut;
+  readonly report: number;
+  readonly students: readonly StudentId[];
+  /** The drafts the teacher was asked about: exactly those are returned. */
+  readonly drafts: DraftsLeftOut | null;
+  /** The Returns the server has yet to answer for, this print's and any before it. */
+  readonly returned: readonly Unconfirmed[];
 }
+let press: Press | null = null;
 
-/** The drafts the teacher was last asked about: exactly those are returned. */
-let asked: DraftsOf | null = null;
-/** Those returned for the print under way. */
-let returned: DraftsOf | null = null;
-
-/** Null when these reports leave out none. */
+/** Asked at each press of Print. Null when these reports leave out none. */
 export function readDraftsLeftOut(
   classId: ClassId,
   report: number,
   students: readonly StudentId[],
 ): DraftsAsked | null {
   const drafts = draftsLeftOut(classId, report, students);
-  asked = drafts && { classId, drafts };
-  returned = null;
+  press = { classId, report, students, drafts, returned: readUnconfirmedIn(classId, report, students) };
   return (
     drafts && {
       title: draftsTitle(drafts.count),
@@ -52,14 +53,16 @@ export function readDraftsLeftOut(
 
 /** Returns the ones asked about. False when any is still a draft after it: then nothing may print. */
 export function draftsReturned(): boolean {
-  const last = asked;
-  asked = null;
-  returned = last;
-  return last !== null && returnDrafts(last.classId, last.drafts);
+  const last = press;
+  if (!last?.drafts || !returnDrafts(last.classId, last.drafts)) return false;
+  const { classId, report, students, returned } = last;
+  press = { ...last, drafts: null, returned: [...returned, ...readUnconfirmedIn(classId, report, students)] };
+  return true;
 }
 
-/** False when the server has refused that Return since: then nothing may print. */
-export const isStillReturned = (): boolean => !returned || areReturned(returned.classId, returned.drafts);
+/** Asked once the class is up to date, or the teacher prints all the same. False when the server has refused a Return this
+    print waited for: then nothing may print. */
+export const isStillReturned = (): boolean => !press || !isAnyRefused(press.classId, press.returned);
 
 interface GradesBeside {
   readonly studentId: StudentId;
