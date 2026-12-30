@@ -96,7 +96,7 @@ extension Engine {
   }
 
   private func forget(_ key: String?) {
-    guard !isStopped else { return }
+    guard !isStopped, context != nil else { return }
     context.objectForKeyedSubscript("__lsForget").call(withArguments: [key ?? NSNull()])
   }
 

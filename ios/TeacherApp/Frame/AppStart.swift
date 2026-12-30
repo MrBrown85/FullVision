@@ -105,8 +105,9 @@ private struct SignInShut: View {
   }
 }
 
-/// The whole screen while the work kept on this phone can't be opened, as on the Mac (TeacherDesk's StoreShut).
-private struct StoreShut: View {
+/// The whole screen while the work kept on this phone can't be opened, or has no room to be, as on the Mac (TeacherDesk's
+/// StoreShut).
+struct StoreShut: View {
   let tryAgain: () -> Void
 
   var body: some View {
