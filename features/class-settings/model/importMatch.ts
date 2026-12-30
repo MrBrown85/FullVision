@@ -88,8 +88,9 @@ export function matchRows(
   // With only a last name, what they are called may have come or gone since. Classmates known by a whole name are found first.
   for (const student of unknown) {
     const isOnly = ({ only }: Known): boolean => only !== '' && plain(only) === plain(student.lastName);
-    const known = student.firstName ? undefined : all.find(each => isFree(each) && isOnly(each));
-    if (known) settle(student, known);
+    const [known, another] = student.firstName ? [] : all.filter(each => isFree(each) && isOnly(each));
+    // With two it could be, a guess could put one student's details on the other.
+    if (known && !another) settle(student, known);
     else fresh.push(student);
   }
   const inOrder = students.filter(student => fresh.includes(student));
