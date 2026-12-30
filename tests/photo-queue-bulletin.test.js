@@ -414,10 +414,19 @@ describe('the photo queue keeps a bulletin’s pages as a third kind of record',
     expect((await Q.wipe()).ok).toBe(true);
     expect(store.count()).toBe(0);
     expect(Q.stats().queued).toBe(0);
-    // shared/supabase.ts signs out through PhotoQueue.wipe(), and its own wipe takes every gb- key (the waiting bulletins).
-    const supa = appSource(resolve(root, 'shared/supabase.ts'));
-    expect(supa).toMatch(/q\.wipe\(\)/);
-    expect(supa).toContain("key.startsWith('gb-')");
+    // Its own wipe takes every gb- key: the waiting bulletins.
+    expect(appSource(resolve(root, 'shared/supabase.ts'))).toContain("key.startsWith('gb-')");
+  });
+
+  // Which photos Sign Out asks to keep: new-sign-out-photos.test.js.
+  it('Sign Out deletes the pages of the teacher who leaves, and keeps another teacher’s', async () => {
+    let teacher = 'another';
+    open({ owner: () => teacher });
+    await Q.addBulletin({ course: COURSE, key: fileId(2) }, [page(2)]);
+    teacher = 'leaving';
+    await Q.addBulletin({ course: COURSE, key: KEY }, [page(1)]);
+    expect((await Q.wipe({ keep: owner => owner !== 'leaving' })).ok).toBe(true);
+    expect(store.metas().map(({ owner, ids }) => [owner, ids.key])).toEqual([['another', fileId(2)]]);
   });
 });
 
