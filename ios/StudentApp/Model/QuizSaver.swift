@@ -22,6 +22,8 @@ final class QuizSaver {
   private var lastAt: Date?
   /// Questions whose answer the server refused (a Short Answer too long for it): not saved until the student changes it.
   private(set) var refused: Set<String> = []
+  /// Sending by itself with the quiz not open (pickUp): one go, and nothing is tried again before the next read.
+  private var alone = false
 
   init(id: String, home: Quizzes) { (self.id, self.home) = (id, home) }
 
@@ -47,6 +49,17 @@ final class QuizSaver {
     }
     if !waiting.isEmpty { persist() }
     return restored
+  }
+
+  /// The class was read and this quiz is not open: what an earlier visit left waiting goes now, once, as it was kept.
+  /// Each answer is let go of or kept by the rules of any other save; one that did not go waits for the next read.
+  func pickUp() async {
+    (stopped, offline, backoff, alone) = (false, false, 0, true)
+    waiting = home.waiting?.read(home.me.enrollment, id, as: [String: Waiting].self) ?? [:]
+    await withTaskGroup(of: Void.self) { group in
+      for qid in waiting.keys { group.addTask { await self.run(qid) } }
+    }
+    stop()
   }
 
   /// An answer changed: kept on the device now, and sent once the student pauses (a press waits less than typing).
@@ -135,7 +148,7 @@ final class QuizSaver {
   }
 
   private func again(_ wait: Double) {
-    guard retry == nil, !stopped else { return }
+    guard retry == nil, !stopped, !alone else { return }
     let seconds = wait > 0 ? wait : min(3 * pow(2, Double(backoff)), 30)
     backoff += 1
     retry = Task { [weak self] in
