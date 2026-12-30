@@ -11,7 +11,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 
 // Names no other class here has.
 const NAMES = {
-  Ada: 'Ada Ash', // scored with Bly
+  Asa: 'Asa Ash', // scored with Bly
   Bly: 'Bly Birch',
   Cas: 'Cas Cedar', // scored with Dov, who is then graded separately with a 0
   Dov: 'Dov Dogwood',
@@ -21,12 +21,12 @@ const NAMES = {
   Hal: 'Hal Hazel', // no score, and Missing
 };
 const FIRST = Object.keys(NAMES);
-const POINTS = { Ada: 15, Bly: 15, Cas: 12, Dov: 0, Eli: 0.5, Fay: 18, Gil: null, Hal: null };
+const POINTS = { Asa: 15, Bly: 15, Cas: 12, Dov: 0, Eli: 0.5, Fay: 18, Gil: null, Hal: null };
 const STATUS = { Fay: 'LATE', Hal: 'NS' };
 /** Worked by hand: a score above 0 is Complete, all of the one point it is out of. Missing counts as 0. (Today's app shows
     Complete for half a point too, and counts half of it.) */
-const MARKS = { Ada: '✓', Bly: '✓', Cas: '✓', Dov: '✗', Eli: '✓', Fay: '✓' };
-const PERCENTS = { Ada: 100, Bly: 100, Cas: 100, Dov: 0, Eli: IS_NEW ? 100 : 50, Fay: 100, Hal: 0 };
+const MARKS = { Asa: '✓', Bly: '✓', Cas: '✓', Dov: '✗', Eli: '✓', Fay: '✓' };
+const PERCENTS = { Asa: 100, Bly: 100, Cas: 100, Dov: 0, Eli: IS_NEW ? 100 : 50, Fay: 100, Hal: 0 };
 
 async function type(page, who, score) {
   await chooseCell(await cell(page, NAMES[who], TITLE));
@@ -83,7 +83,7 @@ async function classWith(database, scoring) {
     places[first] = (await database.call('create_student_and_enroll', who)).enrollment_id;
   }
   const pairs = [
-    [places.Ada, places.Bly],
+    [places.Asa, places.Bly],
     [places.Cas, places.Dov],
   ];
   await database.call('save_collab', { p_id: work, p_mode: 'pairs', p_config: { pairs } });
@@ -103,7 +103,7 @@ test('work changed from Points to Complete/Incomplete keeps who had a score', as
   test.slow();
   const { course, work, stored } = await classWith(database, { p_score_mode: 'points', p_max_points: 20 });
   await openClass(page, course);
-  await type(page, 'Ada', 15);
+  await type(page, 'Asa', 15);
   await type(page, 'Cas', 12);
   await (await cell(page, NAMES.Cas, TITLE)).click();
   await grader(page)
@@ -120,7 +120,7 @@ test('work changed from Points to Complete/Incomplete keeps who had a score', as
   await expect.poll(stored).toEqual(start);
   await openClass(page, course);
   const before = await shown(page);
-  expect(before.Ada[1]).toBe('75');
+  expect(before.Asa[1]).toBe('75');
 
   await change(page, course, work, 'Complete/Incomplete');
   const after = async () => {
@@ -151,7 +151,7 @@ test('work changed from Complete/Incomplete to Points has no grade until a score
   test.skip(!IS_NEW, 'today’s app gives 1 point for a Complete');
   test.slow();
   const { course, work, stored } = await classWith(database, { p_score_mode: 'complete' });
-  const marked = { Ada: 'Complete', Cas: 'Complete', Eli: 'Incomplete', Fay: 'Complete' };
+  const marked = { Asa: 'Complete', Cas: 'Complete', Eli: 'Incomplete', Fay: 'Complete' };
   await openClass(page, course);
   for (const [first, name] of Object.entries(marked)) {
     await (await cell(page, NAMES[first], TITLE)).click();
