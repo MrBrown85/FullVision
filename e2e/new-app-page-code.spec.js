@@ -84,7 +84,10 @@ test.describe('with no copy kept on the device', () => {
     ['goes silent', 'silent'],
   ])
     test(`every page opens after the internet ${how}`, async ({ page }) => {
+      // Not when the network is quiet: a slow machine is quiet before it asks for Reporting's code.
+      const came = page.waitForEvent('requestfinished', asked => PAGE_CODE.test(asked.url()));
       await opened(page);
+      await came;
       await page.waitForLoadState('networkidle');
       server.is = is;
       for (const name of ['Assignments', 'Reporting', 'Observations', 'Dashboard']) {
