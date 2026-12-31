@@ -18,8 +18,14 @@ import {
 } from './helpers/kept-answers.js';
 import { onThatDay, openOnDoor } from './helpers/kept-class.js';
 
+/**
+ * The old app forgot a piece's Factor in a Decaying Average once a newer score came, so its answers for a class with both
+ * are wrong. bc-rules/cases.md (C18 to C20) and grade-laws.test.js hold those.
+ */
+const FACTOR_FORGOTTEN = ['by dice 6, Both'];
 /** The new layer keeps no mark on work that is gone. */
-const classesOf = name => answersOf(name).filter(([, made]) => !made.isTodaysOnly);
+const classesOf = name =>
+  answersOf(name).filter(([row, made]) => !made.isTodaysOnly && !FACTOR_FORGOTTEN.includes(row));
 
 let pages;
 let parts;
@@ -31,11 +37,10 @@ beforeEach(onThatDay);
 afterAll(() => vi.useRealTimers());
 
 /**
- * Left out until it is settled: in these two the new layer's file has one figure the old one does not. A Letter class's
- * column where everyone who counts is Missing ends in "0.0", not "0%"; and a student in a Both class with a level set by
- * hand and no marks has no Final %, where the old file had what the level counts as.
+ * Left out until it is settled: the new layer's file has one figure the old one does not. A Letter class's column where
+ * everyone who counts is Missing ends in "0.0", not "0%".
  */
-const FILE_DIFFERS = ['a rubric, Letter', 'by dice 6, Both'];
+const FILE_DIFFERS = ['a rubric, Letter'];
 
 async function opened(name, made) {
   const classId = await openOnDoor(`door ${name}`, made, parts);
