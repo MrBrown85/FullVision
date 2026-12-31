@@ -44,8 +44,10 @@ struct ObserveTests {
     let sent = try await first.door.rules.phoneSent(draft, keepsStarter: false)
     #expect(sent.isDone)
     #expect(sent.draft.isBlank)
-    let made = try await notes(first).filter { $0.card.text == "Led the lab" }
+    let made = try await notes(first).filter { $0.words.text == "Led the lab" }
     #expect(Set(made.map(\.card.studentId)) == [one.id, two.id])
+    // A Concern: its words wait for Show, and are there all the same.
+    #expect(made.allSatisfy { $0.card.isCovered })
     #expect(made.allSatisfy { $0.words.type == .concern && $0.words.context == .smallGroup })
 
     let hers = try #require(made.first { $0.card.studentId == one.id }?.card)

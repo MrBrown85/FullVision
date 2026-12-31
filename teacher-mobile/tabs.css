@@ -371,7 +371,7 @@ button.m-tabbar-class {
   padding: 0 8px;
   border: none;
   background: none;
-  color: var(--active);
+  color: var(--link);
   font: inherit;
   font-weight: 600;
 }

@@ -51,7 +51,7 @@ export function toggle(button: Element): void {
 }
 
 /** Every tap on Show or Hide. In the capture phase, so it never also opens the card under it. */
-export function watchShow(page: Document): void {
+function watchShow(page: Document): void {
   page.addEventListener(
     'click',
     event => {
@@ -64,3 +64,5 @@ export function watchShow(page: Document): void {
     true,
   );
 }
+
+watchShow(document);

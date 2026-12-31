@@ -172,7 +172,7 @@ import './tab-students.ts';
 import './observe-notes.ts';
 import './observe-follow-ups.ts';
 import './observe-pills.ts';
-import { watchShow } from './private-words.ts';
+import './private-words.ts';
 import './concerns-sheet.ts';
 import './tab-observe.ts';
 import './sweep.ts';
@@ -274,8 +274,6 @@ import './tab-room.ts';
 import './redraw.ts';
 import './sign-in.ts';
 import './shell.ts';
-
-watchShow(document);
 
 // Every file above has run: shared/entry-guard.js finds this and stays out of the way.
 document.documentElement.setAttribute('data-fv-entry-ran', '');
