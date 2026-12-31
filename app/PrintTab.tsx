@@ -95,7 +95,7 @@ function useHidden(page: PrintReportsPage) {
 
 /** Marks the class list: whose report is on screen, and who has something to see to. */
 function useClassList(
-  { classId, filled, hear, shown, view, picks }: PrintReportsPage,
+  { classId, filled, shown, view, picks }: PrintReportsPage,
   isListHidden: boolean,
   setIsListHidden: (isHidden: boolean) => void,
 ): void {
@@ -112,15 +112,8 @@ function useClassList(
   );
   useTellList(
     useMemo(
-      () => ({
-        classId,
-        shown: id,
-        badges,
-        waiting: hear.needsApproval,
-        isListHidden,
-        showList: () => setIsListHidden(false),
-      }),
-      [classId, id, badges, hear, isListHidden, setIsListHidden],
+      () => ({ classId, shown: id, badges, isListHidden, showList: () => setIsListHidden(false) }),
+      [classId, id, badges, isListHidden, setIsListHidden],
     ),
   );
 }

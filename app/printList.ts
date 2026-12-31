@@ -10,8 +10,6 @@ interface OnTab {
   readonly shown: StudentId | null;
   /** In place of the grade of those whose report needs something said of it. */
   readonly badges: ReadonlyMap<StudentId, Badge>;
-  /** Those whose comment prints and is not approved. */
-  readonly waiting: ReadonlySet<StudentId>;
   readonly isListHidden: boolean;
   /** The list's own button brings the list back alone. */
   readonly showList: () => void;
