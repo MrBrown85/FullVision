@@ -2,7 +2,6 @@
 import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
 import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, THIRD, USUAL, valueOf } from '../layer/grades/scale.ts';
 import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
-import { html } from './html.ts';
 
 export interface Course {
   id: string;
@@ -497,11 +496,12 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
 /* The % beside a points input, marked "bonus" above the maximum. `digits`
    1 prints one decimal (85.9%), anything else a whole % (86%), a half
    rounding up (57.5% is 58%). Returns HTML; empty when there is no score. */
+// html-safe: a figure and a % sign
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
   var pct = pointsPercent(v, max);
-  const bonus = v > max && html`<span class="gb-pts-bonus">bonus</span>`;
-  return String(html`${digits ? figure(pct) + '%' : percentText(pct)}${bonus}`);
+  var html = digits ? figure(pct) + '%' : percentText(pct);
+  return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 
 /* A points score as people write it: 33.5, 8, 12.25 — never 33.50 or 8.00. */
