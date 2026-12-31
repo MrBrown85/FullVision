@@ -28,10 +28,9 @@ import Testing
     let (session, entry) = await signIn()
     #expect(session.page?.name == "Science 8" && entry.typed == "P3R8-WDK4")
     #expect(store.kept == SignedIn(token: "demo", enrollment: session.page?.enrollment ?? ""))
-    #expect(
-      await server.asked.filter { !["bulletins", "quiz-list", "group-work", "rec-list"].contains($0) } == [
-        "card P3R8WDK4", "verify P3R8WDK4", "page",
-      ])
+    // Each once, in this order. The page asks for its lists in the background, at any time.
+    let opening = await server.asked.filter { ["card", "verify", "page"].contains(String($0.prefix { $0 != " " })) }
+    #expect(opening == ["card P3R8WDK4", "verify P3R8WDK4", "page"])
   }
 
   @Test func openingTheAppAgainNeedsNoCard() async {

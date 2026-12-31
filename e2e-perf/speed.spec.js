@@ -1,10 +1,8 @@
 /**
- * Speed recorder: load time and click response on a class of 30 students by
- * 60 assessments, every cell scored, and (the "Work in" rows) on Demo Mode's
- * class with its student page on and about 620 pieces of student work in, as
- * History 12 was on Nov 13, 2026, when filed scans made every page that
- * shows work slow and no test had a class like it. It records numbers; it
- * never fails on them. A test fails only when a page does not draw at all.
+ * Speed recorder: load time and click response of the phone page, on a class
+ * of 30 students by 60 assessments with every cell scored, and of the student
+ * page. It records numbers; it never fails on them. A test fails only when a
+ * page does not draw at all.
  * What does fail is e2e-perf/new-app.spec.js, for the computer app.
  *
  * Run: npx playwright test --config=playwright.perf.config.js
@@ -15,57 +13,73 @@
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
-import { mockAuth, seedCourse, seedStudents, seedAssessments, seedScores, TEST_STUDENTS } from '../e2e/helpers.js';
 
-const STUDENTS = Array.from({ length: 30 }, (_, i) => ({
-  ...TEST_STUDENTS[0],
-  id: 'stu-' + String(i + 1).padStart(3, '0'),
-  firstName: 'Student' + (i + 1),
-  preferred: 'Student' + (i + 1),
-  lastName: 'L' + String(i + 1).padStart(2, '0'),
-  sortName: 'L' + String(i + 1).padStart(2, '0') + ' Student' + (i + 1),
-  studentNumber: String(2000 + i),
-}));
-const TAGS = ['QAP', 'PI', 'IP'];
-const ASSESSMENTS = Array.from({ length: 60 }, (_, i) => {
-  const day = new Date(Date.UTC(2026, 8, 3 + i)).toISOString().slice(0, 10);
-  return {
-    id: 'assess-' + String(i + 1).padStart(3, '0'),
-    title: 'Task ' + (i + 1),
-    date: day,
-    type: i % 3 === 0 ? 'formative' : 'summative',
-    tagIds: [TAGS[i % 3]],
-    evidenceType: '',
-    notes: '',
-    coreCompetencyIds: [],
-    rubricId: '',
-    scoreMode: '',
-    maxPoints: 0,
-    weight: 1,
-    dueDate: '',
-    collaboration: 'individual',
-    moduleId: '',
-    pairs: [],
+/** The first by last name in Demo Mode's class, so theirs is the card in front. */
+const FIRST = 'st1';
+const levelOf = (student, piece) => 1 + ((student + piece) % 4);
+
+// perf-ab runs this file on its base too, and one from before Dec 31 2026 has the class in door/.
+const SAMPLE = ['data-api', 'door'].map(folder => `${folder}/sampleClass.json`).find(file => fs.existsSync(file));
+const OLD_PIECES = JSON.parse(fs.readFileSync(SAMPLE, 'utf8')).things.filter(({ thing }) => thing === 'assessment');
+
+/** What makes Demo Mode's class 30 students by 60 assessments, every cell scored: three more students, and 60 pieces in the
+    place of its own. */
+function bigClass() {
+  const put = (thing, id, fields) =>
+    Object.entries({ here: true, ...fields }).map(([part, value]) => ({ thing, id, part, put: value }));
+  const more = [28, 29, 30].flatMap(n => [
+    ...put('person', `st${n}-person`, { firstName: `Student${n}`, lastName: `Z${n}`, preferred: `Student${n}` }),
+    ...put('student', `st${n}`, { person: `st${n}-person`, position: n, designations: [], isFlagged: false }),
+  ]);
+  const students = Array.from({ length: 30 }, (_, at) => `st${at + 1}`);
+  const pieces = Array.from({ length: 60 }, (_, at) => ({
+    id: `assess-${String(at + 1).padStart(3, '0')}`,
+    title: `Task ${at + 1}`,
+    assigned: new Date(Date.UTC(2026, 8, 3 + at)).toISOString().slice(0, 10),
+    competencies: [['QP1', 'PC2', 'CM1'][at % 3]],
+  }));
+  const own = { category: 'sci8-cat-labs', isDraft: false, position: 0, scoring: 'levels', core: [], factor: 1 };
+  const how = {
+    way: 'alone',
     groups: [],
-    excludedStudents: [],
-    created: day + 'T12:00:00.000Z',
+    leftOut: [],
+    eachStudent: [],
+    takes: [],
+    afterDue: 'keep',
+    groupWork: 'each',
   };
-});
-const SCORES = Object.fromEntries(
-  STUDENTS.map((s, si) => [
-    s.id,
-    Object.fromEntries(
-      ASSESSMENTS.map((a, ai) => [a.id, { [a.tagIds[0]]: { score: 1 + ((si + ai) % 4), date: a.date } }]),
+  return [
+    ...OLD_PIECES.map(({ id }) => ({ thing: 'assessment', id, part: 'here', put: false })),
+    ...more,
+    ...pieces.flatMap(({ id, ...fields }) => put('assessment', id, { ...own, ...how, ...fields })),
+    ...students.flatMap((student, s) =>
+      pieces.map(({ id, competencies: [competency] }, p) => {
+        return { student, work: id, part: 'level', competency, put: { level: levelOf(s, p), sign: 0 } };
+      }),
     ),
-  ]),
-);
+  ];
+}
 
+/** Writes it into Demo Mode's log (layer/demo/log.ts), as if a visitor had made it, with Demo Mode on. From a page of no
+    files, so the phone page is still loaded from nothing. */
 async function seedBigClass(page) {
-  await mockAuth(page);
-  await seedCourse(page);
-  await seedStudents(page, STUDENTS);
-  await seedAssessments(page, ASSESSMENTS);
-  await seedScores(page, SCORES);
+  await page.route('**/nothing-yet', route => route.fulfill({ contentType: 'text/html', body: '' }));
+  await page.goto('/nothing-yet');
+  await page.evaluate(async edits => {
+    localStorage.setItem('gb-demo-mode', '1');
+    localStorage.setItem('gb-demo-mode-token', crypto.randomUUID());
+    const open = indexedDB.open('fullvision demo log', 1);
+    open.onupgradeneeded = () => {
+      for (const store of ['about', 'files']) open.result.createObjectStore(store);
+      open.result.createObjectStore('entries', { autoIncrement: true });
+    };
+    await new Promise((done, failed) => Object.assign(open, { onsuccess: done, onerror: failed }));
+    const write = open.result.transaction('entries', 'readwrite');
+    const sent = { device: 'perf', changes: [{ id: 'perf-big-class', age: 0, edits }] };
+    write.objectStore('entries').add({ at: Date.now(), classId: 'sci8', sent });
+    await new Promise((done, failed) => Object.assign(write, { oncomplete: done, onerror: failed }));
+    open.result.close();
+  }, bigClass());
   await slowDown(page);
 }
 
@@ -155,7 +169,7 @@ test.afterAll(() => {
   if (process.env.GITHUB_STEP_SUMMARY && rows.length) {
     const keys = [...new Set(rows.flatMap(Object.keys))];
     const md =
-      '## Speed (30 students x 60 assessments; "Work in": Demo Mode with 620 pieces of work)\n\n| ' +
+      '## Speed (30 students x 60 assessments)\n\n| ' +
       keys.join(' | ') +
       ' |\n|' +
       keys.map(() => ' --- ').join('|') +
@@ -203,9 +217,9 @@ test('Phone grade tab', async ({ page }, testInfo) => {
   // waits for the button to stop moving before it taps, so the slide was
   // counted as the tap (it read about 395 ms; S19-C10). A finger does not
   // wait: a tap during the slide scores at once.
-  // Student1 has a 2 on Task 30 (SCORES), so tapping 3 changes the mark, and
+  // The first student has a 2 on Task 30 (levelOf), so tapping 3 changes the mark, and
   // the 3 itself must light up (any lit level was already there).
-  const card = page.locator('.m-swiper-card[data-sid="stu-001"]');
+  const card = page.locator(`.m-swiper-card[data-sid="${FIRST}"]`);
   const level3 = card.locator('.m-score-btn[data-score="3"]');
   const level4 = card.locator('.m-score-btn[data-score="4"]');
   await expect(card.locator('.m-score-btn[data-score="2"]')).toHaveClass(/m-score-active/);
@@ -213,8 +227,8 @@ test('Phone grade tab', async ({ page }, testInfo) => {
   // shows the 3 (its fill then fades in over 0.15 s, which blocks nothing);
   // readyMs, the first moment after that frame the page is free to take the
   // next tap.
-  await page.evaluate(() => {
-    const btn = document.querySelector('.m-swiper-card[data-sid="stu-001"] .m-score-btn[data-score="3"]');
+  await page.evaluate(first => {
+    const btn = document.querySelector(`.m-swiper-card[data-sid="${first}"] .m-score-btn[data-score="3"]`);
     const tap = (window.__tap = {});
     document.addEventListener('click', e => (tap.at = e.timeStamp), { capture: true, once: true });
     const watch = () => {
@@ -225,7 +239,7 @@ test('Phone grade tab', async ({ page }, testInfo) => {
       ch.port2.postMessage(0);
     };
     requestAnimationFrame(watch);
-  });
+  }, FIRST);
   const score = await clickNumbers(
     page,
     () => level3.click(),
