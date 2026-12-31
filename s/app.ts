@@ -3,7 +3,7 @@
    S0-F3; the artboard's "Scan or Type Your Card", "Is This You? Birthday or
    Student Number" and "Is This You? Card Password"): the card's code, the
    identity check, then the student's page for one class, which opens on the
-   Assignments list (assignments.js).
+   Assignments list (assignments.ts).
 
    A card is not a slip. A slip opens one questionnaire or one report; a card
    opens the student's page for the course. A card's code is eight
@@ -36,7 +36,7 @@
    the device (localStorage, with the id of the class it opens and any end
    the server gave it: no name, code, birthday or grade). It lasts until
    the student taps Log Out (Colin, Dec 7: students use their own phones
-   and laptops; docs/decisions/2026-12-07-card-stays-signed-in.md). While
+   and laptops; docs/decisions/topics/student-page.md). While
    it lasts, opening the page again opens the student's page without the
    card. Any card recognised on the device signs the last student out
    first (Colin, Nov 9: "start fresh"), so two students on one device
@@ -50,6 +50,7 @@ import { StudentDemoLearning } from './demo-learning.ts';
 import {
   DEMO,
   DEMO_ANSWERS,
+  DEMO_TAGS,
   demoBirthday,
   demoCard,
   demoCategoryId,
@@ -125,7 +126,7 @@ export interface StudentAppState {
      file that moves to its own file can be handed it once. */
   const pageState = {} as StudentAppState; // each field is set below, before the page uses it
   shareDemoState(pageState);
-  StudentDemoLearning.configure({ demoCategoryId: demoCategoryId });
+  StudentDemoLearning.configure({ demoCategoryId: demoCategoryId, DEMO_TAGS: DEMO_TAGS });
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
@@ -140,12 +141,12 @@ export interface StudentAppState {
   const identityFields = StudentPage.identityFields;
   const verifyIdentity = StudentPage.verifyIdentity;
   const paint = StudentPage.paint;
-  // Text Size's words, and the classes that draw the page at a size (s/settings.js).
+  // Text Size's words, and the classes that draw the page at a size (s/settings.ts).
   const sizeOf = StudentSettings.sizeOf;
   const sizeClasses = StudentSettings.apply;
 
   // The page's state: student.js's own, handed over by share.
-  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.js at page start, before any use
+  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.ts at page start, before any use
 
   const TITLE = 'Student Page';
 
@@ -475,10 +476,10 @@ export interface StudentAppState {
 
   /* The frame every tab of the page sits in: the class and the gear
      (Settings), which stay in reach as the page scrolls, then the tab's
-     own body. assignments.js draws the first tab.
+     own body. assignments.ts draws the first tab.
 
      Switch Class and Add Card (the artboard's "Switching Classes")
-     are in Settings, the gear in the page's header (s/page-view.js): the
+     are in Settings, the gear in the page's header (s/page-view.ts): the
      classes this device's session has opened, the one showing ticked. The
      server sends the list with the page; it holds each class's name and
      block, the student's first name and, since S4-M1, how many pieces
@@ -531,7 +532,7 @@ export interface StudentAppState {
 
   /* { token, expires, enrollment, size, badge, kept }: the session this tab is showing. `expires` is
      its end as the server gave it, or '' for none: a card stays signed in until the student taps Log Out
-     (Colin, Dec 7; docs/decisions/2026-12-07-card-stays-signed-in.md). An end comes only from a server
+     (Colin, Dec 7; docs/decisions/topics/student-page.md). An end comes only from a server
      from before that. `size` is the Text Size and `badge` the App Icon Count chosen in Settings, which
      go with the session. `kept` is true once it is in localStorage, where the next visit and the
      device's other tabs read it (s/kept-sign-in.ts). Nothing else of the card path is stored. */
@@ -590,7 +591,7 @@ export interface StudentAppState {
     // Demo Mode has none, and a real student may have left theirs: it takes nothing (live-faults.md, G47).
     if (!pageState.S.demo) {
       dropSignIn(pageState.session, ended);
-      // Theirs too: a questionnaire's draft (student.js), and quiz answers still waiting to be saved (s/quiz.js).
+      // Theirs too: a questionnaire's draft (student.js), and quiz answers still waiting to be saved (s/quiz.ts).
       StudentPage.wipeCardDrafts();
       (StudentPage as StudentPageFull).quizLetGo?.();
     }
@@ -789,7 +790,7 @@ export interface StudentAppState {
 
   /* A returned piece counts as opened once its row has been on screen in a
      visible tab, and stayed there (Colin, Nov 10): the rule is
-     s/seen-watch.js's, which bulletins use too. assignments.js marks the
+     s/seen-watch.ts's, which bulletins use too. assignments.ts marks the
      rows that could be opened (data-unseen: returned, a result drawn, not
      opened since it came back). They are watched here; the ones read are
      told to the server in one call, once each in a session whatever the
@@ -1033,7 +1034,7 @@ export interface StudentAppState {
       return c.enrollmentId === enrollment;
     });
     if (!pageState.session || !known) return Promise.resolve();
-    // An answer on a quiz still waiting to be saved: asked about first (s/quiz.js).
+    // An answer on a quiz still waiting to be saved: asked about first (s/quiz.ts).
     if (
       enrollment !== pageState.session.enrollment &&
       (StudentPage as StudentPageFull).quizHeld &&
@@ -1063,7 +1064,7 @@ export interface StudentAppState {
   /* A tab, one of To Do, Sent and Back, or All Assignments. The page's data
      is already here: nothing is asked. The rows on screen change, so what
      is watched for "opened" starts again. */
-  /* What the student looks at on the page, as s/page-view.js reads it. */
+  /* What the student looks at on the page, as s/page-view.ts reads it. */
   const UI_KEYS = [
     'tab',
     'segment',
@@ -1079,17 +1080,17 @@ export interface StudentAppState {
     'marksOff',
     'workPages',
     'compare',
-    // A handout open in the page (Handouts and Links; s/handouts.js fetches its pages).
+    // A handout open in the page (Handouts and Links; s/handouts.ts fetches its pages).
     'handout',
     'handoutPiece',
     'handoutPage',
     'handoutPages',
-    // Save or Print, the sheet over an open handout (s/handouts.js).
+    // Save or Print, the sheet over an open handout (s/handouts.ts).
     'handoutMenu',
     // Settings (the gear) open, and the Text Size chosen there.
     'settings',
     'textSize',
-    // A bulletin's file open full size, and its page (s/bulletins-view.js).
+    // A bulletin's file open full size, and its page (s/bulletins-view.ts).
     'bulletinFile',
     'bulletinPage',
   ];
@@ -1133,7 +1134,7 @@ export interface StudentAppState {
   pageState.logoutAt = 0;
 
   /* A tab, one of To Do, Sent and Back, All Assignments, a filter, or a
-     piece's card. s/page-view.js says what each press changes (the preview
+     piece's card. s/page-view.ts says what each press changes (the preview
      answers the same presses the same way); the page's data is already
      here, so nothing is asked. The rows and cards on screen change, so
      what is watched for "opened" starts again. */
@@ -1150,9 +1151,9 @@ export interface StudentAppState {
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
-    // Settings slides in on the drawing that opens it (page-view.js).
+    // Settings slides in on the drawing that opens it (page-view.ts).
     if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
-    // To the top for a move; something closed goes back to where its list was (s/student.js).
+    // To the top for a move; something closed goes back to where its list was (s/student.ts).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
   }
@@ -1160,7 +1161,7 @@ export interface StudentAppState {
   /* ── Reflections (S4-F4; the Questionnaires tab until 2026-11-14) ── */
 
   /* Demo Mode's samples, in the shape the server's page is to send them
-     (s/questionnaire.js, demoFormList; shared/student-view.js reads them). */
+     (s/questionnaire.ts, demoFormList; shared/student-view.ts reads them). */
   function demoForms() {
     return (StudentPage as StudentPageFull).demoFormList(isoDay);
   }
@@ -1194,10 +1195,10 @@ export interface StudentAppState {
     });
   }
 
-  /* ── A real card's questionnaires (S4-F4) ──────────
+  /* ── A real card's questionnaires ──────────
      The routes of supabase/functions/student-submit/forms-routes.ts, through
      askClass: `forms` once the page is up (Reflections' list), `form` to
-     open one, `answer` to send (questionnaire.js).
+     open one, `answer` to send (questionnaire.ts).
      What `forms` answers is kept on the page's state with the student it is for, so
      Done, another student or another class leaves nothing behind. A
      function without these routes (bad_request) or a failed ask leaves the
@@ -1387,12 +1388,12 @@ export interface StudentAppState {
     watchRows();
   }
 
-  /* shared/student-grades.ts works out a result, and shared/constants.js names a rubric's levels. They are fetched here, when a screen that
+  /* shared/student-grades.ts works out a result, and shared/constants.ts names a rubric's levels. They are fetched here, when a screen that
      shows a grade is about to open, so a questionnaire or report slip never loads them (plan, section 5: the page
      stays light on a school Chromebook). A file already in is not fetched again; one that failed is tried again on
      the next call. whenGradesAreIn(true), on a card's Is This You?, only preloads them: they come down while the
      student types, and nothing runs them until the student is in (the import() made then finds them here).
-     student-data.js comes with the page; it is fetched here only for a copy of index.html from before student cards.
+     student-data.ts comes with the page; it is fetched here only for a copy of index.html from before student cards.
      Each is a module, fetched by its own import() with a literal path (es-modules-plan, slice 9); the first field is
      that path, for the preload and a retry's address, or on a built page the file vite.config.mjs says it is in. */
   const GRADE_FILES: Array<[string, () => boolean, () => Promise<unknown>]> = [
@@ -1417,7 +1418,7 @@ export interface StudentAppState {
       },
       () => import('../shared/student-grades.ts'),
     ],
-    // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
+    // What the page draws from; index.html names it, so it is fetched only for an older copy.
     [
       '../shared/student-view.ts',
       function () {
@@ -1503,7 +1504,7 @@ export interface StudentAppState {
      up (Is This You? with its button reading Checking, or the loading
      screen) until the page's data and calc.js are both in (`ask` waits for
      both), so the list is drawn once, with its results. If calc.js can't be
-     fetched the list still opens, without results (assignments.js says so
+     fetched the list still opens, without results (assignments.ts says so
      and offers Try Again). */
   function openPage() {
     if (!pageState.session) {
@@ -1515,10 +1516,10 @@ export interface StudentAppState {
     pageState.S.message = '';
     paint();
     let asked = ask('page', { session: mine.token, enrollment_id: mine.enrollment });
-    // With Bulletins on, `bulletins` is asked beside it and waited for a second at most (s/bulletins.js).
+    // With Bulletins on, `bulletins` is asked beside it and waited for a second at most (s/bulletins.ts).
     if ((StudentPage as StudentPageFull).bulletinsWith)
       asked = (StudentPage as StudentPageFull).bulletinsWith(mine, asked);
-    // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.js).
+    // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.ts).
     if ((StudentPage as StudentPageFull).quizzesWith) asked = (StudentPage as StudentPageFull).quizzesWith(mine, asked);
     return asked.then(function (res) {
       pageState.S.sending = false;
@@ -1532,7 +1533,7 @@ export interface StudentAppState {
         keepAgain(mine);
       }
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
-         class has one (s/bulletins.js, openingTab). The only place the opening tab is chosen: an answer
+         class has one (s/bulletins.ts, openingTab). The only place the opening tab is chosen: an answer
          that comes later never moves it, so the page never changes tab under the student's finger. */
       if (!pageState.S.page) {
         pageState.S.tab = (StudentPage as StudentPageFull).openingTab
@@ -1571,13 +1572,13 @@ export interface StudentAppState {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') cover();
       arm();
       watchRows();
-      // What the class takes, asked once the page is up (s/send.js): a class that takes no work stays as drawn.
+      // What the class takes, asked once the page is up (s/send.ts): a class that takes no work stays as drawn.
       if (!pageState.S.demo && typeof (StudentPage as StudentPageFull).pageOpened === 'function')
         (StudentPage as StudentPageFull).pageOpened();
-      // The handouts on the student's cards, fetched ahead so a tap opens them at once (s/handouts.js).
+      // The handouts on the student's cards, fetched ahead so a tap opens them at once (s/handouts.ts).
       if (!pageState.S.demo && typeof (StudentPage as StudentPageFull).warmHandouts === 'function')
         (StudentPage as StudentPageFull).warmHandouts();
-      // Its questionnaires (S4-F4): a function without the route leaves Reflections as drawn.
+      // Its questionnaires: a function without the route leaves Reflections as drawn.
       if (!pageState.S.demo) loadForms();
     });
   }
@@ -1586,14 +1587,14 @@ export interface StudentAppState {
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
   const CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {
-    page: 1, // read again when the student looks back (s/page-reread.js); its first read is openPage's
+    page: 1, // read again when the student looks back (s/page-reread.ts); its first read is openPage's
     work: 1,
     'send-start': 1,
     replace: 1,
     'send-finish': 1,
     unsend: 1,
     'file-links': 1,
-    // Mark Up and Reflect on Feedback (S9-W1, S10-W1; s/feedback.js).
+    // Mark Up and Reflect on Feedback (S9-W1, S10-W1; s/feedback.ts).
     feedback: 1,
     markup: 1,
     reflect: 1,
@@ -1603,33 +1604,33 @@ export interface StudentAppState {
     forms: 1,
     form: 1,
     answer: 1,
-    // Revisions and group work (S11-W1, S12-W1; s/send.js and s/feedback.js).
+    // Revisions and group work (S11-W1, S12-W1; s/send.ts and s/feedback.ts).
     'revise-start': 1,
     'revise-finish': 1,
     'revise-unsend': 1,
     'group-work': 1,
     'group-links': 1,
-    // Handouts (s/handouts.js): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
+    // Handouts (s/handouts.ts): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
     'handout-links': 1,
     'handout-file': 1,
     'handout-original': 1,
-    // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.js).
+    // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.ts).
     bulletins: 1,
     'bulletin-seen': 1,
     'bulletin-react': 1,
     'bulletin-files': 1,
-    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.js), and once returned what came back (Q5b).
+    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.ts), and once returned what came back (Q5b).
     quiz: 1,
     'quiz-save': 1,
     'quiz-send': 1,
     'quiz-list': 1,
     'quiz-result': 1,
-    'quiz-fix': 1, // Send Fixes (Corrections, 2026120802; s/quiz-fix.js)
-    // Write Your Work (2026112702; s/writing-drafts.js, s/send-writing.js): missing until Dec 1 2026.
+    'quiz-fix': 1, // Send Fixes (Corrections, 2026120802; s/quiz-fix.ts)
+    // Write Your Work (2026112702; s/writing-drafts.ts, s/send-writing.ts): missing until Dec 1 2026.
     writing: 1,
     'writing-save': 1,
     'writing-send': 1,
-    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
+    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.ts)
     'original-finish': 1,
   });
   Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
@@ -1740,12 +1741,12 @@ export interface StudentAppState {
     // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
     // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
     // samples keep it off too.
-    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
-    // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
+    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group.
+    // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned,
     // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
-    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js). #demo-card-fix: the
-    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.js).
+    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.ts). #demo-card-fix: the
+    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.ts).
     const m =
       /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|fix|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
@@ -1767,7 +1768,7 @@ export interface StudentAppState {
     pageState.adding = null;
     pageState.S.demo = true;
     pageState.S.demoSend = ['', 'send', 'reflect', 'group', 'revise', 'fix'].includes(kind);
-    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
+    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.ts).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
     pageState.S.demoGroup = kind === 'group';
@@ -1918,7 +1919,7 @@ export interface StudentAppState {
     });
     window.addEventListener('pagehide', cover);
     window.addEventListener('storage', () => checkSession());
-    // Escape and Tab over Settings and Sign Out? (s/settings.js).
+    // Escape and Tab over Settings and Sign Out? (s/settings.ts).
     StudentSettings.keys(
       function () {
         return pageState.S;
@@ -1940,7 +1941,7 @@ export interface StudentAppState {
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
   (StudentPage as StudentPageFull).reread = { forms: loadForms, formsAt: () => pageState.formsAt };
-  // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
+  // The App Icon Count's switch as set in this session (s/icon-count.ts): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
     if (pageState.session && typeof on === 'boolean') {
       pageState.session.badge = on;

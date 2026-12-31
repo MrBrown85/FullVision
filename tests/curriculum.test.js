@@ -12,7 +12,7 @@ import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
 /* A bank file's data: the JSON its one const holds (appSource takes out the export word). */
-const shippedBank = file => JSON.parse(appSource(file).match(/^const \w+ = (.*);$/m)[1]);
+const shippedBank = file => JSON.parse(appSource(file, { own: true }).match(/^const \w+ = (.*);$/m)[1]);
 
 describe('curriculum-bank-build', () => {
   /**

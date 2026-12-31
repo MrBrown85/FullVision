@@ -60,7 +60,6 @@ const NOT_A_GRADE = {
   's/page-view.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
   's/work-marks.ts round v * 10000': 'a share',
   's/rubric-whole.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
-  's/fb-rubric.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
   's/student-data.ts floor v': 'a whole-number check',
 };
 

@@ -5,12 +5,12 @@
    right under that box. On a phone the student's level and the one above stay open, and so does any level with
    a box ticked or the level the row was before; the rest fold to their coloured names, one tap to read. Where
    the screen is wide enough, the same rubric as printed: one row per criterion, a column per level, the comment
-   in its own row under the criterion. A Single-Point Rubric keeps its own card (s/page-view.js).
+   in its own row under the criterion. A Single-Point Rubric keeps its own card (s/page-view.ts).
    Your Work and Your Rubric are the two halves of one switch, drawn here too. Nothing here works out a grade:
-   every level and word is the view's (shared/student-view.js, calc.js). */
+   every level and word is the view's (shared/student-view.ts, calc.js). */
 import { FbRubricGrid } from './fb-rubric-grid.ts';
 import { esc } from '../shared/html.ts';
-import { levelClass } from '../shared/plain-values.ts';
+import { StudentRubric } from './rubric-whole.ts';
 
 /** A rubric row as the cards draw it: `six` says its levels are the Six-Point scale's. */
 export type FbRow = SvRow & { six?: boolean };
@@ -157,7 +157,7 @@ export const FbRubric = (function () {
     const open = !!opened[key];
     return (
       '<li class="sp-fbr-level sp-fbr-folded sp-fbr-c' +
-      levelClass(l.level) +
+      StudentRubric.lvClass(l.level) +
       '"><button type="button" class="sp-fbr-fold" data-act="fb-fold" data-key="' +
       esc(key) +
       '" aria-expanded="' +
@@ -182,7 +182,7 @@ export const FbRubric = (function () {
       if (l.you) given = true;
       return (
         '<li class="sp-fbr-level sp-fbr-c' +
-        levelClass(l.level) +
+        StudentRubric.lvClass(l.level) +
         (l.you ? ' sp-fbr-you' : '') +
         (was ? ' sp-fbr-was' : '') +
         (bare ? ' sp-fbr-bare' : '') +
@@ -202,7 +202,7 @@ export const FbRubric = (function () {
     return (
       '<span class="sp-fbr-corner">' +
       (row.text
-        ? '<span class="sp-fbr-given sp-lvt-' + levelClass(row.level) + '">' + esc(row.text) + '</span>'
+        ? '<span class="sp-fbr-given sp-lvt-' + StudentRubric.lvClass(row.level) + '">' + esc(row.text) + '</span>'
         : '<span class="sp-fbr-given sp-fbr-none">Not Graded</span>') +
       (row.was ? '<span class="sp-fbr-wasline">' + esc('Was ' + row.was) + '</span>' : '') +
       (fix ? '<span class="sp-fbr-fixtag">' + REVISE + 'Revise</span>' : '') +
@@ -210,7 +210,7 @@ export const FbRubric = (function () {
     );
   }
 
-  // The criteria a revision was asked on, by name (shared/student-view.js, revisionView).
+  // The criteria a revision was asked on, by name (shared/student-view.ts, revisionView).
   function fixing(p: SvPiece) {
     const r = p && p.kind === 'revise' && p.revision;
     return r && Array.isArray(r.criteria) ? r.criteria : [];
@@ -242,12 +242,12 @@ export const FbRubric = (function () {
     );
   }
 
-  // A Six-Point rubric's row has six levels (shared/rubric-scale.js).
+  // A Six-Point rubric's row has six levels (shared/rubric-scale.ts).
   function sixRow(row: SvRow) {
     return (row.whole || []).length !== 4;
   }
 
-  /* Your Rubric: the cards, and where the screen is wide the rubric as printed (s/fb-rubric-grid.js). */
+  /* Your Rubric: the cards, and where the screen is wide the rubric as printed (s/fb-rubric-grid.ts). */
   function rubricHtml(p: SvPiece) {
     return (
       '<div class="sp-fbr">' +
@@ -256,7 +256,7 @@ export const FbRubric = (function () {
         fixing: fixing(p),
         sign: dotHtml,
         signOf: signOf,
-        lvClass: levelClass,
+        lvClass: StudentRubric.lvClass,
         checksHtml: checksHtml,
       }) +
       '</div>'
@@ -294,7 +294,7 @@ export const FbRubric = (function () {
   }
 
   /* Under Your Result on Your Feedback: the switch and the half that is on, or Your Rubric alone when there are
-     no pages. `workHtml` draws Your Work (s/page-work.js). */
+     no pages. `workHtml` draws Your Work (s/page-work.ts). */
   function html(view: SvView, ui: SvUi, p: SvPiece, workHtml: (view: SvView, ui: SvUi, p: SvPiece) => string) {
     if (!p.rubric || p.rubric.style === 'single_point') return '';
     if (!tabbed(p)) return '<h2 class="sp-fb-section">Your Rubric</h2>' + rubricHtml(p);
@@ -331,7 +331,7 @@ export const FbRubric = (function () {
     return { ui: next, focus: '#sp-fb-title', work: next.work || '' };
   }
 
-  /* Your Work's pages came in (s/feedback.js): drawn again with the focus where it was when Your Work is a half
+  /* Your Work's pages came in (s/feedback.ts): drawn again with the focus where it was when Your Work is a half
      of Your Feedback (or always, `keep`: the writing sent with it came in), or on View Work's title when it is a
      screen of its own. */
   function paintWork(id: string, keep?: boolean) {

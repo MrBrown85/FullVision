@@ -1,12 +1,11 @@
 // @ts-check
 /* Rubric's cards: every criterion with each of its levels, the
    level given outlined ("You" for a screen reader); a Single-Point Rubric has only its goal. Drawn
-   on Rubric (s/page-view.js) and under View Assignment on
-   Check and Send (s/send-note.js), so a student sending work can read the
+   on Rubric (s/page-view.ts) and under View Assignment on
+   Check and Send (s/send-note.ts), so a student sending work can read the
    criteria without leaving it (Philosophy 12, Nov 26 2026). Moved here
-   unchanged from s/page-view.js. */
+   unchanged from s/page-view.ts. */
 import { esc } from '../shared/html.ts';
-import { levelClass } from '../shared/plain-values.ts';
 
 export const StudentRubric = (function () {
   'use strict';
@@ -30,7 +29,7 @@ export const StudentRubric = (function () {
       .join('');
   }
 
-  /** @param p a piece with a rubric (shared/student-view.js) */
+  /** @param p a piece with a rubric (shared/student-view.ts) */
   function cards(p: SvPiece) {
     const style = p.rubric!.style;
     return (p.rubric!.rows as import('../types/strict/L1-09').SvWholeRow[])
@@ -48,7 +47,7 @@ export const StudentRubric = (function () {
               const you = l.you && row.text;
               return (
                 '<li class="sp-fb-whole-level' +
-                (you ? ' sp-fb-you sp-lv-' + levelClass(l.level) : '') +
+                (you ? ' sp-fb-you sp-lv-' + lvClass(l.level) : '') +
                 '"><span class="sp-fb-whole-name">' +
                 esc(you ? row.text : style === 'single_point' ? 'The Goal' : l.name) +
                 (you ? '<span class="sp-fb-you-tag">You</span>' : '') +
@@ -65,7 +64,13 @@ export const StudentRubric = (function () {
       .join('');
   }
 
-  return { cards: cards, lvClass: levelClass, wordsHtml: wordsHtml };
+  // A level number, 1 to 4, for a class name; 0 for anything else.
+  function lvClass(level: unknown) {
+    const lv = Math.round(Number(level));
+    return lv >= 1 && lv <= 4 ? lv : 0;
+  }
+
+  return { cards: cards, lvClass: lvClass, wordsHtml: wordsHtml };
 })();
 
 window.StudentRubric = StudentRubric; // bridge until the classic files that read it import it

@@ -51,7 +51,7 @@ export function demoBirthday() {
    has a newer draft over it, and some is not graded. */
 export function demoClass() {
   const cls = demoScience();
-  // #demo-card-group: one more piece, sent by Cece's group (S12-F1); every other demo is as it was.
+  // #demo-card-group: one more piece, sent by Cece's group; every other demo is as it was.
   if (pageState.demo && pageState.demo.group) {
     cls.work.unshift({
       id: 'demo-cell-model',
@@ -64,16 +64,16 @@ export function demoClass() {
       about: 'With your group, build a model of a plant or animal cell. Label every part.',
     } as (typeof cls.work)[number]);
   }
-  /* #demo-card-revise (S11-F2): one more piece, whose revision has come
+  /* #demo-card-revise: one more piece, whose revision has come
      back: its first version was Developing + and Proficient, the revision
-     is Proficient and Proficient (s/feedback.js keeps the request and the
+     is Proficient and Proficient (s/feedback.ts keeps the request and the
      first version's grade). The Cell Microscope Lab is returned for
      revision there too. */
   if (pageState.S && pageState.S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
-  // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
+  // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.ts demoFeed).
   if (pageState.demo && pageState.demo.feed && (StudentPage as StudentPageFull).demoFeed)
     cls.work = cls.work.concat((StudentPage as StudentPageFull).demoFeed(isoDay));
-  // The sample quiz (s/quiz.js), only with the quizzes switch on.
+  // The sample quiz (s/quiz.ts), only with the quizzes switch on.
   if ((StudentPage as StudentPageFull).demoQuiz)
     cls.work = cls.work.concat((StudentPage as StudentPageFull).demoQuiz(isoDay));
   if (pageState.demo && pageState.demo.revise) {
@@ -131,8 +131,8 @@ function demoScience(): StudentDemoClass {
         category: 'Projects',
         about: 'Choose a question you can test. Write your question, what you predict, and the steps you will follow.',
         core: ['CT', 'CRT'],
-        // Two handouts, so the card's carousel shows one after the other (s/page-carousel.js);
-        // their pages are the site's own pictures (s/handouts.js). No link: the sample names no other host.
+        // Two handouts, so the card's carousel shows one after the other (s/page-carousel.ts);
+        // their pages are the site's own pictures (s/handouts.ts). No link: the sample names no other host.
         resources: [
           { id: 'demo-res-planner', kind: 'pdf', title: 'Proposal Planner', url: null, page_count: 2 },
           { id: 'demo-res-safety', kind: 'pdf', title: 'Lab Safety Checklist', url: null, page_count: 1 },
@@ -149,7 +149,7 @@ function demoScience(): StudentDemoClass {
         category: 'Projects',
         about: 'Make a poster about one disease: what causes it, how it spreads, and how the body fights it.',
         core: ['COM', 'CRT'],
-        // A handout the teacher attached (Handouts and Links): its pages are the site's own pictures (s/handouts.js).
+        // A handout the teacher attached (Handouts and Links): its pages are the site's own pictures (s/handouts.ts).
         resources: [{ id: 'demo-res-checklist', kind: 'pdf', title: 'Poster Checklist', url: null, page_count: 2 }],
         working: {
           score: { value: null, comment: 'Draft: two of your sources are missing.' },
@@ -271,7 +271,7 @@ function demoScience(): StudentDemoClass {
   };
 }
 
-const DEMO_TAGS = {
+export const DEMO_TAGS = {
   'demo-qp': {
     label: 'Questioning and Predicting',
     code: 'QP',
@@ -294,9 +294,8 @@ const DEMO_TAGS = {
     i_can: ['I can use evidence from sources to back up what I say.'],
   },
 };
-StudentDemoLearning.configure({ DEMO_TAGS: DEMO_TAGS });
 
-// The Core Competencies by the names the server sends (shared/constants.js's labels, in its order).
+// The Core Competencies by the names the server sends (shared/constants.ts's labels, in its order).
 const DEMO_CORE = [
   ['COM', 'Communicating'],
   ['COL', 'Collaborating'],
@@ -314,8 +313,7 @@ function demoCore(ids: string[] | undefined) {
   });
 }
 
-/* What a sample piece's category counts, by the server's rule
-   (migrations/local-test/s4-m1-contract.md, "category_percent"). */
+/* What a sample piece's category counts, by the server's rule. */
 function demoPercent(cls: StudentDemoClass, w: StudentDemoWork, system: string) {
   const cats = cls.categories || [];
   const k = cats.filter(function (c: { name: string; weight: number }) {

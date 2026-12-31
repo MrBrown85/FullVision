@@ -49,12 +49,6 @@ export function clampIndex(i: unknown, n: number): number {
   return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
 }
 
-/** A level number, 1 to 4, for a class name; 0 for anything else. */
-export function levelClass(level: unknown): number {
-  const lv = Math.round(Number(level));
-  return lv >= 1 && lv <= 4 ? lv : 0;
-}
-
 /** An id made safe inside a quoted attribute selector. */
 export function cssSafe(id: unknown): string {
   return String(id).replace(/["\\]/g, '');

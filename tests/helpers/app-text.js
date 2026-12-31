@@ -1,5 +1,4 @@
-/* The text of an app file, for a test that reads the file or runs it itself
-   (docs/plans/es-modules-plan.md, "The Bridge", rule 4). A classic script comes back as it is. A module comes back
+/* The text of an app file, for a test that reads the file or runs it itself. A classic script comes back as it is. A module comes back
    with its import statements and export words taken out, one blank line left for each line removed so line numbers
    hold. That is safe while every import is also a global, which the bridge keeps true. The getter-and-setter bridge
    (`Object.defineProperties(window, { X: { get, set } })`) is
@@ -37,10 +36,22 @@ function sharedBridges(text) {
     .map(st => [st.start, st.end]);
 }
 
-export function appSource(file) {
+/* A module's own top-level `const` and `let`, made `var`: run as a classic script, each is then a global, as its
+   functions are, and the file can be run again. `{ own: true }` leaves them as they are written. */
+function topLevelVars(text) {
+  let out = text;
+  for (const st of acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module' }).body) {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (d?.type === 'VariableDeclaration')
+      out = out.slice(0, d.start) + 'var'.padEnd(d.kind.length) + out.slice(d.start + d.kind.length);
+  }
+  return out;
+}
+
+export function appSource(file, { own = false } = {}) {
   const text = readApp(file);
   if (sourceTypeOf(text) === 'script') return text;
-  let out = text;
+  let out = own ? text : topLevelVars(text);
   for (const [start, end] of sharedBridges(text).reverse())
     out = out.slice(0, start) + blank(out.slice(start, end)) + out.slice(end);
   return out

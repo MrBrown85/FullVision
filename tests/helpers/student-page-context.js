@@ -122,7 +122,7 @@ function engineCode(file) {
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
-  const text = withImports(appSource(file), relative(ROOT, file), module);
+  const text = withImports(appSource(file, { own: true }), relative(ROOT, file), module);
   return module ? '{' + engineCode(file) + text + '\n' + sharedConstants(file) + '}' : text;
 }
 
