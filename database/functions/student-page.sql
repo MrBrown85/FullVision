@@ -80,7 +80,7 @@ language sql stable set search_path = '' as $$
                                                      then fv.mark_first_day(p_student, p.id) end,
                              'missing_out_of', case when s.status = 'missing' and p.scoring = 'points' then (
                                                         select (t->'put'->>'outOf')::numeric from jsonb_array_elements(g.given) t
-                                                         where t->>'part' = 'score') end)), '{}')
+                                                         where t->>'part' = 'score' limit 1) end)), '{}')
                     from (select fv.status_of(p_student, p.id) as status) s
                     left join fv.mark_return g on g.student_id = p_student and g.assessment_id = p.id
                                               and g.returned_at is not null and p.scoring <> 'reading')
