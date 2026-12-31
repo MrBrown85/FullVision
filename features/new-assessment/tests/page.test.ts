@@ -10,7 +10,7 @@ it('is one assessment however often the Mac asks, and a due date still follows t
   const opened = openForm(toClassId('none'));
   holdForm(opened);
   changeHeld(() => ({ title: 'Lab' }));
-  heard([]);
+  heard();
   expect(heldForm()?.form.draft).toMatchObject({ id: opened.draft.id, title: 'Lab' });
 
   changeHeld(draft => withAssigned(draft, '2026-10-05'));

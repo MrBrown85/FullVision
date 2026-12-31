@@ -1,12 +1,11 @@
 // The lines a teacher writes or ticks once for a class's comments: support, language goals and the closing sentence, kept
-// with the class's report settings, and the late work line, which is the class's Late Work Policy.
-import { may } from './access.ts';
+// with the class's report settings, and the late work line, which is the class's own.
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf } from './check.ts';
+import { may } from './access.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { updateCourse } from '../shared/data-courses-terms.ts';
-import { getReportConfig, saveReportConfig } from '../shared/data-term-ratings.ts';
+import { layer } from './parts.ts';
+import { keepSetup, keptSetup } from './reportSetup.ts';
 
 export type LineKind = 'support' | 'language';
 
@@ -16,18 +15,8 @@ const KEPT = {
   language: { chosen: 'languageGoalsChosen', own: 'languageGoalsOwn', picks: 'languageGoalsFor' },
 } as const;
 
-const settingsOf = (classId: ClassId) => fieldsOf(fieldsOf(getReportConfig(classId))['commentSettings']);
-
-/** Changes only what is given: the rest of the class's report setup stays. */
-function saveSettings(classId: ClassId, change: Fields): boolean {
-  if (!may(classId, 'edit')) return false;
-  const setup = fieldsOf(getReportConfig(classId));
-  saveReportConfig(classId, { ...setup, commentSettings: { ...settingsOf(classId), ...change } });
-  return true;
-}
-
 /** What each of these changes of a class's settings. */
-export const lineChanges = {
+const lineChanges = {
   tick(settings: Fields, kind: LineKind, line: string, isOn: boolean): Fields {
     const { chosen } = KEPT[kind];
     const others = listOf(settings[chosen]).filter(each => each !== line);
@@ -48,13 +37,22 @@ export const lineChanges = {
   },
 };
 
+/** Changes only what `change` gives: the rest of the class's report setup stays. */
+function save(classId: ClassId, change: (settings: Fields) => Fields): boolean {
+  if (!may(classId, 'edit')) return false;
+  const all = keptSetup(classId);
+  const settings = fieldsOf(all['commentSettings']);
+  keepSetup(classId, { ...all, commentSettings: { ...settings, ...change(settings) } });
+  return true;
+}
+
 /** Ticks a line for the class, or takes the tick off. */
 export const tickLine = (classId: ClassId, kind: LineKind, line: string, isOn: boolean): boolean =>
-  saveSettings(classId, lineChanges.tick(settingsOf(classId), kind, line, isOn));
+  save(classId, settings => lineChanges.tick(settings, kind, line, isOn));
 
 /** Adds a line of the teacher's own, ticked. */
 export const addLine = (classId: ClassId, kind: LineKind, text: string): boolean =>
-  saveSettings(classId, lineChanges.add(settingsOf(classId), kind, text));
+  save(classId, settings => lineChanges.add(settings, kind, text));
 
 /** One student's line in one report. 'none' leaves the sentence out for them. */
 export const pickLine = (
@@ -63,12 +61,12 @@ export const pickLine = (
   studentId: StudentId,
   report: number,
   line: string,
-): boolean => saveSettings(classId, lineChanges.pick(settingsOf(classId), kind, studentId, report, line));
+): boolean => save(classId, settings => lineChanges.pick(settings, kind, studentId, report, line));
 
-export const saveClosing = (classId: ClassId, closing: string): boolean => saveSettings(classId, { closing });
+export const saveClosing = (classId: ClassId, closing: string): boolean => save(classId, () => ({ closing }));
 
 export function saveLateLine(classId: ClassId, line: string): boolean {
   if (!may(classId, 'edit')) return false;
-  updateCourse(classId, { lateWorkPolicy: line || null });
+  layer().things.set(classId, 'class', classId, { lateWork: line || null });
   return true;
 }

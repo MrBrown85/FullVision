@@ -4,7 +4,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AttemptId, QuestionId } from './ids.ts';
 import { toAttemptId, toQuestionId } from './ids.ts';
-import './layer.ts';
 import { isByLevel as isLevelled } from '../layer/grades/quiz.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
 import { quizBlanksWords } from '../shared/quiz-blanks.ts';

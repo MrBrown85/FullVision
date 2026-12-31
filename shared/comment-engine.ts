@@ -6,16 +6,12 @@
 
    All of the wording is loaded before any is handed over. Today's page starts without the course sets, and until they land
    nothing says which competencies are sensitive. */
-import './report-scores.ts';
 import './questionnaire-templates.ts';
 import './questionnaires.ts';
 import './student-voice.ts';
-import './report-blocks.ts';
 import './grade-report.ts';
 import './report-response.ts';
 import './report-sheets.ts';
-import './report-legend.ts';
-import './report-student-page.ts';
 import './bank-comment.js';
 import './bank-sets.js';
 import './comment-bank.js';
@@ -23,14 +19,14 @@ import './comment-realiser.ts';
 import { CommentLint } from './comment-lint.ts';
 import './comment-bank-habits.ts';
 import { CommentBank } from './comment-bank-engine.ts';
-import { ReportBlocks } from './report-blocks.ts';
+import { getPronouns, PRONOUN_SETS } from './pronoun-sets.ts';
 import { ReportOne } from './report-one.ts';
 import type { QnBrowseSentence } from './report-qn-browse-cases.ts';
 import { ReportQnBrowseCases } from './report-qn-browse-cases.ts';
 
 import { SkillWords } from './comment-skill-words.ts';
 
-export { CommentBank, ReportBlocks, SkillWords };
+export { CommentBank, PRONOUN_SETS, SkillWords };
 export { CommentRealiser } from './comment-realiser.ts';
 export { PersonalBank } from './comment-personal.ts';
 
@@ -63,7 +59,7 @@ export const provenanceOf = (sentence: CbSentence, context: CbCtx): CbProv => Co
 export const provenanceWith = (sentence: CbSentence, context: CbCtx, values: CbValues): CbProv =>
   CommentBank.provenanceAs(sentence, context, values);
 /** The words for a student with these on file ("she/her"), or they, them, their. */
-export const pronounsFrom = (pronouns: string): CbPronouns => ReportBlocks.getPronouns({ pronouns } as FvStudent);
+export const pronounsFrom = (pronouns: string): CbPronouns => getPronouns({ pronouns } as FvStudent);
 export const deadlineRange = (cid: string, today: string): { min?: string; max?: string } =>
   CommentBank.deadlineRange(cid, today);
 /** "January 26", or '' */

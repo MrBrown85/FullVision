@@ -13,13 +13,16 @@ const CODES = ['IE', 'EMG', 'DEV', 'PRF', 'EXT'] as const;
 export const nameOf = (level: Level): string => NAMES[level];
 export const codeOf = (level: Level): string => CODES[level];
 
-const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
+/** "+", "−" or nothing. shared/constants.ts reads it. @public */
+export const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
 /** "+0.2", "−5%", "0%". */
 const signed = (change: number, amount: string): string => signText(change) + amount;
 
+/** The figure as it is printed, in tenths, for one figure against another: 2.47 prints 2.5 and is 25. */
+export const tenthsOf = (value: number): number => wholeNumber(value * 10);
 /** "2.0" */
 export function figure(value: number): string {
-  const tenths = wholeNumber(value * 10);
+  const tenths = tenthsOf(value);
   return `${Math.trunc(tenths / 10)}.${tenths % 10}`;
 }
 export const percentText = (percent: number): string => `${wholeNumber(percent)}%`;
@@ -48,6 +51,8 @@ export function levelText({ style, scale }: Reads, value: number, percent = perc
 export const wordLevel = (value: number): Level => levelRead(value) || 1;
 /** "Proficient", in any class. '' for no level. */
 export const wordOf = (value: number): string => (value > 0 ? nameOf(wordLevel(value)) : '');
+/** "PRF", in any class. IE, Insufficient Evidence, for no level. */
+export const codeRead = (value: number): string => codeOf(value > 0 ? wordLevel(value) : 0);
 /** '' in a Letter class, which doesn't use the words. */
 export const classWord = ({ style }: Reads, value: number): string =>
   style === 'letter' || !(value > 0) ? '' : nameOf(levelRead(value));

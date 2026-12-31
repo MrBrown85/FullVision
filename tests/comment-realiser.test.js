@@ -2,10 +2,9 @@
  * The realiser (shared/comment-realiser.ts, plan PR 9 "Sentence grammar"):
  * every rule it applies, then the draft passing through it.
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { runInThisContext } from 'vm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { CommentBank, CommentRealiser } from '../shared/comment-engine.ts';
 
 const R = CommentRealiser;
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
@@ -256,17 +255,6 @@ describe('numbers', () => {
   it('says how many times: once, twice, then the count', () => {
     expect([1, 2, 3, 12].map(R.times)).toEqual(['once', 'twice', 'three times', '12 times']);
   });
-
-  it('writes the attendance sentence by the plan, either half left out when empty or zero', () => {
-    expect(CommentBank.attendanceText(3, 1)).toBe('missed three classes and been late once');
-    expect(CommentBank.attendanceText(12, 0)).toBe('missed 12 classes');
-    expect(CommentBank.attendanceText(1, null)).toBe('missed one class');
-    expect(CommentBank.attendanceText(0, 2)).toBe('been late twice');
-    expect(CommentBank.attendanceText(0, 0)).toBe('');
-    const h60 = COMMENT_BANK.sentences.find(s => s.id === 'h79');
-    const ctx = { _p: HE, name: 'Jack', attendance: CommentBank.attendanceText(3, 1) };
-    expect(CommentBank.fill(h60, ctx)).toBe('So far this year, he has missed three classes and been late once.');
-  });
 });
 
 describe('lists and length', () => {
@@ -299,72 +287,5 @@ describe('lists and length', () => {
       expect(d.ids).toEqual(['short']);
       expect(d.text).toBe('Jack has had a steady term.');
     }
-  });
-});
-
-describe('the draft passes through the realiser', () => {
-  let cid, saved;
-  beforeAll(() => {
-    saved = window.isDemoMode;
-    window.isDemoMode = () => true;
-    localStorage.clear();
-    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-    seedIfNeeded();
-    cid = 'sci8';
-    setActiveTerm(cid, 2);
-  });
-  afterAll(() => {
-    setActiveTerm(cid, null);
-    window.isDemoMode = saved;
-    localStorage.clear();
-  });
-  const draftFor = first => {
-    const st = getStudents(cid).find(s => s.firstName === first);
-    const f = CommentBank.facts(cid, st, 'term-2');
-    return { st, f, d: CommentBank.draft(CommentBank.context(f, {}), { seed: CommentBank.seedFor(st.id) }) };
-  };
-
-  it('names the student once, first, and uses the pronouns on file after', () => {
-    getStudents(cid)
-      .filter(s => String(s.pronouns || '').trim())
-      .forEach(s => {
-        const { f, d } = draftFor(s.firstName);
-        const name = new RegExp('\\b' + f.name + '\\b');
-        expect(d.sentences[0].text, f.name).toMatch(name);
-        d.sentences.slice(1).forEach(x => expect(x.text, f.name).not.toMatch(name));
-        d.sentences.forEach(x => expect(x.text, f.name).not.toMatch(/[{}[\]]|\bthe “/));
-      });
-  });
-
-  it('lets the screen move a sentence first, moving the name with it', () => {
-    const { f, d } = draftFor('Cece');
-    const last = d.sentences.length - 1;
-    const r = CommentBank.realise(d.sentences, [d.sentences[1].id]);
-    expect(r.sentences[0].id).toBe(d.sentences[1].id);
-    expect(r.sentences[0].text).toMatch(new RegExp('\\b' + f.name + '\\b'));
-    expect(r.sentences[1].text).toMatch(/^(She is |Her |In Science 8, she )/);
-    expect(r.sentences.length).toBe(last + 1);
-  });
-
-  it('fills the IE comment’s Required parts as the draft does, the grade sentence naming the student', () => {
-    const ctx = {
-      _p: HE,
-      _who: { name: 'Jack', p: HE, onFile: true },
-      _path: 'ie',
-      _grade: 'ie',
-      _ieProblem: 'missing',
-      name: 'Jack',
-      course: 'History 12',
-      missingWork: 'One assignment is not handed in: “Map Quiz.”',
-      ieDeadline: 'December 18',
-    };
-    const parts = CommentBank.requiredParts(ctx);
-    expect(parts.map(p => p.text)).toEqual([
-      'Jack’s grade in History 12 is IE so far: his marked work is not yet enough for a letter grade.',
-      'One assignment is not handed in: “Map Quiz.”',
-      'To earn a grade, he needs to submit the missing work.',
-      'The deadline to replace this IE with a grade is December 18.',
-      'Please contact me so we can talk about this plan together.',
-    ]);
   });
 });

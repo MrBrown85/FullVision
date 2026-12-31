@@ -1,6 +1,5 @@
 // A piece of typed writing, read as blocks of words: a link in it is never one to follow. It touches no data.
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import './layer.ts';
 import { WritingModel } from '../shared/writing-model.ts';
 
 /** Words that look the same all through. */

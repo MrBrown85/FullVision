@@ -3,6 +3,7 @@
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_LEARNING_MAP, TEST_STUDENTS } from './helpers.js';
 import { NEW_APP } from './new-app.js';
+import { classesKept } from './new-changes.js';
 
 // A class with a server id: only those open from a saved copy.
 const CID = 'e2e00000-0000-4000-8000-000000000001';
@@ -27,16 +28,15 @@ test.beforeEach(async ({ page }) => {
       // The check gives each answer four seconds, then stands aside: here it has as long as the test needs.
       const setTimer = window.setTimeout;
       window.setTimeout = (fn, ms, ...rest) => setTimer(fn, ms === 4000 ? 600_000 : ms, ...rest);
-      window.addEventListener('pagehide', () => {
-        const kept = Object.keys(localStorage).filter(key => /^gb-(courses|students|scores)/.test(key));
-        sessionStorage.setItem('e2e-left', JSON.stringify({ kept, look: document.documentElement.style.visibility }));
-      });
+      window.addEventListener('pagehide', () =>
+        sessionStorage.setItem('e2e-look', document.documentElement.style.visibility),
+      );
     },
     { cid: CID, course: TEST_COURSE, roster: TEST_STUDENTS, learningMap: TEST_LEARNING_MAP },
   );
   await page.goto(NEW_APP + '/dashboard');
   await expect(students(page)).toHaveCount(TEST_STUDENTS.length);
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-owner'))).toBeTruthy();
+  await expect.poll(() => classesKept(page)).toBe(1);
   await page.reload();
   await expect(students(page)).toHaveCount(TEST_STUDENTS.length);
 });
@@ -52,9 +52,8 @@ test('is locked until the check passes', async ({ page }) => {
 });
 
 test('is wiped, and goes to Sign In, when the sign-in has ended', async ({ page }) => {
-  await page.route('**/login.html', route => route.fulfill({ contentType: 'text/html', body: '<h1>Sign In</h1>' }));
   await page.evaluate(() => window.__answer({ data: { user: null }, error: { status: 401, message: 'gone' } }));
-  await expect(page).toHaveURL(NEW_APP + '/login.html');
-  const left = JSON.parse(await page.evaluate(() => sessionStorage.getItem('e2e-left')));
-  expect(left).toEqual({ kept: [], look: 'hidden' });
+  await expect(page.getByRole('button', { name: 'Sign In', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('e2e-look'))).toBe('hidden');
+  await expect.poll(() => classesKept(page)).toBe(0);
 });

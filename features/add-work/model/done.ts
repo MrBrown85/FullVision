@@ -1,5 +1,4 @@
 // The finishing screen: who was added, who is still Not In, and grading the scan in its own order.
-import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import type { StudentChoice } from './find.ts';
@@ -77,7 +76,7 @@ export function readDone(adding: Adding, listed: readonly PageStudent[], places:
     .map(({ studentId, name, className }): StillNotIn => {
       const set = paperOf(studentId);
       return {
-        key: rowKeyOf(studentId),
+        key: studentId,
         studentId,
         name,
         className,

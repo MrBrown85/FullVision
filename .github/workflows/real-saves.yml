@@ -4,17 +4,11 @@ name: Saves to a real database
 # the app's own screen and reads the saved value back from the database. The browser tests on a pull request use a
 # stand-in server, which says yes to a request the real one would refuse.
 #
-# Two halves, side by side (real-saves-half.yml), so each says how its own app is doing whatever the other does:
-#   live-app: the app on the new data layer and its database, which is what fullvision.ca serves (FV_SITE in netlify.toml).
-#   old-app:  the same tests and answers on the app and database it replaced. It goes when they do.
-# The run is green only when both are.
-#
 # After a merge to main, nightly at 11:00 UTC, and by hand (Actions > Saves to a real database > Run workflow). It is
 # not a required check and never runs on a pull request.
 #
-# Each makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
-# opens or updates that half's own issue, labelled real-saves-failing (the live app) or real-saves-old-app-failing; a pass
-# of that half closes it.
+# It makes its own PostgreSQL 17 on the runner from the repo, and is given no database address and no secrets. A failure
+# opens or updates one issue, labelled real-saves-failing; a pass closes it.
 on:
   push:
     branches: [main]
@@ -35,16 +29,10 @@ jobs:
     uses: ./.github/workflows/real-saves-half.yml
     with:
       half: live-app
-      script: test:saves:new
-
-  old-app:
-    uses: ./.github/workflows/real-saves-half.yml
-    with:
-      half: old-app
       script: test:saves
 
   report:
-    needs: [live-app, old-app]
+    needs: [live-app]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -63,7 +51,7 @@ jobs:
           pattern: real-saves-*
           path: report
 
-      # A half that was cancelled says nothing, so its issue stays as it was.
+      # A run that was cancelled says nothing, so its issue stays as it was.
       - name: The live app's issue
         if: always() && (needs.live-app.result == 'success' || needs.live-app.result == 'failure')
         env:
@@ -73,17 +61,5 @@ jobs:
           node scripts/live-report.mjs "$RESULT" \
             --label real-saves-failing \
             --title "The live app's saves are failing on a real database" \
-            --what "The live app's saves (the new data layer, npm run test:saves:new) failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
+            --what "The live app's saves (npm run test:saves) failed on a real database (e2e-saves/): the screen may say saved when nothing was kept" \
             --reports report/real-saves-live-app/test-results/saves.json
-
-      - name: The old app's issue
-        if: always() && (needs.old-app.result == 'success' || needs.old-app.result == 'failure')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RESULT: ${{ needs.old-app.result }}
-        run: |
-          node scripts/live-report.mjs "$RESULT" \
-            --label real-saves-old-app-failing \
-            --title "The old app's saves are failing on a real database" \
-            --what "This is not the app fullvision.ca serves (that one's issue is real-saves-failing): the old app's saves (npm run test:saves) failed on a real database (e2e-saves/)" \
-            --reports report/real-saves-old-app/test-results/saves.json

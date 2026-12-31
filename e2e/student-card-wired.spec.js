@@ -7,7 +7,6 @@ import {
   KEY,
   PHONE,
   CHROMEBOOK,
-  CORS,
   SIGNED_OUT,
   serve,
   routes,

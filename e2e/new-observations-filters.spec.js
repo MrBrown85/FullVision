@@ -548,11 +548,6 @@ test.describe('the cards and the class list', () => {
   });
 });
 
-test('a card’s linked work says its whole name when it is cut short (F7)', async ({ page }) => {
-  await openWith(page);
-  await expect(cards(page).getByTitle('Cell Model')).toHaveText('Cell Model');
-});
-
 test.describe('picked students and observed days', () => {
   test('the box takes the students picked in the class list, keeps the feed on them after Add, and keeps them when the chip goes (B9 B11 C7 D24)', async ({
     page,

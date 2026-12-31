@@ -2,8 +2,8 @@
 // (docs/plans/student-results-on-server-design.md).
 //
 // The student page's own files work out a student's results. This packs them
-// for the server, so calc.ts stays the only place a grade is worked out. The
-// file is built, never committed: pull requests that touch calc.ts would all
+// for the server, so layer/grades/ stays the only place a grade is worked out. The
+// file is built, never committed: pull requests that touch layer/grades/ would all
 // collide on it. `npm run check:edge` builds it, and so must a deploy
 // (docs/migrations.md, "Edge functions").
 //

@@ -3,7 +3,8 @@
  * changing and taking back through the door (data-api/bulletinPosts.ts). What students would get is what the box says.
  */
 import './setup.js';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { openOnServer, studentNamed } from './helpers/class-on-door.js';
+import { beforeEach, expect, it } from 'vitest';
 import {
   changeBulletin,
   keepBulletinWords,
@@ -11,10 +12,8 @@ import {
   pinBulletin,
   postBulletin,
   readEditable,
-  remindOf,
   removeBulletin,
 } from '../data-api/bulletinPosts.ts';
-import { whoHasSeen } from '../data-api/bulletinSeen.ts';
 import { readBulletins as read } from '../data-api/bulletins.ts';
 import { noteChoice } from '../data-api/changes.ts';
 import {
@@ -31,7 +30,6 @@ import {
 const cid = 'boxed';
 const blank = () => firstBox(cid);
 const words = more => ({ ...blank().words, ...more });
-const demo = vi.spyOn(window, '_isDemoSession');
 
 /** As the page has it once the data layer has said it changed, which this test's bare document doesn't pass on. */
 const readBulletins = id => {
@@ -39,11 +37,11 @@ const readBulletins = id => {
   return read(id);
 };
 
-beforeEach(() => {
+let parts;
+beforeEach(async () => {
   localStorage.clear();
-  demo.mockReturnValue(true); // kept on this device, as in Demo Mode
-  COURSES[cid] = { id: cid, name: 'Boxed', timezone: 'America/Vancouver' };
-  saveStudents(cid, [{ id: 'ana', firstName: 'Ana', lastName: 'Ruiz' }]);
+  const things = studentNamed('ana', 'Ana', 'Ruiz');
+  parts = await openOnServer({ id: cid, fields: { name: 'Boxed', timeZone: 'America/Vancouver' }, things });
 });
 
 const posted = async more => {
@@ -51,6 +49,7 @@ const posted = async more => {
     isDone: true,
     why: '',
   });
+  await parts.changes.send([cid]);
   return readBulletins(cid).find(each => each.words === (more?.text ?? 'Bring a calculator.'));
 };
 
@@ -128,23 +127,4 @@ it('an edit made an announcement is unpinned; pinned again, a reminder has no la
   const edit = { ...blank(), editing: id };
   expect(boxShown(cid, edit)).toMatchObject({ canPost: false, problem: 'That bulletin is no longer there.' });
   expect(await changeBulletin(cid, id, was, none)).toMatchObject({ isDone: false });
-});
-
-it('names who has not seen it and who has, and Remind reaches only those picked (X2 X6)', async () => {
-  saveStudents(cid, [
-    { id: 'ana', firstName: 'Ana', lastName: 'Ruiz' },
-    { id: 'ben', firstName: 'Ben', lastName: 'Lee' },
-  ]);
-  const { id } = await posted();
-  const store = _bltDemoLoad(cid);
-  store.seen[id] = ['ana'];
-  _bltDemoSave(cid, store);
-  const { seen, notSeen } = await whoHasSeen(cid, id);
-  expect([seen, notSeen].map(some => some.map(({ name }) => name))).toEqual([['Ana Ruiz'], ['Ben Lee']]);
-  // Demo Mode marks the bulletin as shown again only when it goes to everyone.
-  const again = () => _bltDemoLoad(cid).bulletins.find(each => each.id === id).shown_again_at ?? null;
-  await remindOf(cid, id, ['ben']);
-  expect(again()).toBeNull();
-  await remindOf(cid, id, []);
-  expect(again()).not.toBeNull();
 });

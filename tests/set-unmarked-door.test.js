@@ -4,13 +4,12 @@
  * docs/decisions/topics/grades.md, "Missing, Excused, Late and Blank".
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'dune-class';
 const STUDENTS = ['ash', 'birch', 'cedar', 'elm'];
 let door;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/fills.ts')),
     ...(await import('../data-api/marks.ts')),

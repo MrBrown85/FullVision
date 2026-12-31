@@ -70,16 +70,7 @@ export const MarkupPaint = (function () {
     if (!layer) img.insertAdjacentElement('afterend', box);
   }
 
-  function all(root: ParentNode | null, cid: string, fileOf: (img: Element) => { id?: string } | null | undefined) {
-    if (!root) return;
-    root.querySelectorAll('img[data-work-pic][data-work-which="page"]').forEach(function (img) {
-      const f = fileOf(img);
-      const row = f && f.id ? getPageMarkup(cid, f.id) : null;
-      paint(img as HTMLImageElement, row && row.marks);
-    });
-  }
-
-  return { paint: paint, all: all };
+  return { paint: paint };
 })();
 
 window.MarkupPaint = MarkupPaint; // bridge until the classic files that read it import it

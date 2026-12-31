@@ -350,7 +350,7 @@ if (!wanted.length) {
 }
 if (!process.env.HELP_URL && !existsSync(SITE)) {
   console.error(`No built site in ${SITE}. Build it first:
-  FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
+  SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
 or name a running one with HELP_URL.`);
   process.exit(1);
 }

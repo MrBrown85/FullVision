@@ -2,8 +2,7 @@
 import { oneOf } from './check.ts';
 import type { StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { NameMatch } from '../shared/name-match.ts';
 
 /** What a student has in. */

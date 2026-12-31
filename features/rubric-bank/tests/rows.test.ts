@@ -1,13 +1,15 @@
 // A score and a tick stay where the teacher gave them while the rubric's rows change around them (U5 U6). The scores are the
 // ones tests/made.ts put there: Avery has 3 on Evidence and 4 on Safety.
 import { beforeAll, expect, it } from 'vitest';
-import { fieldsOf, listOf, textOf } from '../../../data-api/check.ts';
+import { fieldsOf, numberOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
 import { typeTick } from '../../../data-api/marking.ts';
 import type { RubricRow } from '../../../data-api/wholeRubric.ts';
 import { newBoxId, newRowId } from '../../../data-api/wholeRubric.ts';
 import { rubricSaved } from '../model/saving.ts';
+import { layer } from '../../../data-api/parts.ts';
+import { heldOn, keyOfMark } from '../../../tests/helpers/made-class.ts';
 import { openMade, rubricIn } from './made.ts';
 
 let classId: ClassId;
@@ -15,19 +17,17 @@ beforeAll(async () => {
   classId = await openMade();
 });
 const cell = () => ({ classId, assessmentId: toAssessmentId('lab'), studentId: toStudentId('s1') });
-const stored = (part: string) => {
-  // oxlint-disable-next-line no-restricted-globals -- what is stored is what is tested
-  const value: unknown = JSON.parse(localStorage.getItem(`gb-${part}-made`) ?? 'null');
-  return value;
-};
-/** Avery's marks on the lab by the name the criterion has now, as this device stores them. */
+/** Avery's marks on the lab by the name the criterion has now, as they are kept. */
 const marks = () => {
-  const [lab] = listOf(stored('rubrics')).map(fieldsOf);
-  const rows = listOf(lab?.['criteria']).map(fieldsOf);
-  return listOf(fieldsOf(stored('scores'))['s1'])
-    .map(fieldsOf)
-    .filter(each => each['assessmentId'] === 'lab')
-    .map(each => [textOf(rows.find(row => row['id'] === each['tagId'])?.['name']), each['score']]);
+  const { parts } = layer().changes.read(classId, keyOfMark('s1', 'lab'));
+  const levels = Object.values(parts).filter(({ part }) => part === 'level');
+  const nameOf = (id: unknown) =>
+    layer()
+      .things.list(classId, 'criterion')
+      .find(row => row.id === id)?.name ?? '';
+  return levels
+    .map(({ criterion, put }) => [nameOf(criterion), numberOf(fieldsOf(put)['level'])] as const)
+    .sort(([a], [b]) => a.localeCompare(b));
 };
 const saveRows = (change: (rows: readonly RubricRow[]) => readonly RubricRow[]) => {
   const was = rubricIn(classId);
@@ -57,10 +57,9 @@ it('a tick stays on its box, and one on a box taken off lands on no other (U6)',
   saveRows(([first, ...rest]) =>
     first ? [...rest, { ...first, boxes: [added, { ...kept, label: 'Names all' }] }] : [],
   );
-  // Avery's ticks as stored, by what each box now says.
-  const ticked = listOf(fieldsOf(stored('rubric-checks'))['s1:lab']);
+  // Avery's ticks as they are kept, by what each box now says.
   const labels = rubricIn(classId).rows.flatMap(({ boxes }) =>
-    boxes.filter(({ id }) => ticked.includes(id)).map(({ label }) => label),
+    boxes.filter(({ id }) => heldOn(classId, 's1', 'lab', `tick/${id}`) === true).map(({ label }) => label),
   );
   expect(labels).toEqual(['Names all']);
 });

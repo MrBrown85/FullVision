@@ -588,16 +588,3 @@ interface CbProgress extends CbSkill {
 
 /** The parts of a draft verify() reads, and a draft is made from. */
 type CbDraftParts = Pick<CbDraft, 'sentences' | 'provenance'>;
-
-/** One sentence offered in the Comment Bank column (parts). */
-interface CbBankRow {
-  id: string;
-  group: string;
-  text: string;
-  added: boolean;
-  used: number;
-  crowded: boolean;
-  at: number;
-  first?: boolean;
-  meta?: string;
-}

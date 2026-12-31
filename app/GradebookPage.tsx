@@ -1,6 +1,5 @@
 import { useSearch } from '@tanstack/react-router';
 import { useState } from 'react';
-import { classIdNow } from '../data-api/classes.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -30,8 +29,7 @@ export function GradebookPage() {
   useTitle('FullVision — Gradebook');
   const { course, students = null, assessments = null, section = null } = useSearch({ from: '/frame/gradebook' });
   useLinkedClass(course, () => outcome => outcome === 'not opened' && dropLink());
-  const named = useDoor(() => (course ? classIdNow(course) : null));
-  const link = { course: named, students, assessments, section };
+  const link = { course: course ?? null, students, assessments, section };
   return classId && <ClassGradebook key={classId} classId={classId} link={link} />;
 }
 

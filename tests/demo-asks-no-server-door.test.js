@@ -1,11 +1,10 @@
 /**
  * Who can see what: nothing a visitor does in Demo Mode leaves their browser. On the live
- * layer, whose Demo Mode is a server of its own in the page (door/demo.ts). The old app's was
+ * layer, whose Demo Mode is a server of its own in the page (data-api/demo.ts). The old app's was
  * tests/demo-mode-no-server-calls.test.js.
  */
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { doorReady } from './helpers/class-on-door.js';
 import { useLive } from './helpers/live-start.js';
 
 /** What a visitor does, kept in memory: Node has no IndexedDB. */
@@ -36,11 +35,10 @@ beforeAll(async () => {
     ...(await import('../data-api/pageMarks.ts')),
     ...(await import('../data-api/pageSwitches.ts')),
     ...(await import('../data-api/returns.ts')),
-    ...(await import('../door/open.ts')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/open.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/sending.ts')),
   };
-  await doorReady();
 });
 
 /** Every way out of the page, and what went by it. */

@@ -13,7 +13,7 @@ dist/
 # The Vite build beside it (npm run build:vite; docs/plans/vite-plan.md)
 dist-vite/
 dist-app/
-dist-app-new/
+dist-app-saves/
 dist-app-speed/
 # The new site, built for the Help tools (scripts/help-site.mjs). Not in test-results/, which the browser tests empty.
 dist-help/

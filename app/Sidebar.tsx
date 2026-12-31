@@ -6,7 +6,6 @@ import { shortDay } from '../data-api/classAssignments.ts';
 import { readToday } from '../data-api/classObservations.ts';
 import { readPicker } from '../data-api/classes.ts';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { studentIdNow } from '../data-api/ids.ts';
 import { isSwitching, openClass } from '../data-api/open.ts';
 import {
   readRoster,
@@ -64,10 +63,9 @@ const SHOW_NAMES: Readonly<Record<RosterShow, string>> = {
     Student opens as them. */
 function useShownStudent(classId: ClassId) {
   const { id, tab = '', ob = '' } = useSearch({ from: `/frame${STUDENT_PAGE}`, shouldThrow: false }) ?? {};
-  const shown = useDoor(() => (id ? studentIdNow(id) : null));
   const isOnBulletins = useLocation({ select: ({ pathname }) => pathname === '/bulletins' });
   const last = useLastStudent(classId);
-  return { id: shown, selected: isOnBulletins ? last : null, tab: tabLinked(tab, ob) ?? '' };
+  return { id: id ?? null, selected: isOnBulletins ? last : null, tab: tabLinked(tab, ob) ?? '' };
 }
 
 /** The class's students with these letters in their names, in the teacher's order. */

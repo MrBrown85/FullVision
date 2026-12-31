@@ -4,17 +4,8 @@
  * The answers below are PostgREST's and PostgreSQL's own (the first is run 52600189631's), and the
  * codes are those of docs.postgrest.org's error list and of our functions (PT401).
  */
-import { appSource } from './helpers/app-source.js';
-import './setup.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resolve } from 'node:path';
-import { runInThisContext } from 'node:vm';
-
-runInThisContext(appSource(resolve(import.meta.dirname, '../shared/offline-queue.ts')), {
-  filename: 'shared/offline-queue.ts',
-});
-_outbox(); // the data layer's own sender, not the outbox's bare one
-const outbox = window.v2Queue;
+import { expect, it } from 'vitest';
+import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
 
 const CHECK = 'new row for relation "bulletin" violates check constraint "bulletin_body_check"';
 const row = words => ({
@@ -52,80 +43,17 @@ const ENDED = {
   'only its words': { error: { message: 'Auth session missing!' } },
 };
 
-let sent;
-let answers;
-const push = (p_id, p_patch = {}) => outbox.push('update_student', { p_id, p_patch });
+const isEnded = ({ status, error }) => _isSessionExpiredRpcError(error, status);
 
-describe('a refused save and an ended sign-in', () => {
-  const real = {};
+it.each(Object.keys(REFUSED))('refused, with %s: not a sign-in that ended', what => {
+  expect(isEnded(REFUSED[what])).toBe(false);
+});
 
-  beforeEach(() => {
-    for (const name of ['getSupabase', 'refreshSupabaseSession', 'showSessionExpiredToast'])
-      real[name] = globalThis[name];
-    localStorage.clear();
-    outbox.clear();
-    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
-    sent = [];
-    answers = {};
-    globalThis.getSupabase = () => ({
-      rpc: async (name, { p_id }) => {
-        sent.push(p_id);
-        return answers[p_id] ?? { data: 'ok', error: null, status: 200 };
-      },
-    });
-    globalThis.refreshSupabaseSession = vi.fn(async () => ({ session: { access_token: 'new' } }));
-    globalThis.showSessionExpiredToast = vi.fn();
-  });
+it('no internet, 401 being where the browser’s own report of it says the code was: not a sign-in that ended', () => {
+  const details = 'TypeError: Failed to fetch\n    at https://fullvision.ca/bundle/shared-Dk1.js:1:14012';
+  expect(isEnded({ status: 0, error: { code: '', message: 'TypeError: Failed to fetch', details } })).toBe(false);
+});
 
-  afterEach(async () => {
-    answers = {};
-    await outbox.resume();
-    outbox.clear();
-    Object.assign(globalThis, real);
-  });
-
-  it.each(Object.keys(REFUSED))(
-    'refused, with %s: sent once, nobody is asked to sign in, and the next save goes',
-    async what => {
-      answers.refused = REFUSED[what];
-      const refused = push('refused');
-      await outbox.flush();
-      push('after');
-      await outbox.flush();
-      expect(sent).toEqual(['refused', 'after']);
-      expect(outbox.stats()).toMatchObject({ queued: 0, deadLettered: 1, signedOut: false });
-      expect((await refused).error.code).toBe(REFUSED[what].error.code);
-      expect(globalThis.showSessionExpiredToast).not.toHaveBeenCalled();
-    },
-  );
-
-  it('no internet, 401 being where the browser’s own report of it says the code was: nobody is asked to sign in', async () => {
-    const details = 'TypeError: Failed to fetch\n    at https://fullvision.ca/bundle/shared-Dk1.js:1:14012';
-    answers.unsent = { status: 0, error: { code: '', message: 'TypeError: Failed to fetch', details } };
-    push('unsent');
-    await vi.waitFor(() => expect(sent.length).toBe(1));
-    await vi.waitFor(() => expect(outbox.stats()).toMatchObject({ queued: 1, signedOut: false }));
-    expect(globalThis.refreshSupabaseSession).not.toHaveBeenCalled();
-    expect(globalThis.showSessionExpiredToast).not.toHaveBeenCalled();
-  });
-
-  const ended = what => {
-    globalThis.refreshSupabaseSession = vi.fn(async () => {
-      throw new Error('Auth session missing!');
-    });
-    answers.waits = ENDED[what];
-  };
-  it.each(Object.keys(ENDED))('ended, as said by %s: the teacher is asked to sign in', async what => {
-    ended(what);
-    await _callRpcWithAuthGuard('update_student', { p_id: 'waits', p_patch: {} }, {});
-    expect(globalThis.showSessionExpiredToast).toHaveBeenCalledTimes(1);
-  });
-
-  const waits = async what => {
-    ended(what);
-    push('waits');
-    await outbox.flush();
-    expect(outbox.stats()).toMatchObject({ queued: 1, deadLettered: 0, signedOut: true });
-  };
-  it.each(Object.keys(ENDED))('ended, as said by %s: the save waits', waits);
+it.each(Object.keys(ENDED))('ended, as said by %s', what => {
+  expect(isEnded(ENDED[what])).toBe(true);
 });

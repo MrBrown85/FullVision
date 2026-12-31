@@ -4,7 +4,7 @@ import TeacherKit
 import UIKit
 
 /// One open Add Work sheet: one assessment and its class. The pages, whose they are and how a scan is cut are kept in the
-/// engine by the Mac's own rules (features/add-work/mac). This gives them files, makes the pictures they ask for, says
+/// engine by rules of their own (features/add-work/mac). This gives them files, makes the pictures they ask for, says
 /// what was pressed, and shows what they answer.
 @MainActor @Observable
 final class AddWork {

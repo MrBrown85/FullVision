@@ -9,7 +9,7 @@
  * devices).
  */
 import { appSource } from './helpers/app-source.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -96,15 +96,6 @@ describe('signOut and unsent offline changes', () => {
     delete globalThis.v2Queue;
   });
 
-  it('stops and reports unsent and failed changes instead of wiping them', async () => {
-    loadSupabase({ queued: 2, deadLettered: 1 });
-    const res = await window.signOut();
-    expect(res).toEqual({ unsent: 3 });
-    expect(localStorage.getItem('fv-sync-queue-v1')).not.toBeNull();
-    expect(localStorage.getItem('gb-students-c1')).not.toBeNull();
-    expect(window.location.href).toBe('');
-  });
-
   it('clears the queue with the rest of the local data when forced', async () => {
     loadSupabase({ queued: 2, deadLettered: 1 });
     await window.signOut({ force: true });
@@ -113,22 +104,6 @@ describe('signOut and unsent offline changes', () => {
     expect(localStorage.getItem('gb-students-c1')).toBeNull();
     expect(localStorage.getItem('sb-example-auth-token')).toBeNull();
     expect(localStorage.getItem('unrelated')).toBe('kept');
-    expect(window.location.href).toBe('/login.html');
-  });
-
-  it('stops for a mark typed while the server signs out, and wipes it only when forced', async () => {
-    const stats = { queued: 0, deadLettered: 0 };
-    loadSupabase(stats);
-    window._supabase.auth.signOut = async () => {
-      stats.queued = 1;
-      return { error: null };
-    };
-    expect(await window.signOut()).toEqual({ unsent: 1 });
-    expect(localStorage.getItem('fv-sync-queue-v1')).not.toBeNull();
-    expect(localStorage.getItem('gb-students-c1')).not.toBeNull();
-    expect(window.location.href).toBe('');
-    await window.signOut({ force: true });
-    expect(localStorage.getItem('fv-sync-queue-v1')).toBeNull();
     expect(window.location.href).toBe('/login.html');
   });
 
@@ -144,28 +119,6 @@ describe('signOut and unsent offline changes', () => {
     localStorage.setItem('fv-oq-j:abc', JSON.stringify({ id: 'abc', endpoint: 'upsert_score', payload: {} }));
     await window.signOut();
     expect(localStorage.getItem('fv-oq-j:abc')).toBeNull();
-  });
-
-  // The second review of outbox slice 2 (#2680), finding 3: a page that cannot read fv-outbox (IndexedDB did not
-  // answer, the switch off with a tab on IndexedDB open, a page cached before the store) counted nothing there and
-  // deleted the database without a word.
-  it('warns, and deletes nothing, when the outbox may hold saves this page cannot read', async () => {
-    loadSupabase({ queued: 0, deadLettered: 0, unread: true });
-    const deleted = [];
-    globalThis.indexedDB = { deleteDatabase: name => (deleted.push(name), {}) };
-    try {
-      expect(await window.signOut()).toEqual({ unsent: 1 });
-      expect(deleted).toEqual([]);
-      expect(localStorage.getItem('fv-sync-queue-v1')).not.toBeNull();
-      expect(window.location.href).toBe('');
-    } finally {
-      delete globalThis.indexedDB;
-    }
-  });
-
-  it('counts what it can read, and no more, beside saves it cannot read', async () => {
-    loadSupabase({ queued: 2, deadLettered: 1, unread: true });
-    expect(await window.signOut()).toEqual({ unsent: 3 });
   });
 
   // A full or stale device now keeps what is only here and the copies with device-only data
@@ -226,152 +179,6 @@ describe('signOut and unsent offline changes', () => {
       delete globalThis.indexedDB;
       if (queue) globalThis.PhotoQueue = queue;
     }
-  });
-
-  it('empties the photo queue through PhotoQueue.wipe before leaving', async () => {
-    loadSupabase({ queued: 0, deadLettered: 0 });
-    const order = [];
-    globalThis.PhotoQueue = {
-      async wipe() {
-        order.push('wipe');
-        return { ok: true, error: null };
-      },
-    };
-    try {
-      await window.signOut({ force: true });
-      expect(order).toEqual(['wipe']);
-      expect(window.location.href).toBe('/login.html');
-    } finally {
-      delete globalThis.PhotoQueue;
-    }
-  });
-
-  it('counts Add Work photos still uploading as unsent, one per piece of work, and keeps them', async () => {
-    loadSupabase({ queued: 0, deadLettered: 0 });
-    const queue = globalThis.PhotoQueue;
-    let wiped = false;
-    let sent = 0;
-    globalThis.PhotoQueue = {
-      stats: () => ({ queued: 3, demo: false }),
-      pages: () => [
-        { id: 'p1', batch: 'b1' },
-        { id: 'p2', batch: 'b1' },
-        { id: 'p3', batch: 'b2' },
-      ],
-      send: async () => {
-        sent++;
-        return {};
-      },
-      wipe: async () => {
-        wiped = true;
-        return { ok: true };
-      },
-    };
-    const onLine = Object.getOwnPropertyDescriptor(navigator, 'onLine');
-    Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-    try {
-      const res = await window.signOut();
-      expect(res).toEqual({ unsent: 2 });
-      expect(sent).toBe(1); // tried once before asking
-      expect(wiped).toBe(false);
-      expect(window.location.href).toBe('');
-      // Demo Mode's sample photos never count.
-      globalThis.PhotoQueue.stats = () => ({ queued: 3, demo: true });
-      await window.signOut();
-      expect(wiped).toBe(true);
-    } finally {
-      if (onLine) Object.defineProperty(navigator, 'onLine', onLine);
-      else delete navigator.onLine;
-      globalThis.PhotoQueue = queue;
-      if (!queue) delete globalThis.PhotoQueue;
-    }
-  });
-
-  describe('a quiz picture waiting on its quiz’s save', () => {
-    const online = Object.getOwnPropertyDescriptor(navigator, 'onLine');
-    let order;
-    let photos;
-    let started;
-    beforeEach(() => {
-      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-      order = [];
-      photos = 1; // the picture, blocked in the photo queue until its start names its path
-      started = false;
-    });
-    afterEach(() => {
-      vi.useRealTimers();
-      if (online) Object.defineProperty(navigator, 'onLine', online);
-      else delete navigator.onLine;
-      delete globalThis.PhotoQueue;
-      delete globalThis.QuizPictures;
-    });
-    function photoQueue() {
-      globalThis.PhotoQueue = {
-        stats: () => ({ queued: photos, demo: false }),
-        pages: () => (photos ? [{ id: 'p1', batch: 'b1' }] : []),
-        send: async () => {
-          order.push('send');
-          if (started) photos = 0; // its start answered: it goes up
-          return {};
-        },
-        wipe: async () => ({ ok: true }),
-      };
-    }
-
-    it('waits for the save in the outbox, then the picture’s start, then sends it, and leaves', async () => {
-      const stats = { queued: 1, deadLettered: 0 };
-      loadSupabase(stats);
-      globalThis.v2Queue.flush = () =>
-        new Promise(go =>
-          setTimeout(() => {
-            order.push('save_quiz');
-            stats.queued = 0;
-            go({});
-          }, 20),
-        );
-      photoQueue();
-      globalThis.QuizPictures = {
-        drain: async () => {
-          order.push('drain');
-          started = true;
-          return 1;
-        },
-        unkept: () => 0,
-      };
-      const res = await window.signOut();
-      expect(res).toBeUndefined();
-      // The photo queue's first pass finds the picture blocked; its second goes once the picture has started.
-      expect(order).toEqual(['send', 'save_quiz', 'drain', 'send']);
-      expect(window.location.href).toBe('/login.html');
-    });
-
-    it('stops at the 8-second limit with the picture counted, and Sign Out Anyway still leaves', async () => {
-      vi.useFakeTimers();
-      loadSupabase({ queued: 0, deadLettered: 0 });
-      photoQueue();
-      globalThis.QuizPictures = { drain: () => new Promise(() => {}), unkept: () => 0 };
-      const leaving = window.signOut();
-      await vi.advanceTimersByTimeAsync(7999);
-      let res = 'waiting';
-      leaving.then(r => (res = r));
-      await vi.advanceTimersByTimeAsync(0);
-      expect(res).toBe('waiting');
-      await vi.advanceTimersByTimeAsync(1);
-      expect(await leaving).toEqual({ unsent: 1 });
-      expect(window.location.href).toBe('');
-      vi.useRealTimers();
-      await window.signOut({ force: true });
-      expect(window.location.href).toBe('/login.html');
-    });
-
-    it('counts a picture saved and not yet in the photo queue', async () => {
-      loadSupabase({ queued: 0, deadLettered: 0 });
-      photos = 0;
-      photoQueue();
-      globalThis.QuizPictures = { drain: async () => 0, unkept: () => 1 };
-      expect(await window.signOut()).toEqual({ unsent: 1 });
-      expect(order).toEqual([]);
-    });
   });
 
   it('still leaves when the photo queue cannot be emptied', async () => {

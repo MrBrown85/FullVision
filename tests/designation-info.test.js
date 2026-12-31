@@ -2,6 +2,7 @@
  * Support flags — constants.js :: designationInfo(), SUPPORT_FLAGS
  */
 
+import './helpers/page-names.js';
 describe('designationInfo', () => {
   it('returns BC designations', () => {
     expect(designationInfo('G').name).toBe('Autism Spectrum Disorder');

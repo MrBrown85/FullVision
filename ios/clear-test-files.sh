@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# clear-test-files.sh <folder>: removes what the Mac's tests left in it more than a day ago, and nothing else (test-mac.sh).
+# clear-test-files.sh <folder>: removes what the Mac's tests left in it more than a day ago, and nothing else (test-kit.sh).
 set -euo pipefail
 FOLDER=${1:-}
 [ -n "$FOLDER" ] && [ -d "$FOLDER" ] || exit 0

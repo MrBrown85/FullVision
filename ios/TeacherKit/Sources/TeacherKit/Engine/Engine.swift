@@ -15,8 +15,6 @@ public protocol EngineHost: AnyObject, Sendable {
   /// Changes to the teacher's own account (Account.swift). Nil once done, or why not.
   func signInAgain(password: String) async -> Auth.Problem?
   func changeAccount(_ json: String) async -> Auth.Problem?
-  /// A line to the server for live changes. Nil when there is none to be had.
-  func line(to address: URL) -> (any LiveLine)?
   /// What pictures and edge functions are asked over: the same connection as everything else, so nothing a test does goes
   /// past its stand-in server.
   nonisolated var connection: URLSession { get }
@@ -26,11 +24,10 @@ extension EngineHost {
   public nonisolated var connection: URLSession { .shared }
   public func signInAgain(password: String) async -> Auth.Problem? { Auth.noConnection }
   public func changeAccount(_ json: String) async -> Auth.Problem? { Auth.noConnection }
-  public func line(to address: URL) -> (any LiveLine)? { nil }
 }
 
-/// The web's own data layer and grade math, packed into one file (the iPhone's by scripts/build-teacher-pack.mjs, the
-/// Mac and iPad's by scripts/build-door-pack.mjs), run in Apple's JavaScript engine,
+/// The web's own data layer and grade math, packed into one file (scripts/build-teacher-pack.mjs), run in Apple's
+/// JavaScript engine,
 /// so every read, save, queued save and grade is the web page's own (docs/decisions/
 /// 2026-12-19-teacher-app-web-data-layer.md). All of it runs on one queue, as a web page runs on one thread.
 public final class Engine: @unchecked Sendable {
@@ -66,9 +63,6 @@ public final class Engine: @unchecked Sendable {
   var context: JSContext!
   var timers: [Int: DispatchWorkItem] = [:]
   var nextTimer = 1
-  /// The lines open for live changes, by number.
-  var lines: [Int: any LiveLine] = [:]
-  var nextLine = 0
   /// What the call being asked threw, before it had an answer.
   var thrown: JSValue?
   private(set) var isStopped = false
@@ -166,8 +160,6 @@ public final class Engine: @unchecked Sendable {
       self.timers = [:]
       self.waiting.values.forEach { $0.resume(throwing: Failure.stopped) }
       self.waiting = [:]
-      self.lines.values.forEach { $0.hangUp() }
-      self.lines = [:]
     }
   }
 

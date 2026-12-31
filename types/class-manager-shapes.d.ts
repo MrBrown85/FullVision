@@ -225,14 +225,6 @@ interface SvReplyGroups {
   }>;
 }
 
-/** How a piece is scored now, as GradeState.partInUse takes it. */
-interface SvScoring {
-  kind: string;
-  criteria?: string[];
-  checks?: string[];
-  tags?: string[];
-}
-
 /** What one returned piece came to, or would have with `instead` as its grade: the one from before, or a first version's. */
 type SvResultOf = (aid: string, instead?: SvGrade | null) => SvResult;
 
@@ -292,18 +284,6 @@ interface SvSkillGroup {
   subject: string;
   folder: string;
   skills: SvSkillBuilt[];
-}
-
-/** What getReturnedScores gives once the class's returned grades are loaded: each student's entries. */
-type SvReturnedScores = NonNullable<ReturnType<typeof getReturnedScores>>;
-
-/** A handout or link of a piece in the teacher's cache (getAssessmentResources). */
-interface SvCacheResource {
-  id: string;
-  kind: string;
-  title?: string;
-  url?: string | null;
-  pageCount?: number;
 }
 
 /** The page the student page holds (s/student-data.ts): the fields student-view.js reads. */

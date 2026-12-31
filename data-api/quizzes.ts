@@ -142,7 +142,7 @@ function completeOf({ sug, heldPoints }: Fields): QuizCompletion {
   };
 }
 
-/** calc.ts's `none` is no points to be out of, which is not no question left: its answers say which. A by-level answer
+/** The grade math's `none` is no points to be out of, which is not no question left: its answers say which. A by-level answer
     holds up no score on a quiz scored by points, so there it waits only while nothing is saved. */
 function stateOf({ sug, heldPoints }: Fields, answers: readonly QuizAnswer[]): QuizState {
   const { state } = fieldsOf(fieldsOf(sug)['total']);

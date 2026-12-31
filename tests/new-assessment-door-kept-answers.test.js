@@ -1,5 +1,5 @@
 /**
- * The same choices as new-assessment-kept-answers.test.js, made on the new layer (door/newAssessment.ts,
+ * The same choices as new-assessment-kept-answers.test.js, made on the new layer (data-api/newAssessment.ts,
  * assessmentFields.ts), which the live site runs on: what is stored, and every student's grade and cell once the work is
  * marked, in all three grading styles. The answers are the old computer app's, recorded before it was deleted
  * (Dec 29, 2026): fixtures/old-answers/new-assessment.json.
@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { giveOnDoor, markOn, openOnDoor, statusOn, toldOf } from './helpers/kept-class-on-door.js';
-import { readCellShown, readGrade } from '../door/grades.ts';
-import { createAssessment, newAssessmentId } from '../door/newAssessment.ts';
-import { layer } from '../door/parts.ts';
+import { readCellShown, readGrade } from '../data-api/grades.ts';
+import { createAssessment, newAssessmentId } from '../data-api/newAssessment.ts';
+import { layer } from '../data-api/parts.ts';
 import { ALONE } from '../data-api/assessmentFields.ts';
 
 const kept = JSON.parse(readFileSync(new URL('./fixtures/old-answers/new-assessment.json', import.meta.url), 'utf8'));

@@ -3,7 +3,7 @@ import Testing
 
 @testable import TeacherKit
 
-/// FullVision's server as a test needs it, reached as the real one is: one teacher, one class (ios/test-mac.sh writes
+/// FullVision's server as a test needs it, reached as the real one is: one teacher, one class (ios/test-kit.sh writes
 /// it), signing in, and the internet going away. Each has a connection of its own, so tests run side by side.
 public final class StandInServer: @unchecked Sendable {
   public struct Request: Sendable {
@@ -26,7 +26,6 @@ public final class StandInServer: @unchecked Sendable {
   private var held: Set<String> = []
   private var isOffline = false
   private var tokens = 0
-  private var opened: [StandInLine] = []
   /// The teacher and their password, as Supabase Auth has them.
   private var teacher: [String: Any] = [
     "id": "aaaaaaaa-0000-4000-8000-00000000000a", "email": "t@example.ca",
@@ -47,34 +46,7 @@ public final class StandInServer: @unchecked Sendable {
 
   public var requests: [Request] { lock.withLock { asked } }
   public func count(_ name: String) -> Int { requests.count { $0.name == name } }
-  public func goOffline(_ gone: Bool = true) {
-    lock.withLock { isOffline = gone }
-    if gone { lines.forEach { $0.hangUp() } }
-  }
-  /// Every line opened for live changes, oldest first.
-  public var lines: [StandInLine] { lock.withLock { opened } }
-  @Sendable public func line(to address: URL) -> (any LiveLine)? {
-    lock.withLock {
-      let line = StandInLine(isUp: !isOffline)
-      opened.append(line)
-      return line
-    }
-  }
-  /// Another device gives the class's first tag mark `level`: the class's new version, not yet told to anyone.
-  public func markElsewhere(_ level: Int) -> Int {
-    lock.withLock {
-      var bundle = answers["get_class_bundle"] as? [String: Any] ?? [:]
-      var book = bundle["gradebook"] as? [String: Any] ?? [:]
-      var marks = book["tag_rows"] as? [[Any]] ?? []
-      let version = (bundle["version"] as? Int ?? 0) + 1
-      marks[0][3] = level
-      book["tag_rows"] = marks
-      bundle["gradebook"] = book
-      bundle["version"] = version
-      answers["get_class_bundle"] = bundle
-      return version
-    }
-  }
+  public func goOffline(_ gone: Bool = true) { lock.withLock { isOffline = gone } }
   public func answer(_ name: String, _ value: Any) { lock.withLock { answers[name] = value } }
   /// What is asked of one class, where the others have the answer above.
   public func answer(_ name: String, of classId: String, _ value: Any) { answer("\(name) \(classId)", value) }
@@ -161,7 +133,7 @@ public final class Stray: URLProtocol, @unchecked Sendable {
   /// Put on once and never taken off.
   public static let isStopped = URLProtocol.registerClass(Stray.self)
 
-  /// A server a test runs on this Mac itself, as LineTests does, is no stranger.
+  /// A server a test runs on this Mac itself is no stranger.
   override public static func canInit(with request: URLRequest) -> Bool {
     !["localhost", "127.0.0.1"].contains(request.url?.host())
   }

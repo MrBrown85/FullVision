@@ -1,11 +1,9 @@
 /**
- * A small class whose report can be worked out by hand, in the shape reported-class.js and reported-on-new-layer.js put in.
+ * A small class whose report can be worked out by hand, in the shape reported-on-new-layer.js puts in.
  * One student, Ana, one category, Labs, worth 100%, where each piece's percent is averaged, and levels worked out by the
  * Mean. A level is worth 25, 50, 75 or 100%.
  */
 import { readReportCard } from '../../data-api/reportCard.ts';
-import { readReportCard as readLiveCard } from '../../door/reportCard.ts';
-import { openReported } from './reported-class.js';
 import { openOnNewLayer, studentOn } from './reported-on-new-layer.js';
 
 const TERMS = [
@@ -39,11 +37,6 @@ export const handMade = ({ style = 'proficiency', work, marks, config, competenc
   ...more,
 });
 
-/** Ana's report, read from each data layer: today's, and the one the live site has. */
-export const LAYERS = [
-  ['today’s data', async (kept, report, rubrics) => readReportCard(openReported(kept, rubrics), 'x', report)],
-  [
-    'the live site',
-    async (kept, report, rubrics) => readLiveCard(await openOnNewLayer(kept, rubrics), studentOn('x'), report),
-  ],
-];
+/** Ana's report. */
+export const reportOf = async (kept, report, rubrics) =>
+  readReportCard(await openOnNewLayer(kept, rubrics), studentOn('x'), report);

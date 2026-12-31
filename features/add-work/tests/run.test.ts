@@ -5,7 +5,7 @@ import { readUpload } from '../../../data-api/sendWork.ts';
 import { picked } from '../model/choices.ts';
 import { fileReadFor, NO_FILES } from '../model/pile.ts';
 import type { Adding } from '../model/run.ts';
-import { answered, broughtBack, goingIds, lookedAgain, NOT_RUN, refusedIn, runNamed } from '../model/run.ts';
+import { answered, broughtBack, goingIds, lookedAgain, NOT_RUN, refusedIn } from '../model/run.ts';
 import { spotsOf } from '../model/spots.ts';
 import { noticed } from '../model/where.ts';
 import { writesOf } from '../model/writes.ts';
@@ -62,11 +62,6 @@ it('holds files while the server hasn’t answered, then keeps them with the rea
 it('gives the files of a student who has left the class back to wait for another', () => {
   const { pile } = after(sent({ state: 'refused', why: 'not_found' }));
   expect(pile.files).toMatchObject([{ studentId: null, note: 'Not added. Maple is no longer in this class.' }]);
-});
-
-it('follows a new student to the id the server gives', () => {
-  const { run } = after(sent({ state: 'going', upload: 'u1' }));
-  expect(runNamed(run, 'maple', 'server').tries[0]?.cell.studentId).toBe('server');
 });
 
 it('brings back work refused after the page was left, on the same student, to be chosen about again (U8)', () => {

@@ -1,17 +1,15 @@
-// What the person signed in may do in a class. No screen assumes they own it: it asks here. Today everyone in a class
-// owns it, so the answer is always "manage". When classes can be shared, this is the one place that learns it. The
-// database's own access rules have the last word either way.
-import { fieldsOf } from './check.ts';
+// What the person signed in may do in a class: what their place in it says. The database has the last word either way.
 import type { ClassId } from './ids.ts';
-import './layer.ts';
-import { COURSES } from '../shared/data.ts';
+import { layer } from './parts.ts';
 
 const LEVELS = ['none', 'view', 'edit', 'manage'] as const;
-/** view: see it. edit: mark and comment. manage: settings, roster, sharing, deleting. Each includes the one before. */
 type Access = (typeof LEVELS)[number];
 
 export function accessTo(classId: ClassId): Access {
-  return Object.hasOwn(fieldsOf(COURSES), classId) ? 'manage' : 'none';
+  const role = layer()
+    .classes.read()
+    .find(({ id }) => id === classId)?.role;
+  return role === 'owner' ? 'manage' : (role ?? 'none');
 }
 
 export const may = (classId: ClassId, need: Access): boolean =>

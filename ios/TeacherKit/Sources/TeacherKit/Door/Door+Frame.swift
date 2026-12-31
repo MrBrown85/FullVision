@@ -1,4 +1,4 @@
-/// What is round every page asks for several things at once, in one question each (scripts/teacher-pack/door.mjs).
+/// The open class and what is round it, asked for at once (scripts/teacher-pack/door.mjs).
 struct FrameAsks: Asked {
   static let name = "FullVisionFrame"
   static let saves: Set<String> = []
@@ -28,17 +28,5 @@ extension Door {
     }
   }
 
-  /// The student list beside a page, and how the teacher has it.
-  public struct StudentList: Decodable, Sendable {
-    public let order: RosterOrder
-    public let show: RosterShow
-    public let shows: [RosterShow]
-    public let rows: [RosterRow]
-  }
-
   public func readFrame() async throws -> Frame { try await FrameAsks(engine: engine).ask("readFrame") }
-
-  public func readList(_ classId: ClassId) async throws -> StudentList {
-    try await FrameAsks(engine: engine).ask("readList", classId)
-  }
 }

@@ -5,16 +5,6 @@
 // FvObservation, FvScoreEntry) are in data-shapes.d.ts. A field a file reads in two spellings
 // is declared in both, optional, as the code reads it. No running code reads this file.
 
-/** A reporting term as the class's settings hold it: either spelling of its dates. */
-interface SdSettingsTerm {
-  ordinal?: unknown;
-  label?: unknown;
-  starts_on?: unknown;
-  startsOn?: unknown;
-  ends_on?: unknown;
-  endsOn?: unknown;
-}
-
 /** The work shown for a student on a piece: their own send, or (on a One per Group piece) the group's, as one answer. */
 interface PhoneWorkAnswer extends FvWorkSubmission {
   group?: boolean;
@@ -349,17 +339,6 @@ interface SdGrade {
   tagScores: SdLevel[];
   rubricScores: SdLevel[];
   modifier?: number | null;
-}
-
-/** A score entry as calc.js reads it. */
-interface SdScoreEntry {
-  assessmentId: string;
-  tagId: string;
-  score: number | null;
-  date: string;
-  note: string;
-  mod?: number;
-  outOf?: number | null;
 }
 
 /** What the Demo Mode store gives: the device's local storage, read only. */

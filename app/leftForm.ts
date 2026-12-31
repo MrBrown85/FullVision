@@ -1,6 +1,5 @@
 import type { RouterHistory } from '@tanstack/react-router';
 import { useRouter } from '@tanstack/react-router';
-import { classIdNow } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import type { AssessmentForm } from '../features/new-assessment/model/form.ts';
 import { LABELS } from '../features/new-assessment/model/labels.ts';
@@ -24,7 +23,7 @@ export function leaveForCategories(
 /** The form left at this place in the history, for the class. */
 export function leftHere(history: RouterHistory, classId: ClassId) {
   const left = keeper.keptAt(placeIn(history));
-  return left && classIdNow(left.form.classId) === classIdNow(classId) ? left : null;
+  return left && left.form.classId === classId ? left : null;
 }
 
 export const forgetLeft = keeper.forget;

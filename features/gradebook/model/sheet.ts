@@ -1,4 +1,4 @@
-// The whole Gradebook in one read, for a screen that can't ask cell by cell: the Mac and iPad app, where every ask
+// The whole Gradebook in one read, for a screen that can't ask cell by cell: the iPhone app, where every ask
 // crosses to another engine. Which rows and columns there are, and every word, is the page's own rules; the door gives the
 // rest. The web page reads the same things a cell at a time (web/useGradebook.ts).
 import type { Assessment, Category } from '../../../data-api/assessments.ts';
@@ -27,7 +27,7 @@ import { headingBadges, NEEDS_CATEGORY, NEEDS_CATEGORY_TIP, titleLine } from './
 import type { EmptyPage } from './emptyPage.ts';
 import { emptyPage } from './emptyPage.ts';
 import type { Filters } from './filters.ts';
-import { filteredWork, filtersNow, NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
+import { filteredWork, NO_FILTERS, shownAssessments, shownStudents } from './filters.ts';
 import type { GridColumn, Group, View } from './gridColumns.ts';
 import { competencyGroups, longReadings, scoreColumns } from './gridColumns.ts';
 import type { KeyEntry } from './key.ts';
@@ -288,8 +288,7 @@ function groupsOf(
 /** Everything the Gradebook shows of a class, as the teacher has chosen to look at it. */
 export function readSheet(classId: ClassId, choices: Choices, door: Reads = DOOR): Sheet {
   showYear(classId, door);
-  const { view, order, search } = choices;
-  const filters = filtersNow(choices.filters);
+  const { view, order, search, filters } = choices;
   const everyone = door.readStudents(classId, 'lastName');
   const everything = door.readAssessments(classId);
   const newestFirst = door.readNewestFirst();

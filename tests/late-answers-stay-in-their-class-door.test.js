@@ -20,7 +20,7 @@ beforeAll(async () => {
   app = {
     ...(await import('react')),
     ...(await import('react-dom/client')),
-    ...(await import('../door/open.ts')),
+    ...(await import('../data-api/open.ts')),
     ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/assessments.ts')),
     ...(await import('../features/bulletins/web/useBulletins.ts')),
@@ -28,7 +28,7 @@ beforeAll(async () => {
     ...(await import('../features/grader/web/pictures.ts')),
     ...(await import('../features/grader/web/pane/Sheet.tsx')),
     ...(await import('../features/student/web/usePicture.ts')),
-    ...(await import('../door/workPictures.ts')),
+    ...(await import('../data-api/workPictures.ts')),
   };
 });
 beforeEach(() => {

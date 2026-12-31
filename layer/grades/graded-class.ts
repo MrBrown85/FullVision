@@ -83,3 +83,12 @@ export const isCounted = ({ category }: Pick<Piece, 'category'>, { categories }:
 /** What its marks are kept under now, in its own order. '' is one level for the whole of it. */
 export const keysOf = ({ rubric, competencies }: Piece): readonly string[] =>
   rubric ? rubric.rows.map(({ key }) => key) : competencies.length ? competencies : [''];
+
+/** The competencies a rubric scores, each once: its rows' in their order, then the whole rubric's. */
+export const competenciesScored = <Id>({
+  rows,
+  competencies,
+}: {
+  readonly rows: readonly { readonly competencies: readonly Id[] }[];
+  readonly competencies: readonly Id[];
+}): readonly Id[] => [...new Set([...rows.flatMap(row => row.competencies), ...competencies])];

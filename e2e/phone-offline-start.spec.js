@@ -19,7 +19,6 @@
  * checked too, as a guard: they already worked.
  */
 import { test, expect } from '@playwright/test';
-import { mockAuth, seedCourse, seedStudents } from './helpers.js';
 
 const PHONE = { width: 390, height: 844 };
 
@@ -84,30 +83,6 @@ test.describe('Phone app offline after one visit', () => {
 
     expect(failed).toEqual([]);
     expect(errors).toEqual([]);
-    await context.setOffline(false);
-  });
-
-  test('signed in: reload, /teacher-mobile/ and index.html open the class', async ({ page, context }) => {
-    await mockAuth(page);
-    await seedCourse(page);
-    await seedStudents(page);
-    await page.goto('/teacher-mobile/');
-    await expectPhoneClass(page, 'Alice');
-    await workerControls(page);
-
-    const failed = watchFailures(page);
-    await context.setOffline(true);
-
-    await page.reload();
-    await expectPhoneClass(page, 'Alice');
-
-    await page.goto('/teacher-mobile/');
-    await expectPhoneClass(page, 'Alice');
-
-    await page.goto('/teacher-mobile/index.html');
-    await expectPhoneClass(page, 'Alice');
-
-    expect(failed).toEqual([]);
     await context.setOffline(false);
   });
 

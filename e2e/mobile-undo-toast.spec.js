@@ -33,8 +33,7 @@ async function swipeFirstCard(page) {
 const centre = box => [box.x + box.width / 2, box.y + box.height / 2];
 
 test('Undo after a swipe delete sits above the + button and restores the observation', async ({ page }) => {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await page.locator('.m-tab-item[data-tab="observe"]').click();
   await expect(page.locator('#m-obs-cards .m-obs-card').first()).toBeVisible();

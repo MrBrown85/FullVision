@@ -9,6 +9,7 @@
  * runs against the student-submit function's real handler over a stand-in
  * database (tests/helpers/fake-student-submit.js).
  */
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 import { RUBRIC, TAGS, WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-student-submit.js';

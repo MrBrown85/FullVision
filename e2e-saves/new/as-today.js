@@ -141,7 +141,7 @@ const FUNCTIONS = {
     ),
   }),
   list_comment_templates: () => listOf('select id, words as text from fv.sentence where gone_at is null'),
-  // door/reviewSheet.ts keeps each student's offer by itself, and whether the class's is done.
+  // data-api/reviewSheet.ts keeps each student's offer by itself, and whether the class's is done.
   list_bank_review: async ({ p_course_id: id, p_term_key: term }) => {
     const students = await listOf(`select id from fv.student where class_id = ${quoted(id)}`);
     const offers = await Promise.all(students.map(({ id: student }) => choice(`gb-bank-offer-${student}-${term}`)));

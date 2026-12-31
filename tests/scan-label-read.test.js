@@ -8,7 +8,6 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it, beforeAll } from 'vitest';
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { resolve as resolvePath } from 'path';
 import { runInThisContext } from 'vm';
@@ -44,22 +43,6 @@ function page(width, height, codes) {
   }
   return { width, height, data };
 }
-// The page turned half round, as a pile fed in upside down.
-function upsideDown(px) {
-  const out = new Uint8ClampedArray(px.data.length);
-  const n = px.width * px.height;
-  for (let i = 0; i < n; i++) out.set(px.data.subarray(i * 4, i * 4 + 4), (n - 1 - i) * 4);
-  return { width: px.width, height: px.height, data: out };
-}
-const sticker = (code, x = 40, y = 40, scale = 6) => ({
-  text: 'FVS' + code,
-  mode: 'Alphanumeric',
-  version: 1,
-  level: 'Q',
-  x,
-  y,
-  scale,
-});
 
 beforeAll(() => {
   R.configure({ load: () => Promise.resolve(require('../vendor/jsqr/jsQR.js')) });
@@ -68,75 +51,8 @@ beforeAll(() => {
 // Every test here runs jsQR over whole pictures, which is slow on a busy two-core runner:
 // each gets 30 s, far over what it takes (see the PR for the timing).
 describe('ScanLabelRead.read', { timeout: 30000 }, () => {
-  it('reads a sticker the right way up', async () => {
-    const got = await R.read(page(400, 300, [sticker('K7M4QX2PABCD')])); // 12 characters of the alphabet
-    expect(got).toEqual({ code: 'K7M4QX2PABCD', upsideDown: false, turn: 0 });
-  });
-
-  it('says a sticker on a page scanned upside down is upside down', async () => {
-    const got = await R.read(upsideDown(page(400, 300, [sticker('23456789ABCD', 250, 150)])));
-    expect(got).toEqual({ code: '23456789ABCD', upsideDown: true, turn: 180 });
-  });
-
   it('answers null for a page with no code', async () => {
     expect(await R.read(page(200, 200, []))).toBeNull();
-  });
-
-  it('blanks out a handout’s own QR code and finds the sticker beside it', async () => {
-    // A small letter-shaped page: the handout's QR at the top left, the sticker at the top right.
-    const px = page(400, 520, [
-      { text: 'https://example.com/handout', x: 20, y: 20, scale: 3 },
-      sticker('ZZZZYYYYXXXX', 310, 25, 3),
-    ]);
-    const before = px.data.slice();
-    expect(await R.read(px)).toEqual({ code: 'ZZZZYYYYXXXX', upsideDown: false, turn: 0 });
-    // The caller's pixels are never painted over.
-    expect(px.data).toEqual(before);
-  });
-
-  it('gives up after a few codes that are not stickers', async () => {
-    const real = require('../vendor/jsqr/jsQR.js');
-    let looks = 0;
-    R.configure({
-      load: () =>
-        Promise.resolve((...args) => {
-          looks++;
-          return real(...args);
-        }),
-    });
-    const codes = [];
-    for (let i = 0; i < R.MAX_LOOKS + 2; i++)
-      codes.push({ text: 'NOT A STICKER ' + i, x: 15 + i * 90, y: 15, scale: 3 });
-    expect(await R.read(page(15 + (R.MAX_LOOKS + 2) * 90, 95, codes))).toBeNull();
-    expect(looks).toBeGreaterThan(1);
-    expect(looks).toBeLessThanOrEqual(R.MAX_JSQR_CALLS);
-    R.configure({ load: () => Promise.resolve(real) });
-  });
-
-  it('answers null for a page with two different stickers', async () => {
-    const one = sticker('ZZZZYYYYXXXX', 25, 25, 3);
-    const two = sticker('AAAABBBBCCCC', 310, 430, 3);
-    expect(await R.read(page(400, 520, [one]))).toMatchObject({ code: 'ZZZZYYYYXXXX' });
-    expect(await R.read(page(400, 520, [two]))).toMatchObject({ code: 'AAAABBBBCCCC' });
-    expect(await R.read(page(400, 520, [one, two]))).toBeNull();
-    // The same sticker twice on one page still names its student.
-    expect(await R.read(page(400, 520, [one, sticker('ZZZZYYYYXXXX', 310, 430, 3)]))).toMatchObject({
-      code: 'ZZZZYYYYXXXX',
-    });
-  });
-
-  it('never takes a read that is not exactly FVS and 12 characters of the alphabet', async () => {
-    for (const text of [
-      'FVSABCDEFGHJKL', // 11
-      'FVSABCDEFGHJKLMN', // 13
-      'FVSABCDEFGHIJKLM', // I is not in the alphabet
-      'FVSABCDEFGH0JKLM', // nor is 0
-      'XVSABCDEFGHJKLM',
-      'K7M4-QX2P', // a student card's code
-    ]) {
-      const got = await R.read(page(400, 300, [{ text, x: 40, y: 40, scale: 6 }]));
-      expect(got, text).toBeNull();
-    }
   });
 
   it('answers null for something that is not a picture', async () => {

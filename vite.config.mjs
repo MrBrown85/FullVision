@@ -3,7 +3,6 @@
 // dist-vite/ (npm run build:vite). The unit tests read vitest.config.js, never this file, and `npm run dev` still
 // serves the source unbuilt.
 import { defineConfig } from 'vite';
-import { newDoor } from './scripts/new-door.mjs';
 
 /** The four pages, each with one entry module (scripts/modules/entry.mjs writes them). */
 const PAGES = ['login.html', 'teacher-mobile/index.html', 's/index.html', 'health.html'];
@@ -76,7 +75,7 @@ const pagesAfter = {
 
 export default defineConfig({
   publicDir: false, // scripts/build-vite.sh copies what is served as written
-  plugins: [newDoor, pages, pagesAfter],
+  plugins: [pages, pagesAfter],
   build: {
     outDir: 'dist-vite',
     assetsDir: 'bundle', // not Vite's `assets`: the repo has an assets/ folder

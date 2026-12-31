@@ -1,12 +1,12 @@
 // What students wrote in a class's reflections. These are their own words and self-ratings: none is a grade, and none
-// is averaged.
-import { kept, noteChoice } from './changes.ts';
-import { fieldsIfAny, fieldsOf, listOf, numberOf, textOf } from './check.ts';
+// is averaged. They come with the class.
+import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
+import { isHere } from './open.ts';
+import { layer } from './parts.ts';
+import { formIn } from './reflectionForms.ts';
+import { fieldsIfAny, fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ReflectQuestion } from './reflectQuestions.ts';
-import { getStudents } from '../shared/data-roster.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 
 /** The step chosen for a Core Competency, 1 Beginning to 4 Leading, 0 for none, and why. */
@@ -78,23 +78,12 @@ const hasAnswer = (value: unknown): boolean => {
 };
 
 /** What was sent, by question. One left blank is not there. */
-export const answersIn = (sent: unknown): ReadonlyMap<string, Given> =>
+const answersIn = (sent: unknown): ReadonlyMap<string, Given> =>
   new Map(
     Object.entries(fieldsOf(sent))
       .filter(([, value]) => hasAnswer(value))
       .map(([id, value]) => [id, givenOf(value)]),
   );
-
-/** Each student's newest, for those in the class now. */
-export const readSent = kept((classId: ClassId, reflectionId: string): readonly Sent[] => {
-  const responses = fieldsOf(StudentVoice.responses(classId, reflectionId));
-  return listOf(getStudents(classId)).flatMap(student => {
-    const studentId = toStudentId(fieldsOf(student)['id']);
-    if (!responses[studentId]) return [];
-    const { submitted_at: at, answers } = fieldsOf(responses[studentId]);
-    return [{ studentId, at: textOf(at), answers: answersIn(answers) }];
-  });
-});
 
 /** An answer in words: "4 of 5 (Could Teach It)", "November 20, 2026". */
 export const answerSaid = (question: ReflectQuestion, given: Given): string => {
@@ -105,12 +94,19 @@ export const answerSaid = (question: ReflectQuestion, given: Given): string => {
   return `${given.number} of ${levels}${end && ` (${end})`}`;
 };
 
-export const areAnswersRead = kept((classId: ClassId): boolean => Boolean(StudentVoice.loaded(classId)));
+/** For those in the class now. */
+export const readSent = kept((classId: ClassId, reflectionId: string): readonly Sent[] => {
+  const form = formIn(classId, reflectionId);
+  if (!form) return [];
+  const replies = layer().forms.replies(classId, form.id);
+  return layer()
+    .students.list(classId)
+    .flatMap(({ id }) => {
+      const sent = replies.find(({ student }) => student === id);
+      return sent ? [{ studentId: id, at: sent.sentAt, answers: answersIn(sent.answers) }] : [];
+    });
+});
 
-const FRESH = 15_000;
+export const areAnswersRead = (classId: ClassId): boolean => isHere(classId);
 
-/** Reads them, and again when they are older than 15 seconds. */
-export function askForAnswers(classId: ClassId): void {
-  if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
-  else StudentVoice.load(classId).then(noteChoice, reportError);
-}
+export const askForAnswers = (_classId: ClassId): void => undefined;

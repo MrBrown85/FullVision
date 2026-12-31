@@ -3,7 +3,6 @@
    What it reads is in observe-notes.ts, and the follow-ups are observe-follow-ups.ts. */
 
 import { readAssessments } from '../data-api/assessments.ts';
-import { rowKeyOf } from '../data-api/changes.ts';
 import type { ClassObservation } from '../data-api/classObservations.ts';
 import type { Copy } from '../data-api/deletedObservation.ts';
 import {
@@ -13,15 +12,7 @@ import {
   undoDelete,
 } from '../data-api/deletedObservation.ts';
 import type { AssessmentId, RowId, StarterId, StudentId, TagId } from '../data-api/ids.ts';
-import {
-  assessmentIdNow,
-  observationIdNow,
-  studentIdNow,
-  toAssessmentId,
-  toRowId,
-  toStudentId,
-  toTagId,
-} from '../data-api/ids.ts';
+import { toAssessmentId, toRowId, toStudentId, toTagId } from '../data-api/ids.ts';
 import type { NewStarter, ObservationContext, ObservationType } from '../data-api/observations.ts';
 import { addStarter, changeObservation, readMap, readTags, toTag } from '../data-api/observations.ts';
 import { openClassId } from '../data-api/open.ts';
@@ -235,7 +226,7 @@ export const MObserve = (function () {
     var at = filter.indexOf(':');
     var value = filter.substring(at + 1);
     return notes.filter(function (note) {
-      if (filter.startsWith('student:')) return note.studentId === studentIdNow(toStudentId(value));
+      if (filter.startsWith('student:')) return note.studentId === toStudentId(value);
       if (filter.startsWith('sentiment:')) return note.type === value;
       if (filter.startsWith('dim:')) return note.tags.some(({ id }) => id === value);
       return true;
@@ -332,7 +323,7 @@ export const MObserve = (function () {
 
   function _studentNow(id: StudentId) {
     return studentsOf(_sheetCid).find(function (st) {
-      return st.id === studentIdNow(id);
+      return st.id === id;
     });
   }
 
@@ -413,7 +404,7 @@ export const MObserve = (function () {
 
   function _assessmentTitle() {
     var classId = classOf(_sheetCid);
-    var chosen = _selectedAssessment && assessmentIdNow(_selectedAssessment);
+    var chosen = _selectedAssessment;
     var piece = classId ? readAssessments(classId).find(({ id }) => id === chosen) : null;
     return piece ? piece.title || 'Assessment' : '';
   }
@@ -598,7 +589,7 @@ export const MObserve = (function () {
       return rows.join('');
     },
     students: function () {
-      var picked = _selectedStudents.map(studentIdNow);
+      var picked = _selectedStudents;
       var rows = studentsOf(_sheetCid).map(({ id, name }) =>
         _pickRow('students', id, name, picked.includes(id), { search: name }),
       );
@@ -804,7 +795,7 @@ export const MObserve = (function () {
 
   function selectStudent(sid: string) {
     var id = toStudentId(sid);
-    var rest = _selectedStudents.filter(each => studentIdNow(each) !== id);
+    var rest = _selectedStudents.filter(each => each !== id);
     _selectedStudents = rest.length < _selectedStudents.length ? rest : rest.concat(id);
     _updateSubmitState();
   }
@@ -850,7 +841,7 @@ export const MObserve = (function () {
     var classId = classOf(cid);
     if (!classId || !text.trim()) return;
     var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
-    var said = changeObservation(classId, studentIdNow(note.studentId), observationIdNow(note.id), words);
+    var said = changeObservation(classId, note.studentId, note.id, words);
     MC.haptic();
     if (said !== 'changed') {
       MC.showToast(notSaved('no room'));
@@ -864,7 +855,7 @@ export const MObserve = (function () {
     var classId = classOf(cid);
     var tags = classId ? readTags(classId).flatMap(group => group.tags) : [];
     var said = parsed(text, tags, studentsOf(cid));
-    _selectedStudents = [...new Set([..._selectedStudents.map(studentIdNow), ...said.students.map(({ id }) => id)])];
+    _selectedStudents = [...new Set([..._selectedStudents, ...said.students.map(({ id }) => id)])];
     _selectedDims = [...new Set([..._selectedDims, ...said.tags.map(({ id }) => id)])];
     _selectedSentiment = said.type ?? _selectedSentiment;
     // The phone closes up a space before any stop, before a number too (" .5"). The shared rule leaves that one.
@@ -882,7 +873,7 @@ export const MObserve = (function () {
     var text = _withoutShorthand(cid, typed);
     if (!classId || !text || !_selectedStudents.length) return;
     var words = { text: text, type: _selectedSentiment, context: _selectedContext, tagIds: _selectedDims };
-    var assessmentId = _selectedAssessment && assessmentIdNow(_selectedAssessment);
+    var assessmentId = _selectedAssessment;
     var more = { assessmentId: assessmentId, mapLineId: _selectedCompetency, starterId: _keepStarter(words) };
     var sids = _selectedStudents;
     var said = sids.map(sid => addOne(classId!, sid, { ...words, ...more }).added);
@@ -944,7 +935,7 @@ export const MObserve = (function () {
 
   function flagFromSheet(cid: string, sid: string, btn: HTMLElement | null | undefined) {
     var classId = classOf(cid);
-    if (classId) setFlagged(classId, studentIdNow(toStudentId(sid)), true);
+    if (classId) setFlagged(classId, toStudentId(sid), true);
     if (btn) (btn.parentNode as Node).removeChild(btn);
     if (!document.querySelector('#m-obs-edit-picker .m-flag-btn')) {
       MC.dismissSheet();
@@ -1015,7 +1006,7 @@ export const MObserve = (function () {
     var { areSuggested, starters } = readPhoneStarters(null);
     var items = starters.map(function ({ starter }, i): QuickStarter {
       return {
-        key: areSuggested ? 'suggested-' + i : rowKeyOf(starter.id),
+        key: areSuggested ? 'suggested-' + i : starter.id,
         id: areSuggested ? null : starter.id,
         text: starter.text,
         sentiment: starter.type,
@@ -1031,7 +1022,7 @@ export const MObserve = (function () {
      opens the observation sheet for that student. */
   function presentQuickMenu(cid: string, sid: string) {
     var st = studentsOf(cid).find(function (each) {
-      return each.id === studentIdNow(toStudentId(sid));
+      return each.id === toStudentId(sid);
     });
     if (!st) return;
 

@@ -3,7 +3,6 @@
 import { stored } from './files.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
 
 const row = (page, name) =>
   page.locator('[data-student]').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
@@ -227,7 +226,6 @@ for (const how of ['goes to another page', 'closes the page'])
     database,
     saves,
   }) => {
-    test.skip(!IS_NEW, 'The new layer only');
     const isClosed = how === 'closes the page';
     const name = isClosed ? 'Turned Down, Closed' : 'Turned Down, Left';
     const place = await classOf(database, name, [
@@ -304,7 +302,6 @@ test('photos turned down and added again are in once, though the page closes bef
   database,
   saves,
 }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   const place = await classOf(database, 'Turned Down, Added, Closed', [['Zora', 'Abbey']]);
   await open(page, 'Turned Down, Added, Closed', place);
   const own = row(page, 'Zora Abbey');

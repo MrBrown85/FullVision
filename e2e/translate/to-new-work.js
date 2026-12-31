@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { without } from './small.js';
 
-const pictures = Object.entries(JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8')).files);
+const pictures = Object.entries(JSON.parse(readFileSync(resolve('data-api/sampleClass.json'), 'utf8')).files);
 /** The sample's own picture, by the name today's store has for it. */
 const pictureOf = path => pictures.find(([, [whole]]) => path && whole.endsWith(`/${path}`))?.[0];
 const RENAMED = { crit: 'criterion' };

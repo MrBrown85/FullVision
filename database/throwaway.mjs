@@ -8,9 +8,9 @@ import { filling } from './filling.mjs';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
 const PORT = Number(process.env.FV_DATABASE_PORT) || 55317;
-const url = `postgresql://postgres@127.0.0.1:${PORT}/fullvision`;
+export const url = `postgresql://postgres@127.0.0.1:${PORT}/fullvision`;
 
-function program(name) {
+export function program(name) {
   const bin = process.env.PG_BIN || [join(homedir(), APP), join('/', APP)].find(existsSync);
   if (!bin) throw new Error('No PostgreSQL 17 found. Install Postgres.app, or name its folder in PG_BIN.');
   return join(bin, name);

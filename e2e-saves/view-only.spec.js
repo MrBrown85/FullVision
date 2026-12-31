@@ -6,9 +6,7 @@ import { ask, quoted } from './local-database.js';
 import { askAs } from './new/database.js';
 import { giveQuiz, leavesNothing, ownClass } from './own-class.js';
 import { expect, signInAs, signOut, test as base } from './saves.js';
-import { IS_NEW } from './where.js';
 
-base.skip(!IS_NEW, 'The new layer only');
 leavesNothing(base);
 
 const [NAME, QUIZ] = ['Looked At', 'Map Quiz'];

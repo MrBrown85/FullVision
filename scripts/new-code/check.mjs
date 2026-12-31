@@ -1,4 +1,4 @@
-// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, door/, features/, layer/ and ui/;
+// The rebuild's code rules, all of them (docs/new-code.md). They read app/, data-api/, features/, layer/ and ui/;
 // the app in teacher/, teacher-mobile/, s/ and shared/ keeps its own checks.
 //
 //   node scripts/new-code/check.mjs          everything, as a pull request runs it
@@ -12,7 +12,7 @@ import { pathToFileURL } from 'node:url';
 import { structureProblems } from './structure.mjs';
 
 const REPO = path.resolve(import.meta.dirname, '../..');
-export const DIRS = ['app', 'data-api', 'door', 'features', 'layer', 'ui'];
+export const DIRS = ['app', 'data-api', 'features', 'layer', 'ui'];
 
 /** Every file under the new folders of `root`, as paths from it. */
 export function newFiles(root = REPO) {
@@ -38,9 +38,9 @@ function run(root, tool, args) {
 /* The current app is checked by the old, looser settings (npm run typecheck). data-api/ imports shared/, which imports a
    few files of s/, so all of it is read here under these stricter ones and its errors are left out. Every
    other line counts, whatever it names. */
-const CURRENT_APP = /^(shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
+const CURRENT_APP = /^(shared|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 /* A page rule imports the door, which runs in a browser and is checked as such above. Only the rule's own lines count. */
-const PAST_THE_PAGE = /^(data-api|shared|teacher|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
+const PAST_THE_PAGE = /^(data-api|layer|shared|teacher-mobile|s|types)\/\S+\(\d+,\d+\)/;
 async function types(root, config, notMine = CURRENT_APP) {
   const { out, failed } = await run(root, 'tsc', ['-p', path.join(root, config), '--pretty', 'false']);
   if (!failed) return '';

@@ -50,7 +50,7 @@ function handedIn(sample, of, kinds, at, isTwice) {
 
 /** The sample class, where these are the student's tries at the piece, and nothing else is in on it. */
 function classWith(tries) {
-  const sample = JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8'));
+  const sample = JSON.parse(readFileSync(resolve('data-api/sampleClass.json'), 'utf8'));
   const { things, marks } = sample;
   const of = id => things.find(each => each.id === id).fields;
   const gone = things.filter(each => each.thing === 'handin' && each.fields.work === WORK).map(({ id }) => id);

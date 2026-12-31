@@ -1,6 +1,6 @@
 // @ts-check
-/* preview-source.ts: what Preview as a Student (shared/preview-student.ts) asks of a class. Today's data layer answers it
-   in shared/preview-today.ts, and the new one through shared/preview-replies.ts. */
+/* preview-source.ts: what Preview as a Student (shared/preview-student.ts) asks of a class. data-api/previewReplies.ts answers
+   it through shared/preview-replies.ts. */
 import type { QuizTryOrder } from './quiz-try-rules.ts';
 
 export interface PvOpened {
@@ -16,7 +16,7 @@ export interface PvHandout {
 /** A bulletin as s/bulletins-view.ts draws it, before it is marked seen. */
 export type PvBulletin = Record<string, unknown> & { id: string; files: { id: string; page_count?: number | null }[] };
 /** The quiz and its questions, with their keys: the teacher's own. */
-export type PvQuiz = NonNullable<ReturnType<typeof getQuiz>>;
+export type PvQuiz = QuizReply;
 /** The try a returned grade is of, and how it was marked. */
 export interface PvBack {
   counted: {
@@ -65,6 +65,13 @@ const _given: { source: PreviewSource | null } = { source: null };
 export function givePreviewSource(source: PreviewSource): void {
   _given.source = source;
 }
-export function previewSource(): PreviewSource | null {
+export function previewSource(): PreviewSource {
+  if (!_given.source) throw new Error('No class was given to the preview.');
   return _given.source;
+}
+
+/** The passage a question is asked about, as a student's page is sent one. */
+export function passageOf(quiz: QuizReply | null, { passage_id }: { passage_id?: string | null }) {
+  const passage = passage_id && quiz?.passages?.find(({ id }) => id === passage_id);
+  return passage ? { id: passage.id, title: passage.title, text: passage.text } : null;
 }

@@ -2,6 +2,7 @@
 import type { StudentId } from '../ids.ts';
 import type { Piece } from './graded-class.ts';
 import type { Grades } from './grades.ts';
+import { sum } from './numbers.ts';
 import { isOut, levelGiven, outOfFor, pointsGiven, rowLevel } from './piece.ts';
 import { levelOfPoints, levelRead, pointsPercent } from './scale.ts';
 import type { Level } from './scale.ts';
@@ -67,4 +68,17 @@ export function cellOf(grades: Grades, student: StudentId, piece: Piece): Cell {
   const marked = grades.mark(student, piece);
   if (isOut(marked)) return { kind: marked.status === 'missing' ? 'missing' : 'excused' };
   return givenOn(grades, student, piece);
+}
+
+/** The levels given on one row over several pieces of work, each counted its piece's Factor times. 0 with none. */
+export function averageOnRow(levels: readonly { readonly value: number; readonly piece: Piece }[]): number {
+  const times = sum(levels.map(({ piece }) => piece.factor));
+  return times > 0 ? sum(levels.map(({ value, piece }) => value * piece.factor)) / times : 0;
+}
+
+/** What is given on it out of 4, points or a level, to put students in order by. 0 for no grade. */
+export function outOfFour(grades: Grades, student: StudentId, piece: Piece): number {
+  const cell = cellOf(grades, student, piece);
+  if (cell.kind === 'level') return cell.value;
+  return cell.kind === 'points' ? (cell.points / (outOfFor(piece, grades.mark(student, piece)) || 100)) * 4 : 0;
 }

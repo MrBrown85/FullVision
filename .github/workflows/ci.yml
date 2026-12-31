@@ -76,13 +76,6 @@ jobs:
       - name: Check innerHTML sites
         run: npm run audit:html
 
-      # Fails on an undefined name in the files listed in
-      # scripts/lint-ratchet.mjs (S19-D15): the data layer split out of
-      # shared/data.ts, checked against the globals both the desktop and the
-      # phone page define. Every other file and rule reports only (below).
-      - name: Check for undefined names in the covered files
-        run: npm run lint:ratchet
-
       # Fails on a page tag or import that names a file in the wrong case. A
       # Mac's file system ignores case and Linux's does not
       # (scripts/check-file-case.mjs).
@@ -124,10 +117,6 @@ jobs:
       - name: Check the debt counts did not rise
         run: node scripts/debt-counts.mjs --compare HEAD^1
 
-      # The new app's browser tests left out of its run on the live data layer (e2e/waiting.js).
-      - name: Check that no more browser tests wait
-        run: node scripts/waiting-shrinks.mjs HEAD^1
-
       # Only layer/grades/ works out a grade. What still does elsewhere is listed in tests/one-grade-place.json, which
       # tests/one-grade-place.test.js holds to the code; this fails when the list has a name or a sum more.
       - name: Check that no more grade math is outside its one place
@@ -141,10 +130,9 @@ jobs:
           npx eslint . | tee eslint.txt
           { echo '## Lint'; echo; tail -n 2 eslint.txt; } >> "$GITHUB_STEP_SUMMARY"
 
-      # Fails when the client calls an RPC the live database doesn't have, or
-      # a file in migrations/ was never applied. Skipped until the read-only
-      # role's connection string is saved as a secret (see
-      # migrations/20261012_ci_schema_reader_role.sql).
+      # Fails when the client calls an RPC the live database doesn't have.
+      # Skipped until the read-only role's connection string is saved as a
+      # secret (database/old/README.md).
       - name: Check the live database matches the repo
         env:
           DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
@@ -169,8 +157,8 @@ jobs:
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             if ! git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" \
-              | grep -Eq '^(migrations/|docs/schema\.generated\.sql$|schema\.sql$|scripts/schema-snapshot\.mjs$|scripts/db-baseline\.sql$)'; then
-              echo "::notice::Schema snapshot check skipped: this pull request changes no migration, schema or snapshot file. Main checks it after every merge."
+              | grep -Eq '^(database/old/|docs/schema\.generated\.sql$|schema\.sql$|scripts/schema-snapshot\.mjs$|scripts/db-baseline\.sql$)'; then
+              echo "::notice::Schema snapshot check skipped: this pull request changes no schema or snapshot file. Main checks it after every merge."
               exit 0
             fi
           fi
@@ -240,7 +228,7 @@ jobs:
         shell: bash
         run: xargs -0 npx prettier --check < /tmp/prettier-files.txt
 
-  # The security rule tests (tests/db/run.mjs, docs/database-rebuild.md).
+  # The security rule tests (tests/db/run.mjs, database/old/README.md).
   # Rebuilds the database's structure from the repo in a throwaway
   # PostgreSQL 17, proves it equals live (db-rebuild.mjs --check), then
   # proves one teacher can neither read nor change another's rows and a
@@ -282,7 +270,7 @@ jobs:
           npm run test:db
 
   # The new database and data layer (database/README.md, layer/README.md): marks land once, the newest stands, and nobody
-  # reads another class's. It makes its own PostgreSQL 17 from database/ and is given no database address and no secrets.
+  # reads another class's. It makes its own PostgreSQL 17 from database/. Only its last step is told where the live one is.
   # The same tests then run on Demo Mode's server, which needs no database: 4 seconds, so on one machine.
   # Two machines since Dec 30, 2026: one took 10 minutes or more of its 15, and a slow one ran out with every test passed.
   # Node deals out whole files by turns, so each is on exactly one (SHARD, in package.json).
@@ -338,6 +326,20 @@ jobs:
         if: matrix.shard == 2
         run: npm run test:demo-server
 
+      # Fails when a table, function, right or rule on the live database is not what database/ says (scripts/fv-drift.mjs). After a
+      # merge only: no pull request changes live. A change not run there yet is a warning. It reads the catalogs, as the checks job does.
+      - name: Check the live database is what database/ says
+        if: matrix.shard == 1 && github.event_name != 'pull_request'
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+          DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::Skipped: the FV_SCHEMA_READER_URL secret is not set."
+            exit 0
+          fi
+          node scripts/fv-drift.mjs
+
   # The required check. Branch protection asks for a job of this name, so it
   # stays: it passes only when every unit shard, the other checks, the
   # security rule tests and both of the new database's shards passed.
@@ -354,8 +356,7 @@ jobs:
 
   # Whether a pull request can change what a browser test sees. A pull request
   # skips the browser shards when either holds:
-  #   - every changed file is docs/, a top-level .md file, migrations/local-test/
-  #     (SQL test harnesses, run by db-rules) or .claude/ (agent notes). help/
+  #   - every changed file is docs/, a top-level .md file or .claude/ (agent notes). help/
   #     is NOT here: it is built into the site and has browser specs.
   #   - the same-program proof passes on it (scripts/split/same-program.mjs):
   #     a types-only change, comments and declarations, that runs exactly the
@@ -389,7 +390,7 @@ jobs:
             git diff --name-only HEAD^1 HEAD > changed.txt
             cat changed.txt
             # In one grep: piped into a second, a list of 2,000 files broke the pipe, which read as docs only.
-            if [ -s changed.txt ] && ! grep -qvE '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt; then
+            if [ -s changed.txt ] && ! grep -qvE '^(docs/|\.claude/|[^/]+\.md$)' changed.txt; then
               browser=false
             elif [ -s changed.txt ] && ! grep -q -E '^(scripts/split/same-program\.mjs|scripts/size-limits\.mjs|scripts/typecheck-ratchet\.mjs|package\.json|package-lock\.json|\.github/)' changed.txt; then
               prove=true
@@ -458,34 +459,12 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
-    # Thirty-two shards (Dec 10, 2026, Colin: "Yes, 24 shards", then "split
-    # the sweep so we can go past 24"): twelve took about 13 minutes each.
-    # Sixteen shards since Dec 22, 2026 (Colin: "cut the browser tests to 16 machines"): with 32, one run
-    # filled the limit of 40 jobs and overlapping pull requests queued. Of 71 runs on Dec 21-22, 50 had a
-    # shard wait over 2 minutes to start and 13 over 5; the browser tests took 8 minutes at the median and
-    # over 12 for one run in ten, against 5 with no queue. Sixteen take about 8 minutes alone and two runs
-    # fit side by side. The reasoning for 32, kept for the record:
-    # Dealt by measured time, 32 take about 5 minutes of tests each and a run
-    # is about 40 jobs, which is GitHub Pro's limit of jobs at once (Dec 3-10,
-    # 2026: CI sat at 40 more than at any other count, and the jobs that
-    # waited did so with about 40 running). So one run fills the limit, and
-    # when runs overlap they queue; 32 shards use about 15% more machine time
-    # than twelve, so a busy hour clears about as fast and a quiet one much
-    # faster. 40 shards would save one more minute for 48 jobs a run. The longest location is now about 450 test-seconds
-    # (assignments-views.spec.js:143), under 2 minutes at four workers. Twelve
-    # since Dec 1, 2026 (Colin: "Yes, double them"), each held to 30
-    # minutes. Six since Nov 26, 2026. With four, a shard
-    # averaged 13.5 minutes against a 20-minute limit: over the last 40 runs
-    # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
-    # tests still to run, which held up a release. The repository is public,
-    # so a shard costs no money, and setting one up takes under half a minute.
-    # Eight since the old computer app and its tests went, four of them on a pull request, beside five in e2e-live: the new app's
-    # tests run on the live data layer alone there, and those that wait for it (e2e/waiting.js) here with all
-    # the rest. After a merge both run whole. tests/e2e-every-test-runs.test.js holds that no test is left
-    # out by both, and scripts/skipped-tests.mjs that none skips itself unsaid.
+    # Eight shards: the old computer app, the old data layer and their tests are gone. It was 16 from Dec 22, 2026
+    # (Colin: "cut the browser tests to 16 machines"): the account runs 40 jobs at once, so a run that fills the limit
+    # makes the next pull request wait. Dealt by measured time (scripts/e2e-shard.mjs). The repository is public, so a
+    # shard costs no money. tests/e2e-every-test-runs.test.js holds that no test is left out, and
+    # scripts/skipped-tests.mjs that none skips itself unsaid.
     timeout-minutes: 30
-    env:
-      FV_NOT_LIVE: ${{ github.event_name == 'pull_request' && '1' || '' }}
     # Every merge to main gets its own full run (Dec 10, 2026, Colin: "every
     # merge to main gets its own full result"), so a red main points at one
     # merge. Each push to main has its own groups (keyed by commit, here and
@@ -507,7 +486,7 @@ jobs:
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
 
     steps:
       - name: Check out repository
@@ -701,90 +680,22 @@ jobs:
           path: blob-report/
           retention-days: 1
 
-  # The new web app's specs on the data layer fullvision.ca runs on (FV_LAYER=new; docs/testing.md). On a pull request they
-  # run here alone; after a merge the shards above run them too, on the layer it replaced. e2e/waiting.js names those left
-  # out here, which the shards above always run.
-  e2e-live:
-    needs: changes
-    if: needs.changes.outputs.browser == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      FV_LAYER: new
-    concurrency:
-      group: e2e-live-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
-      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '[1, 2, 3, 4, 5]' || '[1, 2, 3, 4, 5, 6, 7, 8]') }}
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Cache Playwright's browser
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      # The image has what Chromium needs (the e2e job says more). On a cache hit this downloads nothing.
-      - name: Install Chromium
-        run: npx playwright install chromium
-
-      - name: Pick this shard's tests
-        run: |
-          set -euo pipefail
-          npx playwright test --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
-          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
-          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
-          got=$(npx playwright test --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
-          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
-          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
-            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
-            exit 1
-          fi
-
-      - name: Run Playwright on the live data layer
-        env:
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: live-report-${{ matrix.shard }}.zip
-        run: npx playwright test --reporter=list,blob,./scripts/skipped-tests.mjs $(cat shard-locations.txt)
-
-      - name: Upload this shard's results
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: live-blob-report-${{ matrix.shard }}
-          path: blob-report/
-          retention-days: 1
-
   # The browser tests' one result, the check a pull request needs before it
   # merges (with test-and-format): every shard passed.
   browser-tests:
     runs-on: ubuntu-latest
-    needs: [changes, e2e, e2e-webkit, e2e-live]
+    needs: [changes, e2e, e2e-webkit]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every browser shard passed
         run: |
-          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}, e2e-live: ${{ needs.e2e-live.result }}"
+          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}"
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.browser }}" = false ]; then
             test "${{ needs.e2e.result }}" = skipped
-            test "${{ needs.e2e-live.result }}" = skipped
           else
             test "${{ needs.e2e.result }}" = success
-            test "${{ needs.e2e-live.result }}" = success
           fi
           # The student page in WebKit runs on main and by hand, never on a pull request
           # (the changes job's webkit output), and fails this job there as a Chromium shard does.
@@ -867,7 +778,7 @@ jobs:
   # finishing in the same few seconds can still cross; the next run puts the
   # issue right.
   e2e-report:
-    needs: [e2e, e2e-webkit, e2e-live]
+    needs: [e2e, e2e-webkit]
     # On a pull request WebKit's is skipped, which is neither.
     if: always() && (contains(needs.*.result, 'success') || contains(needs.*.result, 'failure'))
     env:
@@ -910,15 +821,8 @@ jobs:
           path: webkit-blobs
           merge-multiple: true
 
-      - name: Download those on the live data layer
-        uses: actions/download-artifact@v4
-        with:
-          pattern: live-blob-report-*
-          path: live-blobs
-          merge-multiple: true
-
       - name: List failing and flaky specs
-        run: node scripts/browser-report.mjs "$RESULT" Chromium=chromium-blobs WebKit=webkit-blobs 'Live data layer=live-blobs'
+        run: node scripts/browser-report.mjs "$RESULT" Chromium=chromium-blobs WebKit=webkit-blobs
 
       - name: Upload the report on failure
         id: report

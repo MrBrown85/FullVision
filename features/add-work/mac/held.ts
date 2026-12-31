@@ -12,9 +12,9 @@ import type { WorkPage } from '../../../data-api/workPages.ts';
 import type { BeingRead } from '../model/page.ts';
 import { readAddWork } from '../model/page.ts';
 import type { Pile } from '../model/pile.ts';
-import { NO_FILES, studentNamed } from '../model/pile.ts';
+import { NO_FILES } from '../model/pile.ts';
 import type { Adding } from '../model/run.ts';
-import { lookedAgain, NOT_RUN, runNamed } from '../model/run.ts';
+import { lookedAgain, NOT_RUN } from '../model/run.ts';
 import { secondClassOff, secondClassOn } from '../model/twoClasses.ts';
 import { noticed } from '../model/where.ts';
 import type { HeldScan } from './scanHeld.ts';
@@ -110,7 +110,7 @@ function lookForKept(): void {
   });
 }
 
-/** Follows what is on its way, and takes the server's id for a new student. */
+/** Follows what is on its way. */
 function follow(): () => void {
   const look = () => {
     if (!held) return;
@@ -118,11 +118,7 @@ function follow(): () => void {
     const next = lookedAgain(held.adding);
     if (next !== held.adding) changeWork(() => ({ adding: next }));
   };
-  const hear = onChange(({ moved }) => {
-    for (const { from, to } of moved)
-      changeAdding(({ pile, run }) => ({ pile: studentNamed(pile, from, to), run: runNamed(run, from, to) }));
-    look();
-  });
+  const hear = onChange(look);
   const timer = setInterval(look, 2000);
   return () => {
     hear();

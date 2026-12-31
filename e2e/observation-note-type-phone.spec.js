@@ -10,8 +10,7 @@ const DARK_TEXT = 'rgb(29, 29, 31)';
 
 async function enterDemo(page) {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await appBooted(page);
 }
@@ -29,10 +28,6 @@ async function expectSolidNote(loc, scheme = 'light') {
   await expect(loc).toHaveCSS('color', DARK_TEXT);
 }
 
-async function storedObs(page, sid) {
-  return page.evaluate(id => JSON.parse(localStorage.getItem('gb-quick-obs-sci8') || '{}')[id] || [], sid);
-}
-
 for (const scheme of ['light', 'dark']) {
   test.describe(`Note type, phone, ${scheme}`, () => {
     test.use({ colorScheme: scheme });
@@ -41,7 +36,6 @@ for (const scheme of ['light', 'dark']) {
       await enterDemo(page);
       await page.locator('.m-tab-item[data-tab="observe"]').click();
       const avatar = page.locator('.m-obs-face[data-action="m-obs-quick-menu"]').first();
-      const sid = await avatar.getAttribute('data-sid');
       await avatar.click();
       await page.getByRole('button', { name: 'Write Your Own…' }).click();
       const sheet = page.locator('#m-obs-edit');
@@ -51,7 +45,6 @@ for (const scheme of ['light', 'dark']) {
       await sheet.locator('#m-obs-text').fill('Forgot the permission form again');
       await shot(sheet, `phone-sheet-${scheme}`);
       await sheet.locator('#m-obs-submit').click();
-      await expect.poll(async () => (await storedObs(page, sid)).map(o => o.sentiment)).toContain('note');
 
       const filter = page.locator('.m-obs-track .m-seg-btn[data-filter="sentiment:note"]');
       await expect(filter).toHaveText('Note');
@@ -60,8 +53,7 @@ for (const scheme of ['light', 'dark']) {
       await expect(blocks.first()).toHaveText('Note');
       expect(new Set(await blocks.allTextContents())).toEqual(new Set(['Note']));
       await expectSolidNote(blocks.first(), scheme);
-      const { id } = (await storedObs(page, sid)).find(o => o.text === 'Forgot the permission form again');
-      const card = page.locator(`#m-obs-cards .m-obs-card[data-obid="${id}"]`);
+      const card = page.locator('#m-obs-cards .m-obs-card').first(); // the newest
       await expect(card).toContainText('Hidden on screen.');
       await card.getByRole('button', { name: /^Show Note About/ }).click();
       await expect(card).toContainText('Forgot the permission form again');

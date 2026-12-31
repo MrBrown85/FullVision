@@ -1,7 +1,7 @@
 /**
  * A grade: a rubric brought from another class has its rows tied to the competencies of the same words here, so a mark on a
  * row counts for that one and no other. With another curriculum, or no such words, a row is tied to nothing. On the live
- * layer (door/rubricElsewhere.ts), read back from the server. The old app's were in tests/assessment.test.js.
+ * layer (data-api/rubricElsewhere.ts), read back from the server. The old app's were in tests/assessment.test.js.
  */
 import { beforeAll, expect, it } from 'vitest';
 import { startLive, useLive } from './helpers/live-start.js';
@@ -13,7 +13,7 @@ beforeAll(async () => {
     ...(await import('../data-api/rubricElsewhere.ts')),
     ...(await import('../data-api/rubricSave.ts')),
     ...(await import('../data-api/wholeRubric.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
   };
 });
 

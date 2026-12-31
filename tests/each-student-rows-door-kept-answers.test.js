@@ -1,5 +1,5 @@
 /**
- * Rows of pair and group work put back to the group or graded for each student, on the new layer (door/eachStudent.ts,
+ * Rows of pair and group work put back to the group or graded for each student, on the new layer (data-api/eachStudent.ts,
  * layer/each-student.ts), which the live site runs on: who takes the group's mark, comment, Went Beyond note and ticks,
  * who is kept apart, everyone's grade, and Undo. The answers are the old computer app's, recorded before it was deleted
  * (Dec 29, 2026): fixtures/old-answers/each-student-rows.json. Which rows a new form starts with is the form's to say, not
@@ -8,11 +8,11 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { competencyOf, markOn, openOnDoor, rowOf, statusOn } from './helpers/kept-class-on-door.js';
-import { storedPiece, writePiece } from '../door/assessmentFields.ts';
-import { noteChoice } from '../door/changes.ts';
-import { setEachRows } from '../door/eachStudent.ts';
-import { readGrade } from '../door/grades.ts';
-import { layer } from '../door/parts.ts';
+import { storedPiece, writePiece } from '../data-api/assessmentFields.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { setEachRows } from '../data-api/eachStudent.ts';
+import { readGrade } from '../data-api/grades.ts';
+import { layer } from '../data-api/parts.ts';
 import { markKey } from '../layer/change.ts';
 
 const url = new URL('./fixtures/old-answers/each-student-rows.json', import.meta.url);

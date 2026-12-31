@@ -7,9 +7,7 @@ import { askForPhoto, saysHandedIn } from '../e2e/student-photo.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
 import { openStudent } from './student.js';
-import { IS_NEW, SERVER } from './where.js';
-
-test.skip(!IS_NEW, 'the live tables: fullvision.ca hands work in to these alone');
+import { SERVER } from './where.js';
 
 const SLIDES = resolve('tests/fixtures/pptx/two-slides.pptx');
 const first = readFileSync(SLIDES);

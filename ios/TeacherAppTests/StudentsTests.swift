@@ -33,7 +33,8 @@ struct StudentsTests {
         const inFull = (one, { kind, text, outOf }) => {
           if (kind !== 'points') return text;
           const most = outOf ?? totals[one] ?? 100;
-          return `${formatPoints(+text)}/${formatPoints(most)} · ${formatPointsPercent(+text, most)}`;
+          const percent = Math.round(+(100 * text / most).toPrecision(12)); // a half goes up
+          return `${formatPoints(+text)}/${formatPoints(most)} · ${percent}%`;
         };
         return [id, {
           word: names ? names[grades[0]?.level ?? 0] : door.readGrade(cid, id).text,
@@ -89,14 +90,14 @@ struct StudentsTests {
       let profile = try #require(await model.profile(teacher, card.id)?.student, "\(card.name)")
       #expect(!profile.work.isEmpty)
       for row in profile.work { #expect(row.score == want.work[row.id.rawValue], "\(card.name) \(row.title)") }
-      // The Mac's page says each competency by rules of its own.
+      // The Competencies tab's own rules say each competency their way (features/student/mac).
       let shown = profile.folders.flatMap(\.competencies)
       #expect(!shown.isEmpty)
       let mac = try await teacher.door.rules.readCompetenciesOpen(
         science, studentId: card.id, sort: .map, open: shown.map(\.id), uncovered: [], isWhole: true)
       for section in shown {
         let same = try #require(mac.tab.groups.flatMap(\.rows).first { $0.id == section.id }, "\(section.name)")
-        // The Mac's badge says the level's name too: "2.5 Proficient".
+        // Their badge says the level's name too: "2.5 Proficient".
         let badge = [section.text, same.word].filter { !$0.isEmpty }.joined(separator: " ")
         #expect(badge == same.badge.text, "\(card.name) \(section.name)")
         // The sparkline draws the newest five of the section's own scores.

@@ -93,14 +93,29 @@ function withImports(text, rel, module) {
   return out;
 }
 
-// What works a grade out comes from layer/, whose files put nothing on the page's window: they run here in one, as built.
-const ENGINE = 'shared/student-grades.ts';
-let engine = '';
-function engineCode() {
-  const contents = "export { gradesOnPage } from './layer/student-page/student-grades.ts';";
-  const stdin = { contents, resolveDir: ROOT, loader: 'ts' };
-  engine ||= buildSync({ stdin, bundle: true, write: false, format: 'iife', globalName: 'engine' }).outputFiles[0].text;
-  return engine + '\nconst { gradesOnPage } = engine;\n';
+// What works a grade out comes from layer/, whose files put nothing on the page's window: what a file takes of them runs
+// here in the file's own block, as built.
+const engines = new Map();
+function engineCode(file) {
+  const rel = relative(ROOT, file);
+  if (!engines.has(rel)) {
+    const taken = [...readFileSync(file, 'utf8').matchAll(/^import \{([^}]*)\} from '(\.[^']*\/layer\/[^']*)';/gm)];
+    const contents = taken.map(([, names, from]) => `export {${names}} from '${from}';`).join('\n');
+    const names = taken.flatMap(([, each]) =>
+      each
+        .split(',')
+        .map(name => name.trim().replace(' as ', ': '))
+        .filter(Boolean),
+    );
+    engines.set(rel, names.length ? { contents, names } : null);
+  }
+  const engine = engines.get(rel);
+  if (!engine) return '';
+  engine.text ||= buildSync({
+    stdin: { contents: engine.contents, resolveDir: dirname(file), loader: 'ts' },
+    ...{ bundle: true, write: false, format: 'iife', globalName: 'engine' },
+  }).outputFiles[0].text;
+  return `const { ${engine.names.join(', ')} } = (function () { ${engine.text}\nreturn engine; })();\n`;
 }
 
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
@@ -108,8 +123,7 @@ function engineCode() {
 export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
-  if (relative(ROOT, file) === ENGINE) return '(function () {' + engineCode() + text + '\n})();';
-  return module ? '{' + text + '\n}' : text;
+  return module ? '{' + engineCode(file) + text + '\n}' : text;
 }
 
 /** The scripts s/index.html runs, as paths from the repo root, in the order a browser runs them: its classic tags

@@ -4,7 +4,7 @@ import { cell, chooseCell } from '../e2e/new-grader.js';
 import { answerPage, expect, signInAs, test as base } from './saves.js';
 import { SECOND_CLASS, secondTeacher } from './second-teacher.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
+import { SERVER, TEACHER } from './where.js';
 
 const test = base.extend({
   /** The made-up teacher's computer, signed in, on the usual class. A class that can't be read is an error on the page too,
@@ -21,8 +21,6 @@ const test = base.extend({
     await openUsualNext(database);
   },
 });
-
-test.skip(!IS_NEW, 'The new layer only');
 
 const EXCHANGE = SERVER.url + '/rest/v1/rpc/exchange';
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });

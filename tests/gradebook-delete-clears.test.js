@@ -4,12 +4,11 @@
  * benchmark, and Missing or Excused work.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const ID = 'delete-clears';
 let act, marks;
 beforeAll(async () => {
-  useDoor();
   marks = await import('../data-api/marks.ts');
   act = await import('../features/gradebook/model/act.ts');
 });

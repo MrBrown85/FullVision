@@ -6,8 +6,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 test('the phone says Jas Gill', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('.m-card-stack-item[data-depth="0"]')).toBeVisible();
   // The All Students sheet lists every student by the same name.

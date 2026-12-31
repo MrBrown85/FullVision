@@ -53,7 +53,7 @@ export const stepInCompetencies: Step = (at, key, hasShift, rows, columns) =>
 export const firstPlace = (key: string): Place | null =>
   key === 'ArrowDown' || key === 'ArrowRight' ? { row: 0, column: 0 } : null;
 
-/** A step for a screen that asks from another engine: the Mac's. */
+/** A step for a screen that asks from another engine: the app's. */
 export interface Stepped {
   /** Where the key goes. Null when it is no key for moving, or it leaves the grid. */
   readonly place: Place | null;

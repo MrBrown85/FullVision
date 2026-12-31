@@ -1,4 +1,5 @@
 // The store in the iPhone app, in the browser's place (../browser-store.ts): rows in the app's own database, by account.
+import { isOfBefore } from './before.ts';
 import type { Change, ClassRow, MarkState, Refusal } from '../change.ts';
 import type { ClassId, FileId, TeacherId } from '../ids.ts';
 import type { KeptClass, KeptFile, Landing, Store } from '../store.ts';
@@ -152,7 +153,8 @@ export async function forgetAccount(teacherId: TeacherId): Promise<void> {
   const name = nameFor(teacherId);
   for (const store of open) if (store.isFor(name)) open.delete(store);
   shelf().write([{ start: `${name} ` }]);
-  const theirs = (await shelf().files.list()).filter(({ owner }) => owner === name);
+  const isBefore = isOfBefore(teacherId);
+  const theirs = (await shelf().files.list()).filter(each => each.owner === name || isBefore(each));
   if (theirs.length) await shelf().files.remove(theirs.map(({ id }) => id));
 }
 

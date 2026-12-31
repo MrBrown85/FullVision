@@ -44,8 +44,7 @@ function countListeners() {
 
 async function enterDemo(page) {
   await page.addInitScript(countListeners);
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('.m-card-stack-item[data-depth="0"]')).toBeVisible();
 }
@@ -96,7 +95,7 @@ test('a touch away from the left edge does not arm the swipe back; one at the ed
   await enterDemo(page);
   // A second screen, so there is somewhere to swipe back to.
   await page.locator('.m-tab-item[data-tab="grade"]').click();
-  const row = page.locator('[data-action="m-grade-assess"]').first();
+  const row = page.locator('[data-action="m-grade-assess"]:visible').first();
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator('#m-screen-grade-swiper')).toBeVisible();

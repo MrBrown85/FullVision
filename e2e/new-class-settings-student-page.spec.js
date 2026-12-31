@@ -83,47 +83,6 @@ test('cards print once, their codes are kept nowhere, and a replaced one asks (I
   await expect(button(page, 'Print Again')).toHaveCount(0);
 });
 
-test('one press makes one set, ticked students are replaced once asked, and locks come off (I11 I14 J9)', async ({
-  page,
-}) => {
-  await button(page, 'Make and Print 27 Cards').evaluate(press => [press.click(), press.click()]);
-  await expect(page.getByText('27 of 27 printed')).toBeVisible();
-  const cards = () => page.evaluate(() => JSON.parse(localStorage.getItem('gb-student-cards-sci8')));
-  expect((await cards()).map(({ seq }) => seq)).toEqual(Array(27).fill(1));
-  expect(await page.evaluate(() => globalThis.printed.length)).toBe(1);
-
-  for (const name of ['Priya Kaur', 'Jas Gill']) await page.getByRole('checkbox', { name: `Select ${name}` }).check();
-  await button(page, 'Replace and Print').click();
-  await expect(question(page)).toContainText('Replace Cards for 2 Students?');
-  await expect(question(page)).toContainText('2 cards stop working now.');
-  await question(page).getByRole('button', { name: 'Replace and Print' }).click();
-  await expect(rowOf(page, 'Priya Kaur')).toContainText('Card 2');
-  await expect(page.getByRole('toolbar', { name: 'Selected students' })).toHaveCount(0);
-  expect((await cards()).filter(({ seq }) => seq === 2)).toHaveLength(2);
-
-  // Three students have tried wrong codes too often: five in a row, or fifteen in a week.
-  await page.evaluate(() => {
-    const all = JSON.parse(localStorage.getItem('gb-student-cards-sci8'));
-    const tries = [
-      { wrong_tries: 5, wrong_tries_7d: 5 },
-      { wrong_tries: 1, wrong_tries_7d: 15 },
-      { wrong_tries: 5, wrong_tries_7d: 6 },
-    ];
-    tries.forEach((each, at) => Object.assign(all[at], each, { locked_at: new Date().toISOString() }));
-    localStorage.setItem('gb-student-cards-sci8', JSON.stringify(all));
-  });
-  await page.reload();
-  const locked = list(page).getByRole('button', { name: /^Unlock .*’s Card$/ });
-  await expect(locked).toHaveCount(3);
-  await expect(list(page).getByText('Locked: 15 wrong tries')).toBeVisible();
-  await locked.first().click();
-  await expect(locked).toHaveCount(2);
-  await button(page, 'Unlock All').click();
-  await expect(locked).toHaveCount(0);
-  await expect(button(page, 'Unlock All')).toHaveCount(0);
-  expect((await cards()).some(({ locked_at: at }) => at)).toBe(false);
-});
-
 test('a student’s own setting wins, reaches only those shown, and undoes (H19, J7, J8, J10, J15, J16)', async ({
   page,
 }) => {
@@ -140,23 +99,6 @@ test('a student’s own setting wins, reaches only those shown, and undoes (H19,
   await expect(rowOf(page, 'Priya Kaur')).toContainText('Page Paused');
   await page.reload();
   await expect(rowOf(page, 'Priya Kaur')).toContainText('Page Paused');
-});
-
-test('each student has a sheet of stickers, and one keeps the same code (I21, I24)', async ({ page }) => {
-  await button(page, 'Print Sticker Sheets').click();
-  await button(page, 'Print 27 Pages').click();
-  await expect.poll(() => page.evaluate(() => globalThis.printed[0]?.words)).toContain('Amara O.Science 8');
-  const codes = () =>
-    page.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([key]) => key.includes('scan-labels'))));
-  const before = await codes();
-  await button(page, 'Cancel').click();
-  await button(page, 'Print Sticker Sheets').click();
-  await expect(button(page, 'Print 27 Pages')).toBeVisible();
-  expect(await codes()).toBe(before);
-  await button(page, 'New Code for Cece').click();
-  await question(page).getByRole('button', { name: 'Make New Code' }).click();
-  await expect(button(page, 'Print Cece’s Sheet')).toBeVisible();
-  expect(await codes()).not.toBe(before);
 });
 
 test('Preview as Student opens the student’s own page (H24, H26, H33)', async ({ page }) => {

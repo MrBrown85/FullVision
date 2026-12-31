@@ -17,10 +17,7 @@ const blocksOf = (assessment: string) => {
   return readCardGrading(classId, id, readGivenTo(classId, id))?.blocks ?? [];
 };
 beforeAll(async () => {
-  classId = await openMade({
-    assessments: [madePieceOfWork('b1', 'Map', { scoreMode: 'points', maxPoints: 20 })],
-    categories: [],
-  });
+  classId = await openMade({ beside: { work: [madePieceOfWork('b1', 'Map', { scoring: 'points', outOf: 20 })] } });
   await lookInClass(beside);
 });
 

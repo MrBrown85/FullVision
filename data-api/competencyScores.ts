@@ -1,29 +1,26 @@
 // What one student's level in a competency rests on: the scores behind it, what each level means, and how it compares
-// from one kind of work to another. The observations on it are studentNotes.ts's.
-import { kept, noteChoice } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
-import type { CompetencyLevel } from './competencyLevels.ts';
-import { entriesOn, levelOf } from './competencyLevels.ts';
-import type { AssessmentId, ClassId, CompetencyId, LinkedTagId, RowId, StudentId } from './ids.ts';
-import { toAssessmentId, toRowId } from './ids.ts';
-import './layer.ts';
-import {
-  averageLevels,
-  describeCalcMethod,
-  evidenceChange,
-  getSectionProficiency,
-  levelBarPercent,
-  roundLevel,
-  samePieceDateOrder,
-  sectionCountedEvidence,
-} from '../shared/calc.ts';
+// from one kind of work to another.
+import type { Evidence } from '../layer/grades/evidence.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { mean } from '../layer/grades/numbers.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { levelRun } from '../layer/grades/over-time.ts';
+import { barOf, methodText, stepText } from '../layer/grades/words.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
-import { assessmentTypeLabel, assessmentTypeOf, formatScoreLevel } from '../shared/constants.ts';
-import { getSections, getTagById } from '../shared/data-learning-map.ts';
-import { formatDate } from '../shared/data-utilities.ts';
-import '../shared/rubric-draft.ts'; // CompetencyWording finds a teacher's own wording by it
-import { pieceOf } from './piece.ts';
+import { assessmentTypeLabel, assessmentTypeOf } from '../shared/constants.ts';
+import { formatDate } from '../shared/names-and-dates.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import type { CompetencyLevel } from './competencyLevels.ts';
+import { levelIn } from './competencyLevels.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId, RowId } from './ids.ts';
+import { toLinkedTagId, toRowId } from './ids.ts';
+import { loadWording, tagOf } from './levelWording.ts';
+import { readLevelWords } from './levelWords.ts';
+import { layer } from './parts.ts';
+import { rubricOf } from './rubricOf.ts';
+
+export { readLevelMeaning } from './levelWording.ts';
 
 export interface EvidenceScore {
   /** Null when its assessment is gone. */
@@ -76,91 +73,6 @@ export interface CompetencyScores {
   readonly byType: readonly TypeAverage[];
 }
 
-/** The first line of the learning map in a competency, as the data layer keeps it. Null when it has none. */
-function lineOf(classId: ClassId, id: CompetencyId): Fields | null {
-  const section = listOf(getSections(classId)).find(each => fieldsOf(each)['id'] === id);
-  const line = fieldsOf(listOf(fieldsOf(section)['tags'])[0]);
-  return line['id'] ? line : null;
-}
-
-function scoreOf(classId: ClassId, entry: Fields): EvidenceScore {
-  const { assessmentId, criterionName, level, score, mod, date } = entry;
-  const piece = assessmentId ? pieceOf(classId, toAssessmentId(assessmentId)) : null;
-  const given = numberOf(level);
-  return {
-    assessmentId: piece && toAssessmentId(assessmentId),
-    title: piece ? textOf(piece['title']) : 'Unknown',
-    criterion: textOf(criterionName),
-    score: given ? formatScoreLevel(given, mod) : textOf(score) || '—',
-    value: numberOf(score) ?? 0,
-    level: roundLevel(given ?? numberOf(score) ?? 0),
-    date: textOf(date).slice(0, 10),
-    day: textOf(formatDate(textOf(date))),
-  };
-}
-
-function newestFirst(classId: ClassId, entries: readonly Fields[]): readonly Fields[] {
-  const day = (entry: Fields) => textOf(entry['date']).slice(0, 10);
-  return [...entries].sort(
-    (a, b) =>
-      day(b).localeCompare(day(a)) || samePieceDateOrder(classId, textOf(b['assessmentId']), textOf(a['assessmentId'])),
-  );
-}
-
-function byTypeOf(classId: ClassId, entries: readonly Fields[]): readonly TypeAverage[] {
-  const typeOf = ({ assessmentId }: Fields) =>
-    textOf(assessmentTypeOf(assessmentId ? pieceOf(classId, toAssessmentId(assessmentId)) : null));
-  return [...new Set(entries.map(typeOf))]
-    .flatMap(type => {
-      const those = entries.filter(entry => typeOf(entry) === type);
-      const average = averageLevels(handBack(those));
-      if (average === null) return [];
-      return {
-        name: textOf(assessmentTypeLabel(type)),
-        count: those.length,
-        average: levelOf(classId, average),
-        fill: levelBarPercent(classId, average),
-      };
-    })
-    .sort((a, b) => b.average.value - a.average.value);
-}
-
-function runOf(classId: ClassId, studentId: StudentId, id: CompetencyId): LevelRun | null {
-  const change = evidenceChange(sectionCountedEvidence(classId, studentId, id));
-  return change && { first: change.first, last: change.last, isSame: change.same, count: change.count };
-}
-
-export const readCompetencyScores = kept(
-  (classId: ClassId, studentId: StudentId, id: CompetencyId): CompetencyScores => {
-    const line = lineOf(classId, id);
-    const entries = line ? entriesOn(classId, studentId, textOf(line['id'])) : [];
-    const level = getSectionProficiency(classId, studentId, id);
-    const words = level > 0 ? CompetencyWording.lines(line, Math.max(1, Math.min(4, roundLevel(level)))) : null;
-    return {
-      mapLineId: line && toRowId(line['id']),
-      method: describeCalcMethod(classId),
-      canDo: words?.descriptor ?? '',
-      next: words?.next ?? '',
-      awaitsWording: CompetencyWording.lines(line, 3)?.ready === false,
-      scores: newestFirst(classId, entries).map(entry => scoreOf(classId, entry)),
-      run: runOf(classId, studentId, id),
-      byType: byTypeOf(classId, entries),
-    };
-  },
-);
-
-/** Asks for the curriculum bank's wording, which is large and comes only when it is wanted. The reads say it once it is
- * here. Without the internet it doesn't come: ask again the next time. */
-export function askForWording(): void {
-  CompetencyWording.loadBank().then(isHere => isHere && noteChoice(), noteChoice);
-}
-
-/** What each of the four levels means in this competency, '' for none. */
-export function meaningsOf(classId: ClassId, id: CompetencyId): Readonly<Record<number, string>> {
-  const line = lineOf(classId, id);
-  return Object.fromEntries([1, 2, 3, 4].map(level => [level, CompetencyWording.lines(line, level)?.descriptor ?? '']));
-}
-
 /** What one level means in a competency, read at once. */
 export interface LevelMeaning {
   readonly title: string;
@@ -171,12 +83,69 @@ export interface LevelMeaning {
   readonly isAll: boolean;
 }
 
-/** Null once the competency is gone. */
-export function readLevelMeaning(classId: ClassId, tagId: LinkedTagId, level: number): LevelMeaning | null {
-  const tag = fieldsOf(getTagById(classId, tagId));
-  const { descriptor, iCans, next, ready } = fieldsOf(CompetencyWording.lines(tag, level));
-  if (!tag['id']) return null;
-  const title = textOf(tag['label']) || textOf(tag['code']);
-  const says = { title, words: textOf(descriptor), means: listOf(iCans).map(textOf), next: textOf(next) };
-  return { ...says, isAll: ready === true };
+function scoreOf(classId: ClassId, { piece, row, value }: Evidence): EvidenceScore {
+  const rows = row ? rubricOf(classId, piece.id)?.rows : [];
+  return {
+    assessmentId: piece.id,
+    title: layer().work.read(classId, piece.id)?.title ?? '',
+    criterion: rows?.find(({ id }) => id === toRowId(row))?.name ?? '',
+    score: stepText(value),
+    value,
+    level: levelRead(value),
+    date: piece.date,
+    day: formatDate(piece.date),
+  };
 }
+
+/** On one day, the piece made later first. The rows of one piece stay in its order. */
+function newestFirst({ of }: Grades, scores: readonly Evidence[]): readonly Evidence[] {
+  const made = new Map(of.work.map(({ id }, at) => [id, at]));
+  const placeOf = ({ piece }: Evidence): number => made.get(piece.id) ?? 0;
+  return [...scores].sort(
+    (one, other) => other.piece.date.localeCompare(one.piece.date) || placeOf(other) - placeOf(one),
+  );
+}
+
+function byTypeOf(classId: ClassId, { of }: Grades, scores: readonly Evidence[]): CompetencyScores['byType'] {
+  const typeOf = (id: AssessmentId): string =>
+    assessmentTypeOf({ evidenceType: layer().work.read(classId, id)?.kind ?? '' });
+  return [...new Set(scores.map(({ piece }) => typeOf(piece.id)))]
+    .map(type => {
+      const those = scores.filter(({ piece }) => typeOf(piece.id) === type);
+      const average = mean(those.map(({ value }) => value)) ?? 0;
+      return {
+        name: assessmentTypeLabel(type),
+        count: those.length,
+        average: levelIn(of, average),
+        fill: Math.min(100, barOf(of, average)),
+      };
+    })
+    .sort((one, other) => other.average.value - one.average.value);
+}
+
+export const readCompetencyScores = kept(
+  (classId: ClassId, studentId: StudentId, id: CompetencyId): CompetencyScores => {
+    const grades = classGrades(classId);
+    const tag = tagOf(classId, toLinkedTagId(id));
+    const scores = grades?.evidence(studentId, id) ?? [];
+    const level = grades?.competency(studentId, id) ?? 0;
+    const words = level > 0 ? readLevelWords(classId, id)[Math.max(1, levelRead(level)) - 1] : null;
+    return {
+      mapLineId: tag && toRowId(id),
+      method: grades ? methodText(grades.of) : '',
+      canDo: words?.words ?? '',
+      next: words?.next ?? '',
+      awaitsWording: CompetencyWording.lines(tag, 3)?.ready === false,
+      scores: grades ? newestFirst(grades, scores).map(each => scoreOf(classId, each)) : [],
+      run: grades && levelRun(grades, studentId, id),
+      byType: grades ? byTypeOf(classId, grades, scores) : [],
+    };
+  },
+);
+
+/** Asks for the curriculum bank's wording, which is large and comes only when it is wanted. */
+export const askForWording = (): void => void loadWording().catch(reportError);
+
+/** What each of the four levels means in this competency, '' for none. */
+export const meaningsOf = (classId: ClassId, id: CompetencyId): Readonly<Record<number, string>> =>
+  Object.fromEntries(readLevelWords(classId, id).map(({ level, words }) => [level, words]));

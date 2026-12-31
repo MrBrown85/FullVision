@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { PHONE, CHROMEBOOK, fits } from './student-card-fake.js';
 import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
-import { demoOnAComputer, editWork, saveWork, viewAsStudent } from './in-the-new-app.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/status/student-work-card.md, slice
    P1; s/send-ways.ts, s/send-ways-held.ts): a real card against the student-submit function's own handler,
@@ -450,56 +449,4 @@ test.describe('a Chromebook', () => {
 
 test.describe('Preview as Student, Demo Mode', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
-
-  /* Demo Mode's sample class is read on every start from shared/seed-data.js. Fetched by a script tag until Dec 13
-     2026, it held back the page's load event, so the class was there when goto returned; fetched with import() now,
-     it is not (measured: at the load event the page still said Loading your classes), so each load waits for it. */
-  const sampleLoaded = page =>
-    page.waitForFunction(() => {
-      const cid = typeof getActiveCourse === 'function' && getActiveCourse();
-      return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
-    });
-
-  const TICKS = { photos: 'Photos', files: 'Files', writing: 'Text Editor', recording: 'Recording', link: 'Link' };
-
-  async function preview(page, kinds) {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await demoOnAComputer(page);
-    await sampleLoaded(page);
-    const title = await page.evaluate(() => getAssessments('sci8').find(a => a.id === 'sci8a21').title);
-    // The form's own ticks. The last one on can't be taken off, so those wanted go on first.
-    await editWork(page, title);
-    const ticks = page.getByRole('group', { name: 'What Can They Send?' });
-    for (const isOn of [true, false])
-      for (const [kind, name] of Object.entries(TICKS))
-        if (kinds[kind] === isOn) await ticks.getByRole('checkbox', { name }).setChecked(isOn);
-    await saveWork(page);
-    const overlay = await viewAsStudent(page, title);
-    await overlay.locator('[data-act="send-open"][data-piece="sci8a21"]').click();
-    await expect(overlay.locator('#sp-send-title')).toBeVisible();
-    return overlay;
-  }
-
-  test('the preview follows the ticks saved in the form', async ({ page }) => {
-    test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app; the student page runs in WebKit above');
-    await preview(page, only({ files: true }));
-    expect(await ways(page)).toEqual({
-      order: ['Choose File'],
-      filled: ['Choose File'],
-      // The teacher's preview does not load s/send-kept.ts, and hands nothing in: no Office files in its list.
-      accept: 'application/pdf',
-      hint: '',
-      send: true,
-      note: true,
-    });
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/preview-files-alone.png` });
-  });
-
-  test('Recording and Link in the preview: shown as the student sees them, and not pressable', async ({ page }) => {
-    test.skip(test.info().project.name.startsWith('webkit'), 'the teacher app');
-    const overlay = await preview(page, only({ recording: true, link: true }));
-    await expect(overlay.getByRole('button', { name: 'Record Here' })).toBeDisabled();
-    await expect(overlay.getByRole('button', { name: 'Add Link' })).toBeDisabled();
-    if (SHOTS) await page.screenshot({ path: `${SHOTS}/preview-recording-link.png` });
-  });
 });

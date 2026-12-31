@@ -6,11 +6,11 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/topics/phone-and-iphone-apps.md`). `browser-tests` is Chrome on a pull request, the new web app on the live data layer alone (below); the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
-On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 4 (`e2e`). After a merge both run whole, on 8 each. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
+Each browser test runs once, on 8 machines (`e2e`), on a pull request and after a merge alike. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
-A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/`, or that the same-program proof passes on, skips the browser shards.
+A pull request that changes only `docs/`, top-level `.md` files or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
 ## Before a pull request opens
 
@@ -25,8 +25,8 @@ npm run check:new           # the rebuild's code rules (docs/new-code.md)
 npx playwright test e2e/<the spec for your change>.spec.js
 ```
 
-- A run that names only specs of the new web app doesn't build today's (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
-- `FV_LAYER=new npx playwright test` runs the new web app's specs on the data layer fullvision.ca runs on. **Run a new or changed spec of the new web app this way before you push**: a pull request runs it only here (`e2e-live` in `ci.yml`, part of `browser-tests`), and the layer it replaced runs it after the merge, so try both. `FV_NOT_LIVE=1` is the other half: what a pull request runs on the old layer. They plant a class in `localStorage` and read it back there, as the old app kept it: `e2e/translate/` carries it both ways, and fails a test whose class it can't carry whole ("translator: can't carry …"). `e2e/waiting.js` names the ones left out, with why; `FV_LAYER=new FV_WAITING=1` runs only those. That list only gets shorter (`scripts/waiting-shrinks.mjs`); the nightly run says which of them passed, as a notice. Where the two layers rightly differ, a spec asks `ON_LIVE_LAYER` (`e2e/new-app.js`).
+- A run that names only specs of the new web app doesn't build the phone and student pages (`scripts/new-app-only.mjs`). Write options with `=` (`--workers=2`); with `-g`, a folder or no name, both are built.
+- `npx playwright test` builds and serves what fullvision.ca serves, and nothing else. A spec plants a class in `localStorage` and reads it back there, as the old app kept it: `e2e/translate/` carries it both ways, and fails a test whose class it can't carry whole ("translator: can't carry …").
 - To run test files on GitHub instead of the Mac: push, then `node scripts/proof.mjs unit|browser <files>`. Its exit code is the result, and `--red <commit> --fails "<title>"` also runs a commit without the fix, where each test named must fail (`.github/workflows/proof.yml`). On GitHub the run itself ends green even when tests fail, so a red meant to be red never shows as a failed check on `main` or a pull request. Never for a branch that must stay private.
 - Fix a type error with a true type, never `any`, `@ts-ignore` or a cast that hides a real null.
 - A browser spec that lands on the teacher app, then moves pages, reloads or runs code there, first calls `await appBooted(page)` (`e2e/app-booted.js`; `gotoApp` does).
@@ -47,20 +47,19 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 - A new file is an import line in its page's entry, in run order. Only the browser specs catch a file that needs another's promise as it loads: the unit tests wait between files.
 - On a merge conflict in a page or its entry, take theirs whole, run `node scripts/modules/entry.mjs <the page>`, and put back your branch's imports.
 - Only a file no page loads by tag or import (on demand, a picture, a font) goes in `sw.js`'s list; the build precaches the rest.
-- A new `Grader` action is listed in `tests/grader.test.js`, `tests/grade-return-data.test.js` and `scripts/differential/writers.mjs`.
 - Only `layer/grades/` works out a grade (`tests/one-grade-place.test.js`). After taking an old one away: `node scripts/one-grade-place/place.mjs --update`.
+- What a build does by loading a file, with nobody asking, is in `tests/live-acts.json`, and `tests/live-acts.test.js` fails when a live build loses one. Ask for the act by name from the entry that needs it. After taking one away on purpose: `node scripts/live-acts.mjs --update`.
 - Size limits and page download budgets (`tests/bundle-budget/`) only shrink; at a limit, new code goes in a new file. `npm run size -- --update` and `node scripts/bundle-budget.mjs --update` lower them. Raising one is a hand edit with a reason in the pull request.
 
 ### Where a new entry goes
 
-One file per entry, so two pull requests never edit the same lines (`docs/decisions/topics/how-we-build.md`). No entry goes in `docs/DECISIONS.md` or `migrations/local-test/README.md`:
+One file per entry, so two pull requests never edit the same lines (`docs/decisions/topics/how-we-build.md`). No entry goes in `docs/DECISIONS.md`:
 
 - A decision: its topic's page in `docs/decisions/topics/`, edited in place (`docs/decisions/README.md`). This one is shared; keep the edit to its own points.
 - A feature with work left: `docs/status/short-name.md`, updated in the same pull request as the change.
-- A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
-- What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
+- What the new app's pages share (the iPhone app's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
 - A spec that runs in WebKit: `e2e/webkit/<student, teacher or phone>/<spec-name>.txt` holding the spec's name.
 
 ### Layout and fit tests run in a wide font too
@@ -82,7 +81,7 @@ When the wide run fails, fix the layout, never the assertion, and show it fails 
 
 ### Timing
 
-A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed four to six times (CDP `Emulation.setCPUThrottlingRate`). Prove a timing fix with `--repeat-each=20 --workers=5` under the slowdown. A slowdown that changes what a teacher sees is an app bug. Phone specs wait for `settled()` (`e2e/phone-jump.js`) before reading the current card.
+A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed four to six times (CDP `Emulation.setCPUThrottlingRate`). Prove a timing fix with `--repeat-each=20 --workers=5` under the slowdown. A slowdown that changes what a teacher sees is an app bug.
 
 ### Speed for loading changes
 
@@ -97,11 +96,11 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 Specs run against `dist/`, the Vite build Netlify publishes.
 
 - A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
-- A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
+- A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/old-app-saved.spec.js` in Chromium and WebKit.
 
 ### The door's Swift
 
-It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-mac.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
+It is not in git, so **before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`.** `ios/test-kit.sh`, `ios/test.sh`, Xcode, and a checkout, merge or pull do it for you. A merge you finish by hand and your own edit to the door do not.
 
 ### The student page
 
@@ -109,7 +108,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 - A test wrong only on Linux WebKit handles that in its setup and says why. A page bug in WebKit gets an issue labelled `webkit-student`; skip the test in WebKit only, naming the issue.
 - Only a real iPhone proves address-bar, safe-area and text-size behaviour.
-- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs the student specs in `e2e-saves/` before its pull request opens (`npm run test:saves:new`): they use the real function on a throwaway database.
+- The `e2e/student-*.spec.js` specs use a fake `student-submit`. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads also runs the student specs in `e2e-saves/` before its pull request opens (`npm run test:saves`): they use the real function on a throwaway database.
 
 ### Unit-test traps
 
@@ -118,7 +117,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 ### Mutation testing
 
-`scripts/mutate.mjs` plants one small bug at a time in `shared/calc.ts` and runs the grade-math tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut`.
+`scripts/mutate.mjs` plants one small bug at a time in a file of the grade math (`--file layer/grades/scale.ts`), and runs its tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut`.
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 
@@ -145,7 +144,7 @@ Far fewer pull requests, and code is read before it is tested (Colin, 2026-12-23
 - **Joining.** A branch joins by a merge once it has been read and its own tests pass. Whoever joins second settles the conflict, inside the train. Generated files are remade once, at the end.
 - **Leaving.** A train leaves with what is ready, at about 5,000 changed lines or when nothing else is within the hour. It never waits for a straggler. Its driver opens the pull request, sets auto-merge and confirms it.
 - **A failed check.** The failing test names the branch. Revert that branch's merge in the train (`git revert -m 1 --no-edit <merge>`) and run again. A revert finished by hand after a conflict removes that branch's tests, so its message needs a `Tests removed:` line naming the branch. Git then counts the branch as merged, so before it joins a later train, merge main into it, revert the revert there, and see that `git diff origin/main...HEAD` shows all of it.
-- **Alone, never in a train:** a change to `shared/offline-queue.ts`, class loading, the data-layer map or the re-key paths; grade math; a migration; a `Type check:` change, a gather or a cut (the same-program proof covers the whole diff). Code that is wrong without a database change stays off main until that change is live.
+- **Alone, never in a train:** a change to how `layer/` keeps, sends or settles a change; grade math; a migration; a `Type check:` change, a gather or a cut (the same-program proof covers the whole diff). Code that is wrong without a database change stays off main until that change is live.
 - **Size.** Never split work to make it easier to read. One reviewer reads about 3,000 changed lines in a pass; a bigger train gets one reader per folder and one for the seams between them.
 - **A push is expected to be green.** Before the first push, run the tests for your change, both type checks, Prettier and your browser spec (none when the same-program proof passes). The checks run the rest.
 - **Never push to a pull request whose run is still going.** After a failed run, fix every failing job, then push once.
@@ -174,15 +173,14 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 - A run can say "success" with its `e2e (n)` jobs skipped: judge `main`'s last green commit by its jobs (`gh run view <id> --json jobs`).
 - Auto-merge can turn itself off. Confirm `gh pr view N --json state` says `MERGED`; if not, merge by hand.
 - A green pull request can be broken by what merged since: `gh pr update-branch` and rerun.
-- `e2e/work-wall.spec.js` fails only on a Mac; don't chase it.
 
 ## Live checks
 
 `live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. It never gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
 
-`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
+`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`database/old/README.md`, "The Local Copy").
 
-`real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). Its two halves run side by side and each has its own issue: `live-app` (`npm run test:saves:new`) is the app fullvision.ca serves, and `old-app` (`npm run test:saves`) the one it replaced. Before a release, read `live-app`; a green `old-app` says nothing about it.
+`real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). It has one issue. Read it before a release.
 
 It uses one live test account (`e2e-saves/README.md`, "Checks of the Live Site"), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*live"` answers nothing. Never start one at 10:30 UTC.
 
@@ -200,7 +198,7 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 The repository variable `MAC_RUNNER` chooses where the Swift jobs in `.github/workflows/ios.yml` run, by a runner's label. It is not set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026).
 
-No job builds or tests the Mac app, and nobody runs `bash ios/test-mac.sh` while it is on ice (`docs/decisions/topics/phone-and-iphone-apps.md`). `bash ios/test-mac.sh TeacherKit` is not the Mac app: it runs the tests of the engine the teachers' iPhone app is built on, and `teachers-app` runs it on every pull request that reaches that app.
+`bash ios/test-kit.sh` runs the tests of the engine the teachers' iPhone app is built on (`ios/TeacherKit/`), and `teachers-app` runs it on every pull request that reaches that app.
 
 There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 

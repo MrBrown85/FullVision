@@ -20,7 +20,6 @@ import {
   OMAR,
   RUBRIC,
   TAGS,
-  WORK,
   fakeStudentSubmit,
   id,
   sampleCard,
@@ -637,8 +636,6 @@ describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a
     const s = page.T.state();
     expect([s.page, s.data, s.code, s.typed, s.number]).toEqual([null, null, '', '', '']);
     expect(page.run('StudentData.page()')).toBeNull();
-    expect(page.run('Object.keys(COURSES).length')).toBe(0);
-    expect(page.run('JSON.stringify(getScores("class"))')).toBe('{}');
     // The old token opens nothing now, and the device opens the slip screen as a new one would.
     expect(await dev.fn.handle({ route: 'page', session: token, enrollment_id: CECE })).toEqual({
       ok: false,
@@ -982,7 +979,6 @@ describe('what the list shows from a page reply', () => {
     expect(await row(page, 'Missing Now', 'learning')).toMatchObject({ result: 'Missing', fresh: false });
     expect(page.root().querySelector('.sp-ml-work').textContent).not.toMatch(/Proficient|Developing/);
     expect(page.T.state().page.grades).toEqual({});
-    expect(page.run('JSON.stringify(getScores("class"))')).toBe(JSON.stringify({ [CECE]: [] }));
   });
 
   it('a draft the database sent by mistake reaches neither the page’s data nor its HTML', async () => {

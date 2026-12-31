@@ -2,7 +2,7 @@
 /*
  * The security rule tests: on a database rebuilt from the repo, one teacher
  * can neither read nor change another teacher's rows, and a visitor who is
- * not signed in can do nothing. See docs/database-rebuild.md.
+ * not signed in can do nothing. See database/old/README.md.
  *
  *   DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres npm run test:db
  *
@@ -838,7 +838,7 @@ function testStudentDoor(fns, ids) {
   if (!schemas.service) fail('student page', 'service_role may not use the schema student_submit');
   for (const f of side.filter(f => f.anon)) fail('student page', `a visitor may run ${f.sig}`);
   // fv_backup and fv_legacy are not rebuilt; the grants copied from live must not name them.
-  const grants = readFileSync(join(root, 'migrations', 'baseline', '60-grants.sql'), 'utf-8');
+  const grants = readFileSync(join(root, 'database', 'old', '60-grants.sql'), 'utf-8');
   for (const s of ['fv_backup', 'fv_legacy']) {
     if (new RegExp(`\\b${s}\\.|schema ${s}\\b`).test(grants))
       fail('old schemas', `60-grants.sql grants something on ${s}`);

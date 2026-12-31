@@ -22,6 +22,6 @@ export default defineConfig({
     port: PORT,
     // Always start its own server, so it never measures another worktree's dist/.
     reuseExistingServer: false,
-    timeout: 120_000,
+    timeout: 300_000, // perf-ab builds the live site, with the computer app
   },
 });

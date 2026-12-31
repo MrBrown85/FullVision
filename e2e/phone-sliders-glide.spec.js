@@ -57,8 +57,7 @@ test.describe('every slider', () => {
 
   test("the phone's sliders glide too (Grade: To Return)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
+    await page.goto('/login.html?demo=1');
     await page.waitForURL(/teacher-mobile\//);
     await page.locator('.m-tab-item[data-tab="observe"]').click();
     const track = '.m-obs-track';

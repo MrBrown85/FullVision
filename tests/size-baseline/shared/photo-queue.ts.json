@@ -1,8 +1,5 @@
 {
-  "lines": 1452,
   "functions": {
-    "_commitBatches": 107,
-    "_sendOne": 53,
     "indexedDbStore": 132
   }
 }

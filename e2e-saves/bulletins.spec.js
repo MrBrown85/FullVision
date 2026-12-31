@@ -5,10 +5,9 @@ import { ask, quoted } from './local-database.js';
 import { deviceOn } from './new/device.js';
 import { expect, signInAs, signOut, test as base } from './saves.js';
 import { usualAfter } from './usual-class.js';
-import { IS_NEW, TEACHER } from './where.js';
+import { TEACHER } from './where.js';
 
 const test = base.extend({ database: usualAfter });
-test.skip(!IS_NEW, 'The new layer only');
 
 const cards = page => page.getByRole('article');
 const card = (page, words) => cards(page).filter({ hasText: words });

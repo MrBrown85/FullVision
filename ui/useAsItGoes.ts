@@ -6,7 +6,7 @@ export function useAsItGoes(save: () => void): void {
   const saveLast = useEffectEvent(save);
   useEffect(() => {
     const go = () => saveLast();
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    // Before the page stops listening for its own saves.
     addEventListener('pagehide', go, { capture: true });
     return () => {
       removeEventListener('pagehide', go, { capture: true });

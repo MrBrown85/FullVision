@@ -8,16 +8,15 @@ import { parseHTML } from 'linkedom';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'fern-class';
 let app;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('../data-api/rubricSheets.ts')),
     ...(await import('../data-api/returns.ts')),
-    ...(await import('../door/previewReplies.ts')),
+    ...(await import('../data-api/previewReplies.ts')),
     ...(await import('../features/print-reports/model/report.ts')),
     ...(await import('../features/print-reports/model/partList.ts')),
     ...(await import('../features/print-reports/tests/made.ts')),

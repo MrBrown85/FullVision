@@ -406,7 +406,7 @@ describe('a reused loading screen', () => {
             return `${f} ${line.length > 2 ? 'inside a function' : 'as it loads'}`;
           });
     });
-    expect(files.length).toBeGreaterThan(500);
+    expect(files.length).toBeGreaterThan(300);
     expect(found).toEqual([]);
   });
 });

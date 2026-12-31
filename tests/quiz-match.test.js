@@ -10,8 +10,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+import { describe, expect, it } from 'vitest';
 
 const id = n => String(n).padStart(8, '0') + '-0000-4000-8000-000000000000';
 const [I1, I2, I3, M1, M2, M3, M4] = [1, 2, 3, 4, 5, 6, 7].map(id);
@@ -31,79 +30,6 @@ const BODY = {
 };
 const KEY = { answer: { [I1]: M1, [I2]: M2, [I3]: M3 }, tolerance: null, why: null, rules: { score: 'each' } };
 const Q = { kind: 'match', choices: CHOICES, body: BODY };
-
-describe('the matches, body and key, as save_quiz checks them', () => {
-  const quiz = q => ({
-    updated_at: null,
-    shuffle_questions: false,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    questions: [
-      {
-        kind: 'match',
-        prompt: 'Match each tool to what it measures.',
-        multiple: false,
-        points: 2,
-        tag_id: null,
-        choices: CHOICES,
-        body: BODY,
-        key: KEY,
-        ...q,
-      },
-    ],
-  });
-  const detail = q => (QuizData.problem(quiz(q), []) || {}).detail || null;
-
-  it('takes 2 to 20 items, each matched to one of the matches, Extra Matches, Each Pair or All or Nothing', () => {
-    expect(detail({})).toBeNull();
-    expect(detail({ key: { ...KEY, rules: { score: 'all' } } })).toBeNull();
-    // Matches Can Repeat: two items may share a match.
-    expect(
-      detail({ body: { ...BODY, reuse: true }, key: { ...KEY, answer: { [I1]: M1, [I2]: M1, [I3]: M3 } } }),
-    ).toBeNull();
-  });
-
-  it('refuses each wrong shape, naming the field', () => {
-    for (const body of [
-      null,
-      { items: BODY.items },
-      { items: BODY.items.slice(0, 1), reuse: false },
-      { items: [BODY.items[0], { ...BODY.items[1], id: I1 }], reuse: false },
-      { items: [BODY.items[0], { id: 'not-a-uuid', text: 'x' }], reuse: false },
-      { items: [BODY.items[0], { id: I2, text: '  ' }], reuse: false },
-      { items: [BODY.items[0], { id: I2, text: 'x'.repeat(301) }], reuse: false },
-      { ...BODY, reuse: 'no' },
-      { ...BODY, bank: [] },
-    ]) {
-      expect(detail({ body }), JSON.stringify(body)).toBe('Question 1: body');
-    }
-    for (const answer of [
-      { [I1]: M1, [I2]: M2 },
-      { [I1]: M1, [I2]: M2, [I3]: 'x' },
-      { [I1]: M1, [I2]: M1, [I3]: M3 },
-      [M1, M2, M3],
-    ]) {
-      expect(detail({ key: { ...KEY, answer } }), JSON.stringify(answer)).toBe('Question 1: answer');
-    }
-    for (const rules of [null, { score: 'steps' }, { score: 'each', more: 1 }]) {
-      expect(detail({ key: { ...KEY, rules } })).toBe('Question 1: rules');
-    }
-    expect(detail({ choices: CHOICES.slice(0, 1) })).toBe('Question 1: choices');
-  });
-
-  it('Count As Right takes the answer as the server keeps it: each item’s match, its ids in order', () => {
-    expect(Object.keys(_qoAcceptedForm(Q, { [I3]: M4, [I1]: M1 }))).toEqual([I1, I3]);
-    expect(_qoAcceptedForm(Q, { [I1]: 'x' })).toBeNull();
-    expect(_qoAcceptedForm(Q, { other: M1 })).toBeNull();
-    expect(_qoAcceptedForm(Q, {})).toBeNull();
-    expect(_qoAcceptedForm(Q, [M1])).toBeNull();
-  });
-});
 
 describe('a matching answer in words', () => {
   it('item by item, a dash for an item not matched; the key reads the same way', () => {
@@ -180,41 +106,5 @@ describe('a Matching on the student’s page', () => {
     expect(one.accepted.map(a => M.describe(one, a))).toEqual([
       'Ruler → Length; Thermometer → Mass; Balance → Temperature',
     ]);
-  });
-});
-
-describe('Demo Mode’s sample quiz with Matching', () => {
-  const AID = 'sci8-quiz-cell-parts';
-  let realOn;
-  let wasDemo;
-  beforeAll(() => {
-    wasDemo = window.isDemoMode;
-    realOn = BuildFlags.on;
-    BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    loadDemoClass({ quizzes: true });
-    saveReturnSettings('sci8', { student_page_enabled: true });
-  });
-  afterAll(() => {
-    vi.useRealTimers();
-    BuildFlags.on = realOn;
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
-
-  it('each try carries a seed and its matches in the order that seed draws, as a live try does', () => {
-    const quiz = QuizData.get('sci8', AID);
-    const tries = getQuizTries('sci8', AID).students.flatMap(s => s.tries || []);
-    expect(tries.length).toBeGreaterThan(5);
-    for (const t of tries) {
-      for (const q of quiz.questions.filter(x => x.kind === 'match')) {
-        const ids = q.choices.map(c => c.id);
-        expect(t.question_order.choices[q.id]).toEqual(quizItemOrder(ids, [], t.question_order.seed));
-        expect(quizTryChoices(q, t.question_order).map(c => c.id)).toEqual(t.question_order.choices[q.id]);
-      }
-    }
   });
 });

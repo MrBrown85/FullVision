@@ -1,8 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
 /* comment-source.ts: what the comment engine (shared/comment-bank-engine.ts) and My Bank (shared/comment-personal.ts) ask of a
-   class. With none given they read today's data layer themselves. The new data layer gives one (door/commentSource.ts), so
-   the wording is one engine on either. */
+   class. data-api/commentSource.ts answers it. */
 
 /** What the gradebook has for one student's comment, as of the report's end and in the grades a report shows. */
 export interface CbRead {
@@ -55,7 +54,8 @@ export interface CommentSource {
   pieces(cid: string): { id: string; title: string; hasPoints: boolean }[];
   terms(cid: string): { starts_on: string; ends_on: string }[];
   today(cid: string): string;
-  levelText(cid: string, value: number): string;
+  /** A level as the class reads one: "3.0 · 80%". */
+  mark(cid: string, value: number): string;
   classmates(cid: string): CpStudent[];
   /** The sentences the teacher keeps. */
   ownSentences(): CpKept[];
@@ -67,6 +67,7 @@ const _given: { source: CommentSource | null } = { source: null };
 export function giveCommentSource(source: CommentSource): void {
   _given.source = source;
 }
-export function commentSource(): CommentSource | null {
+export function commentSource(): CommentSource {
+  if (!_given.source) throw new Error('No class was given to the comments.');
   return _given.source;
 }

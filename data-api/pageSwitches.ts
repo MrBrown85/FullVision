@@ -1,20 +1,18 @@
 // Class Settings' Student Page switches: the page itself, when a grade shows on it, and what students can do there.
+import { releasesDrafts } from './returnWays.ts';
+import { isSame } from './same.ts';
+import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf } from './check.ts';
+import { classEdits, saveEdits } from './asIf.ts';
+import { kept } from './changes.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
+import { isInStep } from './sending.ts';
+import { isDraft } from './standing.ts';
+import { everyone } from './students.ts';
 import type { GradingStyle } from './classes.ts';
-import { readClass } from './classes.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { draftsWaitingToReturn, getReturnSettings, saveReturnSettings } from '../shared/data-draft-returned.ts';
-import { getCourseFeedbackOptions, setCourseFeedbackOptions } from '../shared/data-reflect.ts';
-import {
-  getCourseSendWork,
-  getCourseSubmissions,
-  setCourseSendWork,
-  studentWorkLive,
-} from '../shared/data-student-work.ts';
+
+export { releasesDrafts } from './returnWays.ts';
 
 /** When a grade shows on a student's page: when the teacher returns it, or as soon as it is saved. */
 export type ReturnWay = 'on_return' | 'on_save';
@@ -42,55 +40,82 @@ export interface PageSwitches {
   readonly style: GradingStyle;
 }
 
+export type PageChange = { readonly isOn: boolean } | { readonly returns: ReturnWay };
+
+/** Pictures and files that were handed in, of one student or of anyone. */
+export function hasFilesSent(classId: ClassId, student: StudentId | null): boolean {
+  const { things } = layer();
+  const whose = new Set(
+    things.list(classId, 'handin').flatMap(each => (!student || each.student === student ? [each.id] : [])),
+  );
+  return things.list(classId, 'file').some(({ handin }) => handin !== null && whose.has(handin));
+}
+
+const OFF: PageSwitches = { isOn: false, returns: null, extras: null, hasPhotos: false, style: 'proficiency' };
+
 export const readPageSwitches = kept((classId: ClassId): PageSwitches => {
-  const { student_page: page, return_grades: returns } = fieldsOf(getReturnSettings(classId));
-  const isOn = page === true;
-  const feedback = getCourseFeedbackOptions(classId);
-  const isKept = isOn && (inDemoMode() || Boolean(studentWorkLive(classId)));
+  const its = layer().things.read(classId, 'class', classId);
+  if (!its) return OFF;
+  const { studentPage: isOn, returns, sendWork, reflect, showOverall: overall, gradingStyle: style } = its;
   return {
     isOn,
-    returns: oneOf(returns, ['on_return', 'on_save']),
-    extras: isKept
-      ? {
-          sendWork: getCourseSendWork(classId).send_work,
-          reflect: feedback.reflect_on_feedback === true,
-          overall: feedback.show_my_learning === true,
-        }
-      : null,
-    hasPhotos:
-      isKept &&
-      listOf(fieldsOf(getCourseSubmissions(classId))['submissions']).some(
-        sent => listOf(fieldsOf(sent)['files']).length > 0,
-      ),
-    style: readClass(classId)?.gradingStyle ?? 'proficiency',
+    returns,
+    extras: isOn ? { sendWork, reflect, overall } : null,
+    hasPhotos: isOn && hasFilesSent(classId, null),
+    style,
   };
 });
 
-export type PageChange = { readonly isOn: boolean } | { readonly returns: ReturnWay };
+/** Milliseconds the server is given to answer. */
+const LONGEST = 15_000;
 
-/** Whether the change stops the class holding grades back, which returns every draft waiting. */
-export const releasesDrafts = (change: PageChange): boolean =>
-  'isOn' in change ? !change.isOn : change.returns === 'on_save';
+/** What the server said. False when no answer came. */
+function inTime(asked: Promise<boolean>): Promise<boolean> {
+  const late = new Promise<false>(resolve => {
+    setTimeout(resolve, LONGEST, false);
+  });
+  return Promise.race([asked.catch(() => false), late]);
+}
 
-/** How many grades wait as drafts, by the server's own count. Null when it can't be known. */
+/** Whether this device has all the server has of the class now. */
+const isUpToDate = (classId: ClassId): Promise<boolean> => inTime(isInStep(classId));
+
+/** How many grades wait as drafts, those marked on another device too. Null when the server can't be asked: this device's own
+    count could leave some out, and they would be given with the rest. */
 export async function countDrafts(classId: ClassId): Promise<number | null> {
-  return numberOf(fieldsOf(await draftsWaitingToReturn(classId))['count']);
+  if (!(await isUpToDate(classId))) return null;
+  const works = layer().work.list(classId);
+  return everyone(classId).flatMap(({ id: studentId }) =>
+    works.filter(({ id: assessmentId }) => isDraft({ classId, studentId, assessmentId })),
+  ).length;
 }
 
-/** False when it couldn't be changed: then nothing has. Holding grades back waits for the server to say yes. */
+const set = (classId: ClassId, puts: Partial<Fields<'class'>>): boolean =>
+  saveEdits(classId, classEdits(classId, puts));
+
+/** False when it couldn't be changed. It goes up before any mark made after it, so one is never shown to a student that
+    was given once grades were held back. */
 export async function changePage(classId: ClassId, change: PageChange): Promise<boolean> {
-  if (!may(classId, 'manage')) return false;
-  const patch = 'isOn' in change ? { student_page_enabled: change.isOn } : { return_grades: change.returns };
-  return fieldsOf(await saveReturnSettings(classId, patch))['ok'] === true;
+  const puts = 'isOn' in change ? { studentPage: change.isOn } : { returns: change.returns };
+  return releasesDrafts(change) ? release(classId, puts) : set(classId, puts);
 }
 
-/** Shows at once. One the server refuses goes back, and only the sync dot says so. */
+/** The server returns every draft when the class stops holding them. So this never waits on the device: sent later, it would
+    give what was marked elsewhere meanwhile, which nobody was asked about. */
+async function release(classId: ClassId, puts: Partial<Fields<'class'>>): Promise<boolean> {
+  if (!may(classId, 'manage') || !(await isUpToDate(classId))) return false;
+  const isMade = await inTime(layer().askNow(classId, classEdits(classId, puts)));
+  // The switch shows what the server has, which may have it though its answer was lost.
+  const isRead = await isUpToDate(classId);
+  const now = layer().things.read(classId, 'class', classId);
+  return isMade || (isRead && isSame({ ...now, ...puts }, now));
+}
+
+const FIELD = { sendWork: 'sendWork', reflect: 'reflect', overall: 'showOverall' } as const satisfies Record<
+  Extra,
+  string
+>;
+
 export function setExtra(classId: ClassId, extra: Extra, isOn: boolean): void {
-  if (!may(classId, 'manage')) return;
-  if (extra === 'sendWork') setCourseSendWork(classId, { send_work: isOn });
-  else {
-    const patch = extra === 'reflect' ? { reflect_on_feedback: isOn } : { show_my_learning: isOn };
-    setCourseFeedbackOptions(classId, patch, crypto.randomUUID()).then(noteChoice, noteChoice);
-  }
-  noteChoice();
+  set(classId, { [FIELD[extra]]: isOn });
 }

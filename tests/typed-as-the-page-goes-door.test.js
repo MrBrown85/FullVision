@@ -18,7 +18,7 @@ beforeAll(async () => {
   app = {
     ...(await import('react')),
     ...(await import('../data-api/marks.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/grader/model/act.ts')),
     ...(await import('../features/grader/web/useTyped.ts')),
     ...(await import('../features/quizzes/web/OverallComment.tsx')),

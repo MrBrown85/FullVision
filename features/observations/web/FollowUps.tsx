@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
-import { onChange } from '../../../data-api/changes.ts';
+import { useState } from 'react';
 import type { FollowUpId } from '../../../data-api/ids.ts';
-import { followed } from '../../../data-api/useUncovered.ts';
 import { AddChip } from '../../../ui/AddChip.tsx';
 import { Icon } from '../../../ui/Icon.tsx';
 import { LABELS as SHARED } from '../../../ui/labels.ts';
@@ -26,7 +24,6 @@ export function useOpenLists() {
     kept = next;
     setOpen(next);
   };
-  useEffect(() => onChange(({ moved }) => set(followed(kept, moved))), []);
   return {
     isOpen: (key: string) => open.has(key),
     show: (key: string) => set(new Set([...kept, key])),

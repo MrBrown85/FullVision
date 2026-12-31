@@ -14,7 +14,7 @@ on:
         type: choice
         options: [unit, browser]
       files:
-        description: The test files, as JSON (["tests/calc-advanced.test.js"]). Each gets a machine. [""] is every file.
+        description: The test files, as JSON (["tests/bc-rules.test.js"]). Each gets a machine. [""] is every file.
         required: true
       grep:
         description: Only the tests whose titles match

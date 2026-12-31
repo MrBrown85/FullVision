@@ -1,12 +1,10 @@
 // The competencies an assessment can be linked to.
+import { cssColor } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
 import { readCompetencies } from './competencies.ts';
 import type { ClassId, CompetencyId, LinkedTagId } from './ids.ts';
 import { toCompetencyId, toLinkedTagId } from './ids.ts';
-import './layer.ts';
-import { getSections } from '../shared/data-learning-map.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { layer } from './parts.ts';
 
 /** A competency an assessment can be linked to, in its folder's order. */
 export interface Choosable {
@@ -20,18 +18,16 @@ export interface Choosable {
 
 export const readChoosable = kept((classId: ClassId): readonly Choosable[] => {
   const { folders, loose } = readCompetencies(classId);
-  const sections = new Map(listOf(getSections(classId)).map(row => [fieldsOf(row)['id'], fieldsOf(row)]));
-  return [...folders.flatMap(({ competencies }) => competencies), ...loose].flatMap(({ id, name }) => {
-    const section = fieldsOf(sections.get(id));
-    const tag = fieldsOf(listOf(section['tags'])[0]);
-    if (!tag['id']) return [];
+  return [...folders.flatMap(({ competencies }) => competencies), ...loose].flatMap(({ id }) => {
+    const own = layer().things.read(classId, 'competency', toCompetencyId(id));
+    if (!own) return [];
     return {
-      id: toCompetencyId(id),
-      storedAs: toLinkedTagId(tag['id']),
-      code: textOf(tag['code']) || textOf(tag['id']),
-      name: textOf(tag['label']) || textOf(tag['shortName']) || name,
-      wording: textOf(tag['text']) || textOf(tag['source_text']) || textOf(section['name']),
-      colour: cssColor(section['color']),
+      id: own.id,
+      storedAs: toLinkedTagId(own.id),
+      code: own.code || own.name,
+      name: own.name,
+      wording: own.words || own.source || own.name,
+      colour: cssColor(own.colour),
     };
   });
 });

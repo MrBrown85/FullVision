@@ -3,7 +3,7 @@ import TeacherKitTesting
 
 @testable import TeacherKit
 
-/// A server that knows one class (ios/test-mac.sh writes it) and answers `exchange`, the one call the new database takes
+/// A server that knows one class (ios/test-kit.sh writes it) and answers `exchange`, the one call the new database takes
 /// (database/functions/exchange.sql). It keeps the marks it is sent, each time they come. Offline, nothing answers.
 final class OneClass: EngineHost, @unchecked Sendable {
   private let answers: [String: Any]
@@ -62,7 +62,7 @@ final class OneClass: EngineHost, @unchecked Sendable {
   func signOut() {}
 }
 
-/// The door as the teachers' iPhone app packs it, built before the tests (ios/test-mac.sh).
+/// The door as the teachers' iPhone app packs it, built before the tests (ios/test-kit.sh).
 enum Pack {
   static let name = "teacher-pack"
   static let folder = URL(filePath: #filePath).appending(path: "../../../../build/kit-pack").standardizedFileURL

@@ -380,7 +380,8 @@ test.describe('the words for the device', () => {
   });
   test.describe('on a computer', () => {
     test.use({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' });
-    test('say This Computer', async ({ page }) => {
+    // Timing, as on a phone above: once on GitHub, 2026-12-31 (PR 3323).
+    test('say This Computer @flaky', async ({ page }) => {
       await open(page, 'draft', { hold: ['model'] });
       await check(page).click();
       await expect(page.getByText('Stays on This Computer')).toBeVisible();

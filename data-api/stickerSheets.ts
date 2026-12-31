@@ -1,10 +1,10 @@
-// Sticker sheets: a code of each student's own, which names their paper in a scanned pile. Reading them from a scan is
-// Add Work's.
-import { fieldsOf, listOf, textOf } from './check.ts';
+// Sticker sheets: a code of each student's own, which names their paper in a scanned pile. This device makes them, so a
+// sheet can be printed with no internet.
+import { may } from './access.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { issueScanLabels, reissueScanLabel, SCAN_LABEL_REFUSED } from '../shared/data-scan-labels.ts';
+import { layer } from './parts.ts';
+
+const REFUSED = 'Sticker sheets are not available right now. Try again in a moment.';
 
 export interface StickerCodes {
   readonly codes: ReadonlyMap<StudentId, string>;
@@ -12,22 +12,19 @@ export interface StickerCodes {
   readonly refused: string;
 }
 
-const NONE: ReadonlyMap<StudentId, string> = new Map();
-
 /** A code for every student, made for those with none. */
-export async function askForStickers(classId: ClassId): Promise<StickerCodes> {
-  const { data, refused } = fieldsOf(await issueScanLabels(classId));
-  if (refused || !data) return { codes: NONE, refused: textOf(refused) || SCAN_LABEL_REFUSED.failed };
-  const labels = listOf(fieldsOf(data)['labels']).map(fieldsOf);
-  const codes = labels.map(label => [toStudentId(label['enrollment_id']), textOf(label['code'])] as const);
-  return { codes: new Map(codes), refused: '' };
+export function askForStickers(classId: ClassId): Promise<StickerCodes> {
+  if (!may(classId, 'edit')) return Promise.resolve({ codes: new Map(), refused: REFUSED });
+  const { stickers, students } = layer();
+  const ids = students.list(classId).map(({ id }) => id);
+  return Promise.resolve({ codes: stickers.forEach(classId, ids), refused: '' });
 }
 
 /** A student's new code. Their old stickers stop working. `code` is '' when it did not change. */
-export async function newSticker(
+export function newSticker(
   classId: ClassId,
   studentId: StudentId,
 ): Promise<{ readonly code: string; readonly refused: string }> {
-  const { data, refused } = fieldsOf(await reissueScanLabel(classId, studentId));
-  return { code: textOf(fieldsOf(fieldsOf(data)['label'])['code']), refused: textOf(refused) };
+  if (!may(classId, 'edit')) return Promise.resolve({ code: '', refused: REFUSED });
+  return Promise.resolve({ code: layer().stickers.replace(classId, studentId), refused: '' });
 }

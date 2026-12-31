@@ -88,31 +88,4 @@ describe('the data modules remember the file behind each object URL', () => {
       undo();
     }
   });
-
-  it('RecordingData.openPart: a live file is remembered, and forgotten on release', async () => {
-    const undo = spy();
-    const realDemo = globalThis._isDemoSession;
-    globalThis._isDemoSession = () => false;
-    const blob = new Blob(['sent'], { type: 'audio/webm' });
-    let released = 0;
-    window.RecordingDataLive = {
-      openPart: () => ({ url: 'blob:http://x/live', blob, release: () => released++ }),
-    };
-    try {
-      const r = await window.RecordingData.openPart('c', { id: 'p' });
-      expect(r.url).toBe('blob:http://x/live');
-      expect(seen).toEqual([['remember', 'blob:http://x/live', blob]]);
-      r.release();
-      expect(seen[1]).toEqual(['forget', 'blob:http://x/live']);
-      expect(released).toBe(1);
-      // A live half that gives only the address is passed on as it is.
-      window.RecordingDataLive = { openPart: () => ({ url: 'blob:http://x/bare', release: () => {} }) };
-      expect((await window.RecordingData.openPart('c', { id: 'q' })).url).toBe('blob:http://x/bare');
-      expect(seen.length).toBe(2);
-    } finally {
-      delete window.RecordingDataLive;
-      globalThis._isDemoSession = realDemo;
-      undo();
-    }
-  });
 });

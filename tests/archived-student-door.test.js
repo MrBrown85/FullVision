@@ -13,8 +13,8 @@ beforeAll(async () => {
   app = {
     ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/open.ts')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/student/model/page.ts')),
     ...(await import('../features/student/model/setLevel.ts')),
   };

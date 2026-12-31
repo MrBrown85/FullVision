@@ -107,10 +107,10 @@ export async function openPage(classes, how, { store = memoryStore('made-up'), g
     },
   });
   const [session, parts, sending, saving] = await Promise.all([
-    import('../../door/session.ts'),
-    import('../../door/parts.ts'),
-    import('../../door/sending.ts'),
-    import('../../door/saving.ts'),
+    import('../../data-api/session.ts'),
+    import('../../data-api/parts.ts'),
+    import('../../data-api/sending.ts'),
+    import('../../data-api/saving.ts'),
   ]);
   const layer = parts.putTogether({
     teacher: 'teacher',

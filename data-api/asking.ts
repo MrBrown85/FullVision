@@ -1,20 +1,13 @@
 // What students ask of the teacher: a question on their feedback, in any of the teacher's classes, and to work together.
+import { oldestFirst } from '../layer/when.ts';
 import { readAssessments } from './assessments.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { kept } from './changes.ts';
 import { readClass } from './classes.ts';
+import { asking, lookForAsking } from './groupsAsking.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId, toClassId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { getQuiz } from '../shared/data-quizzes.ts';
-import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
-import { readTeamsAsking } from '../shared/data-teams.ts';
-import '../shared/data-teams-live.ts';
-import '../shared/team-groups.ts';
-import '../shared/data-teams-demo.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
-import { COURSES, courseDayOf } from '../shared/data.ts';
-import { colourOf, readStudents } from './students.ts';
+import { layer } from './parts.ts';
+import { readStudents } from './students.ts';
+import { shortDay } from './waiting.ts';
 
 /** A question with no answer yet, in the student's own words. */
 export interface StudentQuestion {
@@ -29,47 +22,6 @@ export interface StudentQuestion {
   /** "Nov 3", by the class's own day. */
   readonly day: string;
 }
-
-/** The oldest first. A follow-up after an answer waits again, in its own words. */
-const questionsIn = kept((classId: ClassId): readonly StudentQuestion[] => {
-  if (!getReflectOnFeedback(classId)) return [];
-  const students = new Map<string, { id: StudentId; name: string; initials: string }>(
-    readStudents(classId, 'lastName').map(({ id, name, initials }) => [id, { id, name, initials }]),
-  );
-  const titles = new Map<string, string>(readAssessments(classId).map(({ id, title }) => [id, title]));
-  return listOf(getQuestionsWaiting(classId))
-    .flatMap(row => {
-      const asked = fieldsOf(row);
-      const isFollowUp = Boolean(asked['follow_up']) && !asked['follow_up_answer'];
-      const words = textOf(asked[isFollowUp ? 'follow_up' : 'question']);
-      const at = (isFollowUp && textOf(asked['sense_now_at'])) || textOf(asked['sent_at']);
-      const student = students.get(textOf(asked['enrollment_id']));
-      const title = titles.get(textOf(asked['assessment_id']));
-      if (!student || title === undefined || !words) return [];
-      const own = {
-        classId,
-        className: readClass(classId)?.name ?? '',
-        studentId: student.id,
-        student: student.name,
-        initials: student.initials,
-        assessmentId: toAssessmentId(asked['assessment_id']),
-        title,
-        words,
-        day: at && textOf(formatShortDate(courseDayOf(classId, at))),
-      };
-      return [{ own, at }];
-    })
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .map(({ own }) => own);
-});
-
-/** This class's first, then those of the teacher's other classes in use. */
-export const readEveryQuestion = kept((classId: ClassId): readonly StudentQuestion[] => {
-  const others = Object.keys(COURSES)
-    .map(toClassId)
-    .filter(id => id !== classId && !readClass(id)?.archived);
-  return [classId, ...others].flatMap(questionsIn);
-});
 
 /** Groups that students made themselves, waiting for the teacher's OK. */
 /** One of a group that is asking, as the class list draws them. */
@@ -86,24 +38,56 @@ export interface GroupsAsking {
   readonly members: readonly AskingMember[];
 }
 
-const asking = new Map<ClassId, readonly GroupsAsking[]>();
+/** The oldest first. A follow-up after an answer waits again, in its own words. */
+export const questionsIn = kept((classId: ClassId): readonly StudentQuestion[] => {
+  const its = layer().things.read(classId, 'class', classId);
+  if (!its?.studentPage || !its.reflect) return [];
+  const students = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
+  const titles = new Map(readAssessments(classId).map(({ id, title }) => [id, title]));
+  return layer()
+    .feedback.list(classId)
+    .flatMap(({ isWaiting, student: by, work, question, sentAt, followUp, followUpAnswer, followUpAt }) => {
+      const student = by && students.get(by);
+      const title = work ? titles.get(work) : undefined;
+      const isFollowUp = Boolean(followUp) && !followUpAnswer;
+      const words = (isFollowUp ? followUp : question) ?? '';
+      if (!isWaiting || !student || !work || title === undefined || !words) return [];
+      return [{ student, work, title, words, at: (isFollowUp && followUpAt) || sentAt }];
+    })
+    .sort((one, other) => oldestFirst(one.at, other.at))
+    .map(({ student, work, title, words, at }) => ({
+      classId,
+      className: readClass(classId)?.name ?? '',
+      studentId: student.id,
+      student: student.name,
+      initials: student.initials,
+      assessmentId: work,
+      title,
+      words,
+      day: shortDay(classId, at),
+    }));
+});
 
-/** What was last read. */
-export const readGroupsAsking = kept((classId: ClassId): readonly GroupsAsking[] => asking.get(classId) ?? []);
+/** This class's first, then those of the teacher's other classes in use. */
+export const readEveryQuestion = kept((classId: ClassId): readonly StudentQuestion[] => {
+  const others = layer()
+    .classes.read()
+    .filter(({ id, isArchived }) => id !== classId && !isArchived);
+  return [classId, ...others.map(({ id }) => id)].flatMap(questionsIn);
+});
+
+export const readGroupsAsking = kept((classId: ClassId): readonly GroupsAsking[] => {
+  const students = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
+  const all = asking(classId);
+  return [...new Set(all.map(({ work }) => work))].flatMap((id: AssessmentId) => {
+    const title = layer().work.read(classId, id)?.title;
+    const groups = all.filter(({ work }) => work === id);
+    if (title === undefined) return [];
+    const members = (groups[0]?.members ?? []).flatMap(member => students.get(member) ?? []);
+    const shown = members.slice(0, 3).map(({ initials, colour }) => ({ initials, colour }));
+    return [{ assessmentId: id, title, count: groups.length, members: shown }];
+  });
+});
 
 /** Asks the server who is waiting. A read that fails leaves the last. */
-export async function lookForGroupsAsking(classId: ClassId): Promise<void> {
-  const rows = listOf(await readTeamsAsking(classId)).map(fieldsOf);
-  const found = rows.flatMap(({ assessmentId, title, groups }) => {
-    const [first] = listOf(groups).map(fieldsOf);
-    // A quiz is done alone.
-    if (!first || fieldsOf(getQuiz(classId, textOf(assessmentId)))['quiz']) return [];
-    const members = listOf(first['members'])
-      .map(fieldsOf)
-      .map(({ id, initials }) => ({ initials: textOf(initials), colour: colourOf(toStudentId(id)) }));
-    const count = listOf(groups).length;
-    return [{ assessmentId: toAssessmentId(assessmentId), title: textOf(title), count, members: members.slice(0, 3) }];
-  });
-  asking.set(classId, found);
-  noteChoice();
-}
+export const lookForGroupsAsking = lookForAsking;

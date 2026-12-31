@@ -8,19 +8,16 @@
  * one reply from a student for a form (fv.reply, unique on form_id and student_id), so there is no older one to count.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { doorReady, useDoor } from './helpers/class-on-door.js';
 
 const CID = 'reflect-class';
 let app;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor('reflectAnswers');
   const answers = await import('../data-api/reflectAnswers.ts');
-  await doorReady();
   app = {
     ...answers,
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/enrolment.ts')),
     ...(await import('../data-api/reflections.ts')),

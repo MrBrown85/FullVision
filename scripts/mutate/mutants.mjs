@@ -42,7 +42,7 @@ const isText = n => (n.type === 'Literal' && typeof n.value === 'string') || n.t
 const isFunction = n =>
   n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression';
 
-/** Parse as a classic script (calc.js is one); a module's text falls back to module parsing. */
+/** Parse as a module, or as a classic script. */
 export function parse(text) {
   const opts = { ecmaVersion: 'latest', locations: true, allowHashBang: true };
   try {

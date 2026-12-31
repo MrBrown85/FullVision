@@ -1,39 +1,34 @@
 // The cards that print after a report: each piece's rubric and written feedback as they were returned, and the term's
 // observations. A family reads all of it, so a draft, a private observation and a transcript the teacher made are left out.
+import { fieldsOf, numberOf } from './check.ts';
+import { linesOf } from './transcriptMaker.ts';
+import { cellOf } from '../layer/grades/cell.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { gradeOn, groupForStudents } from '../layer/grades/overall.ts';
+import { outOfFor } from '../layer/grades/piece.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
+import { percentText, pointsText, stepName } from '../layer/grades/words.ts';
+import { RecordingModel } from '../shared/recording-model.ts';
+import { RubricScale } from '../shared/rubric-scale.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { ClassState } from './classes.ts';
-import { readClassState, readTerms } from './classes.ts';
-import type { AssessmentId, ClassId, ObservationId, StudentId } from './ids.ts';
-import { studentIdNow, toAssessmentId, toObservationId } from './ids.ts';
-import './layer.ts';
+import { keyOf } from './classGrades.ts';
+import { isPrivate, readClassObservations } from './classObservations.ts';
+import { headingOf } from './competencyNames.ts';
+import type { ClassId, StudentId, AssessmentId, ObservationId } from './ids.ts';
+import { toCompetencyId, toLinkedTagId } from './ids.ts';
+import { wordsFor } from './levelWording.ts';
 import type { Marking, MarkingRow } from './marking.ts';
 import { readMarking } from './marking.ts';
-import { pieceOf } from './piece.ts';
+import type { Cell } from './marks.ts';
+import { layer } from './parts.ts';
+import { rawRecording } from './recorded.ts';
+import { readMoments } from './recordings.ts';
+import { reportGrades, termOf } from './reportGrades.ts';
+import { rubricOf } from './rubricOf.ts';
+import type { Marked } from './sheetMarks.ts';
+import { commentsOn, feedbackOf, handed, statusOf } from './sheetMarks.ts';
 import { draftsAmong } from './waiting.ts';
-import {
-  _assessmentDate,
-  assessmentCellValue,
-  assessmentGroupGrade,
-  assessmentInYearToDate,
-  courseGradeMode,
-  levelWord,
-  readAsOfTerm,
-  studentPointsReading,
-} from '../shared/calc.ts';
-import { CompetencyWording } from '../shared/competency-wording.ts';
-import { isDibelsScored, isPrivateObservation, normalizeScoreMod, scoreLevelText } from '../shared/constants.ts';
-import { getAssignedAssessments } from '../shared/data-assessments.ts';
-import { getCategories } from '../shared/data-categories.ts';
-import { getTagById } from '../shared/data-learning-map.ts';
-import { getStudentQuickObs, resolveTag } from '../shared/data-observations.ts';
-import { RecordingData } from '../shared/data-recordings.ts';
-import { getAssessmentStudentWork } from '../shared/data-student-work.ts';
-import { RecordingModel } from '../shared/recording-model.ts';
-import { ReportScores } from '../shared/report-scores.ts';
-import { RubricScale } from '../shared/rubric-scale.ts';
-import { rubricOf } from './marking.ts';
 
 interface FeedbackCheck {
   readonly words: string;
@@ -118,235 +113,162 @@ export interface ReportFeedback {
   readonly observations: readonly FeedbackObservation[];
 }
 
-const STATUS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' } as const;
-const statusOf = (code: unknown): FeedbackPiece['status'] =>
-  code === 'NS' || code === 'EXC' || code === 'LATE' ? STATUS[code] : '';
-
-function gradeOf(classId: ClassId, studentId: StudentId, piece: Fields): string {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-  if (cell['kind'] === 'complete') return cell['mark'] === 'complete' ? 'Complete' : 'Incomplete';
-  if (cell['kind'] !== 'points' && cell['kind'] !== 'level') return '';
-  const style = courseGradeMode(classId);
-  const word = style === 'letter' ? '' : textOf(levelWord(classId, numberOf(cell['level']) ?? 0));
-  const group = style === 'proficiency' ? null : assessmentGroupGrade(classId, studentId, [piece]);
-  return [word, textOf(fieldsOf(group)['letter'])].filter(Boolean).join(' · ');
+/** One student's work, as they have been given it. */
+interface Given {
+  readonly cell: Cell;
+  readonly grades: Grades;
+  readonly piece: Piece;
+  readonly marked: Marked['marked'];
+  readonly parts: ReturnType<typeof handed>;
 }
 
 const PROFICIENT = 3;
 
-/** The level a row was given, by the returned score. */
-function levelOn(entries: readonly Fields[], rowId: string) {
-  const entry = entries.find(({ tagId }) => tagId === rowId);
-  return { level: numberOf(entry?.['score']) ?? 0, mod: numberOf(entry?.['mod']) ?? 0 };
-}
-
-interface Asked {
-  readonly classId: ClassId;
-  readonly studentId: StudentId;
-  readonly id: AssessmentId;
-  readonly entries: readonly Fields[];
-}
-
-function rowOf({ classId, studentId, id, entries }: Asked, marking: Marking, row: MarkingRow): FeedbackRow {
-  const { level, mod } = levelOn(entries, row.id);
-  const key = level > 0 ? RubricScale.fromStored(rubricOf(classId, id), level, mod) : 0;
-  const ticked = listOf(ReportScores.getRubricCheckIds(classId, studentId, id));
-  const isOwn = marking.kind !== 'competencies';
-  const own = { id: row.id };
-  const tag = fieldsOf(getTagById(classId, row.id));
-  const comment = isOwn
-    ? [
-        ReportScores.getRubricCriterionComment(classId, studentId, id, own),
-        ReportScores.getRubricCriterionOwn(classId, studentId, id, own),
-      ]
-    : [ReportScores.getTagComment(classId, studentId, id, row.id)];
+function rowOf({ cell, marked, parts }: Given, marking: Marking, row: MarkingRow): FeedbackRow {
+  const { classId, assessmentId } = cell;
+  const given = marked.levels.get(keyOf(row.id));
+  const sign = given?.sign ?? 0;
+  const key = given ? RubricScale.fromStored(rubricOf(classId, assessmentId), given.level, given.kept) : 0;
+  const isTicked = (id: string): boolean =>
+    parts.some(({ part, checkbox, put }) => part === 'tick' && put === true && checkbox === id);
+  const words = marking.kind === 'competencies' ? wordsFor(classId, toLinkedTagId(row.id)) : null;
+  const { comment, beyond } = commentsOn(parts, keyOf(row.id));
   return {
     name: row.name,
-    levels: row.levels.map(({ key: at, words, checks }) => ({
-      words: isOwn ? words : textOf(CompetencyWording.levelWording(tag, at).text),
-      checks: marking.kind === 'advanced' ? checks.map(c => ({ words: c.words, isTicked: ticked.includes(c.id) })) : [],
-      isChosen: key === at,
+    levels: row.levels.map(each => ({
+      words: words ? (words[each.key] ?? '') : each.words,
+      checks:
+        marking.kind === 'advanced'
+          ? each.checks.map(check => ({ words: check.words, isTicked: isTicked(check.id) }))
+          : [],
+      isChosen: key === each.key,
     })),
-    plusMinus: marking.hasOwnLevels || !normalizeScoreMod(level, mod) ? '' : mod > 0 ? '+' : '−',
-    levelName: level > 0 ? textOf(scoreLevelText(level, mod)) : '',
-    standard: row.levels.find(({ key: at }) => at === PROFICIENT)?.words ?? '',
-    comment: comment.map(textOf).filter(Boolean).join(' ').trim(),
-    wentBeyond:
-      marking.kind === 'singlePoint'
-        ? textOf(ReportScores.getRubricCriterionBeyond(classId, studentId, id, own)).trim()
-        : '',
+    plusMinus: marking.hasOwnLevels || !sign ? '' : sign > 0 ? '+' : '−',
+    levelName: given ? stepName(given.value) : '',
+    standard: row.levels.find(each => each.key === PROFICIENT)?.words ?? '',
+    comment: comment.trim(),
+    wentBeyond: marking.kind === 'singlePoint' ? beyond.trim() : '',
   };
 }
 
-function rubricOn(asked: Asked): FeedbackRubric | null {
-  const marking = readMarking(asked.classId, asked.id);
-  if (!marking) return null;
-  const rubric = rubricOf(asked.classId, asked.id);
+function rubricOn(given: Given, marking: Marking): FeedbackRubric {
+  const { classId, assessmentId } = given.cell;
+  const rubric = rubricOf(classId, assessmentId);
   const isOverall = marking.kind === 'competencies' && !marking.takesComments;
   return {
     name: marking.name || (isOverall ? 'General Rubric' : 'Competency Rubric'),
     isSinglePoint: marking.kind === 'singlePoint',
     levels: marking.levels.map(({ key, name }) => (marking.hasOwnLevels ? RubricScale.label(rubric, key) : name)),
-    rows: marking.rows.map(row => rowOf(asked, marking, row)),
+    rows: marking.rows.map(row => rowOf(given, marking, row)),
   };
-}
-
-/** How long the parts are, without what was cut from them. */
-function totalOf(parts: readonly unknown[]): number {
-  const total: unknown = RecordingModel.total(
-    parts.map(fieldsOf).map(({ ms, keep }) => ({
-      id: '',
-      name: '',
-      by: '',
-      speakers: [],
-      peaks: [],
-      mime: '',
-      at: '',
-      state: 'ready' as const,
-      ms: numberOf(ms) ?? 0,
-      keep: listOf(keep).map(range => listOf(range).map(end => numberOf(end) ?? 0)),
-    })),
-  );
-  return numberOf(total) ?? 0;
 }
 
 /** What the student page would show of it: no comment at its time while Students See Your Mark Up is off, the piece is
- * Missing, or a newer mark still waits. */
-function recordingOf({ classId, studentId, id }: Asked, isOff: boolean): FeedbackRecording | null {
-  const recording = fieldsOf(RecordingData.of(classId, id, studentId));
-  const parts = listOf(recording['parts']);
-  if (!parts.length) return null;
-  const names = new Map(rubricOf(classId, id).criteria.map(({ id: row, name }) => [textOf(row), name]));
-  const said = (rows: unknown): readonly Said[] =>
-    listOf(rows)
-      .map(fieldsOf)
-      .filter(({ text }) => textOf(text).trim())
-      .sort((a, b) => (numberOf(a['at']) ?? 0) - (numberOf(b['at']) ?? 0))
-      .map(({ at, text, crit }) => ({
-        at: RecordingModel.fmt(numberOf(at) ?? 0),
-        words: textOf(text).trim(),
-        about: names.get(textOf(crit)) ?? '',
-      }));
-  const sees = fieldsOf(getAssessmentStudentWork(classId, id))['students_see_markup'] !== false;
-  const isShown = sees && !isOff && !draftsAmong(classId, id, [studentId]).length;
-  const { by, lines } = fieldsOf(recording['transcript']);
-  const count = `${parts.length} ${parts.length === 1 ? 'Part' : 'Parts'}`;
+    Missing, or a newer mark still waits. */
+function recordingOf({ cell }: Given, isOff: boolean): FeedbackPiece['recording'] {
+  const raw = rawRecording(cell);
+  if (!raw?.parts.length) return null;
+  const { classId, studentId, assessmentId } = cell;
+  const names = new Map(rubricOf(classId, assessmentId)?.rows.map(({ id, name }) => [id, name]));
+  const said = (at: number, text: string, about = '') => ({ at: RecordingModel.fmt(at), words: text.trim(), about });
+  const isShown =
+    layer().work.read(classId, assessmentId)?.showsMarkup &&
+    !isOff &&
+    !draftsAmong(classId, assessmentId, [studentId]).length;
+  const moments = isShown ? readMoments(classId, raw.owner, assessmentId) : [];
+  const lines = linesOf(fieldsOf(raw.sent.recording)['transcript']) ?? [];
+  const total: unknown = RecordingModel.total([...raw.parts]);
+  const length = RecordingModel.fmt(numberOf(total) ?? 0);
   return {
-    line: `Recording · ${RecordingModel.fmt(totalOf(parts))} · ${count}`,
-    comments: isShown ? said(RecordingData.comments(classId, id, studentId)) : [],
-    transcript: by === 'students' ? said(lines) : [],
+    line: `Recording · ${length} · ${raw.parts.length} ${raw.parts.length === 1 ? 'Part' : 'Parts'}`,
+    comments: moments
+      .filter(({ text }) => text.trim())
+      .map(({ at, text, rowId }) => said(at, text, (rowId && names.get(rowId)) || '')),
+    transcript: lines
+      .filter(({ text }) => text.trim())
+      .sort((one, other) => one.at - other.at)
+      .map(({ at, text }) => said(at, text)),
   };
 }
 
-function pieceCard(classId: ClassId, studentId: StudentId, piece: Fields): FeedbackPiece | null {
-  const id = toAssessmentId(piece['id']);
-  const entries = listOf(ReportScores.entries(classId, studentId))
-    .map(fieldsOf)
-    .filter(({ assessmentId }) => assessmentId === id);
-  const asked = { classId, studentId, id, entries };
-  const status = statusOf(ReportScores.getAssignmentStatus(classId, studentId, id));
-  const isOff = status === 'Missing' || status === 'Excused';
-  const note = textOf(entries.find(entry => entry['note'])?.['note']);
-  const comment = note
-    .split(/\n+/)
-    .map(line => line.trim())
-    .filter(Boolean);
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-  const isPoints = !readMarking(classId, id);
-  const isComplete = piece['scoreMode'] === 'completion' || cell['kind'] === 'complete';
-  const rubric = isPoints ? null : rubricOn(asked);
+function gradeOf({ grades, piece, cell: { studentId } }: Given): string {
+  const { kind } = cellOf(grades, studentId, piece);
+  if (kind === 'complete') return 'Complete';
+  if (kind === 'incomplete') return 'Incomplete';
+  return kind === 'points' || kind === 'level' ? groupForStudents(grades, gradeOn(grades, studentId, [piece])) : '';
+}
+
+type Score = Pick<FeedbackPiece, 'score' | 'outOf' | 'percent' | 'isComplete'>;
+
+function scoreOf({ piece, marked }: Given, isOff: boolean): Score {
+  const score = isOff ? null : marked.score;
+  const none = { score: '', outOf: '', percent: '', isComplete: null };
+  if (piece.scoring === 'complete') return { ...none, isComplete: score === null ? null : score > 0 };
+  if (piece.scoring !== 'points') return none;
+  const total = outOfFor(piece, marked);
+  const outOf = pointsText(total);
+  return score === null
+    ? { ...none, outOf }
+    : { ...none, outOf, score: pointsText(score), percent: percentText(pointsPercent(score, total)) };
+}
+
+/** Null when it says nothing the report doesn't. */
+function pieceCard(given: Given): FeedbackPiece | null {
+  const { cell, piece, marked, parts } = given;
+  const { classId, assessmentId } = cell;
+  const isOff = marked.status === 'missing' || marked.status === 'excused';
+  const marking = readMarking(classId, assessmentId);
+  const rubric = marking && rubricOn(given, marking);
+  const comment = feedbackOf(parts).split('\n').filter(Boolean);
   const isScored = rubric?.rows.some(({ levels }) => levels.some(({ isChosen }) => isChosen)) ?? false;
   const isWritten = comment.length > 0 || (rubric?.rows.some(row => row.comment || row.wentBeyond) ?? false);
-  // A competency's own levels say nothing the report doesn't: only a rubric of the teacher's prints for its marks alone.
-  const isOwnRubric = readMarking(classId, id)?.kind !== 'competencies';
-  if (!isWritten && (isPoints || isOff || !isScored || !isOwnRubric)) return null;
-  const score = isPoints && !isOff ? numberOf(ReportScores.getPointsScore(classId, studentId, id)) : null;
-  const points = isPoints && !isComplete ? fieldsOf(studentPointsReading(classId, studentId, piece, score ?? 0)) : {};
-  const mark: unknown = isComplete && !isOff ? ReportScores.getCompletionMark(classId, studentId, id) : null;
+  // Only a rubric of the teacher's own prints for its marks alone.
+  if (!isWritten && (isOff || !isScored || marking?.kind === 'competencies')) return null;
+  const { things, work } = layer();
+  const status = statusOf(marked);
   return {
-    id,
-    title: textOf(piece['title']),
-    category: textOf(
-      listOf(getCategories(classId))
-        .map(fieldsOf)
-        .find(each => each['id'] === (piece['categoryId'] || piece['category_id']))?.['name'],
-    ),
-    day: textOf(_assessmentDate(piece)),
-    kind: !isPoints ? 'rubric' : isComplete ? 'complete' : 'points',
-    grade: isOff ? '' : gradeOf(classId, studentId, piece),
-    status,
+    id: piece.id,
+    title: work.read(classId, piece.id)?.title ?? '',
+    category: things.list(classId, 'category').find(({ id }) => id === piece.category)?.name ?? '',
+    day: piece.date,
+    kind: rubric ? 'rubric' : piece.scoring === 'complete' ? 'complete' : 'points',
+    grade: isOff ? '' : gradeOf(given),
+    status: status === 'Missing' || status === 'Excused' || status === 'Late' ? status : '',
     comment,
     rubric,
-    score: score === null ? '' : textOf(points['score']),
-    outOf: textOf(points['outOf']),
-    percent: score === null ? '' : textOf(points['percent']),
-    isComplete: mark === null ? null : mark === 'complete',
-    recording: recordingOf(asked, isOff),
+    ...scoreOf(given, isOff),
+    recording: recordingOf(given, isOff),
   };
 }
 
 /** Never one marked Concern or Note, one made from a reflection, or one on a piece of work. */
-function observationsOf(classId: ClassId, studentId: StudentId, report: number): readonly FeedbackObservation[] {
-  const term = readTerms(classId).find(({ number }) => number === report);
-  return listOf(getStudentQuickObs(classId, studentId))
-    .flatMap(row => {
-      const note = fieldsOf(row);
-      const day = (textOf(note['date']) || textOf(note['created'])).slice(0, 10);
-      const text = textOf(note['text']).trim();
-      const isPrivate = isPrivateObservation({
-        context: textOf(note['context']),
-        sentiment: textOf(note['sentiment']),
-      });
-      if (isPrivate || note['assignmentContext'] || !text) return [];
-      if (term && (!day || day < term.starts || day > term.ends)) return [];
-      const competency = fieldsOf(getTagById(classId, textOf(note['competencyId'])));
-      const tags = [
-        textOf(competency['label']) || textOf(competency['name']),
-        ...listOf(note['dims']).map(dim => textOf(resolveTag(textOf(dim)).label)),
-      ];
-      const written = textOf(note['created']);
-      return [{ id: toObservationId(note['id']), day, text, written, tags: [...new Set(tags.filter(Boolean))] }];
+function observationsOf(classId: ClassId, studentId: StudentId, report: number): ReportFeedback['observations'] {
+  const term = termOf(classId, report);
+  return readClassObservations(classId)
+    .filter(note => note.studentId === studentId && !isPrivate(note) && note.work === null && note.text.trim())
+    .filter(({ day }) => !term || (day >= term.starts && day <= term.ends))
+    .map(({ id, day, text, written, tags, mapLineId }) => {
+      const line = mapLineId && layer().things.read(classId, 'competency', toCompetencyId(mapLineId));
+      const names = [line ? line.name || headingOf(line) : '', ...tags.map(({ name }) => name)];
+      return { id, day, text: text.trim(), written, tags: [...new Set(names.filter(Boolean))] };
     })
-    .sort((a, b) => a.day.localeCompare(b.day) || a.written.localeCompare(b.written))
+    .sort((one, other) => one.day.localeCompare(other.day) || one.written.localeCompare(other.written))
     .map(({ written: _written, ...observation }) => observation);
 }
 
-function feedbackOf(classId: ClassId, studentId: StudentId, report: number): ReportFeedback {
-  const pieces = listOf(getAssignedAssessments(classId))
-    .map(row => pieceOf(classId, toAssessmentId(fieldsOf(row)['id'])) ?? {})
-    .filter(piece => piece['id'] && !isDibelsScored(piece) && assessmentInYearToDate(classId, piece))
-    .flatMap(piece => pieceCard(classId, studentId, piece) ?? [])
-    .sort((a, b) => a.day.localeCompare(b.day) || a.title.localeCompare(b.title));
-  return { pieces, observations: observationsOf(classId, studentId, report) };
-}
-
-const NONE: ReportFeedback = { pieces: [], observations: [] };
-
-const readKept = kept(
-  (
-    classId: ClassId,
-    studentId: StudentId,
-    report: string,
-    state: ClassState,
-    isReady: 'ready' | '',
-  ): ReportFeedback => {
-    if (state === 'coming' || !isReady) return NONE;
-    let feedback = NONE;
-    ReportScores.withReportScores('progress', () => {
-      readAsOfTerm(classId, Number(report), () => {
-        feedback = feedbackOf(classId, studentId, Number(report));
-      });
-    });
-    return feedback;
-  },
-);
+const readKept = kept((classId: ClassId, studentId: StudentId, report: string): ReportFeedback => {
+  const grades = reportGrades(classId, Number(report));
+  if (!grades) return { pieces: [], observations: [] };
+  const pieces = grades.work
+    .filter(({ scoring }) => scoring !== 'reading')
+    .flatMap(piece => {
+      const cell = { classId, studentId, assessmentId: piece.id };
+      return pieceCard({ cell, grades, piece, marked: grades.mark(studentId, piece), parts: handed(cell) }) ?? [];
+    })
+    .sort((one, other) => one.day.localeCompare(other.day) || one.title.localeCompare(other.title));
+  return { pieces, observations: observationsOf(classId, studentId, Number(report)) };
+});
 
 /** As of the report's last day, and from returned grades only (reportCard.ts). */
 export const readReportFeedback = (classId: ClassId, studentId: StudentId, report: number): ReportFeedback =>
-  readKept(
-    classId,
-    studentIdNow(studentId),
-    String(report),
-    readClassState(classId),
-    ReportScores.ready(classId) ? 'ready' : '',
-  );
+  readKept(classId, studentId, String(report));

@@ -3,7 +3,6 @@
 import type { Sent } from '../../../data-api/sendWork.ts';
 import { readUpload } from '../../../data-api/sendWork.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { picked } from './choices.ts';
 import type { NotAdded } from './notAdded.ts';
@@ -179,17 +178,4 @@ export function lookedAgain(adding: Adding): Adding {
     if (!isSame) now = told(now, each, sent);
   }
   return now;
-}
-
-/** A new student's id is now the server's. */
-export function runNamed(run: Run, from: string, to: string): Run {
-  const now = (id: StudentId): StudentId => (id === from ? toStudentId(to) : studentIdNow(id));
-  return {
-    ...run,
-    tries: run.tries.map(each => ({ ...each, cell: { ...each.cell, studentId: now(each.cell.studentId) } })),
-    added: run.added.map(each => ({ ...each, studentId: now(each.studentId) })),
-    onPaper: run.onPaper.map(now),
-    leftAlone: run.leftAlone.map(now),
-    paperNow: run.paperNow.map(each => ({ ...each, studentId: now(each.studentId) })),
-  };
 }

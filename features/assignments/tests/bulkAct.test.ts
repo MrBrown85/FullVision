@@ -12,14 +12,16 @@ import { NOTHING_ASKED } from '../model/asked.ts';
 import { NOTHING_BULK, readBulk } from '../model/bulk.ts';
 import type { BulkChange } from '../model/bulkAct.ts';
 import { askBulk, bulkAssigned, changeBulk, reopened } from '../model/bulkAct.ts';
-import { madePieceOfWork, openMade, TERMS } from './made.ts';
+import { TERMS } from '../../../tests/helpers/made-class.ts';
+import { madePieceOfWork, openMade } from './made.ts';
 
 let classId: ClassId;
 beforeAll(async () => {
-  classId = await openMade(
-    { assessments: [madePieceOfWork('points', 'Quiz')], categories: [] },
-    { work: [madePieceOfWork('undated', 'Undated', { date: '' })], config: { reportingTerms: TERMS }, takesWork: true },
-  );
+  classId = await openMade({
+    work: [madePieceOfWork('undated', 'Undated', { assigned: '' })],
+    fields: { terms: TERMS },
+    beside: { work: [madePieceOfWork('points', 'Quiz')] },
+  });
 });
 const [quiz, lab] = [toAssessmentId('points'), toAssessmentId('lab')];
 const change = (more: Partial<BulkChange>): BulkChange => ({

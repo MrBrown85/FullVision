@@ -1,6 +1,7 @@
 // scripts/mutate.mjs: mutation testing for the grade math. Reports; never gates (docs/testing.md, "Mutation testing").
 //
-//   npm run mutate                       # shared/calc.ts against the tests in TESTS, report in mutation-report/
+//   npm run mutate                       # layer/grades/grades.ts against the tests in TESTS, report in mutation-report/
+//   node scripts/mutate.mjs --file layer/grades/scale.ts   # another file of the calculator
 //   node scripts/mutate.mjs --lines 1860-1880 --workers 4
 //   node scripts/mutate.mjs --list       # print the mutants and stop
 //   node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/m   # the first 100 mutants only: a quick proof
@@ -12,7 +13,7 @@
 //   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
 //                                        # chosen mutants (ids from --list) against any test files
 //
-// It plants one small bug at a time in shared/calc.ts (scripts/mutate/mutants.mjs has the fixed list: a boundary
+// It plants one small bug at a time in the file (scripts/mutate/mutants.mjs has the fixed list: a boundary
 // moved, an operator swapped, a condition negated, a constant moved by one, a return emptied) and runs the tests on
 // the changed text. A mutant some test fails on is killed; one every test passes on survived, and marks a rule no
 // test protects.
@@ -20,21 +21,14 @@
 // Results are kept as they go (scripts/mutate/store.mjs): each mutant's line is on disk the moment it is done, and a
 // run stopped part way carries on where it stopped when run again with the same --out (--fresh starts over).
 //
-// How the tests get the changed text: tests/setup.js imports shared/calc.ts (an ES module), so the mutation run's
-// vitest settings (scripts/mutate/vitest.config.mjs) load the mutant's text in its place, and each worker drops its
+// How the tests get the changed text: they import the file (an ES module), and the mutation run's vitest settings (scripts/mutate/vitest.config.mjs) load the mutant's text in its place, and each worker drops its
 // copy of the file before a mutant; scripts/mutate/setup.mjs hands it to a test that reads the file's text. Neither
 // the app nor the ordinary test run changes.
 //
-// Speed: a coverage pass first runs each test file once on calc.js with a probe in every function, and records which
+// Speed: a coverage pass first runs each test file once with a probe in every function, and records which
 // functions it reached. A mutant then runs only the files that reached its function, fastest first, and stops at the
 // first failure. Workers are child processes, each with one vitest kept open; a mutant that runs past its time limit
 // (an endless loop) has its worker stopped and counts as caught (timeout), as Stryker counts it.
-//
-// Why not Stryker (tried first, @stryker-mutator/core 10.1.1 with the vitest runner, Dec 10 2026): it ran once
-// TypeScript 7's missing JS API (ts.parseConfigFileTextToJson) was sidestepped and vitest.related turned off, but
-// calc.js is loaded by the setup file for every test file, not imported, so Stryker marked 89% of its mutants
-// "static" and planned each against every test in one single-threaded runner: about 58 s a mutant, some 16 hours
-// for the file's 6,887. With ignoreStatic it would have skipped those 89%.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -47,77 +41,27 @@ import { parseShard, shardOf, textHash, openRun, mergeRuns } from './mutate/stor
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
-const TARGET = 'shared/calc.ts';
+const GRADES = 'layer/grades/grades.ts';
 
-/*
- * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own
- * functions (course %, letters, levels, Missing and Excused, points, year to date, returned-only, overrides, the
- * golden classes). Every other test file loads calc.js too but tests screens built on it; they add run time, not
- * a fairer answer.
- */
+/** The test files a mutant is run against: the ones written to check the grade math. The first is worked out on paper; the
+    others hold it to what the app gave before, or one screen to another. */
 export const TESTS = [
-  'tests/calc.test.js',
-  'tests/calc-advanced.test.js',
-  'tests/calc-integration.test.js',
-  'tests/calc-score-reader.test.js',
   'tests/bc-rules.test.js',
   'tests/golden-grades.test.js',
-  'tests/score-out-of-golden.test.js',
-  'tests/quiz-corrections-golden.test.js',
-  'tests/quiz-overrides-golden.test.js',
-  'tests/letter.test.js',
-  'tests/level.test.js',
-  'tests/level-readings-outside-calc.test.js',
-  'tests/grade.test.js',
-  'tests/math.test.js',
-  'tests/math-audit.test.js',
-  'tests/points.test.js',
-  'tests/points-own-total-reading.test.js',
-  'tests/points-scale-draft.test.js',
-  'tests/points-total-reads.test.js',
-  'tests/round-whole-percent.test.js',
-  'tests/rubric-scale.test.js',
-  'tests/category.test.js',
-  'tests/zero-weight-category-proficiency.test.js',
-  'tests/folders-count-as-one.test.js',
-  'tests/missing-counts-no-level.test.js',
-  'tests/missing-labelled.test.js',
-  'tests/missing-level-average.test.js',
-  'tests/missing-points-proficiency.test.js',
-  'tests/recent-score-limit.test.js',
-  'tests/year-to-date-reports.test.js',
-  'tests/section-override-without-evidence.test.js',
-  'tests/only-what-a-piece-measures.test.js',
-  'tests/removed-competency-grades.test.js',
-  'tests/evidence-order.test.js',
-  'tests/evidence-order-made.test.js',
-  'tests/left-over-scores-pins.test.js',
-  'tests/with-returned-only.test.js',
-  'tests/returned-only-fail-closed.test.js',
-  'tests/returned-only-overrides.test.js',
-  'tests/returned-only-previews.test.js',
-  'tests/report-score-seam.test.js',
-  'tests/class-results-calc.test.js',
-  'tests/student-facing-proficiency.test.js',
-  // Each of these is the only grade-math reader of a calc.js function the files above never call (a first full
-  // run found them unreached): category shares and group grades, quiz levels, the year's grade line, growth, the
-  // report's level steps.
-  'tests/assessment.test.js',
-  'tests/quiz-level.test.js',
-  'tests/quiz-card-fixes.test.js',
-  'tests/quiz-to-grade.test.js',
-  'tests/student-overview.test.js',
-  'tests/student-growth-line.test.js',
-  'tests/report.test.js',
+  'tests/kept-grades.test.js',
+  'tests/one-grade-percents.test.js',
+  'tests/student-levels-same-as-teacher.test.js',
+  'tests/student-page-grades.test.js',
 ];
 
 function parseArgs(argv) {
   const args = {
+    file: GRADES,
     workers: Math.max(1, Math.min(6, os.availableParallelism() - 1)),
     out: path.join(ROOT, 'mutation-report'),
     lines: null,
     list: false,
-    tests: TESTS,
+    tests: /** @type {string[] | null} */ (null),
     recycle: 150,
     recheck: null,
     skipFailing: false,
@@ -129,7 +73,8 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--workers') args.workers = Number(argv[++i]);
+    if (a === '--file') args.file = path.relative(ROOT, path.resolve(argv[++i]));
+    else if (a === '--workers') args.workers = Number(argv[++i]);
     else if (a === '--out') args.out = path.resolve(argv[++i]);
     else if (a === '--lines') args.lines = /** @type {[number, number]} */ (argv[++i].split('-').map(Number));
     else if (a === '--tests') {
@@ -148,7 +93,7 @@ function parseArgs(argv) {
     else if (a === '--recheck') args.recheck = path.resolve(argv[++i]);
     else throw new Error('Unknown option ' + a);
   }
-  return args;
+  return { ...args, tests: args.tests ?? TESTS };
 }
 
 /* ---------------------------------------------------------------- worker: one vitest, one file at a time */
@@ -215,8 +160,9 @@ function killGroup(child) {
 }
 
 class Pool {
-  constructor(size, scratch) {
+  constructor(size, scratch, file) {
     this.size = size;
+    this.file = file;
     this.scratch = scratch;
     this.slots = [];
   }
@@ -225,12 +171,12 @@ class Pool {
     const env = {
       ...process.env,
       TZ: 'America/Vancouver',
-      FV_MUTATE_TARGET: path.join(ROOT, TARGET),
+      FV_MUTATE_TARGET: path.join(ROOT, this.file),
       FV_MUTATE_TEXT: path.join(this.scratch, `w${i}.js`),
       FV_MUTATE_READ: path.join(this.scratch, `w${i}-read.js`),
       FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
     };
-    const original = readCode(path.join(ROOT, TARGET));
+    const original = readCode(path.join(ROOT, this.file));
     fs.writeFileSync(env.FV_MUTATE_TEXT, original);
     fs.writeFileSync(env.FV_MUTATE_READ, original);
     // Its own process group, so a stuck worker is stopped with the test processes it started, and nothing else.
@@ -363,7 +309,7 @@ async function prepare(pool, args, text, log) {
   await pool.each(args.tests, async (slot, file) => {
     const a = await pool.ask(slot, { type: 'cover', file, text: probed, read: text }, 10 * 60 * 1000);
     if (a.timeout || a.crashed) await pool.replace(slot);
-    if (!a.ok || !a.hits) refuse(file, `does not pass on ${TARGET} as it is (or ran without it)`);
+    if (!a.ok || !a.hits) refuse(file, `does not pass on ${args.file} as it is (or ran without it)`);
     else cover[file] = { ms: a.ms, hits: new Set(a.hits) };
   });
   const reached = new Set(Object.values(cover).flatMap(c => [...c.hits]));
@@ -383,7 +329,7 @@ async function prepare(pool, args, text, log) {
     const a = await pool.ask(slot, { type: 'mutant', id: 0, text: same, files: [file] }, 60000 + 3 * cover[file].ms);
     if (a.timeout || a.crashed) await pool.replace(slot);
     if (a.status !== 'survived') {
-      refuse(file, `fails when ${TARGET} gains a space at the end of a line, so it would catch every mutant`);
+      refuse(file, `fails when ${args.file} gains a space at the end of a line, so it would catch every mutant`);
       delete cover[file];
     }
   });
@@ -423,7 +369,7 @@ async function runMutant(pool, slot, m, text, { cover, ordered }, args) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.merge) return merge(args);
-  const text = readCode(path.join(ROOT, TARGET));
+  const text = readCode(path.join(ROOT, args.file));
   const mutants = selectMutants(args, text);
   if (args.list) {
     for (const m of mutants)
@@ -436,7 +382,7 @@ async function main() {
   const store = openRun(
     args.out,
     {
-      file: TARGET,
+      file: args.file,
       hash: textHash(text),
       tests: args.tests,
       shard: args.shard,
@@ -453,14 +399,14 @@ async function main() {
   const minutes = () => Math.round(earlierMinutes * 10 + (Date.now() - started) / 6000) / 10;
   const todo = mutants.filter(m => !store.done.has(m.id));
   log(
-    `${mutants.length} mutants in ${TARGET}` +
+    `${mutants.length} mutants in ${args.file}` +
       (todo.length < mutants.length ? ` (${mutants.length - todo.length} done before, carried on)` : '') +
       `, ${args.tests.length} test files, ${args.workers} workers`,
   );
 
   if (todo.length) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-'));
-    const pool = new Pool(args.workers, scratch);
+    const pool = new Pool(args.workers, scratch, args.file);
     await pool.start();
     const plan = await prepare(pool, args, text, log);
     store.update({ used: plan.ordered.slice().sort(), left: plan.left });

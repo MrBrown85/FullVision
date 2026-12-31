@@ -1,18 +1,16 @@
-// How a class's reports are set up: which parts are on, in what order, and every choice made in them. Kept on the class,
-// under the shape today's Print Reports has, so either app opens what the other saved. What each key means is the page's
-// (features/print-reports/model/setup.ts). This file checks that each value is of its kind, and saves it.
+// How a class's reports are set up, kept with the class.
+import type { Fields as Opaque } from './check.ts';
+import { fieldsOf } from './check.ts';
+import type { Named } from './reportKept.ts';
+import { classSetupIn, withSetup } from './reportKept.ts';
+import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import { passOn } from './passOn.ts';
-import './layer.ts';
-import { getReportConfig, saveReportConfig } from '../shared/data-term-ratings.ts';
 import { readPicker } from './classes.ts';
+import type { ClassId } from './ids.ts';
+import { layer } from './parts.ts';
 
 export type OptionValue = string | number | boolean;
-type Named<T> = Readonly<Record<string, T>>;
 
 /** The rows a teacher took off, by part. Today's app keeps competencies and habits by the name they print, and pieces of
  * work by id. `removedIds` has them all by id, so one renamed since stays off. Today's app drops it when it saves, and
@@ -63,9 +61,9 @@ export interface SavedSetup extends LeftOff {
 /** What a class saved before reports were one list of parts, as it is: features/print-reports/model/oldSetup.ts reads it. */
 interface OldSetup {
   /** The Quick Report's choices. */
-  readonly quick: Fields | null;
+  readonly quick: Opaque | null;
   /** A form built block by block, if the class prints it. */
-  readonly form: Fields | null;
+  readonly form: Opaque | null;
 }
 
 export interface ClassSetup {
@@ -74,96 +72,20 @@ export interface ClassSetup {
   readonly old: OldSetup;
 }
 
-const namedOf = <T>(value: unknown, read: (each: unknown) => T): Named<T> =>
-  Object.fromEntries(Object.entries(fieldsOf(value)).map(([key, each]) => [key, read(each)]));
+/** All that is kept of a class's reports: how they print, and the lines its comments share. */
+export const keptSetup = (classId: ClassId) => fieldsOf(layer().things.read(classId, 'class', classId)?.reportSetup);
 
-const textsOf = (value: unknown): readonly string[] => listOf(value).map(textOf).filter(Boolean);
+export const readClassSetup = kept((classId: ClassId): ClassSetup => classSetupIn(keptSetup(classId)));
 
-const optionsOf = (value: unknown): Named<OptionValue> =>
-  Object.fromEntries(
-    Object.entries(fieldsOf(value)).flatMap(([key, each]) =>
-      typeof each === 'string' || typeof each === 'number' || typeof each === 'boolean' ? [[key, each]] : [],
-    ),
-  );
-
-const leftOffOf = (row: Fields): LeftOff => ({
-  removed: namedOf(row['removed'], textsOf),
-  removedIds: namedOf(row['removedIds'], textsOf),
-});
-
-function statementOf(value: unknown): Statement {
-  if (typeof value === 'string') return { label: value, prompt: '', group: '' };
-  const { label, prompt, group } = fieldsOf(value);
-  return { label: textOf(label), prompt: textOf(prompt), group: textOf(group) };
-}
-
-function wordingOf(value: unknown): Wording {
-  const row = fieldsOf(value);
-  const words = (key: string) => (typeof row[key] === 'string' ? { [key]: textOf(row[key]) } : {});
-  const list = (key: string) => (Array.isArray(row[key]) ? { [key]: listOf(row[key]).map(textOf) } : {});
-  return {
-    ...words('title'),
-    ...words('intro'),
-    ...list('scale'),
-    ...(Array.isArray(row['items']) && { items: listOf(row['items']).map(statementOf) }),
-    ...words('checkHead'),
-    ...list('checks'),
-    ...list('fields'),
-    ...list('open'),
-  };
-}
-
-function setupOf(value: unknown): SavedSetup {
-  const row = fieldsOf(value);
-  const feedback = fieldsOf(row['feedback']);
-  return {
-    setup: textOf(row['setup']),
-    parts: textsOf(row['parts']),
-    feedback: {
-      rubrics: Boolean(feedback['rubrics']),
-      comments: Boolean(feedback['comments']),
-      observations: Boolean(feedback['observations']),
-    },
-    options: namedOf(row['options'], optionsOf),
-    lines: namedOf(row['lines'], each => numberOf(each) ?? 0),
-    titles: namedOf(row['titles'], textOf),
-    wording: namedOf(row['wording'], wordingOf),
-    perStudent: namedOf(row['perStudent'], each => {
-      const student = fieldsOf(each);
-      return { on: textsOf(student['on']), off: textsOf(student['off']), ...leftOffOf(student) };
-    }),
-    ...leftOffOf(row),
-  };
-}
-
-const fieldsOrNull = (value: unknown): Fields | null =>
-  typeof value === 'object' && value !== null ? fieldsOf(value) : null;
-
-/** From all that is kept of a class's reports. */
-export function classSetupIn(config: Fields): ClassSetup {
-  const [quick, form] = [fieldsOrNull(config['gradeReport']), fieldsOrNull(config['form'])];
-  const mode = config['progressMode'];
-  const isBuilt = form !== null && (mode === 'build' || (mode !== 'grade' && !quick));
-  return {
-    saved: config['one'] ? setupOf(config['one']) : null,
-    old: { quick, form: isBuilt ? form : null },
-  };
-}
-
-export const readClassSetup = kept((classId: ClassId): ClassSetup => classSetupIn(fieldsOf(getReportConfig(classId))));
-
-/** All that is to be kept of them once the setup is this one. */
-export function withSetup(config: Fields, setup: SavedSetup | null): Fields {
-  const { one: _was, ...others } = config;
-  // `v`: today's app has it on every setup it saves.
-  return setup ? { ...others, one: { v: 1, ...setup } } : others;
+export function keepSetup(classId: ClassId, all: ReturnType<typeof keptSetup>): void {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plain data: it came from storage, or from the page's own choices
+  layer().things.set(classId, 'class', classId, { reportSetup: all as Fields<'class'>['reportSetup'] });
 }
 
 /** Null puts back what the class had before anything was changed. Everything else kept with the class's reports stays. */
 export function saveClassSetup(classId: ClassId, setup: SavedSetup | null): void {
   if (!may(classId, 'edit')) return;
-  passOn('saveClassSetup', classId, setup);
-  saveReportConfig(classId, withSetup(fieldsOf(getReportConfig(classId)), setup));
+  keepSetup(classId, withSetup(keptSetup(classId), setup));
 }
 
 /** The teacher's other classes, without the archived ones. */

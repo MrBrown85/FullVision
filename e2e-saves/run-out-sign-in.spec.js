@@ -3,9 +3,7 @@
 // its files, and only the server doesn't. The new layer only: today's app has e2e/new-expired-sign-in.spec.js.
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
-import { IS_NEW, SERVER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { SERVER } from './where.js';
 
 const QUIZ = 'Points Quiz';
 const dot = (page, name) => page.getByRole('button', { name, exact: true });

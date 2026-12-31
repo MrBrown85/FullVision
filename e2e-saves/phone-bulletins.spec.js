@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test as base } from './saves.js';
 import { ask, quoted } from './local-database.js';
 import { answerPage, signOut } from './saves.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
@@ -26,7 +26,7 @@ const test = base.extend({
   },
   /** The database itself turns down a bulletin that says these words, for a while. */
   refusal: async ({}, use) => {
-    const [table, says] = IS_NEW ? ['fv.bulletin', 'words'] : ['public.bulletin', 'body'];
+    const [table, says] = ['fv.bulletin', 'words'];
     const stop = () => ask(`alter table ${table} drop constraint if exists refused_by_the_test`);
     const start = words =>
       ask(`alter table ${table} add constraint refused_by_the_test check (${says} <> ${quoted(words)}) not valid`);

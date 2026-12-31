@@ -1,5 +1,4 @@
 import { useEffect, useEffectEvent } from 'react';
-import { classIdNow } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClass, openClassId } from '../data-api/open.ts';
 
@@ -21,8 +20,7 @@ export function useLinkedClass(
   useEffect(() => {
     if (!course) return;
     const onEnd = start();
-    const named = classIdNow(course); // it may have been written before the server named the class
-    const opening = named === openClassId() ? Promise.resolve(true) : openClass(named);
+    const opening = course === openClassId() ? Promise.resolve(true) : openClass(course);
     opening
       .then(isOpen => (isOpen ? 'opened' : 'not opened'))
       .catch((error: unknown) => {

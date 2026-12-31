@@ -1,5 +1,5 @@
 /**
- * Grades and saves: tests/quizzes-kept-answers.test.js on the live site's data layer (door/). The scores are read back from
+ * Grades and saves: tests/quizzes-kept-answers.test.js on the live site's data layer (data-api/). The scores are read back from
  * the server, as another device would have them. The answers were recorded from the old computer app before it was deleted
  * (Dec 29, 2026).
  */
@@ -8,15 +8,7 @@ import { afterAll, beforeAll, vi } from 'vitest';
 import { holdByHand } from './helpers/kept-quiz-by-hand.js';
 import { holdToOldAnswers } from './helpers/kept-quiz-checks.js';
 import { acceptedOnServer, gradesOnDoor, marksOnServer, openDoor, sendTry } from './helpers/kept-quiz-door.js';
-import { setLevel, setPoints } from '../door/marks.ts';
-
-// As scripts/new-door.mjs has them in the live site's build.
-vi.mock('../data-api/access.ts', () => import('../door/access.ts'));
-vi.mock('../data-api/changes.ts', () => import('../door/changes.ts'));
-vi.mock('../data-api/quizModel.ts', () => import('../door/quizModel.ts'));
-vi.mock('../data-api/quizSaves.ts', () => import('../door/quizSaves.ts'));
-vi.mock('../data-api/returns.ts', () => import('../door/returns.ts'));
-vi.mock('../data-api/waiting.ts', () => import('../door/waiting.ts'));
+import { setLevel, setPoints } from '../data-api/marks.ts';
 
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });

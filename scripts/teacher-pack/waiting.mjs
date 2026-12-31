@@ -1,12 +1,11 @@
-// What the app had waiting for today's tables when it was updated to the new database. It is one teacher's, and today's
-// code throws away another's as it starts (shared/offline-queue.ts, shared/data-landing.ts). So when someone else is signed
-// in, or Demo Mode is on, it is put aside here in its own teacher's rows, and put back once they are. Loaded after files.mjs
-// and before any of that code.
+// What the app before Dec 29 2026 had waiting to be sent. Nothing sends it now, and Sign Out counts it (layer/app/before.ts).
+// It is one teacher's, so when someone else is signed in, or Demo Mode is on, it is put aside here in its own teacher's
+// rows, where another's Sign Out leaves it, and put back once they are. Loaded after files.mjs.
 const g = globalThis;
 const { shelf } = g.FullVisionTeacher;
 const kept = g.localStorage;
 
-/* What the outbox and the upload queues read (shared/storage-kinds.ts, ONLY_HERE). One that ends in - is how the key starts. */
+/* What that app's saves and uploads waited in. One that ends in - is how the key starts. */
 const WAITS = [
   'fv-sync-queue-v1',
   'fv-sync-dead-letter-v1',
@@ -39,8 +38,7 @@ function putAside(teacher) {
 function putBack(teacher) {
   const theirs = shelf.read(asideOf(teacher));
   if (!theirs.length) return;
-  // What another teacher left goes first, as today's code does it (shared/data-landing.ts, _scopeLocalDataToTeacher). Done
-  // there, it would take this too.
+  // What another teacher left goes first.
   if (before !== teacher) for (const name of everyName()) if (/^gb[-_]/.test(name)) kept.removeItem(name);
   try {
     theirs.forEach(([name, text]) => kept.setItem(name, text));
@@ -61,6 +59,5 @@ try {
   g.reportError(failure); // a full phone: it stays aside
 }
 
-/* Read before shared/offline-queue.ts loads, which lets go of some of what it had failed to save as it does. */
 const [queue, dead] = ['fv-sync-queue-v1', 'fv-sync-dead-letter-v1'].map(key => kept?.getItem(key));
 shelf.outboxAtStart = () => [...JSON.parse(dead || '[]'), ...(JSON.parse(queue || '{}').entries || [])];

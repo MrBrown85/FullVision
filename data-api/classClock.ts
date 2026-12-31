@@ -1,19 +1,16 @@
 // The day and the time where a class is, whatever zone the computer is in.
-import { fieldsOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
-import { clockIn } from './clockWords.ts';
 import type { ClassClock } from './clockWords.ts';
-import { COURSES } from '../shared/data.ts';
+import { clockIn } from './clockWords.ts';
+import type { ClassId } from './ids.ts';
+import { layer } from './parts.ts';
 
 export type { ClassClock };
 
-/** A class with no zone saved is in Vancouver, as for courseDayOf. */
 export function clockOf(classId: ClassId): ClassClock {
   try {
-    return clockIn(textOf(fieldsOf(fieldsOf(COURSES)[classId])['timezone']) || 'America/Vancouver');
+    return clockIn(layer().things.read(classId, 'class', classId)?.timeZone ?? 'America/Vancouver');
   } catch {
-    return clockIn('UTC'); // a zone this browser doesn't know: today is UTC's then too (courseDayOf)
+    return clockIn('UTC'); // a zone this browser doesn't know
   }
 }
 

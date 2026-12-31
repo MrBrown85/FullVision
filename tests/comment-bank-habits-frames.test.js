@@ -9,13 +9,13 @@
  * both counts are entered.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const KEYS = CommentBank.HABITS.map(h => h.key);
 const all = v => Object.fromEntries(KEYS.map(k => [k, v]));
-const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);
 const ids = (a, b, prefix, pad) =>
   Array.from({ length: b - a + 1 }, (_, i) => prefix + String(a + i).padStart(pad || 2, '0'));
 
@@ -95,20 +95,6 @@ function expectReachable(f, step, want, exclude, most) {
   });
   return got;
 }
-function expectVerifies(f, step, changed) {
-  const ctx = ctxOf(f);
-  for (let seed = 1; seed <= 12; seed++) {
-    const d = CommentBank.draft(ctx, { seed });
-    const s = d.sentences.find(x => x.step === step);
-    expect(s, 'seed ' + seed).toBeTruthy();
-    expect(CommentBank.verify(d, f, {}).replaced).toEqual([]);
-    const v = CommentBank.verify(d, changed, {});
-    expect(
-      v.replaced.map(r => r.sentenceId),
-      s.id + ' after the facts changed',
-    ).toContain(s.id);
-  }
-}
 
 describe('Not Handed In frames', () => {
   const nh = (count, titles, groups) => facts({ notHandedIn: { count, titles, groups: groups || [] } });
@@ -156,27 +142,6 @@ describe('Not Handed In frames', () => {
     expect(got.m25).toBe('He has 15 assignments still to hand in, including six Current Events assignments.');
     expect(got.m26).toBe('He still needs to hand in 15 assignments, including six Current Events assignments.');
   });
-
-  it('a frame fails verify() once the work it names changes', () => {
-    expectVerifies(two, 'notHandedIn', nh(1, ['Poster']));
-    expectVerifies(group, 'notHandedIn', nh(15, ['Current Events: Week 1']));
-  });
-
-  it('the slots come from one builder (missingSlots), shared with verify()', () => {
-    expect(CommentBank.missingSlots(one.notHandedIn)).toEqual({ title: '“Map Quiz”', titles: '', many: '', group: '' });
-    expect(CommentBank.missingSlots(two.notHandedIn).titles).toBe('“Map Quiz” and “Poster”');
-    expect(CommentBank.missingSlots(many.notHandedIn)).toMatchObject({ many: 'yes', group: '' });
-    expect(CommentBank.missingSlots(group.notHandedIn)).toMatchObject({
-      many: '',
-      group: 'six Current Events assignments',
-    });
-    expect(CommentBank.missingSlots({ count: 0, titles: [], groups: [] })).toEqual({
-      title: '',
-      titles: '',
-      many: '',
-      group: '',
-    });
-  });
 });
 
 // Each case drafts the comment many times: slow on CI's machines.
@@ -210,13 +175,6 @@ describe('Attendance frames', { timeout: 20000 }, () => {
       expect(t).toMatch(/\bonce\b/);
     });
     expect(got.h79).toBe('So far this year, he has missed four classes and been late once.');
-  });
-
-  it('a frame fails verify() once the counts change, and an absences-only one once a late is entered', () => {
-    expectVerifies(att(3, 0), 'attendance', att(4, 0));
-    expectVerifies(att(3, 0), 'attendance', att(3, 1));
-    expectVerifies(att(0, 2), 'attendance', att(1, 2));
-    expectVerifies(att(4, 1), 'attendance', att(4, 2));
   });
 
   it('singular they takes plural verbs in every frame', () => {
@@ -298,12 +256,6 @@ describe('the habits part for families (Nov 4)', { timeout: 20000 }, () => {
     });
   });
 
-  it('a frame fails verify() once a rating changes', () => {
-    expectVerifies(hab(all(4)), 'habits', hab({ ...all(4), completes: 3 }));
-    expectVerifies(hab(all(4)), 'habitsMore', hab({ ...all(4), part: 3 }));
-    expectVerifies(hab({ ...all(4), feedback: 2 }), 'habitsBuild', hab({ ...all(4), feedback: 3 }));
-  });
-
   it('a blank habit is never named: one left out reads as unrated (Nov 4, no Not Seen)', () => {
     const blank = hab({ completes: 4, ready: 4, others: 4, part: 4, feedback: 4 });
     const lead = picks(blank, 'habits');
@@ -344,16 +296,6 @@ describe('Strong Habits frames (the IE comment)', () => {
     const s = d.sentences.find(x => x.step === 'strongHabits');
     expect(s.text).toMatch(/\bthey come to class ready to start\.$/i);
     expect(s.text).not.toMatch(/Gabriel|\bhe\b/);
-  });
-
-  it('all six Consistently names three of them, never "work habits are excellent"; fails verify() once one drops', () => {
-    const got = picks(ie(all(4)), 'strongHabits');
-    Object.values(got).forEach(t => {
-      expect(t).toMatch(/hands in his work on time, comes to class ready to start, and listens to others\.$/);
-      expect(t).not.toMatch(/excellent|work habits/);
-    });
-    const f = ie({ ...all(2), ready: 4, others: 4 });
-    expectVerifies(f, 'strongHabits', ie({ ...all(2), ready: 4, others: 3 }));
   });
 });
 

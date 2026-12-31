@@ -14,44 +14,6 @@ import { describe, expect, it } from 'vitest';
 
 const LEVELS = ['Is beginning to.', 'Partly.', 'Consistently.', 'With depth.'];
 
-describe('a Text question’s body, as save_quiz checks it', () => {
-  const quiz = x => ({
-    shuffle_questions: false,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    updated_at: null,
-    questions: [
-      { kind: 'text', prompt: 'Explain.', multiple: false, points: 0, tag_id: null, key: { answer: null }, ...x },
-    ],
-  });
-  const detail = x => (QuizData.problem(quiz(x), []) || {}).detail || null;
-
-  it('takes none, Long Answer, the four descriptors, or both', () => {
-    expect(detail({})).toBeNull();
-    expect(detail({ body: { long: false } })).toBeNull();
-    expect(detail({ body: { levels: LEVELS } })).toBeNull();
-    expect(detail({ body: { long: true, levels: ['é'.repeat(300), ...LEVELS.slice(1)] } })).toBeNull();
-  });
-
-  it('refuses each wrong shape, naming the body', () => {
-    const bad = [
-      {},
-      { long: 'yes' },
-      { levels: LEVELS.slice(0, 3) },
-      { levels: ['', ...LEVELS.slice(1)] },
-      { levels: [' Is beginning to.', ...LEVELS.slice(1)] },
-      { levels: ['x'.repeat(301), ...LEVELS.slice(1)] },
-      { levels: LEVELS, more: 1 },
-    ];
-    for (const body of bad) expect(detail({ body }), JSON.stringify(body)).toBe('Question 1: body');
-  });
-});
-
 describe('the student’s Text question', () => {
   for (const [file, name] of [
     ['s/quiz-model.ts', 'StudentQuizModel'],

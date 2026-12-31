@@ -14,7 +14,7 @@ import type { Waiting } from '../../../data-api/waiting.ts';
 import { lookForQuizzes, readWaiting } from '../../../data-api/waiting.ts';
 import { emptyPage } from '../model/emptyPage.ts';
 import type { Filters } from '../model/filters.ts';
-import { chips, filteredWork, filtersNow, shownAssessments, shownStudents } from '../model/filters.ts';
+import { chips, filteredWork, shownAssessments, shownStudents } from '../model/filters.ts';
 import type { Link } from '../model/link.ts';
 import { linkedFilters } from '../model/link.ts';
 import type { RowOrder } from '../model/rowOrder.ts';
@@ -39,8 +39,7 @@ function useChoices(classId: ClassId, link: Link) {
 export function useGradebook(classId: ClassId, link: Link) {
   const choices = useChoices(classId, link);
   useEffect(() => showYear(classId), [classId]);
-  const { order, search } = choices;
-  const filters = useDoor(() => filtersNow(choices.filters));
+  const { order, search, filters } = choices;
   const everyone = useDoor(() => readStudents(classId, 'lastName'));
   const everything = useDoor(() => readAssessments(classId));
   const newestFirst = useDoor(readNewestFirst);

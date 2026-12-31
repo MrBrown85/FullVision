@@ -1,12 +1,10 @@
 /**
- * The same made-up class put in the new data layer (door/), which the live site runs on, with the server Demo Mode has in
- * the database's place. A test that uses this has vi.mock put door/'s files where data-api/'s are, as
- * scripts/new-door.mjs does in the live site's build.
+ * The same made-up class put in the data layer (data-api/), with the server Demo Mode has in the database's place.
  */
 import { askedIn, CID, levelFrom, levelText, paper, withMarking } from './kept-quiz-class.js';
-import { classGrades } from '../../door/classGrades.ts';
-import { noteChoice, tellPages } from '../../door/changes.ts';
-import { layer, openFor, putTogether } from '../../door/parts.ts';
+import { classGrades } from '../../data-api/classGrades.ts';
+import { noteChoice, tellPages } from '../../data-api/changes.ts';
+import { layer, openFor, putTogether } from '../../data-api/parts.ts';
 import { openClassList } from '../../layer/class-list.ts';
 import { demoServer } from '../../layer/demo/server.ts';
 import { overallShown } from '../../layer/grades/overall.ts';

@@ -1,12 +1,12 @@
 /**
- * Grade by Competencies on rubric work, on the new data layer (door/byCompetency.ts): a level for a competency is saved on
+ * Grade by Competencies on rubric work, on the new data layer (data-api/byCompetency.ts): a level for a competency is saved on
  * every criterion that feeds it and on no other, and criteria that disagree show the lowest until it is given again.
  */
 import { readFileSync } from 'node:fs';
 import { beforeEach, expect, it } from 'vitest';
-import { giveCompetencyLevel, readCompetencyMarks } from '../door/byCompetency.ts';
-import { noteChoice } from '../door/changes.ts';
-import { readMark } from '../door/marks.ts';
+import { giveCompetencyLevel, readCompetencyMarks } from '../data-api/byCompetency.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { readMark } from '../data-api/marks.ts';
 import { giveOnDoor, markOn, openOnDoor } from './helpers/kept-class-on-door.js';
 
 const made = JSON.parse(readFileSync(new URL('./fixtures/old-answers/new-assessment.json', import.meta.url), 'utf8'));

@@ -4,6 +4,7 @@ create schema saves;
 grant usage on schema saves to authenticated;
 create function saves.copy_now(p_student uuid, p_work uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$ select fv.mark_copy(p_student, p_work) $$;
+grant execute on function saves.copy_now to authenticated;
 
 create view public.course as select id, name, late_work from fv.class where gone_at is null;
 create view public.report_config as select id as course_id, report_setup as config from fv.class where gone_at is null;

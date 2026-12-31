@@ -128,9 +128,3 @@ export function pinRemoved(id: HandInId, pinId: PinId): void {
   session.lit = null;
   if (session.opened) saving = session.opened.change(pinGone(pinId));
 }
-
-/** Pressed again, neither it nor its words are lit. */
-export function pinPressed(id: HandInId, pinId: PinId): void {
-  const session = sessionOf(id);
-  if (!session.draft) session.lit = session.lit === pinId ? null : pinId;
-}

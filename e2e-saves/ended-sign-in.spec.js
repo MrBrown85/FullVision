@@ -5,9 +5,7 @@ import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { CORS, expect, test } from './saves.js';
 import { endSignIn } from './second-teacher.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { SERVER, TEACHER } from './where.js';
 
 /** How many rows this browser holds of what an account opens with, and of what it has yet to send. */
 const kept = page =>

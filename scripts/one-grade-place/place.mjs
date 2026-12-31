@@ -1,44 +1,41 @@
 // One place works out a grade: layer/grades/ (docs/decisions/2026-12-30-one-place-for-grade-math.md). This finds every other
-// place a live file does, or asks shared/calc.ts to. tests/one-grade-place.test.js holds what it finds to today's list,
-// tests/one-grade-place.json, which only gets shorter.
+// place a live file does. tests/one-grade-place.test.js holds what it finds to the list in tests/one-grade-place.json,
+// which only gets shorter.
 //
 //   node scripts/one-grade-place/place.mjs            what is still left
 //   node scripts/one-grade-place/place.mjs --update   writes the list again from the code, unless it would have more on it
 //   node scripts/one-grade-place/place.mjs HEAD^1     fails when the list has more on it than it had at that commit (ci.yml)
 //
-// Three things are on the list, each under its file:
-//   calc    a name taken from shared/calc.ts, by an import, through a file that passes it on, or from the window
+// Two things are on the list, each under its file:
 //   insides a part of the calculator taken out of it, to work a grade out with: a mean, or what a rubric's row is worth
 //   sums    a grade worked out on the spot (sums.mjs, which says what it can't see)
 // A sum that has a grade's shape and isn't one says so beside it: `// Not a grade: how wide the bar is`.
 import { execFileSync } from 'node:child_process';
 import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { traverse } from '@babel/core';
 import { format, resolveConfig } from 'prettier';
 import { filesAt, liveFiles, once, readOnce } from './live.mjs';
-import { bare, sumLines, sumsIn } from './sums.mjs';
+import { sumLines, sumsIn } from './sums.mjs';
 
 /** @typedef {import('./live.mjs').Source} Source */
-/** @typedef {{ calc?: string[], insides?: string[], sums?: string[] }} Left */
+/** @typedef {{ insides?: string[], sums?: string[] }} Left */
 /** @typedef {Record<string, Left>} List */
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const LIST = 'tests/one-grade-place.json';
-const CALC = 'shared/calc.ts';
 /** What is said of a file that takes no one name. */
-const WHOLE = { loads: '(nothing by name)', all: '(everything)' };
-const KINDS = /** @type {const} */ (['calc', 'insides', 'sums']);
-const isPlace = (/** @type {string} */ file) => file.startsWith('layer/grades/') || file === CALC;
+const WHOLE = '(everything)';
+const KINDS = /** @type {const} */ (['insides', 'sums']);
+const isPlace = (/** @type {string} */ file) => file.startsWith('layer/grades/');
 
 /** Every other name in layer/grades/ answers a question about a grade. These are what it adds up with. levelOnRow is how
-    door/ asks for a rubric row's worth, which is not always the level given on it. */
+    data-api/ asks for a rubric row's worth, which is not always the level given on it. */
 /** @type {Record<string, string[]>} */
 const INSIDES = {
   'layer/grades/numbers.ts': ['mean', 'median', 'sum'],
   'layer/grades/piece.ts': ['rowLevel'],
   'layer/grades/scale.ts': ['letterOf', 'levelOfPercent', 'levelOfPoints', 'percentOf', 'pointsOfLevel'],
-  'door/studentRubrics.ts': ['levelOnRow'],
+  'data-api/studentRubrics.ts': ['levelOnRow'],
 };
 
 const exportsOf = once(
@@ -53,31 +50,6 @@ const exportsOf = once(
       })
     ),
 );
-
-const wordsIn = once((/** @type {Source} */ { text }) => new Set(text.match(/[\w$]+/g)));
-const isWindow = (/** @type {any} */ node) => /^(?:window|globalThis|self)$/.test(bare(node)?.name ?? '');
-/** Every bare name nothing in the file makes, and each one asked of the window. */
-const windowNames = once((/** @type {Source} */ { tree }) => {
-  /** @type {string[]} */
-  const found = [];
-  traverse(/** @type {any} */ ({ type: 'File', program: tree }), {
-    Program: path => void found.push(...Object.keys(/** @type {any} */ (path.scope).globals)),
-    // window.x, window['x'] and (window as any).x
-    MemberExpression({ node }) {
-      const { object, property } = /** @type {any} */ (node);
-      if (isWindow(object)) found.push(property.name ?? property.value);
-    },
-    // const { x } = window
-    VariableDeclarator({ node: { id, init } }) {
-      if (id.type !== 'ObjectPattern' || !isWindow(init)) return;
-      found.push(...id.properties.map(each => /** @type {any} */ (each).key?.name));
-    },
-  });
-  return found;
-});
-/** The names of `all` a file reads off the window. @param {Source} source @param {Set<string>} all */
-const offTheWindow = (source, all) =>
-  all.isDisjointFrom(wordsIn(source)) ? [] : windowNames(source).filter(name => all.has(name));
 
 /** Who passes a name on from another file: `export { x } from`, or an import of it that is exported again.
     @param {Map<string, Source>} live @param {string} root @param {Record<string, string[]>} from */
@@ -109,8 +81,7 @@ const takenBy = ({ file, imports }, root, from) =>
     (filesAt(root, file, asked) ?? []).flatMap(at => {
       const all = from[at];
       if (!all || at === file) return [];
-      if (at === CALC && !names.length) return [WHOLE.loads];
-      if (names.includes('*')) return at in INSIDES || at === CALC ? [WHOLE.all] : [];
+      if (names.includes('*')) return at in INSIDES ? [WHOLE] : [];
       return names.filter(name => all.includes(name));
     }),
   );
@@ -157,10 +128,7 @@ const unreadIn = (live, root, edits) =>
     @returns {{ left: List, idle: string[], unread: string[] }} */
 export function whatIsLeft(root = ROOT, edits = {}) {
   const live = liveFiles(root, edits);
-  const names = exportsOf(live.get(CALC)?.tree ?? { body: [] });
-  const calc = passedOn(live, root, { [CALC]: names });
   const insides = passedOn(live, root, INSIDES);
-  const all = new Set(names);
   /** @type {List} */
   const left = {};
   /** @type {string[]} */
@@ -171,11 +139,9 @@ export function whatIsLeft(root = ROOT, edits = {}) {
     if (Object.keys(some).length) left[file] = some;
   };
   for (const [file, source] of [...live].sort(([one], [other]) => (one < other ? -1 : 1))) {
-    if (file === CALC) continue;
-    const taken = sorted([...takenBy(source, root, calc), ...offTheWindow(source, all)]);
     const { sums, idle: own } = isPlace(file) ? { sums: [], idle: [] } : sumsLeft(source);
     idle.push(...own);
-    put(file, { calc: taken, insides: isPlace(file) ? [] : sorted(takenBy(source, root, insides)), sums });
+    put(file, { insides: isPlace(file) ? [] : sorted(takenBy(source, root, insides)), sums });
   }
   for (const kind of /** @type {const} */ (['sql', 'swift']))
     for (const file of globSync(kind === 'sql' ? 'database/{functions,tables}/*.sql' : 'ios/**/*.swift', {
@@ -185,7 +151,7 @@ export function whatIsLeft(root = ROOT, edits = {}) {
       const text = edits[file] ?? readOnce(resolve(root, file));
       const { sums, idle: own } = unexcused(file, text, sumLines(text, kind));
       idle.push(...own);
-      put(file, { calc: [], insides: [], sums });
+      put(file, { insides: [], sums });
     }
   return { left, idle, unread: unreadIn(live, root, edits) };
 }
@@ -211,8 +177,6 @@ const beyond = (one, other) =>
   );
 
 const SAID = {
-  calc: (/** @type {string} */ name) =>
-    `takes ${name} from shared/calc.ts, the old grade math. Take it from layer/grades/.`,
   insides: (/** @type {string} */ name) =>
     `takes ${name} out of the calculator to work a grade out itself. Ask layer/grades/ for the finished answer.`,
   sums: (/** @type {string} */ sum) => `works out a grade itself: ${sum}. Ask layer/grades/ for it, or add it there.`,
@@ -244,12 +208,9 @@ const count = list =>
     longer there may have passed its names on to the one it became. @param {List} before @param {List} now
     @param {(file: string) => boolean} isThere @returns {string[]} */
 export function grown(before, now, isThere) {
-  const passed = Object.entries(before).flatMap(([file, had]) =>
-    isThere(file) ? [] : [...(had.calc ?? []), ...(had.insides ?? [])],
-  );
+  const passed = Object.entries(before).flatMap(([file, had]) => (isThere(file) ? [] : (had.insides ?? [])));
   const names = beyond(now, before).filter(
-    ([file, kind, each]) =>
-      kind !== 'sums' && !(before[file]?.[kind] && each === WHOLE.loads) && !(!before[file] && passed.includes(each)),
+    ([file, kind, each]) => kind !== 'sums' && !(!before[file] && passed.includes(each)),
   );
   const sums = (/** @type {List} */ list) => Object.values(list).flatMap(had => had.sums ?? []).length;
   return [

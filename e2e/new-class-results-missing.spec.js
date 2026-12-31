@@ -2,7 +2,7 @@
 // Missing (docs/decisions/2026-12-18-class-averages-in-percent.md, 2 and 3). tests/class-results-missing.test.js has the
 // answers worked by hand. In Demo Mode.
 import { expect, test } from '@playwright/test';
-import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { average, button, LEVELS, panel } from './new-class-results-page.js';
 
@@ -62,8 +62,7 @@ test('with a student Missing, each row’s Average is the Gradebook’s Class Av
       const [, own] = inResults.find(([row]) => row === name || row.startsWith(`${name} `)) ?? [];
       expect(own, name).toMatch(/^\d+%$/);
       // The layer the live one replaced leaves Missing out here.
-      if (ON_LIVE_LAYER) expect(own, name).toBe(percent);
-      else expect(own, name).not.toBe(percent);
+      expect(own, name).toBe(percent);
     }
     await page.getByLabel('Close Class Results').click();
   }

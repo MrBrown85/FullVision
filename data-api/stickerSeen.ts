@@ -1,6 +1,5 @@
 // A sticker on a page the Mac app has looked at: it finds the codes itself, and only what is written in them comes here.
 import { textOf } from './check.ts';
-import './layer.ts';
 // Written with no types; it puts itself where the reader looks for it.
 import '../shared/scan-label-look.js';
 import '../shared/scan-label-pool.ts';

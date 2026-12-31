@@ -1,11 +1,10 @@
-// What each assessment counts as, in a few words under its Factor in Bulk Edit (teacher/assign-list.ts, shareText).
+// What each assessment counts as, in a few words under its Factor in Bulk Edit.
+import type { GradedClass, Piece } from '../layer/grades/graded-class.ts';
+import { worthOf } from '../layer/grades/worth.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
-import './layer.ts';
-import { assessmentCategoryShare, formatShare, getAssessmentWeight } from '../shared/calc.ts';
-import { isDibelsScored } from '../shared/constants.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
+import { shareText } from './movesGrade.ts';
 
 export interface WorkShare {
   /** 1 where it isn't set. */
@@ -14,20 +13,18 @@ export interface WorkShare {
   readonly words: string;
 }
 
-function wordsOf(classId: ClassId, piece: Readonly<Record<string, unknown>>): string {
-  if (isDibelsScored(piece)) return 'Counts toward no grade';
-  const info = fieldsOf(assessmentCategoryShare(classId, piece));
-  if (info['kind'] === 'uncategorized') return 'Not in the course %';
-  if (info['kind'] === 'zero') return 'Its category counts 0%';
-  if (info['kind'] !== 'share') return '';
-  const share = textOf(formatShare(numberOf(info['share']) ?? 0, true));
-  return `${share} of ${info['category'] ? 'its category' : 'the course %'}`;
+function wordsOf(of: GradedClass, piece: Piece): string {
+  if (piece.scoring === 'reading') return 'Counts toward no grade';
+  const kind = worthOf(of, piece)?.kind;
+  if (!kind) return '';
+  if (kind === 'uncategorized') return 'Not in the course %';
+  if (kind === 'zero') return 'Its category counts 0%';
+  return `${shareText(of, piece)} of ${of.categories.length ? 'its category' : 'the course %'}`;
 }
 
-export const readShares = kept((classId: ClassId): Readonly<Record<AssessmentId, WorkShare>> =>
-  Object.fromEntries(
-    listOf(getAssessments(classId))
-      .map(fieldsOf)
-      .map(piece => [textOf(piece['id']), { factor: getAssessmentWeight(piece), words: wordsOf(classId, piece) }]),
-  ),
-);
+export const readShares = kept((classId: ClassId): Readonly<Record<AssessmentId, WorkShare>> => {
+  const of = classGrades(classId)?.of;
+  return Object.fromEntries(
+    of?.work.map(piece => [piece.id, { factor: piece.factor, words: wordsOf(of, piece) }]) ?? [],
+  );
+});

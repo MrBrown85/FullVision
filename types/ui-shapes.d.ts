@@ -27,28 +27,8 @@ interface PhoneTabState {
   gradeReturnSid: string | null;
 }
 
-/** A level a quiz result suggests for one competency (shared/grader.ts, the confirm plan). */
-interface QuizConfirmLevel {
-  tagId: string;
-  level: number;
-  mod?: number;
-  suggested?: number | null;
-}
-
 /** A quiz try's marking as it is stored: each question's result ('waiting' while it needs the teacher). */
 type QuizMarkedAttempt = QzMarked;
-
-/** One student's row of what the teacher is confirming from a quiz (shared/grader.ts quizConfirmPlan). */
-interface QuizConfirmRow {
-  sid: string;
-  attemptId?: string | null;
-  marked?: QuizMarkedAttempt | null;
-  prior?: { attempt_id?: string; marked?: QuizMarkedAttempt | null } | null;
-  levels?: QuizConfirmLevel[];
-  points?: number | null;
-  outOf?: number | null;
-  waiting?: number;
-}
 
 /** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
 interface QuizWant {
@@ -91,18 +71,4 @@ interface QuizPlan {
   replaced: number;
   marks: QuizPlanMark[];
   ask?: { title: string; message: string; button: string; none?: boolean };
-}
-
-/** What confirmQuiz answers, for undoConfirmQuiz. */
-interface QuizDone {
-  set: number;
-  replaced: number;
-  before: Record<string, FvScoreEntry[]>;
-  after: Record<string, FvScoreEntry[]> | null;
-  record: Record<string, QuizWant>;
-  undoMarks: QuizPlanMark['undo'][];
-  /** What the quiz's card adds after a Confirm or an Update (teacher/quiz-card-undo.ts, quiz-card-update.ts). */
-  drafts?: string[];
-  word?: string;
-  said?: string;
 }

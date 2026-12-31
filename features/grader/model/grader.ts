@@ -1,4 +1,4 @@
-// The whole Grader in one read, for the web and the Mac: whose grade is open, every card, button, word and spoken label, and
+// The whole Grader in one read, for the web and the app: whose grade is open, every card, button, word and spoken label, and
 // the grade at the foot. What a press or a key does is act.ts and keys.ts.
 import type { Assessment } from '../../../data-api/assessments.ts';
 import { printName, readAssessment } from '../../../data-api/assessments.ts';
@@ -107,7 +107,7 @@ interface GraderComment {
 
 type MarkOn = 'complete' | 'incomplete' | 'neither';
 
-/** Print. The web opens its own box on the student; `page` and `asks` are today's page, for the Mac's link. */
+/** Print. The web opens its own box on the student; `page` and `asks` are today's page, for the app's link. */
 interface GraderPrint {
   /** "Print Rubrics" or "Print Scores". */
   readonly label: string;
@@ -132,8 +132,8 @@ export interface GraderShown extends WorkShown {
   readonly heading: string;
   /** Why it can't be graded here, said in place of the grading. '' when it can. */
   readonly notHere: string;
-  /** Over the grading of a quiz. The web has its line to the answers there, on the Quizzes page. The Mac, which has no such
-      page yet, says this: a quiz's answers are not on this page. '' for nothing. The screen asks
+  /** Over the grading of a quiz. The web has its line to the answers there, on the Quizzes page. A screen with no such
+      page says this: a quiz's answers are not on this page. '' for nothing. The screen asks
       lookForQuizzes as it opens, and again whenever the class's data has changed. */
   readonly note: string;
   /** None for a group. */

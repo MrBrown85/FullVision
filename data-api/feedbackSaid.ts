@@ -1,22 +1,13 @@
 // What a student said about their returned feedback: whether it makes sense, what they asked and were answered, and what
 // they plan to do. Only while the class has Reflect on Feedback on.
-import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
-import type { Shown } from './grades.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId } from './ids.ts';
+import { oldestFirst } from '../layer/when.ts';
 import { readAssessments } from './assessments.ts';
-import './layer.ts';
-import { assessmentCellValue, roundLevel } from '../shared/calc.ts';
-import {
-  getQuestionsWaiting,
-  getReflectOnFeedback,
-  getStudentLastPlan,
-  getStudentReflections,
-} from '../shared/data-reflect.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { pieceOf } from './piece.ts';
+import { kept } from './changes.ts';
+import type { Shown } from './grades.ts';
+import { readCellShown } from './grades.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
+import { standOf } from './standing.ts';
 
 /** A question, and the teacher's answer to it. */
 interface Asked {
@@ -58,58 +49,62 @@ export interface FeedbackSaids {
   readonly workingOn: { readonly plan: string; readonly assessmentId: AssessmentId; readonly at: string } | null;
 }
 
-function gradeOf(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Shown | null {
-  const piece = pieceOf(classId, assessmentId);
-  const cell = fieldsOf(piece && assessmentCellValue(classId, studentId, piece));
-  if (!piece || cell['kind'] === 'none') return null;
-  const level = numberOf(cell['level']) ?? 0;
-  return { text: textOf(cell['text']), level: level > 0 ? roundLevel(level) : 0 };
+type Said = ReturnType<ReturnType<typeof layer>['feedback']['list']>[number];
+
+interface SaidOn extends Said {
+  readonly on: AssessmentId;
 }
 
-const askedIn = (row: Fields, question: string, answer: string, at: string): Asked | null =>
-  textOf(row[question])
-    ? { words: textOf(row[question]), answer: textOf(row[answer]), answeredAt: textOf(row[at]) }
-    : null;
-
-function planIn(row: Fields): Planned | null {
-  if (!textOf(row['plan'])) return null;
-  const followed = oneOf(fieldsOf(row['next'])['followed_plan'], ['yes', 'partly', 'no']);
-  return { words: textOf(row['plan']), isShown: Boolean(row['next']), followed };
+/** What a student said of the class's work, the newest first. Null while the class has it off. */
+export function saidBy(classId: ClassId, student: StudentId): readonly SaidOn[] | null {
+  const its = layer().things.read(classId, 'class', classId);
+  if (!its?.studentPage || !its.reflect) return null;
+  const given = new Set(readAssessments(classId).map(({ id }) => id));
+  return layer()
+    .feedback.list(classId)
+    .flatMap(said => (said.student === student && said.work && given.has(said.work) ? { ...said, on: said.work } : []))
+    .sort((one, other) => other.sentAt.localeCompare(one.sentAt));
 }
 
-/** Null while the class has it off. */
+function gradeOf(classId: ClassId, student: StudentId, work: AssessmentId): FeedbackSaid['grade'] {
+  const { kind, text, level } = readCellShown(classId, student, work);
+  return kind === 'none' ? null : { text, level };
+}
+
+const askedIn = (words: string | null, answer: Said['answer']): FeedbackSaid['question'] =>
+  words ? { words, answer: answer?.words ?? '', answeredAt: answer?.at ?? '' } : null;
+
+/** The first work they handed in after, which could show what they planned. */
+function planIn(classId: ClassId, student: StudentId, { on, plan, sentAt }: SaidOn): FeedbackSaid['plan'] {
+  if (!plan) return null;
+  const others = readAssessments(classId).filter(({ id }) => id !== on);
+  const [next] = others
+    .flatMap(({ id }) => layer().handins.of(classId, { student, work: id }))
+    .filter(each => each.student === student && each.at !== null && Date.parse(each.at) > Date.parse(sentAt))
+    .sort((one, other) => oldestFirst(one.at, other.at));
+  return { words: plan, isShown: next !== undefined, followed: next?.followedPlan ?? null };
+}
+
 export const readFeedbackSaid = kept((classId: ClassId, studentId: StudentId): FeedbackSaids | null => {
-  if (!getReflectOnFeedback(classId)) return null;
+  const all = saidBy(classId, studentId);
+  if (!all) return null;
   const pieces = readAssessments(classId);
-  const titles = new Map<string, string>(pieces.map(({ id, title }) => [id, title || 'Untitled']));
-  const plan = fieldsOf(getStudentLastPlan(classId, studentId));
-  const rows = getStudentReflections(classId, studentId).map(fieldsOf);
+  const planned = all.find(({ plan }) => plan);
   return {
-    said: rows.flatMap(row => {
-      const title = titles.get(textOf(row['assessment_id']));
-      if (title === undefined) return [];
-      const assessmentId = toAssessmentId(row['assessment_id']);
-      return {
-        assessmentId,
-        title,
-        grade: gradeOf(classId, studentId, assessmentId),
-        at: textOf(row['sent_at']),
-        makesSense: row['makes_sense'] === 'yes',
-        question: askedIn(row, 'question', 'answer', 'answered_at'),
-        makesSenseNow: row['sense_now'] === 'yes',
-        followUp: askedIn(row, 'follow_up', 'follow_up_answer', 'follow_up_answered_at'),
-        plan: planIn(row),
-        proudOf: textOf(row['went_well']),
-      };
-    }),
-    returned: pieces.filter(({ id }) => GradeState.stateOf(classId, studentId, id) === GradeState.RETURNED).length,
-    waiting: getQuestionsWaiting(classId, studentId).length,
-    workingOn: titles.has(textOf(plan['assessment_id']))
-      ? {
-          plan: textOf(plan['plan']),
-          assessmentId: toAssessmentId(plan['assessment_id']),
-          at: textOf(plan['sent_at']),
-        }
-      : null,
+    said: all.map(each => ({
+      assessmentId: each.on,
+      title: pieces.find(({ id }) => id === each.on)?.title || 'Untitled',
+      grade: gradeOf(classId, studentId, each.on),
+      at: each.sentAt,
+      makesSense: each.makesSense,
+      question: askedIn(each.question, each.answer),
+      makesSenseNow: each.makesSenseNow === true,
+      followUp: askedIn(each.followUp, each.followUpAnswer),
+      plan: planIn(classId, studentId, each),
+      proudOf: each.wentWell ?? '',
+    })),
+    returned: pieces.filter(({ id }) => standOf({ classId, studentId, assessmentId: id }) === 'returned').length,
+    waiting: all.filter(({ isWaiting }) => isWaiting).length,
+    workingOn: planned ? { plan: planned.plan ?? '', assessmentId: planned.on, at: planned.sentAt } : null,
   };
 });

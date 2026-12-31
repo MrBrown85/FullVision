@@ -1,21 +1,15 @@
 // What the Competencies view shows in a cell: a level on one row of the work, or the score on the whole of it.
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Marked } from '../layer/grades/marked.ts';
+import { competencyLevel, rubricLevel } from '../layer/grades/piece.ts';
+import type { Scale } from '../layer/grades/scale.ts';
+import { fillOf, pointsPercent } from '../layer/grades/scale.ts';
+import { figure, percentText, pointsText, stepName, stepText } from '../layer/grades/words.ts';
+import { parsePointsInput } from '../shared/constants.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { keyOf, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import './layer.ts';
-import { competencyLevelFromCriteria, pointsPossibleFor, rubricCriteriaForTag } from '../shared/calc.ts';
-import {
-  formatPoints,
-  formatScoreLevel,
-  parsePointsInput,
-  pointsPctHtml,
-  scoreLevelText,
-} from '../shared/constants.ts';
-import { getPointsScore } from '../shared/data-scoring.ts';
-import { getScores } from '../shared/data-shape-upgrades.ts';
 import type { Cell } from './marks.ts';
-import { pieceOf } from './piece.ts';
 
 export interface RowShown {
   /** "3+", '' for none. */
@@ -29,32 +23,6 @@ export interface RowShown {
   readonly wholePercent: string;
 }
 
-/** "85.9%", or "86%" with no digits. The shared formatter ends extra credit with its "bonus" tag, which a screen draws
-    itself. */
-const percentOf = (points: number | null, outOf: number, digits: 0 | 1): string =>
-  textOf(pointsPctHtml(points, outOf, digits)).split('<')[0] ?? '';
-
-function entryOf(classId: ClassId, studentId: StudentId, piece: Fields, rowId: RowId): Fields {
-  if (listOf(rubricCriteriaForTag(classId, piece, rowId)).length)
-    return fieldsOf(competencyLevelFromCriteria(classId, studentId, piece, rowId));
-  const entries = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
-  return entries.find(entry => entry['assessmentId'] === piece['id'] && entry['tagId'] === rowId) ?? {};
-}
-
-export const readRowShown = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId): RowShown => {
-    const entry = entryOf(classId, studentId, pieceOf(classId, assessmentId) ?? {}, rowId);
-    const level = numberOf(entry['score']) ?? 0;
-    return {
-      text: formatScoreLevel(level, entry['mod']),
-      level,
-      word: textOf(scoreLevelText(level, entry['mod'])),
-      mixed: entry['mixed'] === true,
-      wholePercent: entry['whole'] === true ? percentOf(numberOf(entry['average']), 4, 0) : '',
-    };
-  },
-);
-
 export interface PointsShown {
   /** "33.5". */
   readonly points: string;
@@ -65,27 +33,59 @@ export interface PointsShown {
   readonly bonus: boolean;
 }
 
-function pointsShown({ classId, studentId, assessmentId }: Cell, points: number | null): PointsShown | null {
-  const total = numberOf(pointsPossibleFor(classId, studentId, pieceOf(classId, assessmentId) ?? {})) || 100;
-  if (points === null) return null;
-  return {
-    points: formatPoints(points),
-    outOf: formatPoints(total),
-    percent: percentOf(points, total, 1),
-    bonus: points > total,
-  };
+const BLANK: RowShown = { text: '', level: 0, word: '', mixed: false, wholePercent: '' };
+
+/** A competency a rubric is about has the level its criteria come to. Any other row has the one it was given. */
+function levelAt(piece: Piece, marked: Marked, key: string, scale: Scale) {
+  const competency = [...(piece.rubric?.rows ?? []), ...(piece.rubric ? [piece.rubric] : [])]
+    .flatMap(({ competencies }) => competencies)
+    .find(id => id === key);
+  if (competency) return competencyLevel(piece, marked, competency, scale);
+  const given = marked.levels.get(key);
+  return given ? { ...given, isMixed: false } : null;
 }
+
+export const readRowShown = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId, rowId: RowId): RowShown =>
+    onPiece(classId, assessmentId, BLANK, (grades, piece) => {
+      const { scale } = grades.of;
+      const marked = grades.mark(studentId, piece);
+      const at = levelAt(piece, marked, keyOf(rowId), scale);
+      if (!at) return BLANK;
+      const isWhole = piece.rubric?.competencies.map(String).includes(rowId);
+      const average = isWhole ? rubricLevel(piece.rubric?.rows ?? [], marked) : null;
+      return {
+        text: stepText(at.value),
+        level: at.level,
+        word: stepName(at.value),
+        mixed: at.isMixed,
+        wholePercent: average === null ? '' : percentText(fillOf(average)),
+      };
+    }),
+);
+
+const shown = (points: number, outOf: number): PointsShown => ({
+  points: pointsText(points),
+  outOf: pointsText(outOf),
+  percent: `${figure(pointsPercent(points, outOf))}%`,
+  bonus: points > outOf,
+});
+
+const totalOf = (piece: Piece, marked: Marked): number => (marked.ownOutOf ?? piece.outOf) || 100;
 
 /** A student's points, out of their own total. Null when they have none. */
 export const readPointsShown = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): PointsShown | null =>
-    pointsShown({ classId, studentId, assessmentId }, numberOf(getPointsScore(classId, studentId, assessmentId))),
+    onPiece(classId, assessmentId, null, (grades, piece) => {
+      const marked = grades.mark(studentId, piece);
+      return piece.scoring !== 'points' || marked.score === null ? null : shown(marked.score, totalOf(piece, marked));
+    }),
 );
 
 /** What points being typed would come to, before they are saved. Null for a blank box, or one that can't be a score. */
-export function pointsTyped(cell: Cell, text: string): PointsShown | null {
-  const total = numberOf(
-    pointsPossibleFor(cell.classId, cell.studentId, pieceOf(cell.classId, cell.assessmentId) ?? {}),
-  );
-  return pointsShown(cell, parsePointsInput(text, total ?? 100));
-}
+export const pointsTyped = ({ classId, studentId, assessmentId }: Cell, text: string): PointsShown | null =>
+  onPiece(classId, assessmentId, null, (grades, piece) => {
+    const total = totalOf(piece, grades.mark(studentId, piece));
+    const points = parsePointsInput(text, total);
+    return points === null ? null : shown(points, total);
+  });

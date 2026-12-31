@@ -2,7 +2,7 @@
 /* grade-group-rows.js — the phone grader on a pair or group piece whose rows are graded two ways (G4 of
    docs/plans/graded-for-plan.md; docs/decisions/2026-12-02-group-rows-and-student-rows.md; Colin approved the
    board Dec 2). The card has a part headed The Group with the group's rows, marked once and copied to every
-   member, then a part per member, headed by their name and the grade the piece gives them (shared/calc.js),
+   member, then a part per member, headed by their name and the grade the piece gives them (layer/grades/),
    with the rows graded for each student and the rows they are marked on their own for. A group row's ⋯ has
    "Grade <Name> Separately on <Row>" for each member; that member's row's ⋯ has "Back to Group Grade on <Row>",
    which asks first

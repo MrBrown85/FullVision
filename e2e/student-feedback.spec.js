@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
-import { demoOnAComputer, openPreview } from './in-the-new-app.js';
 
 /* Your Feedback (S4-F3; the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
    built site with the live site's CSP: opened from My Learning's Your
@@ -159,62 +158,5 @@ test.describe('on a Chromebook', () => {
     await expect(page.locator('.sp-piece.sp-picked h2')).toHaveText('Immune System Quick Check');
     await expect(page.getByRole('button', { name: /^To Do \d+$/ })).toHaveAttribute('aria-pressed', 'true');
     expect(posts).toEqual([]);
-  });
-});
-
-test.describe('inside Preview as Student', () => {
-  test.use(CHROMEBOOK);
-
-  test('the teacher sees the same feedback, an Advanced and a Single-Point rubric included', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
-    await demoOnAComputer(page);
-    await page.waitForFunction(
-      () => {
-        var cid = typeof getActiveCourse === 'function' && getActiveCourse();
-        return !!cid && getStudents(cid).length > 0 && getAllTags(cid).length > 0;
-      },
-      null,
-      { timeout: 15000 },
-    );
-    await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), true));
-    const dialog = await openPreview(page);
-    const found = await page.evaluate(() => {
-      var cid = getActiveCourse();
-      var st = sortStudents(getStudents(cid), 'lastName')[0];
-      var view = StudentView.fromCache(cid, st.id).view;
-      var of = function (style) {
-        var p = view.work.find(function (x) {
-          return x.kind === 'back' && x.result.text && x.rubric && x.rubric.style === style;
-        });
-        return p ? p.id : '';
-      };
-      return { cid: cid, sid: st.id, advanced: of('advanced'), single: of('single_point') };
-    });
-    expect(found.advanced).not.toBe('');
-    expect(found.single).not.toBe('');
-    await dialog.getByRole('radio', { name: 'Chromebook' }).click();
-    for (const [id, name] of [
-      [found.advanced, 'advanced'],
-      [found.single, 'single-point'],
-    ]) {
-      await dialog.locator('.sp-tabs-top [data-tab="learning"]').click();
-      await dialog.locator('.sp-ml-row[data-act="feedback"][data-piece="' + id + '"]').click();
-      await expect(dialog.locator('.sp-feedback')).toBeVisible();
-      // A piece with notes on its pages opens on Your Work; its rubric is the switch's other half.
-      const rubricTab = dialog.locator('[data-act="fb-rubric"][aria-pressed="false"]');
-      if (await rubricTab.count()) await rubricTab.click();
-      const criterion = dialog.locator('.sp-fb-criterion:visible, .sp-fbr-card:visible, .sp-fbg-row:visible').first();
-      await criterion.evaluate(el => el.scrollIntoView({ block: 'center' }));
-      await expect(criterion).toBeVisible();
-      await picture(page, 'preview-chromebook-' + name);
-    }
-    // A Single-Point Rubric: each criterion's level, with no goal written out and no whole rubric to see.
-    await expect(dialog.locator('.sp-fb-criterion .sp-level').first()).toBeVisible();
-    await expect(dialog.locator('.sp-feedback').getByText(/^What You Showed$|^The Goal$/)).toHaveCount(0);
-    await expect(dialog.getByRole('button', { name: 'See the Whole Rubric' })).toHaveCount(0);
-    await dialog.getByRole('radio', { name: 'Phone' }).click();
-    await picture(page, 'preview-phone-single-point');
-    expect(errors).toEqual([]);
   });
 });

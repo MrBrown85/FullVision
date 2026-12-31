@@ -92,7 +92,7 @@ function usePlace() {
   const classes = useDoor(readEveryClass);
   const open = useDoor(openClassId);
   const navigate = useNavigate();
-  const named = classes.find(({ id, firstId }) => id === asked.course || firstId === asked.course);
+  const named = classes.find(({ id }) => id === asked.course);
   // One made on another device isn't in the list saved here: another in its place would be taken for it.
   const isComing = useDoor(readListState) === 'on its way' && Boolean(asked.course) && !named;
   const of = named ?? classes.find(({ id }) => id === open);

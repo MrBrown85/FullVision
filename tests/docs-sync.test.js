@@ -17,9 +17,11 @@ describe('docs/ARCHITECTURE.md', () => {
     expect(phone.filter(f => !arch.includes(f))).toEqual([]);
   });
 
-  it('names the boot RPC the app calls', () => {
-    expect(read('shared/data-class-loading.ts')).toContain("'get_class_bundle'");
-    expect(arch).toContain('get_class_bundle');
+  it('names the two calls every class goes through', () => {
+    for (const call of ['exchange', 'my_classes']) {
+      expect(read('data-api/session.ts')).toContain(`'${call}'`);
+      expect(arch).toContain(`public.${call}`);
+    }
   });
 });
 
@@ -105,27 +107,5 @@ describe('docs/status/', () => {
     );
     expect(bad).toEqual([]);
     expect(mdFiles('docs/status').length).toBeGreaterThan(0);
-  });
-});
-
-describe('migrations/local-test/README.md is closed to sections', () => {
-  it('gains no section: a migration’s rehearsal is its own file in migrations/local-test/sections/', () => {
-    let fence = false;
-    const sections = read('migrations/local-test/README.md')
-      .split('\n')
-      .filter(l => {
-        if (/^```/.test(l)) fence = !fence;
-        return !fence && /^## /.test(l);
-      });
-    expect(sections).toEqual(["## One file per migration's tests"]);
-  });
-
-  it('names each file by its day, titled on its first line', () => {
-    const bad = mdFiles('migrations/local-test/sections').filter(
-      f =>
-        !/^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/.test(f) ||
-        !/^# \S/.test(firstLine('migrations/local-test/sections/' + f)),
-    );
-    expect(bad).toEqual([]);
   });
 });

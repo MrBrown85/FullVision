@@ -1,6 +1,6 @@
 # The Rebuild's Code Rules
 
-The rules for the computer app and what it stands on (`docs/decisions/topics/how-we-build.md`): everything in `app/`, `data-api/`, `door/`, `features/`, `layer/` and `ui/`. Each is an error, with no exceptions list. The phone page, the student page and `shared/` keep their own checks (`docs/testing.md`).
+The rules for the computer app and what it stands on (`docs/decisions/topics/how-we-build.md`): everything in `app/`, `data-api/`, `data-api/`, `features/`, `layer/` and `ui/`. Each is an error, with no exceptions list. The phone page, the student page and `shared/` keep their own checks (`docs/testing.md`).
 
 ```bash
 npm run check:new              # every rule, as a pull request runs it
@@ -11,23 +11,22 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 ## Where Code Goes
 
-| Folder                   | Holds                                                                                                                        | May import                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `data-api/`              | The door over the old data layer, and the names and types screens import (`docs/data-api.md`)                                | `shared/`, `layer/`                  |
-| `door/`                  | The live door, over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
-| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                             | `data-api/`                          |
-| `features/<page>/web/`   | The page's React screens                                                                                                     | its own `model/`, `data-api/`, `ui/` |
-| `features/<page>/mac/`   | What the Mac and iPhone apps ask by name (`docs/data-api.md`): lists, no code                                                | its own page, `data-api/`            |
-| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                              | its own page, `data-api/`, `ui/`     |
-| `layer/`                 | The data layer and every grade (`layer/README.md`)                                                                           | nothing else                         |
-| `ui/`                    | Shared React parts                                                                                                           | nothing else                         |
-| `app/`                   | The frame that puts the pages together (`main.tsx`)                                                                          | `features/`, `data-api/`, `ui/`      |
+| Folder                   | Holds                                                                                 | May import                           |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------ |
+| `data-api/`              | The door: all that a screen reads and saves, over the data layer (`docs/data-api.md`) | `layer/`, `shared/`                  |
+| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                      | `data-api/`                          |
+| `features/<page>/web/`   | The page's React screens                                                              | its own `model/`, `data-api/`, `ui/` |
+| `features/<page>/mac/`   | What the iPhone app asks by name (`docs/data-api.md`): lists, no code                 | its own page, `data-api/`            |
+| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                       | its own page, `data-api/`, `ui/`     |
+| `layer/`                 | The data layer and every grade (`layer/README.md`)                                    | nothing else                         |
+| `ui/`                    | Shared React parts                                                                    | nothing else                         |
+| `app/`                   | The frame that puts the pages together (`main.tsx`)                                   | `features/`, `data-api/`, `ui/`      |
 
 ## Lists Every Page Adds To
 
 Two pages' pull requests never edit the same line, so a page puts its own where only it writes:
 
-- What the Mac is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
+- What the iPhone app is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
 - A page: its row in `app/pages.ts`, its route in `app/routes.tsx`, a file of its own (`app/DashboardPage.tsx`), and its address in `APP_PAGES` in `scripts/new-app-site.mjs`.
 - An icon (`ui/Icon.tsx`) or a shared word (`ui/labels.ts`): at its place in order of name, never at the end.
 
@@ -39,7 +38,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
 - **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
-- **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
+- **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: `layer/grades/words.ts` writes a grade.
 - **Tests.** No test reads source as text.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.

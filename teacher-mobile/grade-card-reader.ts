@@ -2,7 +2,7 @@
 /* grade-card-reader.ts — the card on screen, as Full Screen (grade-reader.ts) and ⋯ (grade-look.ts) read it. */
 
 import { levelOrder } from '../data-api/levelOrder.ts';
-import { levelCode } from '../shared/calc.ts';
+import { codeRead } from '../layer/grades/words.ts';
 import { setCriterionMod, setCriterionScore, setScore, setScoreMod } from './grade-card-writes.ts';
 import { MGroupRows } from './grade-group-rows.ts';
 import { MGradeLook } from './grade-look.ts';
@@ -56,7 +56,7 @@ export function readerModel(cid: string, sid: string, aid: string) {
     items: items,
     buttons: six
       ? six.map(({ key, level }) => ({ value: key, code: String(key), tone: level as number, six: true }))
-      : levelOrder(cell.classId).map(k => ({ value: k, code: levelCode(k), tone: k, six: false })),
+      : levelOrder(cell.classId).map(k => ({ value: k, code: codeRead(k), tone: k, six: false })),
     // The bar's buttons for the card on screen (For Revision, Return and Next).
     act: function () {
       var units = _drawnUnits(cid, a);

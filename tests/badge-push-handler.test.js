@@ -211,7 +211,7 @@ describe('the push services', () => {
   ])('%s is not', e => expect(pushEndpointOk(e)).toBe(false));
 
   it('is the same list the database checks (public._push_endpoint_ok)', () => {
-    const sql = readFileSync(new URL('../migrations/2026113002_app_icon_push.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../database/old/30-functions.sql', import.meta.url), 'utf8');
     const m = /p_endpoint collate "C" ~ '([^']+)'/.exec(sql);
     expect(m).not.toBeNull();
     // The SQL pattern written as a JavaScript one: the same text, with / escaped.

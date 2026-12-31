@@ -5,7 +5,7 @@ import { expect, test as base } from './saves.js';
 import { ask, quoted } from './local-database.js';
 import { answerPage, signOut } from './saves.js';
 import { openStudent } from './student.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
 const PAIRS = [
@@ -130,28 +130,17 @@ const listOf = async query =>
 /** Every group students made on it, everyone who was in it and what it was answered: "Ada, Ben: ok". */
 const answers = work =>
   listOf(
-    IS_NEW
-      ? `select string_agg(p.first_name, ', ' order by p.first_name) || ': ' || fv.team_state(t) as line
+    `select string_agg(p.first_name, ', ' order by p.first_name) || ': ' || fv.team_state(t) as line
            from fv.team t, jsonb_array_elements(t.members) m join fv.student s on s.id::text = m->>'student'
-           join fv.person p on p.id = s.person_id where t.assessment_id = ${quoted(work)} group by t.id, t`
-      : `select string_agg(s.first_name, ', ' order by s.first_name) || ': ' || t.state as line
-           from public.assessment_team t join public.assessment_team_member m on m.team_id = t.id
-           join public.enrollment e on e.id = m.enrollment_id join public.student s on s.id = e.student_id
-          where t.assessment_id = ${quoted(work)} group by t.id, t.state`,
+           join fv.person p on p.id = s.person_id where t.assessment_id = ${quoted(work)} group by t.id, t`,
   );
 
 /** The groups the work has now: "Ada, Ben". */
 const groups = work =>
   listOf(
-    IS_NEW
-      ? `select string_agg(p.first_name, ', ' order by p.first_name) as line
+    `select string_agg(p.first_name, ', ' order by p.first_name) as line
            from fv.assessment a, fv.groups_on(a) with ordinality g (team, members, is_together, n)
            join fv.student s on s.id = any (g.members) join fv.person p on p.id = s.person_id
-          where a.id = ${quoted(work)} group by g.n`
-      : `select string_agg(s.first_name, ', ' order by s.first_name) as line
-           from public.assessment a, jsonb_array_elements(a.collab_config->'groups') with ordinality g (ids, n),
-                jsonb_array_elements_text(g.ids) member (id)
-           join public.enrollment e on e.id::text = member.id join public.student s on s.id = e.student_id
           where a.id = ${quoted(work)} group by g.n`,
   );
 

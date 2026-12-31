@@ -1,28 +1,19 @@
 // Where one student stands in each competency: the level now, how it has moved, and what it rests on. Every level is
-// shared/calc.ts's. Observations are counted only: no words of one leave here.
+// layer/grades'. Observations are counted only: no words of one leave here.
+import type { Evidence } from '../layer/grades/evidence.ts';
+import type { GradedClass } from '../layer/grades/graded-class.ts';
+import { hasPoints } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { startAndNow } from '../layer/grades/over-time.ts';
+import { outOfFor } from '../layer/grades/piece.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { classWord, levelText, methodText, NONE, pointsText, stepText } from '../layer/grades/words.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { ClassId, CompetencyId, StudentId } from './ids.ts';
-import { toCompetencyId } from './ids.ts';
-import './layer.ts';
-import { notesOf } from './studentPage.ts';
-import {
-  describeCalcMethod,
-  folderAverageNote,
-  formatLevel,
-  getGroupProficiency,
-  getSectionOverride,
-  getSectionProficiency,
-  getTagScores,
-  levelWord,
-  pieceTotal,
-  roundLevel,
-  startAndNow,
-} from '../shared/calc.ts';
-import { formatPoints, formatScoreLevel, isCompletionScored, isPointsScored } from '../shared/constants.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { getGroupedSections, getSections } from '../shared/data-learning-map.ts';
-import { _dayNum, formatDate } from '../shared/data-utilities.ts';
+import { classGrades } from './classGrades.ts';
+import { headingOf, shortHeadingOf } from './competencyNames.ts';
+import type { ClassId, CompetencyId, FolderId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
 
 /** A level as the class shows it. */
 export interface CompetencyLevel {
@@ -83,88 +74,96 @@ export interface CompetencyStandings {
   readonly loose: readonly CompetencyId[];
 }
 
-type Entry = ReturnType<typeof fieldsOf>;
-
-export const levelOf = (classId: ClassId, value: number): CompetencyLevel => ({
+export const levelIn = (of: GradedClass, value: number): CompetencyLevel => ({
   value,
-  level: value > 0 ? roundLevel(value) : 0,
-  text: formatLevel(classId, value),
-  word: textOf(levelWord(classId, value)),
+  level: value > 0 ? levelRead(value) : 0,
+  text: levelText(of, value),
+  word: classWord(of, value),
 });
 
+/** A level as the class shows it. */
+export function levelOf(classId: ClassId, value: number): CompetencyLevel {
+  const grades = classGrades(classId);
+  return grades ? levelIn(grades.of, value) : { value: 0, level: 0, text: NONE, word: '' };
+}
+
+/** How a folder counts. '' when it is one grade. */
+export const folderNote = ({ foldersAsOne }: GradedClass, isOne: boolean): string =>
+  foldersAsOne && isOne ? '' : 'Each competency counts on its own.';
+
+const DAY = 86_400_000;
+
+/** Where a run of scores began, and where it is now. One with no day has no place in time. */
+export function movedIn(
+  of: GradedClass,
+  scores: readonly { readonly day: string; readonly value: number }[],
+): CompetencyStanding['moved'] {
+  const dated = scores.filter(({ day }) => day).map(({ day, value }) => ({ day: Date.parse(day) / DAY, value }));
+  const run = startAndNow(dated);
+  return run && { from: levelIn(of, run.start), to: levelIn(of, run.now) };
+}
+
 /** One score as teachers write it: 3+, or 8/10. */
-function scoreOf({ rawPoints, outOf, level, score, mod }: Entry, piece: unknown): string {
-  const work = fieldsOf(piece);
-  if (isPointsScored(work) && !isCompletionScored(work) && numberOf(rawPoints) !== null)
-    return `${formatPoints(rawPoints)}/${formatPoints(outOf || pieceTotal(work) || 100)}`;
-  const given = numberOf(level) ?? numberOf(score) ?? 0;
-  return formatScoreLevel(given, mod) || String(given);
+function scoreOf(grades: Grades, student: StudentId, { piece, value }: Evidence): string {
+  const marked = grades.mark(student, piece);
+  if (!hasPoints(piece) || piece.scoring === 'complete' || marked.score === null) return stepText(value);
+  return `${pointsText(marked.score)}/${pointsText(outOfFor(piece, marked))}`;
 }
 
-function latestOf(classId: ClassId, last: Entry | undefined): LatestScore | null {
-  if (!last) return null;
-  const piece = listOf(getAssessments(classId)).find(row => fieldsOf(row)['id'] === last['assessmentId']);
+const competenciesOf = (classId: ClassId) => layer().things.list(classId, 'competency');
+
+function standingOf(
+  classId: ClassId,
+  grades: Grades,
+  student: StudentId,
+  competency: ReturnType<typeof competenciesOf>[number],
+): CompetencyStanding {
+  const { id, name } = competency;
+  const scores = grades.evidence(student, id);
+  const last = scores.at(-1);
+  const heading = headingOf(competency);
+  const notes = layer().observations.list(classId);
   return {
-    score: scoreOf(last, piece),
-    title: textOf(fieldsOf(piece)['title']),
-    day: formatDate(textOf(last['date'])).replace(/, \d{4}$/, ''),
+    id,
+    name: heading,
+    shortName: shortHeadingOf(competency),
+    wording: name === heading ? '' : name,
+    hasWording: true,
+    now: levelIn(grades.of, grades.competency(student, id)),
+    moved: movedIn(
+      grades.of,
+      scores.map(({ piece, value }) => ({ day: piece.date, value })),
+    ),
+    scores: scores.length,
+    observations: notes.filter(note => note.student === student && note.competency === id).length,
+    latest: last
+      ? {
+          score: scoreOf(grades, student, last),
+          title: layer().work.read(classId, last.piece.id)?.title ?? '',
+          day: formatShortDate(last.piece.date),
+        }
+      : null,
+    isOverridden: grades.setByHand(student, id) !== null,
   };
 }
-
-/** Where a run of scores began, and where it is now. */
-export function movedOver(classId: ClassId, entries: readonly Entry[]): CompetencyStanding['moved'] {
-  const scores = entries.map(({ date, score }) => ({ t: _dayNum(textOf(date)), v: numberOf(score) ?? 0 }));
-  const run = startAndNow(scores.filter(({ t }) => !Number.isNaN(t))); // an undated one has no place in time
-  return run && { from: levelOf(classId, run.start), to: levelOf(classId, run.now) };
-}
-
-/** The scores that count toward one line of the learning map, the oldest first. */
-export const entriesOn = (classId: ClassId, studentId: StudentId, lineId: string): readonly Entry[] =>
-  listOf(getTagScores(classId, studentId, lineId))
-    .map(fieldsOf)
-    .filter(({ score }) => Number(score) > 0)
-    .sort((a, b) => textOf(a['date']).localeCompare(textOf(b['date'])));
-
-function standingOf(classId: ClassId, studentId: StudentId, section: unknown): CompetencyStanding {
-  const { id, name, shortName, tags } = fieldsOf(section);
-  const { id: tagId, label } = fieldsOf(listOf(tags)[0]);
-  const [sectionId, tag] = [textOf(id), textOf(tagId)];
-  const entries = tag ? entriesOn(classId, studentId, tag) : [];
-  const about = notesOf(classId, studentId).filter(note => tag && note['competencyId'] === tag);
-  return {
-    id: toCompetencyId(sectionId),
-    name: textOf(name),
-    shortName: textOf(shortName) || textOf(name),
-    wording: label === name ? '' : textOf(label),
-    hasWording: tag !== '',
-    now: levelOf(classId, getSectionProficiency(classId, studentId, sectionId)),
-    moved: movedOver(classId, entries),
-    scores: entries.length,
-    observations: about.length,
-    latest: latestOf(classId, entries.at(-1)),
-    isOverridden: getSectionOverride(classId, studentId, sectionId) !== null,
-  };
-}
-
-const idsOf = (sections: unknown) => listOf(sections).map(row => toCompetencyId(fieldsOf(row)['id']));
 
 export const readCompetencyStandings = kept((classId: ClassId, studentId: StudentId): CompetencyStandings => {
-  const { groups, ungrouped } = fieldsOf(getGroupedSections(classId));
+  const grades = classGrades(classId);
+  if (!grades) return { method: '', competencies: [], folders: [], loose: [] };
+  const all = competenciesOf(classId);
+  const named = layer().things.list(classId, 'folder');
+  const idsIn = (isIn: (folder: FolderId | null) => boolean): readonly CompetencyId[] =>
+    all.filter(({ folder }) => isIn(folder)).map(({ id }) => id);
+  const folders = named.map(({ id, name, isOne }) => ({
+    name,
+    now: levelIn(grades.of, grades.folder(studentId, id)),
+    note: folderNote(grades.of, isOne),
+    competencies: idsIn(folder => folder === id),
+  }));
   return {
-    method: describeCalcMethod(classId),
-    competencies: listOf(getSections(classId)).map(section => standingOf(classId, studentId, section)),
-    folders: listOf(groups)
-      .map(fieldsOf)
-      .filter(({ sections }) => listOf(sections).length)
-      .map(({ group, sections }) => {
-        const { id, name } = fieldsOf(group);
-        return {
-          name: textOf(name),
-          now: levelOf(classId, getGroupProficiency(classId, studentId, textOf(id))),
-          note: folderAverageNote(classId, textOf(id)),
-          competencies: idsOf(sections),
-        };
-      }),
-    loose: idsOf(ungrouped),
+    method: methodText(grades.of),
+    competencies: all.map(each => standingOf(classId, grades, studentId, each)),
+    folders: folders.filter(({ competencies }) => competencies.length),
+    loose: idsIn(folder => !named.some(({ id }) => id === folder)),
   };
 });

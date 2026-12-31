@@ -51,7 +51,7 @@ export function useNewAssessment(about: FormFor) {
   const { classId, draft, editing } = form;
   const isTyped = isFilledIn(draft, form.first);
   const stops = useStops(form);
-  useEffect(() => onChange(({ data, moved }) => data && setForm(now => withNews(now, moved))), []);
+  useEffect(() => onChange(({ data }) => data && setForm(now => withNews(now))), []);
   const change = (change: Change | ((now: AssessmentDraft) => Change)) => {
     // On the latest, which may hold news of the class that is not drawn yet.
     const next = (now: AssessmentForm) =>

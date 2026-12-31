@@ -4,9 +4,6 @@
 import { ask, quoted } from './local-database.js';
 import { heard, leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
 
 leavesNothing(test);
 

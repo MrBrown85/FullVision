@@ -4,15 +4,8 @@
  * "Private". Generate quotes no observation at all (Colin, Oct 30).
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-
-const CID = 'f1111111-1111-4111-8111-1111111111aa';
-const SID = 'f3333333-3333-4333-8333-3333333333aa';
-const ST = { id: SID, firstName: 'Ada', lastName: 'Lovelace' };
-
-function ob(id, sentiment, text, day) {
-  return { id, text, sentiment, dims: [], date: day, created: day + 'T18:00:00.000Z' };
-}
+import './helpers/page-names.js';
+import { describe, expect, it } from 'vitest';
 
 describe('isPrivateObservation', () => {
   it('is true for Concern and Note only', () => {
@@ -29,41 +22,6 @@ describe('isPrivateObservation', () => {
     expect(obsPrivateLabelHtml({ sentiment: 'concern' })).toContain('obs-private');
     expect(obsPrivateLabelHtml({ sentiment: 'growth' })).toBe('');
     expect(obsPrivateLabelHtml({})).toBe('');
-  });
-});
-
-describe('printed blocks', () => {
-  beforeEach(() => {
-    localStorage.clear();
-    if (typeof COURSES === 'undefined') globalThis.COURSES = {};
-    COURSES[CID] = { id: CID, name: 'Science 8', gradingSystem: 'proficiency' };
-    if (_cache.observations) delete _cache.observations[CID];
-    saveQuickObs(CID, {
-      [SID]: [
-        ob('c', 'concern', 'Meeting with her parents Friday.', '2026-10-05'),
-        ob('n', 'note', 'Away on vacation next week.', '2026-10-06'),
-        ob('s', 'strength', 'Led the lab group.', '2026-10-07'),
-        ob('g', 'growth', 'Check the units.', '2026-10-08'),
-        ob('u', null, 'Asked a good question.', '2026-10-09'),
-      ],
-    });
-  });
-  afterEach(() => {
-    delete COURSES[CID];
-  });
-
-  it('the Observations block skips private observations', () => {
-    const html = ReportBlocks.renderBlockObservations(CID, ST);
-    expect(html).toContain('Led the lab group.');
-    expect(html).toContain('Check the units.');
-    expect(html).toContain('Asked a good question.');
-    expect(html).not.toContain('Meeting with her parents');
-    expect(html).not.toContain('vacation');
-  });
-
-  it('the Observations block is empty when every observation is private', () => {
-    saveQuickObs(CID, { [SID]: [ob('c', 'concern', 'Private one.', '2026-10-05')] });
-    expect(ReportBlocks.renderBlockObservations(CID, ST)).toBe('');
   });
 });
 

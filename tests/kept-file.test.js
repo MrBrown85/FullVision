@@ -23,63 +23,6 @@ const text = s =>
     .replace(/\s+/g, ' ')
     .trim();
 
-describe('shared/kept-file.ts: the grader', () => {
-  const load = flag => {
-    const ctx = context(flag);
-    runInNewContext(appSource('shared/kept-file.ts'), ctx);
-    return ctx.window.KeptFile;
-  };
-  const PAPER = 'Handed in on paper. Grade it from the paper.';
-  const SUB = { id: 'sub-1', files: [], writing: null, kept: { kind: 'pages', bytes: 4800 } };
-
-  it('a kept file shows to the teacher whatever the flag says (the flag gates only what a student is offered)', () => {
-    expect(load(false).paneOr('c1', SUB, PAPER)).toBe(load(true).paneOr('c1', SUB, PAPER));
-    expect(load(false).words(SUB)).toBe('Pages File');
-  });
-
-  it('work handed in on paper: the grader’s own box, exactly as before', () => {
-    expect(load(false).paneOr('c1', { id: 'p', files: [], on_paper: true }, PAPER)).toBe(
-      '<div class="grader-work-empty"><p>' + PAPER + '</p></div>',
-    );
-  });
-
-  it('a Pages file, named, with its plain line and its download', () => {
-    const K = load(true);
-    const pane = K.paneOr('c1', SUB, PAPER);
-    expect(text(pane)).toBe(
-      'Pages File It can’t be marked up in FullVision. Download it to read it in Pages. Download the Pages File',
-    );
-    expect(pane).toContain('aria-label="Pages File"');
-    expect(pane).toContain('data-kept-sub="sub-1"');
-    expect(K.words(SUB)).toBe('Pages File');
-    expect(text(K.paneOr('c1', { ...SUB, kept: { kind: 'doc' } }, PAPER))).toContain('Download the Word File');
-  });
-
-  it('a PowerPoint, Excel, Keynote or Numbers file: named, with its download (2026121901)', () => {
-    const K = load(true);
-    const pane = K.paneOr('c1', { ...SUB, kept: { kind: 'pptx', bytes: 90000 } }, PAPER);
-    expect(text(pane)).toBe(
-      'PowerPoint File It can’t be marked up in FullVision. Download it to read it in PowerPoint. Download the PowerPoint File',
-    );
-    expect(pane).toContain('data-kept-kind="pptx"');
-    expect(K.words({ kept: { kind: 'xlsx' } })).toBe('Excel File');
-    expect(K.words({ kept: { kind: 'numbers' } })).toBe('Numbers File');
-  });
-
-  it('anything else is the grader’s own box (no kept, a kind it does not know)', () => {
-    const K = load(true);
-    for (const sub of [{ id: 'x', files: [] }, { id: 'x', kept: { kind: 'docx' } }, null]) {
-      expect(K.paneOr('c1', sub, PAPER)).toBe('<div class="grader-work-empty"><p>' + PAPER + '</p></div>');
-      expect(K.words(sub)).toBe('');
-    }
-  });
-
-  it('escapes what it is given', () => {
-    const K = load(true);
-    expect(K.paneOr('c"1', { id: '<s>', kept: { kind: 'doc' } }, PAPER)).not.toMatch(/<s>|c"1/);
-  });
-});
-
 describe('s/send-kept.ts: the student’s card and Hand In File Only', () => {
   const STEPS = 'Press and hold the words, tap Select All, then Copy. Return here and choose Paste Here.';
   const painted = [];

@@ -1,36 +1,15 @@
 /**
  * Class Settings, the app's own screen, on a linkedom page and signed in to cardServer (student-cards-server.js), for the
  * tests of students' cards. It is drawn whole: its tabs, its Confirm Box and what goes on the paper are the real ones.
- * The class itself is today's; its cards go through data-api/cards.ts or door/cards.ts (useDoor). Nothing here loads
- * teacher/.
  */
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
+import { openOnDoor, studentNamed } from './class-on-door.js';
 import { CLASS, settle, uuid } from './student-cards-server.js';
 
 export const OTHER_CLASS = uuid(2);
 const NodeEvent = globalThis.Event;
-
-/* The two doors. A test file puts `switched` in place of data-api/cards.ts (vi.mock), as a build for the live site puts
-   door/cards.ts there (scripts/new-door.mjs). */
-let inUse = null;
-let todays = null;
-export function switched(real) {
-  todays = inUse = real;
-  const through = Object.keys(real).map(name => [name, (...given) => inUse[name](...given)]);
-  // door/cards.ts takes this one from data-api/cards.ts.
-  return { ...Object.fromEntries(through), cardAddress: real.cardAddress };
-}
-export async function useDoor(name) {
-  if (name === 'data-api/cards.ts') {
-    inUse = todays;
-    return;
-  }
-  const { layer, openFor } = await import('../../door/parts.ts');
-  openFor({ ...layer(), classes: { read: () => [{ id: CLASS, role: 'owner' }], refresh: async () => [] } });
-  inUse = await import('../../door/cards.ts');
-}
 
 const realOnes = new Map();
 function put(name, value) {
@@ -89,18 +68,10 @@ function browserPage() {
   return { document, prints, squares, errors, putAway };
 }
 
-function classHere(id, name, students) {
-  COURSES[id] = { id, name, gradingSystem: 'proficiency', gradeLevel: '8' };
-  const courseConfigs = { student_page_enabled: true, return_grades: 'on_return' };
-  const none = { assessments: [], scores: {}, statuses: {}, rubrics: [], rubricChecks: {} };
-  for (const [field, value] of Object.entries({ ...none, students, courseConfigs })) {
-    _cache[field][id] = structuredClone(value);
-    if (_DATA_KEYS[field]) localStorage.setItem(`gb-${_DATA_KEYS[field]}-${id}`, JSON.stringify(value));
-  }
-  _classLoads[id] = true;
-  _workRead[id] = { at: Date.now() };
-  _setServerStudentPage(id, true);
-}
+const classHere = (id, name, students) => ({
+  ...{ id, fields: { name, grade: '8', studentPage: true, returns: 'on_return' } },
+  things: students.flatMap(each => studentNamed(each.id, each.firstName, each.lastName)),
+});
 
 /** Presses as a mouse or a keyboard does. */
 function click(document, button) {
@@ -156,11 +127,7 @@ export async function openPage({ server, students }) {
   const { document, prints, squares, errors, putAway } = browserPage();
   put('__ENV', { SUPABASE_URL: 'https://sb.test', SUPABASE_KEY: 'anon-key-for-tests' });
   put('fetch', server.fetch);
-  // Today's door sends what was printed, and an unlock, by the outbox, which waits for the internet.
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
-  _useSupabase = true;
-  classHere(CLASS, 'Science 8', students);
-  classHere(OTHER_CLASS, 'Science 9', []);
   if (!globalThis.qrcode) runInThisContext(readFileSync('vendor/qrcode.js', 'utf8'), { filename: 'vendor/qrcode.js' });
   const { createElement } = await import('react');
   const { createRoot } = await import('react-dom/client');
@@ -168,6 +135,7 @@ export async function openPage({ server, students }) {
   const { readClassDetails } = await import('../../data-api/classDetails.ts');
   // After the page's files, which bring the real client with them.
   put('getSupabase', () => server.client);
+  await openOnDoor(classHere(CLASS, 'Science 8', students), classHere(OTHER_CLASS, 'Science 9', []));
   const none = () => undefined;
   const ways = { onOpenGradebook: none, onOpenStudent: none, onGuard: none, onStep: none, onNew: none, onGone: none };
   let root = null;
@@ -201,14 +169,7 @@ export function closePage() {
     else delete globalThis[name];
   }
   realOnes.clear();
-  for (const id of [CLASS, OTHER_CLASS]) {
-    for (const held of [COURSES, _classLoads, _workRead, _serverStudentPage]) delete held[id];
-    for (const field of Object.values(_cache)) if (field && typeof field === 'object') delete field[id];
-  }
-  window.v2Queue.clear();
   delete navigator.onLine;
-  _forgetCardsPrintedHere();
-  _useSupabase = false;
   localStorage.clear();
   sessionStorage.clear();
 }

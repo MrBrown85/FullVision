@@ -4,9 +4,7 @@
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 import { endSignIn, FIRST, SECOND_CLASS, secondTeacher } from './second-teacher.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { SERVER, TEACHER } from './where.js';
 
 const QUIZ = 'Points Quiz';
 const PAGES = [

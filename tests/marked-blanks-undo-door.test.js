@@ -5,7 +5,7 @@
  * Dec 29, 2026).
  */
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'reef-class';
 const WORK = ['lab', 'quiz', 'essay'];
@@ -28,7 +28,6 @@ const given = [level('ash', 'essay'), status('birch', 'essay', 'excused')];
 
 let door, parts;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/blanks.ts')),
     ...(await import('../data-api/rowMarks.ts')),

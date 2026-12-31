@@ -18,11 +18,9 @@ import {
   openGrader,
   openGradebook,
   saved,
-  status,
   step,
 } from './new-grader.js';
 
-const PLATES = 'Plate Boundaries Explainer';
 const note = async (page, who, work = RUBRIC) => (await saved(page, who, work)).note;
 
 test.beforeEach(({ page }) => openDemo(page));
@@ -118,33 +116,4 @@ test('the comment is one line at rest, grows to 72 px, then scrolls, and moves n
   expect(await height()).toBe(line);
   await step(page, 'Previous').click();
   expect(await height()).toBe(72);
-});
-
-test('one status at a time, and Missing or Excused takes no level by key or click (M1 M4 M5 M6)', async ({ page }) => {
-  await openGradebook(page);
-  await openGrader(page, CECE, RUBRIC);
-  await status(page, 'Excused').click();
-  await expect(foot(page)).toContainText('Excused · Proficient (3.0)');
-  await level(page, 'Variable Identification', 'Emerging').click({ force: true });
-  await expect(page.getByRole('alert')).toContainText('Take off Missing or Excused');
-  await expect(card(page, 'Variable Identification').locator('../..')).toHaveCSS('opacity', '0.45');
-  await card(page, 'Variable Identification').focus();
-  await page.keyboard.press('1');
-  expect(await saved(page, CECE, RUBRIC)).toMatchObject({ scores: [3, 3, 3], status: 'EXC' });
-  await status(page, 'Late').click();
-  await expect(status(page, 'Excused')).toHaveAttribute('aria-pressed', 'false');
-  await level(page, 'Variable Identification', 'Emerging').click();
-  expect(await saved(page, CECE, RUBRIC)).toMatchObject({ scores: [1, 3, 3], status: 'LATE' });
-  // A double press would count once, so not at once.
-  await page.waitForTimeout(400);
-  await status(page, 'Late').click();
-  expect((await saved(page, CECE, RUBRIC)).status).toBeNull();
-  await page.keyboard.press('Escape');
-  // Nothing on it at all: each criterion takes a 0.
-  await openGrader(page, 'Mateo Cruz', PLATES);
-  await status(page, 'Missing').click();
-  const { scores, status: is } = await saved(page, 'Mateo Cruz', PLATES);
-  expect(is).toBe('NS');
-  expect(scores.length).toBeGreaterThan(0);
-  expect(scores.every(each => each === 0)).toBe(true);
 });

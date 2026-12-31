@@ -4,12 +4,11 @@
  * and a level given to one is their partner's too.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [ID, LAB] = ['pairs', 'lab'];
 let edit, each, typed, marks;
 beforeAll(async () => {
-  useDoor();
   edit = await import('../data-api/assessmentEdit.ts');
   each = await import('../data-api/eachStudent.ts');
   typed = await import('../data-api/typed.ts');

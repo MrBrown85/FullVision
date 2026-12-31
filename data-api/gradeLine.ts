@@ -1,12 +1,11 @@
-// One student's grade on each day some of their work counted, to today, for the line on their Overview. shared/calc.ts
-// reads each as the grade stood on that day.
+// One student's grade on each day some of their work counted, to today, for the line on their Overview.
+import { gradeOn } from '../layer/grades/over-time.ts';
+import { LETTERS, levelRead } from '../layer/grades/scale.ts';
+import { classWord } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, numberOf, textOf } from './check.ts';
-import { readToday } from './classObservations.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { courseGradeMode, gradeOverYear, levelWord, roundLevel } from '../shared/calc.ts';
-import { BC_LETTER_BANDS } from '../shared/constants.ts';
+import { classGrades } from './classGrades.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
+import { layer } from './parts.ts';
 import type { StudentPiece } from './studentPieces.ts';
 import { readPieces } from './studentPieces.ts';
 
@@ -32,38 +31,29 @@ export interface GradeLine {
 }
 
 /** Work that is assessed or missing, by the day of the work and not the day it was graded. */
-const isOn = (today: string) => (piece: StudentPiece) =>
-  piece.counts &&
-  piece.status !== 'excused' &&
-  piece.date !== '' &&
-  piece.date <= today &&
-  (piece.status === 'missing' || piece.isScored);
+const isOn =
+  (today: string) =>
+  ({ counts, status, date, isScored }: StudentPiece): boolean =>
+    counts && status !== 'excused' && date !== '' && date <= today && (status === 'missing' || isScored);
 
 export const readGradeLine = kept((classId: ClassId, studentId: StudentId): GradeLine => {
-  const today = readToday(classId);
+  const grades = classGrades(classId);
+  const today = layer().today(classId);
+  if (!grades) return { days: [], today, isByLevel: true, marks: [] };
+  const { of } = grades;
   const pieces = readPieces(classId, studentId).filter(isOn(today));
-  const days = [...new Set(pieces.map(({ date }) => date))].sort();
-  if (days.length && !days.includes(today)) days.push(today);
-  const isByLevel = courseGradeMode(classId) === 'proficiency';
+  const days = pieces.length ? [...new Set([...pieces.map(({ date }) => date), today])].sort() : [];
+  const isByLevel = of.style === 'proficiency';
   return {
-    days: gradeOverYear(classId, studentId, days).flatMap(value => {
-      const at = fieldsOf(value);
-      const [grade, level] = [numberOf(at['value']), numberOf(at['level']) ?? 0];
-      if (grade === null) return [];
-      const day = textOf(at['day']);
-      return {
-        day,
-        value: grade,
-        text: textOf(at['text']),
-        word: textOf(at['word']),
-        level: level > 0 ? roundLevel(level) : 0,
-        pieces: pieces.filter(({ date }) => date === day).map(({ id }) => id),
-      };
+    days: gradeOn(grades, studentId, days).flatMap(({ day, value, level, text }) => {
+      if (value === null) return [];
+      const those = pieces.filter(({ date }) => date === day).map(({ id }) => id);
+      return { day, value, text, word: classWord(of, level), level: level > 0 ? levelRead(level) : 0, pieces: those };
     }),
     today,
     isByLevel,
     marks: isByLevel
-      ? [1, 2, 3, 4].map(level => ({ value: level, name: textOf(levelWord(classId, level)) }))
-      : BC_LETTER_BANDS.map(({ min, label }) => ({ value: min, name: label })),
+      ? [1, 2, 3, 4].map(level => ({ value: level, name: classWord(of, level) }))
+      : LETTERS.map(({ min, letter }) => ({ value: min, name: letter })),
   };
 });

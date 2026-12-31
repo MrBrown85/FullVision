@@ -33,20 +33,6 @@ export var _autoUpdate = {
   /** @type {ReturnType<typeof setInterval> | null} */ retryTimer: null as ReturnType<typeof setInterval> | null,
 };
 
-/* Writes not yet sent, or sent and refused. */
-export function _autoUpdateOutboxBusy() {
-  if (typeof _hasUnsentWrites === 'function' && _hasUnsentWrites()) return true;
-  var q = window.v2Queue;
-  if (!q || typeof q.stats !== 'function') return false;
-  try {
-    var s = q.stats() as { queued?: number; deadLettered?: number; flushing?: boolean; loaded?: boolean };
-    // Not yet loaded (IndexedDB answers late): what waits is not known, so it counts as busy.
-    return (s.queued || 0) > 0 || (s.deadLettered || 0) > 0 || !!s.flushing || s.loaded === false;
-  } catch (e) {
-    return true;
-  }
-}
-
 export function _autoUpdateIsField(el: { isContentEditable?: boolean; tagName?: string } | null | undefined) {
   if (!el) return false;
   if (el.isContentEditable) return true;
@@ -98,7 +84,6 @@ export function _autoUpdateSafeNow(now: number) {
     var justShown = now - _autoUpdate.shownAt < AUTO_UPDATE_SHOWN_GRACE_MS;
     if (!justShown || _autoUpdate.inputAt >= _autoUpdate.shownAt) return false;
   }
-  if (_autoUpdateOutboxBusy()) return false;
   return !_autoUpdateEditing();
 }
 
@@ -118,7 +103,7 @@ export function _autoUpdateTry() {
 export function _autoUpdateMarkPending() {
   _autoUpdate.pending = true;
   if (_autoUpdateTry() || _autoUpdate.retryTimer) return;
-  // The outbox may empty while the tab sits hidden; look again now and then.
+  // What was being typed may be saved while the tab sits hidden; look again now and then.
   _autoUpdate.retryTimer = setInterval(_autoUpdateTry, AUTO_UPDATE_RETRY_MS);
 }
 
@@ -140,7 +125,7 @@ export function _autoUpdateCheck() {
 function _autoUpdateReleaseGone(e: Event) {
   e.preventDefault(); // this file's check, not the plain reload
   if (_autoUpdate.reloading) return;
-  if (_autoUpdateOutboxBusy() || _autoUpdateEditing()) _autoUpdateMarkPending();
+  if (_autoUpdateEditing()) _autoUpdateMarkPending();
   else _autoUpdateReload();
 }
 

@@ -1,7 +1,6 @@
 /**
  * Who can see what: a rubric handout goes to a student, so Print asks about a grade not returned yet. Where returning it doesn't
- * go through, nothing prints and nobody is marked printed. On the new layer the live site runs on, for the web's box and for
- * what the Mac app's box asks. tests/print-and-a-return-door.test.js is the same for Print Reports.
+ * go through, nothing prints and nobody is marked printed. On the new layer the live site runs on. tests/print-and-a-return-door.test.js is the same for Print Reports.
  */
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
@@ -50,10 +49,9 @@ beforeAll(async () => {
     ...(await import('../data-api/reportPrint.ts')),
     ...(await import('../data-api/rubricPrints.ts')),
     ...(await import('../data-api/talk.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../features/rubric-print/model/labels.ts')),
     ...(await import('../features/rubric-print/web/PrintRubrics.tsx')),
-    ...(await import('../features/rubric-print/web/printBox.ts')),
   };
   at.text = app.renderToStaticMarkup;
 });
@@ -210,51 +208,6 @@ it('while it waits for the server Print is off, and another choice or Cancel end
   }
 });
 
-/** What the Mac app's box asks, up to where `answers` run out: each question's words, and how it ended. */
-async function onTheMac(classId, answers, before = () => undefined) {
-  const wanted = app.openRubricBox(classId, ASKED);
-  const talk = app.rubricPrintAsked(classId, wanted);
-  const asked = [];
-  for (;;) {
-    const { ask, end } = await app.talkStep(talk);
-    if (end !== null) return { asked, end };
-    asked.push(ask.message);
-    await before(asked.length);
-    app.talkAnswered(talk, { button: answers[asked.length - 1], on: [], picked: {} });
-  }
-}
-
-it('the Mac app: printed when it is returned, and "failed" when the server refuses it', async () => {
-  const { classId, server } = await openClass('mac');
-  server.refuse(noReturn);
-  expect(await onTheMac(classId, ['return'])).toMatchObject({ end: 'failed' });
-  expect(stands(classId)).toBe('draft');
-  server.refuse(() => '');
-  expect(await onTheMac(classId, ['return'])).toMatchObject({ end: 'print' });
-  expect(stands(classId)).toBe('returned');
-});
-
-it('the Mac app, with no internet: it asks, and Yes prints unless the server has refused it since', async () => {
-  const cancelled = await openClass('mac-cancel');
-  cancelled.server.isOff = true;
-  const { asked, end } = await onTheMac(cancelled.classId, ['return', 'cancel']);
-  expect([asked[1], end]).toEqual([STALE, '']);
-
-  const yes = await openClass('mac-yes');
-  yes.server.isOff = true;
-  expect(await onTheMac(yes.classId, ['return', 'yes'])).toMatchObject({ end: 'print' });
-
-  const { classId, server } = await openClass('mac-late');
-  server.isOff = true;
-  const refusedSince = async question => {
-    if (question !== 2) return;
-    server.isOff = false;
-    server.refuse(noReturn);
-    await app.isUpToDate(classId);
-  };
-  expect(await onTheMac(classId, ['return', 'yes'], refusedSince)).toMatchObject({ end: 'failed' });
-});
-
 /** What an earlier press leaves: the Return on its way, and that print ended. Each answers with what lets the server answer. */
 const ENDED = {
   'No to the saved copy': async (classId, server) => {
@@ -315,17 +268,6 @@ it.each(Object.keys(ENDED))('Print again after %s: returned, it prints once and 
   expect(isPrinted(classId)).toBe(true);
 });
 
-it('the Mac app, Print again with the Return on its way: it asks as before, and refused it is "failed"', async () => {
-  const { classId, server } = await openClass('mac-again');
-  server.isOff = true;
-  await onTheMac(classId, ['return', 'cancel']);
-  expect(await onTheMac(classId, ['cancel'])).toEqual({ asked: [STALE], end: '' });
-  server.isOff = false;
-  server.refuse(noReturn);
-  expect(await onTheMac(classId, [])).toEqual({ asked: [], end: 'failed' });
-  expect(stands(classId)).toBe('draft');
-});
-
 /** Returned as Extending and marked again as Emerging, before the server has answered for the Return. */
 function returnThenMark(classId) {
   app.returnGrades(classId, 'root', ['ash']);
@@ -372,11 +314,6 @@ it('marked again with no internet, Print Without It: it asks, and Yes prints, wi
   at.answer(true);
   await vi.waitFor(() => expect(at.papers).toHaveLength(1));
   expect(hasGrade('Emerging')).toBe(false);
-  // The Mac app's box asks the same.
-  expect(await onTheMac(classId, ['without', 'yes'])).toMatchObject({
-    asked: [expect.any(String), STALE],
-    end: 'print',
-  });
 });
 
 it('marked again with its Return on its way, Return It, Then Print: refused, nothing prints', async () => {

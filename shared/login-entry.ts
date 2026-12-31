@@ -7,7 +7,6 @@
 
 import './html.ts';
 import './link-nav.js';
-import './class-copies.ts';
 import './app-level.ts';
 import './supabase.ts';
 import './sign-in.ts';

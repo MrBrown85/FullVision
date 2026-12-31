@@ -1,8 +1,7 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
 // is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
 import { expect, test } from '@playwright/test';
-import { isBrowsersOwn, NEW_APP, NO_WORKER } from './new-app.js';
-import { openDemo } from './new-app-demo.js';
+import { NO_WORKER } from './new-app.js';
 import {
   roster,
   pages,
@@ -23,8 +22,6 @@ import {
   paper,
   savedSetup,
 } from './new-print-reports.js';
-import qrcode from '../vendor/qrcode.js';
-import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
 test.use({ viewport: { width: 1440, height: 900 }, ...NO_WORKER });
 
@@ -79,190 +76,6 @@ test('This Student prints that student alone (Z2 P8)', async ({ page }) => {
   const [front, back] = await paper(page);
   expect(front).toContain('PriyaKaur');
   expect(back).toBe('');
-});
-
-test('with every part on, nothing a teacher or student said in private is on paper, and no code but the page’s own (AB11 U10 U21 U24 U25 Y15 Y16 Y20 Y21)', async ({
-  page,
-}) => {
-  test.slow();
-  await openDemo(page);
-  const seed = () => {
-    const change = (part, to) => {
-      const key = `gb-${part}-sci8`;
-      const value = JSON.parse(localStorage.getItem(key) ?? '{}');
-      localStorage.setItem(key, JSON.stringify(to(value) ?? value));
-    };
-    const day = new Date().toLocaleDateString('en-CA');
-    const note = (text, more) => ({ id: text, text, dims: [], created: day, date: day, ...more });
-    change('quick-obs', all => {
-      all.st1 = [
-        note('Shares her notes', { sentiment: 'strength' }),
-        note('Secret concern', { sentiment: 'concern' }),
-        note('Secret note', { sentiment: 'note' }),
-        note('Secret reflection', { context: 'reflection' }),
-        note('Secret from the Grader', { sentiment: 'strength', assignmentContext: { assessmentId: 'sci8a5' } }),
-      ];
-    });
-    change('overrides', () => ({ st1: { QP1: { level: 4, reason: 'Secret reason', date: day } } }));
-    change('students', all => {
-      all.find(({ id }) => id === 'st1').dateOfBirth = '2012-03-04';
-    });
-    change('questionnaires', all => {
-      for (const each of all) if (each.report_period) each.report_period = 2;
-    });
-    change('responses', all => {
-      const [shield, step] = [all['q-demo-nov'].st1[0].answers, all['q-demo-goal'].st1[0].answers];
-      shield['q-demo-nov-1'] = { num: null, text: 'Secret strength', json: ['Secret strength', '', '', ''] };
-      shield['q-demo-nov-3'].json = { levels: { PAR: 2, PPI: 3 }, why: { PAR: 'I forget to check on them.' } };
-      step['q-demo-goal-2'] = { num: null, text: 'Ask for the lab sheet early.', json: null };
-      step['q-demo-goal-5'] = { num: null, text: 'Secret step', json: null };
-      all['q-demo-about'].st1[0].answers['q-demo-about-8'].text = 'Secret from home';
-    });
-    const made = (aid, transcript, theirs) => {
-      const parts = [{ id: aid, name: 'One', by: 'st1', speakers: ['st1'], ms: 9000, keep: [[0, 9000]], peaks: [] }];
-      const link = { url: 'https://example.org/secret-link', at: day };
-      const said = (by, text) => text && { by, lines: [{ at: 1000, text }] };
-      const rec = { assessmentId: aid, parts, status: 'sent', link, transcript: said('students', transcript) };
-      return { aid, sid: 'st1', rec, comments: [], transcript: said('teacher', theirs) };
-    };
-    change('student-recordings', all => {
-      all.items = [made('sci8a5', 'Our plates moved apart.', null), made('sci8a16', null, 'Secret transcript')];
-    });
-  };
-  await page.evaluate(seed);
-  const parts = ['header', 'proficiency', 'legend', 'assessments', 'category-summary', 'course-grade'];
-  const more = [
-    'term-attendance',
-    'progress',
-    'next-steps',
-    'teacher-narrative',
-    'self-assessment',
-    'learner-dimensions',
-  ];
-  const forms = ['student-reflection-learning', 'student-reflection-habits', 'student-page', 'parent-response'];
-  const one = {
-    ...{ v: 1, setup: '', parts: [...parts, ...more, ...forms], options: { header: { studentPage: true } } },
-    feedback: { rubrics: true, comments: true, observations: true },
-  };
-  await page.evaluate(text => localStorage.setItem('gb-report-config-sci8', text), JSON.stringify({ one }));
-  await visit(page);
-  await pick(page, 'Cece Adeyemi');
-  const codes = pages(page).getByRole('img', { name: 'QR code for the Student Page' }).locator('path');
-  await expect(codes).toHaveCount(2);
-  const drawn = await codes.evaluateAll(all => all.map(at => at.getAttribute('d')));
-  const code = qrcode(1, 'L');
-  code.addData('HTTPS://FULLVISION.CA/S', 'Alphanumeric');
-  code.make();
-  const squares = [...Array(21).keys()].flatMap(y =>
-    [...Array(21).keys()].flatMap(x => (code.isDark(y, x) ? `M${x + 1},${y + 1}h1v1h-1z` : [])),
-  );
-  expect(drawn).toEqual([squares.join(''), squares.join('')]);
-
-  await bar(page).click();
-  await box(page)
-    .getByRole('button', { name: /^Print \d/ })
-    .click();
-  await button(page, 'Print Without Them')
-    .click({ timeout: 2000 })
-    .catch(() => {});
-  await isPrinting(page);
-  // Black and white, as it is photocopied.
-  const coloured = await page.locator('[data-paper-reports] [data-prints]').evaluate(at => {
-    const looks = ['color', 'backgroundColor', 'borderTopColor', 'borderBottomColor', 'fill'];
-    // A mixed one reads "color(srgb 0.88 0.88 0.88)".
-    const isGrey = value =>
-      /^(rgba?|color)\(/.test(value) &&
-      new Set((value.match(/[\d.]+/g) ?? []).slice(0, 3).map(part => Number(part).toFixed(2))).size === 1;
-    return [...at.querySelectorAll('*')].flatMap(each => {
-      const style = getComputedStyle(each);
-      return looks.map(look => style[look]).filter(value => value !== 'none' && !isGrey(value));
-    });
-  });
-  expect(coloured).toEqual([]);
-  const words = (await paper(page)).join(' ');
-  for (const said of ['Shares her notes', 'I forget to check on them.', 'Our plates moved apart.'])
-    expect(words).toContain(close(said));
-  expect(words).toContain(close('What I’ll do next').replace('’', "'"));
-  expect(words).toContain(close('Ask for the lab sheet early.'));
-  expect(words).not.toMatch(/secret/i);
-  expect(words).not.toMatch(/2012|March4|PositivePersonal|Beginning|example\.org/);
-});
-
-// What each is comes from docs/plans/reporting-print-parity.md (Y15, S25, S29, U7, U10): a report has its own term's.
-test('each report prints its own term’s observations, comment, attendance, habits, focus area and student’s words, and no other’s', async ({
-  page,
-}) => {
-  test.slow();
-  await openDemo(page);
-  const later = await page.evaluate(() => {
-    const read = part => JSON.parse(localStorage.getItem(`gb-${part}-sci8`));
-    const keep = (part, value) => localStorage.setItem(`gb-${part}-sci8`, JSON.stringify(value));
-    const [fall, winter] = read('courseconfig').reportingTerms;
-    const seen = (text, day) => ({ id: text, text, dims: [], sentiment: 'strength', created: day, date: day });
-    keep('quick-obs', {
-      ...read('quick-obs'),
-      st1: [
-        seen('Fall begins', fall.starts_on),
-        seen('Fall ends', fall.ends_on),
-        seen('Winter begins', winter.starts_on),
-        seen('Before the year', '2020-10-01'),
-      ],
-    });
-    const habits = rating =>
-      Object.fromEntries(['completes', 'ready', 'others', 'part', 'feedback', 'devices'].map(key => [key, rating]));
-    const ratings = read('term-ratings');
-    ratings.st1 = {
-      'term-1': { narrative: 'Fall comment.', habits: habits(1), absences: 31, lates: 12, focusSectionId: 'QP4' },
-      'term-2': { narrative: 'Winter comment.', habits: habits(4), absences: 74, lates: 45, focusSectionId: 'PA5' },
-    };
-    keep('term-ratings', ratings);
-    const all = read('scores');
-    for (const score of all.st1) score.reportNote = 'Only for the comment';
-    keep('scores', all);
-    const isLater = ({ id, date, rubricId }) =>
-      rubricId && date > fall.ends_on && all.st1.some(({ assessmentId }) => assessmentId === id);
-    return read('assessments').find(isLater).title;
-  });
-  const parts = ['header', 'term-attendance', 'progress', 'teacher-narrative', 'self-assessment', 'learner-dimensions'];
-  const options = { 'learner-dimensions': { desc: false, scale: false }, progress: { list: false } };
-  const feedback = { rubrics: true, comments: true, observations: true };
-  const one = { v: 1, setup: '', parts, options, feedback };
-  await page.evaluate(text => localStorage.setItem('gb-report-config-sci8', text), JSON.stringify({ one }));
-  await visit(page);
-  await pick(page, 'Cece Adeyemi');
-
-  /** The words on the paper of one report. */
-  const print = async name => {
-    await page.getByLabel('Report', { exact: true }).and(page.locator('select')).selectOption({ label: name });
-    await expect(part(page, 'header')).toContainText(name);
-    await bar(page).click();
-    await box(page)
-      .getByRole('button', { name: /^Print \d/ })
-      .click();
-    await isPrinting(page);
-    const words = (await paper(page)).join(' ');
-    await printed(page);
-    return words;
-  };
-  const own = {
-    'Term 1': [
-      ...['Fall begins', 'Fall ends', 'Fall comment.', 'Classes Absent 31', 'Times Late 12', 'Rarely'],
-      ...['Progress: Hypotheses', 'I set goals but I forget to check on them.'],
-    ],
-    'Term 2': [
-      ...['Winter begins', 'Winter comment.', 'Classes Absent 43', 'Times Late 33', 'Consistently'],
-      ...['Progress: Drawing Conclusions', later],
-    ],
-  };
-  const never = ['Before the year', 'Only for the comment'];
-  for (const [name, other] of [
-    ['Term 1', 'Term 2'],
-    ['Term 2', 'Term 1'],
-  ]) {
-    const words = await print(name);
-    for (const said of own[name]) expect.soft(words, name).toContain(close(said));
-    for (const said of [...own[other], ...never]) expect.soft(words, name).not.toContain(close(said));
-  }
 });
 
 test('a grade not returned yet is left out, and is asked about before it is returned (Z13 Z14 Z15)', async ({
@@ -622,46 +435,3 @@ test('words still being typed for a form are saved when Back, a link or a reload
   await visit(page);
   expect(await title()).toBe('How I Work');
 });
-
-for (const [name, tab, words] of [
-  ['Print Reports', 'progress', 'Alice Anderson'],
-  ['Write Comments', 'questionnaire', 'Teacher Comment'],
-])
-  test(`${name}, opened by its address, waits to hear which grades are returned`, async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', error => isBrowsersOwn(error) || errors.push(error.message));
-    await server(page, workSeed(1), 0);
-    await page.addInitScript(
-      ([cid, student, piece, tag]) => {
-        const score = { id: 'e1', assessmentId: piece, tagId: tag, score: 3, date: '2026-11-03', type: 'summative' };
-        localStorage.setItem(`gb-scores-${cid}`, JSON.stringify({ [student]: [score] }));
-        const { rpc } = window._supabase;
-        const heard = new Promise(done => (window.__hear = done));
-        if (!sessionStorage.getItem('e2e-holds')) window.__hear();
-        window._supabase.rpc = async (name, params) => {
-          if (name === 'list_course_grade_returns') await heard;
-          return rpc(name, params);
-        };
-      },
-      [CID, ALICE, id(1000), id(51)],
-    );
-    const main = page.getByRole('main');
-    const waits = async () => {
-      await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
-      await expect(main).toContainText('Loading');
-      await page.evaluate(() => window.__hear());
-      await expect(main).toContainText(words);
-      expect(errors).toEqual([]);
-    };
-    // A class opened before is drawn from its saved copy, before the server has said.
-    // Its inbox's picture is waited for: Safari reports one cut off as the page is left as an error.
-    const picture = page.waitForResponse(/\/storage\/sign\/.*(?<!thumb)\.jpg$/).then(answer => answer.finished());
-    await page.goto(`${NEW_APP}/dashboard`);
-    await expect.poll(() => page.evaluate(cid => window._savedCopyUsable?.(cid), CID)).toBe(true);
-    await picture;
-    await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'yes'));
-    await page.goto(`${NEW_APP}/reports?course=${CID}&tab=${tab}`);
-    await waits();
-    await page.reload();
-    await waits();
-  });

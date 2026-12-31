@@ -5,7 +5,6 @@ import { detailBoxes, detailRefusalSays } from '../model/details.ts';
 
 const CLASS: ClassDetails = {
   id: toClassId('c1'),
-  firstId: 'c1',
   name: 'Science 8',
   block: 'Lunch club',
   blockLabel: 'Lunch club',

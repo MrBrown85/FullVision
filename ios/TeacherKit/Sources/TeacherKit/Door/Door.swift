@@ -1,6 +1,6 @@
 import Foundation
 
-/// The one way a Mac or iPad screen reads or saves anything (docs/data-api.md). It asks data-api/, which runs in the
+/// The one way a screen reads or saves anything (docs/data-api.md). It asks data-api/, which runs in the
 /// engine. Its types and calls are made from data-api/ (Door+Made.swift).
 public struct Door: Asked {
   static let name = "FullVisionDoor"
@@ -107,6 +107,3 @@ extension Asked {
 /// An id. Each kind is a type of its own, so a class's id can't be handed over as a student's.
 public protocol DoorId: RawRepresentable, Hashable, Codable, CodingKeyRepresentable, Sendable where RawValue == String {
 }
-
-/// A list by these crosses as an object, by its words.
-extension Rules.PieceFilter: CodingKeyRepresentable {}

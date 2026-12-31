@@ -14,13 +14,14 @@ function placeOf(file, root) {
 /** Which folders each folder may import from, besides itself. */
 const MAY_IMPORT = {
   'data-api': ['shared', 'layer'],
-  door: ['data-api', 'layer', 'shared'],
   ui: [],
   features: ['data-api', 'ui'],
   app: ['data-api', 'ui', 'features'],
 };
 
 function layerProblem(from, to) {
+  // A made-up class to try a page's rules on (tests/helpers/made-class.ts).
+  if (from.part === 'tests' && to.top === 'tests') return null;
   if (from.top === 'features' && to.top === 'features') {
     if (from.feature !== to.feature)
       return 'A feature never imports another feature. Move what both need to ui/ or data-api/.';
@@ -57,35 +58,6 @@ const layers = {
       ExportAllDeclaration: n => check(n, n.source),
       ImportExpression: n => check(n, n.source),
       TSImportType: n => check(n, n.source || (n.argument && n.argument.literal) || n.argument),
-    };
-  },
-};
-
-const isShared = spec => /^\.\.\/shared\//.test(spec);
-const starts = spec => spec === './layer.ts';
-/** `import type`, and `import { type A }` with nothing else in it, load nothing. */
-const isTypes = n =>
-  n.importKind === 'type' ||
-  n.exportKind === 'type' ||
-  (n.specifiers?.length > 0 && n.specifiers.every(s => (s.importKind ?? s.exportKind) === 'type'));
-
-/** shared/'s files need an order, which only data-api/layer.ts knows: one loaded ahead of it can start with half of what
-    it uses missing. */
-const startLayer = {
-  create(context) {
-    const { top } = placeOf(context.filename, rootOf(context));
-    if (top !== 'data-api' || /(^|[\\/])layer\.ts$/.test(context.filename)) return {};
-    return {
-      Program({ body }) {
-        const loads = body.filter(n => n.source && !isTypes(n));
-        const first = loads.findIndex(n => isShared(n.source.value));
-        const layer = loads.findIndex(n => starts(n.source.value));
-        if (first >= 0 && (layer < 0 || layer > first))
-          context.report({
-            node: loads[first],
-            message: "Put import './layer.ts'; above this: it starts shared/ in the order its files need.",
-          });
-      },
     };
   },
 };
@@ -257,7 +229,6 @@ export default {
   meta: { name: 'house' },
   rules: {
     layers,
-    'start-layer': startLayer,
     'no-global': noGlobal,
     'named-ids': namedIds,
     'no-raw-html': noRawHtml,

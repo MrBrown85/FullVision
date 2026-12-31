@@ -21,8 +21,7 @@ describe('the build under test', () => {
     expect(read('scripts/e2e-server.mjs')).toContain('const DIST = join(ROOT, distFolder());');
     const config = read('playwright.config.js');
     expect(config).toContain("command: 'npm run build:e2e && node scripts/e2e-server.mjs'");
-    // Today's app is on today's layer, whichever the run is on (FV_LAYER, docs/testing.md).
-    expect(config).toContain("env: { ...process.env, PORT: String(PORT), FV_LAYER: '' }");
+    expect(config).toContain('env: { ...process.env, PORT: String(PORT) }');
     expect(config).toContain('reuseExistingServer: !process.env.CI && !process.env.PORT');
     const perf = read('playwright.perf.config.js');
     expect(perf).toContain("command: 'npm run build:e2e && node scripts/e2e-server.mjs'");

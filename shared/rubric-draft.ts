@@ -83,7 +83,7 @@ export const RubricDraft = (function () {
     return _withSaved(_drafted(tag), saved);
   }
 
-  function _drafted(tag: FvTag | null | undefined): import('../types/strict/L0-04').LevelDraft {
+  function _drafted(tag: Partial<FvTag> | null | undefined): import('../types/strict/L0-04').LevelDraft {
     var statements = statementsOf(tag);
     if (!statements.length) {
       return {
@@ -190,7 +190,7 @@ export const RubricDraft = (function () {
      things up so this stays pure. Returns [{ key, level, text }]. */
   function savedEntries(
     rubric: FvRubric | null | undefined,
-    getTag: (id: string) => FvTag | null | undefined,
+    getTag: (id: string) => Partial<FvTag> | null | undefined,
     getSaved: (key: string) => import('../types/strict/L0-04').SavedWording | null | undefined,
   ) {
     var out: { key: string; level: number; text: string }[] = [];

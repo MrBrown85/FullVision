@@ -1,12 +1,11 @@
-// What a student said of themselves in the class's questionnaires: About Me, the Goal Check-In and their reflections. All
-// of it is the student's own words. An answer meant only for the teacher is `note`, and never among the rest.
+// What a student said of themselves in the class's questionnaires: About Me, the Goal Check-In and their reflections.
 import { kept } from './changes.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
+import { entriesOf } from './voiceEntries.ts';
 import type { Fields } from './check.ts';
 import { fieldsIfAny, fieldsOf, listIfAny, listOf, numberOf, textOf } from './check.ts';
-import type { ClassId, StudentId } from './ids.ts';
-import './layer.ts';
 import { CONFIDENCE_LABELS, CORE_COMPETENCIES } from '../shared/constants.ts';
-import { Questionnaires } from '../shared/questionnaires.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 
 interface QuestionAnswered {
@@ -92,15 +91,10 @@ export interface Voice {
   readonly sent: readonly SentAnswers[];
 }
 
-const hasAsked = (classId: ClassId, kind: string): boolean =>
-  Questionnaires.list(classId).some(asked => {
-    const { kind: of, is_on: isOn } = fieldsOf(asked);
-    return of === kind && Boolean(isOn);
-  });
-
 export const coreNameOf = (id: string): string => CORE_COMPETENCIES.find(core => core.id === id)?.label ?? id;
 
 const promptOf = (item: Fields): string => textOf(fieldsOf(item['q'])['prompt']);
+
 const kindOf = (item: Fields): string => textOf(fieldsOf(item['q'])['kind']);
 
 /** An answer as the ready-made questionnaires keep it: words, or a list of choices. */
@@ -108,6 +102,7 @@ function plainWords(value: unknown): string {
   const { text, json } = fieldsOf(value);
   return textOf(text).trim() ? textOf(text) : listIfAny(json).map(textOf).join(', ');
 }
+
 const saidIn = (item: unknown): string => plainWords(fieldsOf(item)['v']);
 
 const READY_MADE = ['text', 'choice', 'short_set', 'scale4', 'goal_status', 'core_pick'];
@@ -243,7 +238,7 @@ const sentOf = (entry: Fields): SentAnswers => ({
 });
 
 /** `sent`: the student's answers as StudentVoice.entries has them, the newest first. */
-export function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAboutOn: boolean): Voice {
+function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAboutOn: boolean): Voice {
   const { about, checkin, reflections } = StudentVoice.profile(sent);
   return {
     isAboutOn,
@@ -254,6 +249,9 @@ export function voiceIn(sent: Parameters<typeof StudentVoice.profile>[0], isAbou
   };
 }
 
-export const readVoice = kept((classId: ClassId, studentId: StudentId): Voice =>
-  voiceIn(StudentVoice.entries(classId, studentId), hasAsked(classId, 'about_me')),
-);
+export const readVoice = kept((classId: ClassId, studentId: StudentId): Voice => {
+  const isAboutOn = layer()
+    .forms.list(classId)
+    .some(({ kind, isOn }) => kind === 'about_me' && isOn);
+  return voiceIn(entriesOf(classId, studentId), isAboutOn);
+});

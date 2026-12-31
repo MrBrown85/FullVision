@@ -1,45 +1,31 @@
 // Course Percentage, and Points and Proficiency: the categories and their weights, how the % is shown, and what each score
-// counts as. They are changed together and saved together. shared/calc.ts works out every percent and letter.
-import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { ClassChange, GradeMove } from './classMoves.ts';
+// counts as. They are changed together and saved as one change.
+import type { Scale } from './percentScale.ts';
+import { stored, toScale } from './percentScale.ts';
+import { editsOf } from '../layer/things.ts';
+import { editsTo } from '../layer/whole.ts';
+import type { Edits } from './asIf.ts';
+import { classEdits, saveEdits } from './asIf.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import { readTerms } from './classes.ts';
+import type { GradeMove } from './classMoves.ts';
 import { gradeMoves } from './classMoves.ts';
-import { saveSettings } from './gradingSetup.ts';
-import type { AssessmentId, CategoryId, ClassId } from './ids.ts';
-import { toAssessmentId, toCategoryId } from './ids.ts';
-import './layer.ts';
-import { countsAsStepPercents, getRoundWholePercent, percentageToLetter, pointsToProf } from '../shared/calc.ts';
-import { BC_LETTER_BAND_PERCENTS, COUNTS_AS_STEPS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
-import { _assessmentSaveQueue, getAssessments, saveAssessments } from '../shared/data-assessments.ts';
-import {
-  categoryCalcMode,
-  getAssessmentCategoryId,
-  getCategories,
-  getCategoryDraft,
-  saveCategories,
-  saveCategoryDraft,
-} from '../shared/data-categories.ts';
-import { getGradingScale, getReportingTerms } from '../shared/data-courses-terms.ts';
-import { uid } from '../shared/data-utilities.ts';
-import { courseToday } from '../shared/data.ts';
+import type { CategoryId, ClassId, AssessmentId } from './ids.ts';
+import { layer } from './parts.ts';
 import { isSame } from './same.ts';
+
+export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from './percentScale.ts';
+export type { Scale } from './percentScale.ts';
 
 /** points: adds up every assessment's points. percent: each assessment counts the same. */
 export type CategoryMode = 'points' | 'percent';
+
 export interface WeightedCategory {
   readonly id: CategoryId;
   readonly name: string;
   readonly weight: number;
   readonly mode: CategoryMode;
-}
-
-/** Where Developing, Proficient and Extending start on a points score, and what each step a teacher set counts as in the
-    course %: '1' to '4', '3+', '2-'. A + or − left out sits between its neighbours. */
-export interface Scale {
-  readonly starts: readonly number[];
-  readonly percents: Readonly<Record<string, number>>;
 }
 
 export interface PercentSetup {
@@ -49,85 +35,11 @@ export interface PercentSetup {
   readonly scale: Scale;
 }
 
-const modeOf = (category: unknown): CategoryMode =>
-  categoryCalcMode(fieldsOf(category)) === 'percent' ? 'percent' : 'points';
-
-const toCategory = (row: Fields): WeightedCategory => ({
-  id: toCategoryId(row['id']),
-  name: textOf(row['name']),
-  weight: numberOf(row['weight']) ?? 0,
-  mode: modeOf(row),
-});
-
-/** calc.ts's own steps, whatever is stored. */
-function stepsOf(percents: Fields): readonly number[] {
-  const numbers = Object.entries(percents).map(([key, percent]) => [key, numberOf(percent)] as const);
-  return listOf(countsAsStepPercents(Object.fromEntries(numbers))).map(step => numberOf(step) ?? 0);
-}
-
-/** A class's own scale, or the usual one. */
-export function toScale(stored: unknown): Scale {
-  const { boundaries, percents } = fieldsOf(stored);
-  const rows = listOf(boundaries ?? DEFAULT_GRADING_SCALE.boundaries).map(fieldsOf);
-  const steps = stepsOf(fieldsOf(percents ?? DEFAULT_GRADING_SCALE.percents));
-  const own = COUNTS_AS_STEPS.flatMap(({ key }, at) =>
-    key.length === 1 || numberOf(fieldsOf(percents)[key]) !== null ? [[key, steps[at] ?? 0] as const] : [],
-  );
-  return {
-    starts: [2, 3, 4].map(level => numberOf(rows.find(row => row['proficiency'] === level)?.['min']) ?? 0),
-    percents: Object.fromEntries(own),
-  };
-}
-
-const placeOf = (row: Fields): number => numberOf(row['displayOrder']) ?? 0;
-
-export const readPercentSetup = kept((classId: ClassId): PercentSetup => {
-  const rows = listOf(getCategories(classId)).map(fieldsOf);
-  return {
-    categories: rows.sort((one, other) => placeOf(one) - placeOf(other)).map(toCategory),
-    isWhole: Boolean(getRoundWholePercent(classId)),
-    scale: toScale(getGradingScale(classId)),
-  };
-});
-
-/** What every step counts as, the lowest first: 1, 1+, 2−, 2, 2+, 3−, 3, 3+, 4−, 4. */
-export const stepPercents = ({ percents }: Scale): readonly number[] => stepsOf(percents);
-/** The proficiency a percent shows as, 1 to 4. */
-export const levelAt = (percent: number, scale: Scale): number =>
-  numberOf(pointsToProf(percent, 100, stored(scale))) ?? 0;
-/** "B" */
-export const letterAt = (percent: number): string => textOf(percentageToLetter(percent));
-export const bcBands = (): Readonly<Record<string, number>> => ({ ...BC_LETTER_BAND_PERCENTS });
-export const defaultScale = (): Scale => toScale(DEFAULT_GRADING_SCALE);
-
-/** As the data layer keeps it. */
-export function stored({ starts, percents }: Scale, labels: unknown = null) {
-  const [two = 0, three = 0, four = 0] = starts;
-  const boundaries = [
-    { min: four, proficiency: 4 },
-    { min: three, proficiency: 3 },
-    { min: two, proficiency: 2 },
-    { min: 0, proficiency: 1 },
-  ];
-  return { boundaries, percents: { ...percents }, labels };
-}
-
-export const newCategoryId = (): CategoryId => toCategoryId(uid());
-
 export interface CategorizedWork {
   readonly id: AssessmentId;
   /** Null for none, or one that is gone. */
   readonly categoryId: CategoryId | null;
 }
-
-/** Every assessment, drafts too, with its category. */
-export const readCategorized = kept((classId: ClassId): readonly CategorizedWork[] => {
-  const ids = readPercentSetup(classId).categories.map(({ id }) => id);
-  return listOf(getAssessments(classId)).map(row => {
-    const id = textOf(getAssessmentCategoryId(fieldsOf(row)));
-    return { id: toAssessmentId(fieldsOf(row)['id']), categoryId: ids.find(each => each === id) ?? null };
-  });
-});
 
 /** What Save changes. Null for a part left as it is. */
 export interface PercentChange {
@@ -137,76 +49,6 @@ export interface PercentChange {
   readonly isWhole: boolean | null;
   readonly scale: Scale | null;
 }
-
-export const categoryRows = (categories: readonly WeightedCategory[]) =>
-  categories.map(({ id, name, weight, mode }, at) => ({
-    id,
-    name: name.trim(),
-    weight,
-    displayOrder: at,
-    calcMode: mode,
-  }));
-
-export function movedWork(classId: ClassId, moves: readonly CategorizedWork[]) {
-  const to = new Map<unknown, CategoryId | null>(moves.map(({ id, categoryId }) => [id, categoryId]));
-  return listOf(getAssessments(classId)).map(row => {
-    const piece = fieldsOf(row);
-    const id = to.get(piece['id']);
-    return id ? { ...piece, categoryId: id, category_id: id } : piece;
-  });
-}
-
-/** With the class's own names for the levels kept. */
-export const storedScale = (classId: ClassId, scale: Scale) =>
-  stored(scale, fieldsOf(getGradingScale(classId))['labels'] ?? null);
-
-const settingsOf = (classId: ClassId, { isWhole, scale }: PercentChange) => ({
-  ...(isWhole !== null && { roundPercent: isWhole }),
-  ...(scale && { gradingScale: storedScale(classId, scale) }),
-});
-
-/** Whose grade it would change, this year so far and on each report. */
-export function movesOfPercent(classId: ClassId, change: PercentChange): readonly GradeMove[] | null {
-  const { categories, moves } = change;
-  const asked: ClassChange = {
-    settings: settingsOf(classId, change),
-    lists: {
-      ...(categories && { categories: categoryRows(categories) }),
-      ...(moves.length && { assessments: movedWork(classId, moves) }),
-    },
-  };
-  return gradeMoves(classId, asked);
-}
-
-/** The work goes first, then the whole list, then the settings: the server refuses a list that leaves work with none. */
-export async function savePercent(classId: ClassId, change: PercentChange): Promise<boolean> {
-  if (!may(classId, 'manage')) return false;
-  if (change.moves.length) {
-    saveAssessments(classId, movedWork(classId, change.moves));
-    await Promise.resolve(fieldsOf(_assessmentSaveQueue)[classId]).catch(() => {}); // the sync dot says if it can't
-  }
-  if (change.categories) {
-    dismissCategoryNotice(classId);
-    saveCategories(classId, categoryRows(change.categories));
-  }
-  const settings = settingsOf(classId, change);
-  return !Object.keys(settings).length || saveSettings(classId, settings);
-}
-
-/** Puts back the scale from before a save, unless another has been saved since. */
-export function undoScale(classId: ClassId, saved: Scale, before: Scale): boolean {
-  if (!isSame(readPercentSetup(classId).scale, saved)) return false;
-  return saveSettings(classId, { gradingScale: storedScale(classId, before) });
-}
-
-/** The first reporting term that has ended: "Term 1". Null when none has. */
-export const readEndedTerm = kept((classId: ClassId): string | null => {
-  const today = courseToday(classId);
-  const ended = listOf(getReportingTerms(classId))
-    .map(fieldsOf)
-    .find(({ ends_on: ends }) => textOf(ends) && textOf(ends) < today);
-  return ended ? textOf(ended['label']) || `Term ${textOf(ended['ordinal'])}` : null;
-});
 
 /** Why the categories on screen are not the ones last typed or copied here.
  * changed: another device's list came first. copied: Copy Grading Setup's was not sent. kept: an older FullVision kept them. */
@@ -219,21 +61,78 @@ export interface CategoryNotice {
   readonly typed: readonly WeightedCategory[];
 }
 
-export const readCategoryNotice = kept((classId: ClassId): CategoryNotice | null => {
-  const draft = fieldsOf(getCategoryDraft(classId));
-  const rowsOf = (rows: unknown) =>
-    listOf(rows).map((row, at) => toCategory({ ...fieldsOf(row), id: fieldsOf(row)['id'] || `typed-${at}` }));
-  const none = { from: '', isRestCopied: false };
-  if (listOf(draft['typed']).length) return { ...none, kind: 'changed', typed: rowsOf(draft['typed']) };
-  if (listOf(draft['rows']).length) return { ...none, kind: 'kept', typed: rowsOf(draft['rows']) };
-  if (!draft['note']) return null;
-  const { why, from, rest } = fieldsOf(draft['note']);
-  const kind = why === 'changed' ? 'copied' : 'offline';
-  return { kind, from: textOf(from), isRestCopied: Boolean(rest), typed: [] };
+export const readPercentSetup = kept((classId: ClassId): PercentSetup => ({
+  categories: layer()
+    .things.list(classId, 'category')
+    .map(({ id, name, weight, counting }) => ({ id, name, weight, mode: counting })),
+  isWhole: classGrades(classId)?.of.isWholePercent ?? false,
+  scale: toScale(layer().things.read(classId, 'class', classId)?.scale),
+}));
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a new id, for a category
+export const newCategoryId = (): CategoryId => crypto.randomUUID() as string as CategoryId;
+
+/** Every assessment, drafts too, with its category. */
+export const readCategorized = kept((classId: ClassId): readonly CategorizedWork[] => {
+  const ids = new Set(readPercentSetup(classId).categories.map(({ id }) => id));
+  return layer()
+    .work.list(classId)
+    .map(({ id, category }) => ({ id, categoryId: category && ids.has(category) ? category : null }));
 });
 
-export function dismissCategoryNotice(classId: ClassId): void {
-  if (!readCategoryNotice(classId)) return;
-  saveCategoryDraft(classId, null);
-  noteChoice(); // it is told by nothing else
+const isGone = ({ part, put }: Edits[number]): boolean => part === 'here' && put === false;
+
+/** The class with these categories and no others, and work moved among them: before any category goes. */
+export function categoryEdits(
+  classId: ClassId,
+  categories: readonly WeightedCategory[] | null,
+  moves: readonly CategorizedWork[],
+): Edits {
+  const { changes, things } = layer();
+  const had = things.list(classId, 'category').map(({ id }) => ({ thing: 'category' as const, id }));
+  const wanted = categories?.map(({ id, name, weight, mode }, position) => ({
+    thing: 'category' as const,
+    id,
+    fields: { name: name.trim(), weight, counting: mode, position },
+  }));
+  const rows = wanted ? editsTo(changes, classId, wanted, had) : [];
+  const moved = moves.flatMap(({ id, categoryId }) =>
+    categoryId ? editsOf('assessment', id, { category: categoryId }) : [],
+  );
+  return [...rows.filter(edit => !isGone(edit)), ...moved, ...rows.filter(isGone)];
 }
+
+/** As the class keeps it, with its own names for the levels. */
+const scaleEdits = (classId: ClassId, scale: Scale): Edits =>
+  editsOf('class', classId, {
+    scale: stored(scale, layer().things.read(classId, 'class', classId)?.scale?.['labels'] ?? null),
+  });
+
+const editsFor = (classId: ClassId, { categories, moves, isWhole, scale }: PercentChange): Edits => [
+  ...categoryEdits(classId, categories, moves),
+  ...(isWhole === null ? [] : classEdits(classId, { roundPercent: isWhole })),
+  ...(scale ? scaleEdits(classId, scale) : []),
+];
+
+/** Whose grade it would change, this year so far and on each report. */
+export const movesOfPercent = (classId: ClassId, change: PercentChange): readonly GradeMove[] | null =>
+  gradeMoves(classId, editsFor(classId, change));
+
+export const savePercent = (classId: ClassId, change: PercentChange): Promise<boolean> =>
+  Promise.resolve(saveEdits(classId, editsFor(classId, change)));
+
+/** Puts back the scale from before a save, unless another has been saved since. */
+export const undoScale = (classId: ClassId, saved: Scale, before: Scale): boolean =>
+  isSame(readPercentSetup(classId).scale, saved) && saveEdits(classId, scaleEdits(classId, before));
+
+/** The first reporting term that has ended: "Term 1". Null when none has. */
+export const readEndedTerm = kept((classId: ClassId): string | null => {
+  const today = layer().today(classId);
+  const ended = readTerms(classId).find(({ ends }) => ends && ends < today);
+  return ended ? ended.name || `Term ${ended.number}` : null;
+});
+
+/** None here: a change to one category never takes the place of another device's change to the rest. */
+export const readCategoryNotice = (_classId: ClassId): CategoryNotice | null => null;
+
+export const dismissCategoryNotice = (_classId: ClassId): void => undefined;

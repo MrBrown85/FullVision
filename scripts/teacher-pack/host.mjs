@@ -82,31 +82,6 @@ g.fetch = async (address, { method = 'GET', headers = {}, body } = {}) => {
 
 const run = (req, file) => send(req, file).then(answer);
 
-/* from(table).select(columns).in(column, values): the only table reads the data layer makes (shared/data-rubrics.ts). */
-function query(table, headers) {
-  const filters = [];
-  let columns = '*';
-  const q = {
-    select(cols) {
-      columns = cols || '*';
-      return q;
-    },
-    in(column, values) {
-      filters.push([column, 'in.(' + values.map(v => JSON.stringify(String(v))).join(',') + ')']);
-      return q;
-    },
-    eq(column, value) {
-      filters.push([column, 'eq.' + value]);
-      return q;
-    },
-    then(ok, bad) {
-      const query = [['select', columns]].concat(filters);
-      return run({ method: 'GET', path: '/rest/v1/' + table, query, headers }).then(ok, bad);
-    },
-  };
-  return q;
-}
-
 function storage(bucket, headers) {
   const object = path => '/storage/v1/object/' + bucket + '/' + path;
   return {
@@ -165,8 +140,8 @@ function session() {
   return text ? JSON.parse(text) : null;
 }
 
-/* Who is signed in, where supabase-js would keep its session (sb-<project>-auth-token): the outbox reads it to send
-   only this teacher's saves (shared/offline-queue.ts, currentOwner). Only the teacher's id is written; the token
+/* Who is signed in, where supabase-js would keep its session (sb-<project>-auth-token): shared/session-calls.ts reads it
+   there with no internet. Only the teacher's id is written; the token
    stays in the app's Keychain. */
 const OWNER_KEY = 'sb-app-auth-token';
 function noteOwner() {
@@ -184,8 +159,7 @@ g.FullVisionTeacher = Object.assign(g.FullVisionTeacher || {}, {
     const now = session();
     authListeners.forEach(fn => fn(event, now));
   },
-  /** The phone's connection came or went: what the browser says with navigator.onLine and its online event, on which
-      a sync paused because the server couldn't be reached tries again (shared/data.ts, _revalidateActiveClass). */
+  /** The phone's connection came or went: what the browser says with navigator.onLine and its online event. */
   setOnline(online) {
     g.navigator.onLine = !!online;
     g.dispatchEvent(new g.Event(online ? 'online' : 'offline'));
@@ -208,10 +182,9 @@ function createClient(url, key, options) {
   const headers = (options && options.global && options.global.headers) || {};
   return {
     rpc: (name, args) => run({ method: 'POST', path: '/rest/v1/rpc/' + name, headers, body: args || {} }),
-    from: table => query(table, headers),
     storage: { from: bucket => storage(bucket, headers) },
     channel() {
-      // No realtime on the phone (live.mjs is the Mac's): the app reads a class again when it opens and when the teacher pulls to refresh.
+      // No realtime on the phone (it holds no line open): the app reads a class again when it opens and when the teacher pulls to refresh.
       const ch = { on: () => ch, subscribe: () => ch, unsubscribe: () => Promise.resolve('ok') };
       return ch;
     },
@@ -257,7 +230,7 @@ function createClient(url, key, options) {
 
 g.supabase = { ...g.supabase, createClient };
 
-// The bank, as shared/data-curriculum-index.ts looks for it first (window._CURRICULUM_DATA), read only when asked.
+// The bank, as shared/curriculum-index.ts looks for it first (window._CURRICULUM_DATA), read only when asked.
 let bank;
 Object.defineProperty(g, '_CURRICULUM_DATA', {
   configurable: true,

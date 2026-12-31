@@ -2,7 +2,6 @@
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { MarkId } from './ids.ts';
 import { toMarkId } from './ids.ts';
-import './layer.ts';
 import { MarkupDraw } from '../shared/markup-draw.ts';
 import { MarkupSnap } from '../shared/markup-snap.ts';
 
@@ -58,8 +57,6 @@ export function markOf(stored: unknown, place: number): readonly PageMark[] {
   if (type === 'tick' || type === 'cross') return [{ id, type, color: inkOf(color), at: pointOf(x, y) }];
   return type === 'note' ? [{ id, type, text: textOf(text), at: pointOf(x, y) }] : [];
 }
-
-export const marksOf = (page: unknown): readonly PageMark[] => listOf(fieldsOf(page)['marks']).flatMap(markOf);
 
 /** As they are stored, for every screen that draws them. */
 export function stored(mark: PageMark) {

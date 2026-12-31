@@ -11,7 +11,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { afterAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const P1 = '97979797-0000-4000-8000-000000000001';
 const P2 = '97979797-0000-4000-8000-000000000002';
@@ -81,121 +81,6 @@ describe('a try’s order, as _quiz_new_order makes it', () => {
     expect(quizKeepPassages(server)).toEqual(server);
     const none = [{ id: 'x' }, { id: 'y' }];
     expect(quizKeepPassages(none)).toEqual(none);
-  });
-});
-
-describe('passages, as save_quiz checks them', () => {
-  const base = () => ({
-    updated_at: null,
-    shuffle_questions: true,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    questions: [
-      { kind: 'true_false', prompt: 'One?', multiple: false, points: 1, tag_id: null, key: { answer: true } },
-      { kind: 'true_false', prompt: 'Two?', multiple: false, points: 1, tag_id: null, key: { answer: false } },
-    ],
-  });
-  const ps = (title = 'The Backpack Search', text = 'Police stopped a car.') => ({ id: P1, title, text });
-  const detail = p => (QuizData.problem(p, []) || {}).detail || null;
-
-  it('may be left out; a passage with its questions under it is taken', () => {
-    expect(detail(base())).toBeNull();
-    const p = base();
-    p.passages = [ps()];
-    p.questions[0].passage_id = P1;
-    expect(detail(p)).toBeNull();
-    expect(detail({ ...base(), passages: [] })).toBeNull();
-  });
-
-  it('refuses a bad id, one used twice, an empty or overlong title or text, a key more, or more than 50', () => {
-    const bad = [
-      [{ ...ps(), id: 'p1' }],
-      [{ ...ps(), id: '97979797-0000-1000-8000-000000000001' }],
-      [ps(), ps()],
-      [ps('   ')],
-      [ps('x'.repeat(201))],
-      [ps('Title', ' ')],
-      [ps('Title', 'x'.repeat(10001))],
-      [{ ...ps(), key: 1 }],
-      Array.from({ length: 51 }, () => ({ ...ps(), id: quizNewId() })),
-      'none',
-    ];
-    bad.forEach(passages =>
-      expect(detail({ ...base(), passages }), JSON.stringify(passages).slice(0, 80)).toMatch(/^Passages must/),
-    );
-    expect(detail({ ...base(), passages: [ps('Title', 'é'.repeat(10000))] })).toBeNull();
-  });
-
-  it('refuses a question under a passage the quiz does not have', () => {
-    const p = base();
-    p.questions[1].passage_id = P2;
-    expect(detail(p)).toBe("Question 2: its passage is not one of this quiz's");
-    p.passages = [ps()];
-    expect(detail(p)).toBe("Question 2: its passage is not one of this quiz's");
-  });
-});
-
-describe('Demo Mode keeps passages, and a copy has its own', () => {
-  const CID = 'c-ps';
-  const AID = 'a-ps';
-  const payload = () => ({
-    updated_at: null,
-    shuffle_questions: true,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    passages: [{ id: P1, title: '  The Backpack Search ', text: 'Police stopped a car.\n\nThe judge left it out.' }],
-    questions: [
-      {
-        kind: 'true_false',
-        prompt: 'One?',
-        multiple: false,
-        points: 1,
-        tag_id: null,
-        key: { answer: true },
-        passage_id: P1,
-      },
-      { kind: 'true_false', prompt: 'Two?', multiple: false, points: 2, tag_id: null, key: { answer: false } },
-    ],
-  });
-  afterAll(() => localStorage.clear());
-
-  it('kept trimmed with the quiz, each question naming its own; a quiz with none kept as it always was', () => {
-    expect(_quizDemoSave(CID, AID, payload(), []).ok).toBe(true);
-    const reply = _quizDemoReply(CID, AID);
-    expect(reply.passages).toEqual([{ id: P1, title: 'The Backpack Search', text: payload().passages[0].text }]);
-    expect(reply.questions.map(q => q.passage_id)).toEqual([P1, null]);
-    expect(quizPassageOf(reply, reply.questions[0])).toEqual(reply.passages[0]);
-    expect(quizPassageOf(reply, reply.questions[1])).toBeNull();
-    expect(reply.quiz).not.toHaveProperty('passages');
-    const plain = payload();
-    delete plain.passages;
-    delete plain.questions[0].passage_id;
-    _quizDemoSave(CID, 'a-plain', plain, []);
-    const kept = JSON.parse(localStorage.getItem('gb-quizzes-' + CID)).quizzes['a-plain'];
-    expect(Object.keys(kept).sort()).toEqual(['questions', 'quiz']);
-    expect(_quizDemoReply(CID, 'a-plain').passages).toEqual([]);
-  });
-
-  it('a copy gives each passage a new id and moves its questions to it', () => {
-    const reply = _quizDemoReply(CID, AID);
-    const copy = { questions: reply.questions.map(q => ({ kind: q.kind, prompt: q.prompt })) };
-    quizPassagesCopied(reply, copy);
-    expect(copy.passages).toHaveLength(1);
-    expect(copy.passages[0].id).not.toBe(P1);
-    expect(copy.passages[0]).toMatchObject({ title: 'The Backpack Search' });
-    expect(copy.questions.map(q => q.passage_id)).toEqual([copy.passages[0].id, undefined]);
-    const none = { questions: [{ kind: 'text' }] };
-    expect(quizPassagesCopied({ questions: [{}] }, none)).toEqual({ questions: [{ kind: 'text' }] });
   });
 });
 
@@ -297,27 +182,5 @@ describe('a passage on the student’s page', () => {
     const g = doc.querySelector('.sp-quiz-ras > li.sp-quiz-ps-group');
     expect(g.getAttribute('role')).toBe('group');
     expect(Array.from(g.querySelectorAll('.sp-quiz-ra')).map(x => x.getAttribute('data-pos'))).toEqual(['2', '3']);
-  });
-
-  it('Demo Mode’s sample: the passage and its two questions; marked as the sample says', () => {
-    const { questions, keys, answers, marks } = StudentQuizPassage.SAMPLE;
-    expect(questions.map(q => q.passage.id)).toEqual(['dps1', 'dps1']);
-    const marked = quizSuggestions(
-      questions.map(q => ({ ...q, tag_id: null, key: keys[q.id] })),
-      null,
-      [
-        {
-          attempt_id: 't',
-          try: 1,
-          sent_at: 'x',
-          reviews: [],
-          answers: Object.entries(answers).map(([id, a]) => ({ question_id: id, answer: a })),
-        },
-      ],
-      { scoreMode: 'points', tries: 1, counts: 'best' },
-    ).marked;
-    expect(marked.questions).toEqual(marks);
-    // The passage is worth nothing: the total is the two questions'.
-    expect(marked.possible).toBe(2);
   });
 });

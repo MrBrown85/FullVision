@@ -9,15 +9,6 @@ const SAFETY = 0.99;
 
 const PAPER = { letter: { width: 8.5, height: 11 }, legal: { width: 8.5, height: 14 } } as const;
 
-export interface Paper {
-  readonly width: number;
-  readonly height: number;
-  readonly margin: number;
-}
-
-/** The paper itself, in inches. */
-export const paperOf = ({ paper }: PrintChoices): Paper => ({ ...PAPER[paper], margin: MARGIN });
-
 const SIZE = {
   normal: {
     text: 8,

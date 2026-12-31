@@ -1,34 +1,18 @@
-// Making an assessment: what the form offers and starts with, and creating it. What is stored is what today's form stores
-// for the same choices (teacher/page-assignments.ts, saveNewAssess): tests/new-assessment-same-as-today.test.js holds the
-// two together.
+// Making an assessment: what the form offers and starts with, and creating it.
+import { addedAssessmentTypes, courseOffersDibels } from '../shared/constants.ts';
 import { may } from './access.ts';
+import type { NewAssessment, NewScoring } from './assessmentFields.ts';
+import { formScoring, pieceFrom, storedFrom } from './assessmentFields.ts';
 import { readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
 import { readChoosable } from './choosable.ts';
 import { readModules } from './competencies.ts';
 import type { AssessmentId, ClassId, CompetencyId, RubricId } from './ids.ts';
-import { toAssessmentId, toRubricId } from './ids.ts';
-import './layer.ts';
-import type { NewAssessment, NewScoring } from './assessmentFields.ts';
-import { formScoring, storedFrom } from './assessmentFields.ts';
-import { rubricScoredTagIds } from '../shared/calc.ts';
-import {
-  addedAssessmentTypes,
-  ASSESSMENT_TYPE_MAX_LENGTH,
-  ASSESSMENT_TYPES,
-  ASSESSMENT_TYPES_RETIRED,
-  assessmentTypeKey,
-  assessmentTypeLabel,
-  CORE_COMPETENCIES,
-  courseOffersDibels,
-} from '../shared/constants.ts';
-import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getRubricById, getRubrics } from '../shared/data-rubrics.ts';
-import { uid } from '../shared/data-utilities.ts';
-import { COURSES, courseToday } from '../shared/data.ts';
+import { toAssessmentId } from './ids.ts';
+import { layer } from './parts.ts';
+import { newestFirst } from '../layer/when.ts';
+
+export { cleanKind, CORE, KIND_LENGTH, kindName, KINDS, OLD_KINDS } from './taskKinds.ts';
 
 /** What a new assessment starts with, from the class's last ones. */
 export interface FormStart {
@@ -49,82 +33,63 @@ export interface Rubric {
   readonly competencyIds: readonly CompetencyId[] | null;
 }
 
-export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>
-  listOf(getRubrics(classId)).map(row => {
-    const { id, name, criteria } = fieldsOf(row);
-    const scored = listOf(rubricScoredTagIds(fieldsOf(row)));
-    const competencies = readChoosable(classId).filter(({ storedAs }) => scored.includes(storedAs));
-    return {
-      id: toRubricId(id),
-      name: textOf(name),
-      criteria: listOf(criteria).length,
-      competencyIds: scored.length ? competencies.map(competency => competency.id) : null,
-    };
-  }),
-);
-
-const hasRubric = (classId: ClassId, { rubricId }: Fields): boolean =>
-  Boolean(rubricId && getRubricById(classId, textOf(rubricId)));
-
-/** The scoring of the assessment made last. */
-function lastScoring(classId: ClassId, work: readonly Fields[]): NewScoring | null {
-  const madeAt = (piece: Fields) => textOf(piece['created']);
-  const live = work.filter(piece => !piece['deletedAt']);
-  const last = live.reduce<Fields>((best, piece) => (madeAt(piece) >= madeAt(best) ? piece : best), {});
-  if (!live.length) return null;
-  const mode = formScoring(classId, last);
-  if (mode === 'dibels') return offersDibels(classId) ? mode : null;
-  return mode === 'competencies' && !readChoosable(classId).length ? null : mode;
-}
-
-/** The kinds of task every class is offered, and those kept only on work that has one. */
-export const KINDS: readonly string[] = ASSESSMENT_TYPES;
-export const OLD_KINDS: readonly string[] = ASSESSMENT_TYPES_RETIRED;
-export const KIND_LENGTH = ASSESSMENT_TYPE_MAX_LENGTH;
-
-/** "Oral", or "No Type" for ''. */
-export const kindName = (kind: string): string => assessmentTypeLabel(kind);
-
-/** A typed kind as it is stored. '' for none. */
-export const cleanKind = (typed: string): string => assessmentTypeKey(typed);
-
 export interface CoreChoice {
   readonly code: string;
   readonly name: string;
   readonly colour: string;
 }
 
-/** BC's Core Competencies, in their own order. */
-export const CORE: readonly CoreChoice[] = CORE_COMPETENCIES.map(({ id, label, color }) => ({
-  code: id,
-  name: label,
-  colour: color,
-}));
-
-/** Whether the class can take a reading benchmark: English Language Arts, and Social Studies 8. */
-export const offersDibels = (classId: ClassId): boolean => courseOffersDibels(fieldsOf(fieldsOf(COURSES)[classId]));
-
-/** The class's own day. Never kept: it changes with no change to the class. */
-export const readToday = (classId: ClassId): string => courseToday(classId);
-
-export const newAssessmentId = (): AssessmentId => toAssessmentId(uid());
-
-export const readFormStart = kept((classId: ClassId): FormStart => {
-  const work = listOf(getAssessments(classId)).map(fieldsOf);
-  const assignedOn = (piece: Fields) => textOf(piece['dateAssigned']) || textOf(piece['date']);
-  const [onRubric] = work
-    .filter(piece => hasRubric(classId, piece))
-    .sort((a, b) => assignedOn(b).localeCompare(assignedOn(a)));
-  return {
-    scoring: lastScoring(classId, work),
-    lastRubricId: onRubric ? toRubricId(onRubric['rubricId']) : null,
-    studentsSee: getReturnSettings(classId).student_page,
-    ownKinds: addedAssessmentTypes(work),
-  };
-});
-
 /** 'not found': it names something no longer in the class. A category lost on the way would change what it counts for. */
 export type Created = 'created' | 'not allowed' | 'not found';
+
+export interface AlsoNew {
+  /** Only the teacher sees it, and it counts toward nothing, until it is assigned. */
+  readonly isDraft?: boolean;
+  /** What links it to its copies in other classes. */
+  readonly copyGroup?: string;
+}
+
+export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>
+  layer()
+    .rubrics.list(classId)
+    .map(({ id, name, rows, competencies }) => {
+      const scored = [...rows.flatMap(row => row.competencies), ...competencies];
+      const own = readChoosable(classId).flatMap(({ id: one }) => (scored.includes(one) ? one : []));
+      return { id, name, criteria: rows.length, competencyIds: scored.length ? own : null };
+    }),
+);
+
+/** Whether the class can take a reading benchmark: English Language Arts, and Social Studies 8. */
+export const offersDibels = (classId: ClassId): boolean =>
+  courseOffersDibels({ curriculumTags: [...(layer().things.read(classId, 'class', classId)?.courses ?? [])] });
+
+/** The class's own day. Never kept: it changes with no change to the class. */
+export const readToday = (classId: ClassId): string => layer().today(classId);
+
+export const newAssessmentId = (): AssessmentId => toAssessmentId(crypto.randomUUID());
+
+/** The scoring of the assessment made last. */
+function lastScoring(classId: ClassId): NewScoring | null {
+  const work = layer().work.list(classId);
+  const [last] = [...work].sort((one, other) => newestFirst(one.madeAt, other.madeAt));
+  if (!last) return null;
+  const mode = formScoring(classId, { ...last });
+  if (mode === 'dibels') return offersDibels(classId) ? mode : null;
+  return mode === 'competencies' && !readChoosable(classId).length ? null : mode;
+}
+
+export const readFormStart = kept((classId: ClassId): FormStart => {
+  const work = layer().work.list(classId);
+  const [onRubric] = work
+    .filter(({ rubric }) => rubric)
+    .sort((one, other) => other.assigned.localeCompare(one.assigned));
+  return {
+    scoring: lastScoring(classId),
+    lastRubricId: onRubric?.rubric ?? null,
+    studentsSee: Boolean(layer().things.read(classId, 'class', classId)?.studentPage),
+    ownKinds: addedAssessmentTypes(work.map(({ kind }) => ({ evidenceType: kind }))),
+  };
+});
 
 /** Whether the class still has everything it names. */
 export function hasAll(
@@ -140,31 +105,18 @@ export function hasAll(
   );
 }
 
-export interface AlsoNew {
-  /** Only the teacher sees it, and it counts toward nothing, until it is assigned. */
-  readonly isDraft?: boolean;
-  /** What links it to its copies in other classes. */
-  readonly copyGroup?: string;
-}
-
-/** Those made since the page opened, by the id they were made with: the server gives each another. */
+/** Those made since the page opened. */
 const made = new Set<AssessmentId>();
 
-/** Adds it to the class. It has a local id until the server has it. Asked again with the same id, it makes no other. */
+/** Adds it to the class. Asked again with the same id, it makes no other. */
 export function createAssessment(classId: ClassId, work: NewAssessment, more: AlsoNew = {}): Created {
   if (made.has(work.id)) return 'created';
   if (!may(classId, 'edit')) return 'not allowed';
   if (!hasAll(classId, work)) return 'not found';
-  const piece = {
-    ...storedFrom(classId, work),
-    id: work.id,
-    type: 'summative',
-    notes: '',
-    created: new Date().toISOString(),
-    ...(more.isDraft && { isDraft: true }),
-    ...(more.copyGroup && { copyGroup: more.copyGroup }),
-  };
-  saveAssessments(classId, [...listOf(getAssessments(classId)), piece]);
+  // Its place is the layer's to give: after the rest of its module.
+  const { position: _none, ...fields } = pieceFrom(storedFrom(classId, work));
+  const { isDraft = false, copyGroup = null } = more;
+  if (!layer().work.make(classId, { ...fields, id: work.id, isDraft, copyGroup })) return 'not found';
   made.add(work.id);
   return 'created';
 }

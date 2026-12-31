@@ -3,7 +3,7 @@
  * 2026120702; docs/decisions/2026-12-07-quiz-added-items-and-trim.md): one trim for every typed answer, the same on
  * the student's page, in Demo Mode's Count As Right and on the server; and the fair place an item added during a try
  * takes in a matching or ordering question, drawn with md5 as the server draws it. The server’s side:
- * migrations/local-test/quiz_added_items.py.
+ * database/old/30-functions.sql.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -22,11 +22,10 @@ const trimmedByJs = () =>
   Array.from({ length: 0x3001 }, (_, c) => c).filter(c => R.answerText(String.fromCharCode(c) + 'x') === 'x');
 
 describe('one trim for every typed answer', () => {
-  it('is the server’s: the Text answer’s trim in 2026120702 and quiz_answer_of’s in 2026120506 name the same characters', () => {
-    const text = readFileSync('migrations/2026120702_quiz_added_items.sql', 'utf8');
-    const save = text.slice(text.indexOf('_to   constant text'), text.indexOf('_def  text'));
-    const types = readFileSync('migrations/2026120506_quiz_types.sql', 'utf8');
-    const edges = types.slice(types.indexOf('from (select chr(9)'), types.indexOf('as edges) w;'));
+  it('is the server’s: the Text answer’s trim and quiz_answer_of’s name the same characters', () => {
+    const sql = readFileSync('database/old/30-functions.sql', 'utf8');
+    const save = /_edges constant text := [^;]*;/.exec(sql)[0];
+    const edges = /from \(select chr\(9\)[^]*?as edges\) w;/.exec(sql)[0];
     expect(chrsOf(save)).toEqual([9, 10, 11, 12, 13, 32, 160, 8239]);
     expect(chrsOf(edges)).toEqual(chrsOf(save));
     expect(trimmedByJs()).toEqual(chrsOf(save));
@@ -48,44 +47,6 @@ describe('one trim for every typed answer', () => {
       expect(M.isAnswered({ kind }, '\u00a0\u202f ')).toBe(false);
       expect(M.isAnswered({ kind }, '\u00a0Oui')).toBe(true);
     }
-  });
-
-  it('Demo Mode’s Count As Right keeps a short answer as set_quiz_accepted does', () => {
-    expect(_qoAcceptedForm({ kind: 'short' }, '\u00a0chlorophyl\u202f')).toBe('chlorophyl');
-    expect(_qoAcceptedForm({ kind: 'short' }, '\u00a0')).toBeNull();
-  });
-
-  it('a short answer typed with no-break spaces is marked as the same answer typed without', () => {
-    const key = {
-      answer: ['Paris'],
-      rules: { ignore_caps: false, ignore_spaces: false, ignore_accents: false, others: 'wrong' },
-    };
-    expect(quizShortResult(key, M.textValue('\u00a0Paris\u202f'))).toBe('right');
-    expect(quizShortResult(key, M.textValue('Paris'))).toBe('right');
-  });
-});
-
-describe('calc.js reads an answer by the same rule', () => {
-  const marked = answer =>
-    quizSuggestions(
-      [{ id: 't1', kind: 'text', tag_id: null, points: 2, key: { answer: null } }],
-      null,
-      [{ attempt_id: 'a1', try: 1, sent_at: '2026-12-08T10:00:00Z', answers: [{ question_id: 't1', answer }] }],
-      { tries: 1, counts: 'best', scoring: 'points', tagIds: [] },
-    ).tries[0];
-
-  it('a lone em space is an answer, as the page and the server keep it; no-break spaces alone are none', () => {
-    expect(M.isAnswered({ kind: 'text' }, '\u2003')).toBe(true);
-    expect(marked('\u2003').blank).toBe(0);
-    expect(M.isAnswered({ kind: 'text' }, '\u00a0\u202f')).toBe(false);
-    expect(marked('\u00a0\u202f').blank).toBe(1);
-  });
-
-  it('Ignore Extra Spaces makes every run of white space one space, then trims by the rule', () => {
-    const rules = { ignore_spaces: true };
-    expect(quizSpelled('\u2003Paris\u00a0', rules)).toBe('Paris');
-    expect(quizSpelled(' Le  \u202f Havre ', rules)).toBe('Le Havre');
-    expect(quizSpelled('\u2003Paris', { ignore_spaces: false })).toBe('\u2003Paris');
   });
 });
 

@@ -6,7 +6,6 @@
  * hand here. A Warm Up question everyone has right gives each student 1 point more.
  */
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const [CID, QUIZ] = ['kept-quizzes', 'key-check'];
 const STUDENTS = ['ava', 'ben', 'cal'];
@@ -16,7 +15,6 @@ const failed = vi.fn();
 beforeAll(async () => {
   vi.stubGlobal('reportError', failed); // the browser's own
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor();
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/quizConfirm.ts')),

@@ -43,19 +43,11 @@ export function BlockOf(props: {
         {shown.under && <span className={css['note']}>{shown.under}</span>}
         <SeparateNote cell={cell} shown={shown} group={block.separateFrom} />
         <WorkIcon assessmentId={assessmentId} studentId={studentId} shown={shown} order={props.order} />
-        {rows !== 'waiting' && !byCompetency && (
-          <FillRow assessmentId={assessmentId} block={block} levels={props.grading.levels} />
-        )}
+        {!byCompetency && <FillRow assessmentId={assessmentId} block={block} levels={props.grading.levels} />}
       </header>
       <Members assessmentId={assessmentId} shown={shown} />
       <Player assessmentId={assessmentId} studentId={studentId} order={props.order} />
-      {rows === 'waiting' ? (
-        <p className={css['waits']} role="status">
-          {LABELS.groupWaits}
-        </p>
-      ) : (
-        <Rows assessmentId={assessmentId} rows={rows} extra={shown.extra} byCompetency={byCompetency} />
-      )}
+      <Rows assessmentId={assessmentId} rows={rows} extra={shown.extra} byCompetency={byCompetency} />
       <div className={css['foot']}>
         <OverallComment cell={cell} text={shown.comment} called={shown.called} name={shown.name} />
         <BlockReturn assessmentId={assessmentId} block={block} shown={shown} />

@@ -9,7 +9,7 @@ const cutOff = (sheets: readonly Element[]): number =>
     .length;
 
 /** Shrinks every page's text together, a step at a time, until all of the sheets in `paper` fit or it is as small as still
-    reads. The Mac runs this in its web view (scripts/teacher-pack/report-page.mjs). */
+    reads. */
 export function fitSheets(paper: ParentNode, size: SheetSize): Fit {
   const sheets = [...paper.querySelectorAll('[data-sheet]')];
   const pages = [...paper.querySelectorAll<HTMLElement>('[data-size]')];

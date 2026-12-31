@@ -1,28 +1,20 @@
-// A class's bulletins, who can read them, and asking the server for news of both. Only reads: nothing here reaches a
-// student. Writing them is in bulletinPosts.ts.
-import { kept, noteChoice, onChange } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, BulletinFileId, BulletinId, ClassId } from './ids.ts';
-import { toAssessmentId, toBulletinFileId, toBulletinId, toClassId } from './ids.ts';
-import './layer.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
+// A class's bulletins, who can read them, and asking the server who has. Only reads: nothing here reaches a student.
+// Writing them is in bulletinPosts.ts.
+import { reactionWord } from '../shared/bulletin-reactions.ts';
 import {
-  _bltOnServer,
-  bulletinCanTakeBack,
   BULLETIN_REFRESH_MS,
   bulletinLinkShown,
   bulletinReactionText,
   bulletinSeenText,
-  bulletinsState,
-  getBulletins,
-  getBulletinsMeta,
-  getReturnedBulletins,
-  refreshBulletins as askServer,
-} from '../shared/data-bulletins.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getStudentPageOptions, loadStudentPageOptions } from '../shared/data-reflect.ts';
-import { getTodayStr } from '../shared/data-utilities.ts';
-import { isSame } from './same.ts';
+} from '../shared/bulletin-words.ts';
+import { getTodayStr } from '../shared/names-and-dates.ts';
+import type { Audience } from './bulletinReaders.ts';
+import { askReaders, isNewToReaders, readAudience, seenBy } from './bulletinReaders.ts';
+import { kept, onChange } from './changes.ts';
+import type { ClassId, AssessmentId, BulletinFileId, BulletinId } from './ids.ts';
+import { toBulletinFileId } from './ids.ts';
+import { couldNotOpen, isHere } from './open.ts';
+import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
 interface BulletinFile {
@@ -99,125 +91,97 @@ export interface Readers {
  * missing: this server has no bulletins. */
 export type BulletinsState = 'here' | 'coming' | 'failed' | 'missing';
 
-function linkOf(row: ReturnType<typeof fieldsOf>): Bulletin['link'] {
-  const shown = bulletinLinkShown(row['link_url']);
-  return shown && { href: shown.href, site: shown.host, name: textOf(row['link_title']) || shown.host };
+type Kept = ReturnType<ReturnType<typeof layer>['bulletins']['list']>[number];
+
+function linkOf({ link, linkTitle }: Kept): Bulletin['link'] {
+  const shown = bulletinLinkShown(link);
+  return shown && { href: shown.href, site: shown.host, name: linkTitle || shown.host };
 }
 
-const toFile = (row: unknown, isWaiting: boolean): BulletinFile => {
-  const file = fieldsOf(row);
+/** A file is known by its first page. */
+function fileOf(classId: ClassId, { name, kind, pages }: Kept['files'][number]): Bulletin['files'][number] {
+  const { files, things } = layer();
+  const canShow = (id: (typeof pages)[number]): boolean =>
+    files.isLeft(id) || Boolean(things.read(classId, 'file', id)?.arrivedAt);
   return {
-    id: toBulletinFileId(file['id']),
-    kind: file['kind'] === 'pdf' ? 'pdf' : 'photo',
-    name: textOf(file['title']),
-    pages: numberOf(file['page_count']) ?? 1,
-    // One still on this device has its first photo there.
-    hasPictures:
-      file['status'] === 'ready' || listOf(file['paths']).length > 0 || (isWaiting && file['kind'] !== 'pdf'),
+    id: toBulletinFileId(pages[0]),
+    kind,
+    name,
+    pages: pages.length,
+    hasPictures: pages.length > 0 && pages.every(canShow),
   };
-};
-
-/** The work it is linked to, a draft included. Null once that is deleted. */
-function workOf(classId: ClassId, id: unknown): Bulletin['work'] {
-  const work = id && listOf(getAssessments(classId)).find(each => fieldsOf(each)['id'] === id);
-  return work ? { id: toAssessmentId(id), title: textOf(fieldsOf(work)['title']) || 'Untitled' } : null;
 }
 
-function stateOf({ stalled, waiting }: ReturnType<typeof fieldsOf>): Bulletin['state'] {
-  if (stalled) return 'stalled';
-  return waiting ? 'waiting' : 'posted';
+function saidOf({ id, reactionsOn }: Kept, audience: Audience | null): Pick<Bulletin, 'seen' | 'reactions'> {
+  if (!audience?.asked.includes(id)) return { seen: null, reactions: '' };
+  const { canSee } = audience;
+  const by = seenBy(audience, id);
+  const [words = '', notSeen = ''] = bulletinSeenText(by.length, canSee.length).split(' · ');
+  const counts: Record<string, number> = {};
+  for (const { reaction } of by) {
+    const word = reactionWord(reaction);
+    if (word) counts[word] = (counts[word] ?? 0) + 1;
+  }
+  return {
+    seen: { words, notSeen, percent: canSee.length ? Math.round((100 * by.length) / canSee.length) : 0 },
+    reactions: bulletinReactionText({ reactions_on: reactionsOn, reactions: counts }),
+  };
 }
 
-function seenOf(row: ReturnType<typeof fieldsOf>): Bulletin['seen'] {
-  const [seen, canSee] = [numberOf(row['seen']) ?? 0, numberOf(row['can_see']) ?? 0];
-  const [words = '', notSeen = ''] = bulletinSeenText(seen, canSee).split(' · ');
-  return { words, notSeen, percent: canSee ? Math.round((100 * seen) / canSee) : 0 };
+function bulletinOf(classId: ClassId, own: Kept, audience: Audience | null): Bulletin {
+  const { id, kind, words, files, isPinned, pinnedUntil, postedAt, isPosted, reactionsOn } = own;
+  const work = isPosted && own.work ? layer().work.read(classId, own.work) : null;
+  return {
+    id,
+    key: id,
+    kind,
+    words,
+    link: linkOf(own),
+    files: files.map(file => fileOf(classId, file)),
+    isPinned: isPinned && !(pinnedUntil && pinnedUntil < layer().today(classId)),
+    pinnedUntil: pinnedUntil ?? '',
+    posted: postedAt ?? new Date().toISOString(), // one not sent yet was written just now
+    isEdited: own.editedAt !== null,
+    state: isPosted ? 'posted' : 'waiting',
+    takeBackKey: isPosted ? '' : id,
+    reactionsOn,
+    ...(isPosted ? saidOf(own, audience) : { seen: null, reactions: '' }),
+    work: work && { id: work.id, title: work.title || 'Untitled' },
+  };
 }
 
 /** The pinned ones first, then the newest first. */
-export const readBulletins = kept((classId: ClassId): readonly Bulletin[] =>
-  getBulletins(classId).map(bulletin => {
-    const row = fieldsOf(bulletin);
-    const state = stateOf(row);
-    const isPosted = state === 'posted';
-    const key = textOf(row['key']);
-    return {
-      id: toBulletinId(row['id']),
-      key: key || textOf(row['idempotency_key']) || textOf(row['id']),
-      kind: row['kind'] === 'reminder' ? 'reminder' : 'announcement',
-      words: textOf(row['body']),
-      link: linkOf(row),
-      files: listOf(row['files']).map(file => toFile(file, state === 'waiting')),
-      isPinned: row['pinned'] === true,
-      pinnedUntil: textOf(row['pinned_until']),
-      posted: textOf(row['posted_at']) || textOf(row['created_at']),
-      isEdited: Boolean(row['edited_at']),
-      state,
-      takeBackKey: state === 'waiting' && bulletinCanTakeBack(classId, key) ? key : '',
-      reactionsOn: row['reactions_on'] === true,
-      seen: isPosted ? seenOf(row) : null,
-      reactions: isPosted ? bulletinReactionText(bulletin) : '',
-      work: isPosted ? workOf(classId, row['assessment_id']) : null,
-    };
-  }),
-);
+export const readBulletins = kept((classId: ClassId): readonly Bulletin[] => {
+  const audience = readAudience(classId);
+  return layer()
+    .bulletins.list(classId)
+    .map(own => bulletinOf(classId, own, audience))
+    .sort((one, other) => Number(other.isPinned) - Number(one.isPinned));
+});
 
 export const readReaders = kept((classId: ClassId): Readers => {
-  const { page_on: isPageOn, no_card: withoutCard, paused } = getBulletinsMeta(classId);
-  const options = fieldsOf(getStudentPageOptions(classId));
-  const names = new Map<string, string>(readStudents(classId, 'lastName').map(({ id, name }) => [id, name]));
-  const isPaused = (id: string) => Boolean(fieldsOf(options[id])['paused_at']);
-  const pausedNames = Object.keys(options)
-    .filter(isPaused)
-    .flatMap(id => names.get(id) ?? []);
-  const mayViewAsStudent = getReturnSettings(classId).student_page && names.size > 0;
-  return { isPageOn, mayViewAsStudent, withoutCard, paused, pausedNames };
+  const students = readStudents(classId, 'lastName');
+  const isPageOn = layer().things.read(classId, 'class', classId)?.studentPage ?? false;
+  const audience = readAudience(classId);
+  const pausedNames = students.filter(({ id }) => audience?.paused.includes(id)).map(({ name }) => name);
+  return {
+    isPageOn,
+    mayViewAsStudent: isPageOn && students.length > 0,
+    withoutCard: audience?.withoutCard.length ?? 0,
+    paused: pausedNames.length,
+    pausedNames,
+  };
 });
 
 /** Today by this device's clock, as the times on a bulletin are: "2026-11-17". */
 export const readDeviceDay = (): string => getTodayStr();
 
-const answered = new Set<ClassId>(); // the classes the server was asked about, whatever came back
-const told = new Map<ClassId, unknown>(); // what each class's screens last heard
+/** They come with the class. */
+export const readBulletinsState = (classId: ClassId): BulletinsState =>
+  isHere(classId) ? 'here' : couldNotOpen(classId) ? 'failed' : 'coming';
 
-export function readBulletinsState(classId: ClassId): BulletinsState {
-  if (!answered.has(classId)) return 'coming';
-  const state = bulletinsState(classId);
-  if (state === 'missing') return 'missing';
-  return state === 'ok' ? 'here' : 'failed'; // the data layer says nothing of a call that broke
-}
-
-/** Says something changed only when it did, the day included: the data layer's own event comes with every read. */
-function tellNews(classId: ClassId): void {
-  const now = [
-    readBulletinsState(classId),
-    getBulletins(classId),
-    getBulletinsMeta(classId),
-    getReturnedBulletins(classId),
-    getStudentPageOptions(classId),
-    readDeviceDay(),
-  ];
-  if (isSame(told.get(classId), now)) return;
-  told.set(classId, now);
-  noteChoice();
-}
-
-// A post, a change, or one of either that the outbox has just sent.
-document.addEventListener('fv:bulletins-changed', event => {
-  const cid = textOf(fieldsOf('detail' in event ? event.detail : null)['cid']);
-  if (!cid) return;
-  if (bulletinsState(cid)) answered.add(toClassId(cid)); // the event of the answer itself comes first
-  tellNews(toClassId(cid));
-});
-
-/** Asks the server for them now, and answers once it has: false when it could not be read. The answer is kept for the class
- * it was asked for, whichever is open when it comes. */
-export async function askForBulletins(classId: ClassId): Promise<boolean> {
-  const isRead = await askServer(classId, { force: true });
-  if (isRead || _bltOnServer(classId)) answered.add(classId); // a class only on this device was never asked about
-  tellNews(classId);
-  return isRead;
-}
+/** Asks the server who has seen them now, and answers once it has: false when there was no answer. */
+export const askForBulletins = (classId: ClassId): Promise<boolean> => askReaders(classId);
 
 /** The same, for a page that waits for nothing. */
 export function refreshBulletins(classId: ClassId): void {
@@ -225,25 +189,30 @@ export function refreshBulletins(classId: ClassId): void {
 }
 
 let leave = (): void => {};
+
 let following = 0;
 
-/** Keeps one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page says, and when
- * the teacher comes back to the tab. The next to follow takes its place. Answers with the ticket that ends it. */
+/** Keeps who has seen one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page
+ * says, and when the teacher comes back to the tab. The next to follow takes its place. Answers with the ticket that ends
+ * it. */
 export function followBulletins(classId: ClassId, everyMs: number = BULLETIN_REFRESH_MS): number {
   leave();
   const ask = () => {
     if (document.visibilityState !== 'hidden') refreshBulletins(classId);
   };
   ask();
-  Promise.resolve(loadStudentPageOptions(classId))
-    .then(() => tellNews(classId))
-    .catch(reportError); // who is paused
-  // One deleted with no internet goes from the list once its delete is in the outbox, which only the saves say.
-  const stop = onChange(({ saving }) => saving && tellNews(classId));
   const timer = setInterval(ask, everyMs);
   document.addEventListener('visibilitychange', ask);
+  let isAsking = false;
+  const stopHearing = onChange(() => {
+    if (isAsking || !isNewToReaders(classId)) return;
+    isAsking = true;
+    askReaders(classId)
+      .finally(() => (isAsking = false))
+      .catch(reportError);
+  });
   leave = () => {
-    stop();
+    stopHearing();
     clearInterval(timer);
     document.removeEventListener('visibilitychange', ask);
   };

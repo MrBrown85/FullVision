@@ -1,29 +1,18 @@
 // The pictures of the pages students have in, as the phone app shows them: small or whole, many at once.
 import { whenCame } from './addWorkParts.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import type { ClassId, PageId } from './ids.ts';
-import { toPageId } from './ids.ts';
-import './layer.ts';
-import { getStudentSubmission } from '../shared/data-student-work.ts';
-import { WorkThumbs } from '../shared/work-thumbs.ts';
 import type { Cell } from './marks.ts';
-import { pageFor } from './studentWork.ts';
+import type { PictureSize } from './studentWork.ts';
+import { letGo, openPicture } from './studentWork.ts';
+import type { PageId, ClassId } from './ids.ts';
+import { toPageId } from './ids.ts';
+import { layer } from './parts.ts';
+import { pagesIn } from './whatCame.ts';
 
 export interface PagesIn {
   /** "Oct 30, 8:41 pm". '' when not known. */
   readonly when: string;
   readonly pages: readonly PageId[];
 }
-
-const workOf = ({ classId, studentId, assessmentId }: Cell) =>
-  fieldsOf(getStudentSubmission(classId, studentId, assessmentId));
-
-/** The pages a student has in themselves. */
-export const readPagesIn = (cell: Cell): PagesIn => ({
-  when: whenCame(textOf(workOf(cell)['sent_at'] || workOf(cell)['created_at'])),
-  pages: listOf(workOf(cell)['files']).map(file => toPageId(fieldsOf(file)['id'])),
-});
 
 /** The page an image is for, and the student whose work it is in. */
 export interface PagePlace {
@@ -41,24 +30,91 @@ export interface Pictures {
   readonly letGo: () => void;
 }
 
-/** One with no small picture of its own shows whole. */
-const pictureOf = (file: Fields) => ({
-  id: textOf(file['id']),
-  path: textOf(file['path']),
-  thumb_path: textOf(file['thumb_path'] || file['path']),
-});
+/** The pages a student has in themselves. */
+export function readPagesIn({ classId, studentId, assessmentId }: Cell): PagesIn {
+  const sent = layer().handins.latest(classId, { student: studentId, work: assessmentId });
+  return { when: whenCame(sent?.at ?? ''), pages: sent ? pagesIn(sent).map(({ id }) => toPageId(id)) : [] };
+}
 
-/** One already in memory shows with nothing asked. */
+/** `address`: null until it has come. */
+interface Held {
+  readonly coming: Promise<string | null>;
+  address: string | null;
+}
+
+const keyOf = (pageId: PageId, size: PictureSize): string => `${pageId} ${size}`;
+
+const sizeOf = (img: Element): PictureSize => (img.getAttribute('data-work-which') === 'page' ? 'page' : 'thumb');
+
+/** Each picture's address, asked for once and kept until it is let go. */
+class Addresses {
+  readonly #held = new Map<string, Held>();
+
+  open({ cell, pageId }: PagePlace, size: PictureSize): Held {
+    const key = keyOf(pageId, size);
+    const already = this.#held.get(key);
+    if (already) return already;
+    const coming = openPicture(cell, pageId, size);
+    const picture: Held = { coming, address: null };
+    this.#held.set(key, picture);
+    coming
+      .then(address => {
+        const isHeld = this.#held.get(key) === picture;
+        picture.address = address;
+        if (address && !isHeld) letGo(address);
+        if (!address && isHeld) this.#held.delete(key); // asked for again the next time
+      })
+      .catch(reportError);
+    return picture;
+  }
+
+  isHeld = (pageId: PageId, size: PictureSize, picture: Held): boolean =>
+    this.#held.get(keyOf(pageId, size)) === picture;
+
+  /** `isUsed` of null: one still on its way. */
+  drop(isUsed: (address: string | null) => boolean): void {
+    for (const [key, { address }] of this.#held) {
+      if (isUsed(address)) continue;
+      this.#held.delete(key);
+      if (address) letGo(address);
+    }
+  }
+}
+
+const IMAGES = 'img[data-work-pic]';
+
 export function holdPictures(): Pictures {
-  const held = WorkThumbs.holder();
+  const addresses = new Addresses();
+  // What each image shows whole, and what it is to show once that comes.
+  const [shown, wanted] = [new WeakMap<Element, string>(), new WeakMap<Element, string>()];
+
+  /** `size` stands in for the image's own until that is here. */
+  async function put(img: HTMLImageElement, place: PagePlace, size: PictureSize) {
+    const { pageId } = place;
+    const own = keyOf(pageId, sizeOf(img));
+    const picture = addresses.open(place, size);
+    const address = await picture.coming;
+    const isStill = addresses.isHeld(pageId, size, picture) && img.isConnected && wanted.get(img) === own;
+    if (!address || !isStill || shown.get(img) === own) return;
+    img.src = address;
+    if (size === sizeOf(img)) shown.set(img, own);
+  }
+
   return {
-    show: (root, classId, placeOf) =>
-      held.fill(root, classId, img => {
+    show: (root, _classId, placeOf) => {
+      for (const img of root.querySelectorAll<HTMLImageElement>(IMAGES)) {
         const place = placeOf(img);
-        const file = place && pageFor(place.cell, place.pageId);
-        return file && pictureOf(file);
-      }),
-    sweep: () => held.sweep(),
-    letGo: () => held.releaseAll(),
+        const own = place && keyOf(place.pageId, sizeOf(img));
+        if (!own || shown.get(img) === own) continue;
+        wanted.set(img, own);
+        if (img.getAttribute('data-work-first') === 'thumb') put(img, place, 'thumb').catch(reportError);
+        put(img, place, sizeOf(img)).catch(reportError);
+      }
+    },
+    sweep: () => {
+      const used = new Set([...document.querySelectorAll(IMAGES)].map(img => img.getAttribute('src')));
+      addresses.drop(address => address === null || used.has(address));
+    },
+    letGo: () => addresses.drop(() => false),
   };
 }

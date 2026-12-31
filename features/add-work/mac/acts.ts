@@ -1,4 +1,4 @@
-// What the teacher does on the Mac's Add Work, and on the iPhone's.
+// What the teacher does on the app's Add Work.
 import { compareFileNames, readWorkIn } from '../../../data-api/addWork.ts';
 import type { Layout } from '../../../data-api/addWorkKept.ts';
 import { keepLayout } from '../../../data-api/addWorkKept.ts';

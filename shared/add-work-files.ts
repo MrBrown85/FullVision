@@ -31,6 +31,8 @@ export type WordResult =
   | { ok: false; reason: string }
   | { ok: true; doc: unknown; pictures: { type: string; bytes: Uint8Array<ArrayBuffer> }[] };
 
+const MOST_PAGES = 30;
+
 export const AddWorkFiles = (function () {
   'use strict';
 
@@ -129,21 +131,6 @@ export const AddWorkFiles = (function () {
       });
   }
 
-  /* New work from what prepare gave: the writing, then its pages added to it. */
-  function hand(cid: string, sid: string, aid: string, got: AddWorkPrepared) {
-    if (!got.writing) return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'new' });
-    return addStudentWorkWriting(cid, sid, aid, got.writing as Parameters<typeof addStudentWorkWriting>[3], {
-      mode: 'new',
-    }).then(function (res: { result: string; submission?: { id?: unknown } | null }) {
-      if (res.result !== 'sent') return res;
-      // The Word file itself, kept for the teacher (Colin, Dec 1 2026): quietly, beside the rest.
-      if (got.original && res.submission && res.submission.id)
-        keepStudentWorkOriginal(cid, String(res.submission.id), got.original);
-      if (!got.pages.length) return res;
-      return addStudentWorkPages(cid, sid, aid, got.pages, { mode: 'add' });
-    });
-  }
-
   function answer(res: { result?: string }) {
     if (res.result === 'has_writing') return 'This work has writing already. Delete it first to add a Word file.';
     if (res.result === 'offline') return 'Connect to the internet to add a Word file.';
@@ -194,25 +181,21 @@ export const AddWorkFiles = (function () {
             function (res) {
               if (!res || !res.ok) said = refusal(res);
               else pages = pages.concat(res.pages);
-              if (!said && pages.length > STUDENT_WORK_MAX_PAGES) said = 'A piece of work can have 30 pages at most.';
+              if (!said && pages.length > MOST_PAGES) said = 'A piece of work can have 30 pages at most.';
             },
           );
         });
       }, Promise.resolve())
       .then(function () {
-        if (!said && pages.length > STUDENT_WORK_MAX_PAGES) said = 'A piece of work can have 30 pages at most.';
+        if (!said && pages.length > MOST_PAGES) said = 'A piece of work can have 30 pages at most.';
         return { pages: pages, said: said, writing: writing, original: original };
       });
   }
 
   return {
     prepare: prepare,
-    hand: hand,
     refusal: refusal,
     answer: answer,
-    // For an app, which reads the files itself (data-api/madeFiles.ts).
-    wordRefusal: wordRefusal,
-    ONE_WORD: ONE_WORD,
   };
 })();
 

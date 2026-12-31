@@ -1,4 +1,4 @@
-// What is live: every file the live builds are made from (FV_LAYER=new), found by following their imports from where each
+// What is live: every file the live builds are made from , found by following their imports from where each
 // starts. Nothing is built, so it takes a second or two.
 //   the computer app and its worker, the phone page, the student page    vite.app.config.mjs, vite.config.mjs
 //   the teacher's iPhone pack                                            scripts/build-teacher-pack.mjs
@@ -6,7 +6,6 @@
 import { globSync, readFileSync, statSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import { parseSync } from '@babel/core';
-import { twinOf } from '../new-door.mjs';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const PACK = 'scripts/build-teacher-pack.mjs';
@@ -142,19 +141,37 @@ function sourceOf(root, file, edits) {
 export function liveFiles(root = ROOT, edits = {}) {
   /** @type {Map<string, Source>} */
   const read = new Map();
-  for (const { from, isApp = false } of startsOf(root)) {
-    const waiting = [...from];
-    const seen = new Set(waiting);
-    if (!waiting.length) throw new Error(`No files to start from: has ${PACK} changed?`);
-    for (let file = waiting.pop(); file; file = waiting.pop()) {
-      const source = sourceOf(root, file, edits);
-      read.set(file, source);
-      for (const each of source.imports)
-        for (const next of filesAt(root, file, each.from, { isApp, edits }) ?? []) {
-          if (!seen.has(next)) waiting.push(next);
-          seen.add(next);
-        }
-    }
+  for (const start of startsOf(root))
+    for (const [file, source] of filesFrom(start, root, edits)) read.set(file, source);
+  return read;
+}
+
+/** The files each live page and the iPhone app's pack are made from, apart: what one has another may not. */
+export function liveBuilds(root = ROOT, edits = {}) {
+  const starts = {
+    computer: { from: ['app/main.tsx'] },
+    phone: { from: ['teacher-mobile/entry.js'] },
+    student: { from: ['s/entry.js'] },
+    'iPhone app': { from: packStarts(root), isApp: true },
+  };
+  return Object.fromEntries(Object.entries(starts).map(([name, start]) => [name, filesFrom(start, root, edits)]));
+}
+
+/** @param {{ from: string[], isApp?: boolean }} start @param {string} root @param {Record<string, string>} edits */
+function filesFrom({ from, isApp = false }, root, edits) {
+  /** @type {Map<string, Source>} */
+  const read = new Map();
+  const waiting = [...from];
+  const seen = new Set(waiting);
+  if (!waiting.length) throw new Error(`No files to start from: has ${PACK} changed?`);
+  for (let file = waiting.pop(); file; file = waiting.pop()) {
+    const source = sourceOf(root, file, edits);
+    read.set(file, source);
+    for (const each of source.imports)
+      for (const next of filesAt(root, file, each.from, { isApp, edits }) ?? []) {
+        if (!seen.has(next)) waiting.push(next);
+        seen.add(next);
+      }
   }
   return read;
 }
@@ -167,7 +184,7 @@ const NOT_CODE = /\.(?!ts$|tsx$|[mc]?js$|jsx$)[a-z][a-z0-9]*$/i;
 const PACKED = 'supabase/functions/_shared/student-math.gen.js';
 /** @type {Map<string, string[] | null>} */
 const reached = new Map();
-/** The files an import reaches: in door/ for one in data-api/, and in layer/app/ in the iPhone's pack (scripts/new-door.mjs).
+/** The files an import reaches: in layer/app/ for one in layer/, in the iPhone's pack (scripts/layer-in-app.mjs).
     Null: it is of code, and there is none there. @param {string} root @param {string} asker @param {string} asked
     @param {{ isApp?: boolean, edits?: Record<string, string> }} [as] @returns {string[] | null} */
 export function filesAt(root, asker, asked, { isApp = false, edits = {} } = {}) {
@@ -187,7 +204,6 @@ function find(root, asker, asked, isApp, added) {
     ? globSync(path, { cwd: root })
     : [path, path.replace(/\.js(x?)$/, '.ts$1')].flatMap(each => ENDINGS.map(ending => each + ending)).filter(isFile);
   const files = (path.includes('*') ? found : found.slice(0, 1))
-    .map(file => twin(file, asker))
     .map(file => (isApp && isThere(resolve(root, inApp(file))) ? inApp(file) : file))
     .filter(file => CODE.test(file));
   return files.length || path.includes('*') || NOT_CODE.test(path) ? files : null;
@@ -195,8 +211,3 @@ function find(root, asker, asked, isApp, added) {
 
 const inApp = (/** @type {string} */ file) =>
   /^layer\/(?!app\/)/.test(file) ? file.replace('layer/', 'layer/app/') : file;
-/** @param {string} file @param {string} asker */
-function twin(file, asker) {
-  const own = twinOf(resolve(ROOT, file), resolve(ROOT, asker));
-  return own ? relative(ROOT, own) : file;
-}

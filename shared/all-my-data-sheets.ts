@@ -1,6 +1,6 @@
 // @ts-check
 /* all-my-data-sheets.ts: Download All My Data's workbook, and the making of the file. What goes in a sheet comes from the
-   data layer the app is on: `ExSource`, today's in shared/all-my-data.ts and the new one's in door/allMyDataRows.ts. */
+   data layer the app is on: `ExSource`, today's in shared/all-my-data.ts and the new one's in data-api/allMyDataRows.ts. */
 
 import { LISTS, SUMMARY } from './all-my-data-lists.ts';
 import type { ListKey } from './all-my-data-lists.ts';

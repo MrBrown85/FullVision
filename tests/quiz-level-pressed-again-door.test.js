@@ -18,8 +18,8 @@ beforeAll(async () => {
     ...(await import('../features/quizzes/web/Grade.tsx')),
     ...(await import('../features/quizzes/web/useGrading.ts')),
     ...(await import('../features/quizzes/web/useQuiz.ts')),
-    ...(await import('../door/classGrades.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/classGrades.ts')),
+    ...(await import('../data-api/sending.ts')),
   };
 });
 afterEach(takeAway);

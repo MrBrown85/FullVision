@@ -5,17 +5,15 @@
  * server marks it Late is the database's own test (database/tests/student-send.test.mjs).
  */
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const CID = 'due-class';
 let app;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/studentWork.ts')),
-    ...(await import('../door/changes.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/changes.ts')),
+    ...(await import('../data-api/parts.ts')),
   };
 });
 afterEach(() => vi.useRealTimers());

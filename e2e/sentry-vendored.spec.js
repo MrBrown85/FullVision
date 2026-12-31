@@ -36,7 +36,7 @@ test('the SDK comes from this site on the first error, and the report goes to th
     if (/sentry/.test(r.url()) && !r.url().startsWith(INGEST)) sdkRequests.push(r.url());
   });
 
-  await page.goto('/login.html');
+  await page.goto('/health.html');
   await page.waitForLoadState('load');
   expect(sdkRequests.filter(u => /bundle/.test(u))).toEqual([]);
 
@@ -80,7 +80,7 @@ test('a blocked SDK file is asked for once, then errors are dropped quietly', as
     return route.abort();
   });
 
-  await page.goto('/login.html');
+  await page.goto('/health.html');
   await page.waitForLoadState('load');
   await page.evaluate(() => {
     window.Sentry.captureMessage('first');

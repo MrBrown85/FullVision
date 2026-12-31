@@ -11,9 +11,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-bash "$ROOT/scripts/build.sh"
 DUMMY_URL="https://e2e-test.supabase.co"
 DUMMY_KEY="e2e-test-anon-key"
+# The computer app is built with them.
+SUPABASE_URL="$DUMMY_URL" SUPABASE_KEY="$DUMMY_KEY" bash "$ROOT/scripts/build.sh"
 
 # -i.bak works with both GNU sed (Linux CI) and BSD sed (macOS); -i '' is BSD-only.
 find "$ROOT/dist" -name "*.html" -exec sed -i.bak \

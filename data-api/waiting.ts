@@ -1,25 +1,18 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
-// The rules are shared/grader.ts's (GraderWork), so every screen counts the same.
-import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, handBack, listOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getQuestionsWaiting, getReflectOnFeedback } from '../shared/data-reflect.ts';
-import { _classRevisions } from '../shared/data-revisions.ts';
-import { getStudentSubmission, peekStudentWork } from '../shared/data-student-work.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
-import { courseDayOf } from '../shared/data.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { GraderQuiz } from '../shared/grader-quiz.ts';
-import { GraderWork } from '../shared/grader.ts';
-import { QuizPiece } from '../shared/quiz-piece.ts';
-import { WritingWork } from '../shared/writing-work.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { readAssessments } from './assessments.ts';
-import { pieceOf } from './piece.ts';
-import { loadEveryQuiz } from './quizLoads.ts';
+import { kept, keptForStudent } from './changes.ts';
+import { dayOfMoment } from './classClock.ts';
+import { readGradeUnits } from './groups.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { Cell } from './marks.ts';
+import { layer } from './parts.ts';
+import { isLocked } from './pressed.ts';
+import { quizWaiting } from './quizWaiting.ts';
+import { markOn } from './separate.ts';
+import { givenNow, holdsGrades, isReturnable, revisionState, standOf, takesRevisions } from './standing.ts';
 import { everyone } from './students.ts';
+import { wordsOf } from './whatCame.ts';
 
 /** One kind of waiting, over the students and assessments asked about. */
 export interface Count {
@@ -59,17 +52,18 @@ export interface CellWaiting {
   readonly cameIn: CameIn | null;
 }
 
-/** Whether students see a grade only once it is returned. */
-export const holdsGrades = kept((classId: ClassId): boolean => {
-  const settings = getReturnSettings(classId);
-  return settings.student_page && Boolean(GradeState.holds(settings));
-});
+export { holdsGrades, takesRevisions };
+
 /** Whether students hand in work for this piece. */
-export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean =>
-  Boolean(GraderWork.workOn(classId, handBack(pieceOf(classId, assessmentId)))),
-);
-/** Whether work can be sent back for another try. */
-export const takesRevisions = kept((classId: ClassId): boolean => Boolean(GraderWork.revisionsOnInClass(classId)));
+export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean => {
+  const work = layer().work.read(classId, assessmentId);
+  if (!work || work.isDraft || work.scoring === 'reading') return false;
+  return takesRevisions(classId) && work.takes.length > 0;
+});
+
+/** The class's own day: an evening in BC is already the next day in the time the server keeps. */
+export const shortDay = (classId: ClassId, at: string | null | undefined): string =>
+  at ? formatShortDate(dayOfMoment(classId, at)) : '';
 
 interface Question {
   readonly studentId: StudentId;
@@ -77,24 +71,115 @@ interface Question {
   readonly asked: string;
 }
 
-/** The class's own day: an evening in BC is already the next day in the time the server keeps. */
-const shortDay = (classId: ClassId, time: unknown): string =>
-  textOf(formatShortDate(courseDayOf(classId, textOf(time))));
-
 /** Null while the class takes no questions. */
 const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
-  if (!getReflectOnFeedback(classId)) return null;
-  return listOf(getQuestionsWaiting(classId)).map(row => {
-    const question = fieldsOf(row);
-    const isFollowUp = Boolean(question['follow_up']) && !question['follow_up_answer'];
-    const time = (isFollowUp && textOf(question['sense_now_at'])) || question['sent_at'];
-    return {
-      studentId: toStudentId(question['enrollment_id']),
-      assessmentId: toAssessmentId(question['assessment_id']),
-      asked: shortDay(classId, time),
-    };
-  });
+  const its = layer().things.read(classId, 'class', classId);
+  if (!its?.studentPage || !its.reflect) return null;
+  return layer()
+    .feedback.list(classId)
+    .flatMap(({ isWaiting, student, work, sentAt, followUp, followUpAnswer, followUpAt }) => {
+      if (!isWaiting || !student || !work) return [];
+      return {
+        studentId: student,
+        assessmentId: work,
+        asked: shortDay(classId, (followUp && !followUpAnswer && followUpAt) || sentAt),
+      };
+    });
 });
+
+/** What the student handed in themselves, the latest. */
+function ownWork({ classId, studentId, assessmentId }: Cell): CameIn | null {
+  const sent = layer()
+    .handins.of(classId, { student: studentId, work: assessmentId })
+    .find(({ student }) => student === studentId);
+  if (!sent) return null;
+  const by = sent.isByStudent ? 'student' : 'teacher';
+  const photos = sent.files.filter(({ kind }) => kind === 'page').length;
+  return {
+    how: sent.onPaper ? 'paper' : by,
+    day: shortDay(classId, sent.at),
+    photos: sent.onPaper ? 0 : photos,
+    what: wordsOf([sent]).join(' · ') || '0 photos',
+  };
+}
+
+/** Where a student's work is, for the counts: each is in at most one. Null: in none. */
+export type WorkState = 'toGrade' | 'toReturn' | 'returned' | 'notIn' | null;
+
+function stateOf(cell: Cell): WorkState {
+  const { classId, studentId, assessmentId } = cell;
+  // Sent back, it is with the student, and its grade is kept.
+  const revision = revisionState(cell);
+  if (revision) return ({ open: 'returned', sent: 'toGrade', grading: 'toReturn' } as const)[revision];
+  if (quizWaiting(classId, assessmentId, studentId)) return 'toGrade';
+  const stands = standOf(cell);
+  if (stands) return stands === 'draft' ? 'toReturn' : 'returned';
+  if (!takesWork(classId, assessmentId) || layer().work.read(classId, assessmentId)?.quiz) return null;
+  const all = layer().handins.of(classId, { student: studentId, work: assessmentId });
+  const hasBegun = givenNow(cell).length > 0;
+  if (all.some(({ student }) => student === studentId)) return hasBegun ? null : 'toGrade';
+  // A group-mate's work is the group's. Group grading leaves out a member marked Missing or Excused.
+  if (all.length) return hasBegun || isLocked(cell) ? null : 'toGrade';
+  return markOn(cell).parts['status/']?.put === 'excused' ? null : 'notIn';
+}
+
+interface OwnCell {
+  readonly cell: CellWaiting;
+  readonly state: WorkState;
+}
+
+/** Every cell of one student, by assessment. */
+const readOwn = keptForStudent((classId: ClassId, studentId: StudentId): Readonly<Record<AssessmentId, OwnCell>> => {
+  const holds = holdsGrades(classId) && everyone(classId).some(({ id }) => id === studentId);
+  const questions = readQuestions(classId)?.filter(each => each.studentId === studentId);
+  const ownCell = (assessmentId: AssessmentId): OwnCell => {
+    const at = { classId, studentId, assessmentId };
+    const state = stateOf(at);
+    const cameIn = takesWork(classId, assessmentId) ? ownWork(at) : null;
+    const cell = {
+      draft: holds && isReturnable(at),
+      toGrade: cameIn !== null && state === 'toGrade',
+      revising: revisionState(at) === 'open',
+      asked: questions?.find(each => each.assessmentId === assessmentId)?.asked ?? null,
+      cameIn,
+    };
+    return { cell, state };
+  };
+  return Object.fromEntries(readAssessments(classId).map(({ id }) => [id, ownCell(id)]));
+});
+
+/** Where one student's work is. */
+export const workStateOf = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): WorkState =>
+  readOwn(classId, studentId)[assessmentId]?.state ?? null;
+
+/** Those of `studentIds` with a draft on the work. */
+export function draftsAmong(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]) {
+  return studentIds.filter(id => readOwn(classId, id)[assessmentId]?.cell.draft);
+}
+
+/** Those of `studentIds` whose work is there. */
+export const thoseAt = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  studentIds: readonly StudentId[],
+  state: WorkState,
+): readonly StudentId[] => studentIds.filter(id => readOwn(classId, id)[assessmentId]?.state === state);
+
+/** How many of a quiz's students have an answer to grade. 0 for other work. */
+export const readQuizToGrade = kept(
+  (classId: ClassId, assessmentId: AssessmentId): number =>
+    everyone(classId).filter(({ id }) => quizWaiting(classId, assessmentId, id)).length,
+);
+
+/** Those with nothing in on work that takes some, by last name: not one marked Excused, nor one whose group has sent. */
+export const readNotIn = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
+  thoseAt(
+    classId,
+    assessmentId,
+    everyone(classId).map(({ id }) => id),
+    'notIn',
+  ),
+);
 
 /** Adds up one kind: `find` gives the students waiting on an assessment, and how many that counts as. */
 function countOf(
@@ -109,118 +194,25 @@ function countOf(
   };
 }
 
-function cameIn(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CameIn | null {
-  const sent: unknown = getStudentSubmission(classId, studentId, assessmentId);
-  if (!sent) return null;
-  const work = fieldsOf(sent);
-  const byTeacher = work['sent_by'] === 'teacher' ? 'teacher' : 'student';
-  const photos = listOf(work['files']).length;
-  return {
-    how: work['on_paper'] ? 'paper' : byTeacher,
-    day: shortDay(classId, work['sent_at'] || work['created_at']),
-    photos,
-    what: textOf(WritingWork.words(work, `${photos} ${photos === 1 ? 'photo' : 'photos'}`, 0)),
-  };
-}
-
-const cellKey = (studentId: StudentId, assessmentId: AssessmentId): string => `${studentId}|${assessmentId}`;
-
-/** What a class's cells are worked out from besides each student's own marks: all of it, whoever changed it. */
-interface CameToClass {
-  readonly holds: boolean;
-  readonly takesWork: Readonly<Record<AssessmentId, boolean>>;
-  readonly work: Readonly<Record<string, CameIn | null>>;
-  readonly revisions: Readonly<Record<string, string>>;
-  /** Quiz answers still to grade, by student, for each assessment in turn. */
-  readonly unassessed: readonly unknown[];
-  readonly questions: readonly Question[] | null;
-}
-
-const readCameIn = kept((classId: ClassId): CameToClass => {
-  const ids = readAssessments(classId).map(({ id }) => id);
-  const each = <T>(rows: unknown, find: (studentId: StudentId, assessmentId: AssessmentId) => T) =>
-    Object.fromEntries(
-      listOf(rows).map(row => {
-        const { enrollment_id, assessment_id } = fieldsOf(row);
-        const [studentId, assessmentId] = [toStudentId(enrollment_id), toAssessmentId(assessment_id)];
-        return [cellKey(studentId, assessmentId), find(studentId, assessmentId)];
-      }),
-    );
-  return {
-    holds: holdsGrades(classId),
-    takesWork: Object.fromEntries(ids.map(id => [id, takesWork(classId, id)])),
-    work: each(fieldsOf(peekStudentWork(classId))['submissions'], (sid, id) => cameIn(classId, sid, id)),
-    revisions: each(_classRevisions(classId), (sid, id) => textOf(GraderWork.revisionStateOf(classId, sid, id))),
-    unassessed: ids.map(id => [GraderQuiz.work(classId, id)?.waiting, QuizPiece.assessing(classId, id)]),
-    questions: readQuestions(classId),
-  };
-});
-
-/** A name for each different answer of readCameIn, for the reads below to be asked with: a new one has them read again. */
-const names = new WeakMap<CameToClass, string>();
-let named = 0;
-function nameOf(came: CameToClass): string {
-  const name = names.get(came) ?? String((named += 1));
-  names.set(came, name);
-  return name;
-}
-
-interface OwnCell {
-  readonly cell: CellWaiting;
-  /** Counted in To Grade: a group-mate's work, or a quiz's answers, count too. */
-  readonly toGrade: boolean;
-}
-
-/** Every cell of one student, by assessment. */
-const readOwn = keptForStudent(
-  (classId: ClassId, studentId: StudentId, _came: string): Readonly<Record<AssessmentId, OwnCell>> => {
-    const came = readCameIn(classId);
-    const holds = came.holds && everyone(classId).some(({ id }) => id === studentId);
-    const ownCell = (id: AssessmentId): OwnCell => {
-      const toGrade = GraderWork.workStateOf(classId, id, studentId) === 'tograde';
-      const key = cellKey(studentId, id);
-      const sent = came.takesWork[id] ? (came.work[key] ?? null) : null;
-      const question = came.questions?.find(each => each.studentId === studentId && each.assessmentId === id);
-      const cell = {
-        draft: holds && GraderWork.draftsIn(classId, id, [studentId]).length > 0,
-        toGrade: sent !== null && toGrade,
-        revising: came.revisions[key] === 'revising',
-        asked: question ? question.asked : null,
-        cameIn: sent,
-      };
-      return { cell, toGrade };
-    };
-    return Object.fromEntries(readAssessments(classId).map(({ id }) => [id, ownCell(id)]));
-  },
-);
-
-const ownCells = (classId: ClassId, studentId: StudentId) => readOwn(classId, studentId, nameOf(readCameIn(classId)));
-
-/** Those of `studentIds` with a draft on the work. */
-export function draftsAmong(classId: ClassId, assessmentId: AssessmentId, studentIds: readonly StudentId[]) {
-  return studentIds.filter(id => ownCells(classId, id)[assessmentId]?.cell.draft);
+/** A pair or group graded together counts once. */
+export function unitsOf(classId: ClassId, assessmentId: AssessmentId, students: readonly StudentId[]): number {
+  const units = students.length ? readGradeUnits(classId, assessmentId) : null;
+  return units?.filter(({ members }) => members.some(id => students.includes(id))).length ?? students.length;
 }
 
 /** Counted over these students and assessments alone: the ones a page is showing. */
 export const readWaiting = kept(
   (classId: ClassId, studentIds: readonly StudentId[], assessmentIds: readonly AssessmentId[]): Waiting => {
     const questions = readQuestions(classId);
-    const rows = studentIds.map(id => ({ id, cells: ownCells(classId, id) }));
-    const those = (id: AssessmentId, isOne: (own: OwnCell) => boolean) =>
-      rows.flatMap(({ id: studentId, cells }) => {
-        const own = cells[id];
-        return own && isOne(own) ? [studentId] : [];
-      });
     return {
-      toGrade: GraderWork.workOnInClass(classId)
+      toGrade: takesRevisions(classId)
         ? countOf(assessmentIds, id => {
-            const students = those(id, own => own.toGrade);
-            // Asked about those alone, it still counts a group once.
-            return { students, count: students.length && GraderWork.workCounts(classId, id, students).tograde };
+            const students = thoseAt(classId, id, studentIds, 'toGrade');
+            return { students, count: unitsOf(classId, id, students) };
           })
         : null,
       toReturn: holdsGrades(classId)
-        ? countOf(assessmentIds, id => ({ students: those(id, own => own.cell.draft) }))
+        ? countOf(assessmentIds, id => ({ students: draftsAmong(classId, id, studentIds) }))
         : null,
       questions:
         questions &&
@@ -231,24 +223,12 @@ export const readWaiting = kept(
   },
 );
 
-/** How many of a quiz's students have an answer to grade, which today's phone leaves to the computer. 0 for other work. */
-export const readQuizToGrade = kept((classId: ClassId, assessmentId: AssessmentId): number =>
-  GraderQuiz.work(classId, assessmentId) ? GraderWork.workCounts(classId, assessmentId).tograde : 0,
-);
-
 const NOTHING: CellWaiting = { draft: false, toGrade: false, revising: false, asked: null, cameIn: null };
 
 export const readCellWaiting = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellWaiting =>
-    ownCells(classId, studentId)[assessmentId]?.cell ?? NOTHING,
+    readOwn(classId, studentId)[assessmentId]?.cell ?? NOTHING,
 );
 
-/** Those with nothing in on work that takes some, by last name: not one marked Excused, nor one whose group has sent. */
-export const readNotIn = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
-  listOf(GraderWork.workCounts(classId, assessmentId).ids['notin']).map(toStudentId),
-);
-
-/** Asks the server for quiz answers to grade, which don't come with the class, and counts them as they arrive. For a page
- * that shows the counts, as it opens. It may be asked often: `loadEveryQuiz` keeps the pace. */
-export const lookForQuizzes = (classId: ClassId): void =>
-  void loadEveryQuiz(classId).catch((error: unknown) => console.warn('quizzes to grade not read:', error));
+/** A quiz's answers come with the class, so there is nothing to ask for. */
+export const lookForQuizzes = (_classId: ClassId): void => undefined;

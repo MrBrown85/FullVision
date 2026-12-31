@@ -2,7 +2,7 @@
 // sign-in page is tested with. Emails, Google and Sign Out all come back to /login.html, at this app's own address.
 import { expect, test } from '@playwright/test';
 import { mockAuth, mockPersistentAuthFlow, seedAssessments, seedCourse, seedStudents, TEACHER } from './helpers.js';
-import { isBrowsersOwn, NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { isBrowsersOwn, NEW_APP } from './new-app.js';
 import { editsWaiting } from './new-changes.js';
 import { chooseCell } from './new-grader.js';
 
@@ -58,9 +58,8 @@ test('makes an account, signs in, and signs out of everything', async ({ page })
   await page.getByRole('menuitem', { name: 'Sign Out' }).click();
   await expect(page).toHaveURL(SIGN_IN);
   await expect(button(page, 'Sign In')).toBeVisible();
-  // Nothing of the teacher's stays: the data layer writes an empty class list as the page loads.
-  const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^(gb|fv|sb|td)[-_]/.test(k)));
-  expect(kept).toEqual([['gb-courses', '{}']]);
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => /^(gb|fv|sb|td)[-_]/.test(k)));
+  expect(kept).toEqual([]);
 
   await page.goto(NEW_APP + '/gradebook');
   await expect(page).toHaveURL(SIGN_IN);
@@ -222,12 +221,10 @@ test('Demo Mode asks before it wipes this device, and again before it loses a ch
   await button(page, 'Demo Mode').click();
   const panel = page.getByRole('dialog', { name: 'Demo Mode' });
   await expect(panel).toContainText('Nothing is saved to an account.');
+  // From before December 29 2026, and never sent.
   await page.evaluate(() => {
-    const leave = window.signOut;
-    window.signOut = async opts => {
-      window.signOut = leave;
-      return opts.force ? leave(opts) : { unsent: 2 };
-    };
+    const entries = ['one', 'two'].map(id => ({ id, endpoint: 'upsert_score', payload: {} }));
+    localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries }));
   });
   await button(panel, 'Sign In').click();
   const question = page.getByRole('alertdialog', { name: 'Unsent Changes' });
@@ -235,9 +232,8 @@ test('Demo Mode asks before it wipes this device, and again before it loses a ch
   await button(question, 'Leave Demo Mode').click();
   await expect(page).toHaveURL(SIGN_IN);
   await expect(button(page, 'Sign In')).toBeVisible();
-  const kept = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gb-')));
-  expect(kept).toEqual(['gb-courses']);
-  expect(await page.evaluate(() => localStorage.getItem('gb-courses'))).toBe('{}');
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(key => /^(gb|fv)-/.test(key)));
+  expect(kept).toEqual([]);
 });
 
 test('opens a signed-in teacher’s own class, with their name, and asks before losing a save', async ({ browser }) => {
@@ -261,25 +257,6 @@ test('opens a signed-in teacher’s own class, with their name, and asks before 
   await expect(button(box, 'Cancel')).toBeFocused();
   await button(box, 'Cancel').click();
   await expect(roster(page)).not.toHaveCount(0);
-  await page.close();
-});
-
-test('never says No Classes when the classes could not be read', async ({ browser }) => {
-  const page = await browser.newPage();
-  await mockAuth(page);
-  await page.addInitScript(() => {
-    const wait = setInterval(() => {
-      const client = window.getSupabase?.();
-      if (!client?.rpc) return;
-      clearInterval(wait);
-      const answer = client.rpc.bind(client);
-      const refused = { data: null, error: { message: 'down' } };
-      client.rpc = (name, args) => (/bootstrap/.test(name) ? Promise.resolve(refused) : answer(name, args));
-    }, 1);
-  });
-  await page.goto(NEW_APP + '/dashboard');
-  await expect(page.getByRole('heading', { name: 'FullVision Didn’t Open' })).toBeVisible({ timeout: 20_000 });
-  await expect(button(page, 'Try Again')).toBeVisible();
   await page.close();
 });
 
@@ -318,62 +295,35 @@ test('only the sign-in page’s own link starts Demo Mode, which wipes the devic
   expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
 });
 
-// Decided Dec 24 2026: with saves waiting to be sent, the Demo Mode link asks before it clears them.
-test('the Demo Mode link keeps a score not sent yet unless the teacher says to go on', async ({ page }) => {
+test('the Demo Mode link keeps a score not sent yet', async ({ page }) => {
   await signedIn(page, 'waits@example.com');
   await page.addInitScript(() => {
     const ask = window._supabase.rpc;
-    // The live layer's one call has every change in it. A score's names the work.
-    const isScore = (name, asks) =>
-      name === 'upsert_score' || asks?.p_changes?.some(({ edits }) => edits.some(edit => 'work' in edit));
+    // One call has every change in it. A score's names the work.
+    const isScore = (name, asks) => asks?.p_changes?.some(({ edits }) => edits.some(edit => 'work' in edit));
     window._supabase.rpc = (name, asks, ...rest) =>
       sessionStorage.getItem('e2e-holds') && isScore(name, asks) ? new Promise(() => {}) : ask(name, asks, ...rest);
   });
   await page.evaluate(() => sessionStorage.setItem('e2e-holds', 'scores'));
   await page.goto(NEW_APP + '/dashboard');
   await expect(roster(page)).not.toHaveCount(0);
-  // Each layer keeps what waits in a place of its own.
-  if (ON_LIVE_LAYER) {
-    await page.goto(NEW_APP + '/gradebook');
-    await chooseCell(
-      page
-        .getByRole('row', { name: /Avery Adams/ })
-        .locator('[data-column]')
-        .first(),
-    );
-    await page.keyboard.type('3');
-    await page.keyboard.press('Enter');
-  } else {
-    const score = { p_enrollment_id: 'e0000000-0000-4000-8000-000000000001', p_assessment_id: 'a0', p_value: 3 };
-    await page.evaluate(each => window.v2Queue.enqueue('upsert_score', each), score);
-  }
-  const waiting = async () => {
-    if (ON_LIVE_LAYER)
-      return (await editsWaiting(page)).filter(({ part }) => part === 'level').map(({ put }) => put.level);
-    return page.evaluate(async () => {
-      await window.v2Queue.ready();
-      return window.v2Queue.queued('upsert_score').map(({ payload }) => payload.p_value);
-    });
-  };
+  await page.goto(NEW_APP + '/gradebook');
+  await chooseCell(
+    page
+      .getByRole('row', { name: /Avery Adams/ })
+      .locator('[data-column]')
+      .first(),
+  );
+  await page.keyboard.type('3');
+  await page.keyboard.press('Enter');
+  const waiting = async () =>
+    (await editsWaiting(page)).filter(({ part }) => part === 'level').map(({ put }) => put.level);
   await expect.poll(waiting).toEqual([3]);
 
   await page.goto(SIGN_IN + '?demo=1');
-  if (ON_LIVE_LAYER) {
-    // Nothing is asked: Demo Mode clears none of it there, and it goes at this teacher's next sign-in.
-    await expect(button(page, 'Demo Mode')).toBeVisible();
-    expect(await waiting()).toEqual([3]);
-    return;
-  }
-  await expect(page.getByRole('alertdialog')).toContainText('1 change on this device has not been sent');
-  await button(page, 'Cancel').click();
-  await expect(page).toHaveURL(NEW_APP + '/dashboard');
-  await expect(roster(page)).not.toHaveCount(0); // the address is right before the page has its queue
-  expect(await waiting()).toEqual([3]);
-  expect(await page.evaluate(() => localStorage.getItem('gb-demo-mode'))).toBeNull();
-
-  await page.goto(SIGN_IN + '?demo=1');
-  await button(page.getByRole('alertdialog'), 'Open Demo Mode').click();
+  // Nothing is asked: Demo Mode clears none of it there, and it goes at this teacher's next sign-in.
   await expect(button(page, 'Demo Mode')).toBeVisible();
+  expect(await waiting()).toEqual([3]);
 });
 
 test('a page the browser kept in memory is opened afresh', async ({ page }) => {

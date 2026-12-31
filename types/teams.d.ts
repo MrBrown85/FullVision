@@ -58,43 +58,10 @@ interface TeamDataApi {
   leave(aid: string): Promise<TeamState>;
   remove(aid: string, memberId: string): Promise<TeamState>;
 }
-/** A group asking for the teacher's OK (shared/data-teams.ts). */
-interface TeamAsk {
-  id: string;
-  code: string;
-  members: { id: string; name: string; initials: string }[];
-  startedBy: string;
-  askedAt: string;
-  added: { photos: number; writing: boolean; parts: number };
-}
-/** A group students made that still stands on a piece. */
-interface TeamMade {
-  id: string;
-  code: string;
-  state: 'asking' | 'ok';
-  members: string[];
-  startedBy: string;
-  removed: { id: string; by: string; at: string }[];
-}
 interface TeamChange {
   moved: { id: string; from: number | null; to: number | null }[];
   joined: { group: number; order: string[] }[];
   stayed: { id: string }[];
-}
-interface TeamRequestsApi {
-  asking(cid: string): Promise<{ assessmentId: string; title: string; groups: TeamAsk[] }[]>;
-  count(cid: string, aid?: string): number;
-  refresh(cid: string): Promise<unknown>;
-  answer(
-    cid: string,
-    aid: string,
-    teamId: string,
-    answer: 'ok' | 'no',
-    askedAt?: string,
-  ): Promise<{ ok: true; state: 'ok' | 'no' }>;
-  okAll(cid: string, aid: string): Promise<{ ok: true; count: number }>;
-  changeGroups(cid: string, aid: string, groups: string[][]): Promise<TeamChange>;
-  madeByStudents(cid: string, aid: string): TeamMade[];
 }
 
 interface Window {

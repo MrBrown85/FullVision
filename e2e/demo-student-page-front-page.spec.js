@@ -36,13 +36,3 @@ test('Demo Mode from the sign-in address alone has the student features on too',
   await isOn(page, 'Student Page');
   await isOn(page, 'Send Work');
 });
-
-test('Reset Demo Data gives the sample class its student features back', async ({ page }) => {
-  await demoOnAComputer(page);
-  await page.evaluate(async () => {
-    setStudentPageSwitch(getActiveCourse(), false);
-    await window.resetDemoData();
-  });
-  await page.goto(TAB);
-  await isOn(page, 'Student Page');
-});

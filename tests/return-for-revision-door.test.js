@@ -29,8 +29,8 @@ beforeAll(async () => {
     ...(await import('../data-api/returns.ts')),
     ...(await import('../data-api/revisions.ts')),
     ...(await import('../data-api/saving.ts')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/grader/web/ReviseBox.tsx')),
   };
 });

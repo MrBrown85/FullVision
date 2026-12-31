@@ -18,6 +18,7 @@
  *   given, and shows it from a blob: address; only the newest version.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { openStudentPage } from './helpers/student-page-context.js';

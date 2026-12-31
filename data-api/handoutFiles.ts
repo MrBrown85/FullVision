@@ -1,12 +1,13 @@
 // What a teacher picks to hand out, made ready: a PDF as its pages, a web page with its pictures, or a link. What a picked
 // file holds stays here, by its key, so a form's own data is plain.
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
-import './layer.ts';
-import { assessmentLinkCheck, resourceHost } from '../shared/data-resources.ts';
-import { RESOURCE_MAX_PAGES } from '../shared/data-resources-state.ts';
+import { assessmentLinkCheck, resourceHost } from '../shared/web-link.ts';
 import { HandoutFiles } from '../shared/handout-files.ts';
 import { PhotoReaders } from '../shared/photo-readers.ts';
 import { PhotoShrink } from '../shared/photo-shrink.ts';
+
+/** A PDF's. */
+const MOST_PAGES = 20;
 
 type HandoutKind = 'pdf' | 'html' | 'txt' | 'epub' | 'link';
 
@@ -37,7 +38,7 @@ export interface Held {
 const held = new Map<string, Held>();
 let count = 0;
 /** For one of a form's own. */
-export const newKey = (): string => {
+const newKey = (): string => {
   count += 1;
   return `new-${count}`;
 };
@@ -64,7 +65,7 @@ const REFUSED: Readonly<Record<string, string>> = {
 
 /** A PDF made into pages, or the sentence that says why not. */
 async function pdfFrom(file: File): Promise<Handout | string> {
-  const how = { openPdf: PhotoReaders.openPdf, maxPages: RESOURCE_MAX_PAGES };
+  const how = { openPdf: PhotoReaders.openPdf, maxPages: MOST_PAGES };
   const read = fieldsOf(await PhotoShrink.prepare(file, how).catch(() => null));
   if (read['ok'] !== true) {
     if (read['locked']) return 'That PDF has a password. Save a copy without one, then add it.';
@@ -117,5 +118,4 @@ export async function readFiles(files: readonly File[]): Promise<FilesRead> {
 
 /** What a picked file holds, until it is kept with the piece. */
 export const heldFile = (key: string): Held | undefined => held.get(key);
-export const holdFile = (key: string, file: Held): void => void held.set(key, file);
 export const letFileGo = (key: string): void => void held.delete(key);

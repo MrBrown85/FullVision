@@ -4,13 +4,12 @@ import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { NewCompetency } from './mapChanges.ts';
-import './layer.ts';
 import {
   buildLearningMapFromTags,
   curriculumCompKey,
   CURRICULUM_INDEX,
   loadCurriculumIndex,
-} from '../shared/data-curriculum-index.ts';
+} from '../shared/curriculum-index.ts';
 
 let crosswalk: Fields = {};
 export type CurriculumState = 'not asked' | 'coming' | 'here' | 'failed';

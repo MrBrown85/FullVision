@@ -6,6 +6,7 @@
  * and the Student page's Group By Type (teacher/student-groups.ts).
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 describe('the type list', () => {

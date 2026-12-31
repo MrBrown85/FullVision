@@ -18,7 +18,6 @@ describe('which specs need today’s app', () => {
     const alone = SPECS.filter(file => newAppAlone(text(file)));
     expect(alone.filter(file => !text(file).includes("from './new-app"))).toEqual([]);
     expect(SPECS.filter(file => text(file).includes("from './new-app") && !alone.includes(file))).toEqual([
-      'new-app-demo-left-early.spec.js',
       'new-student.spec.js',
     ]);
   });

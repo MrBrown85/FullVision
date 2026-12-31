@@ -1,5 +1,5 @@
 /**
- * Who can see what: a class that didn't load, asked for again with Try Again (door/readAgain.ts), comes after the teacher has
+ * Who can see what: a class that didn't load, asked for again with Try Again (data-api/readAgain.ts), comes after the teacher has
  * gone on to another. It is only had ready: the class they picked stays the one open, here and on their other devices. On
  * the new layer the live site runs on. The browser test that held it runs on the old layer alone
  * (e2e/new-gradebook-opening.spec.js, "an answer to Try Again").
@@ -16,7 +16,7 @@ beforeAll(async () => {
     ...(await import('../data-api/open.ts')),
     ...(await import('../data-api/readAgain.ts')),
     ...(await import('../data-api/students.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
   };
 });
 

@@ -1,41 +1,30 @@
-// What Print Grades prints of a class, and how the teacher last printed it. Every grade is shared/calc.ts's.
+// What Print Grades prints of a class, and how the teacher last printed it. Every grade is layer/grades'.
+import { fieldsOf, oneOf } from './check.ts';
+import { cellOf } from '../layer/grades/cell.ts';
+import { averageLevelText, columnAverage } from '../layer/grades/column.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { oneDecimal } from '../layer/grades/numbers.ts';
+import { classShown, overallShown } from '../layer/grades/overall.ts';
+import { readingsOn } from '../layer/grades/reading.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
+import { figure, NONE, percentText, pointsText } from '../layer/grades/words.ts';
+import { DIBELS_LEVELS } from '../shared/constants.ts';
+import { courseBlockLabel } from '../shared/class-names.ts';
+import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 import type { Assessment, Category } from './assessments.ts';
 import { readAssessments, readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { SchoolClass, Term } from './classes.ts';
 import { readTerms } from './classes.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { passOn } from './passOn.ts';
-import {
-  assessmentCellValue,
-  classColumnAverage,
-  classGradeSummary,
-  courseGradeMode,
-  formatColumnAverageLevel,
-  formatLevelAs,
-  formatPointsPercent,
-  getActiveTerm,
-  getAssessmentOverallScore,
-  oneDecimal,
-  pieceTotal,
-  setActiveTerm,
-  studentGradeSummary,
-  viewedReportTerm,
-  wholePercent,
-} from '../shared/calc.ts';
-import { formatPoints, isCompletionScored, isPointsScored } from '../shared/constants.ts';
-import { getConfig } from '../shared/data-course-list.ts';
-import { courseBlockLabel, getReportingTerms } from '../shared/data-courses-terms.ts';
-import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
-import { COURSES } from '../shared/data.ts';
-import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
-import { pieceOf } from './piece.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
+import { idsIn } from './overall.ts';
+import { layer } from './parts.ts';
+import { savedTeacher } from './session.ts';
+import { storedTerms } from './storedTerms.ts';
 import type { Student } from './students.ts';
-import { everyone, readStudents } from './students.ts';
-
-const NONE = '—';
+import { readStudents } from './students.ts';
 
 /** How a score prints: as a level, as a percent, or as it was marked. */
 export type ScoresAs = 'proficiency' | 'percent' | 'points';
@@ -77,93 +66,6 @@ export interface PrintedClass {
   readonly final: string;
 }
 
-type Piece = Readonly<Record<string, unknown>>;
-
-function scoreText(classId: ClassId, studentId: StudentId, piece: Piece, cell: Piece, as: ScoresAs): string {
-  const value = numberOf(cell['value']) ?? 0;
-  if (as !== 'points' && cell['kind'] === 'points') {
-    if (as === 'percent') return formatPointsPercent(value, numberOf(cell['outOf']) ?? numberOf(pieceTotal(piece)));
-    return formatLevelAs(classId, getAssessmentOverallScore(classId, studentId, textOf(piece['id'])) ?? 0, as);
-  }
-  if (as !== 'points' && cell['kind'] === 'level')
-    return as === 'percent' ? textOf(cell['percentText']) : formatLevelAs(classId, value, as);
-  return textOf(cell['text']);
-}
-
-function scoreOf(classId: ClassId, studentId: StudentId, piece: Piece, as: ScoresAs): PrintedScore {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, piece));
-  const kind = textOf(cell['kind']);
-  return {
-    text: scoreText(classId, studentId, piece, cell, as),
-    mark: kind === 'none' ? NONE : kind === 'status' || kind === 'complete' ? textOf(cell['text']) : '',
-    late: cell['late'] === true && ['points', 'level', 'complete'].includes(kind),
-  };
-}
-
-function averageOf(classId: ClassId, piece: Piece, as: ScoresAs): string {
-  const isDone = isCompletionScored(piece);
-  const isInPoints = isDone || (isPointsScored(piece) && as !== 'proficiency');
-  const column = { assessment: piece, ...(!isInPoints && { measure: 'level' }) };
-  const average: unknown = classColumnAverage(classId, everyone(classId), column);
-  if (!average) return NONE;
-  const { avg, pct, percent, mixed } = fieldsOf(average);
-  const mean = numberOf(avg) ?? 0;
-  if (!isInPoints)
-    return formatColumnAverageLevel(classId, mean, numberOf(percent) ?? 0, as === 'points' ? undefined : as);
-  if (isDone || as === 'percent' || mixed) return `${wholePercent(numberOf(pct) ?? 0)}%`;
-  return formatPoints(oneDecimal(mean));
-}
-
-/** Works out `read` as of a term's end, then puts back the term on screen. Nothing in `read` may be a kept read of a
- * grade: its answer would stay for the screen. */
-function asOf<T>(classId: ClassId, term: string, read: () => T): T {
-  const onScreen = numberOf(fieldsOf(getActiveTerm(classId))['ordinal']);
-  setActiveTerm(classId, term);
-  try {
-    return read();
-  } finally {
-    setActiveTerm(classId, onScreen);
-  }
-}
-
-/** Who a printed page is from: a report's too. */
-export function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
-  const row = fieldsOf(fieldsOf(COURSES)[classId]);
-  const match = fieldsOf(reportingTermsSchoolMatch(getReportingTerms(classId)));
-  return {
-    school: textOf(fieldsOf(match['school'])['name']),
-    className: textOf(row['name']),
-    block: courseBlockLabel(row),
-    teacher: textOf(fieldsOf(getConfig())['displayName']),
-  };
-}
-
-/** The class with its grades as of the end of `term`, by number; anything else is the year so far. */
-export const readPrintedClass = kept((classId: ClassId, as: ScoresAs, term: string): PrintedClass =>
-  asOf(classId, term, () => {
-    const pieces = readAssessments(classId).map(work => ({ work, piece: pieceOf(classId, work.id) ?? {} }));
-    const students = readStudents(classId, 'lastName');
-    const ids = students.map(({ id }) => id);
-    return {
-      ...headerOf(classId),
-      gradingStyle: courseGradeMode(classId),
-      terms: readTerms(classId),
-      categories: readCategories(classId),
-      work: pieces.map(({ work, piece }) => ({
-        ...work,
-        total: work.scoring === 'points' ? `/${formatPoints(work.outOf || 100)}` : '',
-        average: averageOf(classId, piece, as),
-      })),
-      students: students.map(student => ({
-        ...student,
-        final: studentGradeSummary(classId, student.id, viewedReportTerm(classId)).text || NONE,
-        scores: Object.fromEntries(pieces.map(({ work, piece }) => [work.id, scoreOf(classId, student.id, piece, as)])),
-      })),
-      final: classGradeSummary(classId, ids).text || NONE,
-    };
-  }),
-);
-
 /** The choices that open the way the teacher left them, for each class. */
 export interface KeptPrinting {
   readonly paper: 'letter' | 'legal';
@@ -176,16 +78,97 @@ export interface KeptPrinting {
   readonly late: boolean;
 }
 
+const MARKS = { none: NONE, missing: 'M', excused: 'EXC', complete: '✓', incomplete: '✗' } as const;
+
+/** A reading benchmark's: the latest one's level, as a word. */
+function readingOf(grades: Grades, studentId: StudentId, piece: Piece): PrintedScore {
+  const reading = readingsOn(grades, studentId, piece).at(-1);
+  return { text: reading ? DIBELS_LEVELS[reading.level].label : NONE, mark: '', late: false };
+}
+
+function scoreOf(grades: Grades, studentId: StudentId, piece: Piece, as: ScoresAs): PrintedScore {
+  const cell = cellOf(grades, studentId, piece);
+  const late = grades.mark(studentId, piece).status === 'late';
+  if (piece.scoring === 'reading' && cell.kind === 'none') return readingOf(grades, studentId, piece);
+  if (cell.kind === 'points') {
+    const percent = pointsPercent(cell.points, cell.outOf ?? piece.outOf);
+    const level = cell.level ? figure(cell.level) : NONE;
+    return { text: { points: cell.text, percent: percentText(percent), proficiency: level }[as], mark: '', late };
+  }
+  if (cell.kind === 'level') {
+    const texts = { points: cell.text, percent: percentText(cell.percent), proficiency: figure(cell.value) };
+    return { text: texts[as], mark: '', late };
+  }
+  const mark = MARKS[cell.kind];
+  return { text: mark, mark, late: late && (cell.kind === 'complete' || cell.kind === 'incomplete') };
+}
+
+function averageOf(grades: Grades, students: readonly StudentId[], piece: Piece, as: ScoresAs): string {
+  const isDone = piece.scoring === 'complete';
+  const isInPoints = isDone || (piece.scoring === 'points' && as !== 'proficiency');
+  const average = columnAverage(grades, students, { piece, isInLevels: !isInPoints });
+  if (!average) return NONE;
+  const { value, percent, isMixed } = average;
+  if (isInPoints) return isDone || as === 'percent' || isMixed ? percentText(percent) : pointsText(oneDecimal(value));
+  if (as === 'points' || !(value > 0)) return averageLevelText(grades.of, value, percent);
+  return as === 'percent' ? percentText(percent) : figure(value);
+}
+
+/** Who a printed page is from: a report's too. The school is told by its reporting terms. */
+export function headerOf(classId: ClassId): Pick<PrintedClass, 'school' | 'className' | 'block' | 'teacher'> {
+  const row = layer().things.read(classId, 'class', classId);
+  return {
+    school: reportingTermsSchoolMatch(storedTerms(classId))?.school.name ?? '',
+    className: row?.name ?? '',
+    block: courseBlockLabel(row),
+    teacher: savedTeacher()?.name ?? '',
+  };
+}
+
+/** The class with its grades as of the end of `term`, by number; anything else is the year so far. */
+export const readPrintedClass = kept((classId: ClassId, as: ScoresAs, term: string): PrintedClass => {
+  const terms = readTerms(classId);
+  const report = terms.find(({ number }) => String(number) === term) ?? null;
+  const grades = classGrades(classId, report?.ends || null);
+  const students = readStudents(classId, 'lastName');
+  const pieces = readAssessments(classId).map(work => ({
+    work,
+    piece: grades?.of.work.find(({ id }) => id === work.id),
+  }));
+  const none: PrintedScore = { text: NONE, mark: NONE, late: false };
+  const basisOf = (student: StudentId) =>
+    report ? layer().reports.read(classId, { student, report: report.number }).basis : 'grade';
+  return {
+    ...headerOf(classId),
+    gradingStyle: grades?.of.style ?? 'proficiency',
+    terms,
+    categories: readCategories(classId),
+    work: pieces.map(({ work, piece }) => ({
+      ...work,
+      total: work.scoring === 'points' ? `/${pointsText(work.outOf || 100)}` : '',
+      average: grades && piece ? averageOf(grades, idsIn(classId), piece, as) : NONE,
+    })),
+    students: students.map(student => ({
+      ...student,
+      final: (grades && overallShown(grades, student.id, basisOf(student.id)).text) || NONE,
+      scores: Object.fromEntries(
+        pieces.map(({ work, piece }) => [work.id, grades && piece ? scoreOf(grades, student.id, piece, as) : none]),
+      ),
+    })),
+    final: (grades && classShown(grades, idsIn(classId)).text) || NONE,
+  };
+});
+
 /** Reports prints the class on the same paper. */
 const paperKey = (classId: ClassId) => `gb-report-paper-${classId}`;
-/** Kept on the device for every class before each had its own; read until the class is next printed. */
-const DEVICE_KEY = 'grades-print-options';
+
+const optionsKey = (classId: ClassId) => `grades-print-options-${classId}`;
 
 export function readKeptPrinting(classId: ClassId): KeptPrinting {
-  const text = textOf(getViewPref(`${DEVICE_KEY}-${classId}`) ?? getViewPref(DEVICE_KEY));
-  const was = fieldsOf(text && JSON.parse(text));
+  const { own } = layer();
+  const was = fieldsOf(own?.choice(optionsKey(classId)));
   return {
-    paper: oneOf(getViewPref(paperKey(classId)), ['legal']) ?? 'letter',
+    paper: oneOf(own?.choice(paperKey(classId)), ['legal']) ?? 'letter',
     size: oneOf(was['size'], ['compact']) ?? 'normal',
     students: oneOf(was['students'], ['name', 'number']) ?? 'both',
     sortBy: oneOf(was['sortBy'], ['first', 'number']) ?? 'last',
@@ -196,12 +179,10 @@ export function readKeptPrinting(classId: ClassId): KeptPrinting {
 }
 
 export function keepPrinting(classId: ClassId, choices: KeptPrinting): void {
-  passOn('keepPrinting', classId, choices);
-  const { paper, size, students, sortBy, finalGrade, average, late } = choices;
-  const [key, text] = [
-    `${DEVICE_KEY}-${classId}`,
-    JSON.stringify({ size, students, sortBy, finalGrade, average, late }),
-  ];
-  if (paper !== readKeptPrinting(classId).paper) saveViewPref(paperKey(classId), paper === 'letter' ? null : paper);
-  if (text !== getViewPref(key)) saveViewPref(key, text);
+  const { paper, ...options } = choices;
+  const { paper: before, ...had } = readKeptPrinting(classId);
+  const { own } = layer();
+  if (paper !== before) own?.choose(paperKey(classId), paper === 'letter' ? null : paper);
+  const isSameAsBefore = Object.entries(had).every(([key, was]) => fieldsOf(options)[key] === was);
+  if (!isSameAsBefore) own?.choose(optionsKey(classId), options);
 }

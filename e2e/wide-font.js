@@ -11,8 +11,6 @@
  */
 export const WIDE_CSS =
   'body, body * { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
-export const HARSH_CSS =
-  '#dash-inbox, #dash-inbox * { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; line-height: 1.37 !important; font-size: 13.3px !important; }';
 
 export const FONTS = ['page', 'wide'];
 

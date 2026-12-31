@@ -47,17 +47,6 @@ export interface SvAnswer {
   json?: string[] | SvJsonObject | null;
 }
 
-/** One submission of a questionnaire by one student (list_course_responses). */
-export interface SvResponse {
-  id?: string;
-  submitted_at?: string;
-  via?: string;
-  answers?: Record<string, SvAnswer>;
-}
-
-/** { questionnaire id: { enrollment id: [response] } } */
-export type SvResponsesByQ = Record<string, Record<string, SvResponse[]>>;
-
 /** A question as a submission carries it: stored questions always have an id. */
 export type SvQuestion = RfQuestion & { id: string };
 

@@ -1,4 +1,4 @@
-// Everything the Mac's Add Work shows, in one answer.
+// Everything the app's Add Work shows, in one answer.
 import type { Layout } from '../../../data-api/addWorkKept.ts';
 import { readLayout } from '../../../data-api/addWorkKept.ts';
 import type { PageLook } from '../../../data-api/madePages.ts';

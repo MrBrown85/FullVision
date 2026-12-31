@@ -3,7 +3,6 @@
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test as base } from './saves.js';
-import { IS_NEW } from './where.js';
 
 const RULE = 'refused_by_the_test';
 const drop = () => ask(`alter table fv.mark_part drop constraint if exists ${RULE}`);
@@ -17,8 +16,6 @@ const test = base.extend({
     await drop();
   },
 });
-
-test.skip(!IS_NEW, 'The new layer only');
 
 const QUIZ = 'Points Quiz';
 

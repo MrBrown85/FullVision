@@ -1,32 +1,21 @@
 // One student's work over the year so far, a line for each assessment: its score as they read it, its status, and where
-// the missing work leaves their grade. shared/student-card.ts and shared/calc.ts work out every figure. Grades not
-// returned yet are among them: this is the teacher's page.
+// the missing work leaves their grade. Grades not returned yet are among them: this is the teacher's page.
+import { cellOf } from '../layer/grades/cell.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
+import { NONE as NO_LEVEL, percentText, pointsText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
-import { entriesOn, levelOf } from './competencyLevels.ts';
+import { levelOf } from './competencyLevels.ts';
+import { readCellShown } from './grades.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
-import { toAssessmentId, toCompetencyId } from './ids.ts';
-import './layer.ts';
-import {
-  assessmentCellValue,
-  courseGradeMode,
-  formatPointsPercent,
-  getOverallProficiency,
-  pieceTotal,
-  roundLevel,
-} from '../shared/calc.ts';
-import { formatPoints } from '../shared/constants.ts';
-import { getAssignedAssessments } from '../shared/data-assessments.ts';
-import { getAssessmentCategoryName, showsCategoryBadge } from '../shared/data-categories.ts';
-import { getSections } from '../shared/data-learning-map.ts';
-import { GraderWork } from '../shared/grader.ts';
-import { studentOutlook } from '../shared/student-card.ts';
-import { readQuiz } from './quizzes.ts';
+import { outlookOf } from './outlook.ts';
+import { layer } from './parts.ts';
+import { workStateOf } from './waiting.ts';
 
 export type PieceStatus = 'missing' | 'excused' | 'late';
-const STATUSES: Readonly<Record<string, PieceStatus>> = { NS: 'missing', EXC: 'excused', LATE: 'late' };
 
 export interface StudentPiece {
   readonly id: AssessmentId;
@@ -79,112 +68,121 @@ export interface StudentOutlook {
   readonly handedIn: number;
 }
 
-function letterOf(value: unknown): CourseLetter | null {
-  const { S, R } = fieldsOf(value);
-  const percent = numberOf(R);
-  return percent === null ? null : { letter: textOf(S), percent: `${percent}%`, value: percent };
-}
+const outlookIn = kept((classId: ClassId, studentId: StudentId) => {
+  const grades = classGrades(classId);
+  return grades && outlookOf(grades, studentId);
+});
 
-const idsIn = (pieces: unknown): readonly string[] => listOf(pieces).map(piece => textOf(fieldsOf(piece)['id']));
+function letterOf(grades: Grades | null | undefined, student: StudentId): CourseLetter | null {
+  if (!grades || grades.of.style === 'proficiency') return null;
+  const { letter, percent } = grades.course(student);
+  return percent === null ? null : { letter: letter ?? '', percent: `${percent}%`, value: percent };
+}
 
 /** Nothing has come in, though nobody marked it Missing: work students send here, or a quiz. Of other work there is no
     telling. */
-function isNotIn(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): boolean {
-  if (GraderWork.workStateOf(classId, assessmentId, studentId) === 'notin') return true;
-  const own = readQuiz(classId, assessmentId)?.students.find(({ id }) => id === studentId);
-  return own?.tries.length === 0;
+function isNotIn(classId: ClassId, student: StudentId, work: AssessmentId): boolean {
+  if (workStateOf(classId, student, work) === 'notIn') return true;
+  const isQuiz = Boolean(layer().work.read(classId, work)?.quiz);
+  return (
+    isQuiz &&
+    !layer()
+      .tries.of(classId, { student, work })
+      .some(({ sentAt }) => sentAt)
+  );
 }
 
-/** Nothing on this page looks at one report: it is the year so far. */
-const outlookOf = kept((classId: ClassId, studentId: StudentId) => {
-  const pieces = listOf(getAssignedAssessments(classId)).map(fieldsOf);
-  const outlook = studentOutlook(classId, studentId, handBack(pieces));
-  const { proj, gains, statusOf, dueOf } = outlook;
-  const known = new Set([...idsIn(outlook.marked), ...idsIn(outlook.missing)]);
-  const notIn = listOf(outlook.assigned).filter(piece => {
-    const id = textOf(fieldsOf(piece)['id']);
-    return !known.has(id) && statusOf(handBack(piece)) !== 'LATE' && isNotIn(classId, studentId, toAssessmentId(id));
-  });
-  return {
-    now: letterOf(outlook.lg),
-    withAll: letterOf(proj?.lg),
-    cost: proj?.cost ?? 0,
-    isThin: outlook.thin,
-    handedIn: outlook.handedIn - notIn.length,
-    assigned: idsIn(outlook.assigned),
-    assessed: idsIn(outlook.marked),
-    missing: idsIn(outlook.missing),
-    pieces: pieces.map(piece => {
-      const [id, status] = [textOf(piece['id']), STATUSES[textOf(statusOf(handBack(piece)))] ?? null];
-      const gain = status === 'missing' && proj ? (numberOf(gains[id]) ?? 0) : 0;
-      return { id, piece, status, gain, wasDue: textOf(dueOf(handBack(piece))).slice(0, 10) };
-    }),
-  };
-});
+const NONE: StudentOutlook = {
+  now: null,
+  level: { value: 0, level: 0, text: NO_LEVEL, word: '' },
+  showsLevel: false,
+  withAll: null,
+  isThin: false,
+  assigned: 0,
+  assessed: 0,
+  missing: 0,
+  handedIn: 0,
+};
 
 export const readOutlook = kept((classId: ClassId, studentId: StudentId): StudentOutlook => {
-  const { now, withAll, cost, isThin, assigned, assessed, missing, handedIn } = outlookOf(classId, studentId);
+  const [grades, outlook] = [classGrades(classId), outlookIn(classId, studentId)];
+  if (!grades || !outlook) return NONE;
+  const { assigned, missing, marked, isThin, ifIn } = outlook;
+  const now = letterOf(grades, studentId);
+  const withAll = letterOf(ifIn?.all, studentId);
+  const waiting = assigned.filter(piece => !marked.includes(piece) && !missing.includes(piece));
+  const notIn = waiting.filter(
+    piece => grades.mark(studentId, piece).status !== 'late' && isNotIn(classId, studentId, piece.id),
+  );
   return {
     now,
-    level: levelOf(classId, getOverallProficiency(classId, studentId)),
-    showsLevel: courseGradeMode(classId) !== 'letter',
-    withAll: withAll && { ...withAll, cost },
+    level: levelOf(classId, grades.overall(studentId)),
+    showsLevel: grades.of.style !== 'letter',
+    withAll: now && withAll && { ...withAll, cost: Math.round(withAll.value - now.value) },
     isThin,
     assigned: assigned.length,
-    assessed: assessed.length,
+    assessed: marked.length,
     missing: missing.length,
-    handedIn,
+    handedIn: assigned.length - missing.length - notIn.length,
   };
 });
 
+type Scored = Pick<StudentPiece, 'isScored' | 'score' | 'points' | 'level'>;
+
 /** The score as the student reads it: points as a percent with the points under it. */
-function scoreOf(classId: ClassId, studentId: StudentId, piece: Fields) {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
-  const kind = oneOf(cell['kind'], ['points', 'level', 'complete', 'dibels']);
-  if (!kind) return { isScored: false, score: '', points: '', level: 0 };
-  const value = numberOf(cell['level']) ?? 0;
-  const level = value > 0 ? roundLevel(value) : 0;
-  if (kind !== 'points') return { isScored: true, score: textOf(cell['text']), points: '', level };
-  const outOf = numberOf(cell['outOf']) || numberOf(pieceTotal(piece)) || 100;
-  const points = numberOf(cell['value']) ?? 0;
-  return {
-    isScored: true,
-    score: formatPointsPercent(points, outOf),
-    points: `${formatPoints(points)} / ${formatPoints(outOf)}`,
-    level,
-  };
+function scoreOf(classId: ClassId, grades: Grades, student: StudentId, piece: Piece): Scored {
+  const cell = cellOf(grades, student, piece);
+  if (cell.kind === 'points') {
+    const outOf = cell.outOf ?? (piece.outOf || 100);
+    const points = `${pointsText(cell.points)} / ${pointsText(outOf)}`;
+    return { isScored: true, score: percentText(pointsPercent(cell.points, outOf)), points, level: cell.level };
+  }
+  const { kind, text } = readCellShown(classId, student, piece.id);
+  const isScored = ['level', 'complete', 'incomplete', 'dibels'].includes(kind);
+  return { isScored, score: isScored ? text : '', points: '', level: cell.kind === 'level' ? cell.level : 0 };
 }
 
-/** The competencies each piece gave a score on. */
-function scoredOn(classId: ClassId, studentId: StudentId): ReadonlyMap<string, readonly CompetencyId[]> {
-  const on = new Map<string, readonly CompetencyId[]>();
-  for (const section of listOf(getSections(classId)).map(fieldsOf)) {
-    const line = textOf(fieldsOf(listOf(section['tags'])[0])['id']);
-    const pieces = line ? entriesOn(classId, studentId, line).map(entry => textOf(entry['assessmentId'])) : [];
-    for (const id of new Set(pieces)) on.set(id, [...(on.get(id) ?? []), toCompetencyId(section['id'])]);
-  }
+/** The competencies each piece gave a score on, in the learning map's order. */
+function scoredOn(grades: Grades, student: StudentId): ReadonlyMap<AssessmentId, readonly CompetencyId[]> {
+  const on = new Map<AssessmentId, readonly CompetencyId[]>();
+  for (const { id } of grades.of.competencies)
+    for (const work of new Set(grades.evidence(student, id).map(({ piece }) => piece.id)))
+      on.set(work, [...(on.get(work) ?? []), id]);
   return on;
+}
+
+/** '' in a class with no categories. */
+function categoryOf(classId: ClassId, { category }: Piece): string {
+  const { things } = layer();
+  const its = category && things.read(classId, 'category', category)?.name;
+  return its || (things.list(classId, 'category').length ? 'No Category' : '');
 }
 
 /** In the class's own order. */
 export const readPieces = kept((classId: ClassId, studentId: StudentId): readonly StudentPiece[] => {
-  const { pieces, assigned, missing } = outlookOf(classId, studentId);
-  const counting = new Set([...assigned, ...missing]);
-  const scored = scoredOn(classId, studentId);
-  return pieces.map(({ id, piece, status, gain, wasDue }) => ({
-    id: toAssessmentId(id),
-    title: textOf(piece['title']),
-    description: textOf(piece['description']),
-    date: textOf(piece['date']).slice(0, 10),
-    due: textOf(piece['dueDate']).slice(0, 10),
-    wasDue,
-    status,
-    ...scoreOf(classId, studentId, piece),
-    counts: counting.has(id),
-    gain,
-    category: showsCategoryBadge(classId, handBack(piece))
-      ? textOf(getAssessmentCategoryName(classId, handBack(piece)))
-      : '',
-    competencyIds: scored.get(id) ?? [],
-  }));
+  const [grades, outlook] = [classGrades(classId), outlookIn(classId, studentId)];
+  if (!grades || !outlook) return [];
+  const counting = new Set(outlook.assigned.map(({ id }) => id));
+  const scored = scoredOn(grades, studentId);
+  return layer()
+    .work.list(classId)
+    .flatMap(({ id, title, description, assigned, due }) => {
+      const piece = grades.of.work.find(each => each.id === id && !each.isDraft);
+      if (!piece) return [];
+      const { status } = grades.mark(studentId, piece);
+      return {
+        id,
+        title,
+        description,
+        date: assigned,
+        due: due ?? '',
+        wasDue: due || assigned,
+        status,
+        ...scoreOf(classId, grades, studentId, piece),
+        counts: counting.has(id),
+        gain: outlook.ifIn?.gains.get(id) ?? 0,
+        category: categoryOf(classId, piece),
+        competencyIds: scored.get(id) ?? [],
+      };
+    });
 });

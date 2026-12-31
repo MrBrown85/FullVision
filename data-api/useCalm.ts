@@ -1,28 +1,12 @@
-// A read, for React, that leaves the page still while the teacher is busy in it: a change from another device or tab waits
-// while they type in a box or hold the mouse down, as on today's page (shared/data.ts, _invalidateAndRerender). What they
-// change here shows at once.
+// A read, for React, that leaves the page still while the teacher is busy in it: a change waits while they type in a box or
+// hold the mouse down.
 import { useSyncExternalStore } from 'react';
 import { onChange } from './changes.ts';
-import { fieldsOf, numberOf } from './check.ts';
-import { openClassId } from './open.ts';
-import './layer.ts';
-import { _localWrites } from '../shared/data-state.ts';
-import { _isEditingField, _pointerPressed } from '../shared/data.ts';
+import { isPressing, isTyping } from '../shared/boxes-in-use.ts';
 
 /** The page, and not the student list beside it. */
 const isBusy = (): boolean =>
-  _pointerPressed || (_isEditingField() && document.activeElement?.closest('main') instanceof HTMLElement);
-
-/** The moment of the last change made on this device. */
-const ownChangeAt = (): number => numberOf(fieldsOf(fieldsOf(_localWrites)[openClassId() ?? ''])['at']) ?? 0;
-
-let lastOwn = 0;
-let isOwn = false;
-// It hears first: every screen is added after it.
-onChange(() => {
-  isOwn = ownChangeAt() !== lastOwn;
-  lastOwn = ownChangeAt();
-});
+  isPressing() || (isTyping() && document.activeElement?.closest('main') instanceof HTMLElement);
 
 const waiting = new Set<() => void>();
 
@@ -41,7 +25,7 @@ for (const event of ['focusout', 'pointerup', 'pointercancel', 'keyup']) documen
 
 function onCalm(listener: () => void): () => void {
   const stop = onChange(({ data }) => {
-    if (data && !isOwn && isBusy()) waiting.add(listener);
+    if (data && isBusy()) waiting.add(listener);
     else listener();
   });
   return () => {

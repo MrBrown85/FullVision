@@ -1,10 +1,7 @@
-// The stickers students put on a paper's first page, read from a scan on this computer. Only the class's own list of codes
-// is asked of the server.
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+// The stickers students put on a paper's first page, read from a scan on this computer. The codes come with the class.
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { listScanLabels } from '../shared/data-scan-labels.ts';
+import { layer } from './parts.ts';
+import { fieldsOf, numberOf, textOf } from './check.ts';
 import type { WorkPage } from './workPages.ts';
 
 export interface StickerCode {
@@ -12,23 +9,6 @@ export interface StickerCode {
   readonly studentId: StudentId;
   /** Its sheet was replaced. */
   readonly isRetired: boolean;
-}
-
-/** The codes of these classes' stickers. None when there are none, or when either class's couldn't be read. */
-export async function readStickerCodes(classIds: readonly ClassId[]): Promise<readonly StickerCode[]> {
-  const answers = await Promise.all(classIds.map(async (id): Promise<unknown> => listScanLabels(id)));
-  const lists = answers.map(answer => {
-    const { data, error, refused } = fieldsOf(answer);
-    return error || refused ? null : listOf(fieldsOf(data)['labels']).map(fieldsOf);
-  });
-  if (lists.includes(null)) return [];
-  return lists
-    .flatMap(list => list ?? [])
-    .map(label => ({
-      code: textOf(label['code']),
-      studentId: toStudentId(label['enrollment_id']),
-      isRetired: label['retired'] === true,
-    }));
 }
 
 /** A sticker on a page. */
@@ -79,3 +59,13 @@ export async function readStickers<Id>(
     if (why !== 'stopped' && why !== 'no_reader' && !signal.aborted) throw failure;
   });
 }
+
+/** The codes of these classes' stickers. */
+export const readStickerCodes = (classIds: readonly ClassId[]): Promise<readonly StickerCode[]> =>
+  Promise.resolve(
+    classIds.flatMap(id =>
+      layer()
+        .stickers.list(id)
+        .flatMap(({ code, student, isRetired }) => (student ? [{ code, studentId: student, isRetired }] : [])),
+    ),
+  );
