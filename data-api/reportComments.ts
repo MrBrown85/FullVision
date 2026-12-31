@@ -13,10 +13,13 @@ import { courseGradeMode } from '../shared/calc.ts';
 import { designationInfo } from '../shared/constants.ts';
 import { getReportingTerms } from '../shared/data-courses-terms.ts';
 import { getStudents } from '../shared/data-roster.ts';
-import { getTermRatings, getViewPref } from '../shared/data-term-ratings.ts';
+import { getTermRatings } from '../shared/data-term-ratings.ts';
 import { reportingTermReportNames } from '../shared/reporting-term-presets.ts';
 import { openClassId } from './open.ts';
 import { readStudents } from './students.ts';
+import { dayOf } from './lastOpened.ts';
+
+export { dayOf, readLastStudent, keepLastStudent, readLastTab, keepLastTab } from './lastOpened.ts';
 
 /** Report N goes home at the end of the class's term N. */
 export interface Report {
@@ -89,12 +92,6 @@ export function showReport(classId: ClassId, report: number | null): void {
   noteChoice();
 }
 
-/** "Dec 9" */
-export function dayOf(moment: unknown): string {
-  const at = new Date(textOf(moment));
-  return Number.isNaN(at.getTime()) ? '' : at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
 /** One report's comment as it was saved, but for its HTML. */
 function readRow(saved: unknown) {
   const row = fieldsOf(saved);
@@ -150,29 +147,3 @@ export const readSupports = kept((classId: ClassId, studentId: StudentId): reado
   const hasPlan = codes.some(code => fieldsOf(designationInfo(code))['iep']);
   return [...(codes.includes('ELL') ? (['ELL'] as const) : []), ...(hasPlan ? (['IEP'] as const) : [])];
 });
-
-/** Kept while FullVision is open. Not saved: the data layer's own save makes room on a full device by dropping a class's
-    copy, which is no price to pay for this. */
-const lastIn = new Map<ClassId, StudentId>();
-
-/** The student whose comment was last open in this class, here or, on this device, in today's page. '' for none. */
-export const readLastStudent = (classId: ClassId): string =>
-  lastIn.get(classId) ?? textOf(getViewPref(`gb-tq-student-${classId}`));
-
-export function keepLastStudent(classId: ClassId, studentId: StudentId): void {
-  lastIn.set(classId, studentId);
-}
-
-/** Reporting's two tabs, by the names today's FullVision has for them in the address. */
-type ReportingTab = 'questionnaire' | 'progress';
-
-/** Kept while FullVision is open, as the last student is. One for every class: a class picked on Print Reports opens
-    there. */
-let lastTab: ReportingTab = 'questionnaire';
-
-/** The tab Reporting was last on. An address that names none opens it. */
-export const readLastTab = (): ReportingTab => lastTab;
-
-export function keepLastTab(tab: ReportingTab): void {
-  lastTab = tab;
-}

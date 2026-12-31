@@ -14,21 +14,14 @@ import './layer.ts';
 import type { NewAssessment, NewScoring } from './assessmentFields.ts';
 import { formScoring, storedFrom } from './assessmentFields.ts';
 import { rubricScoredTagIds } from '../shared/calc.ts';
-import {
-  addedAssessmentTypes,
-  ASSESSMENT_TYPE_MAX_LENGTH,
-  ASSESSMENT_TYPES,
-  ASSESSMENT_TYPES_RETIRED,
-  assessmentTypeKey,
-  assessmentTypeLabel,
-  CORE_COMPETENCIES,
-  courseOffersDibels,
-} from '../shared/constants.ts';
+import { addedAssessmentTypes, courseOffersDibels } from '../shared/constants.ts';
 import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
 import { getRubricById, getRubrics } from '../shared/data-rubrics.ts';
 import { uid } from '../shared/data-utilities.ts';
 import { COURSES, courseToday } from '../shared/data.ts';
+
+export { KINDS, OLD_KINDS, KIND_LENGTH, kindName, cleanKind, CORE } from './taskKinds.ts';
 
 /** What a new assessment starts with, from the class's last ones. */
 export interface FormStart {
@@ -77,29 +70,11 @@ function lastScoring(classId: ClassId, work: readonly Fields[]): NewScoring | nu
   return mode === 'competencies' && !readChoosable(classId).length ? null : mode;
 }
 
-/** The kinds of task every class is offered, and those kept only on work that has one. */
-export const KINDS: readonly string[] = ASSESSMENT_TYPES;
-export const OLD_KINDS: readonly string[] = ASSESSMENT_TYPES_RETIRED;
-export const KIND_LENGTH = ASSESSMENT_TYPE_MAX_LENGTH;
-
-/** "Oral", or "No Type" for ''. */
-export const kindName = (kind: string): string => assessmentTypeLabel(kind);
-
-/** A typed kind as it is stored. '' for none. */
-export const cleanKind = (typed: string): string => assessmentTypeKey(typed);
-
 export interface CoreChoice {
   readonly code: string;
   readonly name: string;
   readonly colour: string;
 }
-
-/** BC's Core Competencies, in their own order. */
-export const CORE: readonly CoreChoice[] = CORE_COMPETENCIES.map(({ id, label, color }) => ({
-  code: id,
-  name: label,
-  colour: color,
-}));
 
 /** Whether the class can take a reading benchmark: English Language Arts, and Social Studies 8. */
 export const offersDibels = (classId: ClassId): boolean => courseOffersDibels(fieldsOf(fieldsOf(COURSES)[classId]));

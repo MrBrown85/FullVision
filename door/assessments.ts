@@ -10,7 +10,7 @@ import { toRowId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isSeparate } from './separate.ts';
 
-export { printName } from '../data-api/assessments.ts';
+export { printName } from '../data-api/workRules.ts';
 export type { Assessment, Category, Scoring, Together } from '../data-api/assessments.ts';
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];

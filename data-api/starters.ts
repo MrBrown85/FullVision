@@ -13,7 +13,7 @@ import {
   updateObservationTemplate,
 } from '../shared/data-observations.ts';
 import type { NewStarter, Starter } from './observations.ts';
-import { toStarter } from './observations.ts';
+import { toStarter } from './observationKinds.ts';
 
 export interface MyStarter extends Starter {
   /** The row's own name, which stays when the server names a new starter (rowKeyOf). */

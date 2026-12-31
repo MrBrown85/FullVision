@@ -21,7 +21,7 @@ import { cornerOf, readHandedIn, showsWork } from './studentHandIns.ts';
 import { everyone } from './students.ts';
 import { workStateOf } from './waiting.ts';
 
-export { WALL_LEVELS } from '../data-api/workWall.ts';
+export { WALL_LEVELS } from '../data-api/wallLevels.ts';
 export type { WallRow, WallView, WallViews } from '../data-api/workWall.ts';
 
 /** Whether there is a wall: the work takes something from students, or something is in. */

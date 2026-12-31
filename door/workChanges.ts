@@ -11,7 +11,7 @@ import { toCategoryId, toModuleId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepPress } from './pressed.ts';
 
-export { factorStepped, factorTyped } from '../data-api/workChanges.ts';
+export { factorStepped, factorTyped } from '../data-api/workRules.ts';
 export type { Sends, WorkField } from '../data-api/workChanges.ts';
 
 type Work = Fields<'assessment'>;

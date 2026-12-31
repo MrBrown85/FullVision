@@ -10,6 +10,9 @@ import { getAssessments } from '../shared/data-assessments.ts';
 import { getAssessmentStudentWork } from '../shared/data-student-work.ts';
 import { noteChoice } from './changes.ts';
 import { remember } from './undo.ts';
+import { settled } from './workRules.ts';
+
+export { dayMoved, settled } from './workRules.ts';
 
 /** What students may send after the due date. keep: yes, marked late. term: until the end of the term that holds the due
  * date. until: until a day. stop: no. */
@@ -38,18 +41,6 @@ export function storedDates(classId: ClassId, id: AssessmentId): WorkDates | nul
     until: late === 'until' ? textOf(work['accept_until']).slice(0, 10) : '',
   };
 }
-
-/** `day` moved by a number of days. */
-export function dayMoved(day: string, by: number): string {
-  const moved = new Date(`${day}T00:00:00Z`);
-  if (Number.isNaN(moved.getTime())) return day;
-  moved.setUTCDate(moved.getUTCDate() + by);
-  return moved.toISOString().slice(0, 10);
-}
-
-/** A last day before the due date is none: the server makes it Yes, Marked Late. */
-export const settled = (to: WorkDates): WorkDates =>
-  to.late === 'until' && to.until && to.due && to.until < to.due ? { ...to, late: 'keep', until: '' } : to;
 
 const isSame = (a: WorkDates | null, b: WorkDates): boolean =>
   a !== null && a.assigned === b.assigned && a.due === b.due && a.late === b.late && a.until === b.until;

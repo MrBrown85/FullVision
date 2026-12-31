@@ -1,6 +1,6 @@
 // Class Settings' Student Page switches: the page itself, when a grade shows on it, and what students can do there.
 import type { Extra, PageChange, PageSwitches } from '../data-api/pageSwitches.ts';
-import { releasesDrafts } from '../data-api/pageSwitches.ts';
+import { releasesDrafts } from '../data-api/returnWays.ts';
 import { isSame } from '../data-api/same.ts';
 import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
@@ -12,7 +12,7 @@ import { isInStep } from './sending.ts';
 import { isDraft } from './standing.ts';
 import { everyone } from './students.ts';
 
-export { releasesDrafts } from '../data-api/pageSwitches.ts';
+export { releasesDrafts } from '../data-api/returnWays.ts';
 export type * from '../data-api/pageSwitches.ts';
 
 /** Pictures and files that were handed in, of one student or of anyone. */

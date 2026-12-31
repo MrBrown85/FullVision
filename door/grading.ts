@@ -14,7 +14,7 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 
-export { hidesChecklists, readLevelWords, setLevelWords } from '../data-api/grading.ts';
+export { hidesChecklists, readLevelWords, setLevelWords } from '../data-api/gradingPrefs.ts';
 export type { Given, LevelWords, PointsRead, ScoreBox } from '../data-api/grading.ts';
 
 /** "Counts as 20 points in Labs (5 criteria).", or why it doesn't count. '' in a class with no course %. */

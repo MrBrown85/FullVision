@@ -3,7 +3,7 @@
 // approval changes nothing on paper, and the student's strength answer is never given.
 import { withDeadline } from '../data-api/commentShown.ts';
 import type { ReportSaid } from '../data-api/reportSaid.ts';
-import { studentWords } from '../data-api/reportSaid.ts';
+import { studentWords } from '../data-api/studentWords.ts';
 import { isHtml, paragraphsOf } from '../data-api/savedHtml.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';

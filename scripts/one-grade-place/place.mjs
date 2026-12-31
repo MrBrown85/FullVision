@@ -16,7 +16,7 @@ import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { traverse } from '@babel/core';
 import { format, resolveConfig } from 'prettier';
-import { filesAt, liveFiles, once, readOnce } from './live.mjs';
+import { filesAt, liveFiles, once, parse, readOnce } from './live.mjs';
 import { bare, sumLines, sumsIn } from './sums.mjs';
 
 /** @typedef {import('./live.mjs').Source} Source */
@@ -157,7 +157,9 @@ const unreadIn = (live, root, edits) =>
     @returns {{ left: List, idle: string[], unread: string[] }} */
 export function whatIsLeft(root = ROOT, edits = {}) {
   const live = liveFiles(root, edits);
-  const names = exportsOf(live.get(CALC)?.tree ?? { body: [] });
+  // Read whether or not it is live: one that asks the window for a name of its own gets nothing, and must still be found.
+  const file = resolve(root, CALC);
+  const names = existsSync(file) ? exportsOf(live.get(CALC)?.tree ?? parse(readOnce(file), CALC)) : [];
   const calc = passedOn(live, root, { [CALC]: names });
   const insides = passedOn(live, root, INSIDES);
   const all = new Set(names);

@@ -228,3 +228,12 @@ export function freeName(classId: ClassId, name: string): string {
   const names = [base, ...taken.map((_, at) => `${base} (${at + 2})`)];
   return names.find(each => !taken.includes(each.toLowerCase())) ?? base;
 }
+
+const bare = (rubric: WholeRubric): WholeRubric => ({
+  ...rubric,
+  tagIds: [],
+  rows: rubric.rows.map(row => ({ ...row, tagIds: [] })),
+});
+
+/** As it would arrive, to look at. */
+export const asCopied = (rubric: WholeRubric, isSame: boolean): WholeRubric => (isSame ? rubric : bare(rubric));

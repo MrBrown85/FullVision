@@ -1,6 +1,6 @@
 // What the Grader shows beside a mark: what the piece counts as, the grade in words, the Score box, and how this device
 // keeps a rubric.
-import { kept, keptForStudent, noteChoice } from './changes.ts';
+import { kept, keptForStudent } from './changes.ts';
 import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import './layer.ts';
@@ -12,13 +12,13 @@ import {
   pointsPossibleFor,
 } from '../shared/calc.ts';
 import { factoredPoints, formatFactor, formatPoints, parsePointsInput, PROF_LABELS } from '../shared/constants.ts';
-import { _safeLSSet } from '../shared/data-local-copies.ts';
 import { getPointsScore } from '../shared/data-scoring.ts';
-import { getViewPref } from '../shared/data-term-ratings.ts';
 import { GraderQuiz } from '../shared/grader-quiz.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
 import type { Cell } from './marks.ts';
 import { pieceOf } from './piece.ts';
+
+export { readLevelWords, setLevelWords, hidesChecklists } from './gradingPrefs.ts';
 
 // A copy of _countsAsText (teacher/assign-form-helpers.ts), held to it by tests/grader-words-same-as-today.test.js.
 /** "Counts as 20 points in Labs (5 criteria).", or why it doesn't count. '' in a class with no course %. */
@@ -132,12 +132,3 @@ export const hasQuiz = kept(
 /** Whether a rubric's words show under its levels. auto: where there is room. One choice with the Assignments page's, on
     this device alone, and so is Hide Checklists. */
 export type LevelWords = 'auto' | 'show' | 'hide';
-
-export const readLevelWords = (): LevelWords => oneOf(getViewPref('rsg-words'), ['show', 'hide']) ?? 'auto';
-
-export function setLevelWords(words: LevelWords): void {
-  _safeLSSet('rsg-words', words === 'auto' ? '' : words);
-  noteChoice();
-}
-
-export const hidesChecklists = (): boolean => getViewPref('rsg-checklists') === 'hide';

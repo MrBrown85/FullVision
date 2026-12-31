@@ -10,7 +10,7 @@ import { layer } from './parts.ts';
 import { isOffline } from './saving.ts';
 import { readLine } from './sending.ts';
 
-export { BEST } from '../data-api/classes.ts';
+export { BEST } from '../data-api/classStates.ts';
 export type { ClassState, GradingStyle, SchoolClass, Term } from '../data-api/classes.ts';
 
 /** One that is open here is read as it is here: a change to it shows at once. */

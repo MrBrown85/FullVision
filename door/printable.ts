@@ -12,7 +12,7 @@ import { ownRubric, rubricOn, shapeOf } from './sheetRubric.ts';
 import type { Shown } from './sheetRubric.ts';
 import { everyone } from './students.ts';
 
-export { keepRubricPrinting, readKeptRubricPrinting } from '../data-api/printable.ts';
+export { keepRubricPrinting, readKeptRubricPrinting } from '../data-api/rubricPrinting.ts';
 export type { KeptPrinting, Printable, PrintedWork, SheetStudent } from '../data-api/printable.ts';
 
 /** The work that uses a rubric, newest first. */

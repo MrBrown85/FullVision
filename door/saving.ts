@@ -8,7 +8,7 @@ import { readClassAgain } from './readAgain.ts';
 import { readLastAnswer, readLine, sendNow } from './sending.ts';
 import { readBefore, sendBeforeAgain } from './todaysWaiting.ts';
 
-export { hasUnsaved, keepUnsaved } from '../data-api/saving.ts';
+export { hasUnsaved, keepUnsaved } from '../data-api/unsaved.ts';
 export type { Saving };
 
 const SAVED: Saving = { state: 'saved', words: 'All changes saved' };

@@ -6,11 +6,12 @@ import type { ClassId, CompetencyId, FolderId, SubjectId } from './ids.ts';
 import { toCompetencyId, toFolderId, toSubjectId } from './ids.ts';
 import './layer.ts';
 import { folderCountsAsOne, getFoldersCountAsOne } from '../shared/calc.ts';
-import { _AVATAR_COLORS, SUBJECT_COLOURS } from '../shared/constants.ts';
 import { getLearningMap, getRemovedSections } from '../shared/data-learning-map.ts';
 import { getScores } from '../shared/data-shape-upgrades.ts';
 import { _isUuid, cssColor } from '../shared/data-utilities.ts';
 import { COURSES } from '../shared/data.ts';
+
+export { readMapColours } from './colours.ts';
 
 export interface ClassCompetency {
   readonly id: CompetencyId;
@@ -122,11 +123,6 @@ export const readRemoved = kept((classId: ClassId): readonly ClassCompetency[] =
     .filter(section => section['id'] && tagOf(section)['id'])
     .map(toClassCompetency),
 );
-
-/** The colours offered for a competency, a folder or a course. */
-export const readMapColours = (): readonly string[] => [
-  ...new Set([...Object.values(SUBJECT_COLOURS), ..._AVATAR_COLORS].map(colour => colour.toLowerCase())),
-];
 
 /** How many assessments have a score on it. */
 export const readScoredOn = kept((classId: ClassId, id: CompetencyId): number => {

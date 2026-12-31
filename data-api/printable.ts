@@ -9,7 +9,6 @@ import './layer.ts';
 import { pieceTotal } from '../shared/calc.ts';
 import { formatPoints, isCompletionScored, isScoreEntered } from '../shared/constants.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { displayNameWithLast } from '../shared/data-utilities.ts';
 import { ReportScores } from '../shared/report-scores.ts';
 import { pieceOf } from './piece.ts';
@@ -17,6 +16,8 @@ import type { NameOnSheet } from './rubricSheets.ts';
 import { asHandout, dateOf, entriesOf, givenOn, roster } from './rubricSheets.ts';
 import type { SheetRubric } from './rubricShown.ts';
 import { ownRubric, rowsOf, rubricOn, shapeOf } from './rubricShown.ts';
+
+export { readKeptRubricPrinting, keepRubricPrinting } from './rubricPrinting.ts';
 
 /** Work a sheet can be printed for. */
 export interface PrintedWork {
@@ -110,20 +111,4 @@ export interface KeptPrinting {
   readonly size: string;
   readonly name: NameOnSheet;
   readonly include: Readonly<Record<string, boolean>>;
-}
-
-const KEPT = 'rubric-print-options';
-
-export function readKeptRubricPrinting(): KeptPrinting {
-  const { layout, nameStyle, include } = fieldsOf(_safeParseLS(KEPT, null));
-  const parts = Object.entries(fieldsOf(include)).filter(([, isOn]) => typeof isOn === 'boolean');
-  return {
-    size: textOf(layout),
-    name: nameStyle === 'first' ? 'first' : 'preferred',
-    include: Object.fromEntries(parts.map(([part, isOn]) => [part, isOn === true])),
-  };
-}
-
-export function keepRubricPrinting({ size, name, include }: KeptPrinting): void {
-  _safeLSSet(KEPT, JSON.stringify({ layout: size, nameStyle: name, include }));
 }

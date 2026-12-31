@@ -180,6 +180,8 @@ async function allArrive() {
   expect(new Set([...tables.files.keys()].map(path => path.replace('-thumb', ''))).size).toBe(bytes);
   expect(tables.again).toEqual([]);
   expect(broke).toEqual([]);
+  // With none of the old grade math in the page (docs/decisions/2026-12-30-one-place-for-grade-math.md).
+  expect(await page.evaluate(() => ['Calc', 'getOverallProficiency'].filter(name => name in window))).toEqual([]);
 }
 const signedIn = () =>
   page.evaluate(s => localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s)), session());

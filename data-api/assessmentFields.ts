@@ -3,7 +3,7 @@
 // tests/new-assessment-same-as-today.test.js holds the two together.
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId, StudentId } from './ids.ts';
+import type { AssessmentId, CategoryId, ClassId, CompetencyId, ModuleId, RubricId } from './ids.ts';
 import { toAssessmentId, toCategoryId, toModuleId, toRubricId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { getAssessmentWeight } from '../shared/calc.ts';
@@ -12,22 +12,11 @@ import { _coreCompetencyIdsOf, getAssessments, saveAssessments } from '../shared
 import { getRubricById } from '../shared/data-rubrics.ts';
 import { courseToday } from '../shared/data.ts';
 import { readChoosable } from './choosable.ts';
+import type { NewScoring, WorkTogether } from './workRules.ts';
+import { ALONE, mayShowFactored } from './workRules.ts';
 
-/** Competencies is a level on each competency, with no rubric. It is stored as Rubric is, with none chosen. Dibels is a
-    reading benchmark, which counts toward no grade. */
-export type NewScoring = 'rubric' | 'points' | 'complete' | 'competencies' | 'dibels';
-
-export type Way = 'individual' | 'pair' | 'group';
-
-/** Who does it, and with whom. */
-export interface WorkTogether {
-  readonly way: Way;
-  readonly leftOut: readonly StudentId[];
-  /** Kept while another way is chosen, as `groups` is, until it is saved. */
-  readonly pairs: readonly (readonly StudentId[])[];
-  readonly groups: readonly (readonly StudentId[])[];
-  readonly groupCount: number;
-}
+export { FIRST_KIND, ALONE, mayShowFactored } from './workRules.ts';
+export type { NewScoring, Way, WorkTogether } from './workRules.ts';
 
 /** Everything the form fills in but Max Points, which it holds as typed. */
 export interface WorkChoices {
@@ -59,15 +48,6 @@ export interface NewAssessment extends WorkChoices {
   /** For points alone. */
   readonly outOf: number | null;
 }
-
-/** What `kind` starts as. */
-export const FIRST_KIND = 'written';
-
-export const ALONE: WorkTogether = { way: 'individual', leftOut: [], pairs: [], groups: [], groupCount: 4 };
-
-/** Showing the factored score means something only for points that count other than once. */
-export const mayShowFactored = ({ scoring, factor }: Pick<WorkChoices, 'scoring' | 'factor'>): boolean =>
-  scoring === 'points' && factor !== 1;
 
 function scoredAs({ scoring, outOf }: NewAssessment): Fields {
   if (scoring === 'points') return { scoreMode: 'points', maxPoints: outOf };

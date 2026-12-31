@@ -1,6 +1,6 @@
 // The Assignments page's folders and order: making, naming, colouring, moving and deleting modules, and moving
 // work among them.
-import { hexColour, readModuleColours } from '../data-api/workOrder.ts';
+import { hexColour, readModuleColours } from '../data-api/colours.ts';
 import type { Edit } from '../layer/change.ts';
 import { editsOf } from '../layer/things.ts';
 import { cssColor } from '../shared/data-utilities.ts';
@@ -11,7 +11,7 @@ import type { AssessmentId, ClassId, ModuleId } from './ids.ts';
 import { toModuleId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export { FIRST_COLOUR } from '../data-api/workOrder.ts';
+export { FIRST_COLOUR } from '../data-api/colours.ts';
 export { hexColour, readModuleColours };
 
 const modulesOf = (classId: ClassId) => layer().things.list(classId, 'unit');

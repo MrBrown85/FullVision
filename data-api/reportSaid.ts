@@ -2,7 +2,7 @@
 // words, for one report. A family reads all of it. What the teacher keeps to themselves is left out here: a comment's
 // approval changes nothing on paper, and the student's strength answer is never given.
 import { kept, noteChoice } from './changes.ts';
-import { fieldsIfAny, fieldsOf, listIfAny, listOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { ClassState } from './classes.ts';
 import { readClassState } from './classes.ts';
 import { readToday } from './classObservations.ts';
@@ -13,7 +13,6 @@ import './layer.ts';
 import type { Paragraph } from './savedHtml.ts';
 import { isHtml, paragraphsOf } from './savedHtml.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
-import { getCoreCompetency } from '../shared/constants.ts';
 import { getCardsWorkUntil } from '../shared/data-student-cards.ts';
 import { getStudents } from '../shared/data-roster.ts';
 import {
@@ -25,6 +24,10 @@ import {
 import { readTerms } from './classes.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
+import { studentWords } from './studentWords.ts';
+import type { StudentWords } from './studentWords.ts';
+
+export { studentWords } from './studentWords.ts';
 
 /** This term's are null, with isTermKnown false, when an earlier report's number was left blank. */
 interface Attendance {
@@ -40,23 +43,6 @@ interface Habit {
   readonly name: string;
   /** 1 Rarely to 4 Consistently, 5 Not Seen, null for not rated. */
   readonly rating: number | null;
-}
-
-interface SelfAssessed {
-  /** "Communicating" */
-  readonly competency: string;
-  readonly why: string;
-}
-
-/** The student's own words, for this report. */
-interface StudentWords {
-  readonly core: readonly SelfAssessed[];
-  readonly goal: string;
-  readonly howItIsGoing: string;
-  readonly next: string;
-  /** The questionnaires they are from: "November Reflection". */
-  readonly coreFrom: string;
-  readonly goalFrom: string;
 }
 
 export interface ReportSaid {
@@ -93,39 +79,6 @@ function attendanceOf(classId: ClassId, studentId: StudentId, report: number): A
     isFromLast(absent, read['absencesPrevTerm']) &&
     isFromLast(late, read['latesPrevTerm']);
   return { absent, late, absentThisTerm, lateThisTerm, isTermKnown };
-}
-
-/** An answer as today's page prints it: its words, or the choices ticked. */
-function answerOf(item: unknown): string {
-  const { text, json } = fieldsOf(fieldsOf(item)['v']);
-  return textOf(text).trim() || listIfAny(json).map(textOf).filter(Boolean).join(', ');
-}
-
-/** Only this report's questionnaires, or those tied to none (docs/DECISIONS.md, "Year-to-date grading" 9). */
-export function studentWords(entries: ReturnType<typeof StudentVoice.entries>, report: number): StudentWords {
-  const all = entries.filter(({ period }) => period === report || (period ?? null) === null);
-  const reflection = all.find(({ kind }) => kind === 'core_reflection');
-  const items = listOf(fieldsOf(reflection)['items']).map(fieldsOf);
-  const core = items.flatMap(({ q, v }) => {
-    const { kind, core_ids: ids } = fieldsOf(q);
-    const why = fieldsIfAny(fieldsIfAny(fieldsOf(v)['json'])['why']);
-    if (kind !== 'scale4') return [];
-    return listOf(ids).flatMap(id => {
-      const said = textOf(why[textOf(id)]).trim();
-      const label = textOf(fieldsOf(getCoreCompetency(textOf(id)))['label']) || textOf(id);
-      return said ? [{ competency: label.replaceAll(' & ', ' and '), why: said }] : [];
-    });
-  });
-  const { checkin } = StudentVoice.profile(all);
-  const goalAt = all.find(({ kind }) => kind === 'goal_checkin');
-  return {
-    core,
-    goal: answerOf(checkin?.coreGoal),
-    howItIsGoing: answerOf(checkin?.status),
-    next: answerOf(checkin?.next) || answerOf(checkin?.coreStep),
-    coreFrom: textOf(fieldsOf(reflection)['title']) || 'Reflection',
-    goalFrom: textOf(fieldsOf(goalAt)['title']) || 'Goal Check-In',
-  };
 }
 
 const readKept = kept(

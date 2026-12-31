@@ -1,6 +1,6 @@
 // An assessment's dates and its Late Work: read, moved, and put back exactly.
 import type { DatesTo, WorkDates } from '../data-api/workDates.ts';
-import { settled } from '../data-api/workDates.ts';
+import { settled } from '../data-api/workRules.ts';
 import type { Edit } from '../layer/change.ts';
 import { editsOf } from '../layer/things.ts';
 import { may } from './access.ts';
@@ -8,7 +8,7 @@ import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepPress } from './pressed.ts';
 
-export { dayMoved, settled } from '../data-api/workDates.ts';
+export { dayMoved, settled } from '../data-api/workRules.ts';
 export type { DatesTo, LateWork, WorkDates } from '../data-api/workDates.ts';
 
 /** As stored. A last day before the due date is none, as the server has it. */

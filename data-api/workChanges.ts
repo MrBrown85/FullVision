@@ -11,6 +11,8 @@ import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getAssessmentStudentWork, saveAssessmentStudentWork } from '../shared/data-student-work.ts';
 import { remember } from './undo.ts';
 
+export { factorTyped, factorStepped } from './workRules.ts';
+
 type Fields = Readonly<Record<string, unknown>>;
 
 /** sends: what students send. The rest are the piece's own; its due date is
@@ -23,19 +25,6 @@ const SENDS = ['nothing', 'photos', 'photos_files'] as const;
 
 export const sendsOn = (classId: ClassId, id: AssessmentId): Sends =>
   oneOf(fieldsOf(getAssessmentStudentWork(classId, id))['students_send'], SENDS) ?? 'nothing';
-
-const MIN_FACTOR = 0.1;
-const MAX_FACTOR = 10;
-const factorNear = (value: number): number => Math.max(MIN_FACTOR, Math.min(MAX_FACTOR, Math.round(value * 10) / 10));
-
-/** A typed Factor, to one decimal from 0.1 to 10. Null when it isn't a number over 0. */
-export function factorTyped(text: string): number | null {
-  const value = Number(text.trim() || NaN);
-  return Number.isFinite(value) && value > 0 ? factorNear(value) : null;
-}
-
-/** One press of − or + from a Factor. */
-export const factorStepped = (from: number, by: -1 | 1): number => factorNear(from + by * 0.5);
 
 function valueOf(classId: ClassId, piece: Fields, field: WorkField): string {
   if (field === 'title') return textOf(piece['title']);

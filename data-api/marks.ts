@@ -20,6 +20,9 @@ import { refusedPointsText } from '../shared/points-typed.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { pieceOf } from './piece.ts';
 import { readStudents } from './students.ts';
+import { STATUS_CODES, statusFrom } from './markWords.ts';
+
+export { refusedWords, statusFrom } from './markWords.ts';
 
 /** Which mark: whose, on what. */
 export interface Cell {
@@ -52,20 +55,6 @@ export interface Mark {
 /** Why nothing was saved. no room: this device is full, so the mark may be lost when FullVision closes. */
 type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
 export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
-
-/** What to say when a mark wasn't saved. A device with no room left shows on the sync dot alone. */
-export function refusedWords(answer: Saved): string {
-  if (answer.saved || answer.why === 'no room') return '';
-  if (answer.why === 'not allowed') return 'Not saved. You can look at this class, but not change it.';
-  if (answer.why === 'locked') return 'Not saved. Take off Missing or Excused to change this score.';
-  return 'Not saved.';
-}
-
-const STATUS_CODES = { missing: 'NS', excused: 'EXC', late: 'LATE' } as const;
-const STATUSES = ['missing', 'excused', 'late'] as const;
-
-export const statusFrom = (code: unknown): Status | null =>
-  STATUSES.find(status => STATUS_CODES[status] === code) ?? null;
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 

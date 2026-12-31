@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { liveFiles } from '../scripts/one-grade-place/live.mjs';
 import { grown, placeProblems, readList, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
 
 const said = edits => placeProblems(whatIsLeft(undefined, edits), readList()).join('\n');
@@ -21,6 +22,13 @@ describe('grade math is in one place', () => {
 
   it('nothing outside layer/grades/ works out a grade but what is listed, and all that is listed is still there', () => {
     expect(said({})).toBe('');
+  });
+
+  // It stays for the Mac app and the tests that hold the new math to it. The old data layer, which is still live to send
+  // what waited on a device, asks it nothing (data-api/layerGrades.ts).
+  it('has none of shared/calc.ts in what is live, by any way in', () => {
+    expect([...liveFiles().keys()]).not.toContain('shared/calc.ts');
+    expect(Object.values(readList()).filter(({ calc }) => calc)).toEqual([]);
   });
 
   it.each([

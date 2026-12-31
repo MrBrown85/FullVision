@@ -21,6 +21,8 @@ import { scoreKeyInfo } from '../shared/data-lookups.ts';
 import { getRubricById } from '../shared/data-rubrics.ts';
 import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
 
+export { printName } from './workRules.ts';
+
 /** levels: 1 to 4 on each row. points: out of a total. complete: Complete or Incomplete. dibels: a reading benchmark. */
 export type Scoring = 'levels' | 'points' | 'complete' | 'dibels';
 
@@ -189,9 +191,3 @@ export const readCategories = kept((classId: ClassId): readonly Category[] => {
     };
   });
 });
-
-/** What its own print box is called. '' for a reading benchmark, whose class sheet prints from Assignments. */
-export function printName(scoring: Assessment['scoring']): string {
-  if (scoring === 'dibels') return '';
-  return scoring === 'levels' ? 'Print Rubrics' : 'Print Scores';
-}

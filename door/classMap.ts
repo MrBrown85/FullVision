@@ -9,7 +9,7 @@ import type { ClassId, CompetencyId } from './ids.ts';
 import { layer } from './parts.ts';
 import { newestFirst } from '../layer/when.ts';
 
-export { readMapColours } from '../data-api/classMap.ts';
+export { readMapColours } from '../data-api/colours.ts';
 export type * from '../data-api/classMap.ts';
 
 type Its = Fields<'competency'> & { readonly id: CompetencyId };

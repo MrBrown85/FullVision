@@ -4,7 +4,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
 import { _safeLSSet } from '../shared/data-local-copies.ts';
 import { getViewPref } from '../shared/data-term-ratings.ts';
-import { keepLastStudent } from './reportComments.ts';
+import { keepLastStudent } from './lastOpened.ts';
 
 export function keepLastOpened(classId: ClassId, studentId: StudentId): void {
   keepLastStudent(classId, studentId);
