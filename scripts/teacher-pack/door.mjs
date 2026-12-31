@@ -13,7 +13,7 @@ import {
 } from '../../data-api/account.ts';
 import { makeAllMyData, readMaking } from '../../data-api/allMyData.ts';
 import { readAssessments, readCategories } from '../../data-api/assessments.ts';
-import { dataVersion, onChange } from '../../data-api/changes.ts';
+import { dataVersion, onChange } from '../../data-api/news.ts';
 import { readBenchmark } from '../../data-api/benchmark.ts';
 import { findCopies } from '../../data-api/copies.ts';
 import { readResultRows } from '../../data-api/resultRows.ts';
