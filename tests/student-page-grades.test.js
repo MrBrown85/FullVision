@@ -340,6 +340,25 @@ it('a day or a time zone that can’t be read leaves the page its grades', async
   expect(page.result(reply.assessments[0].id)).toEqual(gradesOnPage(reply).result(reply.assessments[0].id));
 });
 
+it('a fault in My Learning leaves each piece of work its grade', async () => {
+  const reply = pageReply((await openOdd(dice(9))).parts, { classId: CID, student: 's1' });
+  const [{ id }] = reply.learning.subjects[0].sections;
+  const broken = {
+    level: 3,
+    get date() {
+      throw new Error('broken');
+    },
+  };
+  const learning = { ...reply.learning, section_overrides: { [id]: broken } };
+  const { StudentData, StudentView } = await packedMath({ now: `${TODAY}T12:00:00-08:00` });
+  const page = StudentData.fromServer(reply);
+  StudentData.use(page);
+  const [whole, hurt] = [reply, { ...reply, learning }].map(each => StudentView.fromPage(each, page, null, null, null));
+  expect(whole.learning).toBeTruthy();
+  expect(hurt.learning ?? null).toBeNull();
+  expect(hurt.work.map(({ result }) => result)).toEqual(whole.work.map(({ result }) => result));
+});
+
 /** What a student's phone is sent of a class of one, its work all given back. */
 async function phoneOf(pieces, given) {
   const odd = oddClass(dice(3), 5);

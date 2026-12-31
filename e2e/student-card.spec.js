@@ -79,7 +79,7 @@ for (const size of SIZES) {
       await page.getByLabel('Year').selectOption(String(new Date().getFullYear() - 13));
       // Is This You? fetched both ahead while the student typed (speed, B1), and ran neither.
       await expect.poll(() => asked.slice().sort()).toEqual(['constants', 'grades']);
-      expect(await page.evaluate(() => typeof assessmentCellValue)).toBe('undefined');
+      expect(await page.evaluate(() => StudentView.canGrade())).toBe(false);
       await press('Yes');
 
       // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.

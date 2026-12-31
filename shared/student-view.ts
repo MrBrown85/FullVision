@@ -5,9 +5,8 @@
    result, feedback and rubric rows, and what changed since the student last looked. fromPage is that and My Learning,
    for the student's own page, for student-submit and for Preview as Student.
 
-   Nothing here works out a grade: `gradeWith` is given what does (layer/student-page/student-grades.ts, through
-   shared/student-grades.ts), and the names of rubric levels are constants.js's. The old data layer's half, which writes a
-   reply from the teacher's cache, is shared/student-view-today.ts.
+   Nothing here works out a grade: `gradeWith` is given what does (shared/student-grades.ts), and rubric levels' names are
+   constants.js's. The old data layer's half, a reply from the teacher's cache, is shared/student-view-today.ts.
 
    A grade never returned is not here at all, nor its comment, nor a number worked out from it.
    Pure: no DOM, no network, no storage, no clock. */
@@ -15,8 +14,7 @@ export function str(v: unknown) {
   return v == null ? '' : String(v);
 }
 export function num(v: unknown) {
-  if (v == null || v === '') return null;
-  var n = Number(v);
+  const n = v == null || v === '' ? NaN : Number(v);
   return isFinite(n) ? n : null;
 }
 // Text, or null when there is none (the server sends an empty name or Description as null).
@@ -339,8 +337,8 @@ export const StudentView = (function () {
     };
   }
 
-  /* The plain data the student page draws, from a `page` reply      server's, or student-view-today.ts's). `resultOf(piece)` gives what one returned piece came to; it is asked only for a
-     piece that came back with a grade. Without it results are left blank (the page then says they did not load).
+  /* The plain data the student page draws, from a `page` reply (the server's, or student-view-today.ts's). `resultOf`
+     gives what one returned piece came to. Without it results are left blank (the page says they did not load).
 
      { student: { id, firstName },
        course:  { name, block, gradingSystem },
@@ -1145,9 +1143,10 @@ export const StudentView = (function () {
     const grades = gradesFrom && studentPage ? gradesFrom(reply) : null;
     const view = build(reply, cid, grades && grades.result, work, feedback, groups);
     // My Learning: only when the class shows it and the page carries what it needs.
-    if (grades && grades.learning && studentPage && studentPage.learning) {
+    if (grades && studentPage && studentPage.learning) {
       try {
-        view.learning = learningFrom(cid, view, grades.learning);
+        const given = grades.learning;
+        view.learning = given && learningFrom(cid, view, given);
       } catch (e) {
         view.learning = null;
       }

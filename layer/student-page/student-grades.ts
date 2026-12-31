@@ -134,7 +134,9 @@ export function gradesOnPage(reply: Json) {
       if (cell.kind !== 'level') return { kind: 'none', text: '' };
       return { kind: 'level', text: words.forStudents.mark(of, cell.value, cell.percent), level: cell.level };
     },
-    /** Null: their page doesn't show it. */
-    learning: hasLearning ? learningOf(grades) : null,
+    /** Null: their page doesn't show it. Worked out when it is asked for, so a fault in it takes no piece's grade with it. */
+    get learning() {
+      return hasLearning ? learningOf(grades) : null;
+    },
   };
 }

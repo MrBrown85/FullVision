@@ -6,13 +6,15 @@ import { StudentView } from './student-view.ts';
 
 type Reply = Parameters<typeof gradesOnPage>[0];
 StudentView.gradeWith(reply => {
-  const { result, learning } = gradesOnPage(reply as unknown as Reply);
-  const steps = learning && [...learning.steps];
+  const page = gradesOnPage(reply as unknown as Reply);
   return {
     result: (aid, instead) => {
-      const { kind, text, ...rest } = result(aid, (instead ?? undefined) as Parameters<typeof result>[1]);
+      const { kind, text, ...rest } = page.result(aid, (instead ?? undefined) as Parameters<typeof page.result>[1]);
       return { kind, text, word: '', ...rest };
     },
-    learning: learning && { ...learning, steps: steps as SvLearning['steps'] },
+    get learning() {
+      const { learning } = page;
+      return learning && { ...learning, steps: [...learning.steps] as SvLearning['steps'] };
+    },
   };
 });
