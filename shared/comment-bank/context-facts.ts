@@ -34,6 +34,8 @@ const _behindGrade = ({ f, top }: Readings): Record<string, string[]> => ({
   missingWork: ['notHandedIn'],
   markedMine: ['grade.marked'],
   markedClass: ['grade.marked'],
+  markedMany: ['grade.marked'],
+  markedOne: ['grade.marked'],
   ieDeadline: ['grade.ieDeadline'],
   standing: ['overall'],
   letterStanding: ['letter'],

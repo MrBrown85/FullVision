@@ -109,3 +109,32 @@ describe('a strength', () => {
     expect(offered.length).toBeGreaterThan(0);
   });
 });
+
+describe('an IE comment about marks', () => {
+  const ie = all =>
+    facts({
+      grade: {
+        mode: 'letter',
+        basis: 'ie',
+        ieAllowed: true,
+        letter: null,
+        pct: null,
+        marked: { mine: 0, all },
+        pieces: [],
+      },
+    });
+  const said = all => {
+    const f = ie(all);
+    const ctx = CommentBank.context(f, {});
+    return COMMENT_BANK.sentences
+      .filter(s => s.group === 'IE Problem' && s.generate !== false && CommentBank.fits(s, ctx))
+      .map(s => CommentBank.fill(s, ctx));
+  };
+  it('never says "one assignments"', () => {
+    expect(said(1).length).toBeGreaterThan(0);
+    expect(said(1).join(' ')).not.toMatch(/\bone assignments\b/i);
+    expect(said(1).join(' ')).toMatch(/One assignment has been marked/);
+    expect(said(3).join(' ')).toMatch(/three assignments/);
+    expect(said(3).join(' ')).not.toMatch(/One assignment has/);
+  });
+});

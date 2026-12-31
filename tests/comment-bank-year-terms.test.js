@@ -88,9 +88,14 @@ describe('the sentences that said "this term"', () => {
       expect(Array.isArray(r.claims), old).toBe(true);
       // The new sentence is the old one with only its time phrase changed.
       const n = byId(id);
-      ['part', 'group', 'needs', 'when', 'story', 'claims', 'subjects', 'habit', 'level'].forEach(k =>
+      ['part', 'group', 'when', 'story', 'claims', 'subjects', 'habit', 'level'].forEach(k =>
         expect(n[k], old + ' ' + k).toEqual(r[k]),
       );
+      // But for the need that keeps "the one assignments" from being said (Dec 31).
+      expect(
+        n.needs?.filter(need => need !== 'markedMany'),
+        old + ' needs',
+      ).toEqual(r.needs);
     });
   });
 

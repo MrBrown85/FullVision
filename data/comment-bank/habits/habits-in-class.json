@@ -22,7 +22,7 @@
         { "id": "hf19", "text": "Most days, {he} {habitsSteady}.", "needs": ["habitsSteady"] },
         { "id": "hf11", "text": "Some days {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] },
         { "id": "hf12", "text": "On some days, {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] },
-        { "id": "hf13", "text": "{He} {habitsSomeDays} on some days.", "needs": ["habitsSomeDays"] },
+        { "id": "hf13", "text": "{He} {habitsSomeDays} on some days.", "needs": ["habitsSomeDays"], "generate": false },
         { "id": "hf20", "text": "At times, {he} {habitsSomeDays}.", "needs": ["habitsSomeDays"] }
       ]
     }

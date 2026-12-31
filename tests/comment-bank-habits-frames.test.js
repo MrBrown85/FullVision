@@ -222,13 +222,8 @@ describe('the habits part for families (Nov 4)', { timeout: 20000 }, () => {
     Object.values(got).forEach(t => expect(t).not.toMatch(/feedback/));
   });
 
-  it('nothing above Sometimes: hf11-hf13, hf20, at most two habits', () => {
-    const got = expectReachable(hab({ ...all(2), completes: 1, feedback: 1 }), 'habits', [
-      'hf11',
-      'hf12',
-      'hf13',
-      'hf20',
-    ]);
+  it('nothing above Sometimes: hf11, hf12, hf20, at most two habits; never hf13, which read “their work on some days”', () => {
+    const got = expectReachable(hab({ ...all(2), completes: 1, feedback: 1 }), 'habits', ['hf11', 'hf12', 'hf20']);
     Object.values(got).forEach(t => expect(t).toMatch(/comes to class ready and joins in group work/));
   });
 

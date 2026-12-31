@@ -11,8 +11,10 @@ import type { Row } from './rows.ts';
 import { bankRow, classRow, earlierRow, isTheirs, isTyped, sentenceNamed } from './rows.ts';
 import { sentenceFor } from './say.ts';
 
-/** Nothing marked, so nothing true to draft from. An IE comment is about just that. */
-export const hasNoMarks = ({ grade }: Facts): boolean => grade.basis !== 'ie' && !(grade.marked.mine > 0);
+/** Nothing marked, so nothing true to draft from. An IE comment is about just that, while it has a problem to name: with
+    nothing marked in the class and nothing missing, all it could say is "let's talk about this plan", of no plan. */
+export const hasNoMarks = (facts: Facts): boolean =>
+  !(facts.grade.marked.mine > 0) && (facts.grade.basis !== 'ie' || commentBank().ieProblemOf(facts) === '');
 
 const ASKS_TO_MEET =
   /\b(contact me|call me|e-?mail me|reach (out to )?me|get in touch|(like|want|hope) to meet|meet with (me|you)|set up a (meeting|time)|book a (meeting|time)|a (short )?meeting)\b/i;

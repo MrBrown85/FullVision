@@ -189,6 +189,8 @@ export const NEEDS = [
   'missingWork',
   'markedMine',
   'markedClass',
+  'markedMany',
+  'markedOne',
   'ieDeadline',
   'bestPiece',
   'assignment',
