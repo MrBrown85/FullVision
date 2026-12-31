@@ -44,10 +44,10 @@ test.describe('phone', () => {
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet.getByRole('button', { name: 'Create an Account' })).toBeVisible();
 
-    // Unsent changes stop Sign In inside the sheet.
-    await page.evaluate(() => {
-      window.signOut = async () => ({ unsent: 1 });
-    });
+    // A change from before December 29 2026 that never went stops Sign In inside the sheet.
+    await page.evaluate(() =>
+      localStorage.setItem('fv-sync-queue-v1', '{"entries":[{"id":"one","endpoint":"upsert_score","payload":{}}]}'),
+    );
     await sheet.getByRole('button', { name: 'Sign In' }).click();
     await expect(sheet).toContainText('Unsent Changes');
     await expect(sheet).toContainText(

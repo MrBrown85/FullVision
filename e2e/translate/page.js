@@ -17,7 +17,7 @@ import { todayFrom } from './to-today.js';
 const OWN = 'demo';
 const sample = JSON.parse(readFileSync(resolve('data-api/sampleClass.json'), 'utf8'));
 const OLD_NAMES =
-  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus)|\bsaveQuickObs\(/;
+  /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus|setStudentPageSwitch|updateCourse|Grader)|\bsaveQuickObs\(/;
 const TODAYS = new RegExp(`gb-|localStorage|${OLD_NAMES.source}`);
 
 let planRestore = null;
@@ -309,6 +309,9 @@ const withOldNames = (run, science) => {
     CourseConfig: ['courseconfig', {}],
     Scores: ['scores', {}],
     QuickObs: ['quick-obs', {}],
+    Goals: ['goals', {}],
+    Flags: ['flags', {}],
+    CourseSubmissions: ['student-work', { submissions: [] }],
   };
   const names = Object.fromEntries(
     Object.entries(kinds).flatMap(([kind, [name, none]]) => [
@@ -325,6 +328,26 @@ const withOldNames = (run, science) => {
       read(`student-work-${cid}`, {}).submissions?.findLast(
         each => each.enrollment_id === student && each.assessment_id === work && each.state === 'sent',
       ) ?? null,
+  });
+  const setUp = (cid, changed) => names.saveCourseConfig(cid, { ...names.getCourseConfig(cid), ...changed });
+  Object.assign(names, {
+    getActiveCourse: () => new URLSearchParams(location.search).get('course') ?? Object.keys(courses()).at(-1),
+    getReportingTerms: cid => names.getCourseConfig(cid).reportingTerms ?? [],
+    getReturnSettings: cid => {
+      const { return_grades = null, student_page_enabled = false } = names.getCourseConfig(cid);
+      return { return_grades, student_page: student_page_enabled };
+    },
+    saveReturnSettings: setUp,
+    setStudentPageSwitch: (cid, isOn) => setUp(cid, { student_page_enabled: isOn }),
+    updateCourse: (cid, changed) => write('courses', { ...courses(), [cid]: { ...courses()[cid], ...changed } }),
+    Grader: {
+      setStatus: (...asked) => names.setAssignmentStatus(...asked),
+      /** Only to take a score off. */
+      clearPoints: (cid, student, work) => {
+        const all = names.getScores(cid);
+        names.saveScores(cid, { ...all, [student]: all[student].filter(each => each.assessmentId !== work) });
+      },
+    },
   });
   Object.assign(names, {
     _studentFeedbackDraft: cid => ({ revisions: {}, ...read(`student-feedback-${cid}`, {}) }),

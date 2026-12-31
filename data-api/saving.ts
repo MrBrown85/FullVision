@@ -1,8 +1,9 @@
 // Where the saves are: what the sync dot shows, in today's words. Problems show there and nowhere else (CLAUDE.md, rule 5).
+import { note } from './news.ts';
 import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
 import { layer } from './parts.ts';
-import { isReportWaiting, sendReports } from './report.ts';
 import { readClassAgain } from './readAgain.ts';
+import { isReportWaiting, sendReports } from './report.ts';
 import { readLastAnswer, readLine, sendNow } from './sending.ts';
 
 export { hasUnsaved, keepUnsaved } from './unsaved.ts';
@@ -57,6 +58,8 @@ export const readLastSynced = (): string | null => (isDemo() ? null : readLastAn
 
 /** Whether there is no internet. */
 export const isOffline = (): boolean => navigator.onLine === false;
+
+for (const turn of ['online', 'offline']) window.addEventListener(turn, () => note({ saving: true }));
 
 /** Whether the sign-in has ended, so trying again can't help. */
 export const isSignedOut = (): boolean => !isDemo() && readLine() === 'signed out';

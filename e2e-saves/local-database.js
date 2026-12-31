@@ -1,4 +1,5 @@
-// A throwaway PostgreSQL 17 on this computer, with the live tables and functions made from database/. Made fresh for a run, and gone after it. It needs PostgreSQL 17's programs: from
+// A throwaway PostgreSQL 17 on this computer, with the live tables and functions made from database/. Made fresh for a
+// run, and gone after it. It needs PostgreSQL 17's programs: from
 // Postgres.app, or the folder PG_BIN names. Run from the repo's root, as npm does.
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';

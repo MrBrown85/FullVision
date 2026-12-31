@@ -33,10 +33,10 @@ test('opens on Students the first time, then where the teacher left', async ({ p
   await expect(page.locator('.m-tab-item[data-tab="students"]')).toHaveAttribute('aria-selected', 'false');
 
   await page.locator('.m-tab-item[data-tab="grade"]').click();
-  await expect(page.locator('[data-action="m-grade-assess"]').first()).toBeVisible();
+  await expect(page.locator('[data-action="m-grade-assess"]:visible').first()).toBeVisible();
   await page.reload();
   await expect(page.locator('#m-loading')).toBeHidden();
-  await expect(page.locator('[data-action="m-grade-assess"]').first()).toBeVisible();
+  await expect(page.locator('[data-action="m-grade-assess"]:visible').first()).toBeVisible();
   expect(await openTab(page)).toBe('grade');
 
   await page.locator('.m-tab-item[data-tab="students"]').click();

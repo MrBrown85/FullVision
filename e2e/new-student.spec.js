@@ -477,7 +477,7 @@ test('has nothing a screen reader trips on', async ({ page }) => {
 
 /** Signed in with two classes of one student each, and the second not the open one. A class is saved on this device once it
     has loaded: only a server id's is. */
-const [CID, SID, NOBODY, OTHER] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+const [CID, SID, OTHER] = [1, 2, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 async function signedIn(browser) {
   const page = await browser.newPage();
   await mockAuth(page);

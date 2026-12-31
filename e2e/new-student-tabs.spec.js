@@ -129,12 +129,10 @@ test('a change from another device waits while the teacher types or holds the mo
   /** What a refresh does with another device's goal for this student, on the competency at this place. */
   const comesIn = (text, place) =>
     page.evaluate(
-      async ([words, at]) => {
-        const all = structuredClone(window.getGoals('sci8'));
+      ([words, at]) => {
+        const all = window.getGoals('sci8');
         const { id } = window.getSections('sci8')[at];
-        window._persistLoadedField('sci8', 'goals', { ...all, st2: { ...all.st2, [id]: words } });
-        window._invalidateAndRerender();
-        for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+        window.saveGoals('sci8', { ...all, st2: { ...all.st2, [id]: words } });
       },
       [text, place],
     );
@@ -304,7 +302,7 @@ test('Withdraw and Replace ask first in the preview, and take back nothing the s
   const [piece, whose] = await page.evaluate(() => {
     const work = window.getCourseSubmissions('sci8');
     work.course.send_work = true;
-    window.saveDemoStudentWork('sci8', work);
+    window.saveCourseSubmissions('sci8', work);
     const scores = JSON.parse(localStorage.getItem('gb-scores-sci8'));
     const isIn = ({ state, files, enrollment_id: student, assessment_id: on }) =>
       state === 'sent' && files.length && !scores[student]?.some(({ assessmentId }) => assessmentId === on);

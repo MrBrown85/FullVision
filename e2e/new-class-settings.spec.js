@@ -148,7 +148,7 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await expect(name(page)).toHaveCSS('border-color', red);
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
-  expect(await changesMade(page, 'update_course')).toEqual([]);
+  expect(await changesMade(page)).toEqual([]);
   await name(page).fill('S');
   await expect(name(page)).toHaveAccessibleDescription('');
   await expect(name(page)).not.toHaveCSS('border-color', red);
@@ -168,7 +168,7 @@ test('looking and leaving writes nothing, whatever spaces are stored (O6)', asyn
   await row(page, 'Chess').click();
   await expect(heading(page, 'Chess')).toBeVisible();
   expect(await page.evaluate(cid => window.COURSES[cid].description, ART)).toBe('Room 101\n');
-  expect(await changesMade(page, 'update_course')).toEqual([]);
+  expect(await changesMade(page)).toEqual([]);
 });
 
 test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB3)', async ({ page }) => {

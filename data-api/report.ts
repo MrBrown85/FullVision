@@ -123,6 +123,7 @@ async function sendEach(those: readonly Waiting[]): Promise<void> {
 let sending = Promise.resolve();
 /** Sends what waits, after any being sent now. `isStart`: what was turned down before is tried again too. */
 export function sendReports(isStart = false): Promise<void> {
+  if (navigator.onLine === false) return sending; // they go when it is back
   sending = sending.then(() => sendEach(mine().filter(({ isRefused }) => isStart || !isRefused))).catch(reportError);
   return sending;
 }

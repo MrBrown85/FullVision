@@ -20,7 +20,7 @@ export type StudentRefusal = 'not allowed' | 'blank first name' | 'not saved';
 
 export interface StudentRow {
   readonly id: StudentId;
-  /** The row's own name, which stays when the server names a new student (rowKeyOf). */
+  /** The row's own name, which stays when the server names a new student. */
   readonly key: string;
   /** "Rowan Fairweather": the first name, then the last. */
   readonly fullName: string;

@@ -17,9 +17,6 @@ import { resolve } from 'node:path';
 
 const E2E = resolve(__dirname, '../e2e');
 
-/* Specs that act during boot on purpose. file:line of the waitForURL. */
-const ON_PURPOSE = new Map([['mobile-bulletins.spec.js:20', 'only writes localStorage, then reloads']]);
-
 const ACTS = /Router\.navigate|page\.goto\(|page\.reload\(|page\.evaluate\(/;
 /* Opening an app page by its address is landing on the app too. Since slice 9 Demo Mode's class arrives by import(),
    after the page's load event, so goto() returns before it: the next line must wait, not act or hand back (a return,
@@ -52,15 +49,9 @@ function movesDuringBoot() {
 
 describe('browser specs wait for the teacher app to boot before acting', () => {
   it('every spec that acts right after landing on the app calls appBooted first', () => {
-    const unexpected = movesDuringBoot().filter(at => !ON_PURPOSE.has(at));
     expect(
-      unexpected,
+      movesDuringBoot(),
       'add `await appBooted(page);` (import { appBooted } from ./app-booted.js) after these waitForURL lines',
     ).toEqual([]);
-  });
-
-  it('lists no spec as acting on purpose that no longer does', () => {
-    const now = new Set(movesDuringBoot());
-    expect([...ON_PURPOSE.keys()].filter(at => !now.has(at))).toEqual([]);
   });
 });

@@ -669,8 +669,3 @@ test.describe('in Demo Mode', () => {
     }
   });
 });
-
-test.describe('signed in', () => {
-  const id = n => `e2e00000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
-  const [CID, SID, FIRST, SECOND, OTHER_CLASS] = [1, 2, 3, 4, 5].map(id);
-});

@@ -266,18 +266,6 @@ test('a class with none offers the first to make, and a quiz once its students h
   await expect(quiz).toHaveCount(0);
 });
 
-test('an open card stays open, with the keyboard on it, when the server names new work', async ({ page }) => {
-  const made = [work('amade1', 'Tide Pools', { description: 'Two pages.' }), work('a2', 'Rock Cycle')];
-  await openWith(page, [{ id: 'first', name: 'First Class', assessments: made }]);
-  await opener(page, 'Tide Pools').focus();
-  await page.keyboard.press('Enter');
-  await expect(card(page, 'Tide Pools')).toContainText('Two pages.');
-  const named = 'e2e00000-0000-4000-8000-000000000009';
-  await page.evaluate(id => window._rekey('first', 'assessment', 'amade1', id), named);
-  await expect(card(page, 'Tide Pools')).toContainText('Two pages.');
-  await expect(opener(page, 'Tide Pools')).toBeFocused();
-});
-
 const CID = 'e2e00000-0000-4000-8000-000000000001';
 
 /** A signed-in teacher's class, as this device kept it. `server`: a script, and what it is given, that changes the stand-in server. */

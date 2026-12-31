@@ -413,23 +413,6 @@ test.describe('in Demo Mode', () => {
     await expect(placed).toHaveCount(2);
   });
 
-  test('Back finds a class by the id it had before the server named it, with another class open since', async ({
-    page,
-  }) => {
-    await page.evaluate(() => {
-      const { entryId } = window._registerPendingCreate('sci8', 'course', 'sci8', 'create_course');
-      window._onCreateLanded(entryId, 'e2e00000-0000-4000-8000-000000000020');
-    });
-    await expect(rows(page).first()).toBeVisible();
-    await button(page, 'Account menu').click();
-    await page.getByRole('menuitem', { name: 'Settings' }).click();
-    await expect(page).toHaveURL(/settings/);
-    await page.evaluate(() => window.switchActiveCourse(window.createCourse({ name: 'Another Class' }).id));
-    await page.goBack();
-    await expect(page).toHaveURL(/course=sci8/);
-    await expect(rows(page).first()).toBeVisible();
-  });
-
   test('a new release waits while a file is on the page', async ({ page }) => {
     const held = () => page.evaluate(() => [...window._autoUpdate.held]);
     await drop(rows(page).first(), ['a.jpg']);

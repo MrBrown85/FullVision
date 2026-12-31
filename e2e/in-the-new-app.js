@@ -43,4 +43,5 @@ export async function saveWork(page) {
   await expect(page.getByLabel('Assignment Title')).toHaveCount(0);
   const mayLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
   await expect.poll(() => page.evaluate(mayLeave)).toBe(true);
+  await page.waitForTimeout(300); // the last one's own write
 }

@@ -211,7 +211,7 @@ test('Escape puts back what was saved and leaves the box (D6)', async ({ page })
   await page.keyboard.press('Escape');
   await expect(last).toHaveValue('Zimmer');
   await expect(last).not.toBeFocused();
-  expect(await changesMade(page, 'update_student')).toEqual([]);
+  expect(await changesMade(page)).toEqual([]);
 });
 
 test('a blank first name is refused: the saved one returns, with a red edge for a moment (D7)', async ({ page }) => {

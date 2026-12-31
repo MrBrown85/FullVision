@@ -112,7 +112,7 @@ test.describe('in Demo Mode', () => {
   test('says none are posted, and that the Student Page is off (M11 N1)', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem('gb-bulletins-sci8', JSON.stringify({ bulletins: [], seen: {}, reactions: {} }));
-      setStudentPageSwitch('sci8', false);
+      window.setStudentPageSwitch('sci8', false);
     });
     await comeBack(page);
     await expect(main(page)).toContainText('Nothing Posted YetWrite the first bulletin above.');

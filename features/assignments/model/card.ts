@@ -40,7 +40,7 @@ export interface WorkChip {
 
 export interface WorkCard {
   readonly id: AssessmentId;
-  /** The card's own name in the list, which stays when the server names new work (`rowKeyOf`). */
+  /** The card's own name in the list, which stays when the server names new work. */
   readonly key: string;
   readonly title: string;
   readonly isDraft: boolean;

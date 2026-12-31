@@ -47,7 +47,7 @@ const NEW = { id: 'new', name: 'New Class', gradingSystem: 'proficiency' };
 async function openWith(page, made, path = '/dashboard') {
   await openDemo(page);
   await page.evaluate(list => {
-    const courses = Object.fromEntries(list.map(({ parts, ...course }) => [course.id, course]));
+    const courses = Object.fromEntries(list.map(({ parts: _parts, ...course }) => [course.id, course]));
     localStorage.setItem('gb-courses', JSON.stringify(courses));
     localStorage.setItem('gb-config', JSON.stringify({ activeCourse: list[0].id }));
     for (const { id, parts = {} } of list)

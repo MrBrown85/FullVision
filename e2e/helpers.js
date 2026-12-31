@@ -15,7 +15,7 @@ import { appBooted } from './app-booted.js';
 // ── Test fixtures ─────────────────────────────────────────────
 
 export const TEACHER = {
-  id: 'test-teacher-00000000-0000-0000-0000-000000000001',
+  id: 'e2e00000-0000-4000-8000-0000000000aa',
   email: 'test@school.ca',
   display_name: 'Test Teacher',
 };
@@ -1557,7 +1557,7 @@ export async function mockPersistentAuthFlow(
 export async function seedCourse(page) {
   await page.addInitScript(
     fixtures => {
-      const { course, learningMap, teacherId } = fixtures;
+      const { course, learningMap } = fixtures;
       const courses = {};
       courses[course.id] = course;
 
@@ -1586,7 +1586,7 @@ export async function seedCourse(page) {
       localStorage.setItem('gb-reportConfig-' + course.id, JSON.stringify({}));
       localStorage.setItem('gb-gradingScales-' + course.id, JSON.stringify({}));
     },
-    { course: TEST_COURSE, learningMap: TEST_LEARNING_MAP, teacherId: TEACHER.id },
+    { course: TEST_COURSE, learningMap: TEST_LEARNING_MAP },
   );
 }
 

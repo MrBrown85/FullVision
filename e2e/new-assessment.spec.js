@@ -357,8 +357,8 @@ test('the Gradebook it goes back to starts fresh, with the new column in view wh
   await title(page).fill('Unit Quiz');
   await part(page, 'Category').selectOption('Quizzes & Checks');
   // Another arrives before the Gradebook has drawn: it is the last in the list, not the one just made.
-  await create(page).evaluate(press => {
-    press.click();
+  await page.evaluate(() => {
+    [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Create Assessment').click();
     const works = window.getAssessments('sci8');
     const other = {
       ...works.at(-1),

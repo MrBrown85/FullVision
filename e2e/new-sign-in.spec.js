@@ -58,9 +58,8 @@ test('makes an account, signs in, and signs out of everything', async ({ page })
   await page.getByRole('menuitem', { name: 'Sign Out' }).click();
   await expect(page).toHaveURL(SIGN_IN);
   await expect(button(page, 'Sign In')).toBeVisible();
-  // Nothing of the teacher's stays: the data layer writes an empty class list as the page loads.
-  const kept = await page.evaluate(() => Object.entries(localStorage).filter(([k]) => /^(gb|fv|sb|td)[-_]/.test(k)));
-  expect(kept).toEqual([['gb-courses', '{}']]);
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(k => /^(gb|fv|sb|td)[-_]/.test(k)));
+  expect(kept).toEqual([]);
 
   await page.goto(NEW_APP + '/gradebook');
   await expect(page).toHaveURL(SIGN_IN);
@@ -222,12 +221,10 @@ test('Demo Mode asks before it wipes this device, and again before it loses a ch
   await button(page, 'Demo Mode').click();
   const panel = page.getByRole('dialog', { name: 'Demo Mode' });
   await expect(panel).toContainText('Nothing is saved to an account.');
+  // From before December 29 2026, and never sent.
   await page.evaluate(() => {
-    const leave = window.signOut;
-    window.signOut = async opts => {
-      window.signOut = leave;
-      return opts.force ? leave(opts) : { unsent: 2 };
-    };
+    const entries = ['one', 'two'].map(id => ({ id, endpoint: 'upsert_score', payload: {} }));
+    localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries }));
   });
   await button(panel, 'Sign In').click();
   const question = page.getByRole('alertdialog', { name: 'Unsent Changes' });
@@ -235,9 +232,8 @@ test('Demo Mode asks before it wipes this device, and again before it loses a ch
   await button(question, 'Leave Demo Mode').click();
   await expect(page).toHaveURL(SIGN_IN);
   await expect(button(page, 'Sign In')).toBeVisible();
-  const kept = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith('gb-')));
-  expect(kept).toEqual(['gb-courses']);
-  expect(await page.evaluate(() => localStorage.getItem('gb-courses'))).toBe('{}');
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter(key => /^(gb|fv)-/.test(key)));
+  expect(kept).toEqual([]);
 });
 
 test('opens a signed-in teacher’s own class, with their name, and asks before losing a save', async ({ browser }) => {

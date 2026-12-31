@@ -10,7 +10,7 @@ import { usesOf } from './starterUse.ts';
 import { toStarter } from './observationKinds.ts';
 
 export interface MyStarter extends Starter {
-  /** The row's own name, which stays when the server names a new starter (rowKeyOf). */
+  /** The row's own name, which stays when the server names a new starter. */
   readonly key: string;
   /** How many observations were written from it, in every class. */
   readonly uses: number;

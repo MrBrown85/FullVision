@@ -129,7 +129,6 @@ globalThis.FullVisionFrame = { readFrame };
 onChange(news => {
   const host = globalThis.FullVisionHost;
   if (!host || !host.changed) return;
-  if (!news.data && !news.moved.length && host.savesMoved) return host.savesMoved();
-  news.moved.forEach(({ from, to }) => host.changed(from, to));
-  if (!news.moved.length) host.changed('', '');
+  if (!news.data && host.savesMoved) return host.savesMoved();
+  host.changed('', '');
 });
