@@ -6,7 +6,7 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/2026-12-29-mac-app-on-ice.md`). `browser-tests` is Chrome on a pull request, the new web app on the live data layer alone (below); the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/topics/phone-and-iphone-apps.md`). `browser-tests` is Chrome on a pull request, the new web app on the live data layer alone (below); the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
 On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 4 (`e2e`). After a merge both run whole, on 8 each. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
@@ -53,9 +53,9 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Where a new entry goes
 
-One file per entry, so two pull requests never edit the same lines (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`). No entry goes in `DECISIONS.md` or `migrations/local-test/README.md`:
+One file per entry, so two pull requests never edit the same lines (`docs/decisions/topics/how-we-build.md`). No entry goes in `docs/DECISIONS.md` or `migrations/local-test/README.md`:
 
-- A decision: `docs/decisions/YYYY-MM-DD-short-name.md`.
+- A decision: its topic's page in `docs/decisions/topics/`, edited in place (`docs/decisions/README.md`). This one is shared; keep the edit to its own points.
 - A feature with work left: `docs/status/short-name.md`, updated in the same pull request as the change.
 - A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
@@ -200,7 +200,7 @@ All of them let the work through if the script itself fails: CI checks it again.
 
 The repository variable `MAC_RUNNER` chooses where the Swift jobs in `.github/workflows/ios.yml` run, by a runner's label. It is not set, so all of them run on GitHub's Macs and none starts on Colin's while they work (Colin, Dec 26 2026).
 
-No job builds or tests the Mac app, and nobody runs `bash ios/test-mac.sh` while it is on ice (`docs/decisions/2026-12-29-mac-app-on-ice.md`). `bash ios/test-mac.sh TeacherKit` is not the Mac app: it runs the tests of the engine the teachers' iPhone app is built on, and `teachers-app` runs it on every pull request that reaches that app.
+No job builds or tests the Mac app, and nobody runs `bash ios/test-mac.sh` while it is on ice (`docs/decisions/topics/phone-and-iphone-apps.md`). `bash ios/test-mac.sh TeacherKit` is not the Mac app: it runs the tests of the engine the teachers' iPhone app is built on, and `teachers-app` runs it on every pull request that reaches that app.
 
 There are five runners on Colin's Mac, `colins-mac` to `colins-mac-5`, with nothing sent to them now. They are in `~/actions-runner` and `~/actions-runner-2` to `-5`, each with its own simulator (`FV_SIMULATOR` in its `.env`). `./svc.sh status` in a folder says whether it is up.
 

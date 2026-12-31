@@ -1,6 +1,6 @@
 # The Grader, Everything It Does
 
-The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-22 and 23. Colin said "Yes" on 2026-12-23 to the lead's seven picks for its questions (`docs/decisions/2026-12-23-how-the-new-grader-works.md`), called decision 1 to 7 here.
+The list the rebuilt Grader is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). Read from the code and tests on 2026-12-22 and 23. Colin said "Yes" on 2026-12-23 to the lead's seven picks for its questions (`docs/decisions/topics/assignments-and-grader.md`), called decision 1 to 7 here, as in `2026-12-23-how-the-new-grader-works.md` (removed; in git history).
 
 Every line, and the facts in the questions, had a second reading against the code on 2026-12-23.
 
@@ -727,7 +727,7 @@ Nothing a teacher can reach is on the first list.
 - **When a recording ends while the teacher is typing a comment, the keyboard goes to a criterion,** so 1 to 4 set a level (`grader-audio-play.ts`).
 - **"Submitted" and "Handed In"** both name one thing. It is Handed In.
 
-**Changed already by a decision:** clearing a score under Missing or Excused is refused, with a message (`docs/decisions/2026-12-22-gradebook-marking-undo-and-look.md`, 1). Today the chosen level's number still clears it.
+**Changed already by a decision:** clearing a score under Missing or Excused is refused, with a message (`docs/decisions/topics/classes-gradebook-and-settings.md`, "The Gradebook"). Today the chosen level's number still clears it.
 
 **Not on the web yet (2026-12-23):**
 

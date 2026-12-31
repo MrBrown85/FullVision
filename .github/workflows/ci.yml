@@ -359,7 +359,7 @@ jobs:
   #     is NOT here: it is built into the site and has browser specs.
   #   - the same-program proof passes on it (scripts/split/same-program.mjs):
   #     a types-only change, comments and declarations, that runs exactly the
-  #     same program. Colin's call, docs/decisions/2026-12-03-proven-types-skip-browser.md.
+  #     same program. Colin's call, docs/decisions/topics/how-we-build.md.
   #     The proof is not run, and the shards run, when the pull request changes
   #     the proof's own files or the dependencies, so it never grades itself.
   # Anything else, an empty list or any run that is not a pull request (main, a

@@ -177,7 +177,7 @@ One difference is accepted, by name: a few check constraints that live stores wi
 - **Tables.** Each table has an owner in `tests/db/table-owners.mjs` (a new table fails until someone decides). As A, no read returns B's rows, no write reaches them; a visitor reads and writes nothing.
 - **Functions.** A visitor may run none. Each function A may run is called with B's ids and with A's own (`tests/db/function-args.mjs`); B's rows must not change or come back.
 - **Every save function checks ownership** (`tests/db/definer-owners.mjs`). Each `SECURITY DEFINER` function a teacher may run must, in its own text, call an ownership helper (`fv_owns_course`, `fv_owns_enrollment`, `fv_owns_assessment`, `fv_owns_term_rating` or a cell helper), compare `teacher_id` with `auth.uid()`, or be on that file's allow-list with its reason.
-- **Owner only** (`tests/db/owner-only.mjs`). A function with no fixed `search_path` is listed there with its reason, and no role but its owner may run it (`docs/decisions/2026-12-10-security-advisor-accepted.md`).
+- **Owner only** (`tests/db/owner-only.mjs`). A function with no fixed `search_path` is listed there with its reason, and no role but its owner may run it (`docs/decisions/topics/data-and-saving.md`).
 - **The student page.** Only `service_role` may run anything in `student_submit`.
 - **The student routes**, below.
 

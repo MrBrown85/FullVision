@@ -1,6 +1,6 @@
 # The Door
 
-The door is the only way a screen reads or saves anything (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`). The computer app and the phone page import it. The iPhone and Mac apps run it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
+The door is the only way a screen reads or saves anything (`docs/decisions/topics/how-we-build.md`). The computer app and the phone page import it. The iPhone and Mac apps run it in Apple's JavaScript engine, as `FullVisionDoor` (`scripts/teacher-pack/door.mjs`). Each file's first comment says what it holds.
 
 ## Two Folders, One Door
 

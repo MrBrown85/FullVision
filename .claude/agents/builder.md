@@ -9,13 +9,13 @@ You build one piece of FullVision from the brief you were given. Read `CLAUDE.md
 - `docs/design.md` and `docs/screens.md`: for anything a teacher or student sees.
 - `docs/migrations.md`: for anything that touches SQL or an edge function.
 - `GLOSSARY.md`: the words to use.
-- The ticket and spec, or the plan in `docs/plans/`, and the decisions the brief names. Follow them as written; if what you find disagrees, stop and say so rather than change the plan to fit. A new decision is its own file in `docs/decisions/`.
+- The ticket and spec, or the plan in `docs/plans/`, and the decisions the brief names. Follow them as written; if what you find disagrees, stop and say so rather than change the plan to fit. A new decision goes on its topic's page in `docs/decisions/topics/`.
 
 ## How to work
 
 - Work in your own worktree cut from `origin/main`. Commit and push in small steps.
 - Read the real code first. Reuse the app's actions, data and helpers; most of what a design shows already exists.
-- Grades are shown and computed only through `shared/calc.ts` (CLAUDE.md rule 3). Text reaches HTML only escaped, through `` html`…` `` (`shared/html.ts`).
+- Only `layer/grades/` works out or words a grade (CLAUDE.md rule 3). The student page still asks `shared/calc.ts` until it moves, so a changed rule goes in both. Text reaches HTML only escaped, through `` html`…` `` (`shared/html.ts`).
 - Every feature works in Demo Mode (`/login?demo=1` on `npm run dev`).
 - A change that moves a grade or deletes data needs Colin's review: say so at the top of the pull request.
 - Never test against `gradebook-prod`. Never apply a migration, deploy an edge function, or open or merge anything into `production`.

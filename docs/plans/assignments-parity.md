@@ -1,6 +1,6 @@
 # Assignments, Everything It Does
 
-The list the rebuilt Assignments page is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9). Read from the code and tests on 2026-12-23. Nothing is built from it until Colin has answered the questions at the end.
+The list the rebuilt Assignments page is held to, on the web and in the Mac app, as `gradebook-parity.md` is for the Gradebook (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"). Read from the code and tests on 2026-12-23. Nothing is built from it until Colin has answered the questions at the end.
 
 **A change to today's Assignments page adds or edits its line here in the same pull request.**
 
@@ -1189,4 +1189,4 @@ Lines AB are checked in every slice.
 
 ## Questions for Colin
 
-Answered on 2026-12-23, with the same numbers: `docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Assignments, Rubrics and the Calendar".
+Answered on 2026-12-23: `docs/decisions/topics/assignments-and-grader.md`. The numbers are those of `2026-12-23-how-the-other-pages-work.md`, "Assignments, Rubrics and the Calendar" (removed; in git history).

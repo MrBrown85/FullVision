@@ -68,4 +68,4 @@ npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqj
 
 Then `functions download` the live function and `cmp` each file with the commit (the packed math with the one just built).
 
-Both report failures to Sentry when `SENTRY_DSN_EDGE` is set; what an event may hold, never personal data: `docs/decisions/2026-12-10-edge-errors-to-sentry.md`.
+Both report failures to Sentry when `SENTRY_DSN_EDGE` is set; what an event may hold, never personal data: `docs/decisions/topics/data-and-saving.md`.

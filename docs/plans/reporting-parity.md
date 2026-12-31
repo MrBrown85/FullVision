@@ -1,6 +1,6 @@
 # Reporting: Write Comments, Everything It Does
 
-The list the rebuilt Reporting page is held to (`docs/decisions/2026-12-21-rebuild-in-react-and-swift.md`, point 9), in two files. This one is **Write Comments**, sections A to N. **Print Reports**, sections O to AC, is `reporting-print-parity.md`. The page is done when every line in both is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23, then every file read again whole the same day, which added 241 lines and corrected 64.
+The list the rebuilt Reporting page is held to (`docs/decisions/topics/how-we-build.md`, "Moving and Removing Old Code"), in two files. This one is **Write Comments**, sections A to N. **Print Reports**, sections O to AC, is `reporting-print-parity.md`. The page is done when every line in both is ticked on the web and the Mac, each with its own test. Read from the code and tests on 2026-12-23, then every file read again whole the same day, which added 241 lines and corrected 64.
 
 **A change to today's Reporting page adds or edits its line here in the same pull request.**
 
@@ -14,7 +14,7 @@ The small Report already built in `features/report/` is Report a Problem (`setti
 
 ## What Colin Has Changed
 
-His answers of 2026-12-23 (`docs/decisions/2026-12-23-how-the-other-pages-work.md`), and the lines they change. A test for the new page holds the new rule, not today's.
+His answers of 2026-12-23 (`docs/decisions/topics/reports-and-comments.md`), and the lines they change. A test for the new page holds the new rule, not today's.
 
 | Answer                                                                                                      | Lines        |
 | ----------------------------------------------------------------------------------------------------------- | ------------ |
@@ -699,4 +699,4 @@ Nothing switches over during a reporting period, and Reporting is last (`Mac-Bui
 
 ## Questions for Colin
 
-The first five were answered on 2026-12-23 (`docs/decisions/2026-12-23-how-the-other-pages-work.md`, "Reporting"). How a combined class reports each course is still open: `docs/status/reports-and-comments.md` has those six questions. The second reading raised more, which wait for his answer; the scope handed to the builders holds them.
+The first five were answered on 2026-12-23 (`docs/decisions/topics/reports-and-comments.md`). How a combined class reports each course is still open: `docs/status/reports-and-comments.md` has those six questions. The second reading raised more, which wait for his answer; the scope handed to the builders holds them.

@@ -1,6 +1,6 @@
 # FullVision's Words
 
-What each word means in a BC gradebook, so that people, screens and code use the same one. Words only: rules are in `docs/DECISIONS.md` and `docs/decisions/`.
+What each word means in a BC gradebook, so that people, screens and code use the same one. Words only: rules are in `docs/decisions/topics/`.
 
 ## Work
 

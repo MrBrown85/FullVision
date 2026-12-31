@@ -18,7 +18,7 @@ Write `$WORK/<feature>/spec.md`. Use no real student's, teacher's or school's na
 
 ## Steps
 
-1. Read the code the feature touches, `GLOSSARY.md`, and the decisions about it in `docs/DECISIONS.md` and `docs/decisions/`. Use the glossary's words.
+1. Read the code the feature touches, `GLOSSARY.md`, and the decisions about it in `docs/decisions/topics/`. Use the glossary's words.
 2. Choose the **seams**: the few places where the feature will be checked from outside. Prefer ones that exist, as high as possible; one is ideal. The `tdd` skill says what earns a test here.
 3. Write the spec, one page.
 4. Show Colin the spec's What We Will Check in plain words and get a yes.
