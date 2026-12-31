@@ -7,7 +7,6 @@
  * back to the server's day").
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const CID = 'cards-class';
 /** What the class has on the server as each test starts. */
@@ -17,7 +16,6 @@ let app;
 let server;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor();
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/parts.ts')),

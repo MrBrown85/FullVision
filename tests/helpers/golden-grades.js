@@ -126,12 +126,10 @@ function withValue(target, field, value, read) {
   const kept = target[field];
   try {
     target[field] = value;
-    clearProfCache();
     return read();
   } finally {
     if (had) target[field] = kept;
     else delete target[field];
-    clearProfCache();
   }
 }
 
@@ -151,7 +149,6 @@ function switchesOf(cid, sids) {
     const kept = categories.map(c => ({ had: Object.prototype.hasOwnProperty.call(c, 'calcMode'), value: c.calcMode }));
     try {
       categories.forEach(c => (c.calcMode = mode));
-      clearProfCache();
       expect(getCategories(cid).every(c => categoryCalcMode(c) === mode)).toBe(true);
       out.categoryCalculation[mode] = Object.fromEntries(
         sids.map(sid => {
@@ -164,7 +161,6 @@ function switchesOf(cid, sids) {
         if (kept[i].had) c.calcMode = kept[i].value;
         else delete c.calcMode;
       });
-      clearProfCache();
     }
   });
   METHODS.forEach(method => {
@@ -184,7 +180,6 @@ export function recordClass(cid) {
   const drift = [];
   try {
     setActiveTerm(cid, null);
-    clearProfCache();
     record.switches = switchesOf(cid, sids);
     [null].concat(getReportingTerms(cid).map(t => t.ordinal)).forEach(ordinal => {
       const termId = ordinal == null ? null : 'term-' + ordinal;
@@ -193,7 +188,6 @@ export function recordClass(cid) {
       setActiveTerm(cid, ordinal);
       STYLES.forEach(style => {
         course.gradingSystem = style;
-        clearProfCache();
         const levels = {};
         const shown = {};
         sids.forEach(sid => {
@@ -210,7 +204,6 @@ export function recordClass(cid) {
     if (hadStyle) course.gradingSystem = ownStyle;
     else delete course.gradingSystem;
     setActiveTerm(cid, null);
-    clearProfCache();
   }
   return { record, drift };
 }

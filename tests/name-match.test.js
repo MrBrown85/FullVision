@@ -4,6 +4,7 @@
  * teacher would call certain; anything doubtful is 'close' or 'many'.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const CLASS = [

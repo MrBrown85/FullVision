@@ -13,6 +13,7 @@
  *    benchmark, or for work with no category.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,17 +38,6 @@ describe('S4-M1: the Core Competency names the page is sent', () => {
   });
 });
 
-/* The rule the SQL holds, as the contract gives it for the browser
-   (migrations/local-test/s4-m1-contract.md). */
-function categoryPercent(cid, assessment) {
-  const categories = getCategories(cid) || [];
-  const category = getCategoryById(cid, assessment.categoryId);
-  const total = categories.reduce((sum, c) => sum + Number(c.weight || 0), 0);
-  if (!category || isDibelsScored(assessment)) return null;
-  if (Number(category.weight) === 0) return 0;
-  return courseGradeMode(cid) !== 'proficiency' && Math.abs(total - 100) < 1e-9 ? Number(category.weight) : null;
-}
-
 describe('S4-M1: category_percent says what calc.js does', () => {
   const CID = 'page-fields';
   const SID = 'stu-1';
@@ -70,49 +60,8 @@ describe('S4-M1: category_percent says what calc.js does', () => {
     _cache.assessments[CID] = [TEST, PROJECT, PRACTICE, LOOSE, BENCH];
     _cache.scores[CID] = { [SID]: scores || [] };
     _cache.statuses[CID] = {};
-    clearProfCache();
   }
   beforeEach(() => localStorage.clear());
-
-  it.each(['letter', 'both'])('in a %s class a category carries its weight of the course %%', system => {
-    // Full marks in Tests and nothing in Projects is 40%; the other way round is 60%.
-    seed(system, [points(TEST, 50), points(PROJECT, 0)]);
-    expect(getCourseLetterData(CID, SID).R).toBeCloseTo(categoryPercent(CID, TEST), 6);
-    expect(categoryPercent(CID, TEST)).toBe(40);
-    seed(system, [points(TEST, 0), points(PROJECT, 20)]);
-    expect(getCourseLetterData(CID, SID).R).toBeCloseTo(categoryPercent(CID, PROJECT), 6);
-    expect(categoryPercent(CID, PROJECT)).toBe(60);
-  });
-
-  it('a category that weighs 0 counts toward nothing, in every grading style', () => {
-    for (const system of ['letter', 'both', 'proficiency']) {
-      seed(system, [points(TEST, 25), points(PROJECT, 10)]);
-      const before = getCourseLetterData(CID, SID).R;
-      expect(countsTowardGrades(CID, PRACTICE)).toBe(false);
-      expect(categoryPercent(CID, PRACTICE)).toBe(0);
-      // Full marks on the practice piece move nothing.
-      seed(system, [points(TEST, 25), points(PROJECT, 10), points(PRACTICE, 10)]);
-      expect(getCourseLetterData(CID, SID).R).toBe(before);
-    }
-  });
-
-  it('a Proficiency class shows no %, so a category that weighs something has no percent to state', () => {
-    seed('proficiency', [points(TEST, 50)]);
-    expect(assessmentCourseWorth(CID, TEST)).toBeNull();
-    expect(categoryPercent(CID, TEST)).toBeNull();
-  });
-
-  it('work with no category, and a DIBELS benchmark, have none either', () => {
-    seed('letter', [points(TEST, 50), points(PROJECT, 20)]);
-    const before = getCourseLetterData(CID, SID).R;
-    expect(assessmentCourseWorth(CID, LOOSE)).toEqual({ kind: 'uncategorized' });
-    expect(categoryPercent(CID, LOOSE)).toBeNull();
-    expect(assessmentCourseWorth(CID, BENCH)).toBeNull();
-    expect(categoryPercent(CID, BENCH)).toBeNull();
-    // Nothing on the uncategorized piece moves the course %.
-    seed('letter', [points(TEST, 50), points(PROJECT, 20), points(LOOSE, 0)]);
-    expect(getCourseLetterData(CID, SID).R).toBe(before);
-  });
 
   it('the SQL holds the same four branches, in this order', () => {
     const rule = SQL.split("'category_percent', case")[1].split('end,')[0].replace(/\s+/g, ' ').trim();

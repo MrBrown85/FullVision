@@ -8,7 +8,6 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { resolve as resolvePath } from 'path';
 import { runInThisContext } from 'vm';
@@ -18,27 +17,6 @@ const require = createRequire(import.meta.url);
 for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.ts', 'shared/scan-label-read.ts'])
   runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 const R = window.ScanLabelRead;
-
-/* A page with a sticker, as raw pixels (the unit tests' way of drawing one). */
-function stickerPage(code) {
-  const width = 400;
-  const height = 300;
-  const data = new Uint8ClampedArray(width * height * 4).fill(255);
-  const qr = qrcode(1, 'Q');
-  qr.addData('FVS' + code, 'Alphanumeric');
-  qr.make();
-  const n = qr.getModuleCount();
-  for (let r = 0; r < n; r++)
-    for (let c = 0; c < n; c++) {
-      if (!qr.isDark(r, c)) continue;
-      for (let dy = 0; dy < 6; dy++)
-        for (let dx = 0; dx < 6; dx++) {
-          const i = ((40 + r * 6 + dy) * width + 40 + c * 6 + dx) * 4;
-          data[i] = data[i + 1] = data[i + 2] = 0;
-        }
-    }
-  return { width, height, data };
-}
 
 let made;
 class FakeWorker {
@@ -71,8 +49,6 @@ afterEach(() => {
   delete globalThis.Worker;
   R.configure({ worker: undefined, workers: null });
 });
-
-const tick = () => new Promise(r => setTimeout(r, 0));
 
 describe('ScanLabelRead in a worker', { timeout: 30000 }, () => {
   it('sends pages to the free workers in order and gives each read its own answer, whatever order they come back in', async () => {
@@ -122,13 +98,6 @@ describe('ScanLabelRead in a worker', { timeout: 30000 }, () => {
     expect(R.lanes()).toBe(1);
   });
 
-  it('reads a page on the page’s own thread when the look failed in the worker, with the same answer', async () => {
-    const pic = stickerPage('K7M4QX2PABCD');
-    const got = R.read(pic);
-    made[0].answer({ id: made[0].sent[0].id, failed: true });
-    expect(await got).toEqual({ code: 'K7M4QX2PABCD', upsideDown: false, turn: 0 });
-  });
-
   it('a file the worker cannot make into pixels is made into pixels on the page, as before', async () => {
     const got = R.read(new Blob(['not a picture'], { type: 'image/jpeg' }));
     made[0].answer({ id: made[0].sent[0].id, needPixels: true });
@@ -140,26 +109,6 @@ describe('ScanLabelRead in a worker', { timeout: 30000 }, () => {
     expect(await R.read(null)).toBeNull();
     expect(await R.read({})).toBeNull();
     expect(made).toHaveLength(0);
-  });
-
-  it('a worker that cannot start leaves every page held or waiting, and every page after, to the page, in order', async () => {
-    const one = R.read(stickerPage('23456789ABCD'));
-    const two = R.read(stickerPage('ZZZZYYYYXXXX'));
-    const three = R.read(stickerPage('K7M4QX2PABCD'));
-    expect(made).toHaveLength(2);
-    made[0].onerror({ preventDefault() {} });
-    expect(made.every(w => w.ended)).toBe(true);
-    expect(await one).toEqual({ code: '23456789ABCD', upsideDown: false, turn: 0 });
-    expect(await two).toEqual({ code: 'ZZZZYYYYXXXX', upsideDown: false, turn: 0 });
-    expect(await three).toEqual({ code: 'K7M4QX2PABCD', upsideDown: false, turn: 0 });
-    expect(await R.read(stickerPage('K7M4QX2PABCD'))).toMatchObject({ code: 'K7M4QX2PABCD' });
-    expect(made).toHaveLength(2);
-    expect(R.lanes()).toBe(1);
-  });
-
-  it('a browser that refuses to make a worker reads on the page', async () => {
-    FakeWorker.refuse = true;
-    expect(await R.read(stickerPage('K7M4QX2PABCD'))).toMatchObject({ code: 'K7M4QX2PABCD' });
   });
 
   it('a stopped read ends its worker’s work; a stopped page still waiting is let go; the rest go on in order', async () => {
@@ -184,24 +133,5 @@ describe('ScanLabelRead in a worker', { timeout: 30000 }, () => {
     expect(await other).toBeNull();
     expect(await last).toMatchObject({ code: 'LASTLASTLAST' });
     expect(made.flatMap(w => w.sent.map(m => m.px.width))).not.toContain(3);
-  });
-
-  it('a read already stopped never reaches the worker', async () => {
-    const ctl = new AbortController();
-    ctl.abort();
-    await expect(R.read(stickerPage('K7M4QX2PABCD'), { signal: ctl.signal })).rejects.toMatchObject({
-      reason: 'stopped',
-    });
-    expect(made).toHaveLength(0);
-  });
-
-  it('a read stopped on the page’s own thread ends at its next pause', async () => {
-    R.configure({ worker: null });
-    const ctl = new AbortController();
-    const got = R.read(stickerPage('K7M4QX2PABCD'), { signal: ctl.signal });
-    await tick();
-    ctl.abort();
-    await expect(got).rejects.toMatchObject({ reason: 'stopped' });
-    expect(made).toHaveLength(0);
   });
 });

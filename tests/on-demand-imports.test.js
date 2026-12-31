@@ -7,6 +7,7 @@
  * (e2e/rubric-print-bank-wording.spec.js, e2e/reports-bank-wording-on-demand.spec.js, e2e/add-work-split.spec.js).
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 
@@ -57,8 +58,6 @@ describe('every on-demand app file is fetched by a literal import()', () => {
   it('names the file itself, so a build that follows imports finds it', () => {
     const want = {
       'shared/competency-wording.ts': ["import('./bank-proficiency.js')", "import('./bank-comment.js')"],
-      'shared/comment-bank-engine.ts': ["import('./bank-sets.js')", "import('./comment-bank.js')"],
-      'shared/data-grades.ts': ["import('./seed-data.js')"],
       'shared/word-writing.ts': ["import('./word-equations.ts')"],
       'shared/add-work-files.ts': [
         "import('./writing-paste-lines.ts')",
@@ -108,28 +107,6 @@ describe('CompetencyWording.loadBank', () => {
     expect(fetched).toEqual(['../shared/bank-proficiency.js']); // the comment bank was here already
     await expect(CompetencyWording.loadBank()).resolves.toBe(true);
     expect(fetched).toHaveLength(1);
-  });
-});
-
-describe("Demo Mode's sample class (_loadSeedScript)", () => {
-  it('resolves on a failed fetch, keeps nothing, and fetches once when it arrives', async () => {
-    setFor('DEFAULT_COURSES', undefined);
-    answer(['../shared/seed-data.js'], FAIL);
-    await expect(_loadSeedScript()).resolves.toBeUndefined();
-    expect(window.DEFAULT_COURSES).toBeUndefined();
-
-    vi.doUnmock('../shared/seed-data.js');
-    vi.resetModules();
-    const fetched = answer(['../shared/seed-data.js'], () => {
-      window.DEFAULT_COURSES = { sci8: {} };
-      return {};
-    });
-    const one = _loadSeedScript();
-    expect(_loadSeedScript()).toBe(one); // a second start while it is on its way waits for the same fetch
-    await one;
-    expect(window.DEFAULT_COURSES).toEqual({ sci8: {} });
-    await _loadSeedScript();
-    expect(fetched).toEqual(['../shared/seed-data.js']);
   });
 });
 

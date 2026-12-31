@@ -5,7 +5,7 @@
  * "Yes, keep both"; docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md).
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [ID, LAB] = ['pairs', 'lab'];
 let edit,
@@ -24,7 +24,6 @@ let edit,
   changes,
   parts;
 beforeAll(async () => {
-  useDoor();
   edit = await import('../data-api/assessmentEdit.ts');
   typed = await import('../data-api/typed.ts');
   marks = await import('../data-api/marks.ts');

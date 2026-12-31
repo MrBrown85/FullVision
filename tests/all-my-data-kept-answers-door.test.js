@@ -11,12 +11,6 @@ import { confirmQuiz } from '../data-api/quizConfirm.ts';
 import { makeFile } from '../data-api/allMyDataFile.ts';
 
 // As scripts/new-door.mjs has them in the live site's build.
-vi.mock('../data-api/access.ts', () => import('../data-api/access.ts'));
-vi.mock('../data-api/changes.ts', () => import('../data-api/changes.ts'));
-vi.mock('../data-api/quizModel.ts', () => import('../data-api/quizModel.ts'));
-vi.mock('../data-api/quizSaves.ts', () => import('../data-api/quizSaves.ts'));
-vi.mock('../data-api/returns.ts', () => import('../data-api/returns.ts'));
-vi.mock('../data-api/waiting.ts', () => import('../data-api/waiting.ts'));
 
 const { classes, file: old } = keptAnswers('all-my-data');
 const wasDemo = window.isDemoMode;

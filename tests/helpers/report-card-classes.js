@@ -205,6 +205,5 @@ export function makeClass(seed, made) {
   if (kind.drafts) seedDrafts(by, CID, work, students, kind.drafts);
   if (kind.hasQuiz && students.length) seedQuiz(CID, work[0].id, students[0]);
   if (kind.hasWithdrawn) withdrawStudent(CID, all[3]);
-  clearProfCache();
   return CID;
 }

@@ -98,5 +98,4 @@ export function seedStudentClass(gradingSystem, config = {}) {
     statuses: { [`${ANA}:essay`]: 'NS', [`${ANA}:trip`]: 'EXC' },
   });
   COURSES[CID].gradingSystem = gradingSystem;
-  clearProfCache();
 }

@@ -1,8 +1,7 @@
 /**
  * A grade: the marks on the paper a student takes home, worked out by hand and read off the page as it is drawn: which box of
  * a rubric is ticked, with its + or −, the mark at the top, and the score of work marked by points or Complete. On the
- * rubric and score sheets, and on a report's feedback cards; from today's data and from the data the live site has. The old
- * computer app's sheets were held to these before it was deleted (Dec 29, 2026), by tests/rubric.test.js and report.test.js.
+ * rubric and score sheets, and on a report's feedback cards.
  */
 import './setup.js';
 import { parseHTML } from 'linkedom';
@@ -11,13 +10,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readReportFeedback } from '../data-api/reportFeedback.ts';
 import { readSheets } from '../data-api/rubricSheets.ts';
-import { readReportFeedback as readLiveFeedback } from '../data-api/reportFeedback.ts';
-import { readSheets as readLiveSheets } from '../data-api/rubricSheets.ts';
 import { Card } from '../features/print-reports/web/Cards.tsx';
 import { SheetPaper } from '../features/rubric-print/web/RubricSheet.tsx';
-import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
-import { handMade, LAYERS } from './helpers/hand-made-class.js';
-import { openReported } from './helpers/reported-class.js';
+import { DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
+import { BC_PERCENTS } from '../layer/grades/scale.ts';
+import { handMade, reportOf } from './helpers/hand-made-class.js';
 import { openOnNewLayer, studentOn } from './helpers/reported-on-new-layer.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2027-01-10T19:00:00Z'), toFake: ['Date'] }));
@@ -61,15 +58,8 @@ const boxes = page =>
     [...line.querySelectorAll('td')].map(box => box.textContent.trim()),
   );
 
-const FROM = [
-  ['today’s data', openReported, id => id, readSheets, readReportFeedback],
-  ['the live site', openOnNewLayer, studentOn, readLiveSheets, readLiveFeedback],
-];
-
-const readersOf = (open, who, sheets, feedback) => ({
-  sheetOf: async kept => sheets(await open(kept, RUBRICS), 'a', [who('x')], 'preferred')[0],
-  cardOf: async kept => feedback(await open(kept, RUBRICS), who('x'), 1),
-});
+const sheetOf = async kept => readSheets(await openOnNewLayer(kept, RUBRICS), 'a', [studentOn('x')], 'preferred')[0];
+const cardOf = async kept => readReportFeedback(await openOnNewLayer(kept, RUBRICS), studentOn('x'), 1);
 
 // Inquiry is Proficient −, Talk has nothing. The mark is Inquiry's alone.
 const partly = marked({ rubricId: 'lab' }, [
@@ -81,9 +71,7 @@ const TICKED = [
   ['Talk at 4', 'Talk at 3', 'Talk at 2', 'Talk at 1'],
 ];
 
-describe.each(FROM)('a rubric, from %s', (_name, ...from) => {
-  const { sheetOf, cardOf } = readersOf(...from);
-
+describe('a rubric', () => {
   it('a rubric sheet ticks only the level given, with its −, and nothing on a row not marked', async () => {
     const sheet = await sheetOf(partly);
     const page = sheetDrawn(sheet);
@@ -112,9 +100,7 @@ describe.each(FROM)('a rubric, from %s', (_name, ...from) => {
   });
 });
 
-describe.each(FROM)('other rows of levels, from %s', (_name, ...from) => {
-  const { sheetOf } = readersOf(...from);
-
+describe('other rows of levels', () => {
   it('a single-point rubric names the level over the standard, between Work On and Went Beyond', async () => {
     const written = { critNote: 'Cite the page.', critBeyond: 'Two sources.' };
     const both = await sheetOf(marked({ rubricId: 'one' }, [['claim', 3, 1, written]]));
@@ -144,9 +130,7 @@ describe.each(FROM)('other rows of levels, from %s', (_name, ...from) => {
   });
 });
 
-describe.each(FROM)('a score, from %s', (_name, ...from) => {
-  const { sheetOf, cardOf } = readersOf(...from);
-
+describe('a score', () => {
   it('points print out of the most with their percent, on a sheet and on a card', async () => {
     const kept = marked({ scoreMode: 'points', maxPoints: 20 }, [
       ['t1', 17, 0, { note: 'Good.' }],
@@ -197,34 +181,21 @@ describe('a rubric piece alone in its category', () => {
     {
       style: 'letter',
       config: {
-        gradingScale: { boundaries: DEFAULT_GRADING_SCALE.boundaries, percents: { ...BC_LETTER_BAND_PERCENTS } },
+        gradingScale: { boundaries: DEFAULT_GRADING_SCALE.boundaries, percents: { ...BC_PERCENTS } },
       },
     },
   );
 
-  it.each(LAYERS)('has the category’s percent on the report, from %s', async (_name, read) => {
-    const { card } = await read(kept, 1, RUBRICS);
+  it('has the category’s percent on the report', async () => {
+    const { card } = await reportOf(kept, 1, RUBRICS);
     // Out of 4 it is (2.67 + 4) / 2 = 3.3.
     expect(card.work).toMatchObject([{ score: '3.3', outOf: '4', percent: '87%' }]);
     expect(card.categories).toMatchObject([{ grade: 'A 87%' }]);
     expect(card.courseGrade).toBe('A 87%');
   });
 
-  it.each(FROM)('has it on its rubric sheet, from %s', async (_name, open, who, sheets) => {
-    const [sheet] = sheets(await open(kept, RUBRICS), 'a', [who('x')], 'preferred');
+  it('has it on its rubric sheet', async () => {
+    const sheet = await sheetOf(kept);
     expect(sheet.mark).toEqual({ text: '87%', word: '' }); // a Letter class has no word beside it
   });
-});
-
-/** Marks kept before each criterion had its own (docs/DECISIONS.md, "Rubric criteria score on their own") are by competency. */
-it('a criterion has the level its competencies share, its own before theirs, and none with no marks', () => {
-  const lab = { ...RUBRICS.lab, criteria: [{ ...row('inquiry', 'Inquiry', 't1', 0), tagIds: ['t1', 't2'] }] };
-  const givenOn = marks => {
-    const kept = marked({ rubricId: 'lab' }, marks, { rubrics: ['lab'] });
-    return readSheets(openReported(kept, { lab }), 'a', ['x'], 'preferred')[0].rows[0].given;
-  };
-  const shared = ['t1', 't2'].map(tag => [tag, 3, 1]);
-  expect(givenOn(shared)).toBe('Proficient +');
-  expect(givenOn([['inquiry', 2, -1], ...shared])).toBe('Developing −');
-  expect(givenOn([])).toBe('');
 });

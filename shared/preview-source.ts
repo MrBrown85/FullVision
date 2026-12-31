@@ -69,3 +69,9 @@ export function previewSource(): PreviewSource {
   if (!_given.source) throw new Error('No class was given to the preview.');
   return _given.source;
 }
+
+/** The passage a question is asked about, as a student's page is sent one. */
+export function passageOf(quiz: QuizReply | null, { passage_id }: { passage_id?: string | null }) {
+  const passage = passage_id && quiz?.passages?.find(({ id }) => id === passage_id);
+  return passage ? { id: passage.id, title: passage.title, text: passage.text } : null;
+}

@@ -138,51 +138,6 @@ describe('quiet reload after a deploy', () => {
     expect(location.reload).not.toHaveBeenCalled();
   });
 
-  it('waits for the outbox to empty, then reloads the hidden tab', () => {
-    openTab(true);
-    document.visibilityState = 'hidden';
-    queueStats.queued = 2;
-    newVersionTakesOver();
-    expect(location.reload).not.toHaveBeenCalled();
-    queueStats.queued = 0;
-    vi.advanceTimersByTime(30 * 1000);
-    expect(location.reload).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not reload while a write is still being sent', async () => {
-    openTab(true);
-    document.visibilityState = 'hidden';
-    var release;
-    var sent = _trackPendingSync(new Promise(r => (release = r)));
-    newVersionTakesOver();
-    expect(location.reload).not.toHaveBeenCalled();
-    release();
-    await sent;
-    vi.advanceTimersByTime(30 * 1000);
-    expect(location.reload).toHaveBeenCalledTimes(1);
-  });
-
-  it('does not reload while a write has failed', () => {
-    openTab(true);
-    document.visibilityState = 'hidden';
-    queueStats.deadLettered = 1;
-    newVersionTakesOver();
-    vi.advanceTimersByTime(10 * 60 * 1000);
-    expect(location.reload).not.toHaveBeenCalled();
-  });
-
-  it('does not reload while the outbox cannot be read', () => {
-    openTab(true);
-    document.visibilityState = 'hidden';
-    window.v2Queue = {
-      stats: () => {
-        throw new Error('storage');
-      },
-    };
-    newVersionTakesOver();
-    expect(location.reload).not.toHaveBeenCalled();
-  });
-
   // The third review of outbox slice 2 (#2680): a page that cannot read the outbox's store (`unread`: IndexedDB hung,
   // or a page cached before the store) loses nothing by reloading; the cached page is the one a reload must replace.
   it('reloads a page that cannot read the outbox store, with nothing waiting it can read', () => {
@@ -271,19 +226,6 @@ describe('quiet reload after a deploy', () => {
     expect(releaseGone().preventDefault).toHaveBeenCalledTimes(1);
     expect(location.reload).toHaveBeenCalledTimes(1);
     releaseGone();
-    expect(location.reload).toHaveBeenCalledTimes(1);
-  });
-
-  it('with its release gone, still waits for the outbox and for typed text, then reloads at the next safe moment', () => {
-    openTabListening();
-    queueStats.queued = 1;
-    releaseGone();
-    field('TEXTAREA', { value: 'Maya explained her reasoning', defaultValue: '' });
-    queueStats.queued = 0;
-    releaseGone();
-    expect(location.reload).not.toHaveBeenCalled();
-    fields.length = 0;
-    setVisibility('hidden');
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
 });

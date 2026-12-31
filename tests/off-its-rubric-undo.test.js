@@ -5,14 +5,13 @@
  */
 import './setup.js';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [HERE, THERE] = ['8-1', '8-2'];
 const LEVELS = { scoring: 'levels', assigned: '2026-10-05', copyGroup: 'labs' };
 
 let form, saving, copies, undo, grades;
 beforeAll(async () => {
-  useDoor();
   vi.doMock('../data-api/handouts.ts', async real => ({ ...(await real()), saveHandouts: async () => [] })); // none here
   form = await import('../features/new-assessment/model/form.ts');
   saving = await import('../features/new-assessment/model/saving.ts');

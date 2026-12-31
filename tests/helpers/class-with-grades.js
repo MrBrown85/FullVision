@@ -160,7 +160,6 @@ export function seedClass(cid, made) {
       ? {}
       : Object.fromEntries(made.pieces.map((_, i) => ['a' + i, Object.fromEntries(ids.map((id, s) => [id, row(s)]))]));
   setActiveTerm(cid, made.termInView);
-  clearProfCache();
   if (made.withdrawn && made.size > 2) withdrawStudent(cid, 's2');
 }
 

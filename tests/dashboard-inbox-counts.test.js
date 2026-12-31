@@ -7,13 +7,11 @@
  * dash-inbox-rollcall.test.js, dashboard-same-as-today.test.js). The numbers are counted by hand from the class below.
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { doorReady, useDoor } from './helpers/class-on-door.js';
 
 const CID = 'inbox-class';
 let app;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor('workDates');
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/parts.ts')),
@@ -27,7 +25,6 @@ beforeAll(async () => {
     ...(await import('../features/dashboard/model/rollCall.ts')),
     ...(await import('../data-api/rollCall.ts')),
   };
-  await doorReady();
 });
 afterAll(() => vi.useRealTimers());
 

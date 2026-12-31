@@ -10,6 +10,7 @@
  * 5. I Can statements are the learning map's, word for word.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 import { parseHTML } from 'linkedom';
@@ -107,7 +108,6 @@ function seed(gradingSystem, opts) {
   });
   COURSES[CID] = { id: CID, name: 'Socials 8', block: 'A', gradingSystem, gradeLevel: '8' };
   delete _returnedSets[CID];
-  clearProfCache();
 }
 
 const learningOf = () => StudentView.fromCache(CID, S1).view.learning;
@@ -281,7 +281,6 @@ describe('the parts of My Learning', () => {
     // Every grade of Priya's waits as a draft.
     Object.values(_cache.gradeReturns[CID]).forEach(rows => (rows[S1] = { is_draft: true }));
     delete _returnedSets[CID];
-    clearProfCache();
     const l = learningOf();
     expect(l.empty).toBe(true);
     expect(skills(l).every(s => s.text === '')).toBe(true);
@@ -501,7 +500,6 @@ describe('the My Learning screens (s/page-view.ts)', () => {
     seed('proficiency', { show: true });
     Object.values(_cache.gradeReturns[CID]).forEach(rows => (rows[S1] = { is_draft: true }));
     delete _returnedSets[CID];
-    clearProfCache();
     const view = viewOf();
     expect(view.learning.empty).toBe(true);
     const box = drawn(view);

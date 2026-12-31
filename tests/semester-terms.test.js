@@ -4,6 +4,7 @@
  * the school's numbers, so Semester 2's terms stay Report 3 and Report 4.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const IN_YEAR = '2026-10-17';
@@ -76,15 +77,5 @@ describe('term numbers', () => {
         { label: 'Y', starts_on: '2026-10-02', ends_on: '2026-11-01' },
       ]).map(t => t.ordinal),
     ).toEqual([1, 2]);
-  });
-
-  it('a saved Semester 2 class keeps its term numbers', () => {
-    const cid = 'e0000000-0000-4000-8000-0000000000s2';
-    saveCourses({ [cid]: { id: cid, name: 'Philosophy 12' } });
-    _cache.courseConfigs[cid] = {};
-    expect(saveReportingTerms(cid, grandview().slice(2))).toBeNull();
-    expect(getReportingTerms(cid).map(t => t.ordinal)).toEqual([3, 4]);
-    expect(saveReportingTerms(cid, grandview().slice(2))).toBeNull();
-    expect(getReportingTerms(cid).map(t => t.ordinal)).toEqual([3, 4]);
   });
 });

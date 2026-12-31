@@ -5,6 +5,7 @@
  * lists. These checks read only the two JSON files, so they run in CI, and they
  * do not reuse the script's own checks.
  */
+import './helpers/page-names.js';
 import { createHash } from 'crypto';
 import { execFileSync } from 'child_process';
 import { readFileSync } from 'fs';

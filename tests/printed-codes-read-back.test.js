@@ -10,12 +10,10 @@ import { createRequire } from 'node:module';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, useDoor } from './helpers/student-cards-page.js';
+import { closePage, openPage } from './helpers/student-cards-page.js';
 import { cardServer, CLASS, settle, student } from './helpers/student-cards-server.js';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 import { openStudentPage } from './helpers/student-page-context.js';
-
-vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-cards-page.js')).switched(await real()));
 
 const jsQR = createRequire(import.meta.url)('../vendor/jsqr/jsQR.js');
 
@@ -47,7 +45,6 @@ describe('a student’s card', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const server = await cardServer(STUDENTS);
     const page = await openPage({ server, students: STUDENTS });
-    await useDoor('data-api/cards.ts');
     await page.show();
     page.press('Make and Print 3 Cards');
     await settle();

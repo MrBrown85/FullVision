@@ -1,50 +1,6 @@
 import './setup.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
-
-const CID = 'course-clear';
-const prof = { id: 'lv', title: 'Lab', scoreMode: 'proficiency', tagIds: ['T1', 'T2'], date: '2026-10-10' };
-const pts = { id: 'qz', title: 'Quiz', scoreMode: 'points', maxPoints: 10, tagIds: ['T1'], date: '2026-10-10' };
-const entry = (aid, tagId, score, extra) => ({ assessmentId: aid, tagId, score, date: '2026-10-10', ...extra });
-
-function seed(scores) {
-  _cache.assessments[CID] = [prof, pts];
-  _cache.scores[CID] = scores;
-  _cache.statuses[CID] = {};
-  _cache.courseConfigs[CID] = {};
-}
-
-describe('clearScoreEntries', () => {
-  beforeEach(() => localStorage.clear());
-
-  it('clears every level and keeps the Overall Comment and Note for the Report', () => {
-    const notes = { note: 'Clear diagram.', reportNote: 'labelled every part' };
-    seed({ s1: [entry('lv', 'T1', 3, notes), entry('lv', 'T2', 4, notes), entry('qz', 'T1', 8)] });
-    const scores = clearScoreEntries(CID, getScores(CID), 's1', prof, ['T1', 'T2']);
-    const left = scores.s1.filter(e => e.assessmentId === 'lv');
-    expect(left).toHaveLength(1);
-    expect(left[0]).toMatchObject({ tagId: 'T1', score: 0, note: 'Clear diagram.', reportNote: 'labelled every part' });
-    expect(getScoreComment(CID, 's1', 'lv')).toBe('Clear diagram.');
-    expect(getScoreReportNote(CID, 's1', 'lv')).toBe('labelled every part');
-    // Other work is untouched.
-    expect(scores.s1.find(e => e.assessmentId === 'qz').score).toBe(8);
-  });
-
-  it('keeps a Note for the Report alone, with no score, on points work', () => {
-    seed({ s1: [entry('qz', 'T1', 8, { note: '', reportNote: 'showed all steps' })] });
-    const scores = clearScoreEntries(CID, getScores(CID), 's1', pts, ['T1']);
-    expect(scores.s1).toHaveLength(1);
-    expect(scores.s1[0].score).toBeNull();
-    expect(getPointsScore(CID, 's1', 'qz')).toBeNull();
-    expect(getScoreReportNote(CID, 's1', 'qz')).toBe('showed all steps');
-  });
-
-  it('leaves nothing when the cell had only a score', () => {
-    seed({ s1: [entry('lv', 'T1', 3, { note: '' }), entry('lv', 'T2', 2, { note: '' })] });
-    const scores = clearScoreEntries(CID, getScores(CID), 's1', prof, ['T1', 'T2']);
-    expect(scores.s1).toEqual([]);
-  });
-});
 
 describe('the gradebook and the server agree', () => {
   const sql = readFileSync('migrations/20261103_clear_score_keeps_comment.sql', 'utf-8');

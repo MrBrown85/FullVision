@@ -16,6 +16,7 @@
  * - Take Back gives the grade back and the revision is gone.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -186,7 +187,6 @@ afterEach(() => {
   clearClass(CID);
   localStorage.clear();
   window.isDemoMode = wasDemo;
-  clearProfCache();
 });
 
 describe('the loop in Preview as Student, and the same HTML on the student’s device', () => {

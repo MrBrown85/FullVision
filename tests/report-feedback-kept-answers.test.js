@@ -9,9 +9,7 @@ import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readReportFeedback } from '../data-api/reportFeedback.ts';
-import { readReportFeedback as readLiveFeedback } from '../data-api/reportFeedback.ts';
 import { cardSaid } from './helpers/feedback-said.js';
-import { openReported } from './helpers/reported-class.js';
 import { openOnNewLayer, studentOn } from './helpers/reported-on-new-layer.js';
 
 const kept = name => JSON.parse(readFileSync(new URL(`fixtures/old-answers/${name}.json`, import.meta.url), 'utf8'));
@@ -25,18 +23,10 @@ function openDay({ class: name }) {
   return classes.find(({ id }) => id === name);
 }
 
-it.each(answers)('$class, Report $report: each student’s cards say what the old ones did', answer => {
-  const classId = openReported(openDay(answer), rubrics);
-  for (const [student, cards] of Object.entries(answer.students)) {
-    const { pieces } = readReportFeedback(classId, student, answer.report);
-    expect(pieces.map(cardSaid), student).toEqual(cards);
-  }
-});
-
-it.each(answers)('$class, Report $report: each student’s cards say the same on the live site', async answer => {
+it.each(answers)('$class, Report $report: each student’s cards say what the old ones did', async answer => {
   const classId = await openOnNewLayer(openDay(answer), rubrics);
   for (const [student, cards] of Object.entries(answer.students)) {
-    const { pieces } = readLiveFeedback(classId, studentOn(student), answer.report);
+    const { pieces } = readReportFeedback(classId, studentOn(student), answer.report);
     expect(pieces.map(cardSaid), student).toEqual(cards);
   }
 });

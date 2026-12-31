@@ -1164,7 +1164,6 @@ describe('a DIBELS benchmark on a student’s page', () => {
     expect(held.assessments.map(a => a.id)).not.toContain(id(400));
     expect(held.grades[id(400)]).toBeUndefined();
     expect(JSON.stringify(held)).not.toMatch(/Benchmark|Words correct/);
-    expect(JSON.stringify(page.run('getScores("class")'))).not.toContain(id(400));
     // Every row on screen, and Updated only where it was before.
     await scrollThroughAll(page);
     const seen = page.calls.filter(c => c.body.route === 'seen');

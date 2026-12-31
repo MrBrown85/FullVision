@@ -8,7 +8,7 @@ import { readSaving } from '../data-api/saving.ts';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 
 const [MINE, THEIRS] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];
-const save = (id, owner) => ({ id, owner, endpoint: 'upsert_score', payload: { p_value: 3 } });
+const save = (id, owner, endpoint = 'upsert_score') => ({ id, owner, endpoint, payload: { p_value: 3 } });
 
 let databases;
 beforeEach(() => {
@@ -54,6 +54,9 @@ it('counts the photos of every teacher here, since Sign Out deletes them all', a
   await left('fv-photo-queue', {
     meta: { keyPath: 'id', rows: [{ id: 'photo', owner: THEIRS, ids: {}, status: 'queued' }] },
   });
+  // What asks where to put it is no second change, and neither is which class was last looked at.
+  const asks = ['start_work_upload', 'note_course_opened'].map(endpoint => save(endpoint, MINE, endpoint));
+  localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries: asks }));
   expect(await signOut(false)).toMatch(/^1 change hasn’t reached the server yet/);
 });
 

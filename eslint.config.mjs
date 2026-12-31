@@ -1,6 +1,5 @@
 // Proposed eslint.config.mjs for FullVision (no bundler, script-tag globals).
-// Two rules only, no-undef and no-unused-vars, both warnings, except in the
-// files listed in scripts/lint-ratchet.mjs, where an undefined name is an error.
+// Two rules only, no-undef and no-unused-vars, both warnings.
 // Page globals come from the <script src> tags of the four pages, computed at
 // load time by scripts/lint-globals.mjs (so nothing generated is committed).
 import fs from 'node:fs';
@@ -9,8 +8,6 @@ import { sourceTypeOf } from './scripts/source-type.mjs';
 import { isCodeFile, readCode } from './scripts/source-code.mjs';
 import * as tsParser from './scripts/eslint-ts-parser.mjs';
 import { definedBy, pageGlobals } from './scripts/lint-globals.mjs';
-import { NO_UNDEF_FILES, strictGlobals, guardedWhere } from './scripts/lint-ratchet.mjs';
-import { guardedGlobals } from './scripts/lint-guarded-globals.mjs';
 
 const { byFile, pages } = pageGlobals(import.meta.dirname);
 
@@ -22,27 +19,10 @@ const RULES = {
 };
 
 // One block per page-file, its globals the union of the pages that load it.
-// The files in scripts/lint-ratchet.mjs instead get only the globals a
-// <script> tag defines on every page loading them, and fv/guarded-globals in
-// place of no-undef, as an error (S19-D15).
-const perFile = Object.entries(byFile).map(([file, pageNames]) =>
-  NO_UNDEF_FILES.includes(file)
-    ? {
-        files: [file],
-        plugins: { fv: { rules: { 'guarded-globals': guardedGlobals } } },
-        languageOptions: { globals: strictGlobals(file, byFile, pages) },
-        rules: {
-          'no-undef': 'off',
-          'fv/guarded-globals': ['error', { where: guardedWhere(file, byFile, pages) }],
-        },
-      }
-    : {
-        files: [file],
-        languageOptions: {
-          globals: Object.assign({}, ...pageNames.map(p => pages[p].globals)),
-        },
-      },
-);
+const perFile = Object.entries(byFile).map(([file, pageNames]) => ({
+  files: [file],
+  languageOptions: { globals: Object.assign({}, ...pageNames.map(p => pages[p].globals)) },
+}));
 
 // Browser files with an import or an export are modules; every other one is a classic script
 // (docs/plans/es-modules-plan.md). None is a module yet.

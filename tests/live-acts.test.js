@@ -23,12 +23,8 @@ describe('what a live build does only by loading a file', () => {
   });
 
   it('is missed when the last import of it goes', () => {
-    const said = without(
-      'data-api/todaysWaiting.ts',
-      "import { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';\n",
-    );
-    expect(said).toContain('computer: shared/app-badge-teacher.ts no longer loads');
-    expect(said).not.toContain('phone: shared/app-badge-teacher.ts'); // its own entry asks for it
-    expect(said).toContain('computer: shared/data-class-loading.ts: AppBadgeTeacher (if there) is asked for');
+    const said = without('data-api/layer.ts', "import '../shared/app-level.ts';\nimport '../shared/supabase.ts';\n");
+    expect(said).toContain('computer: shared/supabase.ts no longer loads');
+    expect(said).not.toContain('phone: shared/supabase.ts'); // its own entry asks for it
   });
 });

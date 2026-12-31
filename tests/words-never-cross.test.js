@@ -6,7 +6,7 @@
  * every student's mark and in what was returned to them, there is no word written for a classmate alone.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 import { dice } from './helpers/odd-graded-class.js';
 
 const [ID, LAB, ROW] = ['trio', 'lab', 'plan'];
@@ -15,7 +15,6 @@ const RUNS = 1000;
 const PRESSES = 30;
 const api = {};
 beforeAll(async () => {
-  useDoor();
   for (const name of ['assessmentEdit', 'blanks', 'groupRows', 'marking', 'marks', 'typed', 'undo'])
     api[name] = await import(`../data-api/${name}.ts`);
 });

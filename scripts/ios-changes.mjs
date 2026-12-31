@@ -3,7 +3,7 @@
 //
 //   git diff --name-only … | node scripts/ios-changes.mjs     prints students= and teacher=, each true|false
 import { fileURLToPath } from 'node:url';
-import { packForPhone } from './build-teacher-pack.mjs';
+import { packTeacherPack } from './build-teacher-pack.mjs';
 import { madeSwift } from './door-swift.mjs';
 
 /* The apps themselves, what the students' app links to, and the sample class every app carries. */
@@ -19,7 +19,7 @@ const TEACHER = new Set([
 
 /** Every file of the web's that the teachers' iPhone app is packed from, or its Swift made from. */
 export async function packedFrom() {
-  const { sources } = await packForPhone();
+  const { sources } = await packTeacherPack();
   return new Set([...sources, ...madeSwift().from]);
 }
 

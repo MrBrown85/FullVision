@@ -4,12 +4,11 @@
  * what the old app did (teacher/assessment-copy.ts, planLinkedEdit).
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor } from './helpers/class-on-door.js';
 
 const [HERE, THERE] = ['8-1', '8-2'];
 let copies, layer;
 beforeAll(async () => {
-  useDoor();
   copies = await import('../data-api/linkedCopies.ts');
   ({ layer } = await import('../data-api/parts.ts'));
 });

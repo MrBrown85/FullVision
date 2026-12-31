@@ -4,11 +4,10 @@
  * for the second Colin's decision of 2026-11-03: "a Letter class has no 0.0 level".
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let readFigures;
 beforeAll(async () => {
-  useDoor();
   ({ readFigures } = await import('../data-api/figures.ts'));
 });
 

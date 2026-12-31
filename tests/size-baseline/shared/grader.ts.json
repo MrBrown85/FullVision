@@ -1,8 +1,0 @@
-{
-  "lines": 1255,
-  "functions": {
-    "quizConfirmPlan": 89,
-    "quizConfirmPlan > forEach callback 1": 70,
-    "unsubmitAsk": 57
-  }
-}

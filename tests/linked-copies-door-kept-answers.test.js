@@ -7,7 +7,6 @@
  */
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const kept = JSON.parse(readFileSync(new URL('./fixtures/old-answers/linked-copies.json', import.meta.url), 'utf8'));
 const [HERE, THERE] = [kept.here.id, kept.there.id];
@@ -59,7 +58,6 @@ const gradesOf = (name, when, style) =>
 
 let copies, door;
 beforeAll(async () => {
-  useDoor();
   copies = await import('../data-api/linkedCopies.ts');
   door = {
     ...(await import('./helpers/kept-class-on-door.js')),

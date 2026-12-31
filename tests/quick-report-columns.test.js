@@ -14,6 +14,7 @@
  *   Letter class), no dash.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';

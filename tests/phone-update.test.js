@@ -5,34 +5,20 @@
  */
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeAll, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it } from 'vitest';
 import { movedTo, sampleOf } from '../layer/demo/sample.ts';
 import { demoServer } from '../layer/demo/server.ts';
-import { packForPhone } from '../scripts/build-teacher-pack.mjs';
-import { syntheticClass } from './eval-fixture.js';
-import { runPack, serverWith, settle, TEACHER } from './helpers/teacher-pack.js';
+import { fakeHost, runPack, settle, TEACHER } from './helpers/teacher-pack.js';
 
 const SAVED = { state: 'saved', words: 'All changes saved' };
-const SUBMISSION = 'bbbbbbbb-0000-4000-8000-000000000001';
-const FILE = 'cccccccc-0000-4000-8000-000000000001';
-const bundle = syntheticClass();
-const classId = bundle.gradebook.course.id;
-
 /** What the app of Dec 29 2026, the last on the old tables, left on a phone: `storage` in every case, and each of `left` with it. */
 const KEPT = JSON.parse(readFileSync('tests/fixtures/phone-dec-29.json', 'utf8'));
-const { cell } = KEPT;
-
-let pack;
-beforeAll(async () => {
-  pack = await packForPhone();
-}, 60000);
-const updated = () => pack;
 
 let host, storage;
 let close = () => undefined;
 
-/** Both databases behind one address, as they are. */
-function bothDatabases() {
+/** The database FullVision is on now, with Demo Mode's class in it. */
+function serverNow() {
   const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
   const moved = demoServer({
     now: () => Date.now(),
@@ -40,20 +26,12 @@ function bothDatabases() {
     classOf: id => (id === sample.id ? sampleOf(sample) : { things: sample.own }),
     isOwn: id => id !== sample.id,
   });
-  const both = serverWith(bundle);
-  Object.assign(both.answers, {
+  return fakeHost({
     me: () => null,
     my_classes: () => moved.classes(),
     exchange: ({ p_device: device, p_class, p_since: since, p_changes: changes }) =>
       moved.exchange({ device, classId: p_class, since, changes }),
-    start_work_upload: () => ({
-      result: 'ready',
-      submission_id: SUBMISSION,
-      files: [{ file_id: FILE, page: 1, path: [classId, cell.aid, cell.sid, SUBMISSION, FILE + '.jpg'].join('/') }],
-    }),
-    finish_work_upload: () => ({ result: 'sent' }),
   });
-  return both;
 }
 
 /** The phone as the app before left it, closed: by one of the names in the kept file. */
@@ -65,14 +43,14 @@ function before(name) {
 }
 
 beforeEach(() => {
-  [host, storage] = [bothDatabases(), new Map()];
+  [host, storage] = [serverNow(), new Map()];
 });
 afterEach(() => close());
 
 /** The updated app opened, the one before it closed. */
 async function open() {
   close();
-  const run = await runPack({ host, storage, pack: updated });
+  const run = await runPack({ host, storage });
   ({ close } = run);
   run.ctx.crypto.randomUUID = () => randomUUID(); // as the app gives it
   run.ctx.FullVisionTeacher.setOnline(host.online);
@@ -123,6 +101,7 @@ it('takes them off the phone once signed out all the same', async () => {
   expect(await (await open()).FullVisionDoor.signOut(true)).toBe(null);
   expect(host.files.waiting()).toBe('[]');
   expect(storage.has('fv-sync-queue-v1')).toBe(false);
+  host.signedIn = true; // the teacher signs in again
   await warnsOf(await open(), 0);
 });
 
@@ -161,7 +140,7 @@ it('keeps what one teacher left apart from the next one’s, who is not told of 
 
   // Demo Mode begun and left in between, with nobody signed in.
   host.session = () => null;
-  const demo = await runPack({ host, storage, pack: updated });
+  const demo = await runPack({ host, storage });
   demo.ctx.crypto.randomUUID = () => randomUUID();
   await demo.ctx.FullVisionDoor.openDemo();
   await demo.ctx.FullVisionDoor.signOut(true);

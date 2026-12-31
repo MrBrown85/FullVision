@@ -1,5 +1,6 @@
 /**
- * The same made-up classes as reported-class.js, told to the new data layer (layer/) that the live site reads through data-api/.
+ * The made-up classes in tests/fixtures/old-answers/reported-classes*.json, told to layer/ and read through data-api/. A mark
+ * there is [piece, row, score, + or −, what else is written on it].
  * A sample server holds the class, as Demo Mode's does, and it is opened as a teacher's own class is.
  */
 import { noteChoice } from '../../data-api/changes.ts';
@@ -11,7 +12,12 @@ import { progressIdOf } from '../../layer/progress.ts';
 import { reportIdOf } from '../../layer/reports.ts';
 import { copyOf } from '../../layer/view.ts';
 import { partKey } from '../../layer/change.ts';
-import { DAY_MARKED, madeAt } from './reported-class.js';
+
+/** Work with no date counts from the day it was marked. */
+const DAY_MARKED = '2026-10-01';
+
+/** Work was made in the order it is listed. */
+const madeAt = position => `2026-09-01T00:00:${String(position).padStart(2, '0')}.000Z`;
 
 const SCORING = { proficiency: 'levels', points: 'points', complete: 'complete', dibels: 'reading' };
 const STATUS = { NS: 'missing', EXC: 'excused', LATE: 'late' };

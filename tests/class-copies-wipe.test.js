@@ -13,7 +13,6 @@ import * as authCheck from '../shared/auth-check.ts';
 
 // shared/supabase.ts imports these; run as text here, it reads them as globals.
 Object.assign(globalThis, appLevel, authCheck);
-import { ClassCopies, sweepDatabase } from '../shared/class-copies.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DB = 'fv-class-copies';
@@ -43,39 +42,6 @@ beforeEach(() => {
 });
 afterEach(() => {
   delete globalThis.indexedDB;
-});
-
-describe('the saved class copies database is deleted', () => {
-  it('by ClassCopies.clear()', async () => {
-    await open(DB);
-    ClassCopies.clear();
-    expect(await gone()).toBe(true);
-  });
-
-  it('at start-up when no class record names a store, and not when one does', async () => {
-    await open(DB);
-    localStorage.setItem('gb-bundle-meta-c1', JSON.stringify({ version: 3 }));
-    await sweepDatabase();
-    expect(await names()).not.toContain(DB);
-
-    await open(DB);
-    localStorage.setItem('gb-bundle-meta-c2', JSON.stringify({ version: 3, store: 'idb' }));
-    await sweepDatabase();
-    expect(await names()).toContain(DB);
-  });
-
-  it('quietly when IndexedDB is absent or throws', async () => {
-    delete globalThis.indexedDB;
-    expect(() => ClassCopies.clear()).not.toThrow();
-    await expect(sweepDatabase()).resolves.toBeUndefined();
-    globalThis.indexedDB = {
-      deleteDatabase() {
-        throw new Error('private mode');
-      },
-    };
-    expect(() => ClassCopies.clear()).not.toThrow();
-    await expect(sweepDatabase()).resolves.toBeUndefined();
-  });
 });
 
 describe('shared/supabase.ts', () => {

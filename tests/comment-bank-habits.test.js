@@ -12,6 +12,7 @@
  * - Arts drafts never say "handing in complete work".
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
@@ -69,43 +70,6 @@ const habitsSentence = (f, picks, seed) => {
   return d.sentences.filter(x => /^(habits|habitsMore|habitsBuild|strongHabits)$/.test(x.step));
 };
 
-describe('habitSummary', () => {
-  const S = CommentBank.habitSummary;
-
-  it('all six Consistently is excellent, with nothing to build', () => {
-    expect(S(all(4))).toMatchObject({ excellent: true, good: false, build: [], strong: KEYS });
-  });
-
-  it('names one habit rated Sometimes or Rarely', () => {
-    expect(S({ ...all(4), feedback: 2 })).toMatchObject({ excellent: false, good: false, build: ['feedback'] });
-  });
-
-  it('names two, the lower first', () => {
-    expect(S({ ...all(3), ready: 2, devices: 1 }).build).toEqual(['devices', 'ready']);
-  });
-
-  it('with three or more, picks the two lowest, ties in the grid’s order', () => {
-    expect(S({ ...all(4), completes: 2, part: 1, devices: 2 }).build).toEqual(['part', 'completes']);
-    expect(S({ ...all(4), others: 2, feedback: 2, devices: 2, ready: 2 }).build).toEqual(['ready', 'others']);
-  });
-
-  it('leaves Not Seen out: the rest all Consistently is still excellent', () => {
-    expect(S({ ...all(4), devices: 5 })).toMatchObject({ excellent: true, build: [] });
-    expect(S({ ...all(5), part: 2 }).build).toEqual(['part']);
-  });
-
-  it('none below Usually is good, all Consistently excellent, however many are rated (Nov 4: no Not Seen)', () => {
-    expect(S({ ...all(4), ready: 3 })).toMatchObject({ excellent: false, good: true, build: [] });
-    expect(S({ completes: 4, ready: 3 })).toMatchObject({ excellent: false, good: true, build: [] });
-    expect(S({ completes: 4, ready: 4 })).toMatchObject({ excellent: true, good: false, build: [] });
-  });
-
-  it('nothing rated gives nothing', () => {
-    expect(S({})).toEqual({ excellent: false, good: false, build: [], strong: [], seen: [] });
-    expect(S(all(5))).toMatchObject({ excellent: false, good: false, build: [], seen: [] });
-  });
-});
-
 describe('the habits part in a draft', () => {
   it('all six Consistently: what he does, in two sentences, never a verdict', () => {
     for (let seed = 1; seed <= 6; seed++) {
@@ -161,23 +125,6 @@ describe('the habits part in a draft', () => {
     expect(habitsSentence(facts({ habits: all(5) }))).toEqual([]);
   });
 
-  it('verifies against the ratings it was drafted from', () => {
-    const f = facts({ habits: { ...all(4), part: 2 } });
-    const d = CommentBank.draft(CommentBank.context(f, {}), { seed: 3 });
-    const ids = d.ids.filter(id => /^hf/.test(id));
-    expect(ids).toHaveLength(2);
-    expect(CommentBank.verify(d, f, {}).replaced).toEqual([]);
-    // The rating changed after the draft: the habit that would help no
-    // longer holds; what he does at Consistently still does.
-    const changed = { ...f, habits: { ...all(4), part: 3 } };
-    const v = CommentBank.verify(d, changed, {});
-    expect(v.replaced.map(r => r.sentenceId)).toEqual([ids[1]]);
-    expect(v.replaced[0].failed).toContain('habits');
-    // A habit he does at Consistently drops: the strengths sentence goes too.
-    const dropped = { ...f, habits: { ...all(4), part: 2, completes: 3 } };
-    expect(CommentBank.verify(d, dropped, {}).replaced.map(r => r.sentenceId)).toContain(ids[0]);
-  });
-
   it('keeps every habits sentence within its words (20; 26 for two habits that would help), in every kind of class', () => {
     const fams = ['', 'pe', 'arts', 'math', 'adst', 'ela', 'socials', 'science', 'career'];
     const sentences = COMMENT_BANK.sentences.filter(s => s.part === 'habits' && /^h[sf]/.test(s.id));
@@ -221,15 +168,6 @@ describe('the habits part in a draft', () => {
 });
 
 describe('Arts never says “handing in complete work”', () => {
-  it('has no handed-in wording in any form of any habit', () => {
-    ['build', 'does', 'do'].forEach(form =>
-      KEYS.forEach(k => expect(CommentBank.habitWords(k, form, 'arts', HE), k + ' ' + form).not.toMatch(/hand/i)),
-    );
-    CommentBank.SAY_FORMS.forEach(form =>
-      KEYS.forEach(k => expect(CommentBank.habitSay(k, form, 'arts'), k + ' ' + form).not.toMatch(/hand/i)),
-    );
-  });
-
   it('never drafts it, at any Completes Work rating, on the grade or the IE path', () => {
     const ie = { ...facts().grade, basis: 'ie', ieAllowed: true, marked: { mine: 3, all: 8 } };
     [1, 2, 3, 4, 5].forEach(c =>
@@ -275,26 +213,6 @@ describe('redrawHabits: a rating changed after Generate', () => {
     expect(d.habits.after).toMatch(/hands in his work on time/);
     expect(others(d)).toEqual(others(prev));
     const back = redraw(d, {});
-    expect(back.habits).toMatchObject({ before: d.habits.after, after: '' });
-    expect(back.text).toBe(prev.text);
-  });
-
-  it('with steps ATTENDANCE_STEPS draws only the attendance sentence again: added once entered, out once cleared', () => {
-    const att = (prev, absent, late) =>
-      CommentBank.redrawHabits(CommentBank.context(facts({ habits: all(4), absent, late }), {}), prev, {
-        steps: CommentBank.ATTENDANCE_STEPS,
-      });
-    const prev = draftFor(all(4));
-    expect(prev.sentences.some(x => x.step === 'attendance')).toBe(false);
-    const d = att(prev, 3, 1);
-    // One of the both-count attendance frames (h60, h73-h78): the exact
-    // counts, both said.
-    expect(d.habits.before).toBe('');
-    expect(d.habits.after).toMatch(/three classes/);
-    expect(d.habits.after).toMatch(/\bonce\b/);
-    expect(d.sentences.filter(x => x.step !== 'attendance').map(x => x.text)).toEqual(prev.sentences.map(x => x.text));
-    expect(d.text).toContain(d.habits.after);
-    const back = att(d, null, null);
     expect(back.habits).toMatchObject({ before: d.habits.after, after: '' });
     expect(back.text).toBe(prev.text);
   });

@@ -28,7 +28,6 @@ function mockDataLayer(overrides) {
     getAssignmentStatus: () => null,
     getTagById: (cid, tid) => ({ id: tid, label: 'Questioning', name: tid }),
     getSectionForTag: () => ({ color: '#2196F3' }),
-    clearProfCache: () => {},
     ...overrides,
   };
   Object.keys(mocks).forEach(fn => {
@@ -38,14 +37,9 @@ function mockDataLayer(overrides) {
   standInsChanged();
 }
 
-// The grading screen, parsed, so a test can look inside it.
-function draw() {
-  return parseHTML('<!doctype html><html><body>' + MGrade.renderSwiper(CID, 'a1') + '</body></html>').document;
-}
 const students = () => getStudents(CID);
 
 beforeEach(() => {
-  clearProfCache();
   localStorage.clear();
   globalThis.COURSES = { test: { id: 'test', name: 'Test Course', calcMethod: 'mostRecent', decayWeight: 0.65 } };
   mockDataLayer({});
@@ -59,68 +53,10 @@ afterEach(() => {
 });
 
 describe('the top bar and the progress line', () => {
-  it('the bar names the first card, opens the class list from the name, and carries ⋯', () => {
-    const screen = draw();
-    const title = screen.querySelector('#m-nav-bar-grade-swiper .m-nav-title-btn');
-    expect(title.getAttribute('data-action')).toBe('m-grade-roster');
-    expect(title.querySelector('.m-nav-title-text').textContent).toBe('Cece Adams');
-    expect(screen.querySelector('#m-nav-bar-grade-swiper').textContent).not.toContain('Lab Quiz');
-    expect(screen.querySelector('.m-grade-more[data-action="m-grade-more"]').getAttribute('aria-label')).toBe('More');
-    // Back is the chevron alone, named for the screen reader.
-    const back = screen.querySelector('#m-nav-bar-grade-swiper .m-nav-bar-back');
-    expect(back.getAttribute('aria-label')).toBe('Grade');
-    expect(back.querySelector('span')).toBeNull();
-    // The sync dot stays: it is the only place a sync problem shows.
-    expect(screen.querySelector('#sync-indicator-dot')).toBeTruthy();
-  });
-
-  it('the progress line is a segment for each card, dark once graded, none of them a control', () => {
-    const screen = draw();
-    const segs = [...screen.querySelectorAll('#m-grade-progress .m-prog-seg')];
-    expect(segs.map(s => s.tagName)).toEqual(['SPAN', 'SPAN', 'SPAN']);
-    expect(segs.map(s => s.classList.contains('is-graded'))).toEqual([true, false, false]);
-    expect(segs.map(s => s.classList.contains('is-current'))).toEqual([true, false, false]);
-    expect(screen.querySelector('#m-grade-progress').getAttribute('aria-hidden')).toBe('true');
-    expect(screen.querySelector('#m-grade-progress button')).toBeNull();
-  });
-
   it('one student’s work keeps its own bar, with ⋯, and no title button', () => {
     const unit = { st: students()[0], label: 'Cece Adams' };
     expect(MGradeLook.bar(CID, 'a1', [unit], true)).toMatchObject({ title: '', titleAction: '' });
     expect(MGradeLook.bar(CID, 'a1', [], true).more).toContain('m-grade-more');
-  });
-});
-
-describe('the card', () => {
-  it('the marks sit in a card of their own, with the comment named for the student', () => {
-    const card = draw().querySelector('.m-swiper-card[data-sid="stu2"]');
-    const marks = card.querySelector('.m-grade-card-surface > .m-grade-marks');
-    expect(marks.querySelectorAll('.m-score-group').length).toBe(1);
-    expect(marks.querySelector('.m-overall-label').textContent).toBe('Comment for Noor');
-    expect(card.querySelector('.m-grade-student-header')).toBeNull();
-    expect(card.querySelector('.m-grade-avatar')).toBeNull();
-  });
-
-  it('each level is its code on one track, the chosen one with its + or −', () => {
-    const screen = draw();
-    const codes = sid =>
-      [...screen.querySelectorAll('.m-swiper-card[data-sid="' + sid + '"] .m-level-btn')].map(b => b.textContent);
-    expect(codes('stu2').slice().sort()).toEqual(['DEV', 'EMG', 'EXT', 'PRF']);
-    expect(codes('stu1')).toContain('PRF +');
-    // A save repaints the row without drawing it again.
-    const btns = screen.querySelectorAll('.m-swiper-card[data-sid="stu1"] .m-level-btn');
-    MComponents.paintLevelButtons(btns, 2, -1);
-    expect([...btns].find(b => b.getAttribute('data-score') === '2').textContent).toBe('DEV −');
-    expect([...btns].find(b => b.getAttribute('data-score') === '3').textContent).toBe('PRF');
-  });
-
-  it('− and + are signs, read out as Minus and Plus, and show once a level is chosen', () => {
-    const screen = draw();
-    const group = sid => screen.querySelector('.m-swiper-card[data-sid="' + sid + '"] .m-score-group');
-    expect(group('stu1').getAttribute('data-level')).toBe('3');
-    expect(group('stu2').getAttribute('data-level')).toBe('0');
-    expect([...group('stu1').querySelectorAll('.m-mod-btn .m-sr')].map(w => w.textContent)).toEqual(['Minus', 'Plus']);
-    expect([...group('stu1').querySelectorAll('.m-mod-sign')].map(w => w.textContent)).toEqual(['−', '+']);
   });
 });
 
@@ -145,36 +81,6 @@ describe('⋯', () => {
     vi.spyOn(MGrade, 'moreContext').mockReturnValue(ctx(more));
     MGradeLook.openMore();
   };
-
-  it('a status that is set is the pressed one', () => {
-    globalThis.getAssignmentStatus = (cid, sid) => (sid === 'stu2' ? 'LATE' : null);
-    open();
-    expect([...sheet().querySelectorAll('.m-status-pill')].map(b => b.getAttribute('aria-pressed'))).toEqual([
-      'true',
-      'false',
-      'false',
-    ]);
-  });
-
-  it('a pair: each member has their own track and Grade Separately', () => {
-    open({
-      unit: {
-        st: students()[0],
-        label: 'Pair 1',
-        view: { members: ['stu1', 'stu2'], group: {}, linked: ['stu1', 'stu2'] },
-      },
-    });
-    const doc = sheet();
-    expect(doc.querySelector('.m-group-sheet-title').textContent).toBe('Cece and Noor');
-    expect([...doc.querySelectorAll('.m-more-member-name')].map(n => n.textContent)).toEqual([
-      'Cece Adams',
-      'Noor Khan',
-    ]);
-    const separate = [...doc.querySelectorAll('[data-action="m-grade-separate"]')];
-    expect(separate.map(b => b.getAttribute('data-sid'))).toEqual(['stu1', 'stu2']);
-    expect(separate.every(b => b.textContent === 'Grade Separately')).toBe(true);
-    expect(doc.querySelectorAll('.m-status-row').length).toBe(2);
-  });
 
   it('a member graded on their own can go Back to Group Grade', () => {
     open({ unit: { st: students()[1], label: 'Noor Khan', separateFrom: { index: 0 } } });

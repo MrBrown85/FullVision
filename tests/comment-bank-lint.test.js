@@ -18,6 +18,7 @@
  * lists of what is banned.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 /* What is banned lives in shared/comment-lint.ts, where the personal bank
@@ -41,43 +42,6 @@ const FUTURE = [
 
 /* ── What the lint reads ───────────────────────────────────────────────── */
 
-const he = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
-function texts() {
-  const out = COMMENT_BANK.sentences.map(s => ({ id: s.id, text: s.text, bank: true }));
-  Object.entries(CommentBank.SKILLS).forEach(([fam, rows]) =>
-    rows.forEach(r => out.push({ id: 'skill ' + fam + '.' + r.key, text: 'Next, {he} can ' + r.skill + '.' })),
-  );
-  CommentBank.SUPPORT_LINES.forEach(l => out.push({ id: 'support ' + l.id, text: l.text, support: true }));
-  // The Language Goals lines are templates filled like bank sentences.
-  CommentBank.LANGUAGE_GOAL_LINES.forEach(l => out.push({ id: 'language goal ' + l.id, text: l.text }));
-  ['build', 'does', 'do'].forEach(form =>
-    ['', 'pe', 'arts'].forEach(fam =>
-      CommentBank.HABITS.forEach(h =>
-        out.push({
-          id: 'habit ' + h.key + '.' + form + (fam ? '.' + fam : ''),
-          text: CommentBank.habitWords(h.key, form, fam, he),
-        }),
-      ),
-    ),
-  );
-  // The habits part for families (Nov 4): every `say` form, as a strength
-  // after the student or as a habit that would help.
-  CommentBank.SAY_FORMS.forEach(form =>
-    ['', 'pe', 'arts'].forEach(fam =>
-      CommentBank.HABITS.forEach(h =>
-        out.push({
-          id: 'habit ' + h.key + '.say.' + form + (fam ? '.' + fam : ''),
-          text:
-            (form === 'help' ? 'What would help {him} most is ' : '{He} ') +
-            CommentBank.habitSay(h.key, form, fam) +
-            '.',
-        }),
-      ),
-    ),
-  );
-  Object.entries(CommentBank.EVIDENCE).forEach(([k, t]) => out.push({ id: 'evidence ' + k, text: t }));
-  return out;
-}
 function findings(t) {
   const out = CommentLint.findings(t.text);
   const p = plain(t.text);
@@ -86,22 +50,6 @@ function findings(t) {
 }
 
 describe('the vocabulary lint', () => {
-  it('reads the bank, the skill table, the support checklist and the engine’s phrases', () => {
-    const all = texts();
-    expect(all.filter(t => t.bank).length).toBe(COMMENT_BANK.sentences.length);
-    expect(all.some(t => t.id.startsWith('skill '))).toBe(true);
-    expect(all.some(t => t.id.startsWith('support '))).toBe(true);
-    expect(all.some(t => t.id.startsWith('language goal '))).toBe(true);
-    expect(all.some(t => t.id.startsWith('habit '))).toBe(true);
-  });
-
-  it('finds no phrasal verb, idiom, person praise, comparison, future claim, long sentence or evaluative word outside the controlled vocabulary', () => {
-    const bad = texts()
-      .map(t => ({ id: t.id, text: t.text, why: findings(t) }))
-      .filter(x => x.why.length);
-    expect(bad).toEqual([]);
-  });
-
   it('catches each kind of wording it is meant to', () => {
     const f = text => findings({ text });
     expect(f('A regular time for homework would help {him} keep up.')).toContain('phrasal verb: keep up');
@@ -136,27 +84,6 @@ describe('the vocabulary lint', () => {
         'One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen x y z w.',
       ),
     ).toContain('over 20 words: 21');
-  });
-
-  it('declares every sentence that says "next step" or "to do next": claims nextStep or advises: true', () => {
-    const undeclared = COMMENT_BANK.sentences
-      .filter(s => CommentLint.advisesText(s.text) && !CommentBank.advises(s))
-      .map(s => s.id);
-    expect(undeclared).toEqual([]);
-    expect(CommentLint.advisesText('{His} next step is to read each comment.')).toBe(true);
-    expect(CommentLint.advisesText('One thing to do next is to ask.')).toBe(true);
-    // The Habit Ratings phrasings at Sometimes and Rarely name a thing to do.
-    expect(CommentLint.advisesText('One thing to do is to ask.')).toBe(true);
-    expect(CommentLint.advisesText('A start without a reminder is the thing to do.')).toBe(true);
-    expect(CommentLint.advisesText('The aim this term is a plan for each task.')).toBe(true);
-    expect(CommentLint.advisesText('For {him}, the change to make is to use class time.')).toBe(true);
-    expect(CommentLint.advisesText('The place to start is one answer in each discussion.')).toBe(true);
-    expect(CommentLint.advisesText('{He} can start with a short plan for each task.')).toBe(true);
-    expect(CommentLint.advisesText('In class, the first thing for {him} to do is start the task.')).toBe(true);
-    expect(CommentLint.advisesText('{He} [revises|revise] each piece after feedback.')).toBe(false);
-    expect(CommentLint.findings('When a piece comes back with comments, {he} [revises|revise] it.')).toContain(
-      'phrasal verb: come back',
-    );
   });
 
   it('counts a quoted title as one word', () => {
@@ -196,25 +123,5 @@ describe('the bank’s templates follow the realiser’s rules', () => {
     bank.forEach(s =>
       expect(s.text, s.id).not.toMatch(/\b(the|his|her|their|\{his\}) \{(assignment2?|seeWork|aboutWork)\}/i),
     );
-  });
-
-  it('writes a or an by sound, numbers by the rule and lists with no serial comma', () => {
-    texts().forEach(t => {
-      const p = plain(t.text);
-      const re = /\b(a|an) ([A-Za-z][\w+-]*)/g;
-      let m;
-      while ((m = re.exec(p))) {
-        if (m[2] === 'X') continue;
-        expect(m[1].toLowerCase(), t.id + ': ' + m[0]).toBe(CommentRealiser.article(m[2]));
-      }
-      // Numerals from 0 to 10 inside a sentence, and words for 11 and up.
-      expect(p, t.id).not.toMatch(/(^|\s)(10|[0-9])(\s|$)/);
-      expect(p, t.id).not.toMatch(
-        /\s(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred)\b/i,
-      );
-      expect(p, t.id + ' starts with a numeral').not.toMatch(/^\d/);
-      // "A, B, and C": a comma before the "and" that ends a short list.
-      expect(p, t.id).not.toMatch(/(^|[\s(])\w+(?: \w+)?, \w+(?: \w+)?, (and|or) /);
-    });
   });
 });

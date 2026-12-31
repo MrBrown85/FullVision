@@ -8,11 +8,9 @@ import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readKeptPrinting, readPrintedClass } from '../data-api/printGrades.ts';
-import { readPrintedClass as readLiveClass } from '../data-api/printGrades.ts';
 import { firstChoices } from '../features/grades-print/model/choices.ts';
 import { printSheet } from '../features/grades-print/model/sheet.ts';
 import { gradesSaid } from './helpers/grades-sheet-said.js';
-import { openReported } from './helpers/reported-class.js';
 import { openOnNewLayer } from './helpers/reported-on-new-layer.js';
 
 const kept = name => JSON.parse(readFileSync(new URL(`fixtures/old-answers/${name}.json`, import.meta.url), 'utf8'));
@@ -35,19 +33,9 @@ function sheetFor({ asked, shown }, classId, read) {
 
 it.each(answers)(
   '$class: every sheet has the scores, finals and averages the old one had',
-  ({ class: name, shown, sheets }) => {
-    const about = openDay(name);
-    const classId = openReported(about, rubrics);
-    const inView = about.config.reportingTerms.length ? 3 : null;
-    setActiveTerm(classId, inView); // the gradebook's own term changes nothing, and is still there after
+  async ({ class: name, shown, sheets }) => {
+    const classId = await openOnNewLayer(openDay(name), rubrics);
     for (const { asked, ...said } of sheets)
       expect(sheetFor({ asked, shown }, classId, readPrintedClass), JSON.stringify(asked)).toEqual(said);
-    expect(getActiveTerm(classId)?.ordinal ?? null).toBe(inView);
   },
 );
-
-it.each(answers)('$class: every sheet has the same on the live site', async ({ class: name, shown, sheets }) => {
-  const classId = await openOnNewLayer(openDay(name), rubrics);
-  for (const { asked, ...said } of sheets)
-    expect(sheetFor({ asked, shown }, classId, readLiveClass), JSON.stringify(asked)).toEqual(said);
-});

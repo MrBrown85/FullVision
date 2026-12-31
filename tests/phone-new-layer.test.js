@@ -1,5 +1,5 @@
 /**
- * The iPhone teacher app on the new data layer (docs/decisions/2026-12-26-a-new-data-layer-and-database.md),
+ * The iPhone teacher app (docs/decisions/2026-12-26-a-new-data-layer-and-database.md),
  * run as the phone runs it, with what the app keeps for it (layer/app/). A teacher marks and adds work with no internet and
  * closes the app; opened again and back online, the server has each once. The server is the one Demo Mode has, which is
  * held to the new database's own tests.
@@ -9,7 +9,6 @@ import { readFileSync } from 'node:fs';
 import { beforeEach, expect, it } from 'vitest';
 import { movedTo, sampleOf } from '../layer/demo/sample.ts';
 import { demoServer } from '../layer/demo/server.ts';
-import { packForPhone } from '../scripts/build-teacher-pack.mjs';
 import { fakeHost, runPack, settle, TEACHER } from './helpers/teacher-pack.js';
 
 const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
@@ -44,7 +43,7 @@ beforeEach(() => {
 /** The app opened, the one before it closed first. What it kept is in `host`, as it is on the phone's disk. */
 async function open() {
   close();
-  const run = await runPack({ host, storage: host.storage, pack: packForPhone });
+  const run = await runPack({ host, storage: host.storage });
   const { ctx } = run;
   close = run.close;
   ctx.crypto.randomUUID = () => randomUUID(); // as the app gives it
@@ -190,7 +189,7 @@ it('sends what waited, once, when the same teacher signs in again after the serv
   // Demo Mode in between, from the same Sign In.
   const session = host.session;
   host.session = () => null;
-  const demo = await runPack({ host, storage: host.storage, pack: packForPhone });
+  const demo = await runPack({ host, storage: host.storage });
   demo.ctx.crypto.randomUUID = () => randomUUID();
   await demo.ctx.FullVisionDoor.openDemo();
   await demo.ctx.FullVisionDoor.signOut(true);
@@ -225,7 +224,7 @@ it('shows and sends none of it to another teacher who signs in there, and keeps 
     return { number: 1, whole: true, outcomes: [], things: [], marks: [], returns: [] };
   };
   host.requests.length = 0;
-  const run = await runPack({ host, storage: host.storage, pack: packForPhone });
+  const run = await runPack({ host, storage: host.storage });
   run.ctx.crypto.randomUUID = () => randomUUID();
   run.ctx.FullVisionTeacher.setOnline(true);
   expect(await run.ctx.FullVisionDoor.openSignedIn()).toBe(null);

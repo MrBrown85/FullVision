@@ -9,14 +9,11 @@
  */
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { readFileSync } from 'node:fs';
-import * as acorn from 'acorn';
 import { packTeacherPack } from '../../scripts/build-teacher-pack.mjs';
 import { pinClock } from './student-math.js';
-import { GOLDEN } from './golden-grades.js';
 import { newBankIndex } from './bc-bank-fixture.js';
 
-const packs = new Map();
+let packed;
 
 /* The app's side of the pack's network (scripts/teacher-pack/supabase.mjs): a teacher signed in as TEACHER, answers
    from `answers` (RPC name → function(args) → body), every request kept in `requests`. Offline, nothing answers. `files` is what
@@ -187,16 +184,8 @@ function untilClosed() {
   return { act, all, close: () => void (isClosed = true) };
 }
 
-/** `pack` makes the text to run. */
-export async function runPack({
-  now,
-  storage = new Map(),
-  host = fakeHost(),
-  env = true,
-  pack = packTeacherPack,
-} = {}) {
-  if (!packs.has(pack)) packs.set(pack, await pack());
-  const packed = packs.get(pack);
+export async function runPack({ now, storage = new Map(), host = fakeHost(), env = true } = {}) {
+  packed ??= await packTeacherPack();
   const quiet = () => {};
   const { act, all, close } = untilClosed();
   const ctx = vm.createContext({
@@ -224,51 +213,4 @@ export async function runPack({
   return { ctx, storage, host, close, fingerprint: packed.fingerprint };
 }
 
-/** The app opened, as the app opens it (scripts/teacher-pack/start.mjs), on the class `cid`. */
-export const openApp = (ctx, cid) => ctx.FullVisionTeacher.open(cid);
-
-/** A signed-in teacher with one class, the History 12 eval fixture, as the server sends it. */
-export function serverWith(bundle) {
-  const course = bundle.gradebook.course;
-  return fakeHost({
-    bootstrap_teacher: () => ({ id: TEACHER.id, email: TEACHER.email }),
-    list_teacher_courses: () => [course],
-    get_class_bundle: () => bundle,
-  });
-}
-
 export const settle = ms => new Promise(r => setTimeout(r, ms));
-
-/* The golden grades' own readers (tests/helpers/golden-grades.js), put into the pack's context so they read the
-   pack's functions: the same fields, views, styles and switches the golden file records. */
-const READERS = [
-  'categoryAssessments',
-  'levelsOf',
-  'shownOf',
-  'settingsOf',
-  'withValue',
-  'switchesOf',
-  'recordClass',
-  'canonical',
-  'differences',
-];
-
-export function addGoldenReaders(ctx) {
-  const text = readFileSync(new URL('./golden-grades.js', import.meta.url), 'utf8');
-  const ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
-  const code = ast.body
-    .map(st => (st.type === 'ExportNamedDeclaration' ? st.declaration : st))
-    .filter(st => st && st.type === 'FunctionDeclaration' && READERS.includes(st.id.name))
-    .map(st => text.slice(st.start, st.end));
-  if (code.length !== READERS.length) throw new Error('tests/helpers/golden-grades.js no longer has every reader');
-  vm.runInContext(
-    `var STYLES = ['proficiency', 'letter', 'both'];
-     var METHODS = ['average', 'mostRecent', 'highest', 'median', 'mode', 'decayingAvg'];
-     var expect = v => ({ toBe: w => { if (v !== w) throw new Error('expected ' + v + ' to be ' + w); } });
-     ${code.join('\n')}`,
-    ctx,
-    { filename: 'golden-readers.js' },
-  );
-}
-
-export const golden = name => JSON.parse(readFileSync(GOLDEN, 'utf8')).classes[name];

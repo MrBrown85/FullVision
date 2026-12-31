@@ -22,7 +22,6 @@ export function openKept(row, held) {
     _rememberServerState(name, cid, structuredClone(_cache[name][cid]));
   _classLoads[cid] = true;
   _workRead[cid] = { at: Date.now() };
-  clearProfCache();
   noteChoice(); // nothing the pages kept from a class before it
 }
 

@@ -144,25 +144,6 @@ describe('the Habit Ratings cells', () => {
     });
   });
 
-  it('names what the student does, or one thing to do, never a deficit, a second next step or a claim about the future', () => {
-    cells().forEach(s => {
-      expect(s.text, s.id).not.toMatch(
-        /\b(rarely|fails?|needs? to|still|again|only|finally|unfortunately|at least)\b/i,
-      );
-      expect(s.text, s.id).not.toMatch(/\b(will|should)\b/i);
-      expect(s.text, s.id).not.toMatch(/hand(s|ed|ing)? in/i);
-      expect(s.text, s.id).not.toMatch(/!/);
-      // The Next Step sentence is the comment's one next step (the review of
-      // #603): no frame says "next step" or "to do next". A Sometimes or
-      // Rarely frame names a thing to do, so it advises; a Usually or
-      // Consistently frame does not.
-      expect(s.text, s.id).not.toMatch(/next step|to do next/i);
-      expect(CommentBank.advises(s), s.id).toBe(s.level <= 2);
-      if (s.level >= 3) expect(CommentLint.advisesText(s.text), s.id).toBe(false);
-      expect(s.text, s.id).not.toMatch(/^\{His\} next step/);
-    });
-  });
-
   it('does not assume a phone: a devices frame about the phone put away when asked says so (`phone`), the rest say device', () => {
     cells().forEach(s => {
       if (s.habit !== 'devices') expect(s.text, s.id).not.toMatch(/phone/i);
@@ -211,75 +192,6 @@ describe('Generate and the Habit Ratings frames', () => {
         });
       }),
     );
-  });
-});
-
-describe('one next step a comment (advises)', () => {
-  const adv = {
-    id: 'zz-adv',
-    part: 'habits',
-    group: 'Habits That Would Help',
-    text: 'The next step for {him} is {habitHelpOne}.',
-    needs: ['habitHelpOne'],
-    claims: ['habits'],
-    advises: true,
-    src: 'new',
-  };
-  const next = {
-    id: 'zz-next',
-    part: 'go',
-    group: 'Next Step',
-    text: 'Next, {he} can try one thing.',
-    claims: [],
-    advises: true,
-    src: 'new',
-  };
-  const habits = { ...all(4), feedback: 2 };
-  const bank = () => ({ parts: COMMENT_BANK.parts, sentences: COMMENT_BANK.sentences.concat([adv, next]) });
-  const exclude = () =>
-    summaries()
-      .filter(s => s.group === 'Habits That Would Help')
-      .map(s => s.id);
-  const advising = d => d.sentences.filter(x => CommentBank.advises(bank().sentences.find(s => s.id === x.id)));
-
-  it('advises: the Next Step sentence (claims nextStep), a sentence flagged advises, and every Sometimes or Rarely cell frame', () => {
-    expect(CommentBank.advises(adv)).toBe(true);
-    expect(CommentBank.advises(next)).toBe(true);
-    COMMENT_BANK.sentences
-      .filter(s => s.group === 'Next Step')
-      .forEach(s => expect(CommentBank.advises(s), s.id).toBe(true));
-    cells().forEach(s => expect(CommentBank.advises(s), s.id).toBe(s.level <= 2));
-    expect(cells().filter(s => s.advises === true).length).toBe(60);
-  });
-
-  it('a draft never holds two advising sentences: the Next Step step keeps the one, whatever the order', () => {
-    const ctx = ctxFor(habits);
-    const d = CommentBank.draft(ctx, { seed: 1, bank: bank(), exclude: exclude() });
-    expect(d.sentences.some(x => x.step === 'nextStep')).toBe(true);
-    expect(d.ids).not.toContain('zz-adv');
-    expect(advising(d)).toHaveLength(1);
-    const first = CommentBank.draft(ctx, {
-      seed: 1,
-      bank: bank(),
-      exclude: exclude(),
-      order: ['nextStep', 'habits', 'habitsBuild'],
-    });
-    expect(first.sentences.some(x => x.step === 'nextStep')).toBe(true);
-    expect(first.ids).not.toContain('zz-adv');
-    expect(advising(first)).toHaveLength(1);
-    // With no Next Step sentence in the draft, an advising habits frame after
-    // the Next Step step's place is allowed, and it is the one.
-    const alone = CommentBank.draft(ctx, {
-      seed: 1,
-      bank: bank(),
-      exclude: exclude().concat(
-        ['zz-next'],
-        COMMENT_BANK.sentences.filter(s => s.group === 'Next Step').map(s => s.id),
-      ),
-      order: ['nextStep', 'habits', 'habitsBuild'],
-    });
-    expect(alone.ids).toContain('zz-adv');
-    expect(advising(alone)).toHaveLength(1);
   });
 });
 

@@ -51,7 +51,7 @@ import { StudentQuizModel } from '../s/quiz-model.ts';
 import { StudentQuizPassage } from '../s/quiz-passage.ts';
 import { quizStudentBody } from './quiz-number.ts';
 import { quizTryChoices } from './quiz-try-rules.ts';
-import { previewSource } from './preview-source.ts';
+import { passageOf, previewSource } from './preview-source.ts';
 
 /* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
 type PressOut = {
@@ -70,12 +70,6 @@ export type PreviewQuiz = {
   mode: string;
   message: string;
 };
-/** The passage a question is asked about, as a student's page is sent one. */
-function passageOf(quiz: QuizReply | null, { passage_id }: { passage_id?: string | null }) {
-  const passage = passage_id && quiz?.passages?.find(({ id }) => id === passage_id);
-  return passage ? { id: passage.id, title: passage.title, text: passage.text } : null;
-}
-
 export const PreviewStudent = (function () {
   'use strict';
 

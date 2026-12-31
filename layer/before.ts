@@ -2,12 +2,8 @@
 // Out deletes it with everything else on this device, so it is counted first, to be warned of. The iPhone app keeps it
 // elsewhere (app/before.ts).
 import type { TeacherId } from './ids.ts';
-
-/** A save, or what held one, as that app kept it. */
-interface Kept {
-  readonly id: string;
-  readonly owner?: string | null;
-}
+import type { OldSave } from './old-save.ts';
+import { isWork } from './old-save.ts';
 
 /** What is in one store of a database, and [] where there is no such database: looking for it must not make it. */
 async function rowsOf(name: string, store: string): Promise<readonly unknown[]> {
@@ -32,11 +28,11 @@ async function rowsOf(name: string, store: string): Promise<readonly unknown[]> 
 }
 
 /** It moved its saves from localStorage to a database in the fall of 2026, and a browser not opened since has them there. */
-function inStorage(key: string): readonly Kept[] {
+function inStorage(key: string): readonly OldSave[] {
   // oxlint-disable-next-line eslint/no-restricted-globals -- only the old app's own keys have what it kept
   const held: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the old app alone wrote it
-  return Array.isArray(held) ? (held as Kept[]) : ((held as { readonly entries?: Kept[] }).entries ?? []);
+  return Array.isArray(held) ? (held as OldSave[]) : ((held as { readonly entries?: OldSave[] }).entries ?? []);
 }
 
 /** How many changes and photos signing out would lose: this teacher's changes, and everyone's photos. */
@@ -47,9 +43,11 @@ export async function countBefore(teacher: TeacherId | null): Promise<number> {
     rowsOf('fv-photo-queue', 'meta'),
   ]);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the old app alone wrote them
-  const saves = ([...waiting, ...refused] as { readonly entry: Kept }[]).map(({ entry }) => entry);
+  const saves = ([...waiting, ...refused] as { readonly entry: OldSave }[]).map(({ entry }) => entry);
   const older = [...inStorage('fv-sync-queue-v1'), ...inStorage('fv-sync-dead-letter-v1')];
   // An old one names nobody.
-  const theirs = [...saves, ...older].filter(({ owner }) => !owner || !teacher || owner === teacher);
+  const theirs = [...saves, ...older].filter(
+    each => isWork(each) && (!each.owner || !teacher || each.owner === teacher),
+  );
   return new Set(theirs.map(({ id }) => id)).size + photos.length;
 }

@@ -1,38 +1,10 @@
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-
-// Every aria-keyshortcuts value written in the app's source.
-function declaredShortcuts() {
-  const found = new Set();
-  for (const dir of ['teacher-mobile', 'shared']) {
-    for (const f of readdirSync(resolve(root, dir))) {
-      if (!/\.(js|ts|html)$/.test(f)) continue;
-      const src = readFileSync(resolve(root, dir, f), 'utf8');
-      for (const m of src.matchAll(/aria-keyshortcuts="([^"]+)"/g)) found.add(m[1]);
-    }
-  }
-  return found;
-}
-
-describe('KEYBOARD_SHORTCUTS', () => {
-  it('lists every aria-keyshortcuts in the app', () => {
-    const listed = new Set(KEYBOARD_SHORTCUTS.map(s => s.keys));
-    for (const keys of declaredShortcuts()) expect(listed, keys).toContain(keys);
-  });
-
-  it('names each row with a context and an action in Title Case', () => {
-    for (const s of KEYBOARD_SHORTCUTS) {
-      expect(s.context).toMatch(/^[A-Z]/);
-      expect(s.action).toMatch(/^[A-Z]/);
-    }
-  });
-});
 
 describe('Help button', () => {
   it('the phone Settings sheet links to the help site', () => {

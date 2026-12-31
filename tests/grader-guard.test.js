@@ -9,14 +9,13 @@
  * writer's name (data-api/returns.ts returnGrades, which asks Grader): a call of
  * one it makes or imports from its own folders is not the writer's.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { appSource } from './helpers/app-source.js';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
 const DIRS = ['shared', 'teacher-mobile', 's'];
-const NEW_APP = ['data-api', 'features'];
 
 /* Every function in shared/data.ts that writes a grade. Not here: a class
    restored from a backup (import_json_restore), which has its own rule
@@ -111,59 +110,7 @@ function count(src) {
   return (src.match(CALL) || []).length;
 }
 
-const newAppFiles = () =>
-  NEW_APP.flatMap(dir =>
-    readdirSync(join(ROOT, dir), { recursive: true })
-      .map(f => dir + '/' + f)
-      .filter(f => /\.tsx?$/.test(f) && !f.endsWith('.d.ts') && !f.includes('/tests/')),
-  );
-
-/** The names a file of the new app makes itself, or imports from anywhere but shared/. */
-function ownNames(src) {
-  const made = [...src.matchAll(/\bfunction (\w+)\(/g)].map(([, name]) => name);
-  const imported = [...src.matchAll(/\bimport (?:type )?\{([^}]*)\} from '([^']+)'/g)]
-    .filter(([, , from]) => !/(^|\/)shared\//.test(from))
-    .flatMap(([, names]) => names.split(',').map(name => name.trim().split(' as ').at(-1)));
-  return new Set([...made, ...imported]);
-}
-
-/** The writers a file of the new app calls. `door` is its own data layer, handed to it. */
-function newAppCalls(src) {
-  const own = ownNames(src);
-  return (src.replace(/\bdoor\.\w+\(/g, '').match(CALL) || []).filter(call => !own.has(call.slice(0, -1)));
-}
-
 describe('grades are written only through shared/grader.ts', () => {
-  it('every writer in the list is a function in shared/data.ts', () => {
-    const data = [
-      'shared/data.ts',
-      'shared/data-resources.ts',
-      'shared/data-map-helpers.ts',
-      'shared/data-dibels.ts',
-      'shared/data-write-scores.ts',
-      'shared/data-server-rows.ts',
-      'shared/data-draft-returned.ts',
-      'shared/data-shape-upgrades.ts',
-      'shared/data-scoring.ts',
-      'shared/data-report-notes.ts',
-      'shared/data-learning-map.ts',
-      'shared/data-categories.ts',
-      'shared/data-rubrics.ts',
-      'shared/data-assessments.ts',
-      'shared/data-group-rows-set.ts',
-      'shared/data-config-settings.ts',
-      'shared/data-student-work.ts',
-      'shared/data-feedback-live.ts',
-      'shared/data-markup.ts',
-      'shared/data-reflect.ts',
-      'shared/data-revisions.ts',
-    ]
-      .map(f => appSource(join(ROOT, f)))
-      .join('\n');
-    const missing = WRITERS.filter(name => !new RegExp('^function ' + name + '\\(', 'm').test(data));
-    expect(missing).toEqual([]);
-  });
-
   it('no file but shared/grader.ts calls a score writer in data.js', () => {
     const files = sources();
     // The screens are among the files read.
@@ -173,18 +120,6 @@ describe('grades are written only through shared/grader.ts', () => {
       .filter(([, n]) => n > 0)
       .map(([rel, n]) => rel + ': ' + n + ' (write through shared/grader.ts)');
     expect(calls).toEqual([]);
-  });
-
-  it('no file of the new app calls one either', () => {
-    const files = newAppFiles();
-    expect(files).toEqual(expect.arrayContaining(['data-api/typed.ts', 'features/gradebook/model/menuActs.ts']));
-    const calls = files.flatMap(f => newAppCalls(readFileSync(join(ROOT, f), 'utf-8')).map(call => f + ': ' + call));
-    expect(calls).toEqual([]);
-    // It sees one from shared/, and one nobody imported.
-    const from = path => `import { returnGrades } from '${path}';\nreturnGrades(classId);`;
-    expect(newAppCalls(from('../shared/data-draft-returned.ts'))).toEqual(['returnGrades(']);
-    expect(newAppCalls(from('../../../data-api/returns.ts'))).toEqual([]);
-    expect(newAppCalls('window.saveScores(classId, all);')).toEqual(['saveScores(']);
   });
 
   it('counts a writer’s call, and not a grader action or a longer name', () => {

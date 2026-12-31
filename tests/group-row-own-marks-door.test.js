@@ -5,12 +5,11 @@
  * old computer app's rules (tests/assign-group-lines.test.js, e2e/grader-group-rows.spec.js), until Dec 29, 2026.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [CLASS, WORK] = ['group-class', 'essay'];
 let app, pages;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('../data-api/blocks.ts')),
     ...(await import('../data-api/fills.ts')),

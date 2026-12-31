@@ -5,6 +5,7 @@
    (`Object.defineProperties(window, { X: { get, set } })`) is
    blanked too: run as a classic script, the file's `var X` is the global already, which is what the getter and
    setter stand in for, and defining them over that var would throw. */
+import './page-names.js'; // what a file run as text would import is a global here
 import { readFileSync } from 'node:fs';
 import * as acorn from 'acorn';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';

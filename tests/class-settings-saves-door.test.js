@@ -6,12 +6,11 @@
  * "does not copy terms" and "copies categories and weights too".
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { openOnDoor, openWithServer, refused, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, openWithServer, refused, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'cove-class';
 let door;
 beforeAll(async () => {
-  useDoor();
   // Sent as soon as it is asked, with no sign-in to wait for.
   vi.doMock('../data-api/sending.ts', () => ({
     readLine: () => 'fine',

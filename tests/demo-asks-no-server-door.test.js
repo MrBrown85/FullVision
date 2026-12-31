@@ -5,7 +5,6 @@
  */
 import { resolve } from 'node:path';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { doorReady } from './helpers/class-on-door.js';
 import { useLive } from './helpers/live-start.js';
 
 /** What a visitor does, kept in memory: Node has no IndexedDB. */
@@ -40,7 +39,6 @@ beforeAll(async () => {
     ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/sending.ts')),
   };
-  await doorReady();
 });
 
 /** Every way out of the page, and what went by it. */

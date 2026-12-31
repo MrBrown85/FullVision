@@ -35,20 +35,6 @@ describe('Demo Mode pill', () => {
     expect(src).toContain("'/login.html#signup'");
     expect(src).toContain('Reset Demo Data');
   });
-
-  it('leaves Demo Mode before the sign-in page, signing out a live session', () => {
-    expect(typeof window.leaveDemoMode).toBe('function');
-    var data = appSource(resolve(root, 'shared/data-demo.ts'));
-    expect(data).toContain('await signOut({ force: !!opts.force, redirect: href })');
-    expect(window.leaveDemoUnsentText(1)).toBe(
-      '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.',
-    );
-    expect(window.leaveDemoUnsentText(3)).toBe(
-      '3 changes have not reached the server. Leaving Demo Mode signs out and deletes them.',
-    );
-    var shell = appSource(resolve(root, 'teacher-mobile/shell.ts'));
-    expect(shell).toContain('window.leaveDemoMode(demoHref)');
-  });
 });
 
 describe('sign-in tagline', () => {

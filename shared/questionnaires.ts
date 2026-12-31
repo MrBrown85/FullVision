@@ -1,5 +1,7 @@
 // @ts-check
 /* The ready-made questionnaires (shared/questionnaire-templates.js), and what is said of one's dates. */
+import { QUESTIONNAIRE_TEMPLATES } from './questionnaire-templates.ts';
+
 export type QuestionnaireTemplate = {
   id: string;
   kind?: string;

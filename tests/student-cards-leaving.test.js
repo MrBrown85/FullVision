@@ -12,10 +12,8 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closePage, kept, openPage, OTHER_CLASS, useDoor } from './helpers/student-cards-page.js';
+import { closePage, kept, openPage, OTHER_CLASS } from './helpers/student-cards-page.js';
 import { cardServer, CLASS, gate, settle, student } from './helpers/student-cards-server.js';
-
-vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-cards-page.js')).switched(await real()));
 
 const [ana, ben] = [student(11, 'Ana', 'Abel'), student(12, 'Ben', 'Byrne')];
 const LEAVING = [
@@ -25,7 +23,7 @@ const LEAVING = [
 ];
 const YES = 'Replace and Print';
 
-describe.each(['data-api/cards.ts', 'data-api/cards.ts'])('cards through %s', door => {
+describe('cards and leaving the page', () => {
   let server, page;
 
   beforeEach(() => {
@@ -46,7 +44,6 @@ describe.each(['data-api/cards.ts', 'data-api/cards.ts'])('cards through %s', do
     server = await cardServer(students);
     if (printed.length) await server.give(printed);
     page = await openPage({ server, students });
-    await useDoor(door);
     await page.show();
   }
   async function pressed(words) {

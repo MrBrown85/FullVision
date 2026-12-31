@@ -6,7 +6,6 @@
  * The answers are the old computer app's: tests/quiz-to-grade.test.js and quiz-to-grade-review.test.js, which went with it.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const [CID, QUIZ] = ['kept-quizzes', 'light-check'];
 const NAMES = ['Ava', 'Ben', 'Cara', 'Dev', 'Eli', 'Gus'];
@@ -15,7 +14,6 @@ const STUDENTS = NAMES.map(name => name.toLowerCase());
 let door;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor();
   door = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/inbox.ts')),

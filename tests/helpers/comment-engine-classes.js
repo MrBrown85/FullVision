@@ -180,7 +180,6 @@ export function seedClasses() {
     });
     STUDENTS.forEach((s, n) => seedStudent(cid, comps.length, s, n));
   });
-  clearProfCache();
   return CLASSES.map(c => c.cid);
 }
 
@@ -222,7 +221,6 @@ export function dropClasses() {
     setActiveTerm(cid, null);
     delete COURSES[cid];
   });
-  clearProfCache();
 }
 
 /**
@@ -231,7 +229,6 @@ export function dropClasses() {
  */
 export function draftClass(engine, cid, report) {
   setActiveTerm(cid, report);
-  clearProfCache();
   const termId = 'term-' + report;
   const comments = [];
   return getStudents(cid).map(st => {

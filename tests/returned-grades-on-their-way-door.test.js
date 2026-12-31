@@ -6,14 +6,12 @@
  * 2026.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { doorReady, useDoor } from './helpers/class-on-door.js';
 
 const [CID, LAB] = ['held-class', 'lab'];
 const STUDENTS = ['ada', 'ben', 'cam', 'dee'];
 let app;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor('workDates');
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/parts.ts')),
@@ -37,7 +35,6 @@ beforeAll(async () => {
     ...(await import('../features/dashboard/model/inbox.ts')),
     ...(await import('../features/student/model/page.ts')),
   };
-  await doorReady();
 });
 afterAll(() => vi.useRealTimers());
 

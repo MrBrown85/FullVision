@@ -4,12 +4,11 @@
  * its own, which would take back the press before it.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, openOnServer, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, openOnServer, studentNamed } from './helpers/class-on-door.js';
 
 const [ID, LAB, QUIZ] = ['pairs', 'lab', 'quiz'];
 const api = {};
 beforeAll(async () => {
-  useDoor();
   for (const name of [
     'typed',
     'marks',

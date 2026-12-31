@@ -32,7 +32,6 @@ export function forgetMemory() {
   [_classVersion, _classFresh, _refreshState, _loadError, _localWrites].forEach(map => delete map[CID]);
   _serverState = {};
   _dirtyMarked = {};
-  clearProfCache();
 }
 
 /** Starts each test: a fake server whose class download answers `not_modified` when asked about the version it

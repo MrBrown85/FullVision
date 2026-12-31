@@ -7,7 +7,6 @@ import { resolve } from 'node:path';
 import { vi } from 'vitest';
 import { demoServer } from '../../layer/demo/server.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
-import { useDoor } from './class-on-door.js';
 
 const TEACHER = 'teacher';
 
@@ -18,7 +17,6 @@ export function useLive(...buildsOnTodays) {
     ...(await original()),
     browserStore: async () => memoryStore('made-up'),
   }));
-  useDoor(...buildsOnTodays);
 }
 
 /** What answers in the server's place, and what a test tells it to do. */

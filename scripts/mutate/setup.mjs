@@ -1,7 +1,7 @@
 // scripts/mutate/setup.mjs: runs before tests/setup.js in a mutation run (scripts/mutate.mjs), and only there.
 //
-// The tests import the changed text of the file under test through the plugin in scripts/mutate/vitest.config.mjs
-// (calc.js is an ES module). Here readFileSync hands back the same text (FV_MUTATE_READ, a file the run rewrites
+// The tests import the changed text of the file under test through the plugin in scripts/mutate/vitest.config.mjs.
+// Here readFileSync hands back the same text (FV_MUTATE_READ, a file the run rewrites
 // before each mutant) whenever the file under test (FV_MUTATE_TARGET) is read, so a test that reads the file's text
 // itself sees the mutant too, as it would if the change were real.
 //

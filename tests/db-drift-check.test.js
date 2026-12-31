@@ -22,28 +22,24 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 describe('extractRpcNames', () => {
   it('finds every call form, including a name on the next line', () => {
     const src = [
-      "_writeRpc('upsert_score', { p_value: 3 });",
-      "_rpcOrNoop('delete_subject', { p_id: id });",
-      "_callRpcWithAuthGuard('save_term_rating', payload);",
-      "sb.rpc('get_gradebook', { p_course_id: cid });",
-      "var createPromise = _writeRpc(\n  'create_course',\n  params,\n);",
-      "ops.push({ rpc: 'upsert_tag_score', params: p });",
+      "await ask('exchange', { p_class: id });",
+      "const read = id => ask('class_cards', { p_class: id });",
+      "await ask('run', sounds);",
+      "sb.rpc('bootstrap_teacher', { p_email: email });",
+      "sb.rpc(\n  'restore_teacher',\n  {},\n);",
       "ops.push('not_an_rpc');",
     ].join('\n');
     expect([...extractRpcNames(src)].sort()).toEqual([
-      'create_course',
-      'delete_subject',
-      'get_gradebook',
-      'save_term_rating',
-      'upsert_score',
-      'upsert_tag_score',
+      'bootstrap_teacher',
+      'class_cards',
+      'exchange',
+      'restore_teacher',
     ]);
   });
 
   it('finds the RPCs the app actually calls', () => {
     const names = new Set();
-    // The old computer app's folder, out of use, adds none of these.
-    for (const entry of CLIENT_SOURCES.filter(folder => folder !== 'teacher')) {
+    for (const entry of CLIENT_SOURCES) {
       const full = join(root, entry);
       const files = /\.(js|ts)$/.test(entry)
         ? [full]
@@ -52,15 +48,7 @@ describe('extractRpcNames', () => {
             .map(f => join(full, f));
       files.forEach(f => extractRpcNames(readFileSync(f, 'utf-8')).forEach(n => names.add(n)));
     }
-    for (const known of [
-      'create_course',
-      'delete_custom_tag',
-      'delete_course',
-      'bootstrap_teacher',
-      'get_gradebook',
-      'upsert_tag_score',
-      'upsert_rubric_score',
-    ]) {
+    for (const known of ['exchange', 'my_classes', 'class_cards', 'files_arrived', 'bootstrap_teacher']) {
       expect(names.has(known)).toBe(true);
     }
   });

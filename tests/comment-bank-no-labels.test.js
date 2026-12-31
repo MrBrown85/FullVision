@@ -7,10 +7,8 @@
  * teacher's own sentences (comment-personal.js), where the teacher typed the
  * label. Demo Mode (Science 8), both reports.
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { runInThisContext } from 'vm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 const LABEL_SLOTS = ['focus', 'focusLow', 'growthAreas', 'nextStep', 'rise', 'fall', 'selfStrong', 'selfLow'];
 
@@ -25,80 +23,5 @@ describe('no bare competency labels in the shared bank', () => {
         id,
       ).toBe(false),
     );
-  });
-
-  it('keeps a retired sentence in a saved draft as written', () => {
-    const f = {
-      cid: 'retired',
-      sid: 's1',
-      name: 'Noor',
-      first: 'Noor',
-      family: 'science',
-      pronouns: { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' },
-      pronounsOnFile: true,
-      comps: [],
-      work: [],
-      voice: {},
-      confidence: [],
-      record: { total: 0, handed: 0, late: 0, missing: 0 },
-      notHandedIn: { count: 0, titles: [], groups: [] },
-      habits: {},
-      overall: 0,
-      standing: '',
-      letter: '',
-      grade: { mode: 'proficiency', pieces: [] },
-      levelText: () => '',
-      classLines: { support: [], pick: null, closing: '', late: '' },
-    };
-    const text = 'Their next step is in Evidence: “I can weigh evidence.”';
-    const d = {
-      text,
-      sentences: [{ id: 'g01', step: 'nextStep', text }],
-      provenance: [{ sentenceId: 'g01', values: {}, sources: {}, facts: [] }],
-    };
-    const r = CommentBank.verify(d, f, {});
-    expect(r.replaced).toEqual([]);
-    expect(r.sentences[0].text).toBe(text);
-  });
-
-  describe('Demo Mode: every sentence a student is offered', () => {
-    let cid, saved;
-    beforeAll(() => {
-      saved = window.isDemoMode;
-      window.isDemoMode = () => true;
-      localStorage.clear();
-      runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-      seedIfNeeded();
-      cid = 'sci8';
-    });
-    afterAll(() => {
-      setActiveTerm(cid, null);
-      window.isDemoMode = saved;
-      localStorage.clear();
-    });
-
-    it('names no competency label and quotes no I Can', () => {
-      let offered = 0;
-      [1, 2].forEach(r => {
-        setActiveTerm(cid, r);
-        getStudents(cid).forEach(st => {
-          const f = CommentBank.facts(cid, st, 'term-' + r);
-          const ctx = CommentBank.context(f, {});
-          const labels = f.comps.map(c => c.name).filter(Boolean);
-          COMMENT_BANK.sentences
-            .filter(s => CommentBank.fits(s, ctx))
-            .forEach(s => {
-              offered++;
-              const text = CommentBank.fill(s, ctx);
-              expect(text, s.id).not.toMatch(/“I can/);
-              labels.forEach(l => {
-                const word = new RegExp('(^|[^A-Za-z])' + l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^A-Za-z])');
-                expect(word.test(text), s.id + ': ' + l + ' in ' + text).toBe(false);
-              });
-            });
-        });
-      });
-      expect(offered).toBeGreaterThan(100);
-    });
   });
 });

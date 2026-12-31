@@ -27,12 +27,9 @@ export const RubricScale = (function () {
 
   var MAX = 6;
   var MIN = 2;
-  // The levels' names: constants.js's PROF_LABELS where it is loaded; the
-  // student page has its own copy of the words (s/student-data.js).
-  var WORDS: Record<number, string> =
-    typeof PROF_LABELS !== 'undefined'
-      ? PROF_LABELS
-      : window.FV_LEVEL_WORDS || { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' };
+  // The levels' names: constants.ts's PROF_LABELS where it is loaded, asked each time, as this file can load first.
+  var words = (): Record<number, string> =>
+    typeof PROF_LABELS !== 'undefined' ? PROF_LABELS : { 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4' };
 
   // The ten FullVision steps a column can count as, low to high (no 1− or 4+).
   var STEPS: import('../types/strict/L0-04').RubricStep[] = [
@@ -64,7 +61,7 @@ export const RubricScale = (function () {
   // "Proficient +"
   function stepText(level: number, mod: unknown) {
     var m = _pastEnd(level, mod) ? 0 : Number(mod) || 0;
-    return (WORDS[level] || '') + (m > 0 ? ' +' : m < 0 ? ' −' : '');
+    return (words()[level] || '') + (m > 0 ? ' +' : m < 0 ? ' −' : '');
   }
 
   /* The BC Ministry's six-point scale, as the council mapped it: 6 → 4,
@@ -86,7 +83,7 @@ export const RubricScale = (function () {
   // The four FullVision levels as columns.
   function fourLevels() {
     return [1, 2, 3, 4].map(function (l) {
-      return { k: l, name: WORDS[l], level: l, mod: 0 };
+      return { k: l, name: words()[l], level: l, mod: 0 };
     });
   }
   /* A rubric's columns, low to high: its own, else the four levels. */
@@ -226,7 +223,7 @@ export const RubricScale = (function () {
     var plain =
       list.length === 4 &&
       list.every(function (c, i) {
-        return c.k === i + 1 && c.name === WORDS[i + 1] && c.level === i + 1 && c.mod === 0;
+        return c.k === i + 1 && c.name === words()[i + 1] && c.level === i + 1 && c.mod === 0;
       });
     rubric.scale = plain ? null : list;
   }

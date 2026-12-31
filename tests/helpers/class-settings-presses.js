@@ -66,7 +66,6 @@ export function forgetPage() {
   _outboxConfigured = false;
   if (_loadRetryTimer) clearTimeout(_loadRetryTimer);
   _loadRetryTimer = null;
-  clearProfCache();
   noteChoice(); // the answers data-api/ keeps until the data changes
 }
 

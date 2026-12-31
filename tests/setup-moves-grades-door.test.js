@@ -6,11 +6,10 @@
 import { beforeAll, expect, it } from 'vitest';
 import { gradesOf } from '../layer/grades/for-class.ts';
 import { overallShown } from '../layer/grades/overall.ts';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let app;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('../data-api/classDetails.ts')),
     ...(await import('../data-api/copySetup.ts')),

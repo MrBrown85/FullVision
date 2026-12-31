@@ -20,7 +20,7 @@ import { isCodeFile } from './source-code.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const CLIENT_SOURCES = ['shared', 'teacher', 'teacher-mobile'];
+export const CLIENT_SOURCES = ['shared', 'data-api', 'teacher-mobile'];
 
 // Applied before migrations were tracked (through the SQL editor), so
 // schema_migrations has no row for them. Their effects were checked live on
@@ -32,14 +32,14 @@ export const APPLIED_WITHOUT_RECORD = {
     'list_course_student_profiles and the course_sync_cursor triggers exist',
 };
 
-/* RPC names a source file calls: _writeRpc('x', …), _rpcOrNoop('x', …),
-   _callRpcWithAuthGuard('x', …) and sb.rpc('x', …), quote on the same line
-   or the next, plus op objects sent later ({ rpc: 'x', params }). */
+/* RPC names a source file calls: ask('x', …) (data-api/session.ts) and sb.rpc('x', …), quote on the same line or the next.
+   Every name the database has is in snake case, so another file's ask('run') is none. */
 export function extractRpcNames(source) {
   const names = new Set();
-  const re = /(?:(?:\b_writeRpc|\b_rpcOrNoop|\b_callRpcWithAuthGuard|\.rpc)\(\s*|\brpc:\s*)'([a-z][a-z0-9_]*)'/g;
+  const re =
+    /(?:\.rpc\(\s*'([a-z][a-z0-9_]*)'|\bawait ask\(\s*'([a-z]+_[a-z0-9_]*|me|exchange)'|\bask\(\s*'([a-z]+_[a-z0-9_]*)')/g;
   let m;
-  while ((m = re.exec(source))) names.add(m[1]);
+  while ((m = re.exec(source))) names.add(m[1] ?? m[2] ?? m[3]);
   return names;
 }
 

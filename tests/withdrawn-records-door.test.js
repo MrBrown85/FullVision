@@ -4,11 +4,10 @@
  * tests/withdrawn-records-download.test.js. The scores are written out by hand.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let door;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/enrolment.ts')),
     ...(await import('../data-api/withdrawnRecords.ts')),

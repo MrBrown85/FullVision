@@ -3,7 +3,6 @@
  * asks first, in the Grader's words. It said nothing, and gave nothing. On the new layer the live site runs on.
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const [CID, QUIZ] = ['kept-quizzes', 'light-check'];
 const CHOICES = ['c0', 'c1'].map(id => ({ id, text: id }));
@@ -21,7 +20,6 @@ const sent = (student, why) => ({
 let door;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor();
   door = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/fills.ts')),

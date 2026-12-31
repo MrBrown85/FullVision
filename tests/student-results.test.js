@@ -7,6 +7,7 @@
  * sends must be what the student's own device works out from the same reply, one student's must never reach another,
  * and the reply a page already open gets must not change.
  */
+import './helpers/page-names.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';

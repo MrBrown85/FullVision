@@ -1154,6 +1154,8 @@ export const StudentView = (function () {
     gradeWith: (from: (reply: SvReplyPage) => SvGrades) => void (gradesFrom = from),
     /** Whether results can be worked out yet. */
     canGrade: () => gradesFrom !== null,
+    /** The page from a reply's parts, as its tests give them. */
+    build,
     fromPage,
     unopened,
   };

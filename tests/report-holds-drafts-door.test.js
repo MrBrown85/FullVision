@@ -10,12 +10,11 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'dune-class';
 let door;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/reportCard.ts')),
     ...(await import('../data-api/reportFeedback.ts')),
@@ -165,7 +164,7 @@ describe('the files a report is made from', () => {
       'report === null ? classGrades(classId) : reportGrades(classId, report)',
     ],
   };
-  const files = readdirSync('door').filter(name => MADE_FROM.test(name));
+  const files = readdirSync('data-api').filter(name => MADE_FROM.test(name));
   const codeIn = path => readFileSync(path, 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '');
 
   it.each(files)('data-api/%s reads no mark that could be a draft', name => {
@@ -191,7 +190,7 @@ describe('the files a report is made from', () => {
       );
     const reading = [...new Set(asked)].filter(name => {
       const file = `${name}.ts`;
-      return !MADE_FROM.test(file) && readdirSync('door').includes(file) && READS.test(codeIn(`data-api/${file}`));
+      return !MADE_FROM.test(file) && readdirSync('data-api').includes(file) && READS.test(codeIn(`data-api/${file}`));
     });
     // Whether the class has a Student Page, the school's name for a heading, and the students by last name. And of `returns`,
     // which students' grades are drafts, or have a Return on its way: names and yes or no, never a grade.

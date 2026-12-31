@@ -5,11 +5,10 @@
  * answers are the same (tests/class-settings-terms-moves.test.js holds the older data layer to them).
  */
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let app, parts;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/grades.ts')),

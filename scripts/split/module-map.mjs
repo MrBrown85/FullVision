@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // scripts/split/module-map.mjs — the facts a split of a module is planned from (docs/plans/data-split-map.md).
 //
-//   node scripts/split/module-map.mjs shared/data.ts                 a summary
-//   node scripts/split/module-map.mjs shared/data.ts --json          everything, as JSON
-//   node scripts/split/module-map.mjs shared/data.ts --parts FILE    check a plan: FILE is { "part": ["name", …] }
-//   node scripts/split/module-map.mjs shared/data.ts --at REF …      read the module as it was at a commit
+//   node scripts/split/module-map.mjs s/send.ts                 a summary
+//   node scripts/split/module-map.mjs s/send.ts --json          everything, as JSON
+//   node scripts/split/module-map.mjs s/send.ts --parts FILE    check a plan: FILE is { "part": ["name", …] }
+//   node scripts/split/module-map.mjs s/send.ts --at REF …      read the module as it was at a commit
 //                                                                    ("~some text" places the statement with no
 //                                                                    name that holds that text)
 //

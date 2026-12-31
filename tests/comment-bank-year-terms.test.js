@@ -6,6 +6,7 @@
  * offered before Report 1.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
@@ -96,46 +97,6 @@ describe('the sentences that said "this term"', () => {
   it('leaves none in the bank that says "this term" about grades, work, skills, habits or attendance', () => {
     const left = COMMENT_BANK.sentences.filter(s => /\bthis term\b|\bover the term\b|\bthe term\b/i.test(s.text));
     expect(left.map(s => s.id).sort()).toEqual(LEFT.slice().sort());
-  });
-
-  it('a saved comment holding a retired one is still checked, and reads the same', () => {
-    const f = {
-      cid: 'cls-year-terms',
-      sid: 'g',
-      name: 'Gabriel',
-      first: 'Gabriel',
-      course: 'History 12',
-      family: 'socials',
-      pronouns: HE,
-      pronounsOnFile: true,
-      comps: [],
-      work: [],
-      voice: {},
-      confidence: [],
-      record: { total: 0, handed: 0, late: 0, missing: 0 },
-      notHandedIn: { count: 0, titles: [], groups: [] },
-      habits: Object.fromEntries(CommentBank.HABITS.map(h => [h.key, 4])),
-      overall: 3,
-      standing: '',
-      letter: '',
-      levelText: () => '',
-      grade: { mode: 'letter', letter: 'B', pct: 80, next: null, pieces: [] },
-      enrolled: '2026-09-03',
-      classStart: '2026-09-03',
-    };
-    const ctx = CommentBank.context(f, {});
-    const old = retiredById('hl002');
-    const pv = CommentBank.provenanceAs(old, ctx, {});
-    const d = {
-      sentences: [{ id: 'hl002', part: 'habits', step: 'habits', text: old.text }],
-      provenance: [pv],
-    };
-    const ok = CommentBank.verify(d, f, {});
-    expect(ok.replaced).toEqual([]);
-    expect(ok.sentences[0].text).toBe('Every piece of assigned work this term was complete and on time.');
-    // The habit really changes: flagged, as before the retirement.
-    const worse = Object.assign({}, f, { habits: Object.assign({}, f.habits, { completes: 2 }) });
-    expect(CommentBank.verify(d, worse, {}).replaced.map(r => r.sentenceId)).toContain('hl002');
   });
 });
 

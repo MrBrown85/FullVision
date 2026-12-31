@@ -31,10 +31,7 @@ const isPhone = a => a.section === 'Phone App' || [a.open, a.demo].some(at => at
 const read = new Map();
 function sourceIn(dir) {
   if (!read.has(dir)) {
-    // The obs- files draw the old computer app's Observations alone.
-    const files = readdirSync(join(ROOT, dir), { recursive: true }).filter(
-      f => (isCode(f) || f.endsWith('index.html')) && !(dir === 'shared' && f.startsWith('obs-')),
-    );
+    const files = readdirSync(join(ROOT, dir), { recursive: true }).filter(f => isCode(f) || f.endsWith('index.html'));
     read.set(dir, files.map(f => plain(readFileSync(join(ROOT, dir, f), 'utf-8'))).join('\n'));
   }
   return read.get(dir);
@@ -64,10 +61,11 @@ export const isLabel = (label, source) =>
 
 /* ── Names ─────────────────────────────────────────────────── */
 
-const seed = readFileSync(join(ROOT, 'shared', 'seed-data.js'), 'utf-8');
-const STUDENTS = [...seed.matchAll(/firstName: '(.+)',\s+lastName: '(.+)',\s+preferred: '(.+)'/g)].map(
-  ([, first, last, preferred]) => ({ first, last, preferred }),
-);
+const SAMPLE = readFileSync(join(ROOT, 'data-api/sampleClass.json'), 'utf-8');
+/** @type {{ first: string, last: string, preferred: string }[]} */
+const STUDENTS = JSON.parse(SAMPLE)
+  .things.filter(({ thing }) => thing === 'person')
+  .map(({ fields: { firstName: first, lastName: last, preferred } }) => ({ first, last, preferred }));
 const FULL_NAMES = STUDENTS.flatMap(s => [`${s.first} ${s.last}`, `${s.preferred} ${s.last}`]);
 const NAME_PARTS = new Set(STUDENTS.flatMap(s => [s.first, s.last, s.preferred]));
 
@@ -82,12 +80,19 @@ function strangers(text, source) {
     .filter(name => !FULL_NAMES.includes(name) && !source.includes(name));
 }
 
-/** What a page may also quote in bold: Demo Mode's students, and the curriculum's courses, folders and competencies.
-    (Its assessments are in shared/seed-data.js, which is in the source.) */
+/** Every piece of text in Demo Mode's class: its assessments, rubrics and folders among them. */
+const SAMPLE_WORDS = [];
+JSON.parse(SAMPLE, (_, value) => {
+  if (typeof value === 'string') SAMPLE_WORDS.push(value);
+  return value;
+});
+
+/** What a page may also quote in bold: what is in Demo Mode's class, and the curriculum's courses, folders and competencies. */
 const COURSES = Object.values(JSON.parse(readFileSync(join(ROOT, 'curriculum_by_course.json'), 'utf-8')));
 const DEMO_WORDS = new Set(
   [
     ...FULL_NAMES,
+    ...SAMPLE_WORDS,
     ...COURSES.flatMap(({ course_name: name, categories }) => [
       name,
       ...categories.flatMap(folder => [folder.name, ...folder.competencies.map(c => c.short_label)]),
@@ -120,12 +125,17 @@ const namesIn = sel =>
 
 export const DOES = /^(click|fill|select|upload|press)\b/;
 
+/** A label less what the page draws round its words: a + before them, a number after them, or nothing but a number.
+    A comment's own line for a class says so after it (features/reporting/model/composed.ts). */
+const wordsOf = label => label.replace(/^\+ /, '').replace(/ (\d+|for the Class)$/, '');
+const isNumber = label => /^[\d.]+×?$/.test(label);
+
 /** @returns {string[]} each label of the page, or bold phrase in it, that isn't one */
 export function labelFaults(a, source = appSource(a)) {
   const labels = a.labels.map(plain);
   return [
     ...a.labels
-      .filter(l => !DEMO_WORDS.has(plain(l)) && !isLabel(l, source))
+      .filter(l => !DEMO_WORDS.has(plain(l)) && !isNumber(l) && !isLabel(l, source) && !isLabel(wordsOf(l), source))
       .map(l => `label "${l}" is not in the app's code`),
     ...[...new Set(boldIn(a.body))].filter(b => !labels.includes(b)).map(b => `bold "${b}" is not under labels`),
   ];

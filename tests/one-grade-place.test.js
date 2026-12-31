@@ -7,7 +7,6 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { liveFiles } from '../scripts/one-grade-place/live.mjs';
 import { grown, placeProblems, readList, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
 
 const said = edits => placeProblems(whatIsLeft(undefined, edits), readList()).join('\n');
@@ -24,47 +23,22 @@ describe('grade math is in one place', () => {
     expect(said({})).toBe('');
   });
 
-  // It stays for the Mac app and the tests that hold the new math to it. The old data layer, which is still live to send
-  // what waited on a device, asks it nothing (data-api/layerGrades.ts).
-  it('has none of shared/calc.ts in what is live, by any way in', () => {
-    expect([...liveFiles().keys()]).not.toContain('shared/calc.ts');
-    expect(Object.values(readList()).filter(({ calc }) => calc)).toEqual([]);
-  });
-
   it.each([
     [
-      'a new import of calc.ts',
-      withImport('data-api/glance.ts', "import { getOverallProficiency } from '../shared/calc.ts';"),
-      'data-api/glance.ts takes getOverallProficiency from shared/calc.ts',
-    ],
-    [
-      'one more name in a file that is listed',
-      withImport('data-api/ledger.ts', "import { formatLevel } from '../shared/calc.ts';"),
-      'data-api/ledger.ts takes formatLevel from shared/calc.ts',
-    ],
-    [
-      'one more name off the window',
-      withLine('s/assignments.ts', 'export const word = () => window.getOverallProficiency("c", "s");'),
-      's/assignments.ts takes getOverallProficiency from shared/calc.ts',
-    ],
-    [
-      'a name passed on by another file',
+      'a part of the calculator passed on by another file',
       {
-        ...withLine('data-api/categoryShare.ts', "export { formatShare } from '../shared/calc.ts';"),
-        ...withImport(
-          'features/dashboard/model/grid.ts',
-          "import { formatShare } from '../../../data-api/categoryShare.ts';",
-        ),
+        ...withLine('data-api/categoryShare.ts', "export { mean } from '../layer/grades/numbers.ts';"),
+        ...withImport('features/dashboard/model/grid.ts', "import { mean } from '../../../data-api/categoryShare.ts';"),
       },
-      'features/dashboard/model/grid.ts takes formatShare from shared/calc.ts',
+      'features/dashboard/model/grid.ts takes mean out of the calculator',
     ],
     [
       'a new file, once something live asks for it',
       {
         ...withImport('data-api/glance.ts', "import './ownMath.ts';"),
-        'data-api/ownMath.ts': "import { formatLevel } from '../shared/calc.ts';\nexport const own = formatLevel;\n",
+        'data-api/ownMath.ts': "import { mean } from '../layer/grades/numbers.ts';\nexport const own = mean;\n",
       },
-      'data-api/ownMath.ts takes formatLevel from shared/calc.ts',
+      'data-api/ownMath.ts takes mean out of the calculator',
     ],
     [
       'a percent of its own in data-api/',
@@ -124,19 +98,22 @@ describe('grade math is in one place', () => {
       'ios/StudentApp/Server/SessionStore.swift works out a grade itself: let percent',
     ],
     // The ways past it that its review found (Dec 30).
-    ...["'../shared/calc'", "'../shared/calc.js'"].map(from => [
-      `calc.ts asked for as ${from}`,
-      withImport('data-api/glance.ts', `import { getOverallProficiency } from ${from};`),
-      'data-api/glance.ts takes getOverallProficiency from shared/calc.ts',
+    ...["'../layer/grades/numbers'", "'../layer/grades/numbers.js'"].map(from => [
+      `the calculator asked for as ${from}`,
+      withImport('data-api/glance.ts', `import { mean } from ${from};`),
+      'data-api/glance.ts takes mean out of the calculator',
     ]),
     [
-      'calc.ts fetched by a path in backticks',
-      withLine('data-api/glance.ts', 'export const later = () => import(`../shared/calc.ts`);'),
-      'data-api/glance.ts takes (everything) from shared/calc.ts',
+      'the calculator fetched by a path in backticks',
+      withLine('data-api/glance.ts', 'export const later = () => import(`../layer/grades/numbers.ts`);'),
+      'data-api/glance.ts takes (everything) out of the calculator',
     ],
     [
       'an import by a path that is worked out',
-      withLine('data-api/glance.ts', "const at = '../shared/calc.ts';\nexport const later = () => import(at);"),
+      withLine(
+        'data-api/glance.ts',
+        "const at = '../layer/grades/numbers.ts';\nexport const later = () => import(at);",
+      ),
       "data-api/glance.ts import(at): this import can't be followed",
     ],
     [
@@ -151,19 +128,6 @@ describe('grade math is in one place', () => {
         'sums/own.ts': 'export const own = (points: number, total: number) => points / total;',
       },
       'sums/own.ts works out a grade itself: points / total',
-    ],
-    ...['(window as any).getOverallProficiency("c", "s")', "window['getOverallProficiency']('c', 's')"].map(asked => [
-      `the window asked as ${asked}`,
-      withLine('teacher-mobile/level-sheet.ts', `export const own = () => ${asked};`),
-      'teacher-mobile/level-sheet.ts takes getOverallProficiency from shared/calc.ts',
-    ]),
-    [
-      'a name taken out of the window',
-      withLine(
-        'teacher-mobile/level-sheet.ts',
-        'const { getOverallProficiency: own } = window as any;\nexport { own };',
-      ),
-      'teacher-mobile/level-sheet.ts takes getOverallProficiency from shared/calc.ts',
     ],
     ...[
       ['earned over possible', '(each: { earned: number; possible: number }) => each.earned / each.possible'],
@@ -245,24 +209,24 @@ describe('grade math is in one place', () => {
 /* What a pull request may do to the list: only take from it (ci.yml, against main). */
 describe('the list only gets shorter', () => {
   const before = {
-    'a.ts': { calc: ['formatLevel', 'levelCode'] },
-    'b.ts': { calc: ['formatShare'], sums: ['points / total'] },
+    'a.ts': { insides: ['mean', 'median'] },
+    'b.ts': { insides: ['rowLevel'], sums: ['points / total'] },
   };
   const isThere = () => true;
   it.each([
-    ['one name out and another in', { ...before, 'a.ts': { calc: ['formatLevel', 'getOverallProficiency'] } }],
+    ['one name out and another in', { ...before, 'a.ts': { insides: ['mean', 'sum'] } }],
     [
       'one name out of a file and into another',
-      { 'a.ts': before['a.ts'], 'b.ts': { sums: ['points / total'] }, 'c.ts': { calc: ['formatShare'] } },
+      { 'a.ts': before['a.ts'], 'b.ts': { sums: ['points / total'] }, 'c.ts': { insides: ['rowLevel'] } },
     ],
     ['names out and a sum in', { 'b.ts': { sums: ['points / total', 'level / 4'] } }],
-    ['a part of the calculator', { ...before, 'b.ts': { ...before['b.ts'], insides: ['mean'] } }],
+    ['a part of the calculator', { ...before, 'b.ts': { ...before['b.ts'], insides: ['rowLevel', 'mean'] } }],
   ])('%s fails', (_, now) => {
     expect(grown(before, now, isThere)).not.toEqual([]);
   });
   it('what went, a sum reworded, and a file that became another are fine', () => {
-    expect(grown(before, { 'a.ts': { calc: ['levelCode'] } }, isThere)).toEqual([]);
-    expect(grown(before, { ...before, 'b.ts': { calc: ['formatShare'], sums: ['score / total'] } }, isThere)).toEqual(
+    expect(grown(before, { 'a.ts': { insides: ['median'] } }, isThere)).toEqual([]);
+    expect(grown(before, { ...before, 'b.ts': { insides: ['rowLevel'], sums: ['score / total'] } }, isThere)).toEqual(
       [],
     );
     const moved = { 'a.ts': before['a.ts'], 'c.ts': before['b.ts'] };

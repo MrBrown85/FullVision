@@ -5,6 +5,7 @@
  * the class name. DIBELS work only copies to classes that offer it.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 

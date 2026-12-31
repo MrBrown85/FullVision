@@ -14,7 +14,6 @@ function placeOf(file, root) {
 /** Which folders each folder may import from, besides itself. */
 const MAY_IMPORT = {
   'data-api': ['shared', 'layer'],
-  door: ['data-api', 'layer', 'shared'],
   ui: [],
   features: ['data-api', 'ui'],
   app: ['data-api', 'ui', 'features'],
@@ -62,7 +61,6 @@ const layers = {
 };
 
 const isShared = spec => /^\.\.\/shared\//.test(spec);
-const starts = spec => spec === './layer.ts';
 /** `import type`, and `import { type A }` with nothing else in it, load nothing. */
 const isTypes = n =>
   n.importKind === 'type' ||

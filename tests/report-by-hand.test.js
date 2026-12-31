@@ -1,22 +1,17 @@
 /**
  * A grade: what a printed report says beside the course grade, worked out by hand on small classes, for the cases the
  * answers recorded in tests/report-cards-kept-answers.test.js can't settle. A report is the year to date as of its last day.
- * Each is read from today's data and from the data the live site has. The old computer app's report said the same before it
- * was deleted (Dec 29, 2026), but for the two cases marked "Not as the old page".
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readReportCard } from '../data-api/reportCard.ts';
 import { firstReportChoices } from '../features/print-reports/model/choices.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
-import { readReportSaid as readLiveSaid } from '../data-api/reportSaid.ts';
 import { partsOf } from '../features/print-reports/model/parts.ts';
 import { nextSteps, progress } from '../features/print-reports/model/said.ts';
 import { choose } from '../features/print-reports/model/setup.ts';
 import { madeSetup } from '../features/print-reports/tests/made.ts';
-import { handMade, LAYERS } from './helpers/hand-made-class.js';
+import { handMade, reportOf } from './helpers/hand-made-class.js';
 import { printed } from './helpers/report-printed.js';
-import { openReported } from './helpers/reported-class.js';
 import { studentOn } from './helpers/reported-on-new-layer.js';
 
 beforeEach(() => vi.useFakeTimers({ now: new Date('2027-02-10T19:00:00Z'), toFake: ['Date'] }));
@@ -32,7 +27,7 @@ const OCT = { id: 'oct', date: '2026-10-15' };
 const DEC = { id: 'dec', date: '2026-12-10' };
 const FEB = { id: 'feb', date: '2027-02-05' }; // after Report 2's last day, Jan 29
 
-describe.each(LAYERS)('up to its last day, from %s', (_name, read) => {
+describe('up to its last day', () => {
   // October 2, December 4. Report 1 has October alone: 2, or 50%. Report 2 has both: (2 + 4) / 2 = 3, or 75%.
   // February's 1 would make it 7/3, or 58%, so it is in neither.
   it.each([
@@ -49,15 +44,15 @@ describe.each(LAYERS)('up to its last day, from %s', (_name, read) => {
         ['feb', 't1', 1, 0],
       ],
     });
-    const [first, second] = [said(await read(kept, 1)), said(await read(kept, 2))];
+    const [first, second] = [said(await reportOf(kept, 1)), said(await reportOf(kept, 2))];
     expect(first).toMatchObject({ courseGrade: one, categories: [`${labs} | 1 | ${one}`] });
     expect(second).toMatchObject({
       ...{ courseGrade: two, categories: [`${labs} | 2 | ${two}`] },
       ...{ before: 'Report 1', overall: `Overall | ${one} | ${two} | ${change} | 2` },
     });
     const pieces = ({ card }) => card.work.map(({ id }) => id);
-    expect(pieces(await read(kept, 1))).toEqual(['oct']);
-    expect(pieces(await read(kept, 2))).toEqual(['oct', 'dec']);
+    expect(pieces(await reportOf(kept, 1))).toEqual(['oct']);
+    expect(pieces(await reportOf(kept, 2))).toEqual(['oct', 'dec']);
   });
 
   it('Only Missing Work lists what is still Missing up to the report’s last day, and work with no date', async () => {
@@ -68,14 +63,14 @@ describe.each(LAYERS)('up to its last day, from %s', (_name, read) => {
       statuses: { 'x:sep': 'NS', 'x:jan': 'NS', 'x:feb': 'NS', 'x:none': 'NS' },
     });
     const missingOn = async report =>
-      (await read(kept, report)).card.work.filter(({ status }) => status === 'missing').map(({ id }) => id);
+      (await reportOf(kept, report)).card.work.filter(({ status }) => status === 'missing').map(({ id }) => id);
     expect((await missingOn(1)).sort()).toEqual(['none', 'sep']);
     expect((await missingOn(2)).sort()).toEqual(['jan', 'none', 'sep']);
-    expect(said(await read(kept, 2), { onlyMissing: true, organize: 'list' }).work).toHaveLength(3);
+    expect(said(await reportOf(kept, 2), { onlyMissing: true, organize: 'list' }).work).toHaveLength(3);
   });
 });
 
-describe.each(LAYERS)('where a competency stands, from %s', (_name, read) => {
+describe('where a competency stands', () => {
   // Practice is worth 0%, so its 1 in September is in neither end: October's 3 before, and 3 now. Not as the old page, which
   // counted it in Start of Term alone and printed a rise (docs/plans/reporting-print-parity.md, "Bugs today, not to copy").
   it('Start of Term leaves out work in a 0% category, as Now does, and still counts the piece', async () => {
@@ -90,7 +85,7 @@ describe.each(LAYERS)('where a competency stands, from %s', (_name, read) => {
         ['oct', 't1', 3, 0],
       ],
     });
-    expect(said(await read(kept, 1))).toMatchObject({
+    expect(said(await reportOf(kept, 1))).toMatchObject({
       before: 'Start of Term',
       competencies: ['Competency 1 | Proficient | Proficient | Same | 2'],
     });
@@ -112,13 +107,13 @@ describe.each(LAYERS)('where a competency stands, from %s', (_name, read) => {
         ['dec', 't2', 3, 0],
       ],
     });
-    const { lines } = said(await read(kept, 2));
+    const { lines } = said(await reportOf(kept, 2));
     expect(lines[0]).toMatch(/^Strongest now: Competency 1 Extending · 100%\./);
     expect(lines[1]).toMatch(/^Next focus: Competency 3 Developing · 50%\./);
   });
 });
 
-describe.each(LAYERS)('the Overall Change of a Letter class, from %s', (_name, read) => {
+describe('the Overall Change of a Letter class', () => {
   /** Ana's change when October has one level and December's pieces these. */
   async function changeOf(october, december, more) {
     const kept = handMade({
@@ -126,7 +121,7 @@ describe.each(LAYERS)('the Overall Change of a Letter class, from %s', (_name, r
       work: [OCT, ...december.map((_, at) => ({ ...DEC, id: `dec${at}` }))],
       marks: [['oct', 't1', october, 0], ...december.map((level, at) => [`dec${at}`, 't1', level, 0])],
     });
-    return (await read(kept, 2)).card.overallBefore.change;
+    return (await reportOf(kept, 2)).card.overallBefore.change;
   }
 
   it('is in percent, up or down, with a tenth where there is one', async () => {
@@ -146,7 +141,7 @@ describe.each(LAYERS)('the Overall Change of a Letter class, from %s', (_name, r
   });
 });
 
-describe.each(LAYERS)('the competency a report follows when none is picked, from %s', (_name, read) => {
+describe('the competency a report follows when none is picked', () => {
   /** Its number, and whether it is the one that changed most. Two competencies, each with an October and a December level. */
   async function followed(october, december) {
     const both = { tagIds: ['t1', 't2'] };
@@ -161,7 +156,7 @@ describe.each(LAYERS)('the competency a report follows when none is picked, from
         ...december.map((level, at) => ['dec', `t${at + 1}`, level, 0]),
       ],
     });
-    const { focus } = (await read(kept, 2)).card;
+    const { focus } = (await reportOf(kept, 2)).card;
     return [focus.id.slice(1), focus.isBiggestChange];
   }
 
@@ -174,10 +169,7 @@ describe.each(LAYERS)('the competency a report follows when none is picked, from
 
 // The first competency goes from October's 2 to (2 + 4) / 2 = 3. The second stays at 1. The first changed most, so Progress
 // in One Area follows it and Next Steps names it first. The second is the lowest of the rest, so Next Steps names it next.
-it.each([
-  [...LAYERS[0], () => readReportSaid('hand', 'x', 2)],
-  [...LAYERS[1], () => readLiveSaid('hand', studentOn('x'), 2)],
-])('Progress in One Area and Next Steps say where each stands, from %s', async (_name, read, readSaid) => {
+it('Progress in One Area and Next Steps say where each stands', async () => {
   const both = { tagIds: ['t1', 't2'] };
   const kept = handMade({
     competencies: 2,
@@ -192,9 +184,10 @@ it.each([
       ['dec', 't2', 1, 0],
     ],
   });
-  const { card } = await read(kept, 2);
+  const { card } = await reportOf(kept, 2);
+  const isSaid = readReportSaid('hand', studentOn('x'), 2);
   const setup = choose(madeSetup('conference-pack'), 'next-steps', 'areas', 'two');
-  const { name, why, facts } = progress(card, readSaid(), setup);
+  const { name, why, facts } = progress(card, isSaid, setup);
   expect([name, why]).toEqual(['Competency 1', 'Focus area (biggest change)']);
   // Best and Latest are of this term, so not October's.
   expect(facts.slice(0, 4).map(({ name: title, words, note }) => [title, words, note])).toEqual([
@@ -203,36 +196,20 @@ it.each([
     ['Best', 'Lab dec, Dec 10 · Extending', ''],
     ['Latest', 'Lab dec, Dec 10 · Extending', ''],
   ]);
-  expect(nextSteps(card, readSaid(), setup).map(({ name: step, note }) => [step, note])).toEqual([
+  expect(nextSteps(card, isSaid, setup).map(({ name: step, note }) => [step, note])).toEqual([
     ['Competency 1', 'Latest: Lab dec, Dec 10 · Extending'],
     ['Competency 2', 'Latest: Lab dec, Dec 10 · Emerging'],
   ]);
 });
 
-// Read from today's data alone: the live site's data keeps one standard to a competency.
-it('a piece whose standards disagree has the highest of theirs', () => {
-  const kept = handMade({
-    ...{ style: 'both', competencies: 2 },
-    work: [{ ...OCT, tagIds: ['t1', 't2'] }],
-    marks: [
-      ['oct', 't1', 2, 0],
-      ['oct', 't2', 4, 0],
-    ],
-  });
-  const [first, second] = kept.map.sections;
-  kept.map.sections = [{ ...first, tags: [...first.tags, ...second.tags] }];
-  const { card } = readReportCard(openReported(kept, {}), 'x', 1);
-  expect(card.loose[0].marks).toMatchObject([{ id: 'oct', score: 'Extending', percent: '100%' }]);
-});
-
-describe.each(LAYERS)('who can see what, from %s', (_name, read) => {
+describe('who can see what', () => {
   it('a level set by hand prints as it was set, and never why', async () => {
     const kept = handMade({
       work: [OCT],
       marks: [['oct', 't1', 2, 0]],
       byHand: { x: { s1: { level: 4, reason: 'Portfolio talk', date: '2026-11-02' } } },
     });
-    const answer = await read(kept, 1);
+    const answer = await reportOf(kept, 1);
     expect(said(answer).competencies[0]).toContain('| Extending |');
     expect(JSON.stringify(answer)).not.toContain('Portfolio talk');
   });

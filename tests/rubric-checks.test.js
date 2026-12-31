@@ -7,6 +7,7 @@
  * decided 2026-10-22).
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 function criterion() {
