@@ -3,9 +3,9 @@
 import './window.mjs';
 import '../../s/student-data.ts';
 import '../../shared/constants.ts';
-import '../../shared/calc.ts';
 import '../../shared/rubric-scale.ts';
 import '../../shared/student-view.ts';
+import '../../shared/student-grades.ts';
 
 export const StudentData = globalThis.StudentData;
 export const StudentView = globalThis.StudentView;

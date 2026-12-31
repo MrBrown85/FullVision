@@ -143,6 +143,7 @@ export const SHARED_TEST_FILES = [
   'shared/rubric-scale.ts',
   'shared/core-self.ts',
   'shared/student-view.ts',
+  'shared/student-view-today.ts',
   'shared/team-groups.ts',
   'shared/data-teams.ts',
   'shared/data-teams-demo.ts',

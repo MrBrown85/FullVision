@@ -1,5 +1,5 @@
 // @ts-check
-/* gb-constants.js — Shared constants for FullVision */
+import { oneDecimal, wholeNumber as wholePercent } from '../layer/grades/numbers.ts';
 
 export interface Course {
   id: string;

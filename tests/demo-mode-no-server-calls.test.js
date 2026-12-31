@@ -193,8 +193,8 @@ describe('Demo Mode sends nothing from the student page', () => {
       expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
       expect(page.root().querySelectorAll('.sp-row, .sp-piece').length).toBeGreaterThan(0);
       expect(page.calls).toEqual([]);
-      // The only files fetched late are the site's own calc.js and constants.js.
-      expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/calc.ts']);
+      // The only files fetched late are the site's own student-grades.ts and constants.ts.
+      expect(page.fetched).toEqual(['../shared/constants.ts', '../shared/student-grades.ts']);
     },
   );
 

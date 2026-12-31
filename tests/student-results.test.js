@@ -14,9 +14,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { makeHandler } from '../supabase/functions/student-submit/handler.ts';
 import { pageResults } from '../supabase/functions/student-submit/results.ts';
 import { sha256 } from './helpers/session-hash.js';
-import { appSource } from './helpers/app-source.js';
 import { packedMath } from './helpers/student-math.js';
-import { openStudentPage } from './helpers/student-page-context.js';
+import { asScript, openStudentPage } from './helpers/student-page-context.js';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const copy = v => JSON.parse(JSON.stringify(v));
@@ -44,8 +43,8 @@ let demo; // (system, second class?) → the database's `page` reply
 beforeAll(async () => {
   math = await packedMath();
   device = openStudentPage();
-  for (const f of ['shared/constants.ts', 'shared/calc.ts', 'shared/student-view.ts']) {
-    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', device.ctx, { filename: f });
+  for (const f of ['shared/constants.ts', 'shared/student-view.ts', 'shared/student-grades.ts']) {
+    vm.runInContext(asScript(resolve(ROOT, f)), device.ctx, { filename: f });
   }
   demo = (system, second) => realIds(device.T.demoPage(system, second ? 'demo-cece-hum' : undefined));
 });

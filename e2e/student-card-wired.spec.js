@@ -545,18 +545,18 @@ test.describe('a real card: what stops it, and what each one says', () => {
     }
   });
 
-  test('when calc.js can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
+  test('when student-grades.ts can’t be fetched the real list opens without results, and tells the server nothing yet', async ({
     page,
   }) => {
-    // A browser may keep a module's failed fetch for its address, so Try Again asks for calc.js?retry=1 (s/app.ts).
-    // On the Vite build calc.js is a chunk, which runs only through the import() the build wrote: the same address.
-    const calc = builtFile('/shared/calc.ts');
-    const again = calc === '/shared/calc.ts' ? '?retry=1' : '';
+    // A browser may keep a module's failed fetch for its address, so Try Again asks for student-grades.ts?retry=1 (s/app.ts).
+    // On the Vite build student-grades.ts is a chunk, which runs only through the import() the build wrote: the same address.
+    const grades = builtFile('/shared/student-grades.ts');
+    const again = grades === '/shared/student-grades.ts' ? '?retry=1' : '';
     const fn = school();
     const posts = await serve(page, fn);
     const asked = [];
-    page.on('request', req => new URL(req.url()).pathname === calc && asked.push(new URL(req.url()).search));
-    await page.route('**' + calc, route => route.abort());
+    page.on('request', req => new URL(req.url()).pathname === grades && asked.push(new URL(req.url()).search));
+    await page.route('**' + grades, route => route.abort());
     await page.goto('/s/#P3R8-WDK4');
     await page.getByLabel('Student Number').fill('0123456');
     await page.getByRole('button', { name: 'Yes' }).tap();
@@ -573,7 +573,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
       .poll(() => routes(posts))
       .toEqual(['card', 'verify', 'page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
     await shot(page, '14-results-did-not-load');
-    await page.unroute('**' + calc);
+    await page.unroute('**' + grades);
     expect(asked.length).toBeGreaterThan(0);
     expect(asked.every(q => q === '')).toBe(true);
     const before = asked.length;

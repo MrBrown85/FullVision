@@ -26,7 +26,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 let URLS, ALWAYS;
 const RECORD = '/__sw-precache-fingerprints.json';
 // A file the phone app runs, and three more the install saves, each where the build under test serves it (servedAt).
-let CHANGED, CALC, CONSTANTS, SEED;
+let CHANGED, HTML, CONSTANTS, SEED;
 const changedBody = name => readFileSync(join(DIST, CHANGED), 'utf-8') + `\nwindow.__fvRelease = '${name}';\n`;
 const sorted = list => [...list].sort();
 
@@ -34,7 +34,9 @@ let server;
 test.beforeAll(() => {
   const phone = 'teacher-mobile/index.html';
   CHANGED = servedAt('teacher-mobile/shell.ts', phone);
-  [CALC, CONSTANTS, SEED] = ['calc', 'constants', 'seed-data'].map(name => '/' + servedAt(`shared/${name}.js`, phone));
+  [HTML, CONSTANTS, SEED] = ['html.ts', 'constants.ts', 'seed-data.js'].map(
+    name => '/' + servedAt(`shared/${name}`, phone),
+  );
   URLS = precacheUrls(distSw());
   // What every install fetches whatever changed: the pages. The looks for
   // sw.js itself are not counted: the browser makes its own after a page
@@ -160,7 +162,7 @@ test('a release with one changed file downloads only it, sw.js and the pages, an
   expect(state.missing['fullvision-b']).toEqual([]);
   expect(state.complete['fullvision-b']).toBe(true);
   expect(await cachedText(page, '/' + CHANGED)).toBe(changedBody('b'));
-  expect(await cachedText(page, CALC)).toBe(readFileSync(join(DIST, CALC), 'utf-8'));
+  expect(await cachedText(page, HTML)).toBe(readFileSync(join(DIST, HTML), 'utf-8'));
   // The seed file's address carries a version (sw.js bumps it when the sample class changes).
   const seedUrl = URLS.find(u => u.startsWith(SEED));
   expect(seedUrl).toBeTruthy();
@@ -197,21 +199,21 @@ test('a bad copy in the old cache is noticed and downloaded instead', async ({ p
   await firstVisit(page, 'a');
   await page.goto(server.origin + '/favicon.svg');
 
-  // calc.js: a newer server answered with other bytes, and that answer was
+  // html.ts: a newer server answered with other bytes, and that answer was
   // stored over the copy. Workers released before the saved copy came first
   // did that with every good response; this one never replaces a copy its
   // install saved (sw.js, answerFile), so the test stores it itself. It is a
   // real 200 for that address, so only its hash gives it away.
-  server.state.files[CALC] = Buffer.from('/* not this release */');
-  await page.evaluate(calc => fetch(calc, { cache: 'reload' }), CALC);
+  server.state.files[HTML] = Buffer.from('/* not this release */');
+  await page.evaluate(file => fetch(file, { cache: 'reload' }), HTML);
   await page.waitForTimeout(300);
-  expect(await cachedText(page, CALC)).toBe(readFileSync(join(DIST, CALC), 'utf-8'));
-  await page.evaluate(async calc => {
-    const answer = await fetch(calc, { cache: 'reload' });
-    await (await caches.open('fullvision-a')).put(calc, answer);
-  }, CALC);
-  expect(await cachedText(page, CALC)).toBe('/* not this release */');
-  delete server.state.files[CALC];
+  expect(await cachedText(page, HTML)).toBe(readFileSync(join(DIST, HTML), 'utf-8'));
+  await page.evaluate(async file => {
+    const answer = await fetch(file, { cache: 'reload' });
+    await (await caches.open('fullvision-a')).put(file, answer);
+  }, HTML);
+  expect(await cachedText(page, HTML)).toBe('/* not this release */');
+  delete server.state.files[HTML];
   // constants.js: the right bytes, but not a response from the network.
   // The sample class's file: removed from the old cache.
   await page.evaluate(
@@ -226,11 +228,11 @@ test('a bad copy in the old cache is noticed and downloaded instead', async ({ p
 
   const b = await update(page, 'b', { [CHANGED]: changedBody('b') });
   expect(b.state).toBe('activated');
-  expect(sorted(b.asked)).toEqual(sorted([...ALWAYS, '/' + CHANGED, CALC, CONSTANTS, SEED]));
+  expect(sorted(b.asked)).toEqual(sorted([...ALWAYS, '/' + CHANGED, HTML, CONSTANTS, SEED]));
   const state = await cacheState(page);
   expect(state.names).toEqual(['fullvision-b']);
   expect(state.missing['fullvision-b']).toEqual([]);
-  for (const file of [CALC, CONSTANTS, SEED]) {
+  for (const file of [HTML, CONSTANTS, SEED]) {
     expect(await cachedText(page, file)).toBe(readFileSync(join(DIST, file), 'utf-8'));
   }
 });
