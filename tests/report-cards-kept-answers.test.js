@@ -5,7 +5,9 @@
  * recorded from the old computer app's report before it was deleted (Dec 29, 2026), on the dozen made-up classes in
  * reported-classes.json. A few of the old
  * report's answers aren't kept, as the new one differs on purpose: its Start of Term with a 0% category, and who its
- * Strongest now and Next focus name when two are nearly tied. tests/report-by-hand.test.js has those.
+ * Strongest now and Next focus name when two are nearly tied. tests/report-by-hand.test.js has those. One answer was
+ * changed by hand (Colin, Dec 31, 2026): the old report gave Ben Number 1 "Best work: Quiz 2, 83%" and "Lowest work:
+ * Essay 0, 100%", and the new one names no lowest work that didn't score below the best.
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';

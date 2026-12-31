@@ -3,7 +3,7 @@ import { isProficient } from '../../layer/grades/scale.ts';
 import { _byId } from './lookups.ts';
 import { _pieceSkill, stepSkillOf, tentSkillOf } from './pieces.ts';
 import { isSensitive, setEntry } from './skills.ts';
-import { nextSkillOf, nextStepOf, strengthSkills } from './strengths.ts';
+import { nextSkillOf, nextStepOf, STRONGEST_PIECES, strengthSkills } from './strengths.ts';
 import { tenths, word } from './words.ts';
 
 /* Every value a bank sentence can ask for, from the facts and the
@@ -38,14 +38,15 @@ function setStrengthCompOf(f: CbFacts): CbComp | null {
   };
   const first = strengthSkills(f)[0];
   if (first && ok(first.comp)) return first.comp;
-  // Else the highest competency at Proficient or above that is not the
-  // next step's or the one the best piece shows (its sentences say what
+  // Else the highest competency at Proficient or above, on the pieces a
+  // strength needs (Colin, 2026-12-31: one lab had become "over weeks"),
+  // that is not the next step's or the one the best piece shows (its sentences say what
   // it looks like in the work, whatever its phrase's length).
   const step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
   const piece = _pieceSkill(f);
   let pick = null as CbComp | null;
   (f.comps || []).forEach(function (c: CbComp) {
-    if (!ok(c) || c === step || (piece && piece.comp === c)) return;
+    if (!ok(c) || (c.scores || []).length < STRONGEST_PIECES || c === step || (piece && piece.comp === c)) return;
     if (!pick || tenths(c.level) > tenths(pick.level)) pick = c;
   });
   return pick;

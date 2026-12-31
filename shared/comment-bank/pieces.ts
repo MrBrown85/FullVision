@@ -1,11 +1,12 @@
 /* The student's pieces, best first, what the best one shows, and what thin evidence can say. */
 import { isProficient } from '../../layer/grades/scale.ts';
+import { percentText } from '../../layer/grades/words.ts';
 import { CommentRealiser as R } from '../comment-realiser.ts';
 import { SkillWords } from '../comment-skill-words.ts';
 import { reportNoteText } from './best-piece-sentence.ts';
 import { workMark } from './overall-words.ts';
 import { isSensitive, skillFor } from './skills.ts';
-import { nextSkillOf, nextStepOf, progressOf, strengthSkills } from './strengths.ts';
+import { nextSkillOf, nextStepOf, progressOf, STRONGEST_PIECES, strengthSkills } from './strengths.ts';
 import { evenSkills, highestSkills, topTieSkills } from './top-skills.ts';
 import { tenths, word, workTitle } from './words.ts';
 
@@ -127,15 +128,17 @@ export function _pieceSkill(f: CbFacts): CbPieceSkill | null {
    strength in every comment): the competency with the highest level at
    Proficient or above (rounded), not the next step's, not the one the
    best piece shows and not the one the highest-competency sentence names.
-   Its skill phrase or label. null when none is at Proficient. */
-/** @type {(f: CbFacts) => CbPieceSkill | null} */
-export function altStrengthOf(f: CbFacts): CbPieceSkill | null {
+   Its skill phrase or label. "Is a strength" needs the pieces "strongest"
+   does (Colin, 2026-12-31); `pieces` 1 checks a comment saved before that.
+   null when none qualifies. */
+export function altStrengthOf(f: CbFacts, pieces = STRONGEST_PIECES): CbPieceSkill | null {
   const step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
   const hi = highestFallbackOf(f);
   const piece = _pieceSkill(f);
   let pick = null as CbPieceSkill | null;
   (f.comps || []).forEach(function (c: CbComp) {
-    if (!isProficient(c.level) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
+    if (!isProficient(c.level) || (c.scores || []).length < pieces) return;
+    if (c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
     const named = _namedComp(f, c);
     // Never the skill another sentence names, by its key.
     if (!named || (piece && named.key === piece.key) || (hi && named.key === hi.key)) return;
@@ -199,14 +202,15 @@ export function spreadOf(f: CbFacts): { ids: string[]; all: boolean } | null {
    "strongest" gate counts: a tie at the top names its skill by rotation
    across classmates (topSkillOf), which would move the best piece between
    sessions and flag approved comments as changed. */
-/* A piece's mark as the comment prints it (workMark), to rank pieces: in
-   a Letter class its % (points work's own, other work its level's), so
-   18/20 is below 20/20 though both are proficiency 4; else its level in
-   tenths. */
+/* A piece's mark as the report prints it, to rank pieces: in a Letter or
+   Both class its % (points work's own, other work its level's), so 82% is
+   below 85% though both are Proficient (Colin, 2026-12-31); else its level
+   in tenths. */
 export function markRank(f: CbFacts, w: CbWork) {
-  if (f.grade && f.grade.mode === 'letter') {
-    const pct = parseFloat(workMark(f, w));
-    if (!isNaN(pct)) return pct;
+  if (f.grade && f.grade.mode !== 'proficiency') {
+    const printed = w.pct != null ? percentText(w.pct) : workMark(f, w);
+    const pct = /([\d.]+)%/.exec(printed);
+    if (pct) return Number(pct[1]);
   }
   return tenths(w.v);
 }

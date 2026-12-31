@@ -251,12 +251,14 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     });
   },
   // Another skill at Proficient or above (altStrengthOf): the same
-  // competency, still there, in its phrase or label.
+  // competency, still there, in its phrase or label. One saved while a
+  // single piece was enough still holds.
   altStrength: function (pv, f) {
-    const a = altStrengthOf(f);
     const slot = _has(pv, 'altSkill') ? 'altSkill' : _has(pv, 'altComp') ? 'altComp' : '';
-    if (!a || !slot || _ids(pv, slot, 'comp')[0] !== String(a.comp.id)) return false;
-    return pv.values[slot] === (slot === 'altSkill' ? a.skill : a.label);
+    return [altStrengthOf(f), altStrengthOf(f, 1)].some(function (a) {
+      if (!a || !slot || _ids(pv, slot, 'comp')[0] !== String(a.comp.id)) return false;
+      return pv.values[slot] === (slot === 'altSkill' ? a.skill : a.label);
+    });
   },
   // The marks spread thinly (spreadOf): three or more competencies with a
   // level, most on one or two scored pieces (every one, for spreadAll).
