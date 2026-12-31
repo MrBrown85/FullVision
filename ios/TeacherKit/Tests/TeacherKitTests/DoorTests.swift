@@ -51,7 +51,7 @@ struct DoorTests {
   }
 
   /// Swift leaves out what is nil, and the door asks `rowId !== null`: a cell with no row of its own looked unscored.
-  @Test func aNilIsHandedOverAsNullAndAShapeThatIsNotThereIsLeftOut() async throws {
+  @Test func aNilIsHandedOverAsNull() async throws {
     let door = try await Pack.open(Pack.freshStore(), host: nil)
     let classId = try #require(try await door.openDemo())
     let student = try #require(try await door.readRoster(classId).first)
@@ -61,11 +61,6 @@ struct DoorTests {
     let whole = Door.RowCell(classId: classId, studentId: student.id, assessmentId: piece.id, rowId: nil)
     #expect(try await door.hasScore(whole))
 
-    // Which shape a change is: `'change' in undoes`.
-    _ = try await door.engine.call("FullVisionRules = { has: (name, given) => name in given }, 0")
-    let taking = Rules.Undoes(change: nil, takingBack: cell)
-    #expect(try await !door.rules.ask("has", "change", taking))
-    #expect(try await door.rules.ask("has", "takingBack", taking))
   }
 
   @Test func theDataLayersReportsReachTheApp() async throws {

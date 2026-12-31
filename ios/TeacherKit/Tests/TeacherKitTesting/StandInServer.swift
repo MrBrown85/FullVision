@@ -3,7 +3,7 @@ import Testing
 
 @testable import TeacherKit
 
-/// FullVision's server as a test needs it, reached as the real one is: one teacher, one class (ios/test.sh writes
+/// FullVision's server as a test needs it, reached as the real one is: one teacher, one class (ios/test-kit.sh writes
 /// it), signing in, and the internet going away. Each has a connection of its own, so tests run side by side.
 public final class StandInServer: @unchecked Sendable {
   public struct Request: Sendable {
@@ -133,7 +133,7 @@ public final class Stray: URLProtocol, @unchecked Sendable {
   /// Put on once and never taken off.
   public static let isStopped = URLProtocol.registerClass(Stray.self)
 
-  /// A server a test runs on this Mac itself, is no stranger.
+  /// A server a test runs on this Mac itself is no stranger.
   override public static func canInit(with request: URLRequest) -> Bool {
     !["localhost", "127.0.0.1"].contains(request.url?.host())
   }
