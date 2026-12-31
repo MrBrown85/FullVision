@@ -17,16 +17,26 @@ export interface Scale {
 const THIRD = 1 / 3;
 
 /** The steps a level can be given at, the lowest first. There is no 1− and no 4+. */
-const STEPS = ['1', '1+', '2-', '2', '2+', '3-', '3', '3+', '4-', '4'] as const;
+export const STEPS = ['1', '1+', '2-', '2', '2+', '3-', '3', '3+', '4-', '4'] as const;
 const placeOf = (at: number): number => 1 + at / 3;
 
-const STARTS = [
-  { min: 86, level: 4 },
-  { min: 73, level: 3 },
-  { min: 50, level: 2 },
-  { min: 0, level: 1 },
-] as const;
-const PERCENTS: Readonly<Record<string, number>> = { 1: 25, 2: 50, 3: 75, 4: 100 };
+/** The usual scale, in the shape a class keeps its own. */
+export const USUAL = {
+  boundaries: [
+    { min: 86, proficiency: 4 },
+    { min: 73, proficiency: 3 },
+    { min: 50, proficiency: 2 },
+    { min: 0, proficiency: 1 },
+  ],
+  percents: { 1: 25, 2: 50, 3: 75, 4: 100 },
+} as const;
+const PERCENTS: Readonly<Record<string, number>> = USUAL.percents;
+/** What each step counts as on the BC letter bands: Extending an A, Proficient a B that reaches an A with its +, Developing
+    a passing C, and only plain Emerging under 50. */
+// prettier-ignore
+export const BC_PERCENTS: Readonly<Record<string, number>> = {
+  4: 100, '4-': 92, '3+': 86, 3: 80, '3-': 73, '2+': 67, 2: 63, '2-': 55, '1+': 50, 1: 45,
+};
 
 const toLevel = (value: number): Level => {
   const whole = clamp(Math.round(value), 0, 4);
@@ -64,12 +74,11 @@ function percentsFrom(own: Json | undefined): readonly number[] {
 /** The class's own scale as it is kept, or the usual one. */
 export function scaleFrom(put: Json | undefined): Scale {
   const { boundaries, percents } = isFields(put) ? put : {};
-  const own = Array.isArray(boundaries)
-    ? boundaries.filter(isFields).map((row: Readonly<Record<string, Json>>) => ({
-        min: numberIn(row['min']) ?? 0,
-        level: toLevel(numberIn(row['proficiency']) ?? 0),
-      }))
-    : STARTS;
+  const rows = Array.isArray(boundaries) ? boundaries : USUAL.boundaries;
+  const own = rows.filter(isFields).map((row: Readonly<Record<string, Json>>) => ({
+    min: numberIn(row['min']) ?? 0,
+    level: toLevel(numberIn(row['proficiency']) ?? 0),
+  }));
   return { starts: [...own].sort((one, other) => other.min - one.min), percents: percentsFrom(percents) };
 }
 
@@ -86,6 +95,9 @@ export function levelOfPoints(earned: number, possible: number, { starts }: Scal
   const percent = onPaper(pointsPercent(earned, possible));
   return starts.find(({ min }) => percent >= min)?.level ?? 1;
 }
+
+/** The level a points score at this percent shows as. */
+export const levelAtPercent = (percent: number, scale: Scale): Level => levelOfPoints(percent, 100, scale);
 
 /** Whether every step counts as its level out of 4. */
 const isEven = ({ percents }: Scale): boolean =>
@@ -140,8 +152,10 @@ export const levelOfPercent = (percent: number): Level =>
 
 /** Whether a percent is a B or better, which is Proficient. */
 export const isProficientPercent = (percent: number): boolean => levelOfPercent(percent) >= 3;
+/** The letter a percent gets once the course is over. */
+export const finalLetter = (percent: number): string => letterOf(percent, true);
 /** Under it a percent is IE, or F once the course is over. */
-export const isUnderPass = (percent: number): boolean => letterOf(percent, true) === 'F';
+export const isUnderPass = (percent: number): boolean => finalLetter(percent) === 'F';
 
 /** The next letter up, and where it starts. Null from an A. */
 export function nextLetter(percent: number): { readonly letter: string; readonly min: number } | null {

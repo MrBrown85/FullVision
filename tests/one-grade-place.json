@@ -3,7 +3,6 @@
   "data-api/assessments.ts": { "calc": ["getAssessmentWeight", "pieceTotal", "samePieceDateOrder"] },
   "data-api/classAssignments.ts": { "calc": ["getAssessmentWeight", "pieceTotal"] },
   "data-api/classMap.ts": { "calc": ["folderCountsAsOne", "getFoldersCountAsOne"] },
-  "data-api/classMoves.ts": { "calc": ["_swapProfCaches", "readAsOfTerm", "studentGradeSummary", "viewedReportTerm"] },
   "data-api/classes.ts": { "calc": ["courseGradeMode", "getActiveTerm", "setActiveTerm"] },
   "data-api/competencyLevels.ts": {
     "calc": [
@@ -52,9 +51,6 @@
   "data-api/layer.ts": { "calc": ["(nothing by name)"] },
   "data-api/marks.ts": { "calc": ["pointsPossibleFor"] },
   "data-api/newAssessment.ts": { "calc": ["rubricScoredTagIds"] },
-  "data-api/percentSetup.ts": {
-    "calc": ["countsAsStepPercents", "getRoundWholePercent", "percentageToLetter", "pointsToProf"]
-  },
   "data-api/previewMemory.ts": { "calc": ["clearProfCache"] },
   "data-api/printGrades.ts": {
     "calc": [
@@ -100,7 +96,6 @@
       "studentGradeBadges"
     ]
   },
-  "data-api/wholeRubric.ts": { "calc": ["rubricScoredTagIds"] },
   "data-api/workChanges.ts": { "calc": ["getAssessmentWeight"] },
   "data-api/workWall.ts": {
     "calc": [
@@ -113,7 +108,6 @@
     ]
   },
   "door/cardFigures.ts": { "insides": ["mean"] },
-  "door/categoryShare.ts": { "calc": ["formatShare"] },
   "door/competencyScores.ts": { "insides": ["mean"] },
   "door/figures.ts": { "insides": ["percentOf"] },
   "door/ledger.ts": { "insides": ["mean", "median"] },

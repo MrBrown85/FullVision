@@ -5,9 +5,20 @@
  */
 import './setup.js';
 import { expect, it } from 'vitest';
+import { dice } from './helpers/odd-graded-class.js';
 import * as calc from '../shared/calc.ts';
-import { isProficient, isProficientPercent, isUnderPass, levelRead, nextLetter } from '../layer/grades/scale.ts';
-import { percentText, tenthsOf, wordOf } from '../layer/grades/words.ts';
+import { levelAt, letterAt, stepPercents, stored, toScale } from '../data-api/percentScale.ts';
+import { competenciesScored } from '../layer/grades/graded-class.ts';
+import {
+  isProficient,
+  isProficientPercent,
+  isUnderPass,
+  levelRead,
+  nextLetter,
+  percentOf,
+  scaleFrom,
+} from '../layer/grades/scale.ts';
+import { percentText, shareText, tenthsOf, wordOf } from '../layer/grades/words.ts';
 
 const NAMES = ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
 /** Every hundredth, each average of four steps, and a hair either side, as a computer's sums come out. */
@@ -51,4 +62,57 @@ it('reads a percent as today: its letter, the next one up, and whether it is Pro
     'A',
     undefined,
   ]);
+});
+
+const STEP_KEYS = ['1', '1+', '2-', '2', '2+', '3-', '3', '3+', '4-', '4'];
+/** A scale as one may be kept: as text, past 100, with a + or − left out, its starts in any order. */
+function oddScale(d) {
+  const about = low => (d.chance(15) ? String(low + d.below(20)) : d.chance(5) ? 140 : low + d.below(200) / 10);
+  const has = key => key.length === 1 || d.chance(50);
+  const percents = Object.fromEntries(STEP_KEYS.filter(has).map(key => [key, about(STEP_KEYS.indexOf(key) * 9)]));
+  const boundaries = [4, 3, 2, 1].map(level => ({ min: level === 1 ? 0 : about(level * 21), proficiency: level }));
+  return { boundaries: d.chance(20) ? boundaries.reverse() : boundaries, percents, labels: null };
+}
+
+it('reads a class’s own scale as today: every step, and the level and letter at every percent', () => {
+  for (let seed = 1; seed <= 400; seed++) {
+    const kept = oddScale(dice(seed * 7919));
+    const scale = toScale(kept);
+    const steps = stepPercents(scale);
+    expect([seed, steps]).toEqual([seed, calc.countsAsStepPercents(kept.percents)]);
+    const back = stored(scale);
+    for (const percent of [
+      ...steps,
+      ...scale.starts,
+      ...scale.starts.map(start => start - 0.1),
+      57.99999999999999,
+      104,
+    ]) {
+      expect([seed, percent, levelAt(percent, scale)]).toEqual([seed, percent, calc.pointsToProf(percent, 100, back)]);
+      expect([percent, letterAt(percent)]).toEqual([percent, calc.percentageToLetter(percent)]);
+    }
+  }
+});
+
+// docs/decisions/topics/grades.md, "The Scale"
+it('shows a step with nothing kept at what grades count it as', () => {
+  const kept = { percents: { 1: 45, 2: 63, 4: 100 } };
+  expect(stepPercents(toScale(kept))[STEP_KEYS.indexOf('3')]).toBe(75);
+  expect(percentOf(3, scaleFrom(kept))).toBe(75);
+});
+
+it('says a share of a category, and what a rubric scores, as today', () => {
+  const shares = Array.from({ length: 2001 }, (_, at) => at / 2000);
+  for (const share of [...shares, 1 / 3, 0.0049999, -1, NaN])
+    for (const isRough of [true, false])
+      expect([share, shareText(share, isRough)]).toEqual([share, calc.formatShare(share, isRough)]);
+  const d = dice(20261230);
+  for (let at = 0; at < 300; at++) {
+    const ids = () => Array.from({ length: d.below(4) }, () => `t${d.below(5)}`);
+    const [rows, competencies] = [Array.from({ length: d.below(5) }, ids), ids()];
+    const scored = competenciesScored({ rows: rows.map(own => ({ competencies: own })), competencies });
+    expect(scored).toEqual(
+      calc.rubricScoredTagIds({ criteria: rows.map(tagIds => ({ tagIds })), tagIds: competencies }),
+    );
+  }
 });
