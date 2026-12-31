@@ -57,6 +57,7 @@ const STUDENT_FACING = [
   'shared/report-student-page.ts',
   'shared/grade-report.ts',
   'shared/student-view.ts',
+  'shared/student-view-today.ts',
   // The new app's report cards, their feedback, and the rubric handout.
   ...readdirSync(join(ROOT, 'data-api'))
     .filter(f => /^(report.*|rubricSheets)\.ts$/.test(f))
@@ -92,8 +93,8 @@ const ALLOWED = {
   ],
   'shared/report-legend.ts formatLevel(': [1, 'the legend in a Letter class only: the % each level counts as'],
   'shared/report-blocks.ts formatLevelAs(': [4, "always 'percent': a piece's % in a Letter or Both class"],
-  'shared/student-view.ts formatLevel(': [2, 'My Learning in a Letter class: the %'],
-  'shared/student-view.ts studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
+  'shared/student-view-today.ts formatLevel(': [2, 'My Learning in a Letter class: the %'],
+  'shared/student-view-today.ts studentGradeSummary(': [1, 'the level and whether there is any grade, not its text'],
   'data-api/reportCard.ts levelFigure(': [1, 'a piece’s mark in a Letter class only (markOf)'],
   'data-api/reportStandings.ts levelFigure(': [1, 'a piece’s mark on one competency in a Letter class only'],
   'data-api/reportStandings.ts formatLevelAs(': [1, "always 'percent', in a Letter or Both class"],

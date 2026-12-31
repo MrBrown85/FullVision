@@ -78,8 +78,8 @@ What a device still held from before December 29 is sent by the old data layer, 
 
 - `layer/grades/` works out every grade a teacher sees, on the computer, the phone page and the iPhone app. `layer/grades/for-class.ts` is where a screen starts.
 - Nothing new may work one out elsewhere (`docs/decisions/topics/grades.md`). What still does is listed in `tests/one-grade-place.json`.
-- `shared/calc.ts` still works out what a student sees, on the student page, in `student-submit` and in Preview as Student. The old data layer, and so the Mac app, uses it too, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
-- The rules are the same. Until a student's grades move to `layer/grades/`, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
+- What a student sees comes from the same place: `layer/student-page/student-grades.ts` reads their page's reply into `layer/grades/`, for the student page, `student-submit` and Preview as Student. `shared/calc.ts` is left to the old data layer, and so the Mac app, and the live teacher screens take some of its wording, formatting and checking of quiz answers.
+- The rules are the same. Until `shared/calc.ts` goes, a change to one is made in the other too. `tests/new-grades-same-as-today.test.js` and `tests/new-quiz-scores-same-as-today.test.js` fail when they differ.
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
@@ -131,7 +131,7 @@ A student opens `s/index.html` with the code on a printed card. Every request go
 - Recordings: `s/rec*.ts`. `s/rec.ts` is the entry and `s/rec-data.ts` the data (`s/rec-data-live.ts` for a real card). A take is saved as it records by `s/take-sync*.ts`. Audio is squeezed to Opus by `shared/audio-squeeze.ts` and its worker.
 - Quizzes: `s/quiz-model.ts`, `s/quiz-view.ts`, `s/quiz.ts`, one file per question kind (`s/quiz-blanks.ts`, `s/quiz-match.ts`, `s/quiz-order.ts`, `s/quiz-number.ts`, `s/quiz-picture.ts`, `s/quiz-passage.ts`, `s/quiz-level.ts`), `s/quiz-changed.ts`, `s/quiz-fix.ts` and `s/quiz-later.ts`. The answer key is never on the device.
 - Work Together: `s/team*.ts`.
-- `s/student-data.ts` turns the page's reply into the shape `shared/calc.ts` reads, so a student's result is worked out by the gradebook's rules ("Grades"). `calc.ts` and `constants.ts` load only when a list that needs them opens.
+- `s/student-data.ts` keeps the page's reply. `shared/student-grades.ts` gives the page its grades ("Grades"). It and `constants.ts` load only when a list that needs them opens.
 
 Send Work, feedback and the rest sit behind the per-class switch in Class Settings › Student Page (`student_page` on `fv.class`).
 
@@ -146,7 +146,7 @@ Send Work, feedback and the rest sit behind the per-class switch in Class Settin
 
 All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and refuse to run anywhere else. Each reaches the database over its own login that can run only the functions it needs. For `student-submit` and `teacher-cards` the secret `FV_DATA` says which database: `new` is the new one, and it is set (`supabase/functions/_shared/which-data.ts`). Shared code is in `supabase/functions/_shared/`. They deploy separately from Netlify.
 
-- **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). Asked with `shape: 2`, `page` and `feedback` also send the student's results, worked out here by `results.ts` with `shared/calc.ts`, packed by `scripts/build-student-math.mjs`; `docs/api/student-app.json` describes the calls an app makes. It reaches the storage buckets through the Storage API.
+- **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). Asked with `shape: 2`, `page` and `feedback` also send the student's results, worked out here by `results.ts` with `layer/grades/`, packed by `scripts/build-student-math.mjs`; `docs/api/student-app.json` describes the calls an app makes. It reaches the storage buckets through the Storage API.
 - **`teacher-cards`** (`supabase/functions/teacher-cards/`): a signed-in teacher's browser has card codes drawn here. Deployed with `verify_jwt` on, and the handler checks the token with Supabase Auth itself. It hands the database each code's tag and returns the code once; it keeps nothing. Database login `fv_teacher_cards`.
 - **`badge-push`** (`supabase/functions/badge-push/`): sends a teacher's phone its To Grade number by Web Push. Called only by the database's timer, with `BADGE_PUSH_SECRET`. A push carries `{count, kind: 'teacher'}` and nothing else, encrypted to the phone. Database login `fv_badge_push`. DECISIONS, "The App Icon Count".
 

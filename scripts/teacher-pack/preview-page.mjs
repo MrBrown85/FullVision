@@ -10,7 +10,8 @@ import '../../shared/writing-html.ts'; // a Word file, shown before it is sent
 import '../../shared/handout-pdf.ts';
 import '../../shared/handout-out.ts';
 import { isLeftOut } from '../../data-api/leftOut.ts';
-import { openPreviewAt, PreviewStudent, StudentView } from '../../shared/preview-page.ts';
+import { openPreviewAt, PreviewStudent } from '../../shared/preview-page.ts';
+import { StudentViewToday } from '../../shared/student-view-today.ts';
 
 const g = globalThis;
 const app = () => g.webkit.messageHandlers.preview;
@@ -76,7 +77,7 @@ g.print = () => void ask('print', []).then(() => g.dispatchEvent(new Event('afte
 g.openPreviewHere = (memory, classId, studentId, work, tab) => {
   givePreview(memory);
   // Work the student was left out of is not on their page, as on the web (data-api/preview.ts).
-  StudentView.leaveOut(isLeftOut);
+  StudentViewToday.leaveOut(isLeftOut);
   const isOpen =
     work || tab === 'bulletins'
       ? openPreviewAt(classId, studentId, null, work)

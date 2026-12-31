@@ -14,6 +14,8 @@ import { forStudents, levelText, stepName } from '../layer/grades/words.ts';
 import { pageReply } from '../layer/student-page/page.ts';
 import { gradesOnPage } from '../layer/student-page/student-grades.ts';
 import { CID, dice, oddClass, STUDENTS, TODAY } from './helpers/odd-graded-class.js';
+import { pageResults } from '../supabase/functions/student-submit/results.ts';
+import { packedMath } from './helpers/student-math.js';
 import { apart, ODD, openOdd } from './helpers/one-grade.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 
@@ -112,14 +114,14 @@ function pieceSaid(grades, student, piece, { students_see_factored: isFactored }
       level: wholeOf(cell.value),
     };
   if (cell.kind !== 'points') return none;
-  const total = cell.outOf ?? piece.outOf;
+  const total = (cell.outOf ?? piece.outOf) || 100;
   const times = isFactored ? piece.factor : 1;
   const [points, outOf] = [written(cell.points * times), written(total * times)];
   return {
     ...{ kind: 'points', text: `${points} / ${outOf}`, level: cell.level, points, outOf },
     ...(times !== 1 && { factor: times }),
-    percent: total > 0 ? whole((cell.points / total) * 100) : '',
-    bar: total > 0 ? Math.min(100, (cell.points / total) * 100) : 0,
+    percent: whole((cell.points / total) * 100),
+    bar: Math.min(100, (cell.points / total) * 100),
   };
 }
 
@@ -336,4 +338,56 @@ it('a day or a time zone that can’t be read leaves the page its grades', async
   expect(page.today).toBe(TODAY);
   expect(page.learning.competencies.find(each => each.id === id)).toMatchObject({ value: 3, level: 3 });
   expect(page.result(reply.assessments[0].id)).toEqual(gradesOnPage(reply).result(reply.assessments[0].id));
+});
+
+it('a fault in My Learning leaves each piece of work its grade', async () => {
+  const reply = pageReply((await openOdd(dice(9))).parts, { classId: CID, student: 's1' });
+  const [{ id }] = reply.learning.subjects[0].sections;
+  const broken = {
+    level: 3,
+    get date() {
+      throw new Error('broken');
+    },
+  };
+  const learning = { ...reply.learning, section_overrides: { [id]: broken } };
+  const { StudentData, StudentView } = await packedMath({ now: `${TODAY}T12:00:00-08:00` });
+  const page = StudentData.fromServer(reply);
+  StudentData.use(page);
+  const [whole, hurt] = [reply, { ...reply, learning }].map(each => StudentView.fromPage(each, page, null, null, null));
+  expect(whole.learning).toBeTruthy();
+  expect(hurt.learning ?? null).toBeNull();
+  expect(hurt.work.map(({ result }) => result)).toEqual(whole.work.map(({ result }) => result));
+});
+
+/** What a student's phone is sent of a class of one, its work all given back. */
+async function phoneOf(pieces, given) {
+  const odd = oddClass(dice(3), 5);
+  Object.assign(odd.settings, { style: 'both', coursesEqual: false, categories: [], method: 'average' });
+  odd.settings.competencies = ['t0', 't1'].map(id => ({ id, folder: null, course: 'c1' }));
+  const usual = { made: 1, date: '2026-12-01', isDraft: false, scoring: 'levels', outOf: null, dropped: 0, factor: 1 };
+  odd.pieces = pieces.map(piece => ({ ...usual, category: null, competencies: [], rubric: null, ...piece }));
+  const marks = Object.entries(given).map(([id, parts]) => [`s1/${id}`, { parts: {}, returned: { given: parts } }]);
+  Object.assign(odd, { marks: Object.fromEntries(marks), set: {} });
+  const reply = pageReply(await openClass(CID, heldOf(CID, ['s1'], odd)), { classId: CID, student: 's1' });
+  return pageResults(await packedMath({ now: `${TODAY}T12:00:00-08:00` }), reply);
+}
+
+// The Gradebook heads the column "/ 100", and the teacher's own page for the student says 51 / 100 and 51%, with no colour.
+it('points work with no total is out of 100 to the student too, and counts in nothing', async () => {
+  const score = [{ part: 'score', put: { points: 51, outOf: null } }];
+  const { pieces, learning } = await phoneOf([{ id: 'a0', scoring: 'points' }], { a0: score });
+  expect(pieces.a0.result).toMatchObject({ text: '51 / 100', percent: '51%', bar: 51, level: 0 });
+  expect(learning.overall.text).toBe('');
+});
+
+// features/student/model/strongest.ts, the teacher's: "A tie goes to the one with more scores, then the first in the class's order."
+it('of two competencies as strong as each other, the student is told the one their teacher is', async () => {
+  const on = (...ids) => ids.map(competency => ({ part: 'level', competency, put: { level: 3, sign: 0 } }));
+  const work = [
+    { id: 'a0', competencies: ['t0', 't1'] },
+    { id: 'a1', competencies: ['t1'], made: 2 },
+  ];
+  const strongest = async given => (await phoneOf(work, given)).learning.strongest.id;
+  expect(await strongest({ a0: on('t0', 't1'), a1: on('t1') })).toBe('t1');
+  expect(await strongest({ a0: on('t0', 't1') })).toBe('t0');
 });

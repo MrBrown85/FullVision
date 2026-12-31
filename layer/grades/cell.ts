@@ -12,12 +12,13 @@ type Cell =
   | { readonly kind: 'none' }
   | { readonly kind: 'missing' | 'excused' }
   | { readonly kind: 'complete' | 'incomplete' }
-  /** `outOf`: the student's own total, when it isn't the piece's. `percent`: of the total they have. Null: it has none. */
+  /** `outOf`: the student's own total, when it isn't the piece's. `total`: what it is written out of, and `percent` is of. */
   | {
       readonly kind: 'points';
       readonly points: number;
       readonly outOf: number | null;
-      readonly percent: number | null;
+      readonly total: number;
+      readonly percent: number;
       readonly level: Level;
       readonly text: string;
     }
@@ -30,6 +31,9 @@ type Cell =
       readonly text: string;
     };
 
+/** What points are written out of on work with no total, which counts in no grade. */
+const USUAL_TOTAL = 100;
+
 /** The grade given, Missing or Excused as well. */
 export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId, piece: Piece): Cell {
   const { of } = grades;
@@ -40,8 +44,9 @@ export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId,
   if (piece.scoring === 'points' && score !== null) {
     const possible = outOfFor(piece, marked);
     const level = levelOfPoints(score, possible, of.scale);
-    const percent = possible > 0 ? (score / possible) * 100 : null;
-    return { kind: 'points', points: score, outOf: ownOutOf, percent, level, text: pointsText(score) };
+    const total = possible > 0 ? possible : USUAL_TOTAL;
+    const percent = (score / total) * 100;
+    return { kind: 'points', points: score, outOf: ownOutOf, total, percent, level, text: pointsText(score) };
   }
   const value = levelGiven(piece, marked, of.scale) ?? 0;
   const points = pointsGiven(piece, marked, of.scale);

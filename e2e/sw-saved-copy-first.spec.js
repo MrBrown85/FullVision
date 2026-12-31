@@ -32,7 +32,7 @@ const RECORD = '/__sw-precache-fingerprints.json';
 // wording). Each is the file the build under test serves it from (servedAt).
 let STAMPED;
 // An installed file no release here changes.
-let CALC;
+let HTML;
 // A file no page loads until the teacher exports to Excel: failing it fails
 // an install without breaking a page.
 const EXCEL = 'vendor/exceljs.min.js';
@@ -56,7 +56,7 @@ test.beforeAll(() => {
     shell: servedAt('teacher-mobile/shell.ts', PHONE),
     wording: servedAt('shared/bank-proficiency.js', PHONE),
   };
-  CALC = '/' + servedAt('shared/calc.ts', PHONE);
+  HTML = '/' + servedAt('shared/html.ts', PHONE);
   URLS = precacheUrls(distSw());
   // Every address with a fingerprint: the files the install saves.
   FILES = Object.keys(fingerprintsIn(distSw()));
@@ -522,7 +522,7 @@ test('a release before a fresh load: that load runs the new release from the net
   await expectOneRelease(page, 'b', ['constants', 'shell', 'wording']);
   // Its files came from the network, as before this change.
   const log = server.takeLog();
-  expect(log).toContain(CALC);
+  expect(log).toContain(HTML);
   expect(log).toContain('/' + STAMPED.shell);
 
   // The new worker installed behind that load. The next load is a repeat visit.
@@ -568,7 +568,7 @@ test('new HTML with an old worker: the files come from the network, never the ol
     const log = server.takeLog();
     // Every stamped file, and an unchanged one, was asked of the network.
     for (const key of ['constants', 'shell', 'wording']) expect(log, visit).toContain('/' + STAMPED[key]);
-    expect(log).toContain(CALC);
+    expect(log).toContain(HTML);
   }
   // The old worker's cache is still exactly release a: nothing from b was
   // written over it, the page included.
@@ -579,13 +579,13 @@ test('new HTML with an old worker: the files come from the network, never the ol
   // With the network gone, the b page is refused a's copy of an installed
   // file: a missing file, not a mix.
   await context.setOffline(true);
-  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(503);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), HTML)).toBe(503);
   // A fresh offline load is the saved page with its own files: all release a.
   await page.goto(server.origin + '/teacher-mobile/?course=sci8');
   await appDrawn(page);
   await openWording(page);
   await expectOneRelease(page, 'a', ['constants', 'shell', 'wording']);
-  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), HTML)).toBe(200);
   await context.setOffline(false);
 
   // Once sw.js can be fetched, the next look installs b.
@@ -626,7 +626,7 @@ test('a failed install: no mix online, the old release offline, and the next try
   await appDrawn(page);
   await openWording(page);
   await expectOneRelease(page, 'b', ['constants', 'shell', 'wording']);
-  expect(server.takeLog()).toContain(CALC);
+  expect(server.takeLog()).toContain(HTML);
 
   // Offline, the old release still opens, whole.
   await context.setOffline(true);
@@ -668,13 +668,13 @@ test('a worker that has lost track of a page sends its files to the network', as
   await appDrawn(page);
   // Known: a file comes from the saved copy.
   server.takeLog();
-  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), HTML)).toBe(200);
   expect(notSw(server.takeLog())).toEqual([]);
 
   // The browser stops the idle worker. Started again, it remembers no page.
   await stopWorker(context, page);
-  expect(await page.evaluate(calc => fetch(calc).then(r => r.status), CALC)).toBe(200);
-  expect(notSw(server.takeLog())).toEqual([CALC]);
+  expect(await page.evaluate(file => fetch(file).then(r => r.status), HTML)).toBe(200);
+  expect(notSw(server.takeLog())).toEqual([HTML]);
   await openWording(page);
   expect(server.takeLog()).toContain('/' + STAMPED.wording);
   // The network still serves release a, so the tab is still one release, and

@@ -14,7 +14,7 @@ import { builtFile } from '../scripts/e2e-build.mjs';
    the student is in. */
 function gradeScripts(page) {
   // Where the build under test serves each: its source address, or its chunk on the Vite build.
-  const files = { calc: builtFile('/shared/calc.ts'), constants: builtFile('/shared/constants.ts') };
+  const files = { grades: builtFile('/shared/student-grades.ts'), constants: builtFile('/shared/constants.ts') };
   const asked = [];
   page.on('request', req => {
     const path = new URL(req.url()).pathname;
@@ -78,8 +78,8 @@ for (const size of SIZES) {
       await page.getByLabel('Day').selectOption('14');
       await page.getByLabel('Year').selectOption(String(new Date().getFullYear() - 13));
       // Is This You? fetched both ahead while the student typed (speed, B1), and ran neither.
-      await expect.poll(() => asked.slice().sort()).toEqual(['calc', 'constants']);
-      expect(await page.evaluate(() => typeof assessmentCellValue)).toBe('undefined');
+      await expect.poll(() => asked.slice().sort()).toEqual(['constants', 'grades']);
+      expect(await page.evaluate(() => StudentView.canGrade())).toBe(false);
       await press('Yes');
 
       // The sample class has bulletins, so the page opens on them (B1g); Assignments is the next tab.
@@ -121,7 +121,7 @@ for (const size of SIZES) {
       await fits();
 
       // Once each: the sign-in ran the copies fetched ahead.
-      expect(asked.sort()).toEqual(['calc', 'constants']);
+      expect(asked.sort()).toEqual(['constants', 'grades']);
       expect(posts).toEqual([]);
       expect(errors).toEqual([]);
     });
@@ -182,7 +182,7 @@ test.describe('student card: the card’s password and the lock', () => {
     expect(posts).toEqual([{ route: 'card', code: 'P3R8WD' }]);
   });
 
-  test('a slip page asks for neither calc.js nor constants.js', async ({ page }) => {
+  test('a slip page asks for neither student-grades.ts nor constants.ts', async ({ page }) => {
     const asked = gradeScripts(page);
     await page.goto('/s/#demo');
     await expect(page.getByRole('heading', { name: 'Hi Cece!' })).toBeVisible();
@@ -193,11 +193,11 @@ test.describe('student card: the card’s password and the lock', () => {
     expect(await page.evaluate(() => typeof window.formatLevel + ' ' + typeof window.Calc)).toBe('undefined undefined');
   });
 
-  test('when calc.js can’t be fetched the list opens without results and says so', async ({ page }) => {
+  test('when student-grades.ts can’t be fetched the list opens without results and says so', async ({ page }) => {
     const errors = [];
     page.on('pageerror', err => errors.push(String(err)));
-    const calc = '**' + builtFile('/shared/calc.ts');
-    await page.route(calc, route => route.abort());
+    const grades = '**' + builtFile('/shared/student-grades.ts');
+    await page.route(grades, route => route.abort());
     await page.goto('/s/#demo-card');
     await page.getByRole('button', { name: 'Continue' }).tap();
     await page.getByLabel('Student Number').fill('1234567');
@@ -216,7 +216,7 @@ test.describe('student card: the card’s password and the lock', () => {
     await expect(row('Energy Transfer Investigation').locator('.sp-row-sub')).toHaveText(/^Returned \S+ \d+$/);
     await expect(row('Immune System Quick Check').locator('.sp-row-sub')).toHaveText(/^Due /);
     // The connection comes back.
-    await page.unroute(calc);
+    await page.unroute(grades);
     await page.getByRole('button', { name: 'Try Again' }).tap();
     await expect(row('Energy Transfer Investigation').locator('.sp-level')).toHaveText('Extending');
     await expect(page.getByRole('status')).toHaveCount(0);

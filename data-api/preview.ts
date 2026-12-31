@@ -12,6 +12,15 @@ import { openClassId } from './open.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { getReturnSettings } from '../shared/data-draft-returned.ts';
 
+/** On My Learning, as it would be with Show Overall Grade on. It saves nothing. */
+export async function previewLearning(classId: ClassId, studentId: StudentId, opener: HTMLElement): Promise<void> {
+  const [{ PreviewStudent }] = await Promise.all([
+    import('../shared/preview-page.ts'),
+    import('../shared/student-view-today.ts'),
+  ]);
+  PreviewStudent.open(classId, studentId, opener, undefined, { tab: 'learning', learning: true });
+}
+
 /** Opens it, at its Bulletins or at a piece of work when `at` says so. `opener` gets the keyboard back. False when it can't be: the class's Student Page is off, the student has
  * gone, or, without the internet, its files can't be fetched. */
 export async function openPreview(
@@ -23,11 +32,12 @@ export async function openPreview(
   if (!getReturnSettings(classId).student_page) return false;
   // A student's Next Step is in the comment bank's words. It is large, so the page is drawn again when it comes.
   loadCommentEngine().catch(reportError);
-  const [{ PreviewStudent, StudentView, openPreviewAt }] = await Promise.all([
+  const [{ PreviewStudent, openPreviewAt }, { StudentViewToday }] = await Promise.all([
     import('../shared/preview-page.ts'),
+    import('../shared/student-view-today.ts'),
     loadLeftOut(classId, studentId, listOf(getAssessments(classId))),
   ]);
-  StudentView.leaveOut((cid, sid, piece) => isLeftOut(toClassId(cid), toStudentId(sid), piece));
+  StudentViewToday.leaveOut((cid, sid, piece) => isLeftOut(toClassId(cid), toStudentId(sid), piece));
   const isOpen = at
     ? openPreviewAt(classId, studentId, opener, at === 'bulletins' ? null : at.work)
     : PreviewStudent.open(classId, studentId, opener, undefined);
