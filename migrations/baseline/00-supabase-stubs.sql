@@ -152,6 +152,7 @@ create table cron.job (
     jobid bigserial primary key,
     schedule text not null,
     command text not null,
+    active boolean not null default true,
     jobname text unique
 );
 create table cron.job_run_details (
@@ -170,6 +171,10 @@ as $$
     on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
     returning jobid
 $$;
+-- Turns a job off, or on again. pg_cron's own can change the rest of a job too.
+create function cron.alter_job(job_id bigint, active boolean) returns void
+ language sql
+as $$ update cron.job set active = alter_job.active where jobid = job_id $$;
 create function cron.unschedule(job_name text) returns boolean
  language sql
 as $$

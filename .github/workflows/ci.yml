@@ -282,7 +282,7 @@ jobs:
           npm run test:db
 
   # The new database and data layer (database/README.md, layer/README.md): marks land once, the newest stands, and nobody
-  # reads another class's. It makes its own PostgreSQL 17 from database/ and is given no database address and no secrets.
+  # reads another class's. It makes its own PostgreSQL 17 from database/. Only its last step is told where the live one is.
   # The same tests then run on Demo Mode's server, which needs no database: 4 seconds, so on one machine.
   # Two machines since Dec 30, 2026: one took 10 minutes or more of its 15, and a slow one ran out with every test passed.
   # Node deals out whole files by turns, so each is on exactly one (SHARD, in package.json).
@@ -337,6 +337,20 @@ jobs:
       - name: Run them on Demo Mode's server
         if: matrix.shard == 2
         run: npm run test:demo-server
+
+      # Fails when a table, function, right or rule on the live database is not what database/ says (scripts/fv-drift.mjs). After a
+      # merge only: no pull request changes live. A change not run there yet is a warning. It reads the catalogs, as the checks job does.
+      - name: Check the live database is what database/ says
+        if: matrix.shard == 1 && github.event_name != 'pull_request'
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+          DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::Skipped: the FV_SCHEMA_READER_URL secret is not set."
+            exit 0
+          fi
+          node scripts/fv-drift.mjs
 
   # The required check. Branch protection asks for a job of this name, so it
   # stays: it passes only when every unit shard, the other checks, the

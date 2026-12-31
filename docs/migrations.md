@@ -6,9 +6,12 @@ What must be true before a change goes to Colin (CLAUDE.md rule 1).
 
 **The live tables** (`fv`) and their functions come from `database/`, one file each. `database/README.md` has their rules.
 
-1. Change the file in `database/`, with a test: `npm run test:database` on a throwaway PostgreSQL, and `npm run test:demo-server` for a rule Demo Mode's server (`layer/demo/`) also keeps.
-2. The files only make an empty database, so live needs SQL of its own that takes it from what it is to what the file says. On live the schema these files call `student_submit` is `student_new`.
-3. A new function in `public` also goes in the `new_database` list in `scripts/schema-snapshot.sql` and `scripts/db-baseline.sql`, which leave the new database out. Without it CI finds a function the old snapshot doesn't have.
+1. Change the file in `database/`, with a test: `npm run test:database` on a throwaway PostgreSQL, and `npm run test:demo-server` for a rule Demo Mode's server (`layer/demo/`) also keeps. A scheduled job is a line in `database/jobs.sql`.
+2. Write what takes live there: the next number in `database/changes/`, as `NNN-short-name.sql`, and `NNN-short-name-undo.sql`, which takes all of it back. The files alone only make an empty database. On live the schema these files call `student_submit` is `student_new`, so a change says `student_new`. `001-student-grades.sql` is the pattern. Once run, a change is never edited but for its first line, which says the day.
+   - `database/tests/changes.test.mjs` undoes them all, compares with `000-baseline.txt`, the database before 001, then makes them again and compares with the files. It fails for a file changed with no change written, and for an undo that leaves something.
+   - Colin says yes to each, and it is run as "Only through Supabase's own tools" says. A merge runs nothing.
+   - After each merge CI asks live for its shape (`scripts/fv-drift.mjs`, `database/shape.sql`). It is red when live is not what the files say, and warns of a change not run there yet. CI's login may not read the scheduled jobs: for those, run `database/shape.sql` on live by hand, save the answer, and give the script the file.
+3. A new function in `public` also goes in the list in `database/shape.sql`, and in the `new_database` list in `scripts/schema-snapshot.sql` and `scripts/db-baseline.sql`, which leave the new database out. Without it CI finds a function the old snapshot doesn't have.
 
 **The old tables** (`public`) come from `migrations/`, one file per change. They are out of use but for what "The database" in `docs/ARCHITECTURE.md` lists, and the copying between them and the live ones (`database/move/`) stopped on December 29 2026, but for deletes and closed accounts (`database/README.md`). Rehearse on `migrations/local-test/` (one file per migration in its `sections/`); an empty copy of them: `docs/database-rebuild.md`. `tests/migration-rules.test.js` checks the files in `migrations/` only.
 
