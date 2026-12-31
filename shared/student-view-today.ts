@@ -6,7 +6,7 @@
    Grades are read only through the data layer's returned set (getReturnedScores and getReturnedRubricCheckIds) and the
    rule in shared/grade-state.js. While a signed-in class that holds grades has not loaded its Draft and Returned rows,
    the answer is "not ready" ({ ready: false }), never a throw into a draw and never every score. */
-import { StudentView } from './student-view.ts';
+import { num, str, StudentView, textOrNull } from './student-view.ts';
 
 export const StudentViewToday = (function () {
   'use strict';
@@ -15,18 +15,6 @@ export const StudentViewToday = (function () {
   // Who a piece is not for (data-api/leftOut.ts). Today's app gives none.
   let leftOut: (cid: string, sid: string, a: FvAssessment) => boolean = () => false;
 
-  function str(v: unknown) {
-    return v == null ? '' : String(v);
-  }
-  function num(v: unknown) {
-    if (v == null || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
-  // Text, or null when there is none (the server sends an empty name or Description as null).
-  function textOrNull(v: unknown) {
-    return v != null && String(v) !== '' ? String(v) : null;
-  }
   const list = <T>(v: readonly T[] | null | undefined): T[] => (Array.isArray(v) ? v : []);
 
   /* Can this class's returned grades be read now? The seam's own question

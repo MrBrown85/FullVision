@@ -11,6 +11,19 @@
 
    A grade never returned is not here at all, nor its comment, nor a number worked out from it.
    Pure: no DOM, no network, no storage, no clock. */
+export function str(v: unknown) {
+  return v == null ? '' : String(v);
+}
+export function num(v: unknown) {
+  if (v == null || v === '') return null;
+  var n = Number(v);
+  return isFinite(n) ? n : null;
+}
+// Text, or null when there is none (the server sends an empty name or Description as null).
+export function textOrNull(v: unknown) {
+  return v != null && String(v) !== '' ? String(v) : null;
+}
+
 export const StudentView = (function () {
   'use strict';
 
@@ -18,21 +31,9 @@ export const StudentView = (function () {
   let gradesFrom: ((reply: SvReplyPage) => SvGrades) | null = null;
   const NO_RESULT: SvResult = { kind: 'none', text: '', word: '' };
 
-  function str(v: unknown) {
-    return v == null ? '' : String(v);
-  }
-  function num(v: unknown) {
-    if (v == null || v === '') return null;
-    var n = Number(v);
-    return isFinite(n) ? n : null;
-  }
   // Text as sent, or '' for anything that is not text (a new key of the wrong type shows nothing).
   function text(v: unknown) {
     return typeof v === 'string' ? v : '';
-  }
-  // Text, or null when there is none (the server sends an empty name or Description as null).
-  function textOrNull(v: unknown) {
-    return v != null && String(v) !== '' ? String(v) : null;
   }
   // A time as the server writes it, in milliseconds, or null (as s/student-data.js reads it).
   function when(v: unknown) {
