@@ -38,9 +38,10 @@ struct DeckView<Face: View>: View {
   private func pulled(_ x: CGFloat) { deck.pull = deck.canTurn ? x : x * 0.2 }
 
   private func letGo(_ x: CGFloat, _ speed: CGFloat) {
-    // Far enough, or a flick the same way.
-    let isFlick = abs(speed) > 400 && (speed < 0) == (x < 0)
-    guard deck.canTurn, abs(x) > 100 || isFlick else {
+    // Far enough, or a flick the same way. A flick back means the teacher thought better of it, however far it was.
+    let isFlick = abs(speed) > 400
+    let isBack = isFlick && (speed < 0) != (x < 0)
+    guard deck.canTurn, !isBack, abs(x) > 100 || isFlick else {
       return withAnimation(.smooth(duration: 0.24)) { deck.pull = 0 }
     }
     send(x < 0 ? .next : .before, speed: abs(speed))
@@ -75,8 +76,6 @@ private struct Placed: ViewModifier {
   let deck: Deck
   @Environment(\.accessibilityReduceMotion) private var still
   @State private var isOut = false
-  /// Where it was let go, for Reduce Motion: there it fades.
-  @State private var last: CGFloat = 0
 
   func body(content: Content) -> some View {
     let depth = depth
@@ -90,7 +89,6 @@ private struct Placed: ViewModifier {
       .animation(isGone ? .easeIn(duration: 0.3) : nil, value: isGone)
       .zIndex(order)
       .onAppear { isOut = true }
-      .onChange(of: isFront ? deck.pull : 0) { before, _ in if isFront { last = before } }
       .task(id: isGone) {
         guard isGone, (try? await Task.sleep(for: .seconds(0.4))) != nil else { return }
         deck.clear(card.id)
@@ -103,7 +101,8 @@ private struct Placed: ViewModifier {
   private var x: CGFloat {
     switch card.place {
     case .front: deck.pull
-    case .gone(let x, _): still ? last : x
+    // With Reduce Motion it fades where it was let go.
+    case .gone(let x, _, let from): still ? from : x
     default: 0
     }
   }
@@ -138,7 +137,7 @@ private struct Placed: ViewModifier {
   }
 
   private var motion: Animation? {
-    if case .gone(_, let seconds) = card.place { return still ? nil : .easeOut(duration: seconds) }
+    if case .gone(_, let seconds, _) = card.place { return still ? nil : .easeOut(duration: seconds) }
     return still ? nil : .smooth(duration: 0.3)
   }
 }

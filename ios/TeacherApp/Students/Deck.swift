@@ -12,8 +12,8 @@ final class Deck {
     case front, next, after
     /// The one before, out of sight until the front card is pulled right.
     case before
-    /// Flying off to `x`, in `seconds`.
-    case gone(x: CGFloat, seconds: Double)
+    /// Flying off to `x`, in `seconds`, from where it was let go.
+    case gone(x: CGFloat, seconds: Double, from: CGFloat)
   }
 
   struct Card: Identifiable, Equatable {
@@ -54,7 +54,7 @@ final class Deck {
     guard canTurn, let at = cards.firstIndex(where: { $0.place == .front }) else { return }
     let rising: Place = way == .next ? .next : .before
     guard let up = cards.firstIndex(where: { $0.place == rising }) else { return }
-    cards[at].place = .gone(x: x, seconds: seconds)
+    cards[at].place = .gone(x: x, seconds: seconds, from: pull)
     cards[up].place = .front
     // What waited goes up a place, or down one, and the rest are laid again.
     let moved: Place = way == .next ? .after : .next

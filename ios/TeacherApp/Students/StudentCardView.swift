@@ -8,6 +8,7 @@ struct StudentCardView: View {
   let student: Rules.PhoneCard
   let model: StudentsModel
   let open: (Stop) -> Void
+  @Environment(\.dynamicTypeSize) private var size
   @State private var hasMore = false
 
   var body: some View {
@@ -76,9 +77,14 @@ struct StudentCardView: View {
   }
 
   private func levelLine(_ level: Rules.PhoneStanding) -> some View {
-    HStack(alignment: .bottom, spacing: 12) {
+    // One under the other at the largest text sizes, so the word never breaks.
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .bottom))
+    return layout {
       Text(level.word).font(.largeTitle.bold()).foregroundStyle(LevelLook(Int(level.level)).text)
-      Spacer(minLength: 0)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
       if level.bars > 0 { LevelBars(bars: Int(level.bars), level: Int(level.level)) }
     }
     .accessibilityElement(children: .combine)
@@ -124,6 +130,7 @@ private struct MoreBelow: View {
   var body: some View {
     Text("More Below ↓")
       .font(.caption.weight(.semibold))
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // a cue, and VoiceOver skips it: larger, it covers the list
       .foregroundStyle(Color.ink2)
       // Clear of the edge that shows when this card is behind another.
       .padding(.bottom, 14)
