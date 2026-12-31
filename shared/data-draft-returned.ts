@@ -2,7 +2,7 @@
 /* data-draft-returned.js — Draft and Returned (S0-F2). Moved from shared/data.js
    on 2026-12-03 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { ClassCopies } from './class-copies.ts';
 /* Whether the server has said this class's student page is on. Kept apart
    from the class's settings object, which backups, Duplicate Class and any

@@ -49,13 +49,11 @@
       "previewCoursesEqualChange"
     ]
   },
-  "data-api/layer.ts": { "calc": ["(nothing by name)"] },
   "data-api/marks.ts": { "calc": ["pointsPossibleFor"] },
   "data-api/newAssessment.ts": { "calc": ["rubricScoredTagIds"] },
   "data-api/percentSetup.ts": {
     "calc": ["countsAsStepPercents", "getRoundWholePercent", "percentageToLetter", "pointsToProf"]
   },
-  "data-api/previewMemory.ts": { "calc": ["clearProfCache"] },
   "data-api/printGrades.ts": {
     "calc": [
       "assessmentCellValue",
@@ -163,22 +161,8 @@
       "oneDecimal(pct).toFixed(1)"
     ]
   },
-  "shared/data-course-list.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-draft-returned.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-landing.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-local-copies.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-other-tabs.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-overrides.ts": { "calc": ["clearProfCache", "getSectionProficiencyRaw", "printedLevel"] },
-  "shared/data-rekey-rows.ts": { "calc": ["bumpGradeData"] },
-  "shared/data-rekey.ts": { "calc": ["clearProfCache"] },
-  "shared/data-returned-read.ts": { "calc": ["clearProfCache"] },
-  "shared/data-revisions.ts": { "calc": ["assessmentCellValue", "clearProfCache", "withReturnedOnly"] },
-  "shared/data-shape-upgrades.ts": { "calc": ["courseGradeMode", "getCourseLetterData", "getOverallProficiency"] },
-  "shared/data-state.ts": { "calc": ["bumpGradeData"] },
-  "shared/data.ts": { "calc": ["bumpGradeData"] },
   "shared/grade-report.ts": { "calc": ["(nothing by name)"] },
   "shared/quiz-model.ts": { "calc": ["assessmentCellValue", "pieceTotal", "quizSuggestions"] },
-  "shared/quiz-piece.ts": { "calc": ["quizDroppedPoints"] },
   "shared/report-blocks.ts": {
     "calc": [
       "REPORTING_BASIS_NOTE",
@@ -245,8 +229,6 @@
   "shared/report-legend.ts": { "calc": ["courseGradeMode", "formatLevel"] },
   "shared/report-one.ts": { "calc": ["courseGradeMode"] },
   "shared/report-scores.ts": { "calc": ["_scoreSet", "withReturnedOnly"] },
-  "shared/seed-data.js": { "calc": ["quizByLevel"] },
   "teacher-mobile/components.ts": { "calc": ["levelCode", "roundLevel"] },
-  "teacher-mobile/entry.js": { "calc": ["(nothing by name)"] },
   "teacher-mobile/grade-card-reader.ts": { "calc": ["levelCode"] }
 }

@@ -22,7 +22,6 @@ declare var _scopedAssessments: typeof import('../../../shared/calc.ts')._scoped
 declare var previousReportTerm: typeof import('../../../shared/calc.ts').previousReportTerm;
 declare var readAsOfTerm: typeof import('../../../shared/calc.ts').readAsOfTerm;
 declare var _swapProfCaches: typeof import('../../../shared/calc.ts')._swapProfCaches;
-declare var bumpGradeData: typeof import('../../../shared/calc.ts').bumpGradeData;
 declare var clearProfCache: typeof import('../../../shared/calc.ts').clearProfCache;
 declare var _sameDatePieceOrder: typeof import('../../../shared/calc.ts')._sameDatePieceOrder;
 declare var _pieceMadeAt: typeof import('../../../shared/calc.ts')._pieceMadeAt;

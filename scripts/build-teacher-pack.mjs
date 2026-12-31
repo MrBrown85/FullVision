@@ -41,7 +41,6 @@ export async function packTeacherPack() {
     'scripts/teacher-pack/rules.mjs',
     'scripts/teacher-pack/new-assessment.mjs',
     'scripts/teacher-pack/start.mjs',
-    'shared/seed-data.js',
   ]);
   const mark = `\nglobalThis.FullVisionTeacher.fingerprint = '${packed.fingerprint}';\n`;
   return { ...packed, text: packed.text + mark, sources: [...packed.sources, BANK] };

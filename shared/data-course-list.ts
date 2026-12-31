@@ -1,7 +1,7 @@
 // @ts-check
 /* data-course-list.ts — The class list's reading and saving, the teacher's settings, the class that is open, and whether it is archived.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { _loadCoursesFromLS, _saveCopy } from './data-local-copies.ts';
 
 // Score and status saves: one score cell, one status, sent to the server (part) is in shared/data-write-scores.js.

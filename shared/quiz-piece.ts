@@ -10,6 +10,17 @@
      keepAssessing keeps it in step with this page's own reading of the quiz (GraderQuiz.work).
    - quizLater: Writes Later (2026120801), { student id: 'YYYY-MM-DD' }, the day each writes it; {} when none, absent
      from a bundle before 2026120801. shared/data-quiz-later.js reads and sets it. */
+import { droppedPoints } from '../layer/grades/quiz.ts';
+import type { Asked } from '../layer/grades/quiz-key.ts';
+
+/** What a quiz's questions dropped for everyone are worth. */
+function droppedFrom(questions: (CalcQuizQuestion | null | undefined)[] | null | undefined): number {
+  const asked = (questions || []).flatMap(q =>
+    q && !q.archived_at ? [{ ...q, forEveryone: q.for_everyone, points: Number(q.points) || 0 }] : [],
+  );
+  return droppedPoints(asked as unknown as Asked[]);
+}
+
 export const QuizPiece = (function () {
   'use strict';
 
@@ -55,7 +66,7 @@ export const QuizPiece = (function () {
     if (!cid || !aid || !reply) return reply;
     const list = getAssessments(cid) || [];
     const a = list.find((x: FvAssessment | null) => x && x.id === aid);
-    const n = reply.quiz ? quizDroppedPoints(reply.questions) : 0;
+    const n = reply.quiz ? droppedFrom(reply.questions) : 0;
     if (a && (Number(a.quizDroppedPoints) || 0) !== n) {
       a.quizDroppedPoints = n;
       _persistLoadedField(cid, 'assessments', list);

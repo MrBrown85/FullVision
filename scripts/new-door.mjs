@@ -19,6 +19,7 @@ const SERVE_BOTH = [
   'gradeMoves',
   'gradePresses',
   'heldDraft',
+  'layer',
   'linkedCopies',
   'linkedRubrics',
   'news',

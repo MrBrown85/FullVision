@@ -397,38 +397,6 @@ export function getSubmissionVersions(cid: string, sid: string, aid: string) {
     });
 }
 
-/* The first version's result, worked out by calc.js as the student page
-   works out any result (assessmentCellValue on returned grades), with this
-   one piece read as the request's first_grade: Before and After's "2.7 ·
-   67%". `forStudent`: null while the grade is hidden. null with no request
-   or no first grade, and while Missing or Excused is on the piece (the
-   cell would show the status). Nothing is kept: every grade outside this
-   call is as before. */
-export function getRevisionFirstCell(cid: string, sid: string, aid: string, forStudent?: boolean) {
-  var r = _revisionNewest(cid, sid, aid);
-  var a = _assessmentById(cid, aid);
-  if (!r || !a || !r.first_grade || r.cancelled_at) return null;
-  if (forStudent && _revisionHidden(cid, r)) return null;
-  var status = getAssignmentStatus(cid, sid, aid);
-  if (status === 'NS' || status === 'EXC') return null;
-  var copy = GradeState.partInUse(r.first_grade, _revisionScoring(cid, a));
-  if (!copy) return null;
-  var working = getScores(cid) || {};
-  var own = (Array.isArray(working[sid]) ? working[sid] : []).filter(function (e) {
-    return e && e.assessmentId === aid;
-  });
-  _firstVersionScope = { cid: cid, sid: sid, aid: aid, entries: _gradeCopyEntries(cid, sid, aid, copy, own, working) };
-  clearProfCache();
-  try {
-    return withReturnedOnly(function () {
-      return assessmentCellValue(cid, sid, a);
-    });
-  } finally {
-    _firstVersionScope = null;
-    clearProfCache();
-  }
-}
-
 /* A request as return_for_revision takes it: { what_to_fix, revise_by,
    criterion_ids, keep_grade }, tidied, or null when it is not one.
    `patch`: set_revision_request's, any of the first three. */
@@ -989,12 +957,6 @@ Object.defineProperties(window, {
     get: () => getSubmissionVersions,
     // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
     set: value => (getSubmissionVersions = value),
-    configurable: true,
-  },
-  getRevisionFirstCell: {
-    get: () => getRevisionFirstCell,
-    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
-    set: value => (getRevisionFirstCell = value),
     configurable: true,
   },
   // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)

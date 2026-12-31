@@ -3,7 +3,7 @@
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _copyKeySaved, _copyKeyUnsaved, _unsentCourseChangesByClass } from './data-class-bundle.ts';
 import { _noCopyToOpen } from './class-state.ts';
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { tellData } from './data-heard.ts';
 import { _evictOldestSavedCopy } from './saved-copy-cleanup.ts';
 import { _builtInLearningMap } from './data-map-helpers.ts';

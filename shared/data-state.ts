@@ -2,7 +2,7 @@
 /* data-state.ts — The data layer's shared state: the cache, the flags and the small tables every other part reads.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _markSavedCopyDirty } from './data-class-bundle.ts';
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 
 export let _cache: DataCache = {
   courses: null as Record<string, FvCourse> | null, // COURSES object (global)

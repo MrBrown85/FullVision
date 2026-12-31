@@ -1,7 +1,7 @@
 // @ts-check
 /* data-rekey-rows.ts — Rewriting one id in each kind of saved copy.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { _DATA_KEYS, _GRADE_FIELDS, _markLocalWrite } from './data-state.ts';
 import { _hasServerState, _keptValue } from './data-server-baseline.ts';
 import { _noteRubricsSet } from './data-lookups.ts';

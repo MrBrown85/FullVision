@@ -9,7 +9,7 @@ import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
 import './layer.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
-import { QuizModel } from '../shared/quiz-model.ts';
+import { confirmRows } from '../shared/quiz-confirm-rows.ts';
 import type { Moved } from './quizModel.ts';
 import { modelOf as modelFor, pointsRead, scoringOf, standsAt } from './quizModel.ts';
 import { draftsToReturn, keepPlan, planFor, undoPlan } from './quizSaves.ts';
@@ -108,7 +108,7 @@ const cellKey = ({ sid, key }: Fields): string => `${textOf(sid)}|${textOf(key)}
     since Confirm. Someone whose every score stands, but whose try that counts isn't the one confirmed, or is marked
     differently now, has changed too (teacher/quiz-card-update.ts, quizPlan). */
 function splitOf(classId: ClassId, assessmentId: AssessmentId, model: Fields) {
-  const rows = listOf(QuizModel.confirmRows(model)).map(fieldsOf);
+  const rows = listOf(confirmRows(model)).map(fieldsOf);
   const cells = cellsOf(planFor(classId, assessmentId, rows));
   const [moved, fresh] = [cells.filter(cell => cell['replaces']), cells.filter(cell => !cell['replaces'])];
   const whose = (some: readonly Fields[]) => new Set(some.map(({ sid }) => sid));

@@ -4,15 +4,17 @@
 import { ClassCopies } from './class-copies.ts';
 import { CURRICULUM_INDEX } from './data-curriculum-index.ts';
 
-/* seed-data.js, fetched once, in Demo Mode only, by its own import() (a module; a literal path, so a build that
-   follows imports finds it). It holds the demo class (DEFAULT_COURSES), read when the classes are, and
-   seedIfNeeded. Resolves at once where it has already run; a failed fetch resolves too, and is forgotten, so the
+/* seed-data.js, fetched once, in Demo Mode only. shared/data-grades.ts says where from: the live site's Demo Mode has a
+   class of its own (door/demo.ts), and none of this. It holds the demo class (DEFAULT_COURSES), read when the classes are,
+   and seedIfNeeded. Resolves at once where it has already run; a failed fetch resolves too, and is forgotten, so the
    next start tries again. */
+let seedScript: (() => Promise<unknown>) | null = null;
+export const seedFrom = (load: () => Promise<unknown>): void => void (seedScript = load);
 export var _seedScript: Promise<void> | null = null;
 export function _loadSeedScript() {
-  if (typeof DEFAULT_COURSES !== 'undefined') return Promise.resolve();
+  if (typeof DEFAULT_COURSES !== 'undefined' || !seedScript) return Promise.resolve();
   if (!_seedScript) {
-    _seedScript = import('./seed-data.js').then(
+    _seedScript = seedScript().then(
       function () {},
       function () {
         _seedScript = null;

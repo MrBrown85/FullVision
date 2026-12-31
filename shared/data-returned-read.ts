@@ -2,6 +2,7 @@
 /* data-returned-read.ts — Draft and Returned: what students have been shown, and Preview as Student's today.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { isDibelsScored } from './constants.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { _plainObject } from './data-utilities.ts';
 import { _gradeCopyEntries, _gradeReturnsLoaded } from './data-server-rows.ts';
 import { _assessmentById } from './data-lookups.ts';
@@ -298,12 +299,12 @@ export function withStudentsToday<T>(cid: string, fn: () => T) {
   if (!Object.keys(later).length) return fn();
   var was = _studentsTodayScope;
   _studentsTodayScope = { cid: cid, later: later };
-  if (typeof clearProfCache === 'function') clearProfCache();
+  bumpGradeData();
   try {
     return fn();
   } finally {
     _studentsTodayScope = was;
-    if (typeof clearProfCache === 'function') clearProfCache();
+    bumpGradeData();
   }
 }
 
