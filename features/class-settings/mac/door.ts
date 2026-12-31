@@ -16,7 +16,8 @@ export { askForLevelWords, readLevelWords, saveLevelWords } from '../../../data-
 export { askForRemoved, newCompetencyId, newFolderId, newSubjectId } from '../../../data-api/mapChanges.ts';
 export { markPrinted, readCards } from '../../../data-api/cards.ts';
 export { askForOptions, changeStudents } from '../../../data-api/pageStudents.ts';
-export { changePage, countDrafts, releasesDrafts, setExtra } from '../../../data-api/pageSwitches.ts';
+export { changePage, countDrafts, setExtra } from '../../../data-api/pageSwitches.ts';
+export { releasesDrafts } from '../../../data-api/returnWays.ts';
 export { makeCardsNow, stopCardsOn, stopMaking, unlockAllCards, unlockOneCard } from './cardsSent.ts';
 export { askForAnswers } from '../../../data-api/reflectAnswers.ts';
 export {

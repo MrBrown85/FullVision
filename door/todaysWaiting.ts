@@ -2,6 +2,7 @@
 // today's tables, as it did. Nothing brings it over from there since Dec 29 2026 (docs/ARCHITECTURE.md, The old tables).
 // This goes when today's database does.
 import '../data-api/layer.ts';
+import '../data-api/keptRefused.ts';
 import { resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
 import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
 import { _resumeHandoutUploads } from '../shared/data-resources.ts';
