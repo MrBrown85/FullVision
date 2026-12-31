@@ -134,7 +134,7 @@ for (const [work, criterion, isBeside] of [
     page,
   }) => {
     test.fail(
-      work !== COMPETENCIES,
+      work !== RUBRIC,
       'A fault not put right yet: the line on a Draft, now that it names the day, takes two lines and moves the comment up.',
     );
     test.setTimeout(120_000);
