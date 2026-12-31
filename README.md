@@ -70,7 +70,7 @@ Work merges into `main`, which deploys nothing. A release is one pull request in
 | `teacher-mobile/`, `s/`        | The teacher's phone page, the student page                          |
 | `ios/`                         | The iPhone, iPad and Mac apps                                       |
 | `database/`                    | The live tables and functions, one file each                        |
-| `migrations/`, `schema.sql`    | The old tables' history                                             |
+| `schema.sql`                   | A reading guide to the old tables                                   |
 | `supabase/functions/`          | The edge functions                                                  |
 | `help/`                        | The help site's articles and pictures                               |
 | `data/`                        | The BC curriculum and the Comment Bank                              |

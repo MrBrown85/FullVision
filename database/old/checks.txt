@@ -1,5 +1,5 @@
 -- Printed by scripts/db-baseline.sql from gradebook-prod's system catalogs.
--- Don't edit by hand: refresh it with the Database baseline workflow (docs/database-rebuild.md).
+-- Don't edit by hand: refresh it with the Database baseline workflow (database/old/README.md).
 default privileges for role postgres in schema public on S: {authenticated=rU/postgres}
 default privileges for role postgres in schema public on f: {authenticated=X/postgres,service_role=X/postgres}
 default privileges for role postgres in schema public on r: {authenticated=arwd/postgres}

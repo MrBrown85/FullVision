@@ -1,5 +1,5 @@
 -- Printed by scripts/db-baseline.sql from gradebook-prod's system catalogs.
--- Don't edit by hand: refresh it with the Database baseline workflow (docs/database-rebuild.md).
+-- Don't edit by hand: refresh it with the Database baseline workflow (database/old/README.md).
 -- Bodies are read when a routine runs, not when it is made, so the order
 -- below (by name) needs nothing else to exist first.
 set check_function_bodies = off;

@@ -22,7 +22,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`).
 - `supabase/functions/`: the edge functions, deployed apart from Netlify.
 - `database/`: the live tables and functions, one file each (`database/README.md`).
-- `migrations/`: SQL applied to the old tables, one file per change, each saying what broke and why. `schema.sql`: a readable snapshot, not a replayable log.
+- `database/old/`: the old tables, rebuilt for their tests; their change files are in git (tag `before-lean`). `schema.sql`: a readable snapshot, not a replayable log.
 - `data/bc-curriculum-*.json`: the curriculum bank's source. `scripts/build-curriculum-bank.mjs` builds `curriculum_by_course.json` and `curriculum_data.js`; never edit those by hand.
 - `tests/`: Vitest. `e2e/`: Playwright (`npm run test:e2e`). `e2e-saves/`: saves to a throwaway database (`npm run test:saves:new`). `e2e-live/`: against the live site, after a release.
 - `GLOSSARY.md`: what each word means.

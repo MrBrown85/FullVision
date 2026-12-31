@@ -1,6 +1,6 @@
 # Transformers.js and ONNX Runtime Web, for transcripts made on the device
 
-Hugging Face's Transformers.js, as published on npm, unchanged, and the ONNX Runtime Web loader it needs. `shared/transcribe-worker.js` imports them the first time a transcript is made, never on page load (docs/plans/audio-submissions-plan.md, slice A10). They run Whisper in a worker on the student's phone or the teacher's computer; the sound and the words never leave the device. Licences: Apache-2.0 (`LICENSE`, Transformers.js) and MIT (`LICENSE-onnxruntime`, ONNX Runtime; the npm package ships none, so the MIT text with Microsoft's copyright line is written out here).
+Hugging Face's Transformers.js, as published on npm, unchanged, and the ONNX Runtime Web loader it needs. `shared/transcribe-worker.js` imports them the first time a transcript is made, never on page load (slice A10 of the audio plan, in git under `before-lean`). They run Whisper in a worker on the student's phone or the teacher's computer; the sound and the words never leave the device. Licences: Apache-2.0 (`LICENSE`, Transformers.js) and MIT (`LICENSE-onnxruntime`, ONNX Runtime; the npm package ships none, so the MIT text with Microsoft's copyright line is written out here).
 
 ## Version
 

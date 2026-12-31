@@ -1,6 +1,6 @@
 # The Student Page
 
-What is left of the page students open with a card (`s/`): handing in, Word files, reflections and what the server works out. The page is built and released. Quizzes are in `docs/plans/quizzes-plan.md`, recordings and groups in `docs/plans/audio-submissions-plan.md`, bulletins in `docs/plans/bulletins-plan.md`, and the iPhone app in `student-iphone-app.md`.
+What is left of the page students open with a card (`s/`): handing in, Word files, reflections and what the server works out. The page is built and released. Quizzes are in `docs/plans/quizzes-plan.md`, what is left of recordings and groups in `docs/ROADMAP.md`, bulletins in `docs/plans/bulletins-plan.md`, and the iPhone app in `student-iphone-app.md`.
 
 Boards: "Photo Submissions" (https://claude.ai/artifact/GhXQnhDhoxsdfbvVq8QfjF) and the student voice canvas (https://claude.ai/artifact/B7CKPGG7LXFBHwQRxzbCjT). Colin's answers are in `docs/DECISIONS.md`, "Student page build answers (2026-11-09)" and the rulings after it.
 

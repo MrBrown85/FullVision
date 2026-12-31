@@ -1,5 +1,5 @@
 -- Printed by scripts/db-baseline.sql from gradebook-prod's system catalogs.
--- Don't edit by hand: refresh it with the Database baseline workflow (docs/database-rebuild.md).
+-- Don't edit by hand: refresh it with the Database baseline workflow (database/old/README.md).
 revoke all on schema fv_private from public;
 grant usage on schema fv_private to authenticated;
 grant usage on schema fv_private to service_role;

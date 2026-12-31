@@ -1,5 +1,5 @@
 -- The database's baseline as loadable SQL, for database/old/
--- (docs/database-rebuild.md). Run by .github/workflows/db-baseline.yml as
+-- (database/old/README.md). Run by .github/workflows/db-baseline.yml as
 -- the read-only fv_schema_reader role:
 --
 --   psql "$DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f scripts/db-baseline.sql -o db-baseline.out

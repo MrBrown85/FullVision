@@ -86,14 +86,14 @@ What a device still held from before December 29 is sent by the old data layer, 
 
 Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canada.
 
-| Schema           | What it holds                                                                                                                                        | Its source                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `fv`             | The new tables, and the functions that keep their rules                                                                                              | `database/tables`, `functions`      |
-| `public`         | The functions the apps call, the new ones among them; and the old tables                                                                             | `database/functions`, `migrations/` |
-| `student_new`    | What `student-submit` and `teacher-cards` call. The files in `database/` say `student_submit`; `scripts/beside-today.mjs` gives it this name on live | `database/functions/student-*.sql`  |
-| `fv_move`        | What moved each class, and keeps the old and new tables alike                                                                                        | `database/move/`                    |
-| `student_submit` | What the two edge functions called before the move                                                                                                   | `migrations/`                       |
-| `fv_private`     | Internal functions, such as the badge-push queries                                                                                                   | `migrations/`                       |
+| Schema           | What it holds                                                                                                                                        | Its source                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `fv`             | The new tables, and the functions that keep their rules                                                                                              | `database/tables`, `functions`        |
+| `public`         | The functions the apps call, the new ones among them; and the old tables                                                                             | `database/functions`, `database/old/` |
+| `student_new`    | What `student-submit` and `teacher-cards` call. The files in `database/` say `student_submit`; `scripts/beside-today.mjs` gives it this name on live | `database/functions/student-*.sql`    |
+| `fv_move`        | What moved each class, and keeps the old and new tables alike                                                                                        | `database/move/`                      |
+| `student_submit` | What the two edge functions called before the move                                                                                                   | `database/old/`                       |
+| `fv_private`     | Internal functions, such as the badge-push queries                                                                                                   | `database/old/`                       |
 
 - **Access.** Nobody signed in has any right on `fv`. The apps call functions in `public` that ask first who is calling and what their place in the class allows (`fv.may`). A visitor can run none of them. `database/tests/access.test.mjs` and `work-access.test.mjs` hold this.
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).

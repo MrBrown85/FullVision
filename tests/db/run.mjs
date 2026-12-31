@@ -2,7 +2,7 @@
 /*
  * The security rule tests: on a database rebuilt from the repo, one teacher
  * can neither read nor change another teacher's rows, and a visitor who is
- * not signed in can do nothing. See docs/database-rebuild.md.
+ * not signed in can do nothing. See database/old/README.md.
  *
  *   DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres npm run test:db
  *

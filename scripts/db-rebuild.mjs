@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Rebuilds FullVision's database structure on an EMPTY local PostgreSQL 17,
- * from the repo alone. See docs/database-rebuild.md.
+ * from the repo alone. See database/old/README.md.
  *
  *   DATABASE_URL=postgresql://postgres@127.0.0.1:54417/fv_rebuild node scripts/db-rebuild.mjs [--check]
  *   node scripts/db-rebuild.mjs --import db-baseline.out
@@ -82,7 +82,7 @@ export const KNOWN_DIFFERENCES = [
 
 export const HEADER =
   "-- Printed by scripts/db-baseline.sql from gradebook-prod's system catalogs.\n" +
-  "-- Don't edit by hand: refresh it with the Database baseline workflow (docs/database-rebuild.md).\n";
+  "-- Don't edit by hand: refresh it with the Database baseline workflow (database/old/README.md).\n";
 
 /* Only a database on this computer. */
 export function isLocalUrl(url) {

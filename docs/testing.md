@@ -10,7 +10,7 @@ Three required checks: `test-and-format` (vitest, the innerHTML audit, the datab
 
 On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 4 (`e2e`). After a merge both run whole, on 8 each. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
-A pull request that changes only `docs/`, top-level `.md` files, `migrations/local-test/` or `.claude/`, or that the same-program proof passes on, skips the browser shards.
+A pull request that changes only `docs/`, top-level `.md` files or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
 ## Before a pull request opens
 
@@ -53,11 +53,10 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Where a new entry goes
 
-One file per entry, so two pull requests never edit the same lines (`docs/decisions/topics/how-we-build.md`). No entry goes in `docs/DECISIONS.md` or `migrations/local-test/README.md`:
+One file per entry, so two pull requests never edit the same lines (`docs/decisions/topics/how-we-build.md`). No entry goes in `docs/DECISIONS.md`:
 
 - A decision: its topic's page in `docs/decisions/topics/`, edited in place (`docs/decisions/README.md`). This one is shared; keep the edit to its own points.
 - A feature with work left: `docs/status/short-name.md`, updated in the same pull request as the change.
-- A migration's local rehearsal: `migrations/local-test/sections/YYYY-MM-DD-short-name.md`.
 - A module's globals: `types/globals/<its path>.d.ts`, not `types/globals.d.ts`.
 - A file's size limits: `tests/size-baseline/<its path>.json`.
 - What the new app's pages share (the Mac's lists, routes, icons): `docs/new-code.md`, "Lists Every Page Adds To".
@@ -180,7 +179,7 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `live-site.yml` checks fullvision.ca after each push to `production` and nightly at 10:30 UTC. It never gates; a failure opens or updates one GitHub issue (`scripts/live-report.mjs`). Read a red `live-site` run before anything else after a release.
 
-`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`docs/database-rebuild.md`, "The load test").
+`load-nightly.yml` runs the load test on a small made-up copy, never the live database, nightly at 09:00 UTC; it opens an issue if a class opens or a mark saves too slowly (`database/old/README.md`, "The Local Copy").
 
 `real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). Its two halves run side by side and each has its own issue: `live-app` (`npm run test:saves:new`) is the app fullvision.ca serves, and `old-app` (`npm run test:saves`) the one it replaced. Before a release, read `live-app`; a green `old-app` says nothing about it.
 

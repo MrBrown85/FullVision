@@ -1,5 +1,5 @@
 -- Printed by scripts/db-baseline.sql from gradebook-prod's system catalogs.
--- Don't edit by hand: refresh it with the Database baseline workflow (docs/database-rebuild.md).
+-- Don't edit by hand: refresh it with the Database baseline workflow (database/old/README.md).
 fv_private.audio_read_allowed(p_name text) 044bc0dd7907b077abc46371f3a938ca 630
 fv_private.badge_push_call() 9fd35b6142260decaddc79e2542e7405 2918
 fv_private.badge_push_check() c298449ddc006e6d4050f0ee2d448469 734
