@@ -6,42 +6,35 @@
  */
 import './setup-mobile.js';
 import { parseHTML } from 'linkedom';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 import { hideWords } from '../teacher-mobile/observe-notes.ts';
 import { toggle } from '../teacher-mobile/private-words.ts';
 
-const CID = 'test';
-const at = day => `2026-10-${day}T18:00:00.000Z`;
-const NOTES = [
-  {
-    id: 'c1',
-    text: 'Secret concern',
-    sentiment: 'concern',
-    followUps: [{ id: 'f1', text: 'Secret call', date: '2026-10-12' }],
-  },
-  { id: 'n1', text: 'Secret note', sentiment: 'note' },
-  { id: 'r1', text: 'Secret reflection', sentiment: 'strength', context: 'reflection' },
-  { id: 's1', text: 'Led the lab', sentiment: 'strength' },
-].map((note, i) => ({ studentId: 'stu1', dims: [], created: at(10 + i), ...note }));
-const MOCKS = {
-  getStudents: () => [{ id: 'stu1', firstName: 'Cece', lastName: 'Adams', preferred: '', designations: [] }],
-  sortStudents: all => all,
-  displayName: ({ firstName, lastName }) => `${firstName} ${lastName}`,
-  getAllQuickObs: () => NOTES,
-  getStudentQuickObs: () => NOTES,
-  getActiveCourse: () => CID,
-};
-const saved = {};
+const CID = 'fern-class';
+const note = (id, words, more, day) => [
+  'observation',
+  id,
+  { student: 'cece', words, day: `2026-10-${day}`, tags: [], ...more },
+];
+const THINGS = [
+  ...studentNamed('cece', 'Cece', 'Adams'),
+  note('c1', 'Secret concern', { type: 'concern' }, 10),
+  ['followup', 'f1', { observation: 'c1', kind: 'called_home', words: 'Secret call' }],
+  note('n1', 'Secret note', { type: 'note' }, 11),
+  note('r1', 'Secret reflection', { type: 'strength', context: 'reflection' }, 12),
+  note('s1', 'Led the lab', { type: 'strength' }, 13),
+];
+let saved;
 let page;
-beforeEach(() => {
-  for (const [name, put] of Object.entries(MOCKS)) [saved[name], globalThis[name]] = [globalThis[name], put];
-  standInsChanged();
+beforeEach(async () => {
+  await openOnDoor({ id: CID, fields: { name: 'Science 8', grade: '8' }, things: THINGS });
   hideWords();
-  saved.document = globalThis.document;
+  saved = globalThis.document;
   page = parseHTML('<!doctype html><html><body></body></html>').document;
   globalThis.document = page;
 });
 afterEach(() => {
-  for (const [name, was] of Object.entries(saved)) globalThis[name] = was;
+  globalThis.document = saved;
 });
 
 const draw = html => (page.body.innerHTML = html);
@@ -76,12 +69,12 @@ it('Show says that note’s words and no other’s, Hide takes them back, and th
 
 it('a student’s page and their open concerns hide them too', () => {
   draw(
-    MObserve.studentCards(CID, 'stu1')
+    MObserve.studentCards(CID, 'cece')
       .map(({ html }) => html)
       .join(''),
   );
   expect(said()).not.toContain('Secret');
-  draw(MStudentDetail.concernsSheetHtml(CID, 'stu1'));
+  draw(MStudentDetail.concernsSheetHtml(CID, 'cece'));
   expect(page.querySelector('.m-sp-concern-text').textContent).toContain('Hidden on screen.');
   expect(said()).not.toContain('Secret');
 });
@@ -90,7 +83,7 @@ it('the sheet that edits one keeps its box and its follow-ups hidden until Show'
   let sheet = '';
   const present = MComponents.presentSheet;
   MComponents.presentSheet = html => (sheet = html);
-  MObserve.presentEditObsSheet(CID, 'stu1', 'c1');
+  MObserve.presentEditObsSheet(CID, 'cece', 'c1');
   MComponents.presentSheet = present;
   draw(sheet);
   const box = page.getElementById('m-obs-text');

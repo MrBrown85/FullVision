@@ -1,4 +1,4 @@
-// What the card on a Class Average says. The web's card and the Mac's both ask here.
+// What the card on a Class Average says. The web's card and the app's both ask here.
 import { readAssessment } from '../../../data-api/assessments.ts';
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import type { ClassFigure, Completion, LevelCount, Span, Standing } from '../../../data-api/results.ts';
@@ -31,7 +31,7 @@ export const spanFigures = ({ median, lowest, highest, range }: Span, isPoints: 
     : [{ name: 'Range', value: range }]),
 ];
 
-/** The card whole, for a screen in another engine: the Mac's. */
+/** The card whole, for a screen in another engine: the app's. */
 export interface AverageCardShown {
   readonly average: ClassFigure;
   /** "25 of 27 scored". */

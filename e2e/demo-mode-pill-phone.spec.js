@@ -8,8 +8,7 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test('each tab shows the pill, and it opens the Demo Mode sheet', async ({ page }) => {
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
+    await page.goto('/login.html?demo=1');
     await page.waitForURL(/teacher-mobile\//);
     await expect(page.locator('#m-loading')).toBeHidden();
     const pill = page.locator('.m-screen .m-tabbar-demo');
@@ -45,10 +44,10 @@ test.describe('phone', () => {
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet.getByRole('button', { name: 'Create an Account' })).toBeVisible();
 
-    // Unsent changes stop Sign In inside the sheet.
-    await page.evaluate(() => {
-      window.signOut = async () => ({ unsent: 1 });
-    });
+    // A change from before December 29 2026 that never went stops Sign In inside the sheet.
+    await page.evaluate(() =>
+      localStorage.setItem('fv-sync-queue-v1', '{"entries":[{"id":"one","endpoint":"upsert_score","payload":{}}]}'),
+    );
     await sheet.getByRole('button', { name: 'Sign In' }).click();
     await expect(sheet).toContainText('Unsent Changes');
     await expect(sheet).toContainText(

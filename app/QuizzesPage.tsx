@@ -24,7 +24,7 @@ export function QuizzesPage() {
   const isWaiting = useDoor(isLocked);
   const navigate = useNavigate();
   useTitle('FullVision — Quiz');
-  const named = classes.find(({ id, firstId }) => id === asked.course || firstId === asked.course);
+  const named = classes.find(({ id }) => id === asked.course);
   const classId = named?.id ?? open;
   useLinkedClass(classId === open ? null : classId);
   const assessmentId = asked.open;

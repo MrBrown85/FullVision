@@ -30,6 +30,7 @@ import {
   withStyle,
   withTag,
 } from '../model/rubricEdit.ts';
+import { openMadeClasses } from '../../../tests/helpers/made-class.ts';
 
 const [plan, ask] = [toLinkedTagId('plan'), toLinkedTagId('ask')];
 const words = { 4: 'All', 3: 'Most', 2: 'Some', 1: 'Few' };
@@ -86,7 +87,8 @@ it('keeps what was typed when the style changes, but not levels of its own on Si
   expect(rowAt(single, 0).words).toEqual(words);
 });
 
-it('moves words and boxes with their level (R1 to R3, R6)', () => {
+it('moves words and boxes with their level (R1 to R3, R6)', async () => {
+  await openMadeClasses({ id: 'sci8', fields: { levelOrder: 'asc' }, students: [] });
   const typed = withRow(blank, first.id, row => ({ ...withBox(row, 4), words }));
   const five = withLevel(toClassId('sci8'), typed, { k: 1, isAfter: false });
   expect(five.levels?.map(({ name }) => name)).toEqual([

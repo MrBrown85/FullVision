@@ -37,20 +37,15 @@ export const CompetencyWording = (function () {
     4: 'The student demonstrates a sophisticated understanding of the concepts and competencies relevant to the expected learning.',
   };
 
-  /* One competency's wording at a level (1–4): the teacher's own (the
-     descriptor bank, keyed by RubricDraft.competencyKey), else the bank's
-     (shared/bank-proficiency.js), else the general wording. skipOwn: the
-     wording the teacher's own replaces. { text, ready }: ready is false
-     while a bank competency's wording hasn't loaded. */
-  function levelWording(tag: Partial<FvTag> | null | undefined, level: number, skipOwn?: boolean) {
-    var own =
-      !skipOwn && tag && typeof getCompetencyDescriptor === 'function' && typeof RubricDraft !== 'undefined'
-        ? getCompetencyDescriptor(RubricDraft.competencyKey(tag)) || {}
-        : {};
+  /* One competency's wording at a level (1–4): the bank's
+     (shared/bank-proficiency.js), else the general wording.
+     { text, ready }: ready is false while a bank competency's wording
+     hasn't loaded. */
+  function levelWording(tag: Partial<FvTag> | null | undefined, level: number) {
     var bank = window.BANK_PROFICIENCY;
     var i = bank && tag && tag.bank_id ? bank.ids[tag.bank_id] : null;
     var set = i != null ? bank.levels[i] : null;
-    var text = (own[level] && String(own[level]).trim()) || (set && set[level - 1]) || GENERAL[level] || '';
+    var text = (set && set[level - 1]) || GENERAL[level] || '';
     return { text: text, ready: !(tag && tag.bank_id && !bank) };
   }
 
@@ -121,28 +116,12 @@ export const CompetencyWording = (function () {
     };
   }
 
-  /* The lines as markup: "Developing: …", "Proficient means: …" (the I Can
-     statements, joined by ·), "Next step: …"; a line with nothing to say is
-     left out. '' with no lines. */
-  function html(l: { word: string; descriptor: string; iCans: string[]; next: string } | null) {
-    if (!l) return '';
-    var out = [];
-    // html-safe: the level word is fixed; descriptor, I Can and step through esc
-    if (l.descriptor) out.push('<span class="cw-line"><b>' + esc(l.word) + ':</b> ' + esc(l.descriptor) + '</span>');
-    if (l.iCans.length)
-      out.push('<span class="cw-line"><b>Proficient means:</b> ' + l.iCans.map(esc).join(' · ') + '</span>');
-    if (l.next) out.push('<span class="cw-line"><b>Next step:</b> ' + esc(l.next) + '</span>');
-    return out.join('');
-  }
-
   return {
     lines: lines,
-    html: html,
     nextStep: nextStep,
     sentence: _sentence,
     levelWording: levelWording,
     loadBank: loadBank,
-    GENERAL: GENERAL,
   };
 })();
 

@@ -1,4 +1,4 @@
-// The iPhone's Add Work. It is the Mac's, held in the same place, but for this: the named pieces of a scan are checked
+// The iPhone's Add Work. It is held in the same place as the rest here, and the named pieces of a scan are checked
 // before they leave it, so the teacher can go back and cut it again; and a name read off a page is offered.
 import { matchFileName } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';

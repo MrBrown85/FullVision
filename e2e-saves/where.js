@@ -3,10 +3,7 @@
 
 const LIVE = 'novsfeqjhbleyyaztmlh';
 
-/** Whether the app is built on the new layer (scripts/new-door.mjs), and saves to the new database (new/). */
-export const IS_NEW = process.env.FV_LAYER === 'new';
-
-/** The made-up teacher (seed.sql). */
+/** The made-up teacher. */
 export const TEACHER = 'teacher.saves@example.com';
 
 /** What the app is built with. It takes only an https address: nothing goes out to this one, since the tests answer it
@@ -17,8 +14,8 @@ export const SERVER = notLive({
   password: 'made-up-for-this-computer',
 });
 
-/** Where the web app is served from. Each layer has its own, so a run of each can go at once. */
-export const PORT = Number(process.env.PORT) || (IS_NEW ? 9457 : 9447);
+/** Where the web app is served from. */
+export const PORT = Number(process.env.PORT) || 9457;
 /** Where the student page is served from: one door past the web app's. */
 export const STUDENT_PORT = PORT + 1;
 export const STUDENT_PAGE = `http://localhost:${STUDENT_PORT}`;

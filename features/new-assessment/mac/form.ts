@@ -11,7 +11,6 @@ import { factoredHint } from '../model/factor.ts';
 import { countsToward } from '../model/foot.ts';
 import type { AssessmentForm } from '../model/form.ts';
 import { goneWords } from '../model/form.ts';
-import { LABELS } from '../model/labels.ts';
 import { heldForm } from '../model/page.ts';
 import { scoredNote } from '../model/questions.ts';
 import type { Readiness } from '../model/ready.ts';
@@ -20,7 +19,6 @@ import type { CompetenciesShown, CoreShown, FormChoice, KindsShown } from './cho
 import { categoriesOf, competenciesOf, coreOf, kindsOf, modulesOf } from './choices.ts';
 import type { ClassesShown, StudentsShown } from './people.ts';
 import { classesOf, studentsOf } from './people.ts';
-import { quizHeld } from './quizOn.ts';
 import type { ScoringShown } from './scoring.ts';
 import { scoringOf } from './scoring.ts';
 import type { HandoutsShown, WorkAskedShown } from './work.ts';
@@ -69,11 +67,8 @@ export interface FormShown {
   readonly showsFactored: boolean;
   readonly competencies: CompetenciesShown | null;
   readonly core: readonly CoreShown[];
-  /** What students send. Null where a quiz takes its place. */
+  /** What students send. */
   readonly work: WorkAskedShown | null;
-  readonly hasQuiz: boolean;
-  /** Why Max Points can't be typed: a quiz sets it. '' when it can. */
-  readonly pointsSetBy: string;
   readonly countsStrong: string;
   readonly countsRest: string;
   /** What has left the class since, in words. */
@@ -133,12 +128,10 @@ function footOf(form: AssessmentForm, said: string, isLost: boolean) {
 
 /** Null while no form is open. */
 export function readFormShown(): FormShown | null {
-  const before = heldForm()?.form;
-  const quiz = before && quizHeld(before);
   const held = heldForm();
-  if (!held || !quiz) return null;
+  if (!held) return null;
   const { form, stopped, said } = held;
-  const isLost = quiz.isTyped || isFilledIn(quiz.own.draft, form.first);
+  const isLost = isFilledIn(form.draft, form.first);
   const { classId, draft, editing } = form;
   return {
     ...aboutClass(classId, isLost),
@@ -157,8 +150,6 @@ export function readFormShown(): FormShown | null {
     showsFactored: draft.showsFactored,
     competencies: competenciesOf(form),
     core: coreOf(form),
-    work: quiz.hasCard ? null : workAskedOf(form, quiz.isTakenOff),
-    hasQuiz: quiz.hasCard,
-    pointsSetBy: quiz.isTied ? LABELS.quizSetsPoints : '',
+    work: workAskedOf(form),
   };
 }

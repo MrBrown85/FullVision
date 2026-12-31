@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { toClassId } from '../../../data-api/ids.ts';
 import { planTerms, saveTerms } from '../../../data-api/saveTerms.ts';
+import { openMadeClasses } from '../../../tests/helpers/made-class.ts';
 import { askTerms, termsSavedSays } from '../model/askTerms.ts';
 
 const one = toClassId('c1');
@@ -24,6 +25,8 @@ it('says which classes took the terms and which did not, and nothing when all di
 });
 
 it('saves nothing to a class that isn’t theirs, nor to the others asked for with it', async () => {
+  const lent = { fields: { name: 'Lent 8' }, students: [], role: 'view' } as const;
+  await openMadeClasses({ ...lent, id: one }, { id: two, fields: { name: 'Own 8' }, students: [] });
   const plan = await planTerms(one, [], [two]);
   const notSaved = [
     { classId: one, why: 'not allowed' },

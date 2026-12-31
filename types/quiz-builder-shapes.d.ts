@@ -104,92 +104,9 @@ interface QzBody {
   picture?: string;
 }
 
-/** One competency of the piece, as the form ticks it. */
-interface QzTag {
-  id: string;
-  code: string;
-  name: string;
-}
-
-/** What calc.js quizSuggestions answers for one student's tries. */
-type QzSuggestions = ReturnType<typeof import('../shared/calc.ts').quizSuggestions>;
-
-/** One competency (or the points) cell of a student's row on the results screen, with what the screen adds. */
-type QzCell = QzSuggestions['competencies'][number] & {
-  held: { level: number; mod: number; outOf?: number | null } | null;
-  suggested: { level: number; mod: number } | null;
-  shown: { level: number; mod: number } | null;
-  changed: boolean;
-  newer: boolean;
-};
-
-/** One student on the results screen (shared/quiz-model.ts). */
-interface QzResultsStudent {
-  sid: string;
-  name: string;
-  first: string;
-  status: string | null;
-  locked: boolean;
-  row: { sent: number; tries: QuizTryRow[]; in_progress: boolean; reopened: boolean };
-  sug: QzSug;
-  cells: QzCell[];
-  heldPoints: { value: number | null; outOf: number | null | undefined } | null;
-  confirmed: QuizTryRow | null;
-  changedSince: boolean;
-}
-
-/** What a student gave for one question of a sent try, as list_quiz_tries answers it. */
-type QzTryAnswer = CalcQuizAnswer & { before_change?: boolean };
-
-/** The teacher's review of one answer of a try: Change Points, Count As Right, Doesn't Count, Full Points, and the comment. */
-type QzReview = CalcQuizReview & { note_only_me?: boolean };
-
-/** A fix a student sent for one answer after the quiz came back. */
-type QzFixSent = CalcQuizFix & { why?: string | null };
-
 /** What confirm_quiz keeps for a counted try: its points and how each question went. */
 interface QzMarked {
   earned: number;
   possible: number;
   questions?: Record<string, CalcQuizMark>;
-}
-
-/** One sent try as list_quiz_tries gives it. */
-interface QuizTryRow {
-  attempt_id: string;
-  try: number;
-  sent_at?: string;
-  marked?: QzMarked | null;
-  answers?: QzTryAnswer[];
-  reviews?: QzReview[];
-  fixes?: QzFixSent[];
-}
-
-/** One try as calc.js's quizSuggestions marks it (_quizMarkTry): points, how each question went, and what waits. */
-type QzMarkedTry = CalcQuizTryMark;
-
-/** What quizSuggestions answers for one student's tries, with its tries as calc.js marks them. */
-type QzSug = Omit<QzSuggestions, 'tries' | 'counted'> & { tries: QzMarkedTry[]; counted: QzMarkedTry | null };
-
-/** What the results screen draws (shared/quiz-model.ts). */
-interface QzResultsModel {
-  cid: string;
-  aid: string;
-  a: FvAssessment;
-  points: boolean;
-  quiz: NonNullable<QuizReply['quiz']>;
-  questions: QuizQuestion[];
-  tags: QzTag[];
-  students: QzResultsStudent[];
-  sent: number;
-  toAssess: number;
-}
-
-/** One student's entry of list_quiz_tries. */
-interface QzTriesStudent {
-  enrollment_id: string;
-  sent: number;
-  in_progress: boolean;
-  reopened: boolean;
-  tries: QuizTryRow[];
 }

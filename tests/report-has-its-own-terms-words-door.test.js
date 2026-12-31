@@ -7,13 +7,12 @@ import { parseHTML } from 'linkedom';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'fern-class';
 const ASH = '10000000-0000-4000-8000-000000000001';
 let app;
 beforeAll(async () => {
-  useDoor();
   app = {
     ...(await import('../features/print-reports/model/report.ts')),
     ...(await import('../features/print-reports/tests/made.ts')),

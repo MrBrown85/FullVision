@@ -96,7 +96,7 @@ Help is written in textbook register: neutral, precise and short, in the words a
 - State conditions plainly ("If a class already exists, …"). Use the passive where the actor is obvious ("These can be changed later in Class Settings.").
 - No "you", "let's" or "we", no questions, exclamations, reassurance or filler.
 - A picture for every step, one Next box. No email address anywhere: the footer's Report a Problem link opens the form in the app.
-- Student names come only from the Demo Mode sample class (`shared/seed-data.js`).
+- Student names come only from the Demo Mode sample class (`data-api/sampleClass.json`).
 
 ## The Walk
 

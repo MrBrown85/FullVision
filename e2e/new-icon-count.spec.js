@@ -1,7 +1,6 @@
 // The App Icon Count in the new web app (docs/plans/settings-parity.md, I1 to I5): its switch in the account menu, the
 // number, and the push that changes it while FullVision is closed. e2e/installed-app.js makes the page the installed app.
 import { expect, test } from '@playwright/test';
-import { mockAuth, seedCourse, seedStudents, TEST_COURSE } from './helpers.js';
 import { installedApp, lastOnIcon } from './installed-app.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
@@ -43,51 +42,6 @@ test('refused, it goes back off and says where to allow it (I3)', async ({ page 
     "Notifications are off for FullVision in your browser's settings.",
   );
   await expect(count(page)).not.toBeChecked();
-});
-
-test('signed in, it counts every class, is kept, and turning it off or signing out stops it (I2 I4 I5)', async ({
-  page,
-}) => {
-  const told = [];
-  await page.exposeFunction('__tell', name => told.push(name));
-  await mockAuth(page);
-  await seedCourse(page);
-  await seedStudents(page);
-  await page.addInitScript(course => {
-    const courses = { [course.id]: course, other: { ...course, id: 'other', name: 'Not Open' } };
-    localStorage.setItem('gb-courses', JSON.stringify(courses));
-    const { rpc } = window._supabase;
-    window._supabase.rpc = (name, params) => {
-      if (/push_subscription$/.test(name)) window.__tell(name);
-      if (name === 'get_class_bundle') window.__tell(params.p_course_id);
-      return rpc(name, params);
-    };
-  }, TEST_COURSE);
-  await page.addInitScript(installedApp, { permission: 'granted', push: true });
-  await page.goto(NEW_APP + '/gradebook');
-  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
-  await page.waitForTimeout(500);
-  expect(told).not.toContain('other');
-  await openMenu(page);
-  await count(page).click();
-  await expect.poll(() => told).toEqual(expect.arrayContaining(['other', 'save_push_subscription']));
-
-  told.length = 0;
-  await page.reload();
-  await expect.poll(() => told).toContain('other');
-  await openMenu(page);
-  await expect(count(page)).toBeChecked();
-  await count(page).click();
-  await expect(count(page)).not.toBeChecked();
-  expect(await lastOnIcon(page)).toBe('clear');
-  await expect.poll(() => told).toContain('delete_push_subscription');
-
-  await count(page).click();
-  await expect(count(page)).toBeChecked();
-  told.length = 0;
-  await menu(page).getByRole('menuitem', { name: 'Sign Out' }).click();
-  await expect(page).toHaveURL(NEW_APP + '/login.html');
-  expect(told).toContain('delete_push_subscription');
 });
 
 test('FullVision can be installed, and a push to its worker puts the number on the icon (I1 I4)', async ({

@@ -1,7 +1,6 @@
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { use, useEffect, useEffectEvent, useLayoutEffect } from 'react';
 import type { StudentQuestion } from '../data-api/asking.ts';
-import { firstIdOf } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { leaveArchived, openClass } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
@@ -31,7 +30,7 @@ export function DashboardPage() {
     if (!isOpening) leaveArchived();
   }, [isOpening, classId]);
   if (isOpening) return <Opening />;
-  return classId && <ClassDashboard key={firstIdOf(classId)} classId={classId} {...kept} />;
+  return classId && <ClassDashboard key={classId} classId={classId} {...kept} />;
 }
 
 const waysFrom = (course: ClassId): Ways => ({

@@ -81,13 +81,3 @@ export async function appFetch(input: RequestInfo | URL, init: RequestInit): Pro
   }
   return answer;
 }
-
-/** What the sync dot says while this copy is too old, or null (shared/data.js, getSyncDotState). */
-export function appOldDotState() {
-  if (!AppLevel.needs) return null;
-  const waiting = window.v2Queue && window.v2Queue.stats().queued > 0;
-  return {
-    status: 'error',
-    title: waiting ? 'FullVision was updated — reload to save your changes' : 'FullVision was updated — reload it',
-  };
-}

@@ -40,7 +40,6 @@
     ],
 
     "house/layers": "error",
-    "house/start-layer": "error",
     "house/no-global": "error",
     "house/named-ids": "error",
     "house/no-raw-html": "error",

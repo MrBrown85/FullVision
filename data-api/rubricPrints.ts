@@ -1,19 +1,35 @@
 // Which students' rubrics have been printed, and which have changed since. A print keeps a fingerprint of what the sheet
-// showed. It is made exactly as today's app makes it (teacher/rubric-print.ts), so both agree on every device.
+// showed. It is made exactly as today's app makes it (data-api/rubricPrints.ts), so one printed there still reads as printed.
 import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { listOf, textOf } from './check.ts';
+import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getRubricPrint, setRubricPrints } from '../shared/data-rubrics.ts';
-import { GradeState } from '../shared/grade-state.ts';
+import type { Cell } from './marks.ts';
+import { layer } from './parts.ts';
+import { keepPress } from './pressed.ts';
 import type { SheetStudent } from './printable.ts';
-import { canPrint, readSheetStudents } from './printable.ts';
-import { asHandout, readWorked } from './rubricSheets.ts';
-import { hasDraft, returnGrades } from './returns.ts';
-import { remember } from './undo.ts';
+import { readSheetStudents } from './printable.ts';
+import { hasDraft, readToReturn, returnGrades } from './returns.ts';
+import { workedOn } from './sheetMarks.ts';
+import { holdsGrades } from './standing.ts';
+
+/** unscored: nothing to print. changed: the sheet would show something else now. */
+export type PrintStands = 'unscored' | 'unprinted' | 'printed' | 'changed';
+
+export interface PrintedStudent extends SheetStudent {
+  readonly stands: PrintStands;
+  /** "Oct 30", when it was last printed. '' for never. */
+  readonly day: string;
+  /** The moment, to put them in order. */
+  readonly printedAt: string;
+}
+
+/** Drafts a print would leave out. */
+export interface DraftsLeftOut {
+  readonly count: number;
+  /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
+  readonly who: string;
+  readonly students: readonly StudentId[];
+}
 
 /** cyrb53, as 14 hex digits: it only tells one sheet's words from another's. */
 function hashOf(text: string): string {
@@ -30,81 +46,53 @@ function hashOf(text: string): string {
 }
 
 /** '' with no level on it. */
-const fingerprint = asHandout((classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): string => {
-  const worked = readWorked(classId, assessmentId, studentId);
+function fingerprint(cell: Cell): string {
+  const worked = workedOn(cell);
   if (!worked?.rows.some(({ level }) => level > 0)) return '';
+  const { rows, value, feedback, ticked, status } = worked;
   return hashOf(
     JSON.stringify({
-      rows: worked.rows.map(({ row, level, mod, isMixed }) => [
-        row.id,
-        level,
-        mod,
-        isMixed ? 1 : 0,
-        row.comment,
-        row.beyond,
-      ]),
-      overall: worked.value,
-      feedback: worked.feedback,
-      ticked: [...worked.ticked].sort(),
-      status: worked.status,
+      // The 0: competencies at different levels on one row, which a row here never has.
+      rows: rows.map(({ row, level, mod }) => [row.id, level, mod, 0, row.comment, row.beyond]),
+      overall: value,
+      feedback,
+      ticked: [...ticked].sort(),
+      status,
     }),
   );
-});
-
-/** unscored: nothing to print. changed: the sheet would show something else now. */
-export type PrintStands = 'unscored' | 'unprinted' | 'printed' | 'changed';
-
-export interface PrintedStudent extends SheetStudent {
-  readonly stands: PrintStands;
-  /** "Oct 30", when it was last printed. '' for never. */
-  readonly day: string;
-  /** The moment, to put them in order. */
-  readonly printedAt: string;
 }
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric' });
 
-function standOf(
-  classId: ClassId,
-  assessmentId: AssessmentId,
-  studentId: StudentId,
-): Pick<PrintedStudent, 'stands' | 'day' | 'printedAt'> {
-  const print = getRubricPrint(classId, studentId, assessmentId);
-  const day = print ? dayFormat.format(new Date(print.at)) : '';
-  const now = fingerprint(classId, assessmentId, studentId);
-  const printed = { day, printedAt: print?.at ?? '' };
+function standOf(cell: Cell): Pick<PrintedStudent, 'stands' | 'day' | 'printedAt'> {
+  const print = layer().printed.last(cell.classId, { work: cell.assessmentId }).get(cell.studentId);
+  const printed = { day: print ? dayFormat.format(new Date(print.printedAt)) : '', printedAt: print?.printedAt ?? '' };
+  const now = fingerprint(cell);
   if (!now) return { stands: 'unscored', ...printed };
   return { stands: print ? (print.hash === now ? 'printed' : 'changed') : 'unprinted', ...printed };
 }
 
 /** The class by last name, and where each student's rubric stands. */
-export const readPrints = asHandout((classId: ClassId, assessmentId: AssessmentId): readonly PrintedStudent[] =>
+export const readPrints = kept((classId: ClassId, assessmentId: AssessmentId): readonly PrintedStudent[] =>
   readSheetStudents(classId, assessmentId).map(student => ({
     ...student,
-    ...standOf(classId, assessmentId, student.id),
+    ...standOf({ classId, studentId: student.id, assessmentId }),
   })),
 );
 
 /** Where one student's print stands, for the mark beside their name. Only one that was printed is worked out. Null for
-    none, and while the class's returned grades haven't loaded. */
+    none. */
 export const readPrintMark = kept(
   (
     classId: ClassId,
     assessmentId: AssessmentId,
     studentId: StudentId,
   ): Pick<PrintedStudent, 'stands' | 'day'> | null => {
-    if (!getRubricPrint(classId, studentId, assessmentId) || !canPrint(classId)) return null;
-    const { stands, day } = standOf(classId, assessmentId, studentId);
+    if (!layer().printed.last(classId, { work: assessmentId }).has(studentId)) return null;
+    const { stands, day } = standOf({ classId, studentId, assessmentId });
     return { stands, day };
   },
 );
-
-type Prints = Parameters<typeof setRubricPrints>[2];
-
-function setPrints(classId: ClassId, assessmentId: AssessmentId, prints: Prints): void {
-  setRubricPrints(classId, assessmentId, prints);
-  noteChoice();
-}
 
 /** Marks each student with something scored as printed now. Null when there was nobody to mark. */
 export function markPrinted(
@@ -113,41 +101,18 @@ export function markPrinted(
   studentIds: readonly StudentId[],
 ): { readonly count: number; readonly change: ChangeId } | null {
   if (!may(classId, 'edit')) return null;
-  const at = new Date().toISOString();
-  const marks = studentIds.flatMap(sid => {
-    const hash = fingerprint(classId, assessmentId, sid);
-    return hash ? { sid, hash, at } : [];
+  const marks = studentIds.flatMap(student => {
+    const hash = fingerprint({ classId, studentId: student, assessmentId });
+    return hash ? { student, hash } : [];
   });
   if (!marks.length) return null;
-  const before: Prints = marks.map(({ sid }) => ({ sid, hash: null, ...getRubricPrint(classId, sid, assessmentId) }));
-  setPrints(classId, assessmentId, marks);
-  const change = remember({
-    classId,
-    cell: null,
-    isApart: true,
-    stands: () => marks.every(({ sid }) => getRubricPrint(classId, sid, assessmentId)?.at === at),
-    takeBack: () => {
-      setPrints(classId, assessmentId, before);
-      return () => {
-        setPrints(classId, assessmentId, marks);
-        return true;
-      };
-    },
-  });
-  return { count: marks.length, change };
+  const made = layer().printed.keepRubrics(classId, assessmentId, marks);
+  return { count: marks.length, change: keepPress({ classId, cell: null, isApart: true }, [made]) };
 }
 
 /** For a student who was away when the sheets went back. */
 export function markNotPrinted(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): void {
-  if (may(classId, 'edit')) setPrints(classId, assessmentId, [{ sid: studentId, hash: null }]);
-}
-
-/** Drafts a print would leave out. */
-export interface DraftsLeftOut {
-  readonly count: number;
-  /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
-  readonly who: string;
-  readonly students: readonly StudentId[];
+  if (may(classId, 'edit')) layer().printed.removeRubric(classId, assessmentId, studentId);
 }
 
 /** Null when there are none, or the class shows each grade as it is saved. */
@@ -156,10 +121,8 @@ export function readDraftsLeftOut(
   assessmentId: AssessmentId,
   studentIds: readonly StudentId[],
 ): DraftsLeftOut | null {
-  if (!GradeState.holds(getReturnSettings(classId))) return null;
-  const students = listOf(GradeState.draftsReturned(classId, assessmentId, [...studentIds])).map(toStudentId);
-  if (!students.length) return null;
-  return { count: students.length, who: textOf(GradeState.draftsSentence(classId, students)), students };
+  const waiting = holdsGrades(classId) ? readToReturn(classId, assessmentId, studentIds) : null;
+  return waiting && { count: waiting.students.length, who: waiting.who, students: waiting.students };
 }
 
 /** Returns them. False when any is still a draft: then nothing may print. */

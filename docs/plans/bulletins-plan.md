@@ -49,7 +49,7 @@ A web page, text file or EPUB on a bulletin (its own slice, if Colin wants it). 
 ## For Colin, not started
 
 1. Assignment-card links open at once; only links inside a handout ask first. Making cards ask too changes behaviour for every student.
-2. `student_submit.seen` has no hourly limit and does not check that a piece was returned (`migrations/2026110904_student_sessions_page.sql`). It shows nothing to anyone; tighten it when that function is next opened.
+2. `student_submit.seen` has no hourly limit and does not check that a piece was returned (the old tables' function, `database/old/30-functions.sql`). It shows nothing to anyone; tighten it when that function is next opened.
 3. The app's blue button (#007aff with white) measures 4.02 to 1, under the 4.5 to 1 line; the boards use #0066cc. Its own small change.
 4. The district privacy officer: Bulletins record what each student has seen and, later, answered and wrote. Whether to ask before real classes use polls and sentences is his.
 

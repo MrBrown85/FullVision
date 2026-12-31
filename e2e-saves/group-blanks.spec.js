@@ -2,7 +2,6 @@
 // Nov 25, 2026), and a student whose pair was graded has one. Both menus that do it, and taking it back, course grades too.
 import { cell, chooseCell, comment, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
 
 const PAIRS = 'Bridge in Pairs';
 const ALONE = 'Reading Check';
@@ -235,8 +234,6 @@ test('a member with only a comment for themselves on a group’s row is passed o
   page,
   database,
 }) => {
-  // Colin, Dec 29, 2026: a comment of the student's own always keeps them out. Today's app marks this one.
-  test.skip(!IS_NEW, 'today’s app counts such a comment only on a row that is graded for each student');
   const course = await database.call('create_course', {
     p_name: `Rows ${Date.now().toString(36)}`,
     p_grade_level: '8',

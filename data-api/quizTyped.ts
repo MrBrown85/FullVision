@@ -1,11 +1,10 @@
 // What the quiz maker shows of what a teacher has typed: how a key would mark an answer, a number's other forms, an
 // Ordering mixed. It asks nothing of the class.
 import { fieldsOf, textOf } from './check.ts';
-import './layer.ts';
 import type { MadeChoice, MadeNumber, MadeShort } from './quizMade.ts';
 import { acceptedAnswers } from './quizMadeSave.ts';
 import { keyResult } from '../layer/grades/quiz.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { quizNumberFigure, quizNumberFractions } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
 import { askedOf } from './quizAsked.ts';

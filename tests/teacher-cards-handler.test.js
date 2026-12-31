@@ -1009,7 +1009,7 @@ describe('teacher-cards: where the key, Auth and the database come from (index.t
     expect(statements).toHaveLength(1);
     const text = statements[0].replace(/\s+/g, ' ');
     expect(text).toBe(
-      'sql()` select student_submit.issue_cards( ${teacherId}::uuid, ${courseId}::uuid, ${sql().json(items)}::jsonb, ${keyId}::text, ${requestId}::uuid) as r`',
+      'sql()` select student_new.issue_cards( ${teacherId}::uuid, ${classId}::uuid, ${sql().json(items)}::jsonb, ${keyId}::text, ${requestId}::uuid) as r`',
     );
     expect(code).not.toMatch(/sql\(\)\.unsafe/);
     // Its own login, which can run only issue_cards; never the owner's (2026112402).

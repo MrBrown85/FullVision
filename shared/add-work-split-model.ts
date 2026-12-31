@@ -18,7 +18,7 @@ export type ScanGiven = import('../types/strict/L0-05').ScanGiven;
 export const AddWorkSplitModel = (function () {
   'use strict';
 
-  var MAX_PIECE_PAGES = 30; // STUDENT_WORK_MAX_PAGES
+  var MAX_PIECE_PAGES = 30;
   // A page is blank when PhotoShrink.sharpness, measured on the page's
   // thumbnail (400 px, JPEG: the JPEG takes the scanner's noise out), is
   // under this. Made-up scans (Nov 17): blank paper with scanner noise, a
@@ -34,7 +34,7 @@ export const AddWorkSplitModel = (function () {
   /** @typedef {import('../types/strict/L0-05').ScanState} ScanState */
 
   function _maxPiece() {
-    return typeof STUDENT_WORK_MAX_PAGES === 'number' ? STUDENT_WORK_MAX_PAGES : MAX_PIECE_PAGES;
+    return MAX_PIECE_PAGES;
   }
 
   /* ── Names ──────────────────────────────────────────────────── */

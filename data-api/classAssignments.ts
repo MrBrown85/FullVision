@@ -1,44 +1,30 @@
 // A class's assessments as the Assignments page lists them: Drafts too, in the teacher's own order, with what each card
 // counts. The Gradebook's are in assessments.ts, which leaves Drafts out.
-import type { Scoring, Together } from './assessments.ts';
-import { scoringOf } from './assessments.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, CategoryId, ClassId, ModuleId, StudentId } from './ids.ts';
-import { toAssessmentId, toCategoryId, toModuleId } from './ids.ts';
-import './layer.ts';
-import { getAssessmentWeight, pieceTotal } from '../shared/calc.ts';
+import { keysOf } from '../layer/grades/graded-class.ts';
+import { isMissing, isWithheld } from '../layer/limits.ts';
 import {
   categoryTintByIndex,
   CORE_COMPETENCIES,
   formatFactor,
   formatPoints,
-  isDibelsScored,
-  isScoreEntered,
   NEEDS_CATEGORY_LABEL,
   NEEDS_CATEGORY_TIP,
-  scoreTagIds,
   tintText,
 } from '../shared/constants.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { assessmentNeedsCategory, getCategories } from '../shared/data-categories.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { getTagById } from '../shared/data-learning-map.ts';
-import { _safeParseLS } from '../shared/data-local-copies.ts';
-import { getRubricById } from '../shared/data-rubrics.ts';
-import { getAssignmentStatus, isScoreLocked } from '../shared/data-scoring.ts';
-import { getScores } from '../shared/data-shape-upgrades.ts';
-import { getModuleById } from '../shared/data-student-records.ts';
-import { refreshStudentWork } from '../shared/data-student-work.ts';
-import { getDashboardPrefs, saveDashboardPrefs } from '../shared/data-term-ratings.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { GraderWork } from '../shared/grader.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
+import type { Scoring, Together } from './assessments.ts';
+import { scoringIn } from './assessments.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import type { ClassId, StudentId, AssessmentId, CategoryId, ModuleId } from './ids.ts';
+import { gradedPiece } from './movesGrade.ts';
 import { isLocked } from './open.ts';
+import { layer } from './parts.ts';
+import { sendNow } from './sending.ts';
+import { markOn } from './separate.ts';
+import { standOf } from './standing.ts';
 import { everyone } from './students.ts';
-import { holdsGrades, lookForQuizzes } from './waiting.ts';
-
-type Fields = Readonly<Record<string, unknown>>;
+import { draftsAmong, holdsGrades, takesWork, thoseAt, unitsOf } from './waiting.ts';
 
 /** The pill of its category. `weight` is its share of the grade, null when it has none or the one it had is gone. */
 interface CategoryPill {
@@ -100,134 +86,114 @@ export interface Assignment {
   readonly isUngraded: boolean;
 }
 
+type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
+
 /** What a card says of work that needs a category, and why. */
 export const NEEDS_CATEGORY = { name: NEEDS_CATEGORY_LABEL, tip: NEEDS_CATEGORY_TIP } as const;
 
-function categoryOf(classId: ClassId, piece: Fields): CategoryPill | null {
-  if (assessmentNeedsCategory(classId, piece)) return null;
-  const id = piece['categoryId'] || piece['category_id'];
-  const all = listOf(getCategories(classId)).map(fieldsOf);
-  const at = id ? all.findIndex(category => category['id'] === id) : -1;
-  const name = id ? textOf(all[at]?.['name']) || 'Unknown Category' : 'No Category';
+/** One since deleted is not on the work any more, so none is ever gone. */
+function categoryOf(classId: ClassId, { category, scoring }: Work): Assignment['category'] {
+  const all = layer().things.list(classId, 'category');
+  const at = all.findIndex(({ id }) => id === category);
+  const own = all[at];
+  if (!own && all.length && scoring !== 'reading') return null;
+  const name = own ? own.name || 'Unknown Category' : 'No Category';
   const { bg, fg } = categoryTintByIndex(at, name);
+  return { name, fill: bg, words: fg, weight: own?.weight ?? null, isGone: false };
+}
+
+function countsOf(classId: ClassId, { id }: Work, students: readonly StudentId[]): Assignment['counts'] {
+  const cellOf = (studentId: StudentId) => ({ classId, studentId, assessmentId: id });
+  const holds = holdsGrades(classId);
   return {
-    name,
-    fill: bg,
-    words: fg,
-    weight: at < 0 ? null : (numberOf(all[at]?.['weight']) ?? 0),
-    isGone: at < 0 && !!id,
+    missing: students.filter(student => isMissing(markOn(cellOf(student)))).length,
+    toGrade: takesWork(classId, id) ? unitsOf(classId, id, thoseAt(classId, id, students, 'toGrade')) : 0,
+    toReturn: holds ? draftsAmong(classId, id, students).length : 0,
+    returned: holds ? students.filter(student => standOf(cellOf(student)) === 'returned').length : 0,
   };
 }
 
-function countsOf(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): CardCounts {
-  const id = textOf(piece['id']);
-  // A reading benchmark is never returned: GradeState.stateOf gives it no state, so both counts are 0 on it.
-  const returned = studentIds.filter(sid => GradeState.stateOf(classId, sid, id) === GradeState.RETURNED);
-  return {
-    missing: studentIds.filter(sid => getAssignmentStatus(classId, sid, id) === 'NS').length,
-    toGrade: GraderWork.workOn(classId, piece) ? GraderWork.workCounts(classId, id, studentIds).tograde : 0,
-    toReturn: holds ? GraderWork.draftsIn(classId, id, studentIds).length : 0,
-    returned: holds ? returned.length : 0,
-  };
-}
-
-function seekOf(classId: ClassId, piece: Fields): string {
-  const competencies = listOf(piece['tagIds']).flatMap(id => {
-    const { label, code } = fieldsOf(getTagById(classId, textOf(id)));
-    return [textOf(label), textOf(code)];
+function seekOf(classId: ClassId, { title, description, unit, competencies }: Work): string {
+  const { things } = layer();
+  const about = competencies.flatMap(id => {
+    const { name, code } = things.read(classId, 'competency', id) ?? {};
+    return [name ?? '', code ?? ''];
   });
-  const module = piece['moduleId'] ? fieldsOf(getModuleById(classId, textOf(piece['moduleId']))) : {};
-  const words = [piece['title'], piece['description'], module['name']].map(textOf);
-  return [...words, ...competencies].join('\n').toLowerCase();
+  const module = unit ? (things.read(classId, 'unit', unit)?.name ?? '') : '';
+  return [title, description, module, ...about].join('\n').toLowerCase();
 }
 
-function isUngraded(classId: ClassId, piece: Fields, studentIds: readonly StudentId[]): boolean {
-  const rows = listOf(scoreTagIds(piece, classId)).map(textOf);
-  const scores = fieldsOf(getScores(classId));
-  const [id, leftOut] = [textOf(piece['id']), listOf(piece['excludedStudents'])];
-  return studentIds.some(studentId => {
-    if (leftOut.includes(studentId) || isScoreLocked(classId, studentId, id)) return false;
-    const own = listOf(scores[studentId])
-      .map(fieldsOf)
-      .filter(entry => entry['assessmentId'] === id && isScoreEntered(piece, entry));
-    return !rows.every(row => own.some(entry => entry['tagId'] === row));
+function isUngraded(classId: ClassId, { id, leftOut }: Work, students: readonly StudentId[]): boolean {
+  const [grades, at] = [classGrades(classId), gradedPiece(classId, id)];
+  if (!grades || !at) return false;
+  return students.some(student => {
+    if (leftOut.includes(student) || isWithheld(markOn({ classId, studentId: student, assessmentId: id })))
+      return false;
+    const { score, levels } = grades.mark(student, at.piece);
+    return score === null && !keysOf(at.piece).every(key => levels.has(key));
   });
 }
 
-function toAssignment(classId: ClassId, piece: Fields, studentIds: StudentId[], holds: boolean): Assignment {
-  const factor = isDibelsScored(piece) ? 1 : getAssessmentWeight(piece);
-  const rubric: unknown = piece['rubricId'] ? getRubricById(classId, textOf(piece['rubricId'])) : null;
+function toAssignment(classId: ClassId, work: Work, students: readonly StudentId[]): Assignment {
+  const factor = work.scoring === 'reading' ? 1 : work.factor;
+  const { id, title, description, isDraft, assigned, rubric, way } = work;
   return {
-    id: toAssessmentId(piece['id']),
-    title: textOf(piece['title']),
-    description: textOf(piece['description']),
-    isDraft: Boolean(piece['isDraft']),
-    moduleId: piece['moduleId'] ? toModuleId(piece['moduleId']) : null,
-    assigned: textOf(piece['dateAssigned'] || piece['date']).slice(0, 10),
-    due: textOf(piece['dueDate']).slice(0, 10),
-    category: categoryOf(classId, piece),
-    scoring: scoringOf(piece),
-    points: formatPoints(pieceTotal(piece) || 100),
-    rubric: rubric ? textOf(fieldsOf(rubric)['name']) : null,
+    id,
+    title,
+    description,
+    isDraft,
+    moduleId: work.unit,
+    assigned,
+    due: work.due ?? '',
+    category: categoryOf(classId, work),
+    scoring: scoringIn(work),
+    points: formatPoints(gradedPiece(classId, id)?.piece.outOf || 100),
+    rubric: rubric ? (layer().rubrics.read(classId, rubric)?.name ?? null) : null,
     factor: factor === 1 ? '' : formatFactor(factor),
     factorTimes: formatPoints(factor),
-    coreCompetencies: listOf(piece['coreCompetencyIds']).flatMap(code => {
+    coreCompetencies: work.core.flatMap(code => {
       const found = CORE_COMPETENCIES.find(each => each.id === code);
       return found ? [{ code: found.id, name: found.label, colour: found.color, words: tintText(found.color) }] : [];
     }),
-    together: oneOf(piece['collaboration'], ['pair', 'group']),
-    counts: countsOf(classId, piece, studentIds, holds),
-    categoryId:
-      piece['categoryId'] || piece['category_id'] ? toCategoryId(piece['categoryId'] || piece['category_id']) : null,
-    seek: seekOf(classId, piece),
-    isUngraded: isUngraded(classId, piece, studentIds),
+    together: way === 'alone' ? null : way,
+    counts: countsOf(classId, work, students),
+    categoryId: work.category,
+    seek: seekOf(classId, work),
+    isUngraded: isUngraded(classId, work, students),
   };
 }
 
 /** A teacher's drag gives each a place from 1. One never placed has 0, and sits on top, the newest first. */
-function inTheirOrder(pieces: readonly Fields[]): readonly Fields[] {
-  const placeOf = (piece: Fields) => numberOf(piece['display_order']) ?? 0;
-  return [...pieces].sort((a, b) => placeOf(a) - placeOf(b) || textOf(b['date']).localeCompare(textOf(a['date'])));
-}
-
 export const readAssignments = kept((classId: ClassId): readonly Assignment[] => {
-  const studentIds = everyone(classId).map(({ id }) => id);
-  const holds = holdsGrades(classId);
-  const pieces = listOf(getAssessments(classId)).map(fieldsOf);
-  return inTheirOrder(pieces).map(piece => toAssignment(classId, piece, studentIds, holds));
+  const students = everyone(classId).map(({ id }) => id);
+  return [...layer().work.list(classId)]
+    .sort((one, other) => one.position - other.position || other.assigned.localeCompare(one.assigned))
+    .map(work => toAssignment(classId, work, students));
 });
 
-/** Asks the server what students have sent since the class was read, which a hand-in doesn't bring by itself, and counts it
- * as it comes. A refused read leaves the counts as they were. It may be asked often: the data layer reads the work at most
- * every 30 seconds, and a quiz every two minutes. Nothing is asked while the page is locked.
- * The Dashboard's `lookForWork` (data-api/work.ts) replaces it once both are on main. */
+/** Asks the server what students have sent since the class was read. With no answer the counts stay as they were. Nothing
+ * is asked while the page is locked. */
 export async function askForSentWork(classId: ClassId): Promise<void> {
-  if (isLocked()) return;
-  const work = refreshStudentWork(classId);
-  lookForQuizzes(classId);
-  await work;
+  if (!isLocked()) await sendNow(classId).catch(() => undefined); // the sync dot says so
 }
 
-/** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. Until
- * the first is kept there, they are the ones an older FullVision kept on this device, as in today's page. */
+const closedIn = (classId: ClassId): string => `closedModules/${classId}`;
+
+/** The module folders the teacher left closed in this class, kept with their settings. '__none__' is Ungrouped's. */
 export const readClosedModules = kept((classId: ClassId): readonly string[] => {
-  const saved = fieldsOf(fieldsOf(getDashboardPrefs())['closedModules'])[classId];
-  if (Array.isArray(saved)) return saved.map(textOf);
-  const older = fieldsOf(_safeParseLS(`gb-assign-modules-closed-${classId}`, {}));
-  return Object.keys(older).filter(key => older[key]);
+  const closed = layer().own?.choice(closedIn(classId));
+  return Array.isArray(closed) ? closed.filter(key => typeof key === 'string') : [];
 });
 
-/** Keeps a folder closed, or lets it open again, with the teacher's settings. Today's page keeps the same list. */
+/** Keeps a folder closed, or lets it open again, with the teacher's settings. */
 export function keepFolderClosed(classId: ClassId, key: string, isClosed: boolean): void {
   const others = readClosedModules(classId).filter(each => each !== key);
-  const all = fieldsOf(fieldsOf(getDashboardPrefs())['closedModules']);
-  const closedModules = { ...all, [classId]: isClosed ? [...others, key] : others };
-  saveDashboardPrefs({ closedModules }, { closedModules: { [classId]: true } });
-  noteChoice(); // on a full disk the data layer keeps the choice, and says nothing
+  layer().own?.choose(closedIn(classId), isClosed ? [...others, key] : others);
 }
 
 /** Whether the class's students have their page, so work dated ahead is not yet seen. */
-export const readStudentsHavePage = (classId: ClassId): boolean => Boolean(getReturnSettings(classId).student_page);
+export const readStudentsHavePage = (classId: ClassId): boolean =>
+  layer().things.read(classId, 'class', classId)?.studentPage ?? false;
 
 /** "Nov 20", with the year in another school year than `today`'s. Both as YYYY-MM-DD. */
-export const shortDay = (day: string, today: string): string => textOf(formatShortDate(day, today));
+export const shortDay = (day: string, today: string): string => formatShortDate(day, today);

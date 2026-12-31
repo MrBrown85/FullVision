@@ -3,16 +3,14 @@
  * leave it after ten minutes, or as the page is put away. A code opens the student's grades, and a teacher's screen is
  * often left open in front of a class.
  *
- * On the app's own screen, through door/cards.ts, which the live site uses. The rule is the old computer app's
+ * On the app's own screen, through data-api/cards.ts, which the live site uses. The rule is the old computer app's
  * (tests/student-cards.test.js: "Print Again is gone after ten minutes", "goes by the clock … with the timer held back",
  * "back from the browser's Back cache").
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { closePage, kept, openPage, useDoor } from './helpers/student-cards-page.js';
+import { closePage, kept, openPage } from './helpers/student-cards-page.js';
 import { cardServer, settle, student } from './helpers/student-cards-server.js';
-
-vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-cards-page.js')).switched(await real()));
 
 const [ana, ben] = [student(11, 'Ana', 'Abel'), student(12, 'Ben', 'Byrne')];
 const MINUTE = 60_000;
@@ -23,7 +21,6 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-11-18T12:00:00-07:00') });
   server = await cardServer([ana, ben]);
   page = await openPage({ server, students: [ana, ben] });
-  await useDoor('door/cards.ts');
   await page.show();
 });
 afterEach(async () => {

@@ -28,7 +28,7 @@ for (const name of ['setInterval', 'setTimeout']) {
 for (const name of ['localStorage', 'sessionStorage'])
   Object.defineProperty(globalThis, name, { value: storage, configurable: true });
 
-export const doorFile = name => import(`../../door/${name}.ts`);
+export const doorFile = name => import(`../../data-api/${name}.ts`);
 
 /** The layer the door has. There is one door, so one teacher at a time. */
 export async function openDoor(room) {

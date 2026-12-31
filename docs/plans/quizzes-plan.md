@@ -19,7 +19,7 @@ Also not built:
 ## Rules Every Slice Keeps
 
 - A suggestion is not a grade. Only Confirm, a level picked by hand, or Update and Return writes a score, and only through `shared/grader.js`.
-- All grade math is in `shared/calc.ts`; a change to `quizSuggestions` waits for Colin's review, with its own golden case. The answer key never reaches a student's device before return, and with Corrections on, not before they send fixes.
+- All grade math is in `layer/grades/`; a change to `quizSuggestions` waits for Colin's review, with its own golden case. The answer key never reaches a student's device before return, and with Corrections on, not before they send fixes.
 - A competency needs at least three questions before a level is suggested.
 - Not in quizzes: a timer or lockdown, import from outside quiz services, part marks on a Choice with several right answers, a quiz on a pair or group piece, quizzes in the class backup.
 

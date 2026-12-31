@@ -3,7 +3,6 @@
 // first score again (docs/decisions/2026-12-29-scores-when-the-scoring-changes.md).
 import { cell, chooseCell, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
 
 const TITLE = 'Kite in Pairs';
 const item = (page, name) => page.getByRole('menuitem', { name });
@@ -26,7 +25,7 @@ const STATUS = { Fay: 'LATE', Hal: 'NS' };
 /** Worked by hand: a score above 0 is Complete, all of the one point it is out of. Missing counts as 0. (Today's app shows
     Complete for half a point too, and counts half of it.) */
 const MARKS = { Asa: '✓', Bly: '✓', Cas: '✓', Dov: '✗', Eli: '✓', Fay: '✓' };
-const PERCENTS = { Asa: 100, Bly: 100, Cas: 100, Dov: 0, Eli: IS_NEW ? 100 : 50, Fay: 100, Hal: 0 };
+const PERCENTS = { Asa: 100, Bly: 100, Cas: 100, Dov: 0, Eli: 100, Fay: 100, Hal: 0 };
 
 async function type(page, who, score) {
   await chooseCell(await cell(page, NAMES[who], TITLE));
@@ -147,8 +146,6 @@ test('work changed from Complete/Incomplete to Points has no grade until a score
   page,
   database,
 }) => {
-  // Colin, Dec 29, 2026. Today's app made a Complete 1 point.
-  test.skip(!IS_NEW, 'today’s app gives 1 point for a Complete');
   test.slow();
   const { course, work, stored } = await classWith(database, { p_score_mode: 'complete' });
   const marked = { Asa: 'Complete', Cas: 'Complete', Eli: 'Incomplete', Fay: 'Complete' };

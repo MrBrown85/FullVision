@@ -131,7 +131,7 @@ const goalNow = (classId: ClassId, studentId: StudentId, id: CompetencyId): Goal
   readGoals(classId, studentId).find(each => each.id === id)?.goal ?? null;
 
 /** Saves the goal, or takes it off when it is blank. `undo` puts back a goal just taken off, with its date, unless there is
- * another by then. It is taken off for good by `sendHeld` (data-api/heldSave.ts), when the message that offers Undo goes. */
+ * another by then. */
 export function saveGoal(
   classId: ClassId,
   studentId: StudentId,

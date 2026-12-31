@@ -1,11 +1,11 @@
-// Signing in, in the browser. The Mac and iPad app keeps its own session and has its own sign-in screen. The steps are
-// today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
-import { fieldsOf, numberOf, textOf } from './check.ts';
+// Signing in. The steps are shared/sign-in.ts's and shared/supabase.ts's; this says what each came to, in the words the
+// teacher reads. With nobody signed in, no class stays on this device.
+import { fieldsOf, textOf } from './check.ts';
 import { isTrial, mayTry } from './trial.ts';
 import { welcome } from './welcome.ts';
-import './layer.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
-import { session } from '../shared/session-calls.ts';
+import { countBefore } from '../layer/before.ts';
+import { forgetClasses } from '../layer/browser-store.ts';
+import { AppBadge } from '../shared/app-badge.ts';
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,
@@ -15,6 +15,8 @@ import {
   signUpOutcome,
   startDemoMode,
 } from '../shared/sign-in.ts';
+import { session, signedInTeacher } from './session.ts';
+import { reportIds } from './report.ts';
 
 /** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
     they were. */
@@ -162,9 +164,40 @@ export function whenConfirmed(ask: AskRestore, then: (step: SignInStep) => void)
   return () => subscription.unsubscribe();
 }
 
+/** The server has just turned this device's sign-in down, though it may still look good here. Nobody is in by it: gone in
+    with again, it would only come back to this page. Only until the form has been opened: the next sign-in is another. */
+let wasTurnedAway = session.wasTurnedAway();
+
+/** The server ended the sign-in, or there never was one. With no internet it can't be told, and what is here stays. */
+async function isNobodyIn(): Promise<boolean> {
+  if (wasTurnedAway) return true;
+  const answer = await session.client()?.auth.getSession();
+  return Boolean(answer && !fieldsOf(answer)['error'] && !answer.data.session);
+}
+
+async function forgetIfNobody(): Promise<void> {
+  if (!(await isNobodyIn().catch(() => false))) return;
+  AppBadge.clear(); // how much waits for a teacher who has gone is nobody else's to see
+  await forgetClasses().catch(() => undefined); // the page opens all the same
+}
+
 /** The sign-in page opened: whoever is signed in already goes on in, and a link does its job or says why it can't. After
     a reset link that works the teacher stays, to choose a password. */
 export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
+  await forgetIfNobody();
+  if (wasTurnedAway) {
+    wasTurnedAway = false;
+    // The server may not hear of it. The form is there all the same, and signing in puts another in its place.
+    await session
+      .client()
+      ?.auth.signOut({ scope: 'local' })
+      .catch(() => undefined);
+    if (!link) return { to: 'here' };
+  }
+  return cameBy(link, hasFailed, ask);
+}
+
+async function cameBy(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
   if (link === 'half') return HALF_DONE;
   const failed: SignInStep = link ? { to: 'signIn', problem: LINK_FAILED[link] } : { to: 'here' };
   if (hasFailed) return failed;
@@ -182,8 +215,8 @@ export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: A
     holds its own sign-in form and must know before it opens FullVision. With no server to sign in to (this computer's own
     copy of FullVision), it is somebody with no name. */
 export async function whoIsIn(): Promise<{ readonly name: string; readonly email: string } | null> {
-  if (!session.client()) return { name: '', email: '' };
-  const user = await signedInUser();
+  await forgetIfNobody();
+  const user = session.client() ? await signedInUser() : { user_metadata: null, email: '' };
   return user && { name: user.user_metadata?.display_name ?? '', email: user.email ?? '' };
 }
 
@@ -200,14 +233,10 @@ async function signedInUser() {
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
 
-/** How many changes on this device the account hasn't had, which Demo Mode would lose. */
-export function countUnsent(): number {
-  const { queued, deadLettered } = fieldsOf(v2Queue.stats());
-  return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
-}
-
-/** The same as the app loads, once what waits has been read from this device. */
-export async function countUnsentAtStart(): Promise<number> {
-  await v2Queue.ready();
-  return countUnsent();
+/** How many changes on this device the account hasn't had and Demo Mode would lose: a problem report, and what the app before
+    Dec 29 2026 had yet to send. What waits to be sent now is kept for the teacher's next sign-in. */
+export async function countUnsent(): Promise<number> {
+  const teacher = signedInTeacher();
+  // What can't be read may hold some: one at least.
+  return await countBefore(teacher, () => reportIds(teacher)).catch(() => reportIds(teacher).length + 1);
 }

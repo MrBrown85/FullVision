@@ -1,7 +1,7 @@
 /**
  * Who can see what: a printed QR code, read back off the paper as a phone's camera reads it, opens the page of the student
  * whose name is beside it and no one else's. A student's card, a sticker on their paper, and the Student Page code on a
- * report, which names nobody. The cards and the stickers are the live site's (door/). The old computer app's tests did the
+ * report, which names nobody. The cards and the stickers are the live site's (data-api/). The old computer app's tests did the
  * same until Dec 29, 2026 (student-cards.test.js "the QR opens the student page", scan-labels-sheet.test.js,
  * e2e/one-report-student-page.spec.js).
  */
@@ -10,12 +10,10 @@ import { createRequire } from 'node:module';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { closePage, openPage, useDoor } from './helpers/student-cards-page.js';
+import { closePage, openPage } from './helpers/student-cards-page.js';
 import { cardServer, CLASS, settle, student } from './helpers/student-cards-server.js';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 import { openStudentPage } from './helpers/student-page-context.js';
-
-vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-cards-page.js')).switched(await real()));
 
 const jsQR = createRequire(import.meta.url)('../vendor/jsqr/jsQR.js');
 
@@ -47,7 +45,6 @@ describe('a student’s card', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const server = await cardServer(STUDENTS);
     const page = await openPage({ server, students: STUDENTS });
-    await useDoor('door/cards.ts');
     await page.show();
     page.press('Make and Print 3 Cards');
     await settle();
@@ -73,8 +70,8 @@ describe('a sticker', () => {
     await import('../shared/scan-label-look.js');
     const { ScanLabelRead } = await import('../shared/scan-label-read.ts');
     const { StickerSheet } = await import('../features/class-settings/web/StickerSheet.tsx');
-    const { askForStickers, newSticker } = await import('../door/stickerSheets.ts');
-    const { readStickerCodes } = await import('../door/stickers.ts');
+    const { askForStickers, newSticker } = await import('../data-api/stickerSheets.ts');
+    const { readStickerCodes } = await import('../data-api/stickers.ts');
     const things = STUDENTS.flatMap(({ id, firstName, lastName }) => studentNamed(id, firstName, lastName));
     await openOnDoor({ id: CLASS, fields: { name: 'Science 8', grade: '8' }, things });
 

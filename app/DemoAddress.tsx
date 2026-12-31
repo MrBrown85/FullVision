@@ -8,7 +8,7 @@ import { demoQuestion } from './demoQuestion.ts';
 export function DemoAddress() {
   const { box, ask } = useQuestion();
   const open = useEffectEvent(async () => {
-    if (await ask(demoQuestion())) startDemo(false);
+    if (await ask(await demoQuestion())) startDemo(false);
     location.replace('/dashboard');
   });
   useEffect(() => {

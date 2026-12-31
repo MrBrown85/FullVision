@@ -6,7 +6,7 @@ import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';
 import { newScores } from './new-scores.js';
 import { CORS, expect, test as base } from './saves.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
+import { SERVER, TEACHER } from './where.js';
 
 // A student's page opens on Bulletins while the class has one, and the tests after open it on Assignments. This goes once
 // the page can save no more, whether or not the test passed.
@@ -17,8 +17,6 @@ const test = base.extend({
     await ask(`delete from fv.bulletin where words like ${quoted(`${WORDS} %`)}`);
   },
 });
-
-test.skip(!IS_NEW, 'The new layer only');
 
 const main = page => page.locator('main');
 const isLocked = page => expect(main(page)).toHaveAttribute('inert', '');

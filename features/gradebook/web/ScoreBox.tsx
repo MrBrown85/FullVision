@@ -30,7 +30,7 @@ function useGone(box: RefObject<HTMLInputElement | null>, onGone: (input: HTMLIn
     const input = box.current;
     if (!input) return undefined;
     const leave = () => gone(input);
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    // Before the page stops listening for its own saves.
     window.addEventListener('pagehide', leave, { capture: true });
     return () => {
       window.removeEventListener('pagehide', leave, { capture: true });

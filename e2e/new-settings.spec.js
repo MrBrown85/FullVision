@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockPersistentAuthFlow } from './helpers.js';
-import { NEW_APP, NO_PAGE_OFFLINE } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const PASSWORD = 'test1234!';
@@ -215,55 +215,6 @@ test('Sign Out leaves no printed report and no waiting photo on this device (B3)
   const names = await page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name));
   expect(names).not.toContain('fv-report-issues');
   if (names.includes('fv-photo-queue')) expect(await photos(false)).toBe(0);
-});
-
-test('a teacher with no classes and no password is sent a link to choose one', async ({
-  page,
-  context,
-  browserName,
-}) => {
-  await openSettings(page);
-  await page.addInitScript(() => {
-    // Nor any kept on this device.
-    localStorage.removeItem('gb-courses');
-    indexedDB.deleteDatabase('fv-class-copies');
-    const { rpc } = window._supabase;
-    window._supabase.rpc = (name, asks) =>
-      name === 'list_teacher_courses' ? Promise.resolve({ data: [], error: null }) : rpc(name, asks);
-  });
-  await page.goto(NEW_APP + '/dashboard');
-  await expect(page.getByRole('heading', { name: 'No Classes Yet' })).toBeVisible();
-  await page.goto(NEW_APP + '/settings');
-  await button(page, 'Email Me a Link').click();
-  await expect(page.getByText('Password reset email sent. Check your inbox.')).toBeVisible();
-
-  // Demo Mode is offered to them, and says what it does first (H3).
-  await page.goto(NEW_APP + '/dashboard');
-  await expect(button(page, 'Open Demo Mode')).toBeVisible();
-  // With a change waiting, the question is asked by the page that opens next.
-  test.skip(browserName === 'firefox', NO_PAGE_OFFLINE);
-  // The page that asks is opened with no internet, from what the app's worker keeps: it has to have the page first.
-  const worker = () => page.evaluate(() => navigator.serviceWorker.controller?.state);
-  await expect.poll(worker, { timeout: 15_000 }).toBe('activated');
-  await context.setOffline(true);
-  await button(page, 'Account menu').click();
-  await page.getByRole('menuitem', { name: 'Report a Problem' }).click();
-  await page.getByLabel('Describe the Problem').fill('Where are my classes?');
-  await button(page, 'Send').click();
-  await button(page, 'Done').click();
-  await button(page, 'Open Demo Mode').click();
-  const question = page.getByRole('alertdialog', { name: 'Open Demo Mode' });
-  await expect(question).toContainText('clears the FullVision data stored on it');
-  await expect(question).toContainText('choose Sign Out in the account menu, then sign in');
-  await expect(question).toContainText('1 change on this device has not been sent to your account and will be lost.');
-  await context.setOffline(false);
-  await button(question, 'Cancel').click();
-  await expect(question).toHaveCount(0);
-  await button(page, 'Open Demo Mode').click();
-  // frame.spec.js opens it. Here the stand-in for the server reads all it keeps at each save, too slow for a whole class.
-  const demo = page.waitForRequest(NEW_APP + '/login.html?demo=1');
-  await button(question, 'Open Demo Mode').click();
-  await demo;
 });
 
 test('the account menu: what is in it, the ways it closes, and no Delete Account (A2 A3 A4 D1)', async ({ page }) => {

@@ -5,14 +5,12 @@ import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
 import { answerPage, signOut } from './saves.js';
 import { endSignIn, FIRST, SECOND_CLASS, secondTeacher } from './second-teacher.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
 /** The save of a new observation, and where its words are kept. */
-const [NOTE, KEPT] = IS_NEW
-  ? ['observation here', 'fv.observation where words']
-  : ['create_observation', 'public.observation where body'];
+const [NOTE, KEPT] = ['observation here', 'fv.observation where words'];
 
 const test = base.extend({
   phone: async ({ browser, contextOptions }, use, info) => {

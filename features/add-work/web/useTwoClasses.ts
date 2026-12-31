@@ -23,7 +23,6 @@ export function useTwoClasses(first: WorkPlace, adding: Adding, setAdding: Chang
     setWanted(null);
     if (came === 'failed')
       return setSaid(`${other.className} can’t be read right now. Check the connection and try again.`);
-    if (came === 'saving') return setSaid(`${other.className} is still saving. Try again in a moment.`);
     const own: WorkPlace = { classId: other.classId, assessmentId: other.assessmentId };
     setSecond(own);
     matchAgain([first, own], pile => secondClassOn([first, own], pile));

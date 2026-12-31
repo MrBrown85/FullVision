@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { besideToday } from '../../filling.mjs';
+import { besideToday, NEW_FUNCTIONS } from '../../filling.mjs';
 import { ask, makeDatabase } from '../../throwaway.mjs';
 
 const ROOT = join(import.meta.dirname, '../../..');
@@ -33,7 +33,7 @@ export function makeBoth(first = () => {}) {
         input,
         stdio: ['pipe', 'ignore', 'pipe'],
       });
-    sql(['-f', '-'], besideToday(join(ROOT, 'database')));
+    sql(['-c', NEW_FUNCTIONS, '-f', '-'], besideToday(join(ROOT, 'database')));
     sql([...files, ...more].flatMap(file => ['-f', file]));
   });
 }

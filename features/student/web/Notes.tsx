@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { askForOlder } from '../../../data-api/classObservations.ts';
 import type { ObservationId } from '../../../data-api/ids.ts';
-import { observationIdNow, toObservationId } from '../../../data-api/ids.ts';
+import { toObservationId } from '../../../data-api/ids.ts';
 import { useCalm } from '../../../data-api/useCalm.ts';
 import { Icon } from '../../../ui/Icon.tsx';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
@@ -75,7 +75,7 @@ function useFound(view: NotesView, tab: NotesTab, list: { readonly current: HTML
     const timer = setTimeout(() => setFound(null), 2000);
     return () => clearTimeout(timer);
   }, [found]);
-  const wanted = asked ? observationIdNow(toObservationId(asked)) : null;
+  const wanted = asked ? toObservationId(asked) : null;
   const isHere = tab.timeline?.marks.some(({ id }) => id === wanted) ?? false;
   const reveal = useEffectEvent(() => wanted && show(wanted));
   useEffect(() => {

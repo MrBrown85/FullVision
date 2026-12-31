@@ -22,8 +22,7 @@ const record = (k, v) => {
 
 async function phone(browser) {
   const page = await fresh(browser, { width: 393, height: 852 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await page.waitForTimeout(1500);
   record('phone styles', await page.evaluate(dumpStyles));

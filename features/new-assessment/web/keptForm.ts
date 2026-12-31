@@ -27,8 +27,8 @@ export function formKeeper<Quiz>() {
     keep: (left: KeptForm<Quiz>, isTyped: boolean) => {
       forget();
       kept = left;
-      stop = onChange(({ data, moved }) => {
-        if (data && kept) kept = { ...kept, form: withNews(kept.form, moved) };
+      stop = onChange(({ data }) => {
+        if (data && kept) kept = { ...kept, form: withNews(kept.form) };
       });
       keepUnsaved(UNSAVED, isTyped);
     },

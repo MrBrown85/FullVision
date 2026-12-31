@@ -14,6 +14,7 @@
  * Demo Mode only (#demo-card-reflect). Nothing is sent anywhere.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 

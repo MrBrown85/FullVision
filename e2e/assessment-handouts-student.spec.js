@@ -1,6 +1,7 @@
+import { saveWork } from './in-the-new-app.js';
 import { test, expect } from '@playwright/test';
 import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
-import { editHandouts, previewCard, saveHandouts, toDoPiece } from './handouts-in-the-new-app.js';
+import { editHandouts, previewCard, toDoPiece } from './handouts-in-the-new-app.js';
 
 /* Handouts and Links (boards 3a and 3b of the Assessment Form canvas), in
    Demo Mode: on the assessment form, under the Description, a teacher adds
@@ -52,7 +53,7 @@ test('the student sees the handout and the link on the card; the handout opens, 
   await field.getByRole('textbox', { name: 'Name Students See (Optional)' }).fill('Density');
   await field.getByRole('textbox', { name: 'Name Students See (Optional)' }).press('Enter');
   await expect(field.getByRole('listitem')).toHaveCount(2);
-  await saveHandouts(page, aid, 2);
+  await saveWork(page);
 
   // Preview as Student: For This Assignment on the card.
   const { dialog, card } = await previewCard(page, piece);

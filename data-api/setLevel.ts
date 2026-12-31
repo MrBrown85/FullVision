@@ -1,19 +1,17 @@
 // A competency's level set by hand, over the one worked out from scores, and the reason for it. The reason is the
-// teacher's own note: it goes on nothing a student or a family reads. shared/calc.ts applies the level and saves it.
-import { may } from './access.ts';
+// teacher's own note: it goes on nothing a student or a family reads.
+import { levelRead } from '../layer/grades/scale.ts';
+import { PROF_LABELS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';
 import { levelOf } from './competencyLevels.ts';
 import { meaningsOf } from './competencyScores.ts';
+import { isPlace } from './goals.ts';
 import type { ClassId, CompetencyId, StudentId } from './ids.ts';
-import { competencyIdNow, studentIdNow } from './ids.ts';
-import './layer.ts';
-import { getSectionOverride, getSectionProficiencyRaw, roundLevel, setSectionOverride } from '../shared/calc.ts';
-import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
-import { getSections } from '../shared/data-learning-map.ts';
+import { levelOrder } from './levelOrder.ts';
 import type { LevelNumber } from './marks.ts';
-import { readStudents } from './students.ts';
+import { layer } from './parts.ts';
 
 /** What the teacher set. */
 export interface SetByHand {
@@ -39,44 +37,38 @@ export interface LevelByHand {
 }
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
-const toLevel = (value: unknown): LevelNumber | null => LEVELS.find(level => level === Number(value)) ?? null;
 
 /** The level set by hand and its reason, or null. */
-export function setByHand(classId: ClassId, studentId: StudentId, id: CompetencyId): SetByHand | null {
-  const set = getSectionOverride(classId, studentId, id);
-  const level = toLevel(set?.level);
-  return set && level ? { level, reason: textOf(set.reason) } : null;
+export function setByHand(classId: ClassId, student: StudentId, competency: CompetencyId): SetByHand | null {
+  const set = layer().progress.read(classId, { student, competency }).level;
+  const level = LEVELS.find(each => each === set?.level);
+  return set && level ? { level, reason: set.reason } : null;
 }
 
 export const readLevelByHand = kept((classId: ClassId, studentId: StudentId, id: CompetencyId): LevelByHand => {
-  const raw = getSectionProficiencyRaw(classId, studentId, id);
+  const value = classGrades(classId)?.workedOut(studentId, id) ?? 0;
+  const near = value > 0 ? Math.max(1, levelRead(value)) : 0;
   const meanings = meaningsOf(classId, id);
-  const near = raw > 0 ? Math.max(1, Math.min(4, roundLevel(raw))) : 0;
   return {
     set: setByHand(classId, studentId, id),
-    workedOut: levelOf(classId, raw),
-    choices: levelOrderFor(classId).flatMap(each => {
-      const level = toLevel(each);
+    workedOut: levelOf(classId, value),
+    choices: levelOrder(classId).flatMap(each => {
+      const level = LEVELS.find(one => one === each);
       if (!level) return [];
-      return { level, name: textOf(PROF_LABELS[level]), meaning: meanings[level] ?? '', isWorkedOut: level === near };
+      return { level, name: PROF_LABELS[level] ?? '', meaning: meanings[level] ?? '', isWorkedOut: level === near };
     }),
   };
 });
 
 /** Sets it, or with null takes it off, and the level the scores give comes back. False when it can't be: the student or
- * the competency is gone, there is no reason, or the teacher may not. */
+    the competency is gone, there is no reason, or the teacher may not. */
 export function setLevelByHand(
   classId: ClassId,
-  studentId: StudentId,
-  id: CompetencyId,
+  student: StudentId,
+  competency: CompetencyId,
   set: SetByHand | null,
 ): boolean {
-  const [student, competency] = [studentIdNow(studentId), competencyIdNow(id)];
-  const isKnown =
-    readStudents(classId, 'lastName').some(each => each.id === student) &&
-    listOf(getSections(classId)).some(each => fieldsOf(each)['id'] === competency);
-  if (!may(classId, 'edit') || !isKnown || (set && !set.reason.trim())) return false;
-  // It is sent by the outbox, and the sync dot says if it can't be.
-  setSectionOverride(classId, student, competency, set?.level ?? 0, set?.reason.trim() ?? '');
-  return true;
+  if (!isPlace(classId, student, competency)) return false;
+  const put = set && { level: set.level, reason: set.reason.trim() };
+  return layer().progress.setLevel(classId, { student, competency }, put) !== null;
 }

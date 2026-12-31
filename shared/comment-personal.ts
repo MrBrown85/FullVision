@@ -26,9 +26,7 @@
    Storage: the device copy (gb-comment-templates) and the server table through window.v2 (save and delete go
    through the outbox with an idempotency key). In Demo Mode everything stays on this computer. A failed list (no
    table yet, offline, signed out) leaves the device copy, which is empty until something is kept. */
-import { BankReview } from './data-bank-review.ts';
 import { commentSource } from './comment-source.ts';
-import { ClassCopies } from './class-copies.ts';
 import { SkillWords } from './comment-skill-words.ts';
 
 export const PersonalBank = (function () {
@@ -36,37 +34,10 @@ export const PersonalBank = (function () {
 
   var MIN_WORDS = 6;
   var MAX_WORDS = 20;
-  var SHOWN = 3;
   var NEAR = 0.8;
 
   function _R() {
     return window.CommentRealiser;
-  }
-  /* Texts removed before their save reached the server (no server id yet):
-     the row is deleted once the server has it. */
-  function _removedKey() {
-    return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
-  }
-  function _read(key: string, fallback: unknown): unknown {
-    try {
-      var v = JSON.parse(localStorage.getItem(key) || 'null');
-      return v == null ? fallback : v;
-    } catch (e) {
-      return fallback;
-    }
-  }
-  function _write(key: string, v: unknown): void {
-    try {
-      localStorage.setItem(key, JSON.stringify(v));
-    } catch (e) {
-      /* the device copy is a convenience; the server row is the record */
-    }
-  }
-  function _isUuid(id: unknown): boolean {
-    return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''));
-  }
-  function _v2(name: string): CpV2Fn | null {
-    return window.v2 && typeof window.v2[name] === 'function' ? (window.v2[name] as CpV2Fn) : null;
   }
   function _reEsc(s: unknown): string {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -263,7 +234,7 @@ export const PersonalBank = (function () {
     var cid = f && f.cid;
     if (!cid) return [];
     var sid = student && student.id;
-    return ((commentSource()?.classmates(cid) ?? getStudents(cid) ?? []) as CpStudent[]).filter(function (s) {
+    return (commentSource().classmates(cid) as CpStudent[]).filter(function (s) {
       return s && s.id !== sid;
     });
   }
@@ -329,9 +300,6 @@ export const PersonalBank = (function () {
   };
   var TITLE_SLOTS = ['assignment', 'assignment2', 'seeWork', 'aboutWork'];
   var COMP_SLOTS = ['strengths', 'growthAreas', 'focusLow', 'rise', 'fall', 'focus', 'nextSkill'];
-  var PROFICIENCY = [1, 2, 3, 4].map(function (l) {
-    return PROF_LABELS[l];
-  });
   var NUMBER_WORDS = [
     'zero',
     'one',
@@ -1336,30 +1304,7 @@ export const PersonalBank = (function () {
 
   /* ── The bank: device copy, server, COMMENT_BANK ───────────────────── */
 
-  var _list: CpKept[] | null = null;
-  function list(): CpKept[] {
-    if (commentSource()) return commentSource()!.ownSentences();
-    if (!_list) {
-      var x = ClassCopies.parsed('comment-templates', _demo() ? 'demo' : null, []);
-      _list = Array.isArray(x) ? x : [];
-    }
-    return _list;
-  }
-  function _save(xs: CpKept[]): void {
-    _list = xs;
-    ClassCopies.trySet('comment-templates', _demo() ? 'demo' : null, JSON.stringify(xs));
-    install();
-  }
-  function _same(a: unknown, b: unknown): boolean {
-    return (
-      String(a || '')
-        .trim()
-        .toLowerCase() ===
-      String(b || '')
-        .trim()
-        .toLowerCase()
-    );
-  }
+  const list = (): CpKept[] => commentSource().ownSentences();
 
   /* A kept template as a bank sentence, or null when it no longer reads
      as one (no step, or the lint flags it). A sentence the teacher wrote
@@ -1410,45 +1355,6 @@ export const PersonalBank = (function () {
     });
   }
 
-  /* The list from the server, once per page. A template kept here that
-     the server has not confirmed yet (no server id) stays in front. A
-     failed read keeps the device copy. Resolves true when the bank
-     changed. */
-  var _loaded = null as Promise<boolean> | null;
-  function load(force?: boolean | undefined): Promise<boolean> {
-    install();
-    if (_loaded && !force) return _loaded;
-    var read = _v2('listCommentTemplates');
-    if (!read) return (_loaded = Promise.resolve(false));
-    _loaded = read().then(
-      function (res) {
-        if (!res || !Array.isArray(res.data)) return false;
-        var before = JSON.stringify(list());
-        var rows = res.data
-          .filter(function (r) {
-            return !_deleteIfRemoved(r);
-          })
-          .map(function (r) {
-            return { id: r.id, text: r.text, slots: r.slots || [], condition: r.condition || {}, uses: r.uses || 0 };
-          });
-        var pending = list().filter(function (t) {
-          return (
-            !_isUuid(t.id) &&
-            !rows.some(function (r) {
-              return _same(r.text, t.text);
-            })
-          );
-        });
-        _save(pending.concat(rows));
-        return JSON.stringify(list()) !== before;
-      },
-      function () {
-        return false;
-      },
-    );
-    return _loaded;
-  }
-
   /* Keep a template: in the bank now, and to the server through the
      outbox. The same text replaces the earlier one's condition, as the
      server does. Returns the entry. */
@@ -1465,140 +1371,12 @@ export const PersonalBank = (function () {
     return id;
   }
 
-  function keep(
-    t: { text?: string; slots?: string[]; condition?: Partial<CpCondition> } | null | undefined,
-  ): CpKept | null {
-    if (!t || !t.text) return null;
-    _unmarkRemoved(t.text);
-    var existing = list().find(function (x) {
-      return _same(x.text, t.text);
-    });
-    var entry = {
-      id:
-        existing && _isUuid(existing.id)
-          ? existing.id
-          : 'ct-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-      text: String(t.text).trim(),
-      slots: (t.slots || []).slice(),
-      condition: t.condition || {},
-      uses: existing ? existing.uses || 0 : 0,
-    };
-    _save(
-      [entry].concat(
-        list().filter(function (x) {
-          return x !== existing;
-        }),
-      ),
-    );
-    var save = _v2('saveCommentTemplate');
-    if (save) {
-      var localId = entry.id;
-      save({ text: entry.text, slots: entry.slots, condition: entry.condition }).then(
-        function (res) {
-          var row = res && res.data && (res.data as CpServerRow).id ? (res.data as CpServerRow) : null;
-          if (!row || _isUuid(localId)) return;
-          if (_deleteIfRemoved({ id: row.id, text: entry.text })) return;
-          _alias['mine:' + localId] = 'mine:' + row.id;
-          _save(
-            list().map(function (x) {
-              return x.id === localId ? Object.assign({}, x, { id: (row as CpServerRow).id }) : x;
-            }),
-          );
-        },
-        function () {
-          /* the device copy stands; the outbox retries the write */
-        },
-      );
-    }
-    return entry;
-  }
-
-  /* Take a kept template out of the bank on this device, for an undo
-     toast: the entry comes back, and the server is told only when the
-     toast closes without Undo (purge). */
-  function forget(id: unknown): CpKept | null {
-    var key = String(id || '').replace(/^mine:/, '');
-    var t = list().find(function (x) {
-      return x.id === key;
-    });
-    if (!t) return null;
-    _save(
-      list().filter(function (x) {
-        return x !== t;
-      }),
-    );
-    return t;
-  }
-  /* Put a forgotten entry back, in front. */
-  function restore(entry: CpKept | null | undefined): boolean {
-    if (!entry || !entry.text) return false;
-    _save(
-      [entry].concat(
-        list().filter(function (x) {
-          return x.id !== entry.id;
-        }),
-      ),
-    );
-    return true;
-  }
-  /* Delete a forgotten entry on the server (through the outbox). One whose
-     save has not reached the server yet is deleted when it does. */
-  function purge(entry: CpKept | null | undefined): void {
-    var del = _v2('deleteCommentTemplate');
-    if (entry && del && _isUuid(entry.id)) del(entry.id);
-    else if (entry && entry.text)
-      _write(_removedKey(), (_read(_removedKey(), []) as string[]).concat([String(entry.text).trim()]));
-  }
-  function _unmarkRemoved(text: string): void {
-    var removed = _read(_removedKey(), []) as string[];
-    var keepTexts = removed.filter(function (x) {
-      return !_same(x, text);
-    });
-    if (keepTexts.length !== removed.length) _write(_removedKey(), keepTexts);
-  }
-  /* A server row the teacher removed before it was saved: delete it.
-     Returns true when it was one. */
-  function _deleteIfRemoved(row: { id: string; text: string } | null | undefined): boolean {
-    var del = _v2('deleteCommentTemplate');
-    if (!del || !row || !_isUuid(row.id)) return false;
-    var removed = _read(_removedKey(), []) as string[];
-    if (
-      !removed.some(function (x) {
-        return _same(x, row.text);
-      })
-    )
-      return false;
-    _unmarkRemoved(row.text);
-    del(row.id);
-    return true;
-  }
-  /* Remove a kept template, here and on the server. */
-  function remove(id: unknown): boolean {
-    var t = forget(id);
-    if (!t) return false;
-    purge(t);
-    return true;
-  }
-
   /* ── Suggestions per class and report ──────────────────────────────── */
 
-  /* The sheet's state and its sends are in shared/data-bank-review.js. */
   function _state(cid: string, termId: string): CpState {
-    return (commentSource() ?? BankReview).sheetState(cid, termId);
+    return commentSource().sheetState(cid, termId);
   }
 
-  /* After a comment is approved: its sentences as suggestions, kept on this
-     device and on the server until the class's last comment is approved. name: the
-     student's name for "From Gabriel Wong’s comment". */
-  function noteApproved(
-    cid: string,
-    termId: string,
-    sid: string | number,
-    name: string | null | undefined,
-    items: CpSuggestion[] | undefined,
-  ): void {
-    BankReview.noteOffer(cid, termId, String(sid), String(name || ''), items || []);
-  }
   function hasNote(cid: string, termId: string, sid: string | number): boolean {
     return !!_state(cid, termId).by[String(sid)];
   }
@@ -1659,153 +1437,9 @@ export const PersonalBank = (function () {
     return { pending: pending, left: left, done: !!st.done, status: st.status || '' };
   }
 
-  function decide(cid: string, termId: string, key: string, what: string): void {
-    BankReview.noteAnswer(cid, termId, key, what);
-  }
-  function setStatus(cid: string, termId: string, status: string): void {
-    BankReview.noteStatus(cid, termId, status);
-  }
-
   /* ── The sheet ─────────────────────────────────────────────────────── */
 
-  var SHEET_ID = 'tq-bank-overlay';
-  var _sheet = null as {
-    cid: string;
-    termId: string;
-    order: Array<string | number>;
-    course: string;
-    total: number;
-  } | null;
   var _shownNow: Record<string, boolean> = {};
-
-  function isOpen() {
-    return !!_sheet && !!document.getElementById(SHEET_ID);
-  }
-
-  // html-safe: sentence, student name, chips, offer line and key all esc()'d
-  function _cardHtml(it: CpPending): string {
-    var chips = (it.chips || [])
-      .map(function (c) {
-        return `<span class="qn-bank-chip">${esc(c.from)} → ${esc(c.to)}</span>`;
-      })
-      .join('');
-    return `<div class="qn-bank-card" data-key="${esc(it.key)}">
-      <span class="qn-bank-from">From ${esc(it.name)}’s comment</span>
-      <span class="qn-bank-sentence">${esc(it.text)}</span>
-      ${chips ? `<div class="qn-bank-chips"><span class="qn-bank-dim">For other students:</span>${chips}</div>` : ''}
-      <div class="qn-bank-row">
-        <span class="qn-bank-dim">${esc(it.offered)}</span>
-        <span class="qn-bank-gap"></span>
-        <button type="button" class="qn-btn" data-bank="skip" data-key="${esc(it.key)}" title="Leaves this sentence out of your bank.">Skip</button>
-        <button type="button" class="qn-generate" data-bank="keep" data-key="${esc(it.key)}" title="Adds this sentence to your bank. Generate offers it first for students it fits.">Keep</button>
-      </div>
-    </div>`;
-  }
-
-  // html-safe: course, counts, tally and left-out sentences esc()'d or numbers; cards from _cardHtml
-  function _sheetHtml() {
-    var b = _sheet as NonNullable<typeof _sheet>; // set by sheetHtml() before it draws
-    var r = review(b.cid, b.termId, b.order);
-    var shown = r.pending.slice(0, SHOWN);
-    var left = r.left.length
-      ? `<div class="qn-bank-out"><span class="qn-bank-out-title">Left out (${r.left.length})</span>${r.left
-          .map(function (x) {
-            return `<span>“${esc(x.text)}” · ${esc(x.reason)}</span>`;
-          })
-          .join('')}</div>`
-      : '';
-    var bank = 'your bank has ' + _plural(count(), 'sentence', 'sentences');
-    var tally = r.pending.length ? shown.length + ' of ' + r.pending.length + ' shown · ' + bank : bank;
-    return `<div class="qn-bank" role="document">
-      <div class="qn-bank-head">
-        <div class="qn-bank-top"><span class="qn-bank-title" id="tq-bank-title">Suggested for Your Bank</span><span class="qn-bank-dim">${esc(b.course)} · all ${esc(String(b.total))} comments approved</span></div>
-        <span class="qn-bank-dim">Sentences you wrote or changed in this class. Keep the ones you would use again, and Generate will offer them first for students they fit. Nothing is kept unless you choose Keep.</span>
-      </div>
-      <div class="qn-bank-list">${shown.map(_cardHtml).join('')}${left}</div>
-      <div class="qn-bank-foot">
-        <span class="qn-bank-dim" id="tq-bank-count">${esc(tally)}</span>
-        <span class="qn-bank-gap"></span>
-        <button type="button" class="qn-btn" data-bank="later" title="Closes this for now. It opens again the next time you open Write Comments for this class.">Later</button>
-        <button type="button" class="qn-generate" data-bank="done" title="Closes this. Sentences you did not keep stay out of your bank.">Done</button>
-      </div>
-    </div>`;
-  }
-
-  /* The sheet's HTML for a class's report, as open() draws it. */
-  function sheetHtml(o: CpSheetIn): string {
-    var prev = _sheet;
-    _sheet = { cid: o.cid, termId: o.termId, order: o.order || [], course: o.course || '', total: o.total || 0 };
-    var h = _sheetHtml();
-    _sheet = prev;
-    return h;
-  }
-
-  function _redraw(focusKey?: string | undefined): void {
-    var o = document.getElementById(SHEET_ID);
-    if (!o || !_sheet) return;
-    o.innerHTML = _sheetHtml();
-    var btn = ((focusKey && o.querySelector('[data-bank="keep"][data-key="' + focusKey + '"]')) ||
-      o.querySelector('[data-bank="keep"]') ||
-      o.querySelector('[data-bank="done"]')) as HTMLElement | null;
-    if (btn) btn.focus();
-  }
-
-  function close(status?: string | undefined): void {
-    var o = document.getElementById(SHEET_ID);
-    if (_sheet && status) setStatus(_sheet.cid, _sheet.termId, status);
-    _sheet = null;
-    if (o) o.remove();
-  }
-
-  function _act(what: string | undefined, key: string): void {
-    var b = _sheet;
-    if (!b) return;
-    if (what === 'later') return close('later');
-    if (what === 'done') return close('done');
-    var r = review(b.cid, b.termId, b.order);
-    var at = r.pending.findIndex(function (x) {
-      return x.key === key;
-    });
-    if (at < 0) return;
-    var it = r.pending[at];
-    if (what === 'keep') keep(it.template);
-    decide(b.cid, b.termId, key, what === 'keep' ? 'kept' : 'skipped');
-    var next = review(b.cid, b.termId, b.order).pending.slice(0, SHOWN);
-    _redraw(next[Math.min(at, next.length - 1)] && next[Math.min(at, next.length - 1)].key);
-  }
-
-  /* Open the sheet for a class's report: { cid, termId, order (student ids
-     in roster order), course, total }. Nothing opens when there is nothing
-     to keep. Returns whether it opened. */
-  function open(o: CpSheetIn | null | undefined): boolean {
-    if (!o || o.cid == null || o.termId == null) return false;
-    if (!review(o.cid, o.termId, o.order).pending.length) return false;
-    close();
-    _sheet = { cid: o.cid, termId: o.termId, order: o.order || [], course: o.course || '', total: o.total || 0 };
-    _shownNow[o.cid + '|' + o.termId] = true;
-    var overlay = document.createElement('div');
-    overlay.id = SHEET_ID;
-    overlay.className = 'confirm-overlay qn-info-overlay qn-bank-overlay';
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-labelledby', 'tq-bank-title');
-    overlay.addEventListener('click', function (e) {
-      var btn = (e.target &&
-        (e.target as Element).closest &&
-        (e.target as Element).closest('[data-bank]')) as HTMLElement | null;
-      if (btn) _act(btn.dataset.bank, btn.dataset.key as string);
-    });
-    overlay.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        close('later');
-      }
-    });
-    document.body.appendChild(overlay);
-    _redraw();
-    return true;
-  }
 
   /* Whether the sheet should open now for a class's report. after: the
      class's last comment was just approved (it opens unless the teacher
@@ -1819,48 +1453,17 @@ export const PersonalBank = (function () {
   }
 
   return {
-    MIN_WORDS: MIN_WORDS,
-    MAX_WORDS: MAX_WORDS,
-    PRIVATE: PRIVATE,
     stepAllowed: stepAllowed,
-    verbPair: verbPair,
     slotify: slotify,
     entities: entities,
-    suggest: suggest,
     compose: compose,
-    plainWords: plainWords,
     fromRows: fromRows,
-    offeredWhen: offeredWhen,
-    near: near,
-    list: list,
-    load: load,
-    keep: keep,
     currentId: currentId,
-    remove: remove,
-    forget: forget,
-    restore: restore,
-    purge: purge,
-    sentences: sentences,
-    toSentence: toSentence,
     count: count,
     install: install,
-    noteApproved: noteApproved,
     hasNote: hasNote,
     review: review,
-    decide: decide,
-    setStatus: setStatus,
     shouldOffer: shouldOffer,
-    whenRead: BankReview.whenRead,
-    open: open,
-    close: close,
-    sheetHtml: sheetHtml,
-    isOpen: isOpen,
-    _reset: function () {
-      _list = null;
-      _loaded = null;
-      _shownNow = {};
-      _sheet = null;
-    },
   };
 })();
 

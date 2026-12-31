@@ -242,7 +242,7 @@ test('a score changes it at once, and it keeps its pick (B8)', async ({ page }) 
   await page.evaluate(title => {
     const { id } = window.getAssessments('sci8').find(work => work.title === title);
     const tyler = window.getStudents('sci8').find(({ lastName }) => lastName === 'Rowe');
-    window.Grader.setPoints('sci8', tyler.id, id, null);
+    window.Grader.clearPoints('sci8', tyler.id, id);
   }, POINTS);
   await expect(button(page, '7 students scored 8')).toHaveAttribute('aria-pressed', 'true');
 });

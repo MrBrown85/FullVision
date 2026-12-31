@@ -1,7 +1,6 @@
 import { useSearch } from '@tanstack/react-router';
 import { createContext, use, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
-import { studentIdNow } from '../data-api/ids.ts';
 import { openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -30,7 +29,7 @@ export function useLastStudent(classId: ClassId): StudentId | null {
   const last = use(LastStudent);
   return useDoor(() => {
     if (last?.classId !== classId) return null;
-    const id = studentIdNow(last.id);
+    const { id } = last;
     return readStudents(classId, 'lastName').some(each => each.id === id) ? id : null;
   });
 }

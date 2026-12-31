@@ -1,33 +1,22 @@
 // What a student's printed report says besides their grades: the comment, attendance, work habits and the student's own
 // words, for one report. A family reads all of it. What the teacher keeps to themselves is left out here: a comment's
 // approval changes nothing on paper, and the student's strength answer is never given.
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { ClassState } from './classes.ts';
-import { readClassState } from './classes.ts';
-import { readToday } from './classObservations.ts';
 import { withDeadline } from './commentShown.ts';
-import type { ClassId, CompetencyId, StudentId } from './ids.ts';
-import { studentIdNow, toCompetencyId } from './ids.ts';
-import './layer.ts';
+import type { StudentWords } from './studentWords.ts';
+import { studentWords } from './studentWords.ts';
 import type { Paragraph } from './savedHtml.ts';
 import { isHtml, paragraphsOf } from './savedHtml.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
-import { getCardsWorkUntil } from '../shared/data-student-cards.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import {
-  getStudentTermRating,
-  getTermAttendance,
-  HABIT_KEYS,
-  loadTermAttendance,
-} from '../shared/data-term-ratings.ts';
-import { readTerms } from './classes.ts';
-import { StudentVoice } from '../shared/student-voice.ts';
 import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
-import { studentWords } from './studentWords.ts';
-import type { StudentWords } from './studentWords.ts';
-
-export { studentWords } from './studentWords.ts';
+import { readUntil } from './cards.ts';
+import { kept, noteChoice } from './changes.ts';
+import { readToday } from './classObservations.ts';
+import { readTerms } from './classes.ts';
+import type { ClassId, StudentId, CompetencyId } from './ids.ts';
+import { layer } from './parts.ts';
+import type { Total } from './termAttendance.ts';
+import { attendanceOf } from './termAttendance.ts';
+import { entriesOf } from './voiceEntries.ts';
 
 /** This term's are null, with isTermKnown false, when an earlier report's number was left blank. */
 interface Attendance {
@@ -61,59 +50,46 @@ export interface ReportSaid {
 }
 
 /** A total that is lower than the last report's, or one with a report between left blank, says nothing of this term. */
-function attendanceOf(classId: ClassId, studentId: StudentId, report: number): Attendance | null {
-  const read = fieldsOf(getTermAttendance(classId, studentId, `term-${report}`));
-  const [absent, late] = [numberOf(read['absences']), numberOf(read['lates'])];
-  if (absent === null && late === null) return null;
-  const before = readTerms(classId)
+function attendanceIn(classId: ClassId, studentId: StudentId, report: number): ReportSaid['attendance'] {
+  const { absences, lates } = attendanceOf({ classId, studentId, report });
+  if (absences.total === null && lates.total === null) return null;
+  const last = readTerms(classId)
     .map(({ number }) => number)
     .filter(number => number < report)
     .at(-1);
-  const [absentThisTerm, lateThisTerm] = [numberOf(read['absencesThisTerm']), numberOf(read['latesThisTerm'])];
-  const isFromLast = (total: number | null, from: unknown) =>
-    total === null || before === undefined || textOf(from) === `term-${before}`;
-  const isTermKnown =
-    !read['termUnknown'] &&
-    (absentThisTerm ?? 0) >= 0 &&
-    (lateThisTerm ?? 0) >= 0 &&
-    isFromLast(absent, read['absencesPrevTerm']) &&
-    isFromLast(late, read['latesPrevTerm']);
-  return { absent, late, absentThisTerm, lateThisTerm, isTermKnown };
+  const isKnown = ({ total, beforeIn, thisTerm, isUnknown }: Total): boolean =>
+    !isUnknown && (thisTerm ?? 0) >= 0 && (total === null || last === undefined || beforeIn === last);
+  return {
+    absent: absences.total,
+    late: lates.total,
+    absentThisTerm: absences.thisTerm,
+    lateThisTerm: lates.thisTerm,
+    isTermKnown: isKnown(absences) && isKnown(lates),
+  };
 }
 
-const readKept = kept(
-  (classId: ClassId, studentId: StudentId, report: string, _state: ClassState, _today: string): ReportSaid => {
-    const rating = fieldsOf(getStudentTermRating(classId, studentId, `term-${report}`));
-    const saved = textOf(rating['narrative']);
-    // An approved comment prints exactly as it was approved.
-    const comment =
-      rating['approvedAt'] || isHtml(saved) ? saved : withDeadline(classId, saved, textOf(rating['ieDeadline']));
-    const habits = fieldsOf(rating['habits']);
-    const focus = textOf(rating['focusSectionId']);
-    const student = fieldsOf(
-      listOf(getStudents(classId))
-        .map(fieldsOf)
-        .find(({ id }) => id === studentId),
-    );
-    return {
-      comment: saved.trim() ? paragraphsOf(comment) : [],
-      attendance: attendanceOf(classId, studentId, Number(report)),
-      habits: HABIT_KEYS.map(key => ({ key, name: textOf(WORK_HABIT_NAMES[key]), rating: numberOf(habits[key]) })),
-      focus: focus ? toCompetencyId(focus) : null,
-      student: studentWords(StudentVoice.entries(classId, studentId), Number(report)),
-      hasSignInFacts: Boolean(student['dateOfBirth'] || student['studentNumber']),
-      cardsUntil: textOf(getCardsWorkUntil(classId).date),
-    };
-  },
-);
+const readKept = kept((classId: ClassId, studentId: StudentId, report: string, _today: string): ReportSaid => {
+  const { reports, students } = layer();
+  const said = reports.read(classId, { student: studentId, report: Number(report) });
+  // An approved comment prints exactly as it was approved.
+  const isAsSaved = said.approvedAt !== null || isHtml(said.words);
+  const comment = isAsSaved ? said.words : withDeadline(classId, said.words, said.deadline ?? '');
+  const student = students.list(classId).find(({ id }) => id === studentId);
+  return {
+    comment: said.words.trim() ? paragraphsOf(comment) : [],
+    attendance: attendanceIn(classId, studentId, Number(report)),
+    habits: Object.entries(said.habits).map(([key, rating]) => ({ key, name: WORK_HABIT_NAMES[key] ?? '', rating })),
+    focus: null,
+    student: studentWords(entriesOf(classId, studentId), Number(report)),
+    hasSignInFacts: Boolean(student?.born || student?.schoolNumber),
+    cardsUntil: readUntil(classId).day,
+  };
+});
 
 export const readReportSaid = (classId: ClassId, studentId: StudentId, report: number): ReportSaid =>
-  readKept(classId, studentIdNow(studentId), String(report), readClassState(classId), readToday(classId));
+  readKept(classId, studentId, String(report), readToday(classId));
 
-/** Asks for what a class opens without and its reports print: attendance, the students' answers, and the curriculum bank's
- * words for its rubrics. Each says so when it is in, and the reports are read again. */
-export function askForReports(classId: ClassId): void {
-  loadTermAttendance(classId).then(noteChoice, reportError);
-  StudentVoice.load(classId, noteChoice).then(noteChoice, reportError);
+/** Asks for the curriculum bank's words for a report's rubrics. The rest comes with the class. */
+export function askForReports(_classId: ClassId): void {
   CompetencyWording.loadBank().then(noteChoice, reportError);
 }

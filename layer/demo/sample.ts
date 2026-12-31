@@ -1,4 +1,4 @@
-// The sample class as its file has it (door/sampleClass.json), made to look as though it was last taught yesterday: every
+// The sample class as its file has it (data-api/sampleClass.json), made to look as though it was last taught yesterday: every
 // day moves by as many days as have passed since the file was made, and what happened that same day is as long ago as it was.
 import type { Held, Json, ThingRow } from '../change.ts';
 import type { AssessmentId, BulletinId, ClassId, StudentId } from '../ids.ts';

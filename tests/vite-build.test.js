@@ -180,7 +180,7 @@ describe("the worker's install list (slice 3: scripts/sw-precache.mjs reads Vite
     expect(files.length).toBeGreaterThan(WORKER_PAGES.length);
     expect(files.filter(file => !urls.includes('/' + file))).toEqual([]);
     // Demo Mode's class, opened for the first time offline, is one of them.
-    expect(files).toContain(manifest['shared/seed-data.js'].file);
+    expect(files).toContain(manifest['data-api/sampleClass.json'].file);
   });
 
   it("is the source's worker but for the cache's name, the list and the fingerprints", () => {

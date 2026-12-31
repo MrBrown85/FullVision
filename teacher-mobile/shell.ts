@@ -14,7 +14,7 @@ import { MTabSlide } from './tab-slide.ts';
 import { paintSyncDot, showSyncTip, watchForChanges } from './redraw.ts';
 import { closeSignIn, openSignIn } from './sign-in.ts';
 import { MWorkWall } from './work-wall.ts';
-import { signOut } from '../data-api/account.ts';
+import { leaveDemo, signOut } from '../data-api/account.ts';
 import { readNewestFirst } from '../data-api/assessments.ts';
 import { readClassState, readClassProblem, readPicker } from '../data-api/classes.ts';
 import { readClassObservations } from '../data-api/classObservations.ts';
@@ -241,11 +241,11 @@ import { openOrSay } from './not-open.ts';
 
   // signOut stopped because changes have not reached the server: say so,
   // in the sheet, with Leave Demo Mode (deletes them) and Cancel.
-  function _demoUnsentConfirmHtml(n: number, href: string) {
+  function _demoUnsentConfirmHtml(words: string, href: string) {
     return (
       '<h2 class="m-demo-title" id="m-demo-title">Unsent Changes</h2>' +
       '<p class="m-demo-text">' +
-      MC.esc(window.leaveDemoUnsentText(n)) +
+      MC.esc(words) +
       '</p>' +
       '<button class="m-btn-primary m-demo-reset-confirm" data-action="m-demo-leave-confirm" data-href="' +
       MC.esc(href) +
@@ -757,16 +757,16 @@ import { openOrSay } from './not-open.ts';
       if (action === 'm-demo-signup' || action === 'm-demo-signin') {
         var demoHref = action === 'm-demo-signup' ? '/login.html#signup' : '/login.html';
         var leaveSheet = target.closest('.m-demo-sheet');
-        window.leaveDemoMode(demoHref).then(function (res) {
-          if (!res || !res.unsent || !leaveSheet) return;
-          // html-safe: _demoUnsentConfirmHtml escapes the href and builds the rest from fixed text and a count.
-          leaveSheet.innerHTML = _demoUnsentConfirmHtml(res.unsent, demoHref);
+        leaveDemo(demoHref, false).then(function (lost) {
+          if (!lost || !leaveSheet) return;
+          // html-safe: _demoUnsentConfirmHtml escapes both.
+          leaveSheet.innerHTML = _demoUnsentConfirmHtml(lost, demoHref);
         });
         return;
       }
       if (action === 'm-demo-leave-confirm') {
         MC.dismissSheet();
-        window.leaveDemoMode(target.getAttribute('data-href') as string, { force: true });
+        leaveDemo(target.getAttribute('data-href') as string, true);
         return;
       }
       // Reset Demo Data asks first, inside the sheet, as the desktop's

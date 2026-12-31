@@ -1,7 +1,6 @@
 // What the teacher has opened, searched for, filtered by and picked on this visit to the Assignments page, and what each
 // press does to it. It is all let go when the class changes or the page opens afresh.
 import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.ts';
-import { assessmentIdNow } from '../../../data-api/ids.ts';
 
 /** submitted: work sent in, graded or not. toGrade: waiting to be graded. toReturn: with a draft. notIn: nothing sent. */
 export type WorkShow = 'all' | 'submitted' | 'toGrade' | 'toReturn' | 'notIn';
@@ -44,10 +43,9 @@ export const NOTHING_ASKED: WorkAsked = {
   byCompetency: [],
 };
 
-const has = (ids: readonly AssessmentId[], id: AssessmentId): boolean =>
-  ids.some(each => assessmentIdNow(each) === assessmentIdNow(id));
+const has = (ids: readonly AssessmentId[], id: AssessmentId): boolean => ids.includes(id);
 const without = (ids: readonly AssessmentId[], id: AssessmentId): readonly AssessmentId[] =>
-  ids.filter(each => assessmentIdNow(each) !== assessmentIdNow(id));
+  ids.filter(each => each !== id);
 
 /** With one student picked while none was open, every card is open until it is closed. */
 export const isCardOpen = (asked: WorkAsked, id: AssessmentId): boolean =>

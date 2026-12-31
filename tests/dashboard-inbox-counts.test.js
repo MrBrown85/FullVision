@@ -1,22 +1,20 @@
 /**
  * A grade, and a student's work: the Dashboard's Inbox and Roll Call on one made-up class, on the live site's data layer
- * (door/inbox.ts, rollCall.ts, work.ts). Work left out of the counts is work a teacher never sees to grade, or a grade
+ * (data-api/inbox.ts, rollCall.ts, work.ts). Work left out of the counts is work a teacher never sees to grade, or a grade
  * nobody returns.
  *
  * The rules are the old Dashboard's (shared/grader.ts workStateOf and workCounts; tests/dash-inbox-queue.test.js,
  * dash-inbox-rollcall.test.js, dashboard-same-as-today.test.js). The numbers are counted by hand from the class below.
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { doorReady, useDoor } from './helpers/class-on-door.js';
 
 const CID = 'inbox-class';
 let app;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor('workDates');
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/groups.ts')),
     ...(await import('../data-api/returns.ts')),
@@ -27,7 +25,6 @@ beforeAll(async () => {
     ...(await import('../features/dashboard/model/rollCall.ts')),
     ...(await import('../data-api/rollCall.ts')),
   };
-  await doorReady();
 });
 afterAll(() => vi.useRealTimers());
 

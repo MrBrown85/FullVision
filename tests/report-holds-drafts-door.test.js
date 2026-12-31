@@ -10,12 +10,11 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'dune-class';
 let door;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/reportCard.ts')),
     ...(await import('../data-api/reportFeedback.ts')),
@@ -25,7 +24,7 @@ beforeAll(async () => {
     ...(await import('../data-api/rubricSheets.ts')),
     ...(await import('../data-api/returns.ts')),
     ...(await import('../data-api/printGrades.ts')),
-    ...(await import('../door/studentFacts.ts')),
+    ...(await import('../data-api/studentFacts.ts')),
   };
 });
 beforeEach(() => vi.useFakeTimers({ now: new Date('2026-11-02T19:00:00Z'), toFake: ['Date'] }));
@@ -141,7 +140,7 @@ it.each([
 describe('the files a report is made from', () => {
   const MADE_FROM =
     /^(report.*|rubricSheets|rubricPrints|printable|sheetMarks|sheetRubric|comment(Facts|Source)|studentFacts)\.ts$/;
-  /** Every way door/ has to a mark or a grade. */
+  /** Every way data-api/ has to a mark or a grade. */
   const READS = /\b(classGrades|markOn|readMark|readGrade|readCell|givenNow)\(|\.marks\b|\bchanges\.(read|readOver)\(/;
   /** The reads that are left, each of returned grades where the class holds them, or of no student's mark. */
   const LEFT = {
@@ -165,12 +164,12 @@ describe('the files a report is made from', () => {
       'report === null ? classGrades(classId) : reportGrades(classId, report)',
     ],
   };
-  const files = readdirSync('door').filter(name => MADE_FROM.test(name));
+  const files = readdirSync('data-api').filter(name => MADE_FROM.test(name));
   const codeIn = path => readFileSync(path, 'utf8').replace(/^\s*(\/\/|\/?\*).*$/gm, '');
 
-  it.each(files)('door/%s reads no mark that could be a draft', name => {
+  it.each(files)('data-api/%s reads no mark that could be a draft', name => {
     const left = LEFT[name] ?? [];
-    let code = codeIn(`door/${name}`);
+    let code = codeIn(`data-api/${name}`);
     for (const read of left) {
       expect(code).toContain(read);
       code = code.replace(read, '');
@@ -191,7 +190,7 @@ describe('the files a report is made from', () => {
       );
     const reading = [...new Set(asked)].filter(name => {
       const file = `${name}.ts`;
-      return !MADE_FROM.test(file) && readdirSync('door').includes(file) && READS.test(codeIn(`door/${file}`));
+      return !MADE_FROM.test(file) && readdirSync('data-api').includes(file) && READS.test(codeIn(`data-api/${file}`));
     });
     // Whether the class has a Student Page, the school's name for a heading, and the students by last name. And of `returns`,
     // which students' grades are drafts, or have a Return on its way: names and yes or no, never a grade.

@@ -21,7 +21,7 @@ beforeAll(async () => {
     ...(await import('../data-api/classDetails.ts')),
     ...(await import('../data-api/reflections.ts')),
     ...(await import('../data-api/saving.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/class-settings/web/ReflectTab.tsx')),
   };
 });

@@ -6,7 +6,6 @@ import type {
   MadeMatching,
   MadeNumber,
   MadeQuestion,
-  MadeQuiz,
   MadeSpelling,
   QuizQuestionKind,
 } from './quizMade.ts';
@@ -146,31 +145,5 @@ export function questionSaved(classId: ClassId, question: MadeQuestion, competen
     ...(Object.keys(body).length > 0 && { body }),
     key: { tolerance: null, why: takesExplanation(kind) ? quizWords(explanation) || null : null, ...own.key },
     ...(passageId && { passage_id: passageId }),
-  };
-}
-
-/** `savedAt`: when the quiz this one was made from was saved, so an older one never goes over a newer. */
-export function quizSaved(
-  classId: ClassId,
-  { settings, questions, passages }: MadeQuiz,
-  competencies: readonly CompetencyId[],
-  savedAt: string | null,
-) {
-  const { afterDue, openUntil, corrections } = settings;
-  return {
-    updated_at: savedAt,
-    shuffle_questions: settings.shufflesQuestions,
-    shuffle_choices: settings.shufflesChoices,
-    tries: settings.tries,
-    counts: settings.counts,
-    shows: settings.shows,
-    add_total: settings.showsTotal,
-    after_due: afterDue,
-    accept_until: afterDue === 'until' ? openUntil || null : null,
-    corrections: corrections === 'nothing' ? 'none' : corrections,
-    questions: questions.map(question => questionSaved(classId, question, competencies)),
-    ...(passages.length > 0 && {
-      passages: passages.map(({ id, title, text }) => ({ id, title: quizWords(title), text: quizWords(text) })),
-    }),
   };
 }

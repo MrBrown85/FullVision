@@ -19,7 +19,7 @@ beforeAll(async () => {
   vi.useFakeTimers();
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
   const [session, parts, sending, saving] = await Promise.all(
-    ['session', 'parts', 'sending', 'saving'].map(name => import(`../door/${name}.ts`)),
+    ['session', 'parts', 'sending', 'saving'].map(name => import(`../data-api/${name}.ts`)),
   );
   const news = { number: 1, whole: false, outcomes: [], things: [], marks: [], returns: [] };
   const landed = ({ p_changes: changes }) => ({

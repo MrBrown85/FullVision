@@ -17,7 +17,7 @@ import { readReturnState, readToReturn } from '../../../data-api/returns.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import { holdsGrades, readCellWaiting, takesWork } from '../../../data-api/waiting.ts';
 import { LABELS } from './labels.ts';
-import type { Row, Rows } from './lines.ts';
+import type { Row } from './lines.ts';
 import { extraRowsOf, rowsOf } from './lines.ts';
 
 /** Who the card is graded for, in order. */
@@ -65,7 +65,7 @@ export interface BlockShown {
   /** On Complete/Incomplete work. */
   readonly complete: boolean | null;
   /** On work marked with levels. */
-  readonly rows: Rows;
+  readonly rows: readonly Row[];
   /** Competencies on the work that its rubric doesn't score. */
   readonly extra: readonly Row[];
 }

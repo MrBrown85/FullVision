@@ -1,5 +1,4 @@
 // Words typed and not saved yet.
-import './layer.ts';
 import { _autoUpdate, holdUpdate } from '../shared/auto-update.ts';
 
 /** Words typed and not saved yet, which a page keeps while FullVision is open. While any are kept, a new release waits:

@@ -1,20 +1,13 @@
 # Removing the Old Code
 
-What is left of the old data layer, the old way files share names, and the files that are too big. The old computer app went on December 30 2026.
+The old way files share names, and the files that are too big. The old computer app went on December 30 2026, and the old data layer on December 31.
 
-Since December 29 2026 no live screen reads or saves a class through the old data layer (`docs/ARCHITECTURE.md`, "The old data layer"). It stays for the Mac app, for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. The old tables stay until after July 2027.
+## 1. What the Old Data Layer Leaves
 
-## 1. The Old Data Layer
-
-**The end:** one way to read and save, not two. `shared/data*.ts`, `shared/offline-queue.ts` and the switches `FV_SITE`, `FV_LAYER` and `FV_DATA` are gone, and every grade is the same. The door still loads much of the old layer, so callers move over in batches first, on their own, since this touches saving.
-
-These go with it. None is worth doing to the old layer alone, except where a date is given:
-
-- **The outbox** (`shared/outbox-*.ts`; `docs/decisions/topics/data-and-saving.md`). From January 12 2027 the import of the old localStorage value can go (`shared/outbox-old.ts`). While the outbox stays: an entry is sent only once the store says this tab's claim on it was applied, and anything that reads the outbox at start-up waits for `v2Queue.ready()`.
-- **The saved class copies** (`shared/class-copies*.ts`; `docs/decisions/topics/data-and-saving.md`). The copy is a cache: one that is wrong, missing or unreadable is thrown away and the class downloaded again. The localStorage backend for its 14 parts goes after the send-ups do, with one sweep of the old keys.
-- **The send-ups of data only a device held:** `sendUp`, `noSendUp`, `_courseRowNeverUpdated`, `_sendUpCurriculumTags`, the `fv-sent-up:` notes, the `has` notes in `shared/storage-kinds.ts` with `PLAIN_CLASS_COPIES`, the items set aside as `gb-core-self-held-` and `gb-goal-dates-held-`, the term rating send (`shared/term-ratings-load-send.ts`), the report layout kept when the server's is empty, and the first sends in `shared/student-records-sync.ts`. Two things first: 30 days since the last of them was released, and a daily count of what devices still hold (`shared/device-only-held.ts`) at zero for 30 days. **The count is not right yet:** A3 still counts saved Incomplete Evidence choices, F counts Undo Last Marking until that moves, and a student withdrawn before reaching the server is not counted.
-- **The old class load:** `get_gradebook`'s path in `shared/data-class-loading.ts`, with `_classBundleEnabled` and `_cacheFirstEnabled`.
-- **What the old app left saved on each device,** names included, once nothing is waiting there.
+- **What it saved on each device,** names included, is left there. Sign Out clears it, as before.
+- **`e2e/translate/`** carries the old app's way of keeping a class into the live layer, for the browser specs that plant one so. It goes when they plant a class the new way.
+- **`login.html` and `sw.js`** at the top of the repo are in no built site. `npm run dev` and `scripts/new-app-worker.mjs` still read them.
+- **The old tables** stay until after July 2027.
 
 **Never** send `Clear-Site-Data: "storage"`: it would wipe unsent saves.
 
@@ -22,7 +15,7 @@ These go with it. None is worth doing to the old layer alone, except where a dat
 
 Colin, December 15 2026: "move all of it". Everything a teacher makes goes to the server. Only queues of unsent work, locks and marks with no teacher content, view settings and Demo Mode stay on the device.
 
-**Not built: Undo Last Marking.** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed is in localStorage (`gb_filled …`, `door/fill.ts`), so another device can't undo it. Undo puts back only a cell still showing what the marking set. The rule for the design: one record per student or piece, and the later marking wins. **Colin's review:** Missing and Excused change grades, so an Undo from a second device changes them. The table first drawn for it was for the old tables, and is in git history (`docs/status/device-only-to-server.md`).
+**Not built: Undo Last Marking.** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed is in localStorage (`gb_filled …`, `data-api/fill.ts`), so another device can't undo it. Undo puts back only a cell still showing what the marking set. The rule for the design: one record per student or piece, and the later marking wins. **Colin's review:** Missing and Excused change grades, so an Undo from a second device changes them. The table first drawn for it was for the old tables, and is in git history (`docs/status/device-only-to-server.md`).
 
 ## 3. Names Shared on `window`
 
@@ -47,16 +40,15 @@ A batch changes import lines, bridge lines and declarations, never a body. When 
 
 ## 4. Cutting the Big Files
 
-Every app file is type-checked, and strict mode is at 0 errors. `shared/data.ts` is cut into the `shared/data-*.ts` files. A section leaves a file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (measured December 2 2026; measure again first).
+Every app file is type-checked, and strict mode is at 0 errors. A section leaves a file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (measured December 2 2026; measure again first).
 
 | File                            | Lines that leave | Sections                                                                 |
 | ------------------------------- | ---------------: | ------------------------------------------------------------------------ |
 | `shared/comment-bank-engine.ts` |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file |
 | `s/app.ts`                      |              745 | Demo Mode's three answers                                                |
-| `shared/report-blocks.ts`       |              650 | Curricular Competencies table, Proficiency                               |
 | `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                   |
 
-`s/page-view.ts` (153) has one loose section, which leaves when someone next works in the file. `shared/calc.ts` is in no live build; it goes with the old data layer.
+`s/page-view.ts` (153) has one loose section, which leaves when someone next works in the file.
 
 **The rules for a cut:**
 

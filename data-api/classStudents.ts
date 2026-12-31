@@ -1,37 +1,26 @@
-// Class Settings' Students tab: each student as the table shows them, and what is typed there. Every save goes out as
-// the whole class list (saveStudents), which sends only what changed.
+// Class Settings' Students tab: each student as the table shows them, and what is typed there.
+import type { Fields } from '../layer/fields.ts';
+import { isSame } from '../layer/change.ts';
+import { fullName } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
-import { kept, rowKeyOf } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { studentIdNow, toStudentId } from './ids.ts';
-import './layer.ts';
-import { BC_DESIGNATIONS, PRONOUNS_OPTIONS, SUPPORT_FLAGS } from '../shared/constants.ts';
-import { getStudents, saveStudents } from '../shared/data-roster.ts';
-import { sortStudents } from '../shared/data-shape-upgrades.ts';
-import { fullName } from '../shared/data-utilities.ts';
+import { layer } from './parts.ts';
 import type { Designation } from './students.ts';
-import { toDesignations } from './students.ts';
+import { rowsByName, toDesignations } from './students.ts';
+import { fieldsOf, textOf } from './check.ts';
+import { BC_DESIGNATIONS, PRONOUNS_OPTIONS, SUPPORT_FLAGS } from '../shared/constants.ts';
 
-const ELL = 'ELL';
-
-/** What is typed about a student, and where the data layer keeps each. */
-const TYPED = {
-  lastName: 'lastName',
-  firstName: 'firstName',
-  preferred: 'preferred',
-  pronouns: 'pronouns',
-  number: 'studentNumber',
-  born: 'dateOfBirth',
-} as const;
 export type StudentDetail = 'lastName' | 'firstName' | 'preferred' | 'pronouns' | 'number' | 'born';
+
 export type StudentSort = 'lastName' | 'firstName';
+
 /** 'not saved': the student is not in the class, or its list can't be read whole. */
 export type StudentRefusal = 'not allowed' | 'blank first name' | 'not saved';
 
 export interface StudentRow {
   readonly id: StudentId;
-  /** The row's own name, which stays when the server names a new student (rowKeyOf). */
+  /** The row's own name, which stays when the server names a new student. */
   readonly key: string;
   /** "Rowan Fairweather": the first name, then the last. */
   readonly fullName: string;
@@ -49,76 +38,9 @@ export interface StudentRow {
 
 /** The Ministry's. */
 export const readDesignations = kept((): readonly Designation[] => toDesignations(Object.keys(BC_DESIGNATIONS)));
+
 /** The listed ones. Any other words can be typed. */
 export const readPronouns = (): readonly string[] => PRONOUNS_OPTIONS;
-
-function toRow(row: unknown): StudentRow {
-  const student = fieldsOf(row);
-  const id = toStudentId(student['id']);
-  const codes = listOf(student['designations']);
-  const [lastName, firstName] = [textOf(student['lastName']), textOf(student['firstName'])];
-  return {
-    id,
-    key: rowKeyOf(id),
-    fullName: fullName({ firstName, lastName }),
-    lastName,
-    firstName,
-    preferred: textOf(student['preferred']),
-    pronouns: textOf(student['pronouns']),
-    number: textOf(student['studentNumber']),
-    born: textOf(student['dateOfBirth']),
-    designations: toDesignations(codes.filter(code => code !== ELL)),
-    ell: codes.includes(ELL),
-  };
-}
-
-/** The class's students in the table's order. Withdrawn students are not among them. */
-export const readStudentRows = kept((classId: ClassId, order: StudentSort): readonly StudentRow[] =>
-  listOf(sortStudents(listOf(getStudents(classId)).filter(isKept), order)).map(toRow),
-);
-
-/** A student as the data layer keeps them: an id, and whatever else it holds of them. */
-type Kept = Readonly<Record<string, unknown>> & { readonly id: string };
-const isKept = (row: unknown): row is Kept => typeof fieldsOf(row)['id'] === 'string';
-
-/** Saves the class list with one student changed. `to` answers why not, or null when there is nothing to save. */
-function change(
-  classId: ClassId,
-  studentId: StudentId,
-  to: (student: Kept) => Kept | StudentRefusal | null,
-): StudentRefusal | null {
-  if (!may(classId, 'manage')) return 'not allowed';
-  const all = listOf(getStudents(classId));
-  const students = all.filter(isKept);
-  const was = students.find(({ id }) => id === studentIdNow(studentId));
-  // A student left out of the list that is saved is withdrawn.
-  if (!was || students.length < all.length) return 'not saved';
-  const now = to(was);
-  if (now === null || typeof now === 'string') return now;
-  // The outbox sends it, and the sync dot says if it can't.
-  saveStudents(
-    classId,
-    students.map(student => (student === was ? now : student)),
-  )?.catch(() => {});
-  return null;
-}
-
-/** Null when it is saved, trimmed, or was the same already. Everything but the first name can be emptied. */
-export function saveStudentDetail(
-  classId: ClassId,
-  studentId: StudentId,
-  detail: StudentDetail,
-  typed: string,
-): StudentRefusal | null {
-  const [text, key] = [typed.trim(), TYPED[detail]];
-  return change(classId, studentId, was => {
-    if (text === textOf(was[key])) return null;
-    if (detail === 'firstName' && !text) return 'blank first name';
-    const now = { ...was, [key]: text };
-    if (detail !== 'firstName' && detail !== 'lastName') return now;
-    return { ...now, sortName: `${textOf(now['lastName'])} ${textOf(now['firstName'])}`.trim() };
-  });
-}
 
 /** All of a student's details at once, as Edit Student has them. `codes`: their designations and language supports. */
 export interface StudentDetails extends Readonly<Record<StudentDetail, string>> {
@@ -144,75 +66,109 @@ export const readCodes = kept(() => ({
   designations: codesIn(BC_DESIGNATIONS),
 }));
 
+const ELL = 'ELL';
+
+type Row = ReturnType<typeof rowsByName>[number];
+
+type Kept = Partial<Fields<'person'> & Pick<Fields<'student'>, 'designations'>>;
+
+/** What is typed about a student, and where the layer keeps each. */
+const TYPED = {
+  lastName: 'lastName',
+  firstName: 'firstName',
+  preferred: 'preferred',
+  pronouns: 'pronouns',
+  number: 'schoolNumber',
+  born: 'born',
+} as const satisfies Record<StudentDetail, keyof Row>;
+
+const keptAs = (detail: StudentDetail, text: string): Kept => ({
+  [TYPED[detail]]: detail === 'born' ? text.trim() || null : text.trim(),
+});
+
+const toRow = (row: Row): StudentRow => ({
+  id: row.id,
+  key: row.id,
+  fullName: fullName(row),
+  lastName: row.lastName,
+  firstName: row.firstName,
+  preferred: row.preferred,
+  pronouns: row.pronouns,
+  number: row.schoolNumber,
+  born: row.born ?? '',
+  designations: toDesignations(row.designations.filter(code => code !== ELL)),
+  ell: row.designations.includes(ELL),
+});
+
+/** The class's students in the table's order. Withdrawn students are not among them. */
+export const readStudentRows = kept((classId: ClassId, order: StudentSort): readonly StudentRow[] =>
+  rowsByName(classId, order).map(toRow),
+);
+
+const rowOf = (classId: ClassId, id: StudentId): Row | undefined =>
+  rowsByName(classId, 'lastName').find(each => each.id === id);
+
+/** Saves what differs of these. */
+function change(classId: ClassId, id: StudentId, to: (row: Row) => Kept): StudentRefusal | null {
+  if (!may(classId, 'manage')) return 'not allowed';
+  const row = rowOf(classId, id);
+  if (!row) return 'not saved';
+  const its: Readonly<Record<string, unknown>> = { ...row };
+  const puts: Kept = Object.fromEntries(
+    Object.entries(to(row)).filter(([field, put]) => JSON.stringify(its[field]) !== JSON.stringify(put)),
+  );
+  if (!Object.keys(puts).length) return null;
+  return layer().students.set(classId, id, puts) ? null : 'blank first name';
+}
+
+/** Null when it is saved, trimmed, or was the same already. Everything but the first name can be emptied. */
+export const saveStudentDetail = (
+  classId: ClassId,
+  studentId: StudentId,
+  detail: StudentDetail,
+  typed: string,
+): StudentRefusal | null => change(classId, studentId, () => keptAs(detail, typed));
+
 /** Null when the student isn't in the class. */
 export const readStudentDetails = kept((classId: ClassId, studentId: StudentId): StudentDetails | null => {
-  const row = listOf(getStudents(classId))
-    .map(fieldsOf)
-    .find(({ id }) => id === studentId);
+  const row = rowOf(classId, studentId);
   if (!row) return null;
-  const typed = (detail: StudentDetail) => textOf(row[TYPED[detail]]);
   return {
-    lastName: typed('lastName'),
-    firstName: typed('firstName'),
-    preferred: typed('preferred'),
-    pronouns: typed('pronouns'),
-    number: typed('number'),
-    born: typed('born'),
-    codes: listOf(row['designations']).map(textOf),
+    lastName: row.lastName,
+    firstName: row.firstName,
+    preferred: row.preferred,
+    pronouns: row.pronouns,
+    number: row.schoolNumber,
+    born: row.born ?? '',
+    codes: row.designations,
   };
 });
 
-/** What was typed, over what is there now: a detail left as it was `from` the start is not written over a newer one. */
-function typedOver(typed: StudentDetails, from: StudentDetails, now: StudentDetails): StudentDetails {
-  const newest = (detail: StudentDetail) => (typed[detail] === from[detail] ? now : typed)[detail];
-  return {
-    lastName: newest('lastName'),
-    firstName: newest('firstName'),
-    preferred: newest('preferred'),
-    pronouns: newest('pronouns'),
-    number: newest('number'),
-    born: newest('born'),
-    codes: typed.codes.join() === from.codes.join() ? now.codes : typed.codes,
-  };
-}
+const DETAILS = ['lastName', 'firstName', 'preferred', 'pronouns', 'number', 'born'] as const;
 
-/** Null when they are saved. `from`: what the box started with, so only what was changed in it is saved. */
-export function saveStudentDetails(
+/** Null when they are saved. `from`: what the box started with. A detail left as it was then is not written over a newer
+    one. */
+export const saveStudentDetails = (
   classId: ClassId,
   studentId: StudentId,
   typed: StudentDetails,
   from?: StudentDetails,
-): StudentRefusal | null {
-  const now = from && readStudentDetails(classId, studentIdNow(studentId));
-  const { codes, ...details } = from && now ? typedOver(typed, from, now) : typed;
-  return change(classId, studentId, ({ designation: _old, ...was }) => {
-    const [firstName, lastName] = [details.firstName.trim(), details.lastName.trim()];
-    if (!firstName) return 'blank first name';
-    return {
-      ...was,
-      firstName,
-      lastName,
-      preferred: details.preferred.trim(),
-      pronouns: details.pronouns.trim(),
-      studentNumber: details.number.trim(),
-      dateOfBirth: details.born.trim(),
-      designations: [...codes],
-      sortName: `${lastName} ${firstName}`.trim(),
-    };
-  });
-}
+): StudentRefusal | null =>
+  change(classId, studentId, () =>
+    DETAILS.filter(detail => typed[detail] !== from?.[detail]).reduce<Kept>(
+      (puts, detail) => ({ ...puts, ...keptAs(detail, typed[detail]) }),
+      isSame(typed.codes, from?.codes) ? {} : { designations: [...typed.codes] },
+    ),
+  );
 
 /** Gives a student a designation or a language support, or takes it away. One they have is not given twice. */
-export function setDesignation(
+export const setDesignation = (
   classId: ClassId,
   studentId: StudentId,
   code: string,
   has: boolean,
-): StudentRefusal | null {
-  return change(classId, studentId, ({ designation: old, ...was }) => {
-    const others = listOf(was['designations']).filter(each => each !== code);
-    const now = { ...was, designations: has ? [...others, code] : others };
-    // As today: the tick for ELL leaves the old single designation where it is, and the chips drop it.
-    return code === ELL && old !== undefined ? { ...now, designation: old } : now;
+): StudentRefusal | null =>
+  change(classId, studentId, ({ designations }) => {
+    const others = designations.filter(each => each !== code);
+    return { designations: has ? [...others, code] : others };
   });
-}

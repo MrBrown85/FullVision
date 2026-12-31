@@ -90,7 +90,7 @@ export function ClassSettings({ of, tab, onGo, site, ...props }: Props) {
           onStay={() => onGo(of.id, tab)}
           onOpen={open}
         />
-        {of.students !== null && <ClassTabs key={of.firstId} tab={tab} {...given} />}
+        {of.students !== null && <ClassTabs key={of.id} tab={tab} {...given} />}
       </section>
       {isRestoring && (
         <RestoreBox onOpen={open} onRefused={props.onGone} say={say} onClose={() => setIsRestoring(false)} />
@@ -117,7 +117,7 @@ function Head({ of, onOpenGradebook, ...acts }: HeadProps) {
         <button type="button" className={css['button']} onClick={() => onOpenGradebook(of.id)}>
           {LABELS.openGradebook}
         </button>
-        <ClassActions key={of.firstId} of={of} {...acts} />
+        <ClassActions key={of.id} of={of} {...acts} />
       </div>
     </header>
   );

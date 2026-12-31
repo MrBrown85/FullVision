@@ -1,10 +1,7 @@
 // Who has seen a bulletin, and who gave which reaction. For the teacher alone.
-import { fieldsOf } from './check.ts';
+import { BULLETIN_REACTIONS, reactionWord } from '../shared/bulletin-reactions.ts';
+import { askReaders, readAudience, seenBy } from './bulletinReaders.ts';
 import type { BulletinId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
-import { getBulletinSeen } from '../shared/data-bulletins.ts';
-import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
 interface Person {
@@ -37,26 +34,27 @@ export const REACTIONS: readonly string[] = BULLETIN_REACTIONS.map(({ emoji }) =
 
 /** Null when it could not be read. */
 export async function whoHasSeen(classId: ClassId, id: BulletinId): Promise<WhoHasSeen | null> {
-  const answer = await getBulletinSeen(classId, id);
-  if (!answer.ok) return null;
-  const students = new Map<string, Student>(readStudents(classId, 'lastName').map(each => [each.id, each]));
-  const people = (ids: readonly string[]): readonly Person[] =>
+  const audience = (await askReaders(classId)) ? readAudience(classId) : null;
+  if (!audience?.asked.includes(id)) return null;
+  const students = new Map(readStudents(classId, 'lastName').map(student => [student.id, student]));
+  const people = (ids: readonly StudentId[]): WhoHasSeen['seen'] =>
     ids.flatMap(each => {
       const student = students.get(each);
       return student ? { id: student.id, name: student.name, initials: student.initials, colour: student.colour } : [];
     });
-  const given = fieldsOf(answer.reactions);
+  const by = seenBy(audience, id);
+  const seen = by.map(({ student }) => student);
   return {
-    notSeen: people(answer.not_seen),
-    seen: people(answer.seen),
+    notSeen: people(audience.canSee.filter(student => !seen.includes(student))),
+    seen: people(seen),
     reactions: BULLETIN_REACTIONS.map(({ id: word, emoji, name }) => ({
       emoji,
       name,
-      by: people(Array.isArray(given[word]) ? given[word].map(String) : []),
-    })).filter(({ by }) => by.length > 0),
-    paused: answer.paused.length,
-    withoutCard: answer.no_card.length,
-    pausedStudents: people(answer.paused),
-    studentsWithoutCard: people(answer.no_card),
+      by: people(by.filter(({ reaction }) => reactionWord(reaction) === word).map(({ student }) => student)),
+    })).filter(({ by: gave }) => gave.length > 0),
+    paused: audience.paused.length,
+    withoutCard: audience.withoutCard.length,
+    pausedStudents: people(audience.paused),
+    studentsWithoutCard: people(audience.withoutCard),
   };
 }

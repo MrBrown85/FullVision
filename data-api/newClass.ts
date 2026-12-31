@@ -1,20 +1,19 @@
 // New Class: what a class made from BC courses, or from none, starts with, and the one half made, kept on this device.
-import { fieldsOf, textOf } from './check.ts';
-import type { GradingStyle } from './classes.ts';
-import type { Method } from './gradingSetup.ts';
-import './layer.ts';
-import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
-import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
-import { getCourseConfig, saveCourseConfig } from '../shared/data-config-settings.ts';
-import { withFreshLearningMapIds } from '../shared/data-learning-map.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
+import { startsOnBands } from './gradeStyle.ts';
+import { stored, toScale } from './percentSetup.ts';
+import type { Fields } from '../layer/fields.ts';
+import { BC_PERCENTS, USUAL } from '../layer/grades/scale.ts';
+import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/curriculum-index.ts';
+import { keepHere, readHere } from './device.ts';
 import type { NewClassAnswer } from './makeClass.ts';
-import { makeClass, makeOnce, mapSaver, needsConnection, refusedClass } from './makeClass.ts';
+import { makeOnce, needsConnection, refusedClass } from './makeClass.ts';
+import { rowsFromBank } from './mapRows.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms, termsError } from './termDates.ts';
-import { startsOnBands } from './gradeStyle.ts';
+import type { GradingStyle } from './classes.ts';
+import type { Method } from './gradingSetup.ts';
 
-export { styleOfGrade, startsOnBands } from './gradeStyle.ts';
+export { startsOnBands, styleOfGrade } from './gradeStyle.ts';
 
 export interface NewClass {
   readonly name: string;
@@ -32,57 +31,42 @@ export interface NewClass {
 }
 
 /** Exactly the terms shown, none included. One course counts its folders as one; several count equally. */
-function settingsOf({ grade, method, newer, terms, courses }: NewClass) {
+function fieldsOf(wanted: NewClass): Partial<Fields<'class'>> {
+  const { name, block, grade, style, method, newer, terms, courses } = wanted;
   const isLetter = startsOnBands(grade);
-  const rows = numberTerms(terms).map(({ number, name, starts, ends }) => ({
-    ordinal: number,
-    label: name,
-    starts_on: starts,
-    ends_on: ends,
-  }));
+  const defaults = curriculumGradingDefaults([...courses]);
   return {
-    calcMethod: method,
-    decayWeight: newer / 100,
+    name: name.trim(),
+    block: block || null,
+    grade: grade || null,
+    gradingStyle: style,
+    method,
+    decay: newer / 100,
     levelOrder: isLetter ? 'desc' : 'asc',
-    reportingTerms: rows,
+    terms: numberTerms(terms),
+    courses,
     ...(isLetter && {
-      gradingScale: {
-        boundaries: structuredClone(DEFAULT_GRADING_SCALE.boundaries),
-        percents: { ...BC_LETTER_BAND_PERCENTS },
-        labels: null,
-      },
+      scale: { ...stored(toScale({ ...USUAL, percents: BC_PERCENTS })), labels: null },
     }),
-    ...(courses.length && curriculumGradingDefaults([...courses])),
+    ...(courses.length && { foldersAsOne: defaults.foldersCountAsOne, coursesEqual: defaults.coursesCountEqually }),
   };
 }
 
 /** Pressed again while it is on its way, it is the same class. */
 export function createClass(wanted: NewClass): Promise<NewClassAnswer> {
-  const { courses, skipped, grade, block, style, method, newer } = wanted;
-  const name = wanted.name.trim();
-  if (!name) return Promise.resolve(refusedClass('blank name'));
+  if (!wanted.name.trim()) return Promise.resolve(refusedClass('blank name'));
   if (termsError(numberTerms(wanted.terms))) return Promise.resolve(refusedClass('terms'));
   if (needsConnection()) return Promise.resolve(refusedClass('needs connection'));
-  const row = {
-    name,
-    block,
-    gradeLevel: grade,
-    description: '',
-    lateWorkPolicy: null,
-    gradingSystem: style,
-    calcMethod: method,
-    decayWeight: newer / 100,
-  };
-  // New rows for this class: another made from the same course has its own.
-  const saveMap = courses.length
-    ? mapSaver(withFreshLearningMapIds(buildLearningMapFromTags([...courses], { skip: [...skipped] })))
-    : null;
-  const save = (id: string) => saveCourseConfig(id, { ...fieldsOf(getCourseConfig(id)), ...settingsOf(wanted) });
-  return makeOnce(`new|${JSON.stringify(wanted)}`, () => makeClass(row, { save, saveMap, courses }));
+  return makeOnce(`new|${JSON.stringify(wanted)}`, () => ({
+    own: fieldsOf(wanted),
+    categories: [],
+    map: rowsFromBank(buildLearningMapFromTags([...wanted.courses], { skip: [...wanted.skipped] })),
+  }));
 }
 
-const KEPT = 'gb-new-class';
+const KEPT = 'fv-new-class';
 
 /** The one half made, as New Class keeps it. '' for none. */
-export const readHalfMade = (): string => textOf(_safeParseLS(KEPT, ''));
-export const keepHalfMade = (half: string): void => void _safeLSSet(KEPT, JSON.stringify(half));
+export const readHalfMade = (): string => readHere(KEPT) ?? '';
+
+export const keepHalfMade = (half: string): void => keepHere(KEPT, half);

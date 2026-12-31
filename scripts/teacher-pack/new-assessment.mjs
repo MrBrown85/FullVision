@@ -1,4 +1,4 @@
-// What the iPhone gives the door (door.mjs) for New Assessment, beside what the Mac asks.
+// What the iPhone gives the door (door.mjs) for New Assessment, beside the rest.
 import { lookInClass } from '../../data-api/rubricElsewhere.ts';
 import { talkAnswered, talkStep } from '../../data-api/talk.ts';
 import { loadWording as loadOwn } from '../../features/new-assessment/mac/door.ts';

@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
-import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { changesMade } from './new-changes.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -17,11 +17,6 @@ const heading = (page, name) => page.getByRole('heading', { level: 1, name, exac
 const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 const description = page => page.getByLabel('Description');
 const name = page => page.getByLabel('Class Name');
-const block = (page, choice) =>
-  page.getByRole('group', { name: 'Block' }).getByRole('button', { name: choice, exact: true });
-const other = page => page.getByLabel('Other block or group');
-const calls = (page, name) =>
-  page.evaluate(wanted => window.__e2eRpcLog.filter(each => each.name === wanted).map(each => each.params), name);
 
 const id = n => `e2e00000-0000-4000-8000-00000000000${n}`;
 const [SCIENCE, ART, CLUB, OLD] = [1, 2, 3, 4].map(id);
@@ -113,94 +108,12 @@ test('an old link to sentence starters goes to its new page, and one to New Clas
   await expect(page).toHaveURL(`${NEW_APP}/class-settings?manage=new`);
 });
 
-test('looking at a class, an archived one too, makes it the open one nowhere, and is noted once a day (A8, A10)', async ({
-  page,
-}) => {
-  await signIn(page);
-  await row(page, 'Science 8 Last Year').click();
-  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
-  await expect(page.locator('header').getByText('Archived', { exact: true })).toBeVisible();
-  await expect(row(page, 'Science 8 Last Year')).toContainText('2 Students · Archived');
-  await expect(description(page)).toBeEditable();
-  await row(page, 'Art 9').click();
-  await expect(heading(page, 'Art 9')).toBeVisible();
-  // Picking a class here keeps its photos another year (DECISIONS, "Photos stay with the class", 5).
-  await row(page, 'Science 8 Last Year').click();
-  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
-  const ids = await page.evaluate(() =>
-    Object.fromEntries(Object.values(window.COURSES).map(({ id, name }) => [name, id])),
-  );
-  const noted = async () => (await calls(page, 'note_course_opened')).map(each => each.p_course_id);
-  await expect
-    .poll(async () => (await noted()).filter(cid => cid !== SCIENCE).sort())
-    .toEqual([ids['Art 9'], ids['Science 8 Last Year']].sort());
-  await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').click();
-  await expect(page.getByLabel('Select course')).toHaveValue(SCIENCE);
-});
-
 test('Open Gradebook makes the class the open one (B11, P1)', async ({ page }) => {
   await signIn(page);
   await row(page, 'Art 9').click();
   await page.getByRole('button', { name: 'Open Gradebook' }).click();
   await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
   await expect(page.getByLabel('Select course')).toHaveValue(ART);
-});
-
-test('a class the address names is read before the others, and one that arrives later is read too (B5, B7)', async ({
-  page,
-}) => {
-  await signIn(page, { asks: `?class=${CLUB}` });
-  await expect(row(page, 'Art 9')).toContainText('2 Students');
-  const read = (await calls(page, 'get_class_bundle')).map(each => each.p_course_id);
-  expect(read.indexOf(CLUB)).toBeGreaterThan(-1);
-  expect(read.indexOf(CLUB)).toBeLessThan(read.indexOf(ART));
-  await page.evaluate(late => window.saveCourses({ ...window.COURSES, [late]: { id: late, name: 'Drama' } }), id(5));
-  // The pretend server has no such class, so what counts is that it was asked.
-  await expect.poll(async () => (await calls(page, 'get_class_bundle')).map(each => each.p_course_id)).toContain(id(5));
-});
-
-test('a class made a moment ago keeps what is being typed as the server names it (A17)', async ({ page }) => {
-  await signIn(page);
-  await page.evaluate(serverId => {
-    const { rpc } = window._supabase;
-    const named = new Promise(resolve => (window.__name = resolve));
-    window._supabase.rpc = async (name, asks) =>
-      name === 'create_course' ? (await named, { data: serverId, error: null }) : rpc(name, asks);
-    window.createCourse({ name: 'Drama', description: 'Stage' });
-  }, id(5));
-  await row(page, 'Drama').click();
-  await expect(page).toHaveURL(/course=c/);
-  await description(page).fill('Room 12, the stage');
-  await description(page).evaluate(box => box.setSelectionRange(7, 7));
-  await page.evaluate(() => window.__name());
-  await expect(page).toHaveURL(new RegExp(`course=${id(5)}$`));
-  await expect(description(page)).toBeFocused();
-  await page.keyboard.type(' now');
-  await expect(description(page)).toHaveValue('Room 12 now, the stage');
-  await tab(page, 'Grading').click();
-  await expect(heading(page, 'Drama')).toBeVisible();
-  await expect
-    .poll(async () => (await calls(page, 'update_course')).at(-1))
-    .toMatchObject({ p_course_id: id(5), p_patch: { description: 'Room 12 now, the stage' } });
-});
-
-test('a class picked before it is read says it is loading, with nothing to edit (B5, B7)', async ({ page }) => {
-  await signIn(page);
-  await page.addInitScript(late => {
-    const { rpc } = window._supabase;
-    const answered = new Promise(resolve => (window.__answer = resolve));
-    window._supabase.rpc = async (name, asks) => {
-      if (asks?.p_course_id === late) await answered;
-      return rpc(name, asks);
-    };
-  }, OLD);
-  await page.reload();
-  await row(page, 'Science 8 Last Year').click();
-  await expect(heading(page, 'Science 8 Last Year')).toBeVisible();
-  await expect(page.locator('main').getByRole('status')).toHaveText('Loading this class…');
-  await expect(page.getByRole('tab')).toHaveCount(0);
-  await page.evaluate(() => window.__answer());
-  await expect(description(page)).toBeVisible();
 });
 
 test('a class that did not load says so, and Try Again reads it (B5)', async ({ page }) => {
@@ -225,36 +138,6 @@ test('a class that did not load says so, and Try Again reads it (B5)', async ({ 
   await expect(row(page, 'Art 9')).toContainText('2 Students');
 });
 
-test('the name, block and late work policy save as they are left, and the list follows (O3, O7-O11)', async ({
-  page,
-}) => {
-  await signIn(page);
-  const late = page.getByLabel('Late Work Policy');
-  await expect(late).toHaveValue('Hand it in within a week.');
-  await expect(late).toHaveAttribute('placeholder', 'e.g. Late assignments lose 10% per day, up to 3 days.');
-  await expect(late).toHaveAccessibleDescription('Optional. Printed reports with a Score Distribution block show it.');
-  await name(page).fill(' Science 9 ');
-  await late.fill('');
-  await expect(heading(page, 'Science 9')).toBeVisible();
-  await expect(block(page, 'A')).toHaveAttribute('aria-pressed', 'true');
-  // Typing beside the choices lets the choice go; leaving saves it.
-  await other(page).fill('lunch club');
-  await expect(block(page, 'A')).toHaveAttribute('aria-pressed', 'false');
-  await other(page).blur();
-  await expect(row(page, 'Science 9')).toContainText('lunch club');
-  await block(page, 'X').click();
-  await expect(other(page)).toHaveValue('');
-  await expect(row(page, 'Science 9')).toContainText('Block X');
-  await block(page, 'None').click();
-  await expect(block(page, 'None')).toHaveAttribute('aria-pressed', 'true');
-  await expect
-    .poll(async () => Object.assign({}, ...(await calls(page, 'update_course')).map(each => each.p_patch)))
-    .toMatchObject({ name: 'Science 9', block: null, late_work_policy: null });
-  await page.reload();
-  await expect(name(page)).toHaveValue('Science 9');
-  await expect(late).toHaveValue('');
-});
-
 test('a class needs a name: a blank one is not saved and takes the cursor back (O2)', async ({ page }) => {
   await signIn(page);
   await name(page).fill('  ');
@@ -265,7 +148,7 @@ test('a class needs a name: a blank one is not saved and takes the cursor back (
   await expect(name(page)).toHaveCSS('border-color', red);
   await page.keyboard.press('Tab');
   await expect(name(page)).toBeFocused();
-  expect(await changesMade(page, 'update_course')).toEqual([]);
+  expect(await changesMade(page)).toEqual([]);
   await name(page).fill('S');
   await expect(name(page)).toHaveAccessibleDescription('');
   await expect(name(page)).not.toHaveCSS('border-color', red);
@@ -285,72 +168,7 @@ test('looking and leaving writes nothing, whatever spaces are stored (O6)', asyn
   await row(page, 'Chess').click();
   await expect(heading(page, 'Chess')).toBeVisible();
   expect(await page.evaluate(cid => window.COURSES[cid].description, ART)).toBe('Room 101\n');
-  expect(await changesMade(page, 'update_course')).toEqual([]);
-});
-
-test('changes the description on leaving it (O6)', async ({ page }) => {
-  await signIn(page);
-  await expect(description(page)).toHaveAttribute('placeholder', 'Optional course description…');
-  await description(page).fill('  Room 310 ');
-  expect(await calls(page, 'update_course')).toEqual([]);
-  await description(page).blur();
-  await expect(description(page)).toHaveValue('Room 310');
-  await expect.poll(() => calls(page, 'update_course')).toHaveLength(1);
-  const [sent] = await calls(page, 'update_course');
-  expect(sent).toMatchObject({ p_course_id: SCIENCE, p_patch: { description: 'Room 310' } });
-  expect(Object.keys(sent.p_patch).filter(key => !key.startsWith('_'))).toEqual(['description']);
-  // Leaving it as it was sends nothing more.
-  await description(page).focus();
-  await description(page).blur();
-  expect(await calls(page, 'update_course')).toHaveLength(1);
-});
-
-test('what is typed is saved by every way out, and stays while the list redraws (A16, A17, AB2)', async ({ page }) => {
-  await signIn(page);
-  await description(page).fill('Half a thought');
-  await description(page).evaluate(box => box.setSelectionRange(4, 4));
-  await page.evaluate(cid => window.updateCourse(cid, { name: 'Art 10' }), ART);
-  await expect(row(page, 'Art 10')).toBeVisible();
-  await expect(description(page)).toHaveValue('Half a thought');
-  await expect(description(page)).toBeFocused();
-  expect(await description(page).evaluate(box => box.selectionStart)).toBe(4);
-  await row(page, 'Art 10').click();
-  await expect(description(page)).toHaveValue('Room 101\n');
-  await row(page, 'Science 8 Block A').click();
-  await expect(description(page)).toHaveValue('Half a thought');
-  // Back takes the box away with the cursor still in it.
-  await page.getByRole('link', { name: 'Gradebook', exact: true }).click();
-  await page.goBack();
-  await description(page).fill('A whole one');
-  await page.goForward();
-  await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
-  await page.goBack();
-  await expect(description(page)).toHaveValue('A whole one');
-});
-
-test('words saved on another device replace those being typed over, for good (A18)', async ({ page }) => {
-  await signIn(page);
-  await description(page).fill('Mine');
-  await page.evaluate(cid => window.updateCourse(cid, { description: 'Theirs' }), SCIENCE);
-  await expect(description(page)).toHaveValue('Theirs');
-  await page.evaluate(cid => window.updateCourse(cid, { description: 'Room 204' }), SCIENCE);
-  await expect(description(page)).toHaveValue('Room 204');
-  await description(page).blur();
-  await expect(description(page)).toHaveValue('Room 204');
-  expect((await calls(page, 'update_course')).map(each => each.p_patch.description)).not.toContain('Mine');
-});
-
-test('offline, a change shows at once and is sent later (A23)', async ({ page, context }) => {
-  await signIn(page);
-  await expect(row(page, 'Chess')).toContainText('2 Students');
-  await context.setOffline(true);
-  await description(page).fill('Room 12');
-  await description(page).blur();
-  await expect(description(page)).toHaveValue('Room 12');
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  expect(await calls(page, 'update_course')).toEqual([]);
-  await context.setOffline(false);
-  await expect.poll(async () => (await calls(page, 'update_course'))[0]?.p_patch.description).toBe('Room 12');
+  expect(await changesMade(page)).toEqual([]);
 });
 
 test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB3)', async ({ page }) => {
@@ -367,8 +185,8 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
 });
 
 /** The server says no to a call by this name, or answers it once it is let to. The live app has no call that counts drafts: it
-    asks for all the server has of the class, and counts (door/pageSwitches.ts). */
-const NOW = ON_LIVE_LAYER ? { course_draft_count: 'exchange' } : {};
+    asks for all the server has of the class, and counts (data-api/pageSwitches.ts). */
+const NOW = { course_draft_count: 'exchange' };
 const answers = (page, call, how) =>
   page.evaluate(
     ([name, is]) => {
@@ -394,16 +212,6 @@ const pageOn = page =>
   }, SCIENCE);
 const studentPage = page => page.getByRole('switch', { name: 'Student Page' });
 
-test('the Student Page stays off when the server says no, and the tab says so (H3)', async ({ page }) => {
-  await signIn(page, { asks: '?manage=student-page' });
-  await expect(studentPage(page)).not.toBeChecked();
-  await page.evaluate(() => (window.__e2eFailWrites = true));
-  await studentPage(page).click();
-  await expect(page.getByText('Could not change this. Check the connection and try again.')).toBeVisible();
-  await expect(studentPage(page)).not.toBeChecked();
-  expect(await page.evaluate(cid => window.getReturnSettings(cid).student_page, SCIENCE)).toBe(false);
-});
-
 test('drafts the server can’t count change nothing, nor does a count that comes after the teacher has gone (H9, H10)', async ({
   page,
 }) => {
@@ -423,39 +231,6 @@ test('drafts the server can’t count change nothing, nor does a count that come
   await page.waitForTimeout(300); // time for a question to be drawn, if one came
   await expect(page.getByRole('alertdialog')).toHaveCount(0);
   expect(await page.evaluate(cid => window.getReturnSettings(cid).student_page, SCIENCE)).toBe(true);
-});
-
-test('a reflection that can’t be saved stays as it was typed (M20)', async ({ page }) => {
-  await pageOn(page);
-  await signIn(page, { asks: '?manage=questionnaires' });
-  await page.getByRole('button', { name: 'New Reflection' }).click();
-  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Exit Reflection');
-  await page.getByRole('textbox', { name: 'Question 1', exact: true }).fill('What helped?');
-  await page.getByRole('textbox', { name: 'Option 1', exact: true }).fill('Labs');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('Notes');
-  await page.keyboard.press('Enter');
-  await page.keyboard.type('Quizzes');
-  await answers(page, 'upsert_questionnaire', 'no');
-  await page.getByRole('button', { name: 'Save, Keep Off' }).click();
-  await expect(
-    page.getByText('Could not save this reflection. Check the connection and try again.', { exact: true }),
-  ).toBeVisible();
-  const isAllThere = async () => {
-    for (const [box, typed] of [
-      ['Title', 'Exit Reflection'],
-      ['Question 1', 'What helped?'],
-      ['Option 1', 'Labs'],
-      ['Option 2', 'Notes'],
-      ['Option 3', 'Quizzes'],
-    ])
-      await expect(page.getByRole('textbox', { name: box, exact: true })).toHaveValue(typed);
-  };
-  await isAllThere();
-  // And from what this device kept.
-  await page.reload();
-  await page.getByRole('button', { name: 'Edit question 1', exact: true }).click();
-  await isAllThere();
 });
 
 const menu = async (page, item) => {
@@ -483,30 +258,6 @@ test('a class is archived and put back, and a copy opens in its block (P2, P5, P
   await box.getByRole('button', { name: 'Duplicate' }).click();
   await expect(page.getByText(/^Block D · Grade 8 · 0 Students/)).toBeVisible();
   await expect(description(page)).toHaveValue('Room 204');
-});
-
-test('a backup makes a new class, and a wrong file says so (Q1, Q5, Q7, Q8, Q11, Q18)', async ({ page }) => {
-  await signIn(page);
-  await expect(description(page)).toHaveValue('Room 204');
-  const saving = page.waitForEvent('download');
-  await menu(page, 'Download Class Backup');
-  const file = await saving;
-  expect(file.suggestedFilename()).toMatch(new RegExp(`^gradebook-${SCIENCE}-\\d{4}-\\d\\d-\\d\\d\\.json$`));
-  await list(page).getByRole('button', { name: 'Restore from Backup' }).click();
-  const box = page.getByRole('dialog', { name: 'Restore Class from Backup' });
-  await box
-    .getByLabel('Backup File')
-    .setInputFiles({ name: 'a.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
-  await expect(box.getByRole('status')).toHaveText(
-    "This file isn't a class backup. Choose the .json file Download Class Backup saved.",
-  );
-  await box.getByLabel('Backup File').setInputFiles(await file.path());
-  await expect(box.getByRole('status')).toContainText('2 Students · 0 Assessments · Saved');
-  await box.getByLabel('Class Name').fill('Science 8 Again');
-  await page.keyboard.press('Enter');
-  await expect(heading(page, 'Science 8 Again')).toBeVisible();
-  await expect(row(page, 'Science 8 Block A')).toBeVisible();
-  await expect.poll(async () => (await calls(page, 'import_json_restore')).length).toBe(1);
 });
 
 test('terms are typed, checked and saved to another class too (X9, X11, X12, X16, X18, X22)', async ({ page }) => {

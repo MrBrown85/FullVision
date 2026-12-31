@@ -1,19 +1,21 @@
 // The student list beside every page: its order, what shows beside each name, and whether it is open. Each choice is the
 // teacher's own, kept with their account.
+import type { Grades } from '../layer/grades/grades.ts';
+import { rosterParts } from '../layer/grades/overall.ts';
+import { orNull } from '../layer/reads.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, numberOf, oneOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { courseGradeMode, studentRosterBadges } from '../shared/calc.ts';
-import { PROF_CODES } from '../shared/constants.ts';
-import { getViewPref, saveViewPref } from '../shared/data-term-ratings.ts';
+import { layer } from './parts.ts';
 import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
 const ORDERS = ['firstName', 'lastName', 'gradeLow', 'missing', 'flagged'] as const;
+
 export type RosterOrder = (typeof ORDERS)[number];
 
 const SHOWS = ['grade', 'percent', 'both', 'none'] as const;
+
 /** What shows beside a name. */
 export type RosterShow = (typeof SHOWS)[number];
 
@@ -25,63 +27,58 @@ export interface RosterBadge {
   readonly title: string;
 }
 
+const orderIn = orNull('firstName', 'lastName', 'gradeLow', 'missing', 'flagged');
+
+const showIn = orNull('grade', 'percent', 'both', 'none');
+
+const [ORDER, SHOW, OPEN] = ['gb-roster-sort-', 'gb-roster-show-', 'gb-sidebar-vis'];
+
 export const readRosterOrder = kept(
-  (classId: ClassId): RosterOrder => oneOf(getViewPref('gb-roster-sort-' + classId), ORDERS) ?? 'lastName',
+  (classId: ClassId): RosterOrder => orderIn(layer().own?.choice(ORDER + classId)) ?? 'lastName',
 );
 
 export const setRosterOrder = (classId: ClassId, order: RosterOrder): void =>
-  saveViewPref('gb-roster-sort-' + classId, order);
+  void layer().own?.choose(ORDER + classId, order);
 
 /** The choices this class has: one graded by proficiency alone has no percentage. */
-export const readRosterShows = kept((classId: ClassId): readonly RosterShow[] =>
-  courseGradeMode(classId) === 'proficiency' ? ['grade', 'none'] : SHOWS,
-);
+export const readRosterShows = kept((classId: ClassId): readonly RosterShow[] => {
+  const style = layer().things.read(classId, 'class', classId)?.gradingStyle;
+  return !style || style === 'proficiency' ? ['grade', 'none'] : ['grade', 'percent', 'both', 'none'];
+});
 
 export const readRosterShow = kept((classId: ClassId): RosterShow => {
   const choices = readRosterShows(classId);
-  const saved = oneOf(getViewPref('gb-roster-show-' + classId), choices);
-  return saved ?? (choices.includes('both') ? 'both' : 'grade');
+  const saved = showIn(layer().own?.choice(SHOW + classId));
+  return saved && choices.includes(saved) ? saved : choices.includes('both') ? 'both' : 'grade';
 });
 
 export const setRosterShow = (classId: ClassId, show: RosterShow): void =>
-  saveViewPref('gb-roster-show-' + classId, show);
+  void layer().own?.choose(SHOW + classId, show);
 
 /** The class's students, in the teacher's order. */
 export const readRoster = (classId: ClassId): readonly Student[] => readStudents(classId, readRosterOrder(classId));
 
-/** Of the grades in use: `readRosterBadges` is the one to ask for. */
-export function badgesOf(classId: ClassId, studentId: StudentId): readonly RosterBadge[] {
+export function badgesOf(
+  classId: ClassId,
+  studentId: StudentId,
+  grades: Grades | null = classGrades(classId),
+): readonly RosterBadge[] {
   const show = readRosterShow(classId);
-  if (show === 'none') return [];
-  const { prof, letter } = fieldsOf(studentRosterBadges(classId, studentId));
-  const badges: RosterBadge[] = [];
-  if (prof && show !== 'percent') {
-    const { text, level, title } = fieldsOf(prof);
-    const words = text === PROF_CODES[0] ? 'Insufficient Evidence' : textOf(title);
-    badges.push({ text: textOf(text), level: numberOf(level) ?? 0, title: words });
-  }
-  if (letter) {
-    const { text, level, title, grade, pct } = fieldsOf(letter);
-    const words = { both: text, percent: pct, grade: grade || pct }[show];
-    badges.push({ text: textOf(words), level: numberOf(level) ?? 0, title: textOf(title) });
-  }
-  return badges;
+  if (show === 'none' || !grades) return [];
+  const { level, letter, name } = rosterParts(grades, studentId);
+  const course = grades.course(studentId);
+  const percent = `${course.percent}%`;
+  const words = { both: letter?.text ?? '', percent, grade: course.letter || percent }[show];
+  return [
+    ...(level && show !== 'percent' ? [{ ...level, title: level.level ? name : 'Insufficient Evidence' }] : []),
+    ...(letter ? [{ text: words, level: letter.level, title: '' }] : []),
+  ];
 }
 
 export const readRosterBadges = kept((classId: ClassId, studentId: StudentId): readonly RosterBadge[] =>
   badgesOf(classId, studentId),
 );
 
-/** A student in the list, with what shows beside their name. */
-export interface RosterRow {
-  readonly student: Student;
-  readonly badges: readonly RosterBadge[];
-}
+export const readRosterOpen = (): boolean => layer().own?.choice(OPEN) !== false;
 
-/** The whole list in one read, for the Mac, where every read crosses into the engine and back. */
-export const readRosterRows = (classId: ClassId): readonly RosterRow[] =>
-  readRoster(classId).map(student => ({ student, badges: readRosterBadges(classId, student.id) }));
-
-export const readRosterOpen = (): boolean => getViewPref('gb-sidebar-vis') !== 'false';
-
-export const setRosterOpen = (open: boolean): void => saveViewPref('gb-sidebar-vis', open);
+export const setRosterOpen = (open: boolean): void => void layer().own?.choose(OPEN, open);

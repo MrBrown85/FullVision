@@ -1,5 +1,5 @@
 /**
- * FullVision started as the live site starts it (door/open.ts): the class list and each class come from a server, and what
+ * FullVision started as the live site starts it (data-api/open.ts): the class list and each class come from a server, and what
  * the teacher does goes to it. The server is Demo Mode's, which keeps the database's rules, with these classes in it, and a
  * test says how it answers: late, with a refusal, or not at all. Nothing is kept on this device between tests.
  */
@@ -7,7 +7,6 @@ import { resolve } from 'node:path';
 import { vi } from 'vitest';
 import { demoServer } from '../../layer/demo/server.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
-import { useDoor } from './class-on-door.js';
 
 const TEACHER = 'teacher';
 
@@ -18,7 +17,6 @@ export function useLive(...buildsOnTodays) {
     ...(await original()),
     browserStore: async () => memoryStore('made-up'),
   }));
-  useDoor(...buildsOnTodays);
 }
 
 /** What answers in the server's place, and what a test tells it to do. */
@@ -128,10 +126,10 @@ function rowsOf(id, fields, things = [], marks = []) {
 export async function startLive(classes, before = () => undefined) {
   const server = new LiveServer(classes);
   before(server);
-  const { standFor } = await import('../../door/session.ts');
-  const { stopSending } = await import('../../door/sending.ts');
+  const { standFor } = await import('../../data-api/session.ts');
+  const { stopSending } = await import('../../data-api/sending.ts');
   stopSending();
   standFor(server);
-  const { openFullVision } = await import('../../door/open.ts');
+  const { openFullVision } = await import('../../data-api/open.ts');
   return { server, started: openFullVision() };
 }

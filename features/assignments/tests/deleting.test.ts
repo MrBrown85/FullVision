@@ -10,11 +10,11 @@ import { madePieceOfWork, openMade } from './made.ts';
 const beside = toClassId('beside');
 let classId: ClassId;
 beforeAll(async () => {
-  classId = await openMade({ assessments: [madePieceOfWork('b1', 'Map')], categories: [] });
+  classId = await openMade({ beside: { work: [madePieceOfWork('b1', 'Map')] } });
   await lookInClass(beside);
 });
 
-it('asks before work goes, in today’s words, and names the class whose copy stays (N23 N24)', async () => {
+it('asks before work goes, and names the class whose copy stays (N23 N24)', async () => {
   expect(askDelete(classId, toAssessmentId('points'))).toMatchObject({
     title: 'Delete “Quiz”?',
     message:

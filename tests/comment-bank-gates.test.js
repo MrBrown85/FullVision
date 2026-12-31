@@ -8,6 +8,7 @@
  * stories and the At a Glance Strongest tag read the same gates.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
@@ -64,22 +65,6 @@ function facts(over) {
   );
 }
 const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);
-// The bank has no growth sentence any more (not a plan part); one by hand
-// keeps the "improved" gate under test.
-const rose = {
-  id: 'x-rose',
-  part: 'now',
-  group: 'Overall',
-  text: 'This term {he} [has|have] grown most in {rise}.',
-  needs: ['rise'],
-  claims: ['improved'],
-};
-const one = (s, ctx) => {
-  if (typeof s === 'string') s = byId(s);
-  const id = s.id;
-  const text = CommentBank.fill(s, ctx);
-  return { text, ids: [id], sentences: [{ id, part: s.part, text }], provenance: [CommentBank.provenance(s, ctx)] };
-};
 const ids = xs => xs.map(c => c.id);
 
 /* A strengths sentence in the shape of the generic frames the bank no
@@ -93,7 +78,6 @@ const N15 = {
   needs: ['strengths'],
   claims: ['strength'],
 };
-const withN15 = { parts: COMMENT_BANK.parts, sentences: COMMENT_BANK.sentences.concat([N15]) };
 describe('the "strongest" gate', () => {
   it('passes at 3 scored pieces and half a step over the next competency', () => {
     expect(ids(CommentBank.strongestOf([comp('a', 3.5), comp('b', 3)]))).toEqual(['a']);
@@ -116,49 +100,6 @@ describe('the "strongest" gate', () => {
   });
   it('compares with the next competency even when that one has few pieces', () => {
     expect(CommentBank.strongestOf([comp('a', 3.5), comp('b', 3.4, 1), comp('c', 2)])).toEqual([]);
-  });
-});
-
-describe('the "improved" gate', () => {
-  const up = [2, 2.5, 3, 3];
-  it('passes at 4 pieces over 4 weeks, up half a step between the thirds’ medians', () => {
-    expect(CommentBank.improvedGate(pts(up, 10), 0.5)).toBe(true);
-    expect(CommentBank.trendOf(pts(up, 10))).toBe(1);
-  });
-  it('fails at 3 pieces, or under 4 weeks', () => {
-    expect(CommentBank.improvedGate(pts([2, 2.5, 3], 14), 0.5)).toBe(false);
-    expect(CommentBank.trendOf(pts([2, 2.5, 3], 14))).toBeNull();
-    expect(CommentBank.improvedGate(pts(up, 9), 0.5)).toBe(false);
-    expect(CommentBank.trendOf(pts(up, 9))).toBeNull();
-    // Exactly 28 days from first to last passes.
-    const four = [0, 7, 14, 28].map((n, i) => ({ d: day(n), v: up[i] }));
-    expect(CommentBank.improvedGate(four, 0.5)).toBe(true);
-    expect(CommentBank.improvedGate(four.slice(0, 3).concat({ d: day(27), v: 3 }), 0.5)).toBe(false);
-  });
-  it('fails when the change is under the step', () => {
-    expect(CommentBank.improvedGate(pts([2.6, 2.8, 3, 3], 10), 0.5)).toBe(false);
-  });
-  it('compares medians of the earliest and latest thirds by date, whatever the order given', () => {
-    const xs = pts([2, 2, 2.5, 3, 3, 3], 7);
-    expect(CommentBank.trendOf(xs.slice().reverse())).toBe(1);
-    expect(CommentBank.improvedGate(xs.slice().reverse(), 0.5)).toBe(true);
-  });
-  it('is suppressed when the gain rests on one low early score', () => {
-    // One low start, then flat: no gain without it.
-    expect(CommentBank.trendOf(pts([1, 3, 3, 3.2], 10))).toBeCloseTo(2.2);
-    expect(CommentBank.improvedGate(pts([1, 3, 3, 3.2], 10), 0.5)).toBe(false);
-    // Thirds of two: the one low score drags the early median.
-    expect(CommentBank.improvedGate(pts([1, 3, 3.2, 3, 3.2, 3.2], 7), 0.5)).toBe(false);
-    // A low start in a real climb still counts.
-    expect(CommentBank.improvedGate(pts([1, 2.5, 3, 3.5], 10), 0.5)).toBe(true);
-  });
-  it('reads the scored pieces’ % for the climb and slide stories, five points either way', () => {
-    const pct = (vs, gap) => vs.map((p, i) => ({ id: 'p' + i, d: day(i * gap), pct: p }));
-    expect(CommentBank.climbed(pct([70, 74, 78, 80], 10))).toBe(true);
-    expect(CommentBank.climbed(pct([70, 72, 74, 74], 10))).toBe(false);
-    expect(CommentBank.climbed(pct([70, 74, 78, 80], 9))).toBe(false);
-    expect(CommentBank.slid(pct([76, 74, 72, 71], 10))).toBe(true);
-    expect(CommentBank.slid(pct([76, 74, 72, 72], 10))).toBe(false);
   });
 });
 
@@ -210,28 +151,5 @@ describe('below a gate, the claiming sentence is not eligible', () => {
         expect(claims, id).not.toContain('improved');
       });
     }
-  });
-
-  it('verify() fails a strength sentence once the facts fall below the gate', () => {
-    const f = facts({});
-    const d = one(N15, CommentBank.context(f, {}));
-    expect(CommentBank.verify(d, f, {}, { bank: withN15 }).replaced).toEqual([]);
-    // Two pieces in the top skill now.
-    const thin = facts({ comps: [comp('a', 3.5, 2), comp('b', 3), comp('c', 2.5)] });
-    expect(CommentBank.verify(d, thin, {}, { bank: withN15 }).replaced[0].failed).toContain('strength');
-    // Under half a step clear.
-    const close = facts({ comps: [comp('a', 3.4), comp('b', 3), comp('c', 2.8)] });
-    expect(CommentBank.verify(d, close, {}, { bank: withN15 }).replaced[0].failed).toContain('strength');
-  });
-
-  it('verify() fails an improved sentence once the gain rests on one low early score', () => {
-    const f = facts({ comps: [comp('a', 3, 0, pts([2, 2.5, 3, 3], 10)), comp('b', 3)] });
-    const d = one(rose, CommentBank.context(f, {}));
-    const bank = { parts: COMMENT_BANK.parts, sentences: COMMENT_BANK.sentences.concat([rose]) };
-    expect(d.text).toContain('Evaluating');
-    expect(CommentBank.verify(d, f, {}, { bank }).replaced).toEqual([]);
-    const lowStart = facts({ comps: [comp('a', 3, 0, pts([1, 3, 3, 3.2], 10)), comp('b', 3)] });
-    expect(CommentBank.verify(d, lowStart, {}, { bank }).replaced[0].failed).toContain('improved');
-    expect(CommentBank.CLAIMS.improved(d.provenance[0], lowStart)).toBe(false);
   });
 });

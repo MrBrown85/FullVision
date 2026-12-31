@@ -3,11 +3,10 @@
  * 13%, as their report says, never 2 / 20 and 10%.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let readSheets;
 beforeAll(async () => {
-  useDoor();
   ({ readSheets } = await import('../data-api/rubricSheets.ts'));
 });
 

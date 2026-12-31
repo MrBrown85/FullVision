@@ -859,8 +859,6 @@ export interface StudentSendState {
     )
       .then(function () {
         if (typeof PhotoQueue === 'undefined' || !PhotoQueue || !PhotoQueue.indexedDbStore) return null;
-        // Only the queue's store is used here: its own sending is the teacher apps'.
-        if (!have && typeof PhotoQueue.release === 'function') PhotoQueue.release();
         var st = PhotoQueue.indexedDbStore(DB_NAME);
         return st.list().then(
           function () {

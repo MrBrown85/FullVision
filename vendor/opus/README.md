@@ -2,7 +2,7 @@
 
 The Opus encoder and decoder from Xiph's libopus, compiled to WebAssembly by `scripts/build-opus-wasm.sh` from the
 pinned release below. `shared/audio-squeeze-opus.js` loads it in the squeeze worker (`shared/audio-squeeze-worker.js`,
-slice A12 of `docs/plans/audio-submissions-plan.md`), never in a page, the first time a recording is squeezed:
+slice A12 of the audio plan, in git under `before-lean`), never in a page, the first time a recording is squeezed:
 
 - to encode a recording as Opus where the browser has no Opus encoder of its own (WebCodecs `AudioEncoder`:
   Chrome and Edge 94, Firefox 130, Safari 26), and

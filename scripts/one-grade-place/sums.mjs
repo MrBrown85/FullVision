@@ -4,7 +4,7 @@
 //   - a sum whose names say nothing of grades (total / count), or one spread over several lines;
 //   - which grade is chosen, the best, the latest, the median by its place, or two put in order;
 //   - the right sum asked about the wrong work, term or student;
-//   - a function of door/ or shared/ that already works one out, called from somewhere new;
+//   - a function of data-api/ or shared/ that already works one out, called from somewhere new;
 //   - a mistake inside layer/grades/.
 // tests/student-levels-same-as-teacher.test.js looks for the last three, by comparing what each side shows.
 import { walk } from './live.mjs';

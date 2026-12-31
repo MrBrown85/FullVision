@@ -153,7 +153,7 @@ function BeforePrinting({ page, onWrite }: Pick<Props, 'page' | 'onWrite'>) {
 }
 
 /** What is under that line: the pages, or why there are none. */
-export function CanvasPages(props: {
+function CanvasPages(props: {
   readonly page: PrintReportsPage;
   readonly copy: Copy | null;
   readonly pane: RefObject<HTMLDivElement | null>;
@@ -189,17 +189,17 @@ export function CanvasPages(props: {
 
 const paperOf = (copy: Copy | null) => (copy ? (copy.paper === 'legal' ? WORDS.loadLegal : WORDS.loadLetter) : '');
 
-export const lineOf = ({ students, filled, view, shown }: PrintReportsPage) => {
+const lineOf = ({ students, filled, view, shown }: PrintReportsPage) => {
   const nameOf = (id: StudentId) => students.find(each => each.id === id)?.name ?? '';
   const fits = [...filled.values()].map(({ fit }) => fit);
   return fitLine(fits, students.length, view === 'one' ? shown : null, nameOf);
 };
 
-export const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
+const goNext = ({ editing, edit }: Comments, next: StudentId | null) =>
   editing?.isFromWrite && next ? () => edit(next, true) : null;
 
 /** The next student with no comment by last name, round to the top. Null when nobody else is without one. */
-export const useNextWithout = (page: PrintReportsPage) => (after: StudentId | null) => {
+const useNextWithout = (page: PrintReportsPage) => (after: StudentId | null) => {
   const at = page.students.findIndex(({ id }) => id === after);
   const order = [...page.students.slice(at + 1), ...page.students.slice(0, Math.max(0, at))];
   return order.find(({ id }) => page.filled.get(id)?.fit.hasNoComment)?.id ?? null;

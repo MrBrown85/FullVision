@@ -8,7 +8,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';

@@ -1,6 +1,5 @@
 // The form the Mac has open. It stays in the app's engine, where a rubric being written and the files picked are: the Mac
 // says what was typed or pressed, and is given all it shows (mac/form.ts). The web keeps its form in the page's memory.
-import type { Moved } from '../../../data-api/changes.ts';
 import { onChange } from '../../../data-api/changes.ts';
 import type { AssessmentDraft, Stop } from './draft.ts';
 import { stopOf } from './draft.ts';
@@ -21,14 +20,14 @@ let isHearing = false;
 function hear(): void {
   if (isHearing) return;
   isHearing = true;
-  onChange(({ data, moved }) => {
-    if (data) heard(moved);
+  onChange(({ data }) => {
+    if (data) heard();
   });
 }
 
 /** The class has changed, here or on another device. */
-export function heard(moved: readonly Moved[]): void {
-  if (held) held = { ...held, form: withNews(held.form, moved) };
+export function heard(): void {
+  if (held) held = { ...held, form: withNews(held.form) };
 }
 
 export function holdForm(form: AssessmentForm, said = ''): void {

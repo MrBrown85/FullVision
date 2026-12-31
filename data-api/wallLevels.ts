@@ -1,5 +1,4 @@
 // The four levels the wall of work is sorted under.
-import './layer.ts';
 import { textOf } from './check.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 

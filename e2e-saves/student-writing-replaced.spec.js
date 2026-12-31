@@ -5,9 +5,7 @@ import { madeUpPage } from '../e2e/student-photo.js';
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
 import { openStudent } from './student.js';
-import { IS_NEW, SERVER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { SERVER } from './where.js';
 
 const OLD = 'The bean plant leaned toward the window for nine days.';
 const SLOW = { timeout: 30_000 };

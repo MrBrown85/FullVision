@@ -1,5 +1,5 @@
 // The app asks again by itself for a class that didn't load, a second after it failed and then less and less often
-// (door/sending.ts). When that comes first the page is right and Try Again is gone before a test can press it. So a test of
+// (data-api/sending.ts). When that comes first the page is right and Try Again is gone before a test can press it. So a test of
 // Try Again keeps the app's own tries from bringing the class: the press alone does.
 
 /** Before the page opens: its timers are the test's to stop. */

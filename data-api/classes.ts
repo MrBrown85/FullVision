@@ -1,25 +1,12 @@
 // The teacher's classes and their reporting terms.
-import { kept, noteChoice, onChange } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { coursePickerName, courseDisplayName, sortCoursesByBlock } from '../shared/class-names.ts';
+import { kept, noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
-import { toClassId } from './ids.ts';
-import './layer.ts';
-import { courseGradeMode, getActiveTerm, setActiveTerm } from '../shared/calc.ts';
-import { _classStateText, _classUnavailable } from '../shared/class-state.ts';
-import { _classBundleEnabled, _classFresh } from '../shared/data-class-bundle.ts';
-import { courseLoadFailed, isClassLoaded } from '../shared/data-class-loading.ts';
-import { isCourseArchived } from '../shared/data-course-list.ts';
-import { courseDisplayName, getPickerCourses, getReportingTerms } from '../shared/data-courses-terms.ts';
-import { _refreshState } from '../shared/data-server-changes.ts';
-import { _useSupabase } from '../shared/data-state.ts';
-import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
-import { _isUuid } from '../shared/data-utilities.ts';
-import { COURSES } from '../shared/data.ts';
 import type { NotRead } from './notRead.ts';
-import { couldNotOpen, isLocked } from './open.ts';
-import { hasSavedCopy } from './readAgain.ts';
+import { couldNotOpen, isHere } from './open.ts';
+import { layer } from './parts.ts';
 import { isOffline } from './saving.ts';
-import { BEST } from './classStates.ts';
+import { readLine } from './sending.ts';
 
 export { BEST } from './classStates.ts';
 
@@ -42,20 +29,6 @@ export interface Term {
   readonly ends: string;
 }
 
-export const readClass = kept((classId: ClassId): SchoolClass | null => {
-  const row = fieldsOf(COURSES)[classId];
-  if (!row) return null;
-  return {
-    id: classId,
-    name: textOf(courseDisplayName(fieldsOf(row))),
-    gradingStyle: courseGradeMode(classId),
-    archived: isCourseArchived(classId),
-  };
-});
-
-/** Why the class could not be opened, which is not the same as empty. Null when it could. */
-export const readClassProblem = (classId: ClassId): NotRead | null => _classUnavailable[classId] ?? null;
-
 /** What is known of a class. A page shows what it has in every one of these, and only `here` and
  * `offline` may say there is none.
  * coming: on its way, or its saved copy is being checked and the page is locked (3 seconds at most).
@@ -67,126 +40,76 @@ export const readClassProblem = (classId: ClassId): NotRead | null => _classUnav
  *   `readClassAgain` asks again. */
 export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
-/** The id it had first. A class just made takes the server's a moment later, and is still the same class. */
-export const firstIdOf = (classId: ClassId): string =>
-  textOf(fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId']) || classId;
+/** One that is open here is read as it is here: a change to it shows at once. */
+const listed = () => layer().classes.read();
 
-/** The id a class goes by now, for a screen or a link that took it before the server named it. */
-export const classIdNow = (classId: ClassId): ClassId => {
-  const classes = fieldsOf(COURSES);
-  const named = Object.keys(classes).find(id => textOf(fieldsOf(classes[id])['__pendingLocalId']) === classId);
-  return classes[classId] || !named ? classId : toClassId(named);
-};
-
-/** Whether a load of it has ended, however it went. What was read of a class just made still stands once it is named. */
-export const isClassRead = (classId: ClassId): boolean => isClassLoaded(classId) || isClassLoaded(firstIdOf(classId));
-
-/** As `ensureClassFresh` has it (shared/data-class-bundle.ts), without asking the server. */
-function isChecked(classId: ClassId): boolean {
-  if (isSupabaseDegraded()) return _classFresh[classId] === true;
-  if (!_useSupabase || !_classBundleEnabled()) return true;
-  // One made here has nothing on the server to check, until it is opened again.
-  return _classFresh[classId] ?? isMadeHere(classId);
-}
-
-const isMadeHere = (classId: ClassId): boolean => !_isUuid(classId) || firstIdOf(classId) !== classId;
-
-/** Pages drawn over a copy of the class (previewMemory.ts) load nothing, so only the app they are part of knows this. */
-const toldOf = new Map<ClassId, ClassState>();
-export const tellClassState = (classId: ClassId, state: ClassState): void => void toldOf.set(classId, state);
-
-function stateOf(classId: ClassId): ClassState {
-  const told = toldOf.get(classId);
-  if (told) return told;
-  // The server can't load a class it hasn't named yet, which says nothing of the class.
-  const isUnnamed = fieldsOf(fieldsOf(COURSES)[classId])['__pendingLocalId'] === classId;
-  const isLost =
-    !isUnnamed &&
-    (_classStateText(classId) !== '' || courseLoadFailed(classId) || (couldNotOpen(classId) && !isClassRead(classId)));
-  if (!isLost && (isLocked() || !isClassRead(classId))) return 'coming';
-  if (!isLost && isChecked(classId)) return 'here';
-  if (isOffline() && hasSavedCopy(classId)) return 'offline';
-  return !isLost && _refreshState[classId]?.running ? 'unchecked' : 'failed';
-}
-
-const answered = new Map<ClassId, ClassState>();
-const awaited = new WeakSet<Promise<void>>();
-
-// Losing the internet, or a retry that works, is told as `saving`. For a page it is a change to the data.
-onChange(({ data }) => {
-  if (data || [...answered].every(([classId, was]) => stateOf(classId) === was)) return;
-  answered.clear();
-  noteChoice();
+export const readClass = kept((classId: ClassId): SchoolClass | null => {
+  const row = listed().find(({ id }) => id === classId);
+  if (!row) return null;
+  return { id: classId, name: courseDisplayName(row), gradingStyle: row.gradingStyle, archived: row.isArchived };
 });
 
-// Being back online starts a check without saying so. Its own listener has run by then, whichever was added first.
-window.addEventListener('online', () =>
-  setTimeout(() => {
-    if ([...answered.values()].some(was => was !== 'here')) noteChoice();
-  }),
-);
+/** Why the class could not be opened, which is not the same as empty. Null when it could. */
+export const readClassProblem = (classId: ClassId): NotRead | null =>
+  couldNotOpen(classId) && !isHere(classId) ? (isOffline() ? 'offline' : 'failed') : null;
 
-/** Unlike the other reads, it notes who asked and listens to the running check: an answer that nothing changed is told by
- * nothing else, and the page would wait for good. */
+/** Whether it has been read, from this device or the server. */
+export const isClassRead = (classId: ClassId): boolean => isHere(classId);
+
+const toldOf = new Map<ClassId, ClassState>();
+
+export const tellClassState = (classId: ClassId, state: ClassState): void => void toldOf.set(classId, state);
+
+/** What is on this device can be marked while the server is asked, so a copy that nothing is wrong with is `here`. */
 export function readClassState(classId: ClassId): ClassState {
-  const state = stateOf(classId);
-  answered.set(classId, state);
-  const check = _refreshState[classId]?.running;
-  if (state !== 'here' && check && !awaited.has(check)) {
-    awaited.add(check);
-    check.then(noteChoice, noteChoice);
-  }
-  return state;
+  const told = toldOf.get(classId);
+  if (told) return told;
+  if (!isHere(classId)) return couldNotOpen(classId) ? 'failed' : 'coming';
+  if (readLine() === 'fine') return 'here';
+  return isOffline() ? 'offline' : 'failed';
 }
 
-/** The same for what the server sends with any class, such as the teacher's starters, and whether a copy of that is on
- * this device. A class made here that the server hasn't sent yet brought none of it, so the others answer for it. */
-export function readTeacherState(open: ClassId): { readonly state: ClassState; readonly hasCopy: boolean } {
-  const hasServer = _useSupabase || isSupabaseDegraded() === true;
-  const isSent = (id: ClassId) => !hasServer || _classFresh[id] === true || !isMadeHere(id);
-  const sent = Object.keys(COURSES).map(toClassId).filter(isSent);
-  const states = isSent(open) ? [] : sent.map(readClassState);
-  return { state: BEST.find(each => states.includes(each)) ?? readClassState(open), hasCopy: sent.some(hasSavedCopy) };
-}
+/** The same for what comes with the teacher's account, such as their starters. */
+export const readTeacherState = (open: ClassId): { readonly state: ClassState; readonly hasCopy: boolean } => ({
+  state: readClassState(open),
+  hasCopy: isHere(open),
+});
 
-interface ClassChoice {
+/** A class as a picker lists it. */
+export interface ClassChoice {
   readonly id: ClassId;
+  /** With its block first. */
   readonly name: string;
 }
 
 /** What the class picker lists, in block order: the classes in use, and `open` even when it is archived. */
 export const readPicker = kept((open: ClassId): readonly ClassChoice[] =>
-  listOf(getPickerCourses(open)).map(row => {
-    const { id, name } = fieldsOf(row);
-    return { id: toClassId(id), name: textOf(name) };
-  }),
+  sortCoursesByBlock(listed().filter(({ id, isArchived }) => !isArchived || id === open)).map(row => ({
+    id: row.id,
+    name: coursePickerName(row),
+  })),
 );
 
-/** The teacher's other classes in use, in the class list's order, for giving them what this one has. 'none' for all of them. */
-export const readOtherClasses = kept((classId: ClassId | 'none'): readonly ClassChoice[] =>
-  Object.keys(COURSES)
-    .map(toClassId)
-    .filter(id => id !== classId && !isCourseArchived(id))
-    .map(id => ({ id, name: readClass(id)?.name ?? '' })),
+/** The teacher's other classes in use, for giving them what this one has. 'none' for all of them. */
+export const readOtherClasses = kept((classId: ClassId | 'none') =>
+  listed()
+    .filter(({ id, isArchived }) => id !== classId && !isArchived)
+    .map(({ id }) => ({ id, name: readClass(id)?.name ?? '' })),
 );
 
 export const readTerms = kept((classId: ClassId): readonly Term[] =>
-  listOf(getReportingTerms(classId)).map(row => {
-    const term = fieldsOf(row);
-    return {
-      number: numberOf(term['ordinal']) ?? 0,
-      name: textOf(term['label']),
-      starts: textOf(term['starts_on']),
-      ends: textOf(term['ends_on']),
-    };
-  }),
+  [...(layer().things.read(classId, 'class', classId)?.terms ?? [])].sort((one, other) => one.number - other.number),
 );
 
+const termShown = new Map<ClassId, number>();
+
 /** The term every grade is worked out for, or null for the whole year. Kept while the app is open, not saved. */
-export const readTermShown = (classId: ClassId): number | null => numberOf(fieldsOf(getActiveTerm(classId))['ordinal']);
+export const readTermShown = (classId: ClassId): number | null => termShown.get(classId) ?? null;
 
 export function showTerm(classId: ClassId, term: number | null): void {
-  setActiveTerm(classId, term);
+  const isTerm = term !== null && readTerms(classId).some(({ number }) => number === term);
+  if (isTerm) termShown.set(classId, term);
+  else termShown.delete(classId);
   noteChoice();
 }
 

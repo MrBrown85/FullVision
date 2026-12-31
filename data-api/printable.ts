@@ -1,23 +1,19 @@
 // What there is to print of a piece of work, or of a rubric by itself, and for whom.
+import { pointsText } from '../layer/grades/words.ts';
+import { displayNameWithLast, formatDate } from '../shared/names-and-dates.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';
-import { toAssessmentId, toRubricId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { pieceTotal } from '../shared/calc.ts';
-import { formatPoints, isCompletionScored, isScoreEntered } from '../shared/constants.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { displayNameWithLast } from '../shared/data-utilities.ts';
-import { ReportScores } from '../shared/report-scores.ts';
-import { pieceOf } from './piece.ts';
+import { isHere } from './open.ts';
+import { layer } from './parts.ts';
+import { isScoredOn } from './sheetMarks.ts';
+import type { Shown } from './sheetRubric.ts';
+import { ownRubric, rubricOn, shapeOf } from './sheetRubric.ts';
+import { everyone } from './students.ts';
 import type { NameOnSheet } from './rubricSheets.ts';
-import { asHandout, dateOf, entriesOf, givenOn, roster } from './rubricSheets.ts';
 import type { SheetRubric } from './rubricShown.ts';
-import { ownRubric, rowsOf, rubricOn, shapeOf } from './rubricShown.ts';
 
-export { readKeptRubricPrinting, keepRubricPrinting } from './rubricPrinting.ts';
+export { keepRubricPrinting, readKeptRubricPrinting } from './rubricPrinting.ts';
 
 /** Work a sheet can be printed for. */
 export interface PrintedWork {
@@ -26,19 +22,6 @@ export interface PrintedWork {
   /** "Oct 10, 2026" */
   readonly date: string;
 }
-
-/** The work that uses a rubric, newest first. */
-export const readPrintedWork = kept((classId: ClassId, rubricId: RubricId): readonly PrintedWork[] =>
-  listOf(getAssessments(classId))
-    .map(fieldsOf)
-    .filter(piece => piece['rubricId'] === rubricId)
-    .sort((one, other) => textOf(other['date']).localeCompare(textOf(one['date'])))
-    .map(piece => ({
-      id: toAssessmentId(piece['id']),
-      title: textOf(piece['title']) || 'Untitled',
-      date: dateOf(piece),
-    })),
-);
 
 /** What there is to print of a piece of work. */
 export interface Printable {
@@ -52,58 +35,11 @@ export interface Printable {
   readonly rubric: SheetRubric | null;
 }
 
-function printableOf(classId: ClassId, rubric: Fields | null, piece: Fields | null): Printable | null {
-  const top = {
-    title: textOf(piece?.['title']) || textOf(rubric?.['name']) || 'Untitled',
-    hasDescription: textOf(piece?.['description']).trim() !== '',
-  };
-  if (rubric) {
-    const count = listOf(rubric['criteria']).length;
-    const own = rowsOf(rubric) === 'criteria' ? toRubricId(rubric['id']) : null;
-    const about = `${textOf(rubric['name'])} · ${count} ${count === 1 ? 'Criterion' : 'Criteria'}`;
-    return { ...top, kind: 'rubric', rubricId: own, about, rubric: shapeOf(classId, rubric) };
-  }
-  if (!piece) return null;
-  return isCompletionScored(piece)
-    ? { ...top, kind: 'complete', rubricId: null, about: 'Complete or Incomplete', rubric: null }
-    : { ...top, kind: 'points', rubricId: null, about: `Out of ${formatPoints(pieceTotal(piece))}`, rubric: null };
-}
-
-/** Null for a reading benchmark, which prints a sheet of its own, and for what is gone. */
-export const readPrintable = kept((classId: ClassId, assessmentId: AssessmentId): Printable | null => {
-  const piece = pieceOf(classId, assessmentId);
-  if (readAssessment(classId, assessmentId)?.scoring === 'dibels') return null;
-  return printableOf(classId, rubricOn(classId, piece), piece);
-});
-
-export const readPrintableRubric = kept((classId: ClassId, rubricId: RubricId): Printable | null =>
-  printableOf(classId, ownRubric(classId, rubricId), null),
-);
-
 export interface SheetStudent {
   readonly id: StudentId;
   readonly name: string;
   readonly isScored: boolean;
 }
-
-/** The class by last name, and who has something to print. */
-export const readSheetStudents = asHandout((classId: ClassId, assessmentId: AssessmentId): readonly SheetStudent[] => {
-  const piece = pieceOf(classId, assessmentId);
-  const rubric = rubricOn(classId, piece);
-  const isScored = (id: StudentId): boolean => {
-    const entries = entriesOf(classId, id, assessmentId);
-    if (!rubric) return entries.some(entry => isScoreEntered(piece, entry));
-    return listOf(rubric['criteria']).some(row => givenOn(fieldsOf(row), entries).level > 0);
-  };
-  return roster(classId).map(student => ({
-    id: toStudentId(student['id']),
-    name: displayNameWithLast(student),
-    isScored: isScored(toStudentId(student['id'])),
-  }));
-});
-
-/** Whether the class's drafts and returned grades have loaded. Until then nothing can be printed. */
-export const canPrint = (classId: ClassId): boolean => ReportScores.ready(classId);
 
 /** What the teacher last chose, kept on this device in the shape today's app keeps it. */
 export interface KeptPrinting {
@@ -112,3 +48,50 @@ export interface KeptPrinting {
   readonly name: NameOnSheet;
   readonly include: Readonly<Record<string, boolean>>;
 }
+
+/** The work that uses a rubric, newest first. */
+export const readPrintedWork = kept((classId: ClassId, rubricId: RubricId): readonly PrintedWork[] =>
+  layer()
+    .work.list(classId)
+    .filter(({ rubric }) => rubric === rubricId)
+    .sort((one, other) => other.assigned.localeCompare(one.assigned))
+    .map(({ id, title, assigned }) => ({ id, title: title || 'Untitled', date: assigned && formatDate(assigned) })),
+);
+
+function ofRubric(classId: ClassId, rubric: Shown): Pick<Printable, 'kind' | 'rubricId' | 'about' | 'rubric'> {
+  const count = rubric.rows.length;
+  const about = `${rubric.name} · ${count} ${count === 1 ? 'Criterion' : 'Criteria'}`;
+  return { kind: 'rubric', rubricId: rubric.id, about, rubric: shapeOf(classId, rubric) };
+}
+
+/** Null for a reading benchmark, which prints a sheet of its own, and for what is gone. */
+export const readPrintable = kept((classId: ClassId, assessmentId: AssessmentId): Printable | null => {
+  const piece = readAssessment(classId, assessmentId);
+  if (!piece || piece.scoring === 'dibels') return null;
+  const rubric = rubricOn(classId, assessmentId);
+  const description = layer().work.read(classId, assessmentId)?.description ?? '';
+  const top = { title: piece.title || rubric?.name || 'Untitled', hasDescription: description.trim() !== '' };
+  if (rubric) return { ...top, ...ofRubric(classId, rubric) };
+  return piece.scoring === 'complete'
+    ? { ...top, kind: 'complete', rubricId: null, about: 'Complete or Incomplete', rubric: null }
+    : { ...top, kind: 'points', rubricId: null, about: `Out of ${pointsText(piece.outOf ?? 0)}`, rubric: null };
+});
+
+export const readPrintableRubric = kept((classId: ClassId, rubricId: RubricId): Printable | null => {
+  const rubric = ownRubric(classId, rubricId);
+  return rubric && { title: rubric.name || 'Untitled', hasDescription: false, ...ofRubric(classId, rubric) };
+});
+
+/** The class by last name, and who has something to print. */
+export const readSheetStudents = kept((classId: ClassId, assessmentId: AssessmentId): readonly SheetStudent[] =>
+  everyone(classId).flatMap(({ id }) => {
+    const student = layer()
+      .students.list(classId)
+      .find(each => each.id === id);
+    const isScored = isScoredOn({ classId, studentId: id, assessmentId });
+    return student ? [{ id, name: displayNameWithLast(student), isScored }] : [];
+  }),
+);
+
+/** Whether the class's drafts and returned grades have loaded. They come with the class. */
+export const canPrint = (classId: ClassId): boolean => isHere(classId);

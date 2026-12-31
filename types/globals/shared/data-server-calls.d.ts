@@ -1,6 +1,0 @@
-declare var _callRpcWithAuthGuard: typeof import('../../../shared/data-server-calls.ts')._callRpcWithAuthGuard;
-declare var _writesEnabled: typeof import('../../../shared/data-server-calls.ts')._writesEnabled;
-declare var _isDemoSession: typeof import('../../../shared/data-server-calls.ts')._isDemoSession;
-declare var _outbox: typeof import('../../../shared/data-server-calls.ts')._outbox;
-declare var _writeRpc: typeof import('../../../shared/data-server-calls.ts')._writeRpc;
-declare var _rpcOrNoop: typeof import('../../../shared/data-server-calls.ts')._rpcOrNoop;

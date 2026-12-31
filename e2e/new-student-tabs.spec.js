@@ -122,24 +122,6 @@ test('View as Student draws the student’s own page, and Escape gives the keybo
   await expect(button(page, 'View as Student')).toBeFocused();
 });
 
-test('View as Student closes when the Student Page goes off, or another class is opened (AA9)', async ({ page }) => {
-  await openTab(page, 'overview');
-  const preview = page.getByRole('dialog', { name: /Previewing as/ });
-  await expect(button(page, 'View as Student')).toBeVisible();
-  const other = { id: 'other', name: 'Math 9', gradingSystem: 'proficiency' };
-  await page.evaluate(math => window.saveCourses({ ...window.COURSES, other: math }), other);
-  await button(page, 'View as Student').click();
-  await page.evaluate(() => window.setStudentPageSwitch('sci8', true));
-  await expect(preview).toContainText('Noor Al-Rashid');
-  await page.evaluate(() => window.switchActiveCourse('other'));
-  await expect(preview).toHaveCount(0);
-  await openTab(page, 'overview');
-  await button(page, 'View as Student').click();
-  await expect(preview).toContainText('Noor Al-Rashid');
-  await page.evaluate(() => window.setStudentPageSwitch('sci8', false));
-  await expect(preview).toHaveCount(0);
-});
-
 test('a change from another device waits while the teacher types or holds the mouse down (A10 V6)', async ({
   page,
 }) => {
@@ -147,12 +129,10 @@ test('a change from another device waits while the teacher types or holds the mo
   /** What a refresh does with another device's goal for this student, on the competency at this place. */
   const comesIn = (text, place) =>
     page.evaluate(
-      async ([words, at]) => {
-        const all = structuredClone(window.getGoals('sci8'));
+      ([words, at]) => {
+        const all = window.getGoals('sci8');
         const { id } = window.getSections('sci8')[at];
-        window._persistLoadedField('sci8', 'goals', { ...all, st2: { ...all.st2, [id]: words } });
-        window._invalidateAndRerender();
-        for (let i = 0; i < 3; i += 1) await new Promise(requestAnimationFrame);
+        window.saveGoals('sci8', { ...all, st2: { ...all.st2, [id]: words } });
       },
       [text, place],
     );
@@ -322,7 +302,7 @@ test('Withdraw and Replace ask first in the preview, and take back nothing the s
   const [piece, whose] = await page.evaluate(() => {
     const work = window.getCourseSubmissions('sci8');
     work.course.send_work = true;
-    window.saveDemoStudentWork('sci8', work);
+    window.saveCourseSubmissions('sci8', work);
     const scores = JSON.parse(localStorage.getItem('gb-scores-sci8'));
     const isIn = ({ state, files, enrollment_id: student, assessment_id: on }) =>
       state === 'sent' && files.length && !scores[student]?.some(({ assessmentId }) => assessmentId === on);

@@ -5,7 +5,7 @@ import { isMadeByLevel, madePoints } from '../../../data-api/quizMadeSave.ts';
 import type { QuizCompetency } from '../../../data-api/quizMaking.ts';
 import type { MadeOn } from './problems.ts';
 
-/** How many questions a level is suggested from (calc.ts). */
+/** How many questions a level is suggested from (layer/grades/quiz.ts). */
 const ENOUGH = 3;
 
 export interface EvidenceRow {

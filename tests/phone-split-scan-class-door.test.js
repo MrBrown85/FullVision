@@ -1,7 +1,7 @@
 /**
  * Which class the phone is on, with a class picked in Split a Scan that doesn't come (the live app's layer). The screen stays
  * on the class before, and so does the phone: what a teacher adds next, a follow-up or a recording, goes by the class that is
- * open (door/open.ts), so that one has to be the class before too.
+ * open (data-api/open.ts), so that one has to be the class before too.
  */
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';

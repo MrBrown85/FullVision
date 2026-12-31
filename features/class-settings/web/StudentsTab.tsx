@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 import type { StudentRow } from '../../../data-api/classStudents.ts';
 import { reenrol, withdraw } from '../../../data-api/enrolment.ts';
 import type { StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow } from '../../../data-api/ids.ts';
 import { useDoor } from '../../../data-api/useDoor.ts';
 import { SearchBox } from '../../../ui/SearchBox.tsx';
 import { useSideways } from '../../../ui/WideTable.tsx';
@@ -119,7 +118,7 @@ function useAfterImport({ of, onTab }: TabProps) {
   const [imported, setImported] = useState<Imported | null>(null);
   const [onlyIds, setOnlyIds] = useState<readonly StudentId[] | null>(null);
   const [isUndone, setIsUndone] = useState(false);
-  const isIn = (ids: readonly StudentId[], row: StudentRow) => ids.some(id => studentIdNow(id) === row.id);
+  const isIn = (ids: readonly StudentId[], row: StudentRow) => ids.includes(row.id);
   const start = (to: Imported | null) => {
     setImported(to);
     setOnlyIds(null);

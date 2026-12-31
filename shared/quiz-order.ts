@@ -2,7 +2,7 @@
 /* An Ordering question's answer, read the same way on the student page and in the teacher's app (Quiz Answers Board,
    Stage 4, slice T4; docs/decisions/2026-12-05-quiz-type-storage.md 5). Its choices are the items, saved in the right
    order, which is the key. An answer is every item's id once, in the student's order. Nothing here marks an answer:
-   shared/calc.js does (quizOrderRight). */
+   layer/grades/ does (quizOrderRight). */
 
 /** An answer as the server keeps it (fv_private.quiz_answer_of): every item's id once, in the student's order; null
    when it is not that.*/

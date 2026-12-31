@@ -7,6 +7,7 @@
  * sends must be what the student's own device works out from the same reply, one student's must never reach another,
  * and the reply a page already open gets must not change.
  */
+import './helpers/page-names.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
@@ -162,7 +163,7 @@ describe('the packed math', () => {
   // student-view.ts asks `window.RubricScale &&` and skips six-point rubrics without a word when it is not there.
   it('has every optional part that the student page has: none is skipped without a word', () => {
     const asked = new Set();
-    for (const f of ['shared/student-view.ts', 'shared/calc.ts', 'shared/constants.ts', 's/student-data.ts']) {
+    for (const f of ['shared/student-view.ts', 'shared/constants.ts', 's/student-data.ts']) {
       const code = readFileSync(resolve(ROOT, f), 'utf8');
       for (const m of code.matchAll(/\bwindow\.([A-Z]\w+)|\btypeof ([A-Z]\w+)/g)) asked.add(m[1] || m[2]);
     }

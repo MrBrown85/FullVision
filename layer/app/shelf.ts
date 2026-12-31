@@ -14,6 +14,8 @@ interface FileRecord {
   readonly owner: string;
   /** What an account's is, to its class. */
   readonly file?: Pick<KeptFile, 'id' | 'classId'>;
+  /** What a photo from before Dec 29 2026 is of (before.ts). */
+  readonly ids?: object;
 }
 interface FileKept {
   readonly meta: FileRecord;
@@ -33,7 +35,7 @@ interface Shelf {
     remove(ids: readonly string[]): Promise<void>;
   };
   hashOf(data: Blob): string | null;
-  /** What today's outbox held before it was opened, the oldest first: what it had failed to save, then what was waiting. */
+  /** What the app before Dec 29 2026 left waiting, the oldest first: what it had failed to save, then the rest (before.ts). */
   outboxAtStart<T>(): readonly T[];
 }
 

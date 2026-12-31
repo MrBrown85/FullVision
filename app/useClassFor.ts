@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { may } from '../data-api/access.ts';
-import { classIdNow, firstIdOf, readClass } from '../data-api/classes.ts';
+import { readClass } from '../data-api/classes.ts';
 import type { ClassId } from '../data-api/ids.ts';
 import { openClassId, readListState } from '../data-api/open.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -19,7 +19,7 @@ function start(address: ClassId | undefined): {
   readonly outcome: Answer | null;
 } {
   const open = openClassId();
-  if (!open || (address && classIdNow(address) !== open)) return { address, outcome: null };
+  if (!open || (address && address !== open)) return { address, outcome: null };
   // With every class archived, the open one is archived too.
   return { address, outcome: isArchivedNow(open) ? 'archived' : { classId: open } };
 }
@@ -31,15 +31,12 @@ export function useClassFor(address: ClassId | undefined): Answer {
   // The address can come to name another class while the page stays.
   if (last.address !== address) setLast(start(address));
   const outcome = last.address === address ? last.outcome : null;
-  const named = useDoor(() => (address ? classIdNow(address) : undefined));
-  const isListed = useDoor(() => Boolean(named && may(named, 'view')));
-  const isArchived = useDoor(() => Boolean(named && isArchivedNow(named)));
+  const isListed = useDoor(() => Boolean(address && may(address, 'view')));
+  const isArchived = useDoor(() => Boolean(address && isArchivedNow(address)));
   const list = useDoor(readListState);
-  useLinkedClass(outcome || !named || !isListed || isArchived ? null : named, () => ended => {
-    // One made here a moment ago may have the server's id by now.
+  useLinkedClass(outcome || !address || !isListed || isArchived ? null : address, () => ended => {
     const now = openClassId();
-    const isOpen = now && (now === named || firstIdOf(now) === named);
-    const what: Answer = ended === 'failed' ? ended : isOpen ? { classId: now } : 'another opened';
+    const what: Answer = ended === 'failed' ? ended : now && now === address ? { classId: now } : 'another opened';
     setLast(kept => (kept.address === address ? { address, outcome: what } : kept));
   });
   if (outcome) return outcome;

@@ -15,7 +15,7 @@ export interface Scale {
 }
 
 /** What a + or − is worth. */
-export const THIRD = 1 / 3;
+const THIRD = 1 / 3;
 
 /** The steps a level can be given at, the lowest first. There is no 1− and no 4+. */
 export const STEPS = ['1', '1+', '2-', '2', '2+', '3-', '3', '3+', '4-', '4'] as const;

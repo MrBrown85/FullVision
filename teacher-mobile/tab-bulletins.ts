@@ -27,13 +27,8 @@
    shows in the feed as Not Sent Yet, and any trouble only on the sync dot.
    In Demo Mode everything stays on the device. */
 import type { FileRefusal, NewBulletinFile } from '../data-api/bulletinFiles.ts';
-import {
-  heldFiles,
-  letGoOfFiles,
-  letGoOfPictures,
-  makeBulletinFile,
-  MOST_BULLETIN_PAGES,
-} from '../data-api/bulletinFiles.ts';
+import { letGoOfPictures } from '../data-api/bulletinPictures.ts';
+import { heldFiles, letGoOfFiles, makeBulletinFile, MOST_BULLETIN_PAGES } from '../data-api/bulletinFiles.ts';
 import {
   dropReturned,
   MOST_BULLETIN_WORDS,

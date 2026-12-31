@@ -7,8 +7,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
 test('tapping an Evidence card opens the edit sheet; Save shows the fix in place', async ({ page }) => {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await page.locator('.m-tab-item[data-tab="students"]').click();
   await page.locator('.m-card-stack-item[data-depth="0"] .m-sc-profile').click();

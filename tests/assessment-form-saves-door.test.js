@@ -5,7 +5,7 @@
  * The old computer app did the same (its tests assign-form-rec-save and new-assessment-same-as-today, until Dec 29, 2026).
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [CLASS, LAB] = ['pond-class', 'pond-lab'];
 let form, saving, copies;
@@ -13,7 +13,6 @@ beforeAll(async () => {
   vi.stubGlobal('reportError', error => {
     throw error;
   });
-  useDoor();
   form = await import('../features/new-assessment/model/form.ts');
   saving = await import('../features/new-assessment/model/saving.ts');
   copies = await import('../data-api/classCopies.ts');

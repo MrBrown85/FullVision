@@ -15,7 +15,7 @@ import { appBooted } from './app-booted.js';
 // ── Test fixtures ─────────────────────────────────────────────
 
 export const TEACHER = {
-  id: 'test-teacher-00000000-0000-0000-0000-000000000001',
+  id: 'e2e00000-0000-4000-8000-0000000000aa',
   email: 'test@school.ca',
   display_name: 'Test Teacher',
 };
@@ -1557,7 +1557,7 @@ export async function mockPersistentAuthFlow(
 export async function seedCourse(page) {
   await page.addInitScript(
     fixtures => {
-      const { course, learningMap, teacherId } = fixtures;
+      const { course, learningMap } = fixtures;
       const courses = {};
       courses[course.id] = course;
 
@@ -1586,7 +1586,7 @@ export async function seedCourse(page) {
       localStorage.setItem('gb-reportConfig-' + course.id, JSON.stringify({}));
       localStorage.setItem('gb-gradingScales-' + course.id, JSON.stringify({}));
     },
-    { course: TEST_COURSE, learningMap: TEST_LEARNING_MAP, teacherId: TEACHER.id },
+    { course: TEST_COURSE, learningMap: TEST_LEARNING_MAP },
   );
 }
 
@@ -1616,71 +1616,6 @@ export async function seedAssessments(page, assessments = [TEST_ASSESSMENT]) {
   );
 }
 
-/**
- * Seed scores into localStorage BEFORE page load.
- * Must be called before gotoApp / page.goto.
- * Accepts either the raw score blob shape:
- *   { 'stu-001': [{ assessmentId, tagId, score, ... }] }
- * or a shorthand nested shape:
- *   { 'stu-001': { 'assess-001': { 'QAP': 3 } } }
- */
-export async function seedScores(page, scores) {
-  await page.addInitScript(
-    data => {
-      function normalizeScores(rawScores) {
-        if (!rawScores || typeof rawScores !== 'object') return {};
-
-        var studentIds = Object.keys(rawScores);
-        var alreadyNormalized = studentIds.every(function (sid) {
-          return Array.isArray(rawScores[sid]);
-        });
-        if (alreadyNormalized) return rawScores;
-
-        var normalized = {};
-        studentIds.forEach(function (sid) {
-          var assessmentMap = rawScores[sid];
-          var entries = [];
-          if (!assessmentMap || typeof assessmentMap !== 'object') {
-            normalized[sid] = entries;
-            return;
-          }
-
-          Object.keys(assessmentMap).forEach(function (aid) {
-            var tagMap = assessmentMap[aid];
-            if (!tagMap || typeof tagMap !== 'object') return;
-
-            Object.keys(tagMap).forEach(function (tid) {
-              var rawEntry = tagMap[tid];
-              if (rawEntry === undefined || rawEntry === null) return;
-
-              var entry = typeof rawEntry === 'object' ? rawEntry : { score: rawEntry };
-              if (typeof entry.score !== 'number') return;
-
-              entries.push({
-                id: entry.id || ['seed', sid, aid, tid].join('-'),
-                assessmentId: aid,
-                tagId: tid,
-                score: entry.score,
-                date: entry.date || new Date().toLocaleDateString('en-CA'),
-                type: entry.type || 'summative',
-                note: entry.note || '',
-                created: entry.created || new Date().toISOString(),
-              });
-            });
-          });
-
-          normalized[sid] = entries;
-        });
-
-        return normalized;
-      }
-
-      localStorage.setItem('gb-scores-' + data.cid, JSON.stringify(normalizeScores(data.scores)));
-    },
-    { cid: TEST_COURSE.id, scores },
-  );
-}
-
 // ── Navigation helpers ────────────────────────────────────────
 
 /**
@@ -1696,13 +1631,3 @@ export async function gotoApp(page, hash = '/dashboard') {
 }
 
 // ── Assertion helpers ─────────────────────────────────────────
-
-/** Get visible text content of an element. */
-export async function getText(page, selector) {
-  return page.locator(selector).textContent();
-}
-
-/** Click a data-action button. */
-export async function clickAction(page, action) {
-  await page.locator(`[data-action="${action}"]`).first().click();
-}

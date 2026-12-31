@@ -13,11 +13,11 @@ const REPORTS = 'https://o4511109636685824.ingest.de.sentry.io';
 
 /** @param {Record<string, string | undefined>} env @returns {Site} */
 export function siteFrom(env) {
-  const { SUPABASE_URL: url = '', SUPABASE_KEY: key = '', FV_TRIAL, FV_SITE } = env;
+  const { SUPABASE_URL: url = '', SUPABASE_KEY: key = '', FV_TRIAL, FV_BESIDE } = env;
   // A policy names the server exactly, so a wildcard or a ";" here must never reach it.
   if (!/^https:\/\/[a-z0-9.-]+$/.test(url) || !key)
     throw new Error('The new web app needs SUPABASE_URL (https://…, nothing after the name) and SUPABASE_KEY.');
-  return { url, key, isTrial: FV_TRIAL === '1', hasPhoneApp: FV_SITE === 'new' };
+  return { url, key, isTrial: FV_TRIAL === '1', hasPhoneApp: Boolean(FV_BESIDE) };
 }
 
 /** What the page reads as it starts (shared/supabase.ts, data-api/trial.ts, data-api/phoneApp.ts). The key is the public one. @param {Site} site */

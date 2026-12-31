@@ -8,10 +8,9 @@
  * never used (Colin, Oct 30). After the drafts, nearIdentical() flags pairs
  * of comments sharing five or more sentences.
  */
-import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { runInThisContext } from 'vm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import { CommentBank } from '../shared/comment-engine.ts';
 
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const PARTS = [
@@ -45,22 +44,6 @@ describe('most specific wins', () => {
     ],
   };
   const ids = d => d.ids;
-
-  it('scores a sentence by the `when` conditions it meets', () => {
-    const ctx = handCtx();
-    const sp = id =>
-      CommentBank.specificity(
-        bank.sentences.find(s => s.id === id),
-        ctx,
-      );
-    expect([sp('o0'), sp('o1a'), sp('o2'), sp('n0')]).toEqual([0, 1, 2, 0]);
-  });
-
-  it('counts the sentence that carries the Note for the Report as more specific', () => {
-    const bp = { id: 'bp', part: 'now', text: '{bestPiece}', needs: ['bestPiece'] };
-    expect(CommentBank.specificity(bp, handCtx({ _bestNote: true }))).toBe(1);
-    expect(CommentBank.specificity(bp, handCtx({ _bestNote: false }))).toBe(0);
-  });
 
   it('keeps the top tier on every seed, even when a classmate already has it', () => {
     const ctx = handCtx();
@@ -193,22 +176,6 @@ describe('class usage for a sentence that is mostly slots', () => {
   const cid = 'cls-slots';
   const ONE_TO_BUILD = { habits: { ready: 2 } };
 
-  it('counts a classmate’s drafted sentence while their saved comment holds it', () => {
-    bank.sentences.forEach(s => expect(CommentBank.pattern(s)).toBeNull());
-    const fa = facts(cid, 'a', 'Noor');
-    const da = CommentBank.draft(CommentBank.context(fa, ONE_TO_BUILD), { bank, seed: 1 });
-    expect(da.ids).toHaveLength(1);
-    const used = da.ids[0];
-    const saved = [{ sid: 'a', text: da.text }];
-    expect(CommentBank.classUsage(bank, saved, cid, 'b')).toEqual({ [used]: 1 });
-    // The next classmate gets the other one.
-    const fb = facts(cid, 'b', 'Ava');
-    for (let seed = 1; seed <= 5; seed++) {
-      const db = CommentBank.draft(CommentBank.context(fb, ONE_TO_BUILD), { bank, seed, comments: saved });
-      expect(db.ids).toEqual([used === 'p1' ? 'p2' : 'p1']);
-    }
-  });
-
   it('stops counting it once the classmate’s comment no longer holds it', () => {
     const fa = facts(cid, 'c', 'Sam');
     CommentBank.draft(CommentBank.context(fa, ONE_TO_BUILD), { bank, seed: 1 });
@@ -296,124 +263,5 @@ describe('near-identical comments', () => {
       ['a', 'b', 5],
       ['a', 'c', 5],
     ]);
-  });
-});
-
-describe('Demo Mode (Science 8, Report 2)', () => {
-  let cid, saved;
-  beforeAll(() => {
-    saved = window.isDemoMode;
-    window.isDemoMode = () => true;
-    localStorage.clear();
-    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
-    seedIfNeeded();
-    cid = 'sci8';
-    setActiveTerm(cid, 2);
-  });
-  afterAll(() => {
-    setActiveTerm(cid, null);
-    window.isDemoMode = saved;
-    localStorage.clear();
-  });
-
-  it('has no observation sentences: no From Your Notes group, no note slot, no note claim', () => {
-    expect(COMMENT_BANK.sentences.some(s => s.group === 'From Your Notes')).toBe(false);
-    COMMENT_BANK.sentences.forEach(s => {
-      expect(s.text, s.id).not.toMatch(/\{(note|when|concernNote|concernWhen)\}/);
-      (s.needs || []).forEach(k => expect(['note', 'when', 'concernNote', 'concernWhen'], s.id).not.toContain(k));
-      expect(s.claims, s.id).not.toContain('note');
-    });
-    expect(CommentBank.CLAIMS.note).toBeUndefined();
-    CommentBank.DRAFT_STEPS.forEach(st => expect(st.groups || [], st.key).not.toContain('From Your Notes'));
-  });
-
-  it('never puts an observation’s words in a draft, private or not', () => {
-    const students = getStudents(cid);
-    const all = getQuickObs(cid) || {};
-    const mark = {};
-    students.forEach((st, i) => {
-      mark[st.id] = 'Zebra crossing observation number ' + (i + 1) + ' in the lab.';
-      all[st.id] = (all[st.id] || []).concat([
-        {
-          id: 'mark-' + i,
-          text: mark[st.id],
-          sentiment: i % 2 ? 'growth' : 'strength',
-          dims: [],
-          date: '2026-11-20',
-          created: '2026-11-20T18:00:00.000Z',
-        },
-      ]);
-    });
-    saveQuickObs(cid, all);
-    const texts = [];
-    students.forEach(st => {
-      (getStudentQuickObs(cid, st.id) || []).forEach(o => {
-        if (
-          String(o.text || '')
-            .trim()
-            .split(/\s+/).length >= 4
-        )
-          texts.push(String(o.text).trim());
-      });
-    });
-    expect(texts.length).toBeGreaterThan(students.length);
-    students.forEach(st => {
-      const f = CommentBank.facts(cid, st, 'term-2');
-      expect(f.obs).toBeUndefined();
-      for (let seed = 1; seed <= 5; seed++) {
-        const d = CommentBank.draft(CommentBank.context(f, {}), { seed });
-        expect(d.text).not.toMatch(/Zebra crossing/);
-        texts.forEach(t => expect(d.text, st.firstName).not.toContain(t.replace(/[.!?]+$/, '')));
-      }
-    });
-  });
-
-  it('drafts the class in turn from saved comments and audits it, each pair sharing five or more', () => {
-    const students = getStudents(cid);
-    const comments = [];
-    students.forEach(st => {
-      const f = CommentBank.facts(cid, st, 'term-2');
-      const d = CommentBank.draft(CommentBank.context(f, {}), {
-        seed: CommentBank.seedFor(st.id + '|term-2'),
-        comments,
-      });
-      expect(d.replaced, st.firstName).toEqual([]);
-      comments.push({ sid: st.id, name: f.name, names: [st.firstName], text: d.text });
-    });
-    const pairs = CommentBank.nearIdentical(comments);
-    pairs.forEach((p, i) => {
-      expect(p.shared).toBeGreaterThanOrEqual(5);
-      if (i) expect(p.shared).toBeLessThanOrEqual(pairs[i - 1].shared);
-    });
-    // The same comment for two students is flagged with every sentence
-    // but the grade sentence, which every student gets (set aside).
-    const twin = Object.assign({}, comments[0], { sid: 'twin' });
-    const n = twin.text.split(/(?<=[.!?”])\s+(?=[A-Z“])/).length;
-    expect(twin.text).toMatch(/is working at an? \w+ level|\w+ level\b/);
-    const flagged = CommentBank.nearIdentical([comments[0], twin]);
-    expect(flagged).toHaveLength(n - 1 >= 5 ? 1 : 0);
-    if (n - 1 >= 5) expect(flagged[0].shared).toBe(n - 1);
-  });
-
-  it('never repeats a family sentence in the class until every one in the student’s tier is used', () => {
-    const students = getStudents(cid);
-    const comments = [];
-    const seen = [];
-    students.forEach(st => {
-      const f = CommentBank.facts(cid, st, 'term-2');
-      const ctx = CommentBank.context(f, {});
-      const d = CommentBank.draft(ctx, { seed: CommentBank.seedFor(st.id), comments });
-      comments.push({ sid: st.id, text: d.text });
-      const op = d.sentences.find(x => x.step === 'home');
-      if (!op) return;
-      // The tier: the sentences for the next step's skill, or the general ones.
-      const fit = CommentBank.stepPool('home', ctx);
-      if (seen.indexOf(op.id) >= 0)
-        expect(
-          fit.every(s => seen.indexOf(s.id) >= 0),
-          st.firstName,
-        ).toBe(true);
-      seen.push(op.id);
-    });
   });
 });

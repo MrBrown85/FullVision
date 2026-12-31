@@ -1,13 +1,11 @@
-/** Finds where source works a grade out by hand and not through shared/calc.ts: tests/grade-format-guard.test.js. */
+/** Finds where source works a grade out by hand and not in layer/grades/: tests/grade-format-guard.test.js. */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { keptSource } from './kept-source.js';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
 // Where grades are meant to be formatted, plus data files of sentences.
-const EXEMPT = new Set(['shared/calc.ts', 'shared/constants.ts', 'shared/comment-bank.js', 'shared/seed-data.js']);
-// Every file but calc.js (where grades are read) and the sample class.
-const ROUND_EXEMPT = new Set(['shared/calc.ts', 'shared/seed-data.js']);
+const EXEMPT = new Set(['shared/constants.ts', 'shared/comment-bank.js']);
 const isApp = file => /\.(js|ts|tsx)$/.test(file) && !/\.d\.ts$|(^|\/)tests?\//.test(file);
 
 const filesIn = (folders, exempt) =>
@@ -19,7 +17,7 @@ const filesIn = (folders, exempt) =>
 /** The files of these folders that show a grade, as { rel, src }. */
 export const sources = folders => filesIn(folders, EXEMPT);
 /** The same for the roundings, with their comments blanked, so a comment can name Math.round. */
-export const codeSources = folders => filesIn(folders, ROUND_EXEMPT).map(({ rel, src }) => ({ rel, src: code(src) }));
+export const codeSources = folders => filesIn(folders, new Set()).map(({ rel, src }) => ({ rel, src: code(src) }));
 
 const count = (src, needle) => src.split(needle).length - 1;
 /** Each file with more of `needle` than its cap: 'file: 3 > 2'. */
@@ -36,7 +34,7 @@ export const WORD_LIST = new RegExp(WORD + '\\s*,\\s*' + WORD + '|\\b[1-4]\\s*:\
 // An argument that looks like a level or a % by its names.
 const LEVELISH =
   /level|lvl|prof|avg|overall|score|mean|median|pct|percent|grade|current|\bsp\b|\bgp\b|\bv\b|value|\bnow\b|\bstart\b|\bthen\b|\bval\b|\bR\b|\*\s*100\b/i;
-// Rounding what a calc.js reader gave (tenths of a printed figure) is fine.
+// Rounding what a reader of layer/grades/ gave (tenths of a printed figure) is fine.
 const READ_FIRST = /^(printedLevel|roundLevel|oneDecimal|wholePercent)\(/;
 
 function code(src) {
@@ -78,7 +76,7 @@ export const comparisons = files =>
       m => rel + ': ' + src.slice(Math.max(0, m.index - 40), m.index + 8).trim(),
     ),
   );
-/** Each one-decimal figure that is not calc.ts's oneDecimal(…).toFixed(1). */
+/** Each one-decimal figure that is not layer/grades/'s oneDecimal(…).toFixed(1). */
 export function figuresByHand(files) {
   const hits = [];
   files.forEach(({ rel, src }) => {

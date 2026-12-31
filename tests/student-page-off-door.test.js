@@ -16,7 +16,7 @@ beforeAll(async () => {
     ...(await import('react')),
     ...(await import('../data-api/classDetails.ts')),
     ...(await import('../features/class-settings/web/StudentPageTab.tsx')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
   };
 });
 afterEach(takeAway);

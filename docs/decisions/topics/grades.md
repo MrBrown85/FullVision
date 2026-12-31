@@ -6,7 +6,7 @@ What holds now. It replaces 44 older entries; `DECISIONS.md` lists them. **(wait
 
 1. **One place works out a grade: `layer/grades/`.** Every grade, level, percent, letter, colour, average, quiz mark and grade word comes from there, for teachers and students, on the web, an iPhone and the server. Colin: "we should absolutely be only a single- that's the defining piece of this entire app." With two copies, a teacher and a student can be shown different grades for the same work.
 2. Nothing else works one out. `tests/one-grade-place.test.js` holds this, and its list of what it lets pass, `tests/one-grade-place.json`, only gets shorter.
-3. `shared/calc.ts` is in no live build. It stays for the old data layer, the Mac app and the comparison tests, and a rule changed in `layer/grades/` is changed there too until it goes.
+3. `shared/calc.ts`, the old copy of the rules, went with the old data layer on December 31 2026. The grades both gave are kept as answers (`tests/fixtures/`) that `layer/grades/` is held to.
 4. The check sees the usual shapes of a grade's sum, not every one. A sum that has the shape and isn't a grade says so in the code.
 5. A change to grade math doesn't wait for Colin when no grade, level or percent that he or Karen sees in a real class moves, and the pull request proves it (November 13: "don't break colin or karen's scores"). If one would move, it goes to him. Releases, live SQL and deletion stay his. `CLAUDE.md`, rule 2, asks for his review of every grade math change, so say in the pull request which it is.
 6. Changing how a mark is saved, queued, synced, returned or deleted needs Colin. Code that touches marks may be moved, with proof that nothing changed: the same teacher actions before and after, matching at every step, repeated by an independent reviewer. Anything not identical goes to him.
@@ -54,7 +54,7 @@ What holds now. It replaces 44 older entries; `DECISIONS.md` lists them. **(wait
 ## Missing, Excused, Late and Blank
 
 1. Work is missing only when its status is Missing. A blank past its due date is just blank: no "0", no "Past Due", and not counted as missing anywhere.
-2. **Missing follows the grading style.** In a Letter class it is 0 in the percent and in every level average. In a Proficiency class it is no evidence. In a Both class it is 0 in the percent and no evidence in levels. Competency proficiency and folders leave it out in every class. There is no switch to turn its 0 off, and the mark says how it counts. **The app differs:** the printed grade sheet, showing points work as proficiency, averages Missing as level 0 in every style (`door/printGrades.ts`).
+2. **Missing follows the grading style.** In a Letter class it is 0 in the percent and in every level average. In a Proficiency class it is no evidence. In a Both class it is 0 in the percent and no evidence in levels. Competency proficiency and folders leave it out in every class. There is no switch to turn its 0 off, and the mark says how it counts. **The app differs:** the printed grade sheet, showing points work as proficiency, averages Missing as level 0 in every style (`data-api/printGrades.ts`).
 3. **Excused is left out of every grade.**
 4. Missing, Excused and Late can go on any one cell, scored or not, wherever a cell's status is set.
 5. A score already there stays. While Missing or Excused is on, the score can't change; taking the status off brings it back into the grade. Missing saves only the status, and grades read it as point 2 says.

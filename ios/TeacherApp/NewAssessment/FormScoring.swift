@@ -29,7 +29,7 @@ struct FormScoring: View {
       Text(Labels.scoring)
     } footer: {
       VStack(alignment: .leading, spacing: 4) {
-        FormNote(problem: form.problem(at: "points"), hint: form.shown.pointsSetBy)
+        FormNote(problem: form.problem(at: "points"))
         if scoring.isAsLast { FormNote(hint: Labels.asLast) }
         FormNote(hint: scoring.about)
         if !scoring.shareOf.isEmpty {
@@ -56,7 +56,6 @@ struct FormScoring: View {
       FormBox(form: form, label: Labels.maxPoints, saved: scoring.points) { form.did(.points, $0) }
         .keyboardType(.decimalPad)
         .multilineTextAlignment(.trailing)
-        .disabled(!form.shown.pointsSetBy.isEmpty)
     }
   }
 

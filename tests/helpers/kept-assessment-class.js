@@ -22,16 +22,7 @@ export function openKept(row, held) {
     _rememberServerState(name, cid, structuredClone(_cache[name][cid]));
   _classLoads[cid] = true;
   _workRead[cid] = { at: Date.now() };
-  clearProfCache();
   noteChoice(); // nothing the pages kept from a class before it
-}
-
-export function forgetKept(cid) {
-  for (const held of Object.values(_cache)) if (held && typeof held === 'object') delete held[cid];
-  delete COURSES[cid];
-  delete _classLoads[cid];
-  delete _workRead[cid];
-  localStorage.clear();
 }
 
 /** A teacher signed in to a server that says yes. `sent` is each save asked of it, with no key or time in it. */

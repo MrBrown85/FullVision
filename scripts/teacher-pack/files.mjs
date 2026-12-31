@@ -103,8 +103,8 @@ function notKept(problem) {
   return error;
 }
 
-/* The photo queue's store (shared/photo-queue.ts, "A store keeps pages"), kept by the app. One copy of the data layer
-   runs, on one thread, so reading a record and writing it back is already one step. */
+/* Files waiting to go, kept by the app: the new layer's (layer/app/browser-store.ts), and photos from before Dec 29 2026,
+   which have `ids` (layer/app/before.ts). */
 const photoStore = {
   list: async () => JSON.parse(files().waiting()),
   async putAll(items) {
@@ -118,10 +118,6 @@ const photoStore = {
       ),
     );
     if (problem) throw notKept(problem);
-  },
-  async update(id, patch) {
-    const meta = JSON.parse(files().waiting()).find(m => m.id === id);
-    if (meta) files().save(JSON.stringify(g.PhotoQueue.applyPatch(meta, patch)));
   },
   async blobs(id) {
     const text = files().of(id);

@@ -13,7 +13,7 @@ import { classWord, forStudents, levelText, pointsText, stepName } from '../../l
 import { memoryStore } from '../../layer/memory-store.ts';
 import { progressIdOf } from '../../layer/progress.ts';
 import { pageReply } from '../../layer/student-page/page.ts';
-import { putTogether } from '../../door/parts.ts';
+import { putTogether } from '../../data-api/parts.ts';
 import { pageResults } from '../../supabase/functions/student-submit/results.ts';
 
 /** The layer with one class open: `held` is what the server has of it. */

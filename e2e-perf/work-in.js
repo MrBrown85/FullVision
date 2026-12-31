@@ -3,7 +3,7 @@
 // added it with Add Work, so the class is put together by the app's own rules.
 import { readFileSync } from 'node:fs';
 
-const { things } = JSON.parse(readFileSync('door/sampleClass.json', 'utf8'));
+const { things } = JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8'));
 const idsOf = kind => things.filter(({ thing }) => thing === kind).map(({ id }) => id);
 const here = (thing, id, fields) =>
   Object.entries({ here: true, ...fields }).map(([part, put]) => ({ thing, id, part, put }));

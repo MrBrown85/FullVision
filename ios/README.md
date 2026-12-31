@@ -33,12 +33,12 @@ With Apple's free Personal Team an app stops opening after seven days, until it 
 
 ## The Teachers' iPhone App
 
-`TeacherApp.xcodeproj`, iPhone only so far; iPad and Mac join the same app later (`docs/decisions/topics/phone-and-iphone-apps.md`). It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/topics/phone-and-iphone-apps.md`). Every screen reads and saves through the door the web and the Mac use (`teacher.door`, `docs/data-api.md`). What holds for it and what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first. That packs the new data layer (`layer/`, `door/`), with nothing to set; the Mac app's build still packs today's.
+`TeacherApp.xcodeproj`, iPhone only. It runs the phone web page's own data layer (reads, saves, the offline queue, Demo Mode, grade math) in JavaScriptCore and draws the screens in SwiftUI (`docs/decisions/topics/phone-and-iphone-apps.md`). Every screen reads and saves through the door (`teacher.door`, `docs/data-api.md`). What holds for it and what is left: `docs/status/teacher-iphone-app.md`. Its build runs `node scripts/build-teacher-pack.mjs`, so run `npm ci` once first. That packs the new data layer (`layer/`, `data-api/`), with nothing to set.
 
-- `TeacherKit/`: a local Swift package that hosts the data layer, for the iPhone, the Mac and the iPad (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain.
+- `TeacherKit/`: a local Swift package that hosts the data layer (`Engine/`). `Engine` runs the pack; `Store` is its storage (one SQLite file); `Network` sends its requests with the teacher's token. `Account/`: sign-in with Supabase Auth (password, Google) and the session in the Keychain. `Door/` is the door in Swift: `Door/Door+Made.swift` has every type, read and save, and `Door/Rules+Made.swift` every page rule, made from `data-api/` and `features/`. They are not in git: `npm ci`, Xcode, `ios/test-kit.sh`, `ios/test.sh`, and a checkout, merge or pull make them. Before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`, or a new name is "not found".
 - `TeacherApp/Frame/`: the tabs, the top bar, the sync dot and Settings. `AppStart` opens the app once the phone can read the sign-in and the store, which it can't while it is locked. There is never a second store. Each later stage fills its own folder.
-- `TeacherKit/Sources/TeacherReports/`: crash and error reports to Sentry for every teacher app, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds. The Mac and iPad's Sentry address is in `TeacherDesk/Sources/TeacherDesk/Reports/`; while it is empty they send nothing.
-- `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the Mac's rules (`features/add-work/mac/`; `phone.ts` and `phoneOne.ts` hold what is the phone's alone). Names and sticker codes are read on the phone with Vision.
+- `TeacherKit/Sources/TeacherReports/`: crash and error reports to Sentry, scrubbed as `shared/sentry-init.js` scrubs the web's, off in debug builds.
+- `TeacherApp/AddWork/`: Add Work for one student or the class, and Split a Scan, on the rules in `features/add-work/mac/`. Names and sticker codes are read on the phone with Vision.
 - `TeacherShare/`: the teacher app's share extension. Files shared from any app wait on the App Group's shelf (`group.ca.fullvision.teacher`) until Add Work opens them.
 
 How a screen is built:
@@ -49,16 +49,6 @@ How a screen is built:
 - **Pictures:** `door.hold(data)` keeps one for the data layer, `door.picture(address)` gives the bytes at an address it answers.
 - **Another tab** is opened by setting the `td-mobile-tab` key.
 
-## The Teachers' Mac App
+## The Engine's Tests
 
-The `TeacherMac` scheme in `TeacherApp.xcodeproj`, macOS 26 and later. It signs in, or opens in Demo Mode, and hears of changes made on other devices; the pages come next. It reads and saves only through the door (`docs/data-api.md`).
-
-- `TeacherKit/`: the engine above, and the door in Swift. `Door/Door+Made.swift` has every type, read and save, and `Door/Rules+Made.swift` every page rule, made from `data-api/` and `features/`. They are not in git: `npm ci`, Xcode, `ios/test-mac.sh`, `ios/test.sh`, and a checkout, merge or pull make them. Before a bare `swift build` or `swift test`, run `node scripts/door-swift.mjs`, or a new name is "not found".
-- `TeacherDesk/`: the large screens, which the iPad will show too. `Desk` is the open app; `Frame/` is what is round every page. `Look/Look+Made.swift` has the web's colours, sizes and spacing: run `node scripts/tokens-swift.mjs` after changing `shared/tokens.css`.
-- `TeacherMac/`: the app itself, which only opens the window.
-
-A screen reads with `try await desk.door.readStudents(classId, order: .lastName)` in `.task(id: desk.version)`, and saves with a call such as `setLevel`. The door says when to read again.
-
-**It is on ice since Dec 29 2026: nothing builds or tests `TeacherDesk/` or `TeacherMac/`, so they may no longer build** (`docs/decisions/topics/phone-and-iphone-apps.md`). Leave the whole script below alone until Colin takes it up again. `bash ios/test-mac.sh TeacherKit` is the part still in use: the engine's tests alone, for the teachers' iPhone app, on every pull request that reaches it.
-
-`bash ios/test-mac.sh` tests both packages and builds the app. No simulator is needed. It runs four tests at once; a run of your own with many suites needs the same (`SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4 xcrun swift test …`), or the system's JavaScript library can stop it (the script says why). The speed tests (`GradebookSpeedTests`) run by themselves afterwards: beside other tests their times are not the app's.
+`bash ios/test-kit.sh` tests `TeacherKit`, on the Mac itself; no simulator is needed. CI runs it on every pull request that reaches it. It runs four tests at once; a run of your own with many suites needs the same (`SWT_EXPERIMENTAL_MAXIMUM_PARALLELIZATION_WIDTH=4 xcrun swift test …`), or the system's JavaScript library can stop it (the script says why).

@@ -8,8 +8,7 @@ import { test, expect } from '@playwright/test';
 test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
 async function openSettings(page) {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await page.locator('[data-action="m-settings"]').first().click();
   await expect(page.locator('#m-sheet-container .m-sheet.m-sheet-visible')).toBeVisible();

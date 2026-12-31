@@ -8,8 +8,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
 
 async function enterDemo(page) {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
 }
 

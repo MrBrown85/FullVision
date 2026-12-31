@@ -2,7 +2,7 @@ import { useBlocker, useRouter, useSearch } from '@tanstack/react-router';
 import { useEffect, useRef, useState } from 'react';
 import { readEveryClass } from '../data-api/classDetails.ts';
 import type { AssessmentId, ClassId } from '../data-api/ids.ts';
-import { assessmentIdNow, toAssessmentId } from '../data-api/ids.ts';
+import { toAssessmentId } from '../data-api/ids.ts';
 import { isLocked, openClass, openClassId } from '../data-api/open.ts';
 import { readStudents } from '../data-api/students.ts';
 import { useDoor } from '../data-api/useDoor.ts';
@@ -25,9 +25,9 @@ export function AddWorkPage() {
   const isWaiting = useDoor(isLocked);
   useTitle('FullVision — Add Work for the Class');
   // Either may still go by the id it had before the server named it.
-  const known = useDoor(readEveryClass).find(({ id, firstId }) => id === course || firstId === course);
+  const known = useDoor(readEveryClass).find(({ id }) => id === course);
   const named = known?.id ?? course ?? open;
-  const assessmentId = useDoor(() => assessmentIdNow(assessment ?? toAssessmentId('none')));
+  const assessmentId = assessment ?? toAssessmentId('none');
   /** Opened once: grading the second class's papers opens that one, and this must not take it back. */
   const [opened, setOpened] = useState<ClassId | null>(null);
   const toOpen = named === open || named === opened ? null : named;

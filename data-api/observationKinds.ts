@@ -2,21 +2,32 @@
 import type { Starter, Tag } from './observations.ts';
 import type { ClassObservation } from './classObservations.ts';
 import type { ObservationId, StudentId } from './ids.ts';
-import './layer.ts';
 import { toStarterId, toTagId } from './ids.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
-import { resolveTag } from '../shared/data-observations.ts';
-import { cssColor } from '../shared/data-utilities.ts';
-import { REFLECTION_OBS_CONTEXT, isPrivateObservation, obsTagColor } from '../shared/constants.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
+import {
+  getCoreCompetency,
+  OBS_LABELS,
+  REFLECTION_OBS_CONTEXT,
+  isPrivateObservation,
+  obsTagColor,
+} from '../shared/constants.ts';
 
 /** Concerns and notes are private: they never print or go home. */
 export const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
 
 export const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
 
+/** A Core Competency (cc:), one of the class's own (tag:), or one of the kinds FullVision has. */
+function nameOf(key: string): string {
+  const [, kind, id = ''] = /^(cc|tag):(.*)$/s.exec(key) ?? [];
+  if (kind === 'cc') return getCoreCompetency(id)?.label ?? id;
+  return kind === 'tag' ? id : textOf(fieldsOf(OBS_LABELS)[key]) || key;
+}
+
 export const toTag = (key: string): Tag => ({
   id: toTagId(key),
-  name: textOf(fieldsOf(resolveTag(key))['label']),
+  name: nameOf(key),
   colour: textOf(cssColor(obsTagColor(key))),
 });
 

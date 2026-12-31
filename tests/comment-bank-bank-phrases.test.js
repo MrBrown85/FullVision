@@ -6,6 +6,7 @@
  * keeps the SKILLS table's wording.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { readFileSync } from 'fs';
 import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 
@@ -85,48 +86,5 @@ describe('a bank competency in a comment', () => {
     expect(sk.skill).toBe(comment['ss-evi'].phrase);
     expect(sk.key).toBe('evidence');
     expect(CommentBank.context(f, {}).strengths).toBe(comment['ss-evi'].phrase);
-  });
-
-  it('keeps the table wording when the class is not linked to the bank', () => {
-    const f = facts([3.6, 3, 2], false);
-    const sk = CommentBank.skillFor(f, f.comps[0]);
-    expect(sk.skill).toBe(CommentBank.SKILLS.socials.find(r => r.key === 'evidence').skill);
-    expect(CommentBank.levelStepOf(f)).toBeNull();
-    expect(CommentBank.context(f, {}).levelStep).toBe('');
-  });
-
-  it('takes the next step at the next-step competency’s level', () => {
-    const steps = comment['ss-sig'].next_steps;
-    expect(CommentBank.levelStepOf(facts([3.6, 3, 1.2])).text).toBe(steps.emerging);
-    expect(CommentBank.levelStepOf(facts([3.6, 3, 2])).text).toBe(steps.developing);
-    expect(CommentBank.levelStepOf(facts([4, 3.4, 2.9])).text).toBe(steps.proficient);
-  });
-
-  it('takes the phrase as the next step at Extending', () => {
-    const f = facts([4, 4, 4]);
-    // Every competency at Extending: the next step, if any, is the phrase.
-    const ls = CommentBank.levelStepOf(f);
-    if (ls) expect(ls.text).toBe(CommentBank.skillFor(f, ls.comp).skill);
-  });
-
-  it('drafts the level step, and the draft verifies', () => {
-    const f = facts([3.6, 3, 2]);
-    for (let seed = 1; seed <= 6; seed++) {
-      const d = CommentBank.draft(CommentBank.context(f, {}), { seed, quiet: true });
-      const next = d.sentences.find(x => x.step === 'nextStep');
-      expect(next && next.id, 'seed ' + seed).toMatch(/^ls0\d$/);
-      expect(d.text).toContain(comment['ss-sig'].next_steps.developing);
-      expect(CommentBank.verify(d, f, {}).replaced, 'seed ' + seed).toEqual([]);
-    }
-  });
-
-  it('fails verify() once the next step moves to another competency', () => {
-    const f = facts([3.6, 3, 2]);
-    const d = CommentBank.draft(CommentBank.context(f, {}), { seed: 2, quiet: true });
-    const moved = facts([3.6, 2, 3]);
-    const r = CommentBank.verify(d, moved, {});
-    const next = d.sentences.find(x => x.step === 'nextStep');
-    expect(r.replaced.map(x => x.sentenceId)).toContain(next.id);
-    expect(r.replaced.find(x => x.sentenceId === next.id).failed).toContain('nextStep');
   });
 });

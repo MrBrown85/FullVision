@@ -8,7 +8,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const CLASS = 'fern-class';
 const [ASH, BEA] = ['10000000-0000-4000-8000-000000000001', '20000000-0000-4000-8000-000000000001'];
@@ -17,7 +17,6 @@ beforeAll(async () => {
   // The Print box's own parts look for a browser as they load.
   Object.assign(window, { HTMLElement: class HTMLElement {}, screen: {} });
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
-  useDoor();
   app = {
     ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/commentSaved.ts')),

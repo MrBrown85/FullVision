@@ -487,21 +487,18 @@ const REWRITTEN = [
     name: 'the phone',
     page: 'teacher-mobile/index.html',
     entry: 'teacher-mobile/entry.js',
-    frozen: 'tests/fixtures/entry/teacher-mobile-tags.json',
     guard: '<script src="../shared/entry-guard.js"></script>',
   },
   {
     name: 'the student page',
     page: 's/index.html',
     entry: 's/entry.js',
-    frozen: 'tests/fixtures/entry/s-tags.json',
     guard: '<script src="../shared/entry-guard.js" data-fv-words="student"></script>',
   },
   {
     name: 'the sign-in page',
     page: 'login.html',
     entry: 'shared/login-entry.ts',
-    frozen: 'tests/fixtures/entry/login-tags.json',
     guard: '<script src="shared/entry-guard.js"></script>',
     prefix: '',
   },
@@ -509,25 +506,15 @@ const REWRITTEN = [
     name: 'the health page',
     page: 'health.html',
     entry: 'shared/health-entry.ts',
-    frozen: 'tests/fixtures/entry/health-tags.json',
     guard: '<script src="/shared/entry-guard.js"></script>',
     prefix: '/',
   },
 ];
 
-for (const { name, page: PAGE, entry: ENTRY, frozen: FROZEN, guard: GUARD_TAG, prefix = '../' } of REWRITTEN)
+for (const { name, page: PAGE, entry: ENTRY, guard: GUARD_TAG, prefix = '../' } of REWRITTEN)
   describe(`${name}, ${PAGE}`, () => {
-    const frozen = JSON.parse(fs.readFileSync(FROZEN, 'utf-8'));
     const disk = diskRepo(process.cwd());
     const folder = ENTRY.slice(0, ENTRY.lastIndexOf('/'));
-
-    it('its entry imports the files its module tags loaded, in the same order (a file added since may be anywhere)', () => {
-      expect(frozen.page).toBe(PAGE);
-      const before = frozen.files.filter(f => fs.existsSync(f));
-      const now = entryFiles(ENTRY);
-      expect(now.filter(f => frozen.files.includes(f))).toEqual(before);
-      expect(new Set(now).size).toBe(now.length);
-    });
 
     it('has one module tag, its entry, with the guard right before it', () => {
       const html = fs.readFileSync(PAGE, 'utf-8');

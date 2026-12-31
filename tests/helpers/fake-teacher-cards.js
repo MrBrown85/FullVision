@@ -125,31 +125,3 @@ export async function fakeTeacherCards({ course, students, tokens } = {}) {
     live: enrollment => db.live(enrollment),
   };
 }
-
-/* A stand-in for window.fetch that answers teacher-cards from `fake` and
-   nothing else. `lose(post, n)` returning true lets the request reach the
-   function and then loses its reply (the n-th request, from 1); `fail(post,
-   n)` returning true loses the request before it arrives. */
-export function fetchFrom(fake, opts = {}) {
-  let n = 0;
-  const fetcher = async (url, init = {}) => {
-    if (!/\/functions\/v1\/teacher-cards\?forceFunctionRegion=ca-central-1$/.test(String(url))) {
-      throw new TypeError('Failed to fetch: not the teacher-cards function');
-    }
-    n += 1;
-    fetcher.inits.push(init);
-    const post = { url: String(url), headers: init.headers || {}, body: JSON.parse(init.body || 'null') };
-    if (opts.hold) await opts.hold(post, n);
-    if (opts.fail && opts.fail(post, n)) throw new TypeError('Failed to fetch');
-    const answer =
-      (opts.answer && opts.answer(post, n)) || (await fake.respond({ ...post, method: init.method, body: init.body }));
-    if (opts.lose && opts.lose(post, n)) throw new TypeError('Failed to fetch');
-    return new Response(JSON.stringify(answer.json), {
-      status: answer.status,
-      headers: { 'content-type': 'application/json' },
-    });
-  };
-  fetcher.count = () => n;
-  fetcher.inits = [];
-  return fetcher;
-}

@@ -1,7 +1,6 @@
 // What each box and press on the form does, by its name. What is typed or picked comes as text: a day, an id, a number.
 import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
 import {
-  assessmentIdNow,
   toAssessmentId,
   toCategoryId,
   toClassId,
@@ -14,7 +13,6 @@ import { holdPdf, readFiles } from '../../../data-api/handouts.ts';
 import type { PickedFile } from '../../../data-api/pickedFiles.ts';
 import { fileFrom, pagesFrom } from '../../../data-api/pickedFiles.ts';
 import { quizStartsOnPoints } from '../../../data-api/quizMaking.ts';
-import { quizOnForm } from '../../../data-api/quizOnForm.ts';
 import { readRubrics } from '../../../data-api/newAssessment.ts';
 import { readStudents } from '../../../data-api/students.ts';
 import type { HandInAsked, WorkKind } from '../../../data-api/workAsked.ts';
@@ -44,7 +42,6 @@ import {
 import { withLeftOut } from '../model/together.ts';
 import type { FormShown } from './form.ts';
 import { readFormShown } from './form.ts';
-import { quizOpened } from './quizOn.ts';
 import { sayHandouts } from './work.ts';
 
 /** What the form is opened for. Each part is '' for none. */
@@ -75,19 +72,15 @@ export function formOpened(asked: FormAsked): FormShown | null {
     due,
     ...(isQuiz && startsQuiz(classId)),
   };
-  const work: AssessmentId | null = edit ? assessmentIdNow(toAssessmentId(edit)) : null;
+  const work: AssessmentId | null = edit ? toAssessmentId(edit) : null;
   const form = work ? openEdit(classId, work) : openForm(classId, link);
   if (!form) return null;
   holdForm(form);
-  quizOpened(form);
   sayHandouts('');
   return readFormShown();
 }
 
-export function formDropped(): void {
-  quizOnForm().drop();
-  dropForm();
-}
+export const formDropped = (): void => dropForm();
 
 type Changes = Partial<AssessmentDraft>;
 type Does = (draft: AssessmentDraft, text: string, classId: ClassId) => Changes;

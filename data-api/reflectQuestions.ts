@@ -1,7 +1,5 @@
 // A question students answer on their page's Reflect tab, in one shape whatever kind it is.
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import './layer.ts';
-import { uid } from '../shared/data-utilities.ts';
 
 /** Those a teacher builds with. `section` is a heading. */
 export const OWN_KINDS = ['choice', 'text', 'rating', 'date', 'ranking', 'likert', 'section'] as const;
@@ -44,7 +42,7 @@ export interface ReflectQuestion {
 }
 
 /** For telling one card of a draft from another. */
-export const newCardKey = (): string => uid();
+export const newCardKey = (): string => `s${Date.now()}${Math.random().toString(36).slice(2, 10)}`;
 
 const wordsIn = (list: unknown): readonly string[] => listOf(list).map(textOf);
 

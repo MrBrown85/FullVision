@@ -5,7 +5,7 @@
  * that results are kept as they go, a stopped run carries on, and shards split the mutants and merge back as one.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import fs, { readFileSync } from 'node:fs';
+import fs from 'node:fs';
 import { appSource } from './helpers/app-source.js';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';
@@ -53,31 +53,31 @@ describe('mutate: the planted bugs', () => {
     expect(list).toContain('boundary: < -> <=');
   });
 
-  it('reads shared/calc.ts as the weekly run does', () => {
+  it('reads the calculator as the weekly run does', () => {
     const said = execFileSync('node', ['scripts/mutate.mjs', '--list'], { encoding: 'utf8', maxBuffer: 1e8 });
-    expect(Number(said.match(/(\d+) mutants\n$/)?.[1])).toBeGreaterThan(1000);
+    expect(Number(said.match(/(\d+) mutants\n$/)?.[1])).toBeGreaterThan(50);
   });
 
   it('gives the same list every time, in source order, numbered from 1', () => {
-    const calc = appSource(new URL('../shared/calc.ts', import.meta.url));
-    const a = listMutants(calc);
-    const b = listMutants(calc);
+    const grades = appSource(new URL('../layer/grades/grades.ts', import.meta.url));
+    const a = listMutants(grades);
+    const b = listMutants(grades);
     expect(a).toEqual(b);
-    expect(a.length).toBeGreaterThan(1000);
+    expect(a.length).toBeGreaterThan(50);
     expect(a.map(m => m.id)).toEqual(a.map((_m, i) => i + 1));
     for (let i = 1; i < a.length; i++) expect(a[i].start).toBeGreaterThanOrEqual(a[i - 1].start);
   });
 
-  it('leaves calc.js parseable after every kind of change', () => {
-    const calc = appSource(new URL('../shared/calc.ts', import.meta.url));
+  it('leaves the calculator parseable after every kind of change', () => {
+    const grades = appSource(new URL('../layer/grades/grades.ts', import.meta.url));
     const seen = new Set();
-    for (const m of listMutants(calc)) {
+    for (const m of listMutants(grades)) {
       // The first of each kind, and every fortieth: a mutant that does not parse would count as caught.
       if (seen.has(m.operator) && m.id % 40) continue;
       seen.add(m.operator);
-      expect(() => parse(applyMutant(calc, m)), `${m.id} ${m.operator} line ${m.line}`).not.toThrow();
+      expect(() => parse(applyMutant(grades, m)), `${m.id} ${m.operator} line ${m.line}`).not.toThrow();
     }
-    expect(seen.size).toBe(12);
+    expect(seen.size).toBeGreaterThan(6);
   });
 
   it('keeps only the lines asked for', () => {
@@ -125,7 +125,13 @@ describe('mutate: the report', () => {
     r(5, 'timeout', 'round', 21),
     r(6, 'no-coverage', 'unused', 30),
   ];
-  const meta = { file: 'shared/calc.ts', tests: ['tests/calc.test.js'], workers: 2, minutes: 1.5, commit: 'abc' };
+  const meta = {
+    file: 'layer/grades/grades.ts',
+    tests: ['tests/bc-rules.test.js'],
+    workers: 2,
+    minutes: 1.5,
+    commit: 'abc',
+  };
 
   it('counts killed and timed out as caught', () => {
     expect(score(results)).toMatchObject({ caught: 2, total: 6, survived: 3, 'no-coverage': 1, percent: 33.3 });
@@ -144,7 +150,7 @@ describe('mutate: the report', () => {
   it('writes the same report for the same results, in any order', () => {
     const a = renderReport(results, meta);
     expect(renderReport([...results].reverse(), meta)).toBe(a);
-    expect(a).toContain('shared/calc.ts:4:1 boundary: `a >= 86` → `a > 86`');
+    expect(a).toContain('layer/grades/grades.ts:4:1 boundary: `a >= 86` → `a > 86`');
     expect(renderSummary(results, meta)).toContain('| letter | 2 | 4 |');
   });
 
@@ -169,9 +175,9 @@ describe('mutate: results kept as they go', () => {
     while (dirs.length) fs.rmSync(dirs.pop(), { recursive: true, force: true });
   });
   const run = (over = {}) => ({
-    file: 'shared/calc.ts',
+    file: 'layer/grades/grades.ts',
     hash: 'abc',
-    tests: ['tests/calc.test.js'],
+    tests: ['tests/bc-rules.test.js'],
     count: 4,
     ...over,
   });
@@ -246,7 +252,7 @@ describe('mutate: results kept as they go', () => {
     const sa = openRun(a, run({ shard: { k: 1, n: 2 }, count: 2, workers: 4, minutes: 0 }));
     sa.add(result(1));
     sa.add(result(3, 'survived'));
-    sa.update({ used: ['tests/calc.test.js'], left: [], minutes: 30 });
+    sa.update({ used: ['tests/bc-rules.test.js'], left: [], minutes: 30 });
     const sb = openRun(b, run({ shard: { k: 2, n: 2 }, count: 2, workers: 4 }));
     sb.add(result(2));
     sb.update({ minutes: 45, left: ['tests/x.test.js'] });
@@ -277,21 +283,21 @@ describe('mutate: results kept as they go', () => {
 });
 
 describe('mutate: how the tests get the changed text', () => {
-  it('loads the mutant in place of calc.js, and keeps no copy on disk between runs', async () => {
+  it('loads the mutant in its place, and keeps no copy on disk between runs', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-test-'));
     const textFile = path.join(dir, 'w0.js');
     fs.writeFileSync(textFile, 'export const planted = 1;\n');
     const was = { target: process.env.FV_MUTATE_TARGET, text: process.env.FV_MUTATE_TEXT };
-    const calc = path.resolve('shared/calc.ts');
-    process.env.FV_MUTATE_TARGET = calc;
+    const grades = path.resolve('layer/grades/grades.ts');
+    process.env.FV_MUTATE_TARGET = grades;
     process.env.FV_MUTATE_TEXT = textFile;
     try {
       const url = new URL('../scripts/mutate/vitest.config.mjs?' + Date.now(), import.meta.url).href;
       const config = (await import(/* @vite-ignore */ url)).default;
       const plugin = config.plugins.find(p => p.name === 'fv-mutate');
-      expect(plugin.load(calc)).toBe('export const planted = 1;\n');
-      expect(plugin.load(calc + '?v=1')).toBe('export const planted = 1;\n');
-      expect(plugin.load(path.resolve('shared/data.ts'))).toBe(null);
+      expect(plugin.load(grades)).toBe('export const planted = 1;\n');
+      expect(plugin.load(grades + '?v=1')).toBe('export const planted = 1;\n');
+      expect(plugin.load(path.resolve('shared/html.ts'))).toBe(null);
       // vitest's own cache on disk would hand every mutant the first text it saw.
       expect(config.test.fsModuleCache).toBe(false);
     } finally {

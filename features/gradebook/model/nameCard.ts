@@ -56,7 +56,7 @@ interface LineSize {
   readonly height: number;
 }
 
-/** The card whole, for a screen in another engine (the Mac's): what the web's card says, in its words and places. */
+/** The card whole, for a screen in another engine (the app's): what the web's card says, in its words and places. */
 export interface NameCardShown {
   readonly said: StudentCard;
   /** "Proficient (3.1)". */

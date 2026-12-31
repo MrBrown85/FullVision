@@ -313,10 +313,3 @@ interface BackupCourseRow {
   block: string;
   curriculumTags: unknown[];
 }
-
-/** What restoreClassFromBackup returns: `sent` resolves with the server's counts, or null in Demo Mode. */
-interface BackupRestoreResult {
-  cid: string;
-  course: BackupCourseRow;
-  sent: Promise<unknown>;
-}

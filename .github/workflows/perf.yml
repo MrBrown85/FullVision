@@ -26,7 +26,7 @@ on:
         'app/**',
         'features/**',
         'ui/**',
-        'door/**',
+        'data-api/**',
         'layer/**',
         'data-api/**',
         'vite.app.config.mjs',

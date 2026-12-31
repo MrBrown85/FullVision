@@ -1,7 +1,6 @@
 // What one student's row says: their files, what is in already, what can be done with it, and how the last try went.
 import type { WorkIn } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
-import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { WorkPlace } from '../../../data-api/sameAssessment.ts';
 import { readTakers } from '../../../data-api/sameAssessment.ts';
@@ -156,7 +155,7 @@ export function rowOf(
   const isEmpty = !first.files.length && !isReading;
   const mayPaper = isEmpty && !work && !first.isAdding && known.has(student.classId);
   return {
-    key: rowKeyOf(studentId),
+    key: studentId,
     studentId,
     name,
     shortName,

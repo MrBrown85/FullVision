@@ -17,7 +17,7 @@ function lost(unsent: number): string {
 }
 
 /** Asked before Demo Mode clears this device. Red where changes the account hasn't had would go with it. */
-export function demoQuestion(): Question {
-  const unsent = countUnsent();
+export async function demoQuestion(): Promise<Question> {
+  const unsent = await countUnsent();
   return { ...DEMO, message: DEMO.message + lost(unsent), isDanger: unsent > 0 };
 }

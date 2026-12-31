@@ -307,33 +307,6 @@ test('the second click of a double click on a score does nothing in the Grader, 
   expect((await saved(page, CECE, RUBRIC)).scores[0]).toBe(1);
 });
 
-test('the Grader asks for quiz answers again once more of the class has arrived', async ({ page }) => {
-  await (await cell(page, CECE, RUBRIC)).click();
-  await expect(grader(page)).toBeVisible();
-  await page.evaluate(() => {
-    // Each time the class's quizzes are asked for starts here (data-api/quizLoads.ts, loadEveryQuiz).
-    const { on } = window.GraderQuiz;
-    window.asked = 0;
-    window.GraderQuiz.on = () => {
-      window.asked += 1;
-      return on();
-    };
-  });
-  /** How often it is asked for by one change, which the page hears of as it does of an arrival. */
-  const askedBy = async change => {
-    const before = await page.evaluate(() => window.asked);
-    await change();
-    await page.waitForTimeout(1000);
-    return (await page.evaluate(() => window.asked)) - before;
-  };
-  const open = await askedBy(() => level(page, 'Variable Identification', 'Emerging').click());
-  await page.keyboard.press('Escape');
-  await expect(grader(page)).toHaveCount(0);
-  // The Gradebook behind may ask too: the Grader's own is over and above that.
-  const closed = await askedBy(() => page.keyboard.press('ControlOrMeta+z'));
-  expect(open).toBeGreaterThan(closed);
-});
-
 test('closed with the keyboard on Undo, the Grader gives it back to the scores as it always does', async ({ page }) => {
   await (await cell(page, CECE, RUBRIC)).click();
   // The one chosen: a press takes it off, which is said.

@@ -5,6 +5,7 @@
  * a real class can have. FC_RUNS sets how many, FC_SEED which.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { givenOn } from '../layer/grades/cell.ts';
 import { gradesOf } from '../layer/grades/for-class.ts';

@@ -1,15 +1,10 @@
 // Work a teacher added that the server refused once they had gone on, or had left Add Work. Its pages stay on this device,
 // for the student they were for, until the teacher adds them again or takes them off (Colin, Dec 23 2026: "Keep them on this
-// computer"): keptRefused.ts keeps them.
-import { fieldsOf } from './check.ts';
-import type { StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { _workUploadAbandon, _workUploads, _workUploadsSave } from '../shared/data-student-work.ts';
-import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
-import { PhotoQueue } from '../shared/photo-queue.ts';
+// computer").
 import type { WorkPlace } from './sameAssessment.ts';
 import type { WorkPage } from './workPages.ts';
+import { layer } from './parts.ts';
+import type { StudentId } from './ids.ts';
 
 export interface KeptWork {
   /** What `readUpload` asks about it by. */
@@ -19,43 +14,39 @@ export interface KeptWork {
 
 /** This device's refused work for one assessment, the oldest first. */
 export const readKeptWork = ({ classId, assessmentId }: WorkPlace): readonly KeptWork[] =>
-  Object.values(_workUploads())
-    .filter(({ cid, aid, held }) => cid === classId && aid === assessmentId && held)
-    .sort((a, b) => a.at.localeCompare(b.at))
-    .map(({ batch, sid }) => ({ upload: batch, studentId: toStudentId(sid) }));
+  layer()
+    .handins.refused(classId)
+    .filter(({ work }) => work === assessmentId)
+    .map(({ change, student }) => ({ upload: change, studentId: student }));
 
-const uploadOf = (upload: string) => Object.values(_workUploads()).find(({ batch }) => batch === upload);
+/** With the class it is in. */
+function keptIn(uploads: readonly string[]) {
+  const { changes, handins } = layer();
+  return changes.opened().flatMap(classId =>
+    handins
+      .refused(classId)
+      .filter(({ change }) => uploads.includes(change))
+      .map(work => ({ classId, work })),
+  );
+}
 
 /** Its pages, in order. None when any is no longer on this device: part of a piece of work is never added as the whole. */
 export async function openKeptWork(upload: string): Promise<readonly WorkPage[]> {
-  const own = uploadOf(upload);
+  const [own] = keptIn([upload]);
   if (!own) return [];
-  const pages = await Promise.all(
-    own.ids.map(async (id, at) => {
-      const { hash, width, height } = own.pages[at] ?? {};
-      const found: unknown = await PhotoQueue.blobs(id);
-      const { photo, thumb } = fieldsOf(found);
-      return photo instanceof Blob && thumb instanceof Blob
-        ? [{ blob: photo, thumb, hash: hash ?? '', width: width ?? 0, height: height ?? 0 }]
-        : [];
-    }),
-  );
-  return pages.some(page => !page.length) ? [] : pages.flat();
+  const { classId, work } = own;
+  const { files } = layer();
+  const pages = work.pages.map(async (page): Promise<WorkPage> => {
+    const [blob, thumb] = await Promise.all([files.open(classId, page, 'whole'), files.open(classId, page, 'small')]);
+    return { blob, thumb, hash: page.sha256 ?? '', width: page.width ?? 0, height: page.height ?? 0 };
+  });
+  return Promise.all(pages).catch(() => []);
 }
 
-/** They are on the page, so they go only when the teacher says: another student may have them by then. */
-export function holdKeptWork(uploads: readonly string[]): void {
-  const all = _workUploads();
-  const own = Object.values(all).filter(({ batch, held, kept }) => held && !kept && uploads.includes(batch));
-  for (const upload of own) upload.kept = true;
-  if (own.length) _workUploadsSave(all);
-}
+/** Nothing takes refused work off this device but `letKeptWorkGo`. */
+export const holdKeptWork = (_uploads: readonly string[]): void => undefined;
 
 /** The teacher has added them again, or taken them off. Work that is still on its way is left alone. */
 export async function letKeptWorkGo(uploads: readonly string[]): Promise<void> {
-  for (const upload of uploads) {
-    const own = uploadOf(upload);
-    if (own?.held) await _workUploadAbandon(own.key);
-  }
-  _updateSyncIndicator();
+  for (const { classId, work } of keptIn(uploads)) await layer().handins.letGo(classId, [work.change]);
 }

@@ -8,7 +8,7 @@
  *
  * A page's marks are { v: 1, marks: [ … ] }. A place is a fraction of the
  * page from its top left, x and y from 0 to 1, as Demo Mode's sample has
- * them (shared/seed-data.js, DEMO_MARKUP):
+ * them (data-api/sampleClass.json):
  *   { id, type: 'pen' | 'highlight', color, width, points: [[x, y], …] }  width: share of page width;
  *   { id, type: 'note', x, y, text }  the pin's place; numbered in order;
  *   { id, type: 'tick' | 'cross', x, y, color }.

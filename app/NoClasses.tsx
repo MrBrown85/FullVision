@@ -11,7 +11,7 @@ export function NoClasses() {
   const { box, ask } = useQuestion();
   const openDemo = async () => {
     // With changes waiting to be sent, that address asks for itself (DemoAddress.tsx).
-    if (countUnsent() || (await ask(demoQuestion()))) location.assign(`${SIGN_IN_PAGE}?demo=1`);
+    if ((await countUnsent()) || (await ask(await demoQuestion()))) location.assign(`${SIGN_IN_PAGE}?demo=1`);
   };
   return (
     <section className={css['box']}>

@@ -4,9 +4,7 @@
 import { cell, comment, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW } from './where.js';
 
-test.skip(!IS_NEW, 'the old layer keeps no line beside a group’s Overall Comment');
 test.afterEach(({ database }) => openUsualNext(database));
 
 const WORK = 'Bridge in Pairs';

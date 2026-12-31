@@ -1,5 +1,6 @@
+import { saveWork } from './in-the-new-app.js';
 import { test, expect } from '@playwright/test';
-import { editHandouts, previewCard, saveHandouts, toDoPiece } from './handouts-in-the-new-app.js';
+import { editHandouts, previewCard, toDoPiece } from './handouts-in-the-new-app.js';
 
 /* Handout files (Colin, Nov 17 2026: "+ Add a File"), in Demo Mode. On the
    assessment form a teacher adds, in one pick, a web page with one of its
@@ -157,7 +158,7 @@ test('a teacher adds a web page, a text file and an EPUB, and each opens as the 
     'Lesson 1.1 Practice was added, but this picture it shows was not chosen, so it won’t appear: chart.png. To include it, remove the page and add it again with its pictures. ' +
       'On students’ screens, Lesson 1.1 Practice won’t show its pictures, fonts or scripts from the web (example.org). Handouts load nothing from the internet, to keep students’ information private.',
   );
-  await saveHandouts(page, aid, 3);
+  await saveWork(page);
 
   // Preview as Student: For This Assignment lists the three.
   const { dialog, card } = await previewCard(page, piece);

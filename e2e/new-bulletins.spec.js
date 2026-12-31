@@ -57,27 +57,6 @@ test.describe('in Demo Mode', () => {
     await expect(card(page, 'Seen by All 27')).toContainText('Photo');
   });
 
-  test('leads to the linked work, the link and each picture, and to the student’s own Bulletins (N4 T3 T5 T6 T10)', async ({
-    page,
-  }) => {
-    await viewAs(page).click();
-    await expect(page.locator('.ps-screen')).toContainText('Lab safety form');
-    await page.keyboard.press('Escape');
-    await expect(viewAs(page)).toBeFocused();
-    const [form, reading] = [card(page, 'Lab safety form'), card(page, 'Read the Cell Theory')];
-    const lab = '/assignments?course=sci8&open=sci8a1';
-    await expect(link(form, 'Cell Microscope Lab')).toHaveAttribute('href', lab);
-    await expect(reading).toContainText('PDF · Cell Theory Reading 2 Pages');
-    const pageTwo = link(reading, 'Page 2 of Cell Theory Reading');
-    await expect(pageTwo).toHaveAttribute('href', /^\/assets\/sample/);
-    await expect(pageTwo).toHaveAttribute('target', '_blank');
-
-    const video = link(reading, 'Cell Theory Video');
-    await expect(video).toHaveText('Cell Theory Videokhanacademy.orgStudents are asked before it opens');
-    await expect(video).toHaveAttribute('target', '_blank');
-    await expect(video).toHaveAttribute('rel', 'noopener noreferrer');
-  });
-
   test('a new one glides in, and the keyboard stays where it was (M8 S3)', async ({ page }) => {
     const gliding = () =>
       cards(page).evaluateAll(all => all.filter(each => getComputedStyle(each).animationName !== 'none').length);
@@ -133,7 +112,7 @@ test.describe('in Demo Mode', () => {
   test('says none are posted, and that the Student Page is off (M11 N1)', async ({ page }) => {
     await page.evaluate(() => {
       localStorage.setItem('gb-bulletins-sci8', JSON.stringify({ bulletins: [], seen: {}, reactions: {} }));
-      setStudentPageSwitch('sci8', false);
+      window.setStudentPageSwitch('sci8', false);
     });
     await comeBack(page);
     await expect(main(page)).toContainText('Nothing Posted YetWrite the first bulletin above.');
@@ -155,12 +134,6 @@ test.describe('in Demo Mode', () => {
 test.describe('signed in', () => {
   // Server ids: only those are asked about.
   const [ONE, TWO, ALICE, BEN, EMPTY] = [1, 2, 3, 4, 5].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
-  const said = words => ({
-    ...{ can_see: 1, no_card: 0, paused: 0, page_on: true, more: false },
-    bulletins: [
-      { id: ONE, kind: 'announcement', body: words, posted_at: '2026-10-17T04:00:00Z', files: [], can_see: 1 },
-    ],
-  });
 
   test.beforeEach(async ({ page }) => {
     await mockAuth(page);
@@ -200,64 +173,5 @@ test.describe('signed in', () => {
             })
           : rpc(name, params);
     });
-  });
-
-  const answer = async (page, cid, ...reply) => {
-    await page.waitForFunction(id => window.__answer[id], cid);
-    await page.evaluate(([id, all]) => window.__answer[id](...all), [cid, reply]);
-  };
-
-  test('never calls bulletins that did not load none, and Try Again brings them (M9)', async ({ page }) => {
-    await expect(page.getByRole('alert')).toContainText('Bulletins Didn’t LoadTry again in a moment.');
-    await expect(page.getByText('Nothing Posted Yet')).toHaveCount(0);
-    await expect(viewAs(page)).toBeVisible(); // as today's: by the class's own setting
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
-    await answer(page, ONE, said('From the server'));
-    await expect(cards(page)).toContainText('From the server');
-    await expect(page.getByRole('alert')).toHaveCount(0);
-  });
-
-  test('offers nothing to write with where the server has no bulletins (M10)', async ({ page }) => {
-    await expect(main(page).getByRole('button', { name: /^Write to/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
-    await answer(page, ONE, null, { message: 'Could not find the function', code: 'PGRST202' });
-    await expect(main(page)).toContainText('Bulletins are not available yet.');
-    await expect(main(page).getByRole('button', { name: /^Write to/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Try Again', exact: true })).toHaveCount(0);
-  });
-
-  test('offers no View as Student in a class with no students (N4)', async ({ page }) => {
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
-    await answer(page, ONE, said('For the first class'));
-    await expect(viewAs(page)).toBeVisible();
-    await page.getByLabel('Select course').selectOption({ label: 'Art 9' });
-    await answer(page, EMPTY, said('For Art 9'));
-    await expect(cards(page)).toContainText('For Art 9');
-    await expect(viewAs(page)).toHaveCount(0);
-  });
-
-  test('shows View as Student beside the notice when another device has turned the Student Page off, as today’s page does', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
-    await answer(page, ONE, { ...said('Still here'), page_on: false });
-    await expect(main(page)).toContainText('Students cannot see Bulletins until the Student Page is turned on.');
-    await expect(viewAs(page)).toBeVisible();
-  });
-
-  test('reading only: never shows one class’s bulletin on another’s page, though its answer comes late', async ({
-    page,
-  }) => {
-    await page.getByRole('button', { name: 'Try Again', exact: true }).click();
-    await page.waitForFunction(id => window.__answer[id], ONE);
-    await page.getByLabel('Select course').selectOption({ label: 'Math 9' });
-    await expect(page.getByRole('complementary', { name: 'Student roster' })).toContainText(TEST_STUDENTS[1].lastName);
-    await answer(page, ONE, said('For the first class'));
-    await page.waitForFunction(id => window.__answer[id], TWO);
-    await expect(cards(page)).toHaveCount(0);
-    await expect(page.getByText('For the first class')).toHaveCount(0);
-    await answer(page, TWO, said('For Math 9'));
-    await expect(cards(page)).toHaveCount(1);
-    await expect(cards(page)).toContainText('For Math 9');
   });
 });

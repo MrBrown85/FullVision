@@ -1,5 +1,5 @@
 /**
- * An observation deleted a moment before Sign Out, while its Undo still shows, on the new data layer (door/, layer/): it is
+ * An observation deleted a moment before Sign Out, while its Undo still shows: it is
  * gone from the server, and Sign Out stops to say so where it could not be sent.
  */
 import { randomUUID } from 'node:crypto';
@@ -10,16 +10,7 @@ import { demoServer } from '../layer/demo/server.ts';
 import { packTeacherPack } from '../scripts/build-teacher-pack.mjs';
 import { fakeHost, runPack, settle, TEACHER } from './helpers/teacher-pack.js';
 
-async function packOnNewLayer() {
-  process.env.FV_LAYER = 'new';
-  try {
-    return await packTeacherPack();
-  } finally {
-    delete process.env.FV_LAYER;
-  }
-}
-
-const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.now());
+const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
 const classId = sample.id;
 let server, host, ctx, door, copy;
 
@@ -36,7 +27,7 @@ beforeEach(async () => {
     exchange: ({ p_device: device, p_class, p_since: since, p_changes: changes }) =>
       server.exchange({ device, classId: p_class, since, changes }),
   });
-  ({ ctx } = await runPack({ host, storage: new Map(), pack: packOnNewLayer }));
+  ({ ctx } = await runPack({ host, storage: new Map(), pack: packTeacherPack }));
   ctx.crypto.randomUUID = () => randomUUID(); // as the app gives it
   ctx.FullVisionTeacher.setOnline(true);
   door = ctx.FullVisionDoor;

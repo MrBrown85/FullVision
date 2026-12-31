@@ -12,10 +12,7 @@ declare function refreshSupabaseSession(): Promise<FvAuthResult>;
 declare function renewSession(): Promise<boolean>;
 declare function showSessionExpiredToast(): void;
 declare function isDemoMode(): boolean;
-declare function signOut(opts?: {
-  force?: boolean;
-  redirect?: string;
-}): Promise<{ unsent?: number } | null | undefined>;
+declare function signOut(opts?: { redirect?: string }): Promise<void>;
 // Set on window by shared/supabase.ts.
 declare var __fvClientId: string | undefined;
 declare var _supabase: FvSupabase | null | undefined;

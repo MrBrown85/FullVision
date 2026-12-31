@@ -1,4 +1,4 @@
-// A reporter for the browser tests on GitHub (ci.yml, e2e and e2e-live): fails the run when a test skipped itself and
+// A reporter for the browser tests on GitHub (ci.yml, e2e): fails the run when a test skipped itself and
 // e2e/skipped.js doesn't say why. On a pull request each test is on one machine alone, so it ran nowhere.
 import { basename } from 'node:path';
 import { SKIPPED } from '../e2e/skipped.js';

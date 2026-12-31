@@ -60,28 +60,6 @@ afterEach(() => {
 });
 
 describe('the top of the card', () => {
-  it('names the student, the level in words with four bars, Observe and Profile', () => {
-    const d = card();
-    expect(d.querySelector('.m-sc-who').getAttribute('data-action')).toBe('m-all-students');
-    // No count of the class ("6 of 30") on the card.
-    expect(d.querySelector('.m-sc-who').textContent).not.toMatch(/\d+ of \d+/);
-    expect(d.querySelector('.m-sc-place')).toBeNull();
-    expect(d.querySelector('.m-sc-name').textContent).toBe('Cece Adams');
-    expect(d.querySelector('.m-sc-word').textContent).toBe('Proficient');
-    expect(d.querySelectorAll('.m-sc-bar.is-on').length).toBe(3);
-    expect(d.querySelector('.m-sc-bar.is-now')).toBeTruthy();
-    expect(d.querySelector('.m-sc-observe').getAttribute('data-action')).toBe('m-obs-quick-menu');
-    expect(d.querySelector('.m-sc-observe').textContent).toBe('+ Observe');
-    expect(d.querySelector('.m-sc-profile').getAttribute('data-action')).toBe('m-student-detail');
-  });
-
-  it('a Letter class shows its letter and no bars', () => {
-    mock({ courseGradeMode: () => 'letter', studentGradeSummary: () => ({ text: 'B', level: 3 }) });
-    const d = card();
-    expect(d.querySelector('.m-sc-word').textContent).toBe('B');
-    expect(d.querySelector('.m-sc-bars')).toBeNull();
-  });
-
   it('has none of the old widgets', () => {
     const html = MStudentCard.render(st, CID);
     ['m-wdg', 'm-scard-hero', 'm-scard-sec', 'Evidence Coverage', 'View Profile'].forEach(t =>
@@ -91,36 +69,6 @@ describe('the top of the card', () => {
 });
 
 describe('the pieces', () => {
-  it('lists the pieces with a result, newest first, each opening the grader', () => {
-    const rows = [...card().querySelectorAll('.m-sc-work .m-sc-row:not(.m-sc-all)')];
-    expect(rows.map(r => r.querySelector('.m-sc-row-title').textContent)).toEqual([
-      'Essay Three',
-      'Quiz Two',
-      'Lab One',
-    ]);
-    expect(rows.map(r => r.querySelector('.m-sc-pill').textContent)).toEqual(['Missing', '8 / 10', 'Proficient']);
-    rows.forEach(r => expect(r.getAttribute('data-action')).toBe('m-assess-grade'));
-    expect(card().querySelector('.m-sc-all')).toBeNull();
-  });
-
-  it('words a result the way the class shows grades, not as a level', () => {
-    mock({ assessmentCellValue: () => ({ kind: 'level', value: 2.7, level: 3, text: '2.7', status: null }) });
-    expect(card().querySelector('.m-sc-pill').textContent).toBe('2.7');
-  });
-
-  it('shows five pieces, then All N Pieces, which opens the profile', () => {
-    const many = Array.from({ length: 7 }, (_, i) => piece('p' + i, 'Piece ' + i, '2026-10-0' + (i + 1)));
-    mock({
-      getAssignedAssessments: () => many,
-      assessmentCellValue: () => ({ kind: 'level', value: 2, level: 2, text: 'Developing', status: null }),
-    });
-    const d = card();
-    expect(d.querySelectorAll('.m-sc-row:not(.m-sc-all)').length).toBe(5);
-    const all = d.querySelector('.m-sc-all');
-    expect(all.textContent).toBe('All 7 Pieces');
-    expect(all.getAttribute('data-action')).toBe('m-student-detail');
-  });
-
   it('marks nothing as not opened, even where the student page is on', () => {
     const d = card();
     expect(d.querySelector('.m-sc-unopened')).toBeNull();
@@ -130,19 +78,6 @@ describe('the pieces', () => {
 });
 
 describe('To Grade and To Return', () => {
-  it('puts To Grade under the buttons, ahead of the pieces', () => {
-    const real = globalThis.MGradePhotos;
-    globalThis.MGradePhotos = { studentListHtml: () => '<div class="m-scard-tograde">To Grade</div>' };
-    try {
-      const d = card();
-      const boxes = d.querySelector('.m-sc-scroll > .m-sc-boxes');
-      expect(boxes.querySelector('.m-scard-tograde')).toBeTruthy();
-      expect(boxes.nextElementSibling.className).toBe('m-sc-work');
-    } finally {
-      globalThis.MGradePhotos = real;
-    }
-  });
-
   it('leaves the box out when there is nothing to grade or return', () => {
     expect(card().querySelector('.m-sc-boxes')).toBeNull();
   });

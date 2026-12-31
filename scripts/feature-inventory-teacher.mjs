@@ -143,7 +143,7 @@ export const FOUNDATIONS = [
   ],
   ['The offline queue', 'StudentApp/Server/Outbox.swift'],
   ['Kept while closed or offline', 'StudentApp/Model/LastPages.swift'],
-  ['Demo Mode', 'StudentApp/Server/DemoServer.swift (made from shared/seed-data.js by a test)'],
+  ['Demo Mode', 'StudentApp/Server/DemoServer.swift (made from data-api/sampleClass.json)'],
   ['One place the app asks', 'StudentApp/Server/StudentServer.swift'],
 ];
 

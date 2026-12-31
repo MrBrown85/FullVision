@@ -225,7 +225,13 @@ function timeRounds(a, b, dir, o) {
     const cwd = r.side === 'a' ? a : b;
     const args = ['playwright', 'test', '--config=playwright.perf.config.js', '--reporter=line'];
     if (r.grep) args.push('--grep', r.grep);
-    const env = { ...process.env, PERF_CPU: '', PERF_NET: '', ...r.env, PORT: String(o.port) };
+    // The live build. A main from before Dec 31 2026 builds the old data layer without these, which no teacher has, and
+    // its computer app needs the stand-in address and key that build-e2e.sh gives this one.
+    const live = {
+      ...{ FV_SITE: 'new', FV_LAYER: 'new' },
+      ...{ SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' },
+    };
+    const env = { ...process.env, ...live, PERF_CPU: '', PERF_NET: '', ...r.env, PORT: String(o.port) };
     const perf = join(cwd, 'test-results', 'perf');
     rmSync(perf, { recursive: true, force: true });
     const res = spawnSync('npx', args, { cwd, env, encoding: 'utf-8', maxBuffer: 1 << 28 });

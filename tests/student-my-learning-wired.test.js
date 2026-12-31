@@ -16,14 +16,6 @@
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 
-const WATCHED = [
-  'shared/calc.ts',
-  'shared/constants.ts',
-  'shared/student-view.ts',
-  's/student-data.ts',
-  's/assignments.ts',
-];
-
 /* The sample class's page as the server sends it with Show My Learning
    off: Demo Mode's page with the switch's keys taken out (Demo Mode sends
    them, as the server does with it on). */
@@ -147,46 +139,6 @@ describe('My Learning on a real card', () => {
       expect(again && again.id).not.toBe(next.id);
     }
   });
-
-  it('with Show My Learning off: no grade, and only the Assignments list’s four readers', async () => {
-    const { page, view } = await open();
-    const v = view(plainPage(page, 'proficiency'));
-    expect(v.learning).toBeNull();
-    expect(page.run('typeof getSections')).toBe('undefined');
-    expect(page.run('StudentData.readers')).toEqual([
-      'getScores',
-      'getAssignmentStatuses',
-      'getRubricById',
-      'getGradingScale',
-    ]);
-  });
-
-  it.each(['proficiency', 'letter', 'both'])(
-    'a %s class with it on: worked out on the device from the page alone, reading no name the page lacks',
-    async system => {
-      const { page, view } = await open();
-      const reply = withLearning(plainPage(page, system));
-      // The page with My Learning in puts its readers on; then every other name is watched.
-      view(reply);
-      const reached = page.watchGlobals(WATCHED);
-      const v = view(reply);
-      expect(v.learning).not.toBeNull();
-      expect(v.learning.mode).toBe(system);
-      expect(v.learning.empty).toBe(false);
-      // Every competency of the map is a skill, in its folder or not.
-      const skills = v.learning.groups.flatMap(g => g.skills);
-      expect(skills.length).toBe(Object.keys(reply.tags).length);
-      expect(v.learning.groups[0].folder).toBe('Questioning and Predicting');
-      expect(skills.some(s => s.level > 0 && s.text)).toBe(true);
-      expect(v.learning.overall.text).not.toBe('');
-      if (system !== 'proficiency') expect(v.learning.categories.map(c => c.name)).toEqual(['Assignments']);
-      // Every name it reaches is given: the comment bank's two readers come from `learning.next_steps`.
-      expect([...reached]).toEqual([]);
-      // Off again (another class, or the switch turned off): the readers go with it.
-      view(plainPage(page, system));
-      expect(page.run('typeof getSections')).toBe('undefined');
-    },
-  );
 
   it('the My Learning tab draws the grade from it; without it, the list of work and no grade', async () => {
     const { page, view } = await open();

@@ -1,24 +1,11 @@
 // Each student on Class Settings' Student Page: whether they see their overall grade, whether their page is paused, and
-// what they have done on it. What they have opened is not here, until Colin decides that a teacher sees it.
+// what they have done on it.
 import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
+import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import {
-  effectiveShowOverallGrade,
-  getQuestionsWaiting,
-  getStudentPageOptions,
-  loadStudentPageOptions,
-  setStudentPageOptions,
-  studentPageOptionsOffered,
-} from '../shared/data-reflect.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import { sortStudents } from '../shared/data-shape-upgrades.ts';
-import { getCourseSubmissions } from '../shared/data-student-work.ts';
-import { Questionnaires } from '../shared/questionnaires.ts';
+import { layer } from './parts.ts';
+import { statusOf } from './reflectionForms.ts';
+import { rowsByName } from './students.ts';
 
 /** A student's own overall grade setting, over the class's. */
 export type OwnGrade = 'class' | 'show' | 'hide';
@@ -54,88 +41,67 @@ export interface PageStudent {
   readonly reflections: AnsweredCount | null;
 }
 
-/** Each student's newest version of each piece they sent. */
-function newestSent(classId: ClassId): readonly Readonly<Record<string, unknown>>[] {
-  const newest = new Map<string, Readonly<Record<string, unknown>>>();
-  for (const sent of listOf(fieldsOf(getCourseSubmissions(classId))['submissions']).map(fieldsOf)) {
-    const key = `${textOf(sent['enrollment_id'])}|${textOf(sent['assessment_id'])}`;
-    const version = (each: Readonly<Record<string, unknown>> | undefined) => numberOf(each?.['version']) ?? 1;
-    if (!newest.has(key) || version(sent) > version(newest.get(key))) newest.set(key, sent);
+export type SeenChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
+
+/** The newest version of each piece they sent. */
+function newestSent(classId: ClassId, student: StudentId) {
+  const { things, work } = layer();
+  const works = new Set(work.list(classId).map(({ id }) => id));
+  const newest = new Map<string, { readonly version: number; readonly isLate: boolean }>();
+  for (const sent of things.list(classId, 'handin')) {
+    if (sent.student !== student || !sent.work || !works.has(sent.work)) continue;
+    if (sent.version > (newest.get(sent.work)?.version ?? 0)) newest.set(sent.work, sent);
   }
   return [...newest.values()];
 }
 
-function questionsOf(classId: ClassId, studentId: StudentId): readonly WaitingQuestion[] {
-  const pieces = listOf(getAssessments(classId)).map(fieldsOf);
-  return listOf(getQuestionsWaiting(classId, studentId))
-    .map(fieldsOf)
-    .map(row => ({
-      words: textOf(row['follow_up'] && !row['follow_up_answer'] ? row['follow_up'] : row['question']),
-      piece: textOf(pieces.find(({ id }) => id === row['assessment_id'])?.['title']),
-      sent: textOf(row['sent_at']),
+const questionsOf = (classId: ClassId, student: StudentId): readonly WaitingQuestion[] =>
+  layer()
+    .feedback.list(classId)
+    .filter(each => each.student === student && each.isWaiting)
+    .map(({ followUp, followUpAnswer, question, work, sentAt }) => ({
+      words: (followUp && !followUpAnswer ? followUp : question) ?? '',
+      piece: (work && layer().work.read(classId, work)?.title) ?? '',
+      sent: sentAt,
     }));
-}
-
-/** Whether students see a reflection today. */
-const isShown = (asked: Readonly<Record<string, unknown>>): boolean =>
-  Questionnaires.visible({
-    is_on: Boolean(asked['is_on']),
-    opens_on: textOf(asked['opens_on']) || null,
-    closes_on: textOf(asked['closes_on']) || null,
-  });
 
 /** By last name. */
 export const readPageStudents = kept((classId: ClassId): readonly PageStudent[] => {
-  const options = fieldsOf(getStudentPageOptions(classId));
-  const sent = newestSent(classId);
-  const asked = Questionnaires.loaded(classId)
-    ? Questionnaires.list(classId)
-        .map(fieldsOf)
-        .filter(isShown)
-        .map(each => listOf(each['answered']))
-    : null;
-  return sortStudents([...listOf(getStudents(classId))], 'lastName').map(row => {
-    const student = fieldsOf(row);
-    const id = toStudentId(student['id']);
-    const own = fieldsOf(options[id]);
-    const [firstName, lastName] = [
-      textOf(student['preferred']).trim() || textOf(student['firstName']).trim(),
-      textOf(student['lastName']).trim(),
-    ];
-    const pieces = sent.filter(piece => piece['enrollment_id'] === id);
+  const { things, forms } = layer();
+  const isShown = things.read(classId, 'class', classId)?.showOverall ?? false;
+  const asked = forms
+    .list(classId)
+    .flatMap(form => [form, ...(form.checkIn ? [form.checkIn] : [])])
+    .filter(form => statusOf(classId, form).state === 'open')
+    .map(({ id }) => new Set(forms.replies(classId, id).map(({ student }) => student)));
+  return rowsByName(classId, 'lastName').map(({ id, firstName, lastName, preferred, showOverall, pagePaused }) => {
+    const first = preferred.trim() || firstName.trim();
+    const sent = newestSent(classId, id);
     return {
       id,
-      firstName: firstName || lastName,
-      name: `${firstName} ${lastName}`.trim(),
-      lastName,
-      grade: oneOf(own['show_overall_grade'], ['show', 'hide']) ?? 'class',
-      seesGrade: effectiveShowOverallGrade(classId, id),
-      isPaused: Boolean(own['paused_at']),
-      sent: pieces.length,
-      late: pieces.filter(piece => piece['is_late']).length,
+      firstName: first || lastName.trim(),
+      name: `${first} ${lastName.trim()}`.trim(),
+      lastName: lastName.trim(),
+      grade: showOverall === null ? 'class' : showOverall ? 'show' : 'hide',
+      seesGrade: showOverall ?? isShown,
+      isPaused: pagePaused,
+      sent: sent.length,
+      late: sent.filter(({ isLate }) => isLate).length,
       questions: questionsOf(classId, id),
-      reflections: asked && { answered: asked.filter(ids => ids.includes(id)).length, of: asked.length },
+      reflections: { answered: asked.filter(who => who.has(id)).length, of: asked.length },
     };
   });
 });
 
-/** Whether the server can keep a student's own settings. False until `askForOptions` has answered. */
-export const mayChangeStudents = kept(
-  (classId: ClassId): boolean => may(classId, 'manage') && Boolean(studentPageOptionsOffered(classId)),
-);
+export const mayChangeStudents = (classId: ClassId): boolean => may(classId, 'manage');
 
-/** Reads the students' own settings and the class's reflections. */
-export async function askForOptions(classId: ClassId): Promise<void> {
-  await Promise.all([loadStudentPageOptions(classId), Questionnaires.loaded(classId) || Questionnaires.load(classId)]);
-  noteChoice();
-}
+/** It all comes with the class. */
+export const askForOptions = (_classId: ClassId): Promise<void> => Promise.resolve();
 
-export type SeenChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
+const GRADE = { class: null, show: true, hide: false } as const;
 
-/** Shows at once. One the server refuses goes back, and only the sync dot says so. */
 export function changeStudents(classId: ClassId, ids: readonly StudentId[], change: SeenChange): void {
-  if (!ids.length || !may(classId, 'manage')) return;
-  const asked = 'grade' in change ? { show_overall_grade: change.grade } : { paused: change.isPaused };
-  setStudentPageOptions(classId, [...ids], asked, crypto.randomUUID()).then(noteChoice, noteChoice);
-  noteChoice();
+  if (!may(classId, 'manage')) return;
+  const put = 'grade' in change ? { showOverall: GRADE[change.grade] } : { pagePaused: change.isPaused };
+  for (const id of ids) layer().students.set(classId, id, put);
 }

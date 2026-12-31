@@ -62,11 +62,7 @@ describe('type-check ratchet: every file is checked', () => {
 
   it('ignores exempt data files', () => {
     const s = base();
-    s.files.push(
-      { path: 'shared/bank-sets.js', firstLine: '' },
-      { path: 'shared/seed-data.js', firstLine: '' },
-      { path: 's/x.min.js', firstLine: '' },
-    );
+    s.files.push({ path: 'shared/bank-sets.js', firstLine: '' }, { path: 's/x.min.js', firstLine: '' });
     expect(findProblems(s)).toEqual([]);
   });
 

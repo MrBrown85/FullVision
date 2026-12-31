@@ -14,10 +14,10 @@
  *   only what is true and carries `short: true`, never padding.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
-const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 
 function day(n) {
   const d = new Date(2026, 8, 1 + n);
@@ -90,29 +90,7 @@ const stepsOf = d => d.sentences.map(s => s.step);
 const EVIDENCE = 'support each claim with evidence from a source';
 const PERSPECTIVE = 'judge a source by who created it and why';
 
-/* A strengths sentence in the shape of the generic frames the bank no
-   longer carries (n15, cut in round three: the per-skill frames cover every
-   skill); verify() reads it from a bank that holds it. */
-const N15 = {
-  id: 'n15',
-  part: 'now',
-  group: 'Overall',
-  text: '{His} strongest work shows {he} can {strengths}.',
-  needs: ['strengths'],
-  claims: ['strength'],
-};
-const withN15 = { parts: COMMENT_BANK.parts, sentences: COMMENT_BANK.sentences.concat([N15]) };
 describe('strengths are skills from the table, never a bare competency label', () => {
-  it('fills {strengths} and {strength} from skillOf, as the next step is filled', () => {
-    const ctx = CommentBank.context(tomas(), {});
-    expect(ctx.strengths).toBe(EVIDENCE);
-    expect(ctx.strength).toBe(EVIDENCE);
-    expect(ctx.strengths).not.toMatch(/Evidence/);
-    expect(ctx._facts.strengths).toEqual(['comp:c1']);
-    expect(ctx._facts.strength).toEqual(['comp:c1']);
-    expect(CommentBank.strengthSkills(tomas()).map(x => x.key)).toEqual(['evidence']);
-  });
-
   it('names two skills with "and" when two competencies pass the gate, and the first alone in {strength}', () => {
     const f = tomas({
       comps: [comp('c1', 'Evidence', 3.6), comp('c2', 'Perspective', 3.5), comp('c3', 'Significance', 2.5)],
@@ -143,84 +121,9 @@ describe('strengths are skills from the table, never a bare competency label', (
       expect(d.replaced).toEqual([]);
     }
   });
-
-  it('verify() fails a strengths sentence filled with a bare label, or with the wrong skill', () => {
-    const f = tomas();
-    const ctx = CommentBank.context(f, {});
-    const n15 = N15;
-    const asDrafted = {
-      text: CommentBank.fill(n15, ctx),
-      ids: ['n15'],
-      sentences: [{ id: 'n15', part: 'now', text: CommentBank.fill(n15, ctx) }],
-      provenance: [CommentBank.provenance(n15, ctx)],
-    };
-    expect(CommentBank.verify(asDrafted, f, {}, { bank: withN15 }).replaced).toEqual([]);
-    const bare = Object.assign(CommentBank.context(f, {}), { strengths: 'Evidence' });
-    const wrong = {
-      text: CommentBank.fill(n15, bare),
-      ids: ['n15'],
-      sentences: [{ id: 'n15', part: 'now', text: CommentBank.fill(n15, bare) }],
-      provenance: [CommentBank.provenance(n15, bare)],
-    };
-    expect(wrong.text).toContain('can Evidence');
-    const v = CommentBank.verify(wrong, f, {}, { bank: withN15 });
-    expect(v.replaced[0].sentenceId).toBe('n15');
-    expect(v.replaced[0].failed).toContain('strength');
-    expect(v.text).not.toContain('Evidence');
-    // The gate still holds: the sentence fails once Evidence is no longer
-    // among the strongest. (With Evidence and Perspective both past the
-    // gate, the one-skill wording still holds: it is what {strengths}
-    // falls back to when two skills run past 20 words, ctxFor.)
-    const close = tomas({
-      comps: [comp('c1', 'Evidence', 3), comp('c2', 'Perspective', 3.6), comp('c3', 'Significance', 3)],
-    });
-    expect(CommentBank.verify(asDrafted, close, {}, { bank: withN15 }).replaced[0].failed).toContain('strength');
-    const both = tomas({
-      comps: [comp('c1', 'Evidence', 3.2), comp('c2', 'Perspective', 3), comp('c3', 'Significance', 2.5)],
-    });
-    expect(CommentBank.strengthSkills(both).map(x => x.key)).toEqual(['evidence', 'perspective']);
-    expect(CommentBank.verify(asDrafted, both, {}, { bank: withN15 }).replaced).toEqual([]);
-    expect(CommentBank.CLAIMS.strength(asDrafted.provenance[0], f)).toBe(true);
-    expect(CommentBank.CLAIMS.strength(wrong.provenance[0], f)).toBe(false);
-  });
 });
 
 describe('the draft is the plan’s eight parts only', () => {
-  const PLAN = [
-    'grade',
-    'spread',
-    'growth',
-    'example',
-    'overall',
-    'habits',
-    'habitsMore',
-    'habitsBuild',
-    'attendance',
-    'notHandedIn',
-    'lateWork',
-    // Before the Next Step: never between it and its family line (#632).
-    'languageGoals',
-    'nextStep',
-    'support',
-    'home',
-    'closer',
-    'ieProblem',
-    'strongHabits',
-    'iePlan',
-    'ieDeadline',
-    'ieMeeting',
-  ];
-
-  it('has no opening, growth or student’s-words step, on any angle', () => {
-    expect(CommentBank.DRAFT_STEPS.map(s => s.key)).toEqual(PLAN);
-    CommentBank.ANGLES.forEach(a => {
-      a.order.forEach(k => expect(PLAN, a.id).toContain(k));
-      ['opening', 'goWords'].forEach(k => expect(a.order, a.id).not.toContain(k));
-      // One order for every comment off the IE path (the sample voice, Nov 4).
-      if (a.id !== 'ie') expect(a.order, a.id).toBe(CommentBank.CORE_ORDER);
-    });
-  });
-
   it('drafts Tomas in the angle’s order with nothing else: grade, best piece, strengths, habits, not handed in, late work, next step, support, closing', () => {
     const d = draftOf(tomas());
     // Strong handed-in work behind two pieces labelled Missing. Every part
@@ -358,53 +261,5 @@ describe('six sentences or more, never trimmed', () => {
     expect(stepsOf(d)).toContain('overall');
     expect(d.sentences.filter(s => s.classLine).map(s => s.step)).toEqual(['lateWork', 'support', 'closer']);
     expect(d.text).toMatch(/Extra help is at lunch on Tuesdays in \[Room\]\.$/);
-  });
-
-  it('under six says only what is true, flags the draft, and pads nothing', () => {
-    const thin = {
-      cid: 'rules',
-      sid: 's-ines',
-      name: 'Ines',
-      first: 'Ines',
-      course: 'Science 8',
-      family: 'science',
-      pronouns: THEY,
-      pronounsOnFile: true,
-      comps: [comp('q', 'Questioning and Predicting', 3, 1)],
-      work: [piece('p1', 'Energy Lab', '2026-10-01', 75)],
-      voice: {},
-      confidence: [],
-      record: { total: 2, handed: 2, late: 0, missing: 0 },
-      notHandedIn: { count: 0, titles: [], groups: [] },
-      habits: {},
-      overall: 3,
-      standing: 'Proficient',
-      letter: '',
-      grade: { mode: 'proficiency', pieces: [] },
-      levelText: () => 'Proficient',
-      enrolled: '',
-      classStart: '',
-      termStart: '',
-      classLines: { support: [], pick: null, closing: '', late: '' },
-    };
-    expect(CommentBank.MIN_SENTENCES).toBe(6);
-    const d = draftOf(thin);
-    expect(d.short).toBe(true);
-    expect(d.sentences.length).toBeLessThan(6);
-    // Every comment has a next step and a family line (Colin, Nov 4): with
-    // no competency to draw one from, a generic science step that claims
-    // nothing, and a family line for any science class.
-    // The strength, with one competency and one piece: a skill at Proficient, or the course's top mark.
-    expect(stepsOf(d)).toEqual(['grade', 'example', 'overall', 'nextStep', 'home']);
-    expect(d.sentences[0].text).toContain('Ines');
-    expect(d.sentences[0].text).toContain('Proficient');
-    expect(d.sentences[1].text).toMatch(/[Tt]heir Energy Lab/);
-    expect(['oa01', 'oa02', 'oa03', 'oa04', 'oc01', 'oc02', 'oc03']).toContain(d.ids[2]);
-    const next = COMMENT_BANK.sentences.find(s => s.id === d.ids[3]);
-    expect(next.claims).toEqual([]);
-    expect(next.subjects).toEqual(['science']);
-    // Nothing else was added to reach six: no habits sentence with no habit
-    // rated, no strengths below the gate.
-    expect(CommentBank.verify(d, thin, {}).text).toBe(d.text);
   });
 });

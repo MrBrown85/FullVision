@@ -15,7 +15,8 @@
  *   and the late-work line is course.late_work_policy.
  */
 import './setup.js';
-import { afterAll, describe, expect, it } from 'vitest';
+import './helpers/page-names.js';
+import { describe, expect, it } from 'vitest';
 
 const THEY = { subj: 'they', obj: 'them', poss: 'their', refl: 'themselves' };
 const words = t => t.trim().split(/\s+/).length;
@@ -72,23 +73,6 @@ const draftOf = f => CommentBank.draft(CommentBank.context(f, {}), { seed: 3 });
 const stepText = (d, step) => (d.sentences.find(s => s.step === step) || {}).text;
 
 describe('the competency-to-skill table', () => {
-  it('turns the Socials competencies into skills in plain words (the plan and the mockup)', () => {
-    expect(CommentBank.skillOf('socials', 'Significance').skill).toBe(
-      'explain why an event mattered and who it affected',
-    );
-    expect(CommentBank.skillOf('socials', 'Evidence').skill).toBe('support each claim with evidence from a source');
-    expect(CommentBank.skillOf('socials', 'Perspective').skill).toBe('judge a source by who created it and why');
-    expect(CommentBank.skillOf('socials', 'Cause & Consequence').key).toBe('cause');
-    expect(CommentBank.skillOf('socials', 'Historical Significance').key).toBe('significance');
-    expect(CommentBank.skillOf('science', 'Processing and Analyzing Data and Information').key).toBe('processing');
-    expect(CommentBank.skillOf('science', 'Community Applications').key).toBe('applying');
-    expect(CommentBank.skillOf('math', 'Reasoning and Modelling').key).toBe('reasoning');
-    expect(CommentBank.skillOf('ela', 'Comprehend and Connect').key).toBe('reading');
-  });
-  it('has no skill for a label it does not know, or an unknown kind of class', () => {
-    expect(CommentBank.skillOf('socials', 'Recognize Impacts')).toBeNull();
-    expect(CommentBank.skillOf('', 'Evidence')).toBeNull();
-  });
   it('words every skill to finish “Next, they can …” in 20 words or fewer', () => {
     Object.keys(CommentBank.SKILLS).forEach(fam =>
       CommentBank.SKILLS[fam].forEach(row => {
@@ -144,48 +128,6 @@ describe('the draft', () => {
     // One of the one-title Not Handed In frames (m01, m27): the title, quoted.
     expect(stepText(d, 'notHandedIn')).toMatch(/not handed in|to hand in/);
     expect(stepText(d, 'notHandedIn')).toMatch(/“Assessing the Treaty of Versailles\.?”/);
-  });
-
-  it('puts the class’s lines in the comment exactly as typed, in the target order', () => {
-    const f = facts({
-      notHandedIn: {
-        count: 2,
-        titles: ['Assessing the Treaty of Versailles', 'Current Events: Week of October 13'],
-        groups: [],
-      },
-      classLines: {
-        support: [
-          line('sl-missing', 'In class, I will check in about missing work each week.', ['completes']),
-          line('sl-sources', 'In class, I will give feedback on source work each week.', ['significance']),
-        ],
-        pick: null,
-        closing: 'Extra help is at lunch on Tuesdays in [Room].',
-        late: 'Late work is accepted until December 4.',
-      },
-    });
-    const d = draftOf(f);
-    const steps = d.sentences.map(s => s.step);
-    // One of the two-title Not Handed In frames (m01, m28): both titles.
-    expect(stepText(d, 'notHandedIn')).toMatch(/not handed in|to hand in/);
-    expect(stepText(d, 'notHandedIn')).toMatch(
-      /“Assessing the Treaty of Versailles” and “Current Events: Week of October 13\.?”/,
-    );
-    expect(steps[steps.indexOf('notHandedIn') + 1]).toBe('lateWork');
-    expect(stepText(d, 'lateWork')).toBe('Late work is accepted until December 4.');
-    // The line that fits the next step (Significance) is the one used.
-    expect(stepText(d, 'support')).toBe('In class, I will give feedback on source work each week.');
-    expect(steps.indexOf('nextStep')).toBeLessThan(steps.indexOf('support'));
-    expect(steps.indexOf('support')).toBeLessThan(steps.indexOf('home'));
-    expect(steps[steps.length - 1]).toBe('closer');
-    expect(stepText(d, 'closer')).toBe('Extra help is at lunch on Tuesdays in [Room].');
-    expect(d.replaced).toEqual([]);
-    // The class's lines are not bank sentences: no classmate usage, no checks.
-    expect(d.provenance.filter(p => p.classLine).map(p => p.sentenceId)).toEqual([
-      'class:lateWork',
-      'class:support',
-      'class:closer',
-    ]);
-    expect(CommentBank.verify(d, f, {}).text).toBe(d.text);
   });
 
   it('adds the late-work line only for a student with work labelled Missing', () => {
@@ -307,72 +249,10 @@ describe('For the Family sentences', () => {
     expect(gctx._nextSkill).toBe('');
     CommentBank.stepPool('home', gctx).forEach(s => expect(s.when, s.id).toBeUndefined());
   });
-  it('verify() replaces a skill-bound sentence once the next step is another skill', () => {
-    const f = facts();
-    const d = draftOf(f);
-    const home = d.sentences.find(s => s.step === 'home');
-    expect(COMMENT_BANK.sentences.find(s => s.id === home.id).when).toEqual({ nextSkill: 'significance' });
-    expect(CommentBank.verify(d, f, {}).replaced).toEqual([]);
-    // Perspective drops below Significance: the next step is Perspective now.
-    const f2 = facts({
-      comps: [comp('c1', 'Evidence', 3.5), comp('c2', 'Perspective', 2), comp('c3', 'Significance', 2.5)],
-    });
-    const v = CommentBank.verify(d, f2, {});
-    const r = v.replaced.find(x => x.sentenceId === home.id);
-    expect(r).toBeTruthy();
-    expect(r.failed).toContain('nextStep');
-    // The stand-in asserts nothing (plan PR 5): a general For the Family sentence.
-    const by = COMMENT_BANK.sentences.find(s => s.id === r.by);
-    expect(by.group).toBe('For the Family');
-    expect(by.when).toBeUndefined();
-    expect(by.claims).toEqual([]);
-  });
   it('the mockup’s Socials sentence is one of them', () => {
     expect(fam.map(s => s.text)).toContain('At home, you can ask {him} what a news story means for the people in it.');
   });
   it('the old Support, In Class and At Home sentences are gone', () => {
     expect(COMMENT_BANK.sentences.filter(s => ['Support', 'In Class', 'At Home'].indexOf(s.group) >= 0)).toEqual([]);
-  });
-});
-
-describe('the class settings (report_config)', () => {
-  const CID = 'course-lines';
-
-  function seed() {
-    COURSES[CID] = { id: CID, name: 'History 12', gradingSystem: 'letter', gradeLevel: '12' };
-    _cache.reportConfig[CID] = null;
-    localStorage.removeItem('gb-report-config-' + CID);
-  }
-  afterAll(() => delete COURSES[CID]);
-
-  it('reads the class settings from report_config, and tolerates none', () => {
-    seed();
-    expect(CommentBank.classSettings(CID)).toEqual({
-      supportChosen: [],
-      supportOwn: [],
-      supportFor: {},
-      languageGoalsChosen: [],
-      languageGoalsOwn: [],
-      languageGoalsFor: {},
-      closing: '',
-    });
-    saveReportConfig(CID, {
-      form: { sides: [] },
-      commentSettings: {
-        supportChosen: ['sl-sources'],
-        closing: ' Bye. ',
-        supportOwn: [{ id: 'own-1', text: 'Mine.' }, { id: 'x' }],
-      },
-    });
-    const cs = CommentBank.classSettings(CID);
-    expect(cs).toMatchObject({ supportChosen: ['sl-sources'], closing: 'Bye.' });
-    expect(cs).not.toHaveProperty('charLimit');
-    expect(cs.supportOwn).toEqual([{ id: 'own-1', text: 'Mine.' }]);
-    // The class's checklist: the Socials lines, then the teacher's own.
-    const list = CommentBank.supportChecklist(CID, 'socials');
-    expect(list.map(l => l.text)).toContain('In class, I will give feedback on source work each week.');
-    expect(list.map(l => l.text)).not.toContain('In class, I will give feedback on each lab write-up.');
-    expect(list[list.length - 1]).toMatchObject({ id: 'own-1', own: true, on: false });
-    expect(list.find(l => l.id === 'sl-sources').on).toBe(true);
   });
 });

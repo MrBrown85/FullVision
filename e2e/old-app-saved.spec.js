@@ -10,25 +10,13 @@ import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { build } from 'vite';
-import { outboxHeld } from './outbox-read.js';
+import { dirname, join } from 'node:path';
 import { startServer } from './sw-versions-server.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 test.describe.configure({ mode: 'serial', timeout: 180_000 }); // one worker, so the new release is built once
 const INSTALL = { timeout: 60_000 };
 let TMP, OLD, NEW, server;
-
-/** What keeps a mark until it is sent: the old app's own files, which the new one has too. */
-const OUTBOX = ['outbox-store', 'outbox-idb', 'outbox-mirror', 'offline-queue'];
-async function outboxCode() {
-  const input = join(TMP, 'outbox.js');
-  writeFileSync(input, OUTBOX.map(name => `import ${JSON.stringify(resolve(`shared/${name}.ts`))};\n`).join(''));
-  const lib = { entry: input, formats: ['iife'], name: 'oldOutbox' };
-  const [{ output }] = await build({ configFile: false, logLevel: 'error', build: { lib, write: false } });
-  return output[0].code;
-}
 
 /** The old release's worker, and a page at each address it saves. */
 async function oldRelease() {
@@ -40,7 +28,7 @@ async function oldRelease() {
     writeFileSync(join(root, at), page);
   }
   mkdirSync(join(root, 'bundle'));
-  writeFileSync(join(root, 'bundle/old.js'), `${await outboxCode()}\nnavigator.serviceWorker.register('/sw.js');\n`);
+  writeFileSync(join(root, 'bundle/old.js'), `navigator.serviceWorker.register('/sw.js');\n`);
   copyFileSync('e2e/old-release/sw.js', join(root, 'sw.js'));
   return root;
 }
@@ -54,7 +42,6 @@ test.beforeAll(async () => {
     stdio: 'pipe',
     env: {
       ...process.env,
-      FV_SITE: 'new',
       COMMIT_REF: 'the-new-release',
       SUPABASE_URL: 'https://e2e-test.supabase.co',
       SUPABASE_KEY: 'e2e-test-anon-key',
@@ -148,50 +135,4 @@ test('with no internet before the new release has come, the old copy still opens
   server.state.down = false;
   await visit(page, '/dashboard');
   await expectNewApp(page);
-});
-
-test('a mark the old app left waiting stays until the server has it, and is sent once', async ({ page, context }) => {
-  test.skip(!!process.env.FV_UPGRADE_FROM, 'A whole build of the old app opens its class first.');
-  const MARK = {
-    p_enrollment_id: 'e0000000-0000-4000-8000-000000000001',
-    p_assessment_id: 'a0000000-0000-4000-8000-000000000001',
-    p_tag_id: 'c0000000-0000-4000-8000-000000000001',
-    p_value: 3,
-  };
-  const user = { id: '0b5e0000-0000-4000-8000-000000000001', email: 'made.up@example.com', aud: 'authenticated' };
-  let isUp = false;
-  const [tried, taken] = [[], []];
-  await context.route('https://e2e-test.supabase.co/**', async route => {
-    const [url, headers] = [new URL(route.request().url()), { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }]; // prettier-ignore
-    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
-    if (url.pathname === '/auth/v1/user') return route.fulfill({ headers, json: user });
-    if (!url.pathname.endsWith('/rpc/upsert_tag_score')) return route.fulfill({ status: 503, headers, json: { message: 'down' } }); // prettier-ignore
-    (isUp ? taken : tried).push(route.request().postDataJSON());
-    return route.fulfill(isUp ? { headers, json: 'ok' } : { status: 503, headers, json: { message: 'down' } });
-  });
-
-  await leaveTheOldAppHere(page);
-  await page.evaluate(
-    async ([mark, who]) => {
-      const late = Math.floor(Date.now() / 1000) + 86_400;
-      const session = { access_token: 'made.up.token', refresh_token: 'made-up', token_type: 'bearer', expires_in: 86_400, expires_at: late, user: who }; // prettier-ignore
-      localStorage.setItem('sb-e2e-test-auth-token', JSON.stringify(session));
-      await window.v2Queue.ready();
-      window.v2Queue.enqueue('upsert_tag_score', mark, { noFlush: true });
-    },
-    [MARK, user],
-  );
-  const waits = async () => (await outboxHeld(page)).entries.map(({ endpoint, payload }) => [endpoint, payload]);
-  await expect.poll(waits).toEqual([['upsert_tag_score', MARK]]);
-
-  server.state.root = NEW;
-  await visit(page, '/dashboard');
-  await expectNewApp(page, { isSignedIn: true });
-  await expect.poll(() => tried.length, INSTALL).toBeGreaterThan(0);
-  expect(await waits()).toEqual([['upsert_tag_score', MARK]]);
-  expect(taken).toEqual([]);
-
-  isUp = true;
-  await expect.poll(waits, INSTALL).toEqual([]);
-  expect(taken).toEqual([expect.objectContaining(MARK)]);
 });

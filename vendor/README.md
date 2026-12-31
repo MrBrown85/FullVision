@@ -1,19 +1,27 @@
 # Vendored libraries
 
-Third-party code the app serves as-is from `vendor/`. Each folder with a README records its exact version, source, hash and licence there. Where a row says "see the library's README", that file has the steps.
+Third-party code the app serves as-is from `vendor/`. Each folder's README has its hash, its files and how to update it.
 
-| Here                    | Library                       | Version                                | Where it came from                                                           | How to update                                                                                                   |
-| ----------------------- | ----------------------------- | -------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `exceljs.min.js`        | ExcelJS                       | version not recorded (header: 19-10-2023) | Copied in `5d3759d8a` (Download All My Data). Source URL not recorded.       | Replace the file, then check Download All My Data opens in Excel. No steps recorded.                            |
-| `fflate/`               | fflate                        | 0.8.2                                  | npm package `fflate`                                                         | See `vendor/fflate/README.md`.                                                                                  |
-| `jsqr/`                 | jsQR                          | 1.4.0                                  | npm package `jsqr`, `dist/jsQR.js`                                           | See `vendor/jsqr/README.md`.                                                                                    |
-| `mammoth/`              | mammoth.js                    | 1.13.0                                 | npm package `mammoth`, `mammoth.browser.min.js`                              | See `vendor/mammoth/README.md`.                                                                                 |
-| `opus/`                 | libopus (WebAssembly build)   | libopus 1.5.2                          | Built here from Xiph's source by `scripts/build-opus-wasm.sh`                | See `vendor/opus/README.md`.                                                                                    |
-| `pdfjs/`                | pdf.js                        | pdfjs-dist 6.4.299                     | npm package `pdfjs-dist`, legacy build                                       | See `vendor/pdfjs/README.md`.                                                                                   |
-| `qrcode.js`             | QR Code Generator for JavaScript (Kazuhiko Arase) | version not recorded   | Copied in `101c9c24e` (QR slips). Source URL not recorded.                   | Replace the file, then check the QR slip and student card sheets still print. No steps recorded.                 |
-| `sentry/`               | Sentry browser SDK            | @sentry/browser 10.78.0                | Sentry's CDN build, `browser.sentry-cdn.com/10.78.0/bundle.min.js`           | See `vendor/sentry/README.md`.                                                                                  |
-| `supabase.min.js`       | Supabase JavaScript client    | @supabase/supabase-js 2.99.3           | jsDelivr minification of the npm package's `dist/umd/supabase.js` (header)   | Build a new minified copy from the npm package at the new version, update the header, then test sign-in with `npm run dev:local`. |
-| `transformers/`         | Transformers.js and ONNX Runtime Web | @huggingface/transformers 4.3.2, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | npm packages; `scripts/build.sh` and `scripts/fetch-transcribe-model.mjs` | See `vendor/transformers/README.md`.                                                                            |
+| Here | Library | Version | Where it came from | Licence | How to update |
+| --- | --- | --- | --- | --- | --- |
+| `exceljs.min.js` | ExcelJS | 4.4.0 | npm package `exceljs`, `dist/exceljs.min.js` | MIT | Copy the file from the new version, then check that Download All My Data opens in Excel. |
+| `fflate/` | fflate | 0.8.2 | npm package `fflate` | MIT | Its README. |
+| `jsqr/` | jsQR | 1.4.0 | npm package `jsqr`, `dist/jsQR.js` | Apache-2.0 | Its README. |
+| `mammoth/` | mammoth.js | 1.13.0 | npm package `mammoth`, `mammoth.browser.min.js` | BSD-2-Clause | Its README. |
+| `opus/` | libopus (WebAssembly build) | libopus 1.5.2 | Built here from Xiph's source by `scripts/build-opus-wasm.sh` | BSD-3-Clause | Its README. |
+| `pdfjs/` | pdf.js | pdfjs-dist 6.4.299 | npm package `pdfjs-dist`, legacy build | Apache-2.0 | Its README. |
+| `qrcode.js` | QR Code Generator for JavaScript (Kazuhiko Arase) | 1.4.4, 1.5.0 or 1.5.2: the file is the same in all three | npm package `qrcode-generator`, `qrcode.js` | MIT | Copy the file, then check that the QR slip and student card sheets still print. |
+| `sentry/` | Sentry browser SDK | @sentry/browser 10.78.0 | Sentry's CDN build, `browser.sentry-cdn.com/10.78.0/bundle.min.js` | MIT | Its README. |
+| `supabase.min.js` | Supabase JavaScript client | @supabase/supabase-js 2.99.3 | `https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.min.js` | MIT | Take the same address at the new version, then test sign-in with `npm run dev:local`. |
+| `transformers/` | Transformers.js and ONNX Runtime Web | @huggingface/transformers 4.3.2, onnxruntime-web 1.31.0-dev.20260914-8d85527a0 | npm packages; `scripts/build.sh` and `scripts/fetch-transcribe-model.mjs` | Apache-2.0, MIT | Its README. |
+
+SHA-256 of the three with no folder, each compared with the published file on Dec 31 2026 and the same byte for byte:
+
+```text
+7e49da68588e250dbb8bba190d2caa8ab3787cc0284bda1d8b2f805c4df742c9  exceljs.min.js
+18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780  qrcode.js
+2dcb0c09f007d880dd0aea0debdcdc79ac49c8aaa8447328c5773322ee988545  supabase.min.js
+```
 
 ## Fonts
 

@@ -81,9 +81,6 @@ export interface Row {
   readonly own: readonly Line[];
 }
 
-/** 'waiting': the group's rubric hasn't loaded, so none of its rows can be graded. */
-export type Rows = readonly Row[] | 'waiting';
-
 export interface Reading {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
@@ -178,10 +175,9 @@ function noLineWords(
   return `${who.join(' and ')}, so no one in ${group} is graded for the group on this row.`;
 }
 
-function rowOf(reading: Reading, block: Block, row: { id: RowId; name: string; words: string }): Row | 'waiting' {
+function rowOf(reading: Reading, block: Block, row: { id: RowId; name: string; words: string }): Row {
   const { classId, assessmentId, students } = reading;
   const lines = readRowLines(classId, assessmentId, block, row.id);
-  if (lines === 'waiting') return 'waiting';
   const about = { rowId: row.id, name: row.name, words: row.words };
   if (!lines) {
     const stands = block.group ? { as: 'group' as const, members: block.graded } : ALONE;
@@ -211,21 +207,19 @@ export function extraRowsOf(classId: ClassId, assessmentId: AssessmentId, block:
     takesComments: false,
   };
   const reading = { classId, assessmentId, marking, byCompetency: true, students: readStudents(classId, 'lastName') };
-  return extra.flatMap(row => {
-    const each = rowOf(reading, block, row);
-    return each === 'waiting' ? [] : [each];
-  });
+  return extra.map(row => rowOf(reading, block, row));
 }
 
 /** `byCompetency`: Grade by Competencies, on work with a rubric. */
-export function rowsOf(classId: ClassId, assessmentId: AssessmentId, block: Block, byCompetency: boolean): Rows {
+export function rowsOf(
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  block: Block,
+  byCompetency: boolean,
+): readonly Row[] {
   const marking = readMarking(classId, assessmentId);
   if (!marking) return [];
   const reading = { classId, assessmentId, marking, byCompetency, students: readStudents(classId, 'lastName') };
   const rows = byCompetency ? readCompetencyRows(classId, assessmentId) : marking.rows;
-  const made = rows.flatMap(row => {
-    const each = rowOf(reading, block, row);
-    return each === 'waiting' ? [] : [each];
-  });
-  return made.length < rows.length ? 'waiting' : made;
+  return rows.map(row => rowOf(reading, block, row));
 }

@@ -198,8 +198,8 @@ export function readPhoneGradeCard(
     called: card.isGroup ? nameOfBlock(block, students) : card.called,
     isLocked: card.isLocked,
     chips: chipsOf(block, card, students, people),
-    notYet: card.rows === 'waiting' ? LABELS.groupWaits : '',
-    parts: isLevels && card.rows !== 'waiting' ? partsOf(classId, assessmentId, block, card.rows, isBy) : [],
+    notYet: '', // the iPhone app reads it (CardView.swift); nothing here has to wait now
+    parts: isLevels ? partsOf(classId, assessmentId, block, card.rows, isBy) : [],
     points: pointsOf(classId, assessmentId, block, card),
     complete:
       piece.scoring === 'complete'

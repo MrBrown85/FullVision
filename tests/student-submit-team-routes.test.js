@@ -160,9 +160,9 @@ describe('the reply', () => {
 });
 
 describe('the lists the route copies are the keys the SQL builds', () => {
-  const FILE = readFileSync(new URL('../migrations/2026120103_teams.sql', import.meta.url), 'utf8');
+  const FILE = readFileSync(new URL('../database/old/30-functions.sql', import.meta.url), 'utf8');
   const fn = name => {
-    const at = FILE.indexOf('create or replace function ' + name + '(');
+    const at = FILE.indexOf('CREATE OR REPLACE FUNCTION ' + name + '(');
     expect(at, name).toBeGreaterThan(-1);
     const open = FILE.indexOf('$function$', at);
     return FILE.slice(open, FILE.indexOf('$function$;', open)).replace(/--.*$/gm, '');

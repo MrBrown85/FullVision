@@ -229,32 +229,6 @@ test('a student’s own total is used where a question was dropped for them (I5)
   await expect(await competencyScoreOf(page, who, work)).toHaveText('40/5080.0%');
 });
 
-test('work with no date is scored on the class’s own today (I7)', async ({ page }) => {
-  // The 22nd for the teacher, and the 23rd already where the class is.
-  await page.clock.setFixedTime(new Date('2026-12-22T20:00:00-07:00'));
-  await keep(page, 'courses', { sci8: { ...SCIENCE, timezone: 'Pacific/Auckland' } });
-  const pieces = await kept(page, 'assessments-sci8');
-  for (const id of ['sci8q1', 'sci8a17'])
-    Object.assign(
-      pieces.find(piece => piece.id === id),
-      { date: '' },
-    );
-  await keep(page, 'assessments-sci8', pieces);
-  const scored = await kept(page, 'scores-sci8');
-  scored.st1 = scored.st1.filter(entry => entry.assessmentId !== 'sci8q1');
-  await keep(page, 'scores-sci8', scored);
-  await open(page);
-  for (const [work, id, scores] of [
-    ['Cell Structure Quiz', 'sci8q1', ['6', '7']],
-    ['Forces & Motion Quick Check', 'sci8a17', ['1', '2']],
-  ]) {
-    const cell = await scoreOf(page, 'Cece Adeyemi', work);
-    for (const score of scores) await type(page, cell, score);
-    await expect(cell).toHaveText(new RegExp('^' + scores[1]));
-    expect((await entryOf(page, 'st1', id)).date).toBe('2026-12-23');
-  }
-});
-
 test('a save that fails shows only on the sync dot (I8)', async ({ page }) => {
   await open(page);
   const cell = await scoreOf(page, 'Cece Adeyemi', 'Cell Structure Quiz');

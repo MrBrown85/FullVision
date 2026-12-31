@@ -12,6 +12,7 @@
  * (tests/helpers/student-page-context.js); nothing waits on real time.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 

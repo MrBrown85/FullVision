@@ -4,9 +4,8 @@
  * changing it back brings the first scores back.
  */
 import { beforeEach, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
-useDoor();
 const { confirmQuiz, readQuizPlan, updateQuiz } = await import('../data-api/quizConfirm.ts');
 const { noteChoice } = await import('../data-api/changes.ts');
 const { readMark } = await import('../data-api/marks.ts');

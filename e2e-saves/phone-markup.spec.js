@@ -6,7 +6,7 @@ import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test as base } from './saves.js';
 import { openStudent } from './student.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
@@ -29,12 +29,8 @@ const test = base.extend({
       ids[p_first_name] = (await database.call('create_student_and_enroll', named)).enrollment_id;
     }
     await ask(
-      IS_NEW
-        ? `update fv.class set student_page = true, send_work = true, returns = 'on_return' where id = ${quoted(course)};
-           update fv.assessment set takes = array['photos'] where id = ${quoted(lab)}`
-        : `update course set student_page_enabled = true, send_work = true, return_grades = 'on_return'
-            where id = ${quoted(course)};
-           update assessment set students_send = 'photos' where id = ${quoted(lab)}`,
+      `update fv.class set student_page = true, send_work = true, returns = 'on_return' where id = ${quoted(course)};
+           update fv.assessment set takes = array['photos'] where id = ${quoted(lab)}`,
     );
     for (const [first, , , pages] of STUDENTS) await handIn({ course, lab }, ids[first], pages);
     await use({ name, course, lab, ids, student: async first => ids[first] });
@@ -71,10 +67,8 @@ async function handIn({ course, lab }, student, pages) {
 
 /** Every page of the class's work, "Nora 1", with the marks on it: a tick by where it is, a note by its words. */
 async function marksIn({ ids }) {
-  const marks = IS_NEW
-    ? `select coalesce(jsonb_agg(m.put order by (m.put->>'place')::integer), '[]') from fv.markup m
-        where m.file_id = f.id and m.gone_at is null`
-    : `select coalesce((select m.working->'marks' from markup m where m.file_id = f.id), '[]')`;
+  const marks = `select coalesce(jsonb_agg(m.put order by (m.put->>'place')::integer), '[]') from fv.markup m
+        where m.file_id = f.id and m.gone_at is null`;
   const rows = JSON.parse(
     await ask(`select coalesce(json_agg(json_build_array(s.enrollment_id, f.page, (${marks}))), '[]')
       from submission_file f join submission s on s.id = f.submission_id

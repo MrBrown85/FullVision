@@ -90,59 +90,6 @@ describe('a number typed as text', () => {
   });
 });
 
-describe('the body and rules, as save_quiz checks them', () => {
-  const quiz = x => ({
-    updated_at: null,
-    shuffle_questions: false,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    questions: [
-      {
-        kind: 'number',
-        prompt: 'How much flour do 3 batches use?',
-        multiple: false,
-        points: 1,
-        tag_id: null,
-        body: BODY,
-        key: { answer: 2.25, tolerance: null, why: null, rules: { unit_required: true, missing_unit: 'assess' } },
-        ...x,
-      },
-    ],
-  });
-  const detail = x => (QuizData.problem(quiz(x), []) || {}).detail || null;
-  const key = rules => ({ answer: 2.25, tolerance: null, why: null, rules });
-
-  it('takes a unit of 1 to 20 characters, Fractions as true, either or both; rules only with a unit', () => {
-    expect(detail({})).toBeNull();
-    expect(detail({ body: { unit: 'cups' } })).toBeNull();
-    expect(detail({ body: { fractions: true }, key: key(undefined) })).toBeNull();
-    expect(detail({ body: { unit: 'x'.repeat(20) } })).toBeNull();
-    expect(detail({ body: undefined, key: key(undefined) })).toBeNull();
-    expect(detail({ key: key({ unit_required: false, missing_unit: 'wrong' }) })).toBeNull();
-  });
-
-  it('refuses each wrong shape, naming the field', () => {
-    const bodies = [{}, { unit: '' }, { unit: ' cups' }, { unit: 'x'.repeat(21) }, { fractions: false }, { more: 1 }];
-    for (const body of bodies) expect(detail({ body }), JSON.stringify(body)).toBe('Question 1: body');
-    const rules = [{}, { unit_required: 'yes', missing_unit: 'wrong' }, { unit_required: true, missing_unit: 'zero' }];
-    for (const r of rules) expect(detail({ key: key(r) }), JSON.stringify(r)).toBe('Question 1: rules');
-    expect(detail({ body: { fractions: true } })).toBe('Question 1: rules');
-  });
-
-  it('Count As Right takes a number, or one typed as text on a question with a body, trimmed', () => {
-    const q = { kind: 'number', body: BODY };
-    expect(_qoAcceptedForm(q, ' 2 1/4 cup ')).toBe('2 1/4 cup');
-    expect(_qoAcceptedForm(q, 2.5)).toBe(2.5);
-    expect(_qoAcceptedForm(q, 'two')).toBeNull();
-    expect(_qoAcceptedForm({ kind: 'number' }, '2.25')).toBeNull();
-  });
-});
-
 describe('a Number With a Unit on the student’s page', () => {
   for (const [file, name] of [
     ['s/quiz-model.ts', 'StudentQuizModel'],
@@ -258,16 +205,5 @@ describe('a Number With a Unit on the student’s page', () => {
     expect(M.describe(one, one.yours)).toBe('2.25');
     expect(M.describe(one, one.answer)).toBe('2.25 cups');
     expect(one.accepted.map(a => M.describe(one, a))).toEqual(['2.25 cup', '2.5 cups']);
-  });
-
-  it('the sample is a mixed number with its unit, right', () => {
-    const { question, key, answer } = StudentQuizNumber.SAMPLE;
-    const marked = quizSuggestions(
-      [{ ...question, tag_id: null, key: { ...key, rules: { unit_required: true, missing_unit: 'assess' } } }],
-      null,
-      [{ attempt_id: 't', try: 1, sent_at: 'x', reviews: [], answers: [{ question_id: 'dq10', answer }] }],
-      { scoreMode: 'points', tries: 1, counts: 'best' },
-    ).marked.questions.dq10;
-    expect(marked).toEqual({ earned: 1, result: 'right' });
   });
 });

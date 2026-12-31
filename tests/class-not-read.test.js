@@ -1,5 +1,5 @@
 /**
- * A class that can't be read says so on every page, and Try Again reads it (door/open.ts, the live app's layer). A page
+ * A class that can't be read says so on every page, and Try Again reads it (data-api/open.ts, the live app's layer). A page
  * keeps what it last read until it is told of a change, so one nobody told said "Loading this class…" for good: a teacher
  * could not see that class's grades, nor that anything was wrong. The page here is one that asked while it was on its way.
  */
@@ -7,14 +7,14 @@ import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
-import { readClassDetails } from '../door/classDetails.ts';
-import { onChange, onElsewhere } from '../door/changes.ts';
-import { bring, isLocked, openClass, openClassId, openFullVision } from '../door/open.ts';
-import { readClassAgain } from '../door/readAgain.ts';
-import { readSaving, trySavingAgain } from '../door/saving.ts';
-import { sendNow, stopSending } from '../door/sending.ts';
-import { standFor } from '../door/session.ts';
-import { readStudents } from '../door/students.ts';
+import { readClassDetails } from '../data-api/classDetails.ts';
+import { onChange, onElsewhere } from '../data-api/changes.ts';
+import { bring, isLocked, openClass, openClassId, openFullVision } from '../data-api/open.ts';
+import { readClassAgain } from '../data-api/readAgain.ts';
+import { readSaving, trySavingAgain } from '../data-api/saving.ts';
+import { sendNow, stopSending } from '../data-api/sending.ts';
+import { standFor } from '../data-api/session.ts';
+import { readStudents } from '../data-api/students.ts';
 
 const TEACHER = 'teacher';
 let refused, faulty, held, store;
@@ -122,7 +122,7 @@ const NOT_READ = { id: 'art', problem: 'failed', students: null, names: [] };
 
 it.each([
   ['Try Again', () => trySavingAgain()],
-  ['the internet coming back', () => sendNow()], // as door/sending.ts does by itself
+  ['the internet coming back', () => sendNow()], // as data-api/sending.ts does by itself
 ])('a class picked that can’t be read is the one open, says so, and comes with %s', async (_, again) => {
   expect(onScreen()).toMatchObject({ id: 'music', students: 2 });
   refused.add('art');
@@ -169,7 +169,7 @@ it('on the phone, a class that didn’t load is drawn once it comes', async () =
   await told();
   redraw.mockClear();
   refused.clear();
-  await sendNow(); // as door/sending.ts does by itself
+  await sendNow(); // as data-api/sending.ts does by itself
   await told();
   expect(redraw).toHaveBeenCalled();
   vi.stubGlobal('__MOBILE', undefined);

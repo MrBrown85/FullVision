@@ -6,21 +6,19 @@
  * tab, and a card the server was never told was printed. It takes the place of tests/student-cards.test.js, which held
  * these on the old computer app (deleted Dec 29, 2026). The rules are docs/DECISIONS.md, ruling 63.
  *
- * Each runs twice: through data-api/cards.ts, and through door/cards.ts, which the live site puts in its place. The server
+ * Each runs twice: through data-api/cards.ts, and through data-api/cards.ts, which the live site puts in its place. The server
  * is a stand-in over the real teacher-cards handler, since the point is what the app does with each answer; what the
  * database does is database/tests/people.test.mjs.
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { closePage, kept, openPage, useDoor } from './helpers/student-cards-page.js';
+import { closePage, kept, openPage } from './helpers/student-cards-page.js';
 import { cardServer, gate, settle, student } from './helpers/student-cards-server.js';
-
-vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-cards-page.js')).switched(await real()));
 
 const [ana, ben, cy] = [student(11, 'Ana', 'Abel'), student(12, 'Ben', 'Byrne'), student(13, 'Cy', 'Cole')];
 const COULD_NOT = 'Could not make the card';
 
-describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards made through %s', door => {
+describe('making cards', () => {
   let server, page;
 
   beforeEach(() => {
@@ -43,7 +41,6 @@ describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards made through %s', d
     if (printed.length) await server.give(printed);
     if (unprinted.length) await server.give(unprinted, false);
     page = await openPage({ server, students });
-    await useDoor(door);
     await page.show();
   }
   /** Presses, and waits for all it starts. */
@@ -233,7 +230,6 @@ describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards made through %s', d
     server.faults.printed = async () => 'refused';
     await pressed('Make and Print 2 Cards');
     await page.close();
-    _reloadCardsPrintedHere();
     await page.show();
     expect(server.isPrinted(ana)).toBe(false);
     expect(page.card(ana)[1]).toContain('Printed ');
@@ -244,7 +240,6 @@ describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards made through %s', d
 
     server.faults.printed = null;
     await page.close();
-    _reloadCardsPrintedHere();
     await page.show();
     expect([ana, ben].map(server.isPrinted)).toEqual([true, true]);
   });

@@ -27,14 +27,7 @@ describe('sourceTypeOf', () => {
   it('reads the classic app files as classic scripts and the pilot files (slice 2) as modules', () => {
     const files = ['shared/sentry-init.js', 'shared/motion-safety.js', 'shared/device.js'];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
-    for (const f of [
-      'shared/html.ts',
-      'shared/calc.ts',
-      'shared/constants.ts',
-      's/student.ts',
-      'shared/data.ts',
-      'teacher-mobile/shell.ts',
-    ])
+    for (const f of ['shared/html.ts', 'shared/constants.ts', 's/student.ts', 'teacher-mobile/shell.ts'])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
 });

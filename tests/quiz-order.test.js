@@ -10,8 +10,7 @@ import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+import { describe, expect, it } from 'vitest';
 
 const id = n => String(n).padStart(8, '0') + '-0000-4000-8000-000000000000';
 const [A, B, C, D] = [1, 2, 3, 4].map(id);
@@ -22,70 +21,6 @@ const CHOICES = [
   { id: D, text: 'Sentencing' },
 ];
 const KEY = { answer: [A, B, C, D], tolerance: null, why: null, rules: { score: 'steps' } };
-const Q = { kind: 'order', choices: CHOICES };
-
-describe('the items and key, as save_quiz checks them', () => {
-  const quiz = q => ({
-    updated_at: null,
-    shuffle_questions: false,
-    shuffle_choices: false,
-    tries: 1,
-    counts: 'best',
-    shows: 'answers',
-    add_total: false,
-    after_due: 'keep',
-    accept_until: null,
-    questions: [
-      {
-        kind: 'order',
-        prompt: 'Put the steps of Sam’s case in order.',
-        multiple: false,
-        points: 2,
-        tag_id: null,
-        choices: CHOICES,
-        key: KEY,
-        ...q,
-      },
-    ],
-  });
-  const detail = q => (QuizData.problem(quiz(q), []) || {}).detail || null;
-
-  it('takes 2 to 20 items, the key their ids in the order they are listed, Partial Credit or All or Nothing', () => {
-    expect(detail({})).toBeNull();
-    expect(detail({ key: { ...KEY, rules: { score: 'all' } } })).toBeNull();
-    expect(detail({ choices: CHOICES.slice(0, 2), key: { ...KEY, answer: [A, B] } })).toBeNull();
-  });
-
-  it('refuses each wrong shape, naming the field', () => {
-    for (const answer of [[B, A, C, D], [A, B, C], [A, B, C, D, D], null, { [A]: B }]) {
-      expect(detail({ key: { ...KEY, answer } }), JSON.stringify(answer)).toBe('Question 1: answer');
-    }
-    for (const rules of [null, { score: 'each' }, { score: 'steps', more: 1 }]) {
-      expect(detail({ key: { ...KEY, rules } })).toBe('Question 1: rules');
-    }
-    expect(detail({ body: { items: [] } })).toBe('Question 1: body');
-    expect(detail({ choices: CHOICES.slice(0, 1), key: { ...KEY, answer: [A] } })).toBe('Question 1: choices');
-  });
-
-  it('Count As Right takes the order as the server keeps it: every item once', () => {
-    expect(_qoAcceptedForm(Q, [D, C, B, A])).toEqual([D, C, B, A]);
-    for (const bad of [[A, B, C], [A, B, C, C], [A, B, C, 'x'], {}, null]) expect(_qoAcceptedForm(Q, bad)).toBeNull();
-  });
-});
-
-describe('quizOrderRight: the right order’s neighbouring pairs an answer keeps', () => {
-  it('a pair counts wherever it stands; only the right order has every one', () => {
-    expect(quizOrderRight(Q, [A, B, C, D], KEY)).toEqual({ right: 3, of: 3, ids: [A, B, C] });
-    expect(quizOrderRight(Q, [D, A, B, C], KEY)).toEqual({ right: 2, of: 3, ids: [A, B] });
-    expect(quizOrderRight(Q, [B, A, D, C], KEY)).toEqual({ right: 0, of: 3, ids: [] });
-    expect(quizOrderRight(Q, null, KEY)).toEqual({ right: 0, of: 3, ids: [] });
-    expect(quizOrderRight(Q, [B, A, D, C], { ...KEY, accepted: [[B, A, D, C]] })).toEqual({
-      right: 3,
-      of: 3,
-      ids: [A, B, C],
-    });
-  });
-});
 
 describe('an Ordering on the student’s page', () => {
   runInThisContext(appSource('s/quiz-model.ts') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
@@ -195,52 +130,5 @@ describe('an Ordering on the student’s page', () => {
     expect(M.describe(one, one.yours)).toBe('1. Charge laid; 2. Arrest; 3. Trial; 4. Sentencing');
     expect(M.describe(one, one.answer)).toBe('1. Arrest; 2. Charge laid; 3. Trial; 4. Sentencing');
     expect(one.accepted.map(a => M.describe(one, a))).toEqual(['1. Arrest; 2. Trial; 3. Charge laid; 4. Sentencing']);
-  });
-
-  it('the sample starts in a mixed order, not the right one, and its returned try keeps two of four steps', () => {
-    const { question, key, answer } = StudentQuizOrder.SAMPLE;
-    expect(question.choices.map(c => c.id)).not.toEqual(key.answer);
-    const marked = quizSuggestions(
-      [{ ...question, tag_id: null, key: { ...key, rules: { score: 'steps' } } }],
-      null,
-      [{ attempt_id: 't', try: 1, sent_at: 'x', reviews: [], answers: [{ question_id: 'dq9', answer }] }],
-      { scoreMode: 'points', tries: 1, counts: 'best' },
-    ).marked.questions.dq9;
-    expect(marked).toEqual({ earned: 1, result: 'partly' });
-  });
-});
-
-describe('Demo Mode’s sample quiz with Ordering', () => {
-  const AID = 'sci8-quiz-how-we-see';
-  let realOn;
-  let wasDemo;
-  beforeAll(() => {
-    wasDemo = window.isDemoMode;
-    realOn = BuildFlags.on;
-    BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    loadDemoClass({ quizzes: true });
-    saveReturnSettings('sci8', { student_page_enabled: true });
-  });
-  afterAll(() => {
-    vi.useRealTimers();
-    BuildFlags.on = realOn;
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
-
-  it('each try carries its items in the order its seed draws, never saved in the right order', () => {
-    const quiz = QuizData.get('sci8', AID);
-    const tries = getQuizTries('sci8', AID).students.flatMap(s => s.tries || []);
-    expect(tries.length).toBeGreaterThan(5);
-    for (const t of tries) {
-      for (const q of quiz.questions.filter(x => x.kind === 'order')) {
-        const ids = q.choices.map(c => c.id);
-        expect(t.question_order.choices[q.id]).toEqual(quizItemOrder(ids, [], t.question_order.seed));
-      }
-    }
   });
 });

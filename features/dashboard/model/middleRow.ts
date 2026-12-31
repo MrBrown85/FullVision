@@ -1,30 +1,11 @@
 // The Dashboard's middle row: how the Inbox, Bulletins and Competencies share the window, and what each shows in the room
 // it has. The web page sizes its own boxes with these; the Mac asks for the whole row at once (`readMiddleRow`).
-import type { AssessmentId, ClassId } from '../../../data-api/ids.ts';
-import { readInbox } from '../../../data-api/inbox.ts';
-import { takesSentWork } from '../../../data-api/recentWork.ts';
+import type { AssessmentId } from '../../../data-api/ids.ts';
 import type { BulletinsTile } from './bulletins.ts';
-import { readBulletinsTile } from './bulletins.ts';
-import { isSpanCovered } from './competencies.ts';
-import type { InboxView, NextTaking, OpenStackShown, ToGradeView, WorkTarget } from './inbox.ts';
-import {
-  cardsShown,
-  isTaking,
-  readChips,
-  readInboxView,
-  readNextTaking,
-  readOpenStackShown,
-  readTargets,
-  readToGradeView,
-} from './inbox.ts';
-import type { AskedLine } from './questions.ts';
-import { askedLine, moreQuestions } from './questions.ts';
-import type { RecentTile } from './recent.ts';
-import { readRecentTile } from './recent.ts';
-import type { RollCover, RollShown } from './rollCall.ts';
-import { coverFor, readRollShown, rollColumns } from './rollCall.ts';
+import type { InboxView, ToGradeView } from './inbox.ts';
+import { cardsShown } from './inbox.ts';
 import type { BulletinsShape, InboxShape, StacksFit } from './rowFit.ts';
-import { fitRow, fitStacks, noteColumns, noteHeights, NOTES_FROM, questionLines } from './rowFit.ts';
+import { fitRow, fitStacks, noteColumns, NOTES_FROM, questionLines } from './rowFit.ts';
 
 /** What the row has to fit in, in pixels. */
 export interface Room {
@@ -126,140 +107,6 @@ export function fitNotes(
   return { columns, shown, more: isNotes && !room.isStacked ? tile.notes.length - shown : 0 };
 }
 
-/** What the Mac's row has to fit in, and what the teacher has done to it. */
-interface RowAsked {
-  readonly windowHeight: number;
-  readonly top: number;
-  readonly width: number;
-  readonly isStacked: boolean;
-  /** When they last looked, as it was kept. '' on a first look. */
-  readonly seen: string;
-  /** The stack spread open. */
-  readonly open: AssessmentId | null;
-  readonly isAdding: boolean;
-  readonly isOver: boolean;
-}
-
-interface InboxShown {
-  readonly mode: InboxView;
-  readonly view: ToGradeView;
-  /** The stack spread open, while it has work to grade. */
-  readonly open: AssessmentId | null;
-  readonly opened: OpenStackShown | null;
-  readonly isLine: boolean;
-  /** With cards to size. */
-  readonly stacks: StacksFit | null;
-  /** How many of the groups, stacks and piles show, in that order. */
-  readonly cards: number;
-  /** "+ 3 More", '' for none. */
-  readonly more: string;
-  readonly spokenMore: string;
-  /** Question lines shown, and what is under them. */
-  readonly lines: number;
-  readonly moreQuestions: string;
-  readonly chips: readonly WorkTarget[];
-  readonly targets: readonly WorkTarget[];
-  readonly next: NextTaking | null;
-  /** Null on To Grade. */
-  readonly roll: RollShown | null;
-  readonly rollColumns: number;
-  /** Where files let go anywhere on Roll Call go. Null for nowhere. */
-  readonly dropOn: AssessmentId | null;
-  /** What files held there are told. Null for nothing: they are refused by the pointer alone. */
-  readonly cover: RollCover | null;
-}
-
-interface MiddleRow {
-  readonly height: number | null;
-  readonly leftWidth: number;
-  readonly sideWidth: number;
-  readonly inboxHeight: number;
-  readonly bulletinsHeight: number;
-  /** Null in a class that takes no work, which has its recent assessments there. */
-  readonly inbox: InboxShown | null;
-  readonly recent: RecentTile | null;
-  readonly questions: readonly AskedLine[];
-  readonly bulletins: BulletinsTile;
-  readonly bulletinsShape: BulletinsShape;
-  readonly notes: NotesFit;
-  /** A note's height, and the most a long message makes it. */
-  readonly noteHeight: number;
-  readonly noteMost: number;
-}
-
-const GAP = 12;
-const TILE_SIDES = 42;
-
-/** Competencies has a third, or until anything this term carries one, a narrow column. */
-function sideOf({ width, isStacked }: RowAsked, isWide: boolean): number {
-  if (isStacked) return width;
-  return Math.round(isWide ? (width - GAP) / 3 : Math.max(260, Math.min(340, width * 0.22)));
-}
-
-const readRoll = (classId: ClassId, mode: InboxView): RollShown | null =>
-  mode === 'rollcall' ? readRollShown(classId) : null;
-
-function inboxShown(classId: ClassId, asked: RowAsked, room: Room, view: ToGradeView, fit: TilesFit): InboxShown {
-  const mode = readInboxView(classId);
-  const open = openNow(view, asked.open);
-  const roll = readRoll(classId, mode);
-  const dropOn = roll?.now && isTaking(classId, roll.now.id) ? roll.now : null;
-  const left = stacksLeftOut(view, fit.stacks, open !== null);
-  const lines = linesIn(view, fit.stacks, fit.inboxHeight);
-  return {
-    mode,
-    view,
-    open,
-    opened: open && readOpenStackShown(classId, open),
-    isLine: fit.isLine,
-    stacks: fit.stacks,
-    cards: fit.stacks ? cardsShown(view, fit.stacks) : 0,
-    more: left ? `+ ${left} More` : '',
-    spokenMore: `${left} more to grade: open To Grade on Assignments`,
-    lines,
-    moreQuestions: moreQuestions(view.questions.length, lines),
-    chips: readChips(classId),
-    targets: readTargets(classId),
-    next: readNextTaking(classId),
-    roll,
-    rollColumns: rollColumns(room.across),
-    dropOn: dropOn?.id ?? null,
-    cover: roll && coverFor(roll.now, readInbox(classId).taking),
-  };
-}
-
 /** One whose work is all graded has shut itself, and a quiz opens on its own page. */
 export const openNow = (view: ToGradeView, picked: AssessmentId | null): AssessmentId | null =>
   view.stacks.some(({ assessmentId, isQuiz }) => assessmentId === picked && !isQuiz) ? picked : null;
-
-/** When the teacher last looked, as `readToGradeView` has it. */
-const seenAt = (kept: string): string => String(Date.parse(kept) || 0);
-
-export function readMiddleRow(classId: ClassId, asked: RowAsked): MiddleRow {
-  const sideWidth = sideOf(asked, isSpanCovered(classId));
-  const leftWidth = asked.isStacked ? asked.width : asked.width - GAP - sideWidth;
-  const room: Room = { ...asked, across: Math.max(1, leftWidth - TILE_SIDES) };
-  const hasInbox = takesSentWork(classId);
-  const view = readToGradeView(classId, seenAt(asked.seen));
-  const bulletins = readBulletinsTile(classId, new Date());
-  const shape = bulletinsShape(bulletins, room.across);
-  const { isAdding, isOver } = asked;
-  const isOpen = openNow(view, asked.open) !== null;
-  const fit = fitTiles(room, shape, view, { hasInbox, mode: readInboxView(classId), isOpen, isAdding, isOver });
-  const heights = noteHeights(fit.bulletinsHeight);
-  return {
-    height: fit.height,
-    leftWidth,
-    sideWidth,
-    inboxHeight: fit.inboxHeight,
-    bulletinsHeight: fit.bulletinsHeight,
-    inbox: hasInbox ? inboxShown(classId, asked, room, view, fit) : null,
-    recent: hasInbox ? null : readRecentTile(classId, fit.inboxHeight),
-    questions: view.questions.map(question => askedLine(question, classId)),
-    bulletins,
-    bulletinsShape: shape,
-    notes: fitNotes(bulletins, shape, room, fit.bulletinsHeight),
-    noteHeight: heights.usual,
-    noteMost: heights.most,
-  };
-}

@@ -2,7 +2,7 @@
 // Delete with Undo, follow-ups and links. Each test names the lines of docs/plans/observations-bulletins-parity.md it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const cards = page => page.getByRole('article');
@@ -128,8 +128,8 @@ test('Delete takes a card away with Undo on every page, and closing the tab dele
 
   await button(card(page, 'Led the lab'), 'Delete observation').click();
   await expect(cards(page)).toHaveCount(1);
-  // The live layer deletes it at once, and Undo puts it back. The one before waited for the tab to close.
-  await expect.poll(kept).toBe(!ON_LIVE_LAYER);
+  // It is deleted at once, and Undo puts it back.
+  await expect.poll(kept).toBe(false);
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
   expect(await kept()).toBe(false);

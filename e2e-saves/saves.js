@@ -4,7 +4,7 @@ import { expect, test as base } from '@playwright/test';
 import { openLink, placeOf } from './files.js';
 import { answerFor, moveFile } from './local-api.js';
 import { call as callNew, savesIn } from './new/as-today.js';
-import { IS_NEW, SERVER, TEACHER } from './where.js';
+import { SERVER, TEACHER } from './where.js';
 
 const CLASS = 'Science 8 Saves';
 
@@ -34,7 +34,7 @@ async function openDatabase() {
     const filters = Object.entries(holds).map(([column, value]) => `${column}=eq.${encodeURIComponent(value)}`);
     return good('GET', `/rest/v1/${table}?${['select=*', ...filters].join('&')}`);
   };
-  const call = IS_NEW ? callNew : (name, args) => good('POST', `/rest/v1/rpc/${name}`, args);
+  const call = callNew;
   const only = async (table, holds) => {
     const found = await rows(table, holds);
     if (found.length !== 1) throw new Error(`${table} has ${found.length} rows like ${JSON.stringify(holds)}, not one`);
@@ -165,7 +165,7 @@ export async function answerPage(page, saves, course = null) {
   await context.addInitScript(sendForms);
   await context.routeWebSocket(/local-saves\.test/, () => {}); // word of other devices: none comes
   const line = lineOf(context);
-  if (IS_NEW && course) waitForNews(page, line, saves, course);
+  if (course) waitForNews(page, line, saves, course);
   await context.route(SERVER.url + '/**', async route => {
     if (line.isCut) return route.abort('internetdisconnected');
     const request = route.request();
@@ -174,7 +174,7 @@ export async function answerPage(page, saves, course = null) {
     if (await takeFile(route, said)) return;
     const [, name] = /\/rest\/v1\/rpc\/(\w+)$/.exec(new URL(request.url()).pathname) ?? [];
     // Whether the account is to be deleted is today's server's to know, which isn't here on the new layer.
-    if (IS_NEW && (name === 'bootstrap_teacher' || name === 'restore_teacher')) {
+    if (name === 'bootstrap_teacher' || name === 'restore_teacher') {
       if (name === 'restore_teacher') saves.deletedAt = null;
       const body = JSON.stringify({ deleted_at: saves.deletedAt ?? null });
       return route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body });

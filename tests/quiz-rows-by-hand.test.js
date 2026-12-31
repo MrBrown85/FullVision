@@ -8,7 +8,6 @@
  * accents don't (quiz-short.test.js, quiz-blanks.test.js), and a row under a teacher's change (quiz-card-fixes-c.test.js).
  */
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
-import { useDoor } from './helpers/class-on-door.js';
 
 const [CID, QUIZ] = ['kept-quizzes', 'rows'];
 const STUDENTS = ['ada', 'bea', 'cy', 'dot', 'eve', 'fay', 'gil'];
@@ -16,7 +15,6 @@ const STUDENTS = ['ada', 'bea', 'cy', 'dot', 'eve', 'fay', 'gil'];
 let door;
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-18T12:00:00-07:00') });
-  useDoor();
   door = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/quizQuestions.ts')),

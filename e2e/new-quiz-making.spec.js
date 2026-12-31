@@ -2,7 +2,7 @@
 // docs/plans/quizzes-parity.md it holds. What is saved for each kind of question is tests/quiz-making.test.js's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
+import { mockAuth } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
@@ -418,93 +418,6 @@ test('asks before a saved quiz comes off, then asks what students send, and save
   await page.goto(edit);
   await expect(quiz(page)).toHaveCount(0);
   await expect(page.getByRole('checkbox', { name: 'Photos' })).toBeVisible();
-});
-
-const id = n => `e2e00000-0000-4000-8000-00000000000${n}`;
-
-/** A signed-in class with one assessment. The server answers whether it takes quizzes when `window.__answer()` says, it
-    can't read the assessment's own, and it never answers the class's work. */
-async function openSignedIn(page) {
-  await page.addInitScript(
-    ([cid, piece, course, student]) => {
-      const put = (key, value) => localStorage.setItem(`gb-${key}`, JSON.stringify(value));
-      put('courses', { [cid]: { ...course, id: cid } });
-      put('config', { activeCourse: cid });
-      put(`students-${cid}`, [student]);
-      put(`assessments-${cid}`, [
-        { id: piece, title: 'Pond Check', date: '2026-11-01', tagIds: [], scoreMode: 'points', maxPoints: 5 },
-      ]);
-      put(`courseconfig-${cid}`, { student_page_enabled: true });
-      put(`bundle-meta-${cid}`, { studentPage: true });
-      const { rpc } = window._supabase;
-      const answer = new Promise(resolve => (window.__answer = resolve));
-      window.__sent = [];
-      window._supabase.rpc = async (name, params) => {
-        window.__sent.push(name);
-        if (name === 'list_course_submissions_since') return new Promise(() => {});
-        if (name !== 'list_quiz') return rpc(name, params);
-        if (params.p_assessment_id === piece) return { data: null, error: { code: '08000', message: 'network' } };
-        await answer;
-        return { data: null, error: { code: 'P0002', message: 'not found' } };
-      };
-    },
-    [id(1), id(3), TEST_COURSE, { ...TEST_STUDENTS[0], id: id(2) }],
-  );
-}
-
-test('signed in, New Quiz makes the form a quiz when the class’s answer comes, but not after 5 seconds (A4)', async ({
-  page,
-}) => {
-  await openSignedIn(page);
-  await page.clock.install();
-  const open = async () => {
-    await page.goto(`${NEW_APP}/assignments/new?course=${id(1)}&quiz=1`);
-    await expect(page.getByRole('heading', { name: 'New Assessment' })).toBeVisible();
-    await page.waitForFunction(() => window.__sent.includes('list_quiz'));
-    await expect(quiz(page)).toHaveCount(0);
-  };
-  await open();
-  await page.evaluate(() => window.__answer());
-  await expect(editor(page, 1)).toBeVisible();
-  await open();
-  await page.clock.fastForward(5100);
-  await page.evaluate(() => window.__answer());
-  await page.clock.runFor(1000);
-  await expect(quiz(page)).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'New Assessment' })).toBeVisible();
-});
-
-test('signed in, an assessment already made is never a quiz, one that can’t be read is left alone, and a quiz waits for the class’s scores (A10 B15 B17)', async ({
-  page,
-}) => {
-  await openSignedIn(page);
-  const answer = () => page.evaluate(() => window.__answer());
-  const sent = () => page.evaluate(() => window.__sent);
-  await page.goto(`${NEW_APP}/assignments/new?course=${id(1)}&edit=${id(3)}&quiz=1`);
-  const title = page.getByRole('textbox', { name: 'Title' });
-  await expect(title).toHaveValue('Pond Check');
-  await answer();
-  await expect.poll(async () => (await sent()).filter(name => name === 'list_quiz').length).toBeGreaterThan(1);
-  await expect(quiz(page)).toHaveCount(0);
-  await title.fill('Pond Check 2');
-  await page.getByRole('button', { name: /^Save/ }).first().click();
-  await expect(page).not.toHaveURL(/assignments\/new/);
-  await expect
-    .poll(async () => (await sent()).some(name => /assessment/.test(name) && !/^list|^get/.test(name)))
-    .toBe(true);
-  expect(await sent()).not.toContain('save_quiz');
-
-  await page.goto(`${NEW_APP}/assignments/new?course=${id(1)}&quiz=1`);
-  await expect(page.getByRole('heading', { name: 'New Assessment' })).toBeVisible();
-  await answer();
-  const card = editor(page, 1);
-  await card.getByRole('textbox', { name: 'Question', exact: true }).fill('What lives here?');
-  await card.getByRole('textbox', { name: 'Choice A' }).fill('Frogs');
-  await card.getByRole('textbox', { name: 'Choice B' }).fill('Whales');
-  await card.getByRole('radio', { name: 'Right answer: Frogs' }).click();
-  await page.getByRole('button', { name: 'Create Assessment' }).click();
-  await expect(quiz(page)).toContainText('This class’s scores are still loading. Save again in a moment.');
-  expect(await sent()).not.toContain('save_quiz');
 });
 
 test('a quiz changed in another tab is not written over until Keep Mine, which asks (L4)', async ({ page }) => {

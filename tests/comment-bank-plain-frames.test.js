@@ -8,6 +8,7 @@
  * and claims unchanged.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);

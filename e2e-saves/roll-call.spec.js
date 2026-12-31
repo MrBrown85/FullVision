@@ -3,10 +3,8 @@
 import { ask, quoted } from './local-database.js';
 import { expect, test as base } from './saves.js';
 import { usualAfter } from './usual-class.js';
-import { IS_NEW } from './where.js';
 
 const test = base.extend({ database: usualAfter });
-test.skip(!IS_NEW, 'The new layer only');
 
 /** Drops one picture, 320 wide, on what is given. */
 const dropPhoto = (onto, name) =>

@@ -1,37 +1,25 @@
 // The Work Wall: every student's work on one assessment, side by side, with how each stands and the level they have. It can
 // be looked at by one criterion of the rubric, or by one competency. The teacher's own view: a grade not returned is in it.
-// shared/calc.ts gives every level, and shared/grader.ts says who is waiting, as on every other screen.
+import { levelOnRow, outOfFour } from '../layer/grades/cell.ts';
+import { competencyLevel, isOut } from '../layer/grades/piece.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { levelText } from '../layer/grades/words.ts';
+import type { Assessment } from './assessments.ts';
+import { readAssessment } from './assessments.ts';
 import { readGivenTo } from './blocks.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
+import { onPiece, WHOLE } from './classGrades.ts';
+import { readCellShown } from './grades.ts';
 import { readGradeUnits } from './groups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import {
-  assessmentCellValue,
-  formatLevel,
-  nearestScoreLevel,
-  pieceTotal,
-  rubricCriterionLevel,
-  tagMarksByAssessment,
-} from '../shared/calc.ts';
-import { isCompletionScored, isPointsScored, isUnlinkedTag, scoreTagIds } from '../shared/constants.ts';
-import { getSectionForTag } from '../shared/data-learning-map.ts';
-import { getRubricById } from '../shared/data-rubrics.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { GraderWork } from '../shared/grader.ts';
-import { pieceOf } from './piece.ts';
+import { rubricOf } from './rubricOf.ts';
+import { isDraft } from './standing.ts';
 import type { HandedInWork } from './studentHandIns.ts';
-import { markOf, readHandedIn } from './studentHandIns.ts';
+import { cornerOf, readHandedIn, showsWork } from './studentHandIns.ts';
 import { everyone } from './students.ts';
+import { workStateOf } from './waiting.ts';
 
 export { WALL_LEVELS } from './wallLevels.ts';
-
-/** Whether there is a wall: the work takes something from students, or something is in. */
-export const hasWorkWall = kept((classId: ClassId, id: AssessmentId): boolean =>
-  Boolean(GraderWork.workShown(classId, handBack(pieceOf(classId, id)))),
-);
 
 /** A criterion or a competency to look at the work by. */
 export interface WallView {
@@ -43,35 +31,6 @@ export interface WallViews {
   readonly kind: 'criterion' | 'competency';
   readonly views: readonly WallView[];
 }
-
-const isRubricScored = (piece: Fields): boolean => Boolean(piece['rubricId']) && !isPointsScored(piece);
-
-const criteriaOf = (classId: ClassId, piece: Fields): readonly Fields[] =>
-  listOf(fieldsOf(getRubricById(classId, textOf(piece['rubricId'])))['criteria']).map(fieldsOf);
-
-/** None for work scored as one whole. */
-export const readWallViews = kept((classId: ClassId, id: AssessmentId): WallViews => {
-  const piece = pieceOf(classId, id) ?? {};
-  if (isRubricScored(piece)) {
-    const views = criteriaOf(classId, piece).map(({ id: view, name, label }) => ({
-      id: textOf(view),
-      name: textOf(name) || textOf(label) || 'Criterion',
-    }));
-    return { kind: 'criterion', views };
-  }
-  const isWhole = isPointsScored(piece) || isCompletionScored(piece);
-  const lines = isWhole ? [] : listOf(scoreTagIds(piece, classId)).map(textOf);
-  const views = lines
-    .filter(line => !isUnlinkedTag(line))
-    .map(line => {
-      const section = fieldsOf(getSectionForTag(classId, line));
-      const tag = listOf(section['tags'])
-        .map(fieldsOf)
-        .find(({ id: own }) => own === line);
-      return { id: line, name: textOf(tag?.['label']) || textOf(section['name']) || line };
-    });
-  return { kind: 'competency', views: views.length > 1 ? views : [] };
-});
 
 /** What a card says of the work. */
 interface WallMark {
@@ -94,52 +53,53 @@ export interface WallRow extends WallMark {
   readonly together: string;
 }
 
-function wholeMark(classId: ClassId, studentId: StudentId, piece: Fields): WallMark {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
-  const value = numberOf(cell['value']) ?? 0;
-  const outOf = numberOf(cell['outOf']) || numberOf(pieceTotal(piece)) || 100;
-  const worth = cell['kind'] === 'points' ? (value / outOf) * 4 : value;
-  const hasWorth = cell['kind'] === 'points' || cell['kind'] === 'level';
-  return { ...markOf(classId, studentId, piece), worth: hasWorth ? worth : 0 };
-}
+/** Whether there is a wall: the work takes something from students, or something is in. */
+export const hasWorkWall = showsWork;
+
+/** None for work scored as one whole. */
+export const readWallViews = kept((classId: ClassId, id: AssessmentId): WallViews => {
+  const rows = readAssessment(classId, id)?.rows ?? [];
+  if (rubricOf(classId, id)) return { kind: 'criterion', views: rows };
+  const views = rows.filter(row => row.id !== WHOLE);
+  return { kind: 'competency', views: views.length > 1 ? views : [] };
+});
+
+const UNMARKED: WallMark = { mark: '', level: 0, worth: 0 };
 
 /** On one criterion or competency alone. A mark that isn't a level, such as Missing, still shows. */
-function markBy(classId: ClassId, studentId: StudentId, piece: Fields, by: string): WallMark {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
-  if (cell['kind'] === 'status') return { mark: textOf(cell['text']), level: 0, worth: 0 };
-  const criterion = isRubricScored(piece) && criteriaOf(classId, piece).find(({ id }) => textOf(id) === by);
-  const own = criterion
-    ? rubricCriterionLevel(classId, studentId, handBack(piece), criterion)
-    : fieldsOf(
-        listOf(tagMarksByAssessment(classId, studentId, by))
-          .map(fieldsOf)
-          .find(({ assessmentId }) => assessmentId === piece['id']),
-      )['score'];
-  const worth = numberOf(own) ?? 0;
-  if (worth <= 0) return { mark: '', level: 0, worth: 0 };
-  const level = numberOf(fieldsOf(nearestScoreLevel(worth))['level']) ?? 0;
-  return { mark: textOf(formatLevel(classId, worth, '')), level, worth };
+function markBy(classId: ClassId, studentId: StudentId, { id }: Assessment, by: string): WallMark {
+  return onPiece(classId, id, UNMARKED, (grades, piece) => {
+    const marked = grades.mark(studentId, piece);
+    if (isOut(marked)) return { ...UNMARKED, mark: readCellShown(classId, studentId, id).text };
+    const competency = piece.competencies.find(each => each === by);
+    const worth = competency
+      ? competencyLevel(piece, marked, competency, grades.of.scale)?.value
+      : levelOnRow(grades, studentId, piece, by);
+    return worth ? { mark: levelText(grades.of, worth), level: levelRead(worth), worth } : UNMARKED;
+  });
 }
 
+const wholeMark = (classId: ClassId, studentId: StudentId, piece: Assessment): WallMark => ({
+  ...cornerOf(classId, studentId, piece),
+  worth: onPiece(classId, piece.id, 0, (grades, own) => outOfFour(grades, studentId, own)),
+});
+
 function rowsOf(classId: ClassId, id: AssessmentId, by: string, students: readonly StudentId[]): readonly WallRow[] {
-  const piece = pieceOf(classId, id);
+  const piece = readAssessment(classId, id);
   if (!piece || !hasWorkWall(classId, id)) return [];
   const units = readGradeUnits(classId, id) ?? [];
   return students.map(studentId => {
-    const found = textOf(GraderWork.workStateOf(classId, id, studentId));
-    const isToGrade = found === 'tograde';
+    const found = workStateOf(classId, studentId, id);
+    const isToGrade = found === 'toGrade';
     const unit = units.find(({ members }) => members.length > 1 && members.includes(studentId));
+    const given = by ? markBy(classId, studentId, piece, by) : wholeMark(classId, studentId, piece);
     return {
       studentId,
-      state: isToGrade ? 'toGrade' : found === 'notin' ? 'notIn' : null,
-      isDraft: !isToGrade && GradeState.stateOf(classId, studentId, id) === GradeState.DRAFT,
+      state: found === 'toGrade' || found === 'notIn' ? found : null,
+      isDraft: !isToGrade && isDraft({ classId, studentId, assessmentId: id }),
       handedIn: readHandedIn(classId, studentId, id),
       together: unit?.studentId ?? '',
-      ...(isToGrade
-        ? { mark: '', level: 0, worth: 0 }
-        : by
-          ? markBy(classId, studentId, piece, by)
-          : wholeMark(classId, studentId, piece)),
+      ...(isToGrade ? UNMARKED : given),
     };
   });
 }

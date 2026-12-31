@@ -26,8 +26,7 @@ test('Observe’s + button slides in at its own height above the tab bar', async
   });
   await slow(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('.m-tab-item[data-tab="students"]')).toBeVisible();
   // As in Safari, the page runs on under the toolbar: the screens are taller than what fixed measures from.
@@ -64,8 +63,7 @@ test('Bulletins slides in with its two buttons at the bottom even before the fee
   });
   await slow(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('.m-tab-item[data-tab="students"]')).toBeVisible();
   // The feed not loaded yet, as a signed-in phone has it for a moment: the copy that slides in has no bubbles.

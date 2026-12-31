@@ -1,6 +1,4 @@
 // Fill in the Blanks as the teacher writes it: one sentence, each blank's answer in [brackets].
-import './layer.ts';
-import { quizTrim } from '../shared/data-quizzes.ts';
 
 /** Words, or a blank: `blank` is its place, from 0, and `words` its answer. */
 export interface SentencePart {
@@ -9,8 +7,8 @@ export interface SentencePart {
   readonly blank: number | null;
 }
 
-/** Trimmed as the server trims it, whatever kind of space it is. */
-export const quizWords = (text: string): string => quizTrim(text);
+/** Trimmed as the server trims it: ASCII white space only. A no-break space is kept, as there. */
+export const quizWords = (text: string): string => text.replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, '');
 
 export function sentenceParts(sentence: string): readonly SentencePart[] {
   const parts: SentencePart[] = [];

@@ -3,9 +3,7 @@
 // e2e/new-kept-copy-safe.spec.js, on today's layer. The new layer only.
 import { ask, quoted } from './local-database.js';
 import { expect, signInAs, signOut, test } from './saves.js';
-import { IS_NEW, TEACHER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { TEACHER } from './where.js';
 
 const EVIL = 'https://elsewhere.example';
 const PLANTED = `<p>Put in afterwards</p><img src="${EVIL}/picture"><p style="background: url(${EVIL}/style)">x</p>

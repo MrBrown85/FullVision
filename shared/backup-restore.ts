@@ -17,7 +17,42 @@
    sends one import_json_restore through the outbox, keyed for idempotency,
    so it survives going offline and is applied once. Demo Mode keeps it on
    this device only. */
-import { _backupOwnTotal } from './score-own-total.ts';
+
+/** A points score's own total: the first entry's that has one, or null for the piece's. */
+const ownTotalIn = (entries: { outOf?: string | number | null }[]): number | null =>
+  entries.map(entry => Number(entry?.outOf || NaN)).find(total => total > 0 && total <= 100000) ?? null;
+
+function collabModeOf(a: B20CollabSource): 'pairs' | 'groups' | 'none' {
+  const mode = a.collaboration || a.collabMode;
+  return mode === 'pair' || mode === 'pairs' ? 'pairs' : mode === 'group' || mode === 'groups' ? 'groups' : 'none';
+}
+
+const listed = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string' && id !== '') : [];
+
+/** Who works with whom, and the rows graded for each student. A student no longer in one of its pairs or groups, and a row
+    apart that is Each Student, are left out. */
+function collabConfigOf(a: B20CollabSource): B20CollabConfig | null {
+  const config: B20CollabConfig = {};
+  const mode = collabModeOf(a);
+  const has = (value: unknown): boolean => Array.isArray(value) && value.length > 0;
+  if (has(a.excludedStudents)) config.excludedStudents = a.excludedStudents;
+  if (mode === 'none') return config.excludedStudents ? config : null;
+  if (has(a.pairs)) config.pairs = a.pairs;
+  if (has(a.groups)) config.groups = a.groups;
+  if (mode === 'groups' && Number(a.groupCount) > 0) config.groupCount = a.groupCount;
+  if (has(a.gradedSeparately)) config.gradedSeparately = a.gradedSeparately;
+  if (a.groupGradeAside && Object.keys(a.groupGradeAside).length) config.groupGradeAside = a.groupGradeAside;
+  const each = listed(a.eachStudent);
+  if (each.length) config.eachStudent = each;
+  const grouped = ((mode === 'pairs' ? a.pairs : a.groups) || []).flat();
+  const apart = Object.entries(a.apart || {}).flatMap(([student, rows]) => {
+    const own = listed(rows).filter(row => !each.includes(row));
+    return grouped.includes(student) && own.length ? [[student, own] as const] : [];
+  });
+  if (apart.length) config.apart = Object.fromEntries(apart);
+  return Object.keys(config).length ? config : null;
+}
 
 export const FVBackupRestore = (function () {
   'use strict';
@@ -533,9 +568,8 @@ export const FVBackupRestore = (function () {
         rubric_id: rubricsById[rubricId as string] ? rubricId : null,
         module_id: moduleIds[moduleId as string] ? moduleId : null,
         display_order: num(a.display_order, i),
-        collab_mode:
-          typeof _canonicalCollabModeFromAssessment === 'function' ? _canonicalCollabModeFromAssessment(a) : 'none',
-        collab_config: typeof _collabConfigFromAssessment === 'function' ? _collabConfigFromAssessment(a) : null,
+        collab_mode: collabModeOf(a),
+        collab_config: collabConfigOf(a),
         core_competency_ids: arr(a.coreCompetencyIds).filter(function (id) {
           return CORE_IDS.indexOf(id) >= 0;
         }),
@@ -625,7 +659,7 @@ export const FVBackupRestore = (function () {
         comment: orNull(comment),
         modifier: isPoints ? 0 : cellMod,
         report_note: orNull(reportNote),
-        out_of: _backupOwnTotal(entries, isPoints, cellValue),
+        out_of: isPoints && cellValue != null ? ownTotalIn(entries) : null,
       });
     });
 
@@ -874,39 +908,6 @@ export const FVBackupRestore = (function () {
     return out;
   }
 
-  /* Write the restored class to this device and send it to the server.
-     Returns { cid, course, sent } at once; `sent` resolves with the
-     server's counts when the restore lands (null in Demo Mode) and rejects
-     if the server refuses it, after the class is taken off this device
-     again. Offline, the write waits in the outbox and the class is already
-     here. */
-  function restoreClassFromBackup(
-    backup: BackupFile,
-    opts: { makeId?: () => string; name?: string },
-  ): BackupRestoreResult {
-    var plan = planRestore(backup, opts);
-    var cid = plan.cid;
-    var courses = Object.assign({}, typeof COURSES !== 'undefined' ? COURSES : {});
-    courses[cid] = plan.course as FvCourse;
-    saveCourses(courses);
-    Object.keys(plan.cache).forEach(function (field) {
-      _persistLoadedField(cid, field, plan.cache[field]);
-    });
-    var local = (typeof _isDemoSession === 'function' && _isDemoSession()) || !_writesEnabled();
-    var sent = local
-      ? Promise.resolve(null)
-      : _writeRpc('import_json_restore', { p_payload: plan.payload }).then(function (
-          res: { data?: unknown; error?: unknown } | null | undefined,
-        ) {
-          if (res && res.error) {
-            _clearCourseLocalState(cid);
-            throw res.error;
-          }
-          return res ? res.data : null;
-        });
-    return { cid: cid, course: plan.course, sent: sent };
-  }
-
   /* Photos of student work are never in a class backup, and nor are the
      records of what was sent (Colin, Q22; S8-F2): the backup is built from
      the class's own records, and student work is not one of them. Where a
@@ -915,12 +916,6 @@ export const FVBackupRestore = (function () {
      which leaves the file as it always was. A restore reads nothing from
      the field. */
   var PHOTOS_NOTE = 'Photos of student work are not in this file.';
-
-  function photosNote(cid: string): string | undefined {
-    var settings = typeof getReturnSettings === 'function' ? getReturnSettings(cid) : null;
-    var send = typeof getCourseSendWork === 'function' ? getCourseSendWork(cid) : null;
-    return settings && settings.student_page && send && send.send_work ? PHOTOS_NOTE : undefined;
-  }
 
   // Restore Class from Backup says the same, once any class takes work.
   var PHOTOS_NOT_IN_BACKUP = 'Photos of student work are not in a backup.';
@@ -941,12 +936,6 @@ export const FVBackupRestore = (function () {
   var QUIZZES_NOTE = 'Quizzes are not in this file.';
   var QUIZZES_NOT_IN_BACKUP = 'Quizzes are not in a backup.';
 
-  function anyClassTakesWork() {
-    return Object.keys(typeof COURSES !== 'undefined' && COURSES ? COURSES : {}).some(function (cid: string) {
-      return !!photosNote(cid);
-    });
-  }
-
   return {
     PHOTOS_NOTE: PHOTOS_NOTE,
     PHOTOS_NOT_IN_BACKUP: PHOTOS_NOT_IN_BACKUP,
@@ -954,12 +943,8 @@ export const FVBackupRestore = (function () {
     BULLETINS_NOT_IN_BACKUP: BULLETINS_NOT_IN_BACKUP,
     QUIZZES_NOTE: QUIZZES_NOTE,
     QUIZZES_NOT_IN_BACKUP: QUIZZES_NOT_IN_BACKUP,
-    anyClassTakesWork: anyClassTakesWork,
-    photosNote: photosNote,
     parseBackup: parseBackup,
-    remapBackup: remapBackup,
     planRestore: planRestore,
-    restoreClassFromBackup: restoreClassFromBackup,
   };
 })();
 

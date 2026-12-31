@@ -7,14 +7,14 @@
  * statement, comments and spacing aside, so a later migration that changes
  * one without the other fails here.
  *
- * Both are read from migrations/baseline/30-functions.sql, as live has them
+ * Both are read from database/old/30-functions.sql, as live has them
  * (2026111803 applied Nov 18 2026, baseline refreshed after it).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const read = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const BASELINE = 'migrations/baseline/30-functions.sql';
+const BASELINE = 'database/old/30-functions.sql';
 const MIRROR_FROM = BASELINE;
 
 /* A function's body as the given file defines it last: from its header to the closing $function$. */

@@ -114,41 +114,6 @@ export function checkFeedback(f) {
   });
 }
 
-/** A Recording as RecordingData.of (teacher) answers it. */
-export function checkTeacherRecording(r) {
-  want('assessmentId', str(r.assessmentId) && r.assessmentId.length > 0);
-  r.parts.forEach((p, i) => checkPart(p, 'parts[' + i + ']', { teacher: true }));
-  want('members', Array.isArray(r.members) && r.members.length > 0);
-  r.members.forEach((m, i) => checkMember(m, 'members[' + i + ']'));
-  const ids = r.members.map(m => m.id);
-  r.parts.forEach((p, i) => want('parts[' + i + '].by is a member', ids.includes(p.by)));
-  want('me', str(r.me) && r.me.length > 0);
-  want('status', ['sent', 'returned', 'revise'].includes(r.status));
-  want(
-    'sentAt',
-    nullOr(r.sentAt, v => ISO.test(v)),
-  );
-  want(
-    'link',
-    nullOr(r.link, l => str(l.url)),
-  );
-  want('parts or link', r.parts.length > 0 || !!r.link);
-  want(
-    'transcript',
-    nullOr(r.transcript, t => Array.isArray(t.lines)),
-  );
-  want('targetPer', r.targetPer === 'all' || r.targetPer === 'each');
-  want('version', r.version === undefined || num(r.version));
-  want('first', r.first === undefined || nullOr(r.first, f => Array.isArray(f.parts)));
-}
-
-/** RecordingData.comments' answer. */
-export function checkTeacherComments(list) {
-  list.forEach((c, i) => {
-    want('comments[' + i + ']', str(c.id) && num(c.at) && nullOr(c.crit, str) && str(c.text));
-  });
-}
-
 /** TeamData.get's answer (student). */
 export function checkTeamState(t) {
   want('team.state', ['none', 'asking', 'ok', 'no'].includes(t.state));
@@ -163,20 +128,5 @@ export function checkTeamState(t) {
     want('team.members[' + i + '].joinedAt', nullOr(m.joinedAt, str));
     want('team.members[' + i + '].isMe', typeof m.isMe === 'boolean');
     want('team.members[' + i + '].startedIt', typeof m.startedIt === 'boolean');
-  });
-}
-
-/** One piece of TeamRequests.asking (teacher). */
-export function checkTeamAsking(piece) {
-  want('asking.assessmentId', str(piece.assessmentId));
-  want('asking.title', str(piece.title));
-  piece.groups.forEach((g, i) => {
-    const w = 'asking.groups[' + i + ']';
-    want(w + '.id', str(g.id));
-    want(w + '.code', str(g.code));
-    want(w + '.askedAt', str(g.askedAt) && g.askedAt.length > 0);
-    want(w + '.startedBy', str(g.startedBy));
-    want(w + '.added', num(g.added.photos) && typeof g.added.writing === 'boolean' && num(g.added.parts));
-    g.members.forEach((m, j) => checkMember(m, w + '.members[' + j + ']'));
   });
 }

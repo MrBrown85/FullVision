@@ -37,7 +37,7 @@ export function usePercent({ of, ask, say, onGuard }: Pick<TabProps, 'of' | 'ask
     if (now.lost) setLost(now.lost);
   }
   const isChanged = draft !== null && isPercentChanged(draft);
-  useUnsaved(`class-settings|${of.firstId}|percent`, isChanged);
+  useUnsaved(`class-settings|${of.id}|percent`, isChanged);
   useGuard(isChanged, ask, onGuard);
   const save = async () => {
     if (!draft || !canSavePercent(draft)) return;

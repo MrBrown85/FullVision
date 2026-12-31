@@ -6,7 +6,6 @@
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
 import { pointsToGive } from '../layer/grades/quiz.ts';
 import { readToday } from './classObservations.ts';
 import type { Cell, LevelNumber, Saved, Status } from './marks.ts';

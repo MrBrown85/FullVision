@@ -9,7 +9,7 @@ What holds now. It replaces 25 older entries; `DECISIONS.md` lists them. **(wait
 3. Demo Mode is the only sample data. There is no Welcome Class, and a signed-in teacher starts with no classes. Every feature works in Demo Mode.
 4. Keep every feature, with no freezes and no cuts (Colin, December 16). So the ideas in `docs/ROADMAP.md`, "Cut or hide", each need his word first.
 5. Plain language on screen. No jargon without a legend.
-6. In the rebuilt computer app, the lines of the page lists (`docs/plans/*-parity.md`) about an iPad, a phone or touch stay unbuilt (Colin's rule). The iPad and Mac apps are set aside (`docs/decisions/topics/phone-and-iphone-apps.md`).
+6. In the rebuilt computer app, the lines of the page lists (the `*-parity.md` files, in git under `before-lean`) about an iPad, a phone or touch stay unbuilt (Colin's rule). The iPad and Mac apps are set aside (`docs/decisions/topics/phone-and-iphone-apps.md`).
 7. Passkeys, and entering grades into MyEducation BC, are unbuilt and paused. That was the lead's call, and Colin can reverse it.
 
 ## Grades, Students and Deletion
@@ -45,7 +45,7 @@ These came with the first ruling on the product's shape.
 3. The computer app is React, with CSS Modules on `shared/tokens.css`. No server framework, and no second store of data beside the data layer.
 4. Page rules (what a page shows and what a button may do) are written once, in TypeScript with no screen code. React and Swift both run them. Screens reach data only through one typed door (`docs/data-api.md`).
 5. The student page and the phone page follow the computer app into React. That has not started and has no date. Until then they keep the house template in `docs/screens.md`, and an old screen moves to the template only when someone is working on it anyway. lit-html, once chosen for the template, was dropped before it was added.
-6. A page that is rebuilt loses no feature and no fixed bug. It starts with a list of everything the old one does (`docs/plans/*-parity.md`), and is done when every line is ticked. Old and new must agree on every grade.
+6. A page that is rebuilt loses no feature and no fixed bug. It starts with a list of everything the old one does, and is done when every line is ticked. Old and new must agree on every grade.
 7. The database is Supabase in `ca-central-1`, with one file for each table and function (`database/`). Writes go through functions, never straight to a table.
 8. Working offline is built by hand, with no sync service. A service would also have to keep student data in Canada. Look at one again only if waiting changes keep being lost.
 9. Ids are made on the device, and Demo Mode is a stand-in server with the database's own rules. The app doesn't know which server it talks to, so a feature works in Demo Mode by construction (`docs/decisions/topics/data-and-saving.md`).

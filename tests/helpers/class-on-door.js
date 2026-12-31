@@ -1,10 +1,6 @@
 /**
- * Made-up classes on the new data layer, with door/<name>.ts in the place of data-api/<name>.ts as the live site has it
- * (scripts/new-door.mjs): a test asks the pages' own files, and nothing is kept or sent.
+ * Made-up classes on the data layer: a test asks the pages' own files (data-api/), and nothing is kept or sent.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { vi } from 'vitest';
 import { demoServer } from '../../layer/demo/server.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { fieldsFrom } from '../../layer/things.ts';
@@ -16,60 +12,6 @@ const nobody = () => Promise.reject(new Error('There is no server here.'));
 export async function refused({ changes }) {
   const outcomes = changes.map(({ id }) => ({ id, is: 'refused', why: 'not allowed' }));
   return { number: 1, whole: false, outcomes, things: [], marks: [], returns: [] };
-}
-
-/** One file's names, each read when it is asked for: files that import each other are not whole as they load. */
-function inPlace(todays, own) {
-  const names = [...new Set([...Object.keys(todays), ...Object.keys(own)])];
-  const asked = new Set();
-  // A new file may hand on what it replaces: that name is today's. Here, unlike in a build (scripts/new-door.mjs), what it
-  // hands on can be this very stand-in, which then asks it again.
-  const read = name => {
-    if (asked.has(name)) return todays[name];
-    asked.add(name);
-    try {
-      return own[name] ?? todays[name];
-    } finally {
-      asked.delete(name);
-    }
-  };
-  return Object.defineProperties(
-    {},
-    Object.fromEntries(names.map(name => [name, { enumerable: true, get: () => read(name) }])),
-  );
-}
-
-const loading = [];
-/** Once every file `useDoor` was told builds on today's is there. */
-export const doorReady = () => Promise.all(loading);
-
-/** For a door/ file that uses its twin in data-api/, which isn't there until this answers: its own names are read once it
-    has loaded, and all it takes from its twin is today's. */
-function onTodays(todays, file) {
-  let own = null;
-  loading.push(import(file).then(loaded => (own = loaded)));
-  const its = [...readFileSync(file, 'utf8').matchAll(/^export (?:async )?(?:const|function) (\w+)/gm)].map(
-    at => at[1],
-  );
-  const read = name => (its.includes(name) ? own : todays)[name];
-  const names = [...new Set([...Object.keys(todays), ...its])];
-  return Object.defineProperties(
-    {},
-    Object.fromEntries(names.map(name => [name, { enumerable: true, get: () => read(name) }])),
-  );
-}
-
-/** Call it first, then import the pages' files (`await import`). `buildsOnTodays`: door/ files a test goes through that
-    call a function of their twin in data-api/. Then `await doorReady()` too. */
-export function useDoor(...buildsOnTodays) {
-  for (const file of readdirSync('door')) {
-    const [todays, own] = [resolve('data-api', file), resolve('door', file)];
-    if (!file.endsWith('.ts') || !existsSync(todays)) continue;
-    const isOnTodays = buildsOnTodays.includes(file.replace('.ts', ''));
-    vi.doMock(todays, async original =>
-      isOnTodays ? onTodays(await original(), own) : inPlace(await original(), await import(own)),
-    );
-  }
 }
 
 /** A class's own fields, everything in it as [thing, id, fields], and its marks as the layer's edits. Answers with the
@@ -106,8 +48,8 @@ export async function openOnServer({ id, fields, things }) {
 }
 
 async function openWith(server, classes, fill) {
-  const { openFor, putTogether } = await import('../../door/parts.ts');
-  const { noteChoice, tellPages } = await import('../../door/changes.ts');
+  const { openFor, putTogether } = await import('../../data-api/parts.ts');
+  const { noteChoice, tellPages } = await import('../../data-api/changes.ts');
   const store = memoryStore('made-up');
   const parts = putTogether({
     teacher: 'teacher',

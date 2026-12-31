@@ -6,7 +6,7 @@
    stand-in database. */
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
-import { CECE, OMAR, WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-student-submit.js';
+import { OMAR, WORK, fakeStudentSubmit, sampleCard, samplePage } from './helpers/fake-student-submit.js';
 import { PAGE_JPEG, THUMB_JPEG } from './helpers/fake-send-world.js';
 
 const TODAY = new Date().toLocaleDateString('en-CA');

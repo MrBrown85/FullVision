@@ -1,6 +1,5 @@
 /**
  * The live halves of the recordings seam (audio submissions, slice A9): s/rec-data-live.ts (RecDataLive, the
- * student page's rec-* routes) and shared/data-recordings-live.ts (RecordingDataLive, the teacher's four calls),
  * with a stand-in edge function and database.
  *
  * - Every route RecDataLive asks is in the student page's allow-list (CLASS_ROUTES in s/app.ts) and served by the
@@ -17,7 +16,6 @@ import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording
 const load = file => runInThisContext(appSource(file), { filename: file });
 load('shared/recording-model.ts');
 load('s/rec-data-live.ts');
-load('shared/data-recordings-live.ts');
 
 const PART = {
   id: 'p1',
@@ -158,86 +156,5 @@ describe('RecDataLive', () => {
     expect(asked[0][1].transcript).toEqual({ lang: 'en', lines: [{ at: 0, part: 'p1', text: 'Hi' }] });
     expect(asked[0][1].request_id).toMatch(/^[0-9a-f-]{36}$/);
     expect(asked[1][0]).toBe('rec');
-  });
-});
-
-describe('RecordingDataLive', () => {
-  const LIST = {
-    bucket: 'student-audio',
-    recordings: [
-      {
-        submission_id: 's1',
-        assessment_id: 'a1',
-        enrollment_id: 'e1',
-        sent_by: 'e1',
-        sent_at: 't',
-        ms: 60000,
-        parts: [
-          { ...PART, path: 'c/a/e/p1', kept: true },
-          { ...PART, id: 'p2', by: 'e2', speakers: ['e2'], kept: false },
-        ],
-        transcript: null,
-        teacher_transcript: { by: 'teacher', lang: 'en', lines: [] },
-        comments: [{ id: 'c', at: 5, crit: null, text: 'Good' }],
-      },
-    ],
-    links: [{ submission_id: 's1', url: 'https://example.com/x', at: 't' }],
-  };
-  let writes;
-  beforeEach(async () => {
-    writes = [];
-    globalThis._callRpcWithAuthGuard = async (name, params) => ({
-      data: name === 'list_course_recordings' ? LIST : null,
-    });
-    globalThis._rpcObject = d => d;
-    globalThis._writeRpc = (name, params) => (
-      writes.push([name, params]),
-      Promise.resolve({ data: { result: 'saved' } })
-    );
-    globalThis._newEntryId = () => 'k1';
-    await window.RecordingDataLive.refresh('c1');
-  });
-
-  it('of: the sender, and a partner through their part', () => {
-    const r = window.RecordingDataLive.of('c1', 'a1', 'e1');
-    expect(r).toMatchObject({ assessmentId: 'a1', status: 'sent', link: { url: 'https://example.com/x', at: 't' } });
-    expect(r.parts.map(p => [p.id, p.gone])).toEqual([
-      ['p1', false],
-      ['p2', true],
-    ]);
-    expect(window.RecordingDataLive.of('c1', 'a1', 'e2').submissionId).toBe('s1');
-    expect(window.RecordingDataLive.of('c1', 'a1', 'e9')).toBe(null);
-  });
-
-  it('comments and transcripts: read, and saved through the outbox with a key', async () => {
-    expect(window.RecordingDataLive.comments('c1', 'a1', 'e1')).toEqual([{ id: 'c', at: 5, crit: null, text: 'Good' }]);
-    expect(window.RecordingDataLive.transcript('c1', 'a1', 'e1').by).toBe('teacher');
-    await window.RecordingDataLive.saveComments('c1', 'a1', 'e1', [{ id: 'd', at: 7.6, text: 'More' }]);
-    expect(writes[0]).toEqual([
-      'save_recording_comments',
-      {
-        p_submission_id: 's1',
-        p_comments: [{ id: 'd', at: 8, crit: null, text: 'More' }],
-        p_base_rev: null,
-        p_idempotency_key: 'k1',
-      },
-    ]);
-    expect(window.RecordingDataLive.comments('c1', 'a1', 'e1')[0].id).toBe('d');
-    await window.RecordingDataLive.saveTranscript('c1', 'a1', 'e1', {
-      lang: 'en',
-      lines: [{ at: 0, part: 'p1', text: 'Hi' }],
-    });
-    expect(writes[1][0]).toBe('save_recording_transcript');
-    await window.RecordingDataLive.saveSettings('c1', 'a1', { takes_recording: true });
-    expect(writes[2]).toEqual([
-      'set_assessment_recording',
-      { p_assessment_id: 'a1', p_patch: { takes_recording: true }, p_idempotency_key: 'k1' },
-    ]);
-  });
-
-  it('minutes: listening time of the piece', () => {
-    expect(window.RecordingDataLive.minutes('c1', 'a1')).toBe(
-      window.RecordingModel.minutesToGrade([window.RecordingDataLive.of('c1', 'a1', 'e1')]),
-    );
   });
 });

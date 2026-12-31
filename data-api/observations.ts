@@ -1,31 +1,21 @@
 // What a teacher notices about a student: what an observation can say of itself, and adding one. A class's own tags, and
 // the teacher's sentence starters, are added here too.
+import { CONTEXTS, toTag, TYPES } from './observationKinds.ts';
+import { oneOf } from './check.ts';
+import { CORE_COMPETENCIES, LEARNING_DIMS, RELATIONAL_DIMS } from '../shared/constants.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
-import { isDeleted } from './deletedObservation.ts';
-import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
-import { observationIdNow, toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
-import './layer.ts';
-import { CORE_COMPETENCIES, isReflectionObservation, LEARNING_DIMS, RELATIONAL_DIMS } from '../shared/constants.ts';
-import { getSections } from '../shared/data-learning-map.ts';
-import {
-  addCustomTag,
-  addObservationTemplate,
-  addQuickOb,
-  getAllQuickObs,
-  getCustomTags,
-  getObservationTemplatesByUse,
-  getQuickObs,
-  updateQuickOb,
-} from '../shared/data-observations.ts';
-import { readStudents } from './students.ts';
-import { TYPES, CONTEXTS, toTag, toStarter } from './observationKinds.ts';
+import { headingOf } from './competencyNames.ts';
+import type { AssessmentId, ClassId, ObservationId, StarterId, StudentId, TagId, RowId } from './ids.ts';
+import { toCompetencyId, toRowId, toTagId } from './ids.ts';
+import { layer } from './parts.ts';
+import { noteUse, usesOf } from './starterUse.ts';
 
-export { TYPES, CONTEXTS, toTag, toStarter } from './observationKinds.ts';
+export { CONTEXTS, toTag, TYPES } from './observationKinds.ts';
 
 export type ObservationType = (typeof TYPES)[number];
+
 export type ObservationContext = (typeof CONTEXTS)[number];
 
 export interface Tag {
@@ -59,36 +49,6 @@ export interface MapSection {
   readonly lines: readonly MapLine[];
 }
 
-/** What the class can tag with. A group with nothing in it is left out. */
-export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
-  const groups = [
-    { name: 'Learning dispositions', keys: LEARNING_DIMS },
-    { name: 'Relational and identity', keys: RELATIONAL_DIMS },
-    { name: 'Core competencies', keys: CORE_COMPETENCIES.map(({ id }) => `cc:${id}`) },
-    { name: 'Custom tags', keys: getCustomTags(classId).map(name => `tag:${name}`) },
-  ];
-  return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
-});
-
-/** The most used first. */
-export const readStarters = kept((): readonly Starter[] =>
-  listOf(getObservationTemplatesByUse())
-    .filter(row => fieldsOf(row)['text'])
-    .map(toStarter),
-);
-
-/** The class's learning map, for linking an observation to one line of it. */
-export const readMap = kept((classId: ClassId): readonly MapSection[] =>
-  listOf(getSections(classId)).flatMap(row => {
-    const { name, shortName, tags, outcome } = fieldsOf(row);
-    const lines = (Array.isArray(tags) ? listOf(tags) : listOf(outcome && [outcome])).map(line => {
-      const { id, label, text, code } = fieldsOf(line);
-      return { id: toRowId(id), name: textOf(label) || textOf(text) || textOf(code) || textOf(id) };
-    });
-    return lines.length ? [{ name: textOf(name) || textOf(shortName) || 'Competencies', lines }] : [];
-  }),
-);
-
 /** One already added. */
 export interface Observation {
   readonly id: ObservationId;
@@ -97,24 +57,6 @@ export interface Observation {
   readonly type: ObservationType | null;
   readonly isFromReflection: boolean;
 }
-
-/** Those about a piece of work, the newest first. */
-export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
-  listOf(getAllQuickObs(classId))
-    .map(fieldsOf)
-    .filter(
-      row =>
-        fieldsOf(row['assignmentContext'])['assessmentId'] === assessmentId &&
-        !isDeleted(toStudentId(row['studentId']), toObservationId(row['id'])),
-    )
-    .map(row => ({
-      id: toObservationId(row['id']),
-      studentId: toStudentId(row['studentId']),
-      text: textOf(row['text']),
-      type: oneOf(row['sentiment'], TYPES),
-      isFromReflection: isReflectionObservation({ context: textOf(row['context']) }),
-    })),
-);
 
 /** A sentence, and what goes with it. */
 export interface NewStarter {
@@ -136,54 +78,118 @@ export interface NewObservation extends NewStarter {
 /** no room: this device is full, so it may be lost when FullVision closes. failed: it wasn't kept. */
 export type Added = 'added' | 'not allowed' | 'not found' | 'no words' | 'no room' | 'failed';
 
-export function addObservation(classId: ClassId, observation: NewObservation): Added {
-  const { studentId, assessmentId, mapLineId, type, context, tagIds, starterId } = observation;
-  if (!may(classId, 'edit')) return 'not allowed';
-  const piece = assessmentId && readAssessment(classId, assessmentId);
-  const isKnown = readStudents(classId, 'lastName').some(({ id }) => id === studentId);
-  if (!isKnown || (assessmentId && !piece)) return 'not found';
-  if (!observation.text.trim()) return 'no words';
-  const work = piece ? { assessmentId: piece.id, assessmentTitle: piece.title } : null;
-  const link = mapLineId && { competencyId: mapLineId };
-  try {
-    const isKept = addQuickOb(classId, studentId, observation.text, [...tagIds], type, context, work, link, starterId);
-    return isKept === false ? 'no room' : 'added';
-  } catch (error) {
-    reportError(error); // the others it is for still get theirs
-    return 'failed';
-  }
-}
-
 export type Changed = 'changed' | 'not allowed' | 'not found' | 'no words' | 'no room';
 
-/** Changes one student's copy: its words, type, context and tags. One from a reflection keeps its context, which is what
- * keeps it out of every report. */
+const ownTags = (classId: ClassId): readonly string[] => layer().things.read(classId, 'class', classId)?.tags ?? [];
+
+/** What the class can tag with. A group with nothing in it is left out. */
+export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
+  const groups = [
+    { name: 'Learning dispositions', keys: LEARNING_DIMS },
+    { name: 'Relational and identity', keys: RELATIONAL_DIMS },
+    { name: 'Core competencies', keys: CORE_COMPETENCIES.map(({ id }) => `cc:${id}`) },
+    { name: 'Custom tags', keys: ownTags(classId).map(name => `tag:${name}`) },
+  ];
+  return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
+});
+
+type Own = NonNullable<ReturnType<typeof layer>['own']>;
+
+export const shownStarter = ({ id, words, type, context, tags }: ReturnType<Own['starters']>[number]): Starter => ({
+  id,
+  text: words,
+  type,
+  context: oneOf(context, CONTEXTS),
+  tags: tags.map(toTag),
+});
+
+/** The most used first. */
+export const readStarters = kept((): readonly Starter[] =>
+  [...(layer().own?.starters() ?? [])].sort((one, other) => usesOf(other.id) - usesOf(one.id)).map(shownStarter),
+);
+
+/** The class's learning map, for linking an observation to one line of it. */
+export const readMap = kept((classId: ClassId): readonly MapSection[] =>
+  layer()
+    .things.list(classId, 'competency')
+    .map(each => ({
+      name: headingOf(each) || 'Competencies',
+      lines: [{ id: toRowId(each.id), name: each.name || each.words || each.code || each.id }],
+    })),
+);
+
+/** Those about a piece of work, the newest first. */
+export const readObservationsOn = kept((classId: ClassId, assessmentId: AssessmentId): readonly Observation[] =>
+  layer()
+    .observations.list(classId)
+    .flatMap(({ id, student, work, words, type, context }) =>
+      student && work === assessmentId
+        ? [{ id, studentId: student, text: words, type, isFromReflection: context === 'reflection' }]
+        : [],
+    ),
+);
+
+export function addObservation(classId: ClassId, observation: NewObservation): Added {
+  const { studentId, assessmentId, mapLineId, type, context, tagIds, starterId } = observation;
+  const { observations, things, today } = layer();
+  const words = observation.text.trim();
+  if (!may(classId, 'edit')) return 'not allowed';
+  if (!things.read(classId, 'student', studentId)) return 'not found';
+  if (assessmentId && !readAssessment(classId, assessmentId)) return 'not found';
+  if (!words) return 'no words';
+  observations.add(classId, [studentId], {
+    words,
+    type,
+    context,
+    tags: [...tagIds],
+    day: today(classId),
+    work: assessmentId,
+    competency: mapLineId && toCompetencyId(mapLineId),
+    starter: starterId,
+  });
+  if (starterId) noteUse(starterId);
+  return 'added';
+}
+
+/** Changes its words, type, context and tags. One from a reflection keeps its context, which is what keeps it out of every
+    report. */
 export function changeObservation(
   classId: ClassId,
-  studentId: StudentId,
+  _studentId: StudentId,
   id: ObservationId,
   words: NewStarter,
 ): Changed {
-  const { text, type, context, tagIds } = words;
+  const { type, context, tagIds } = words;
+  const text = words.text.trim();
   if (!may(classId, 'edit')) return 'not allowed';
-  if (!text.trim()) return 'no words';
-  const now = observationIdNow(id);
-  if (!listOf(fieldsOf(getQuickObs(classId))[studentId]).some(each => fieldsOf(each)['id'] === now)) return 'not found';
-  const isKept: unknown = updateQuickOb(classId, studentId, now, { text, sentiment: type, context, dims: [...tagIds] });
-  return isKept === false ? 'no room' : 'changed';
+  if (!text) return 'no words';
+  const now = layer().things.read(classId, 'observation', id);
+  if (!now) return 'not found';
+  const its = now.context === 'reflection' ? now.context : context;
+  layer().observations.set(classId, id, { words: text, type, context: its, tags: [...tagIds] });
+  return 'changed';
 }
 
 /** Adds a tag of the class's own. One it already has is used again. */
 export function addTag(classId: ClassId, name: string): TagId | null {
-  if (!may(classId, 'edit') || !name.trim()) return null;
-  return toTagId(`tag:${addCustomTag(classId, name)}`);
+  const tag = name.trim();
+  if (!may(classId, 'edit') || !tag) return null;
+  const had = ownTags(classId);
+  if (!had.includes(tag)) {
+    const tags = [...had, tag].sort((one, other) => one.localeCompare(other));
+    layer().things.set(classId, 'class', classId, { tags });
+  }
+  return toTagId(`tag:${tag}`);
 }
 
-/** Adds a sentence starter, for all the teacher's classes. A class's own tags stay with the class. Null when the device
- * is full, or it says nothing. */
-export function addStarter(starter: NewStarter): StarterId | null {
-  const { text, type, context, tagIds } = starter;
-  const dims = tagIds.filter(id => !id.startsWith('tag:'));
-  const { id } = fieldsOf(addObservationTemplate(null, { text, sentiment: type, context, dims }));
-  return id ? toStarterId(id) : null;
-}
+/** What is kept of a starter. A class's own tags stay with the class. */
+export const keptStarter = ({ text, type, context, tagIds }: NewStarter) => ({
+  words: text.trim(),
+  type,
+  context,
+  tags: tagIds.filter(id => !id.startsWith('tag:')),
+});
+
+/** Adds a sentence starter, for all the teacher's classes. Null when it says nothing. */
+export const addStarter = (starter: NewStarter): StarterId | null =>
+  layer().own?.addStarter(keptStarter(starter))?.id ?? null;

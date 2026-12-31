@@ -1,11 +1,9 @@
 // Everything Add Work for the Class says: one rule answers for the whole page, on the web and on the Mac.
 import { readWorkInState } from '../../../data-api/addWork.ts';
 import { readAssessment } from '../../../data-api/assessments.ts';
-import { rowKeyOf } from '../../../data-api/changes.ts';
 import type { ClassState } from '../../../data-api/classes.ts';
 import { readClass, readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow } from '../../../data-api/ids.ts';
 import type { WorkPlace, SameWork } from '../../../data-api/sameAssessment.ts';
 import { readSameWork } from '../../../data-api/sameAssessment.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -125,7 +123,7 @@ function whyNobody(classId: ClassId): NobodyHere {
   return readClass(classId) && !readStudents(classId, 'lastName').length ? NONE : NOT_TAKEN;
 }
 
-const offerTo = (studentId: StudentId, words: string): FileOffer => ({ key: rowKeyOf(studentId), studentId, words });
+const offerTo = (studentId: StudentId, words: string): FileOffer => ({ key: studentId, studentId, words });
 
 function waitingFile(file: PileFile, byId: ReadonlyMap<StudentId, PageStudent>): WaitingFile {
   const { match, note, refusal } = file;
@@ -213,7 +211,7 @@ export function readAddWork(places: readonly WorkPlace[], adding: Adding, readin
   const listed = studentsOn(places);
   const byId = new Map(listed.map(student => [student.studentId, student]));
   const known = new Set(places.flatMap(({ classId }) => (readWorkInState(classId) === 'here' ? classId : [])));
-  const beingRead = new Set(reading.studentIds.map(studentIdNow));
+  const beingRead = new Set(reading.studentIds);
   // A student who has left the page gives their files back.
   const waiting = adding.pile.files.filter(({ studentId }) => !studentId || !byId.has(studentId));
   const usable = waiting.filter(({ refusal }) => !refusal).length;

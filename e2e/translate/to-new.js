@@ -9,7 +9,7 @@ import { fieldsIn, isSame } from './small.js';
 import { quizzesInto } from './quizzes.js';
 import { workInto } from './to-new-work.js';
 
-/** The place that holds what is a teacher's own. A signed-in teacher's goes by their id (door/open.ts, placeOf). */
+/** The place that holds what is a teacher's own. A signed-in teacher's goes by their id (data-api/open.ts, placeOf). */
 const DEMO = 'demo';
 const SCIENCE = {
   name: 'Science 8',

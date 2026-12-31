@@ -3,13 +3,6 @@
  * (layer/grades/, every mark, up to today) and what student-submit answers that student. Each entry of ODD adds one thing a
  * real class can have to the plain class, so a difference has a name.
  */
-import { givenOn } from '../../layer/grades/cell.ts';
-import { gradesOf } from '../../layer/grades/for-class.ts';
-import { NOW } from '../../layer/grades/grades.ts';
-import { levelsByWork, monthChange } from '../../layer/grades/over-time.ts';
-import { gradeOn, groupShown, overallForStudents } from '../../layer/grades/overall.ts';
-import { levelRead } from '../../layer/grades/scale.ts';
-import { classWord, forStudents, levelText, pointsText, stepName } from '../../layer/grades/words.ts';
 import { CID, oddClass, STUDENTS, TODAY } from './odd-graded-class.js';
 import { heldOf, openClass } from './student-beside-teacher.js';
 
@@ -442,55 +435,6 @@ export async function openOdd(d, { odd: change, held: more } = {}) {
   more?.(d, held);
   const parts = await openClass(CID, held);
   return { odd, held, parts: withFirstDay(parts, odd) };
-}
-
-function resultOf(grades, student, piece) {
-  const { of } = grades;
-  const cell = givenOn(grades, student, piece);
-  if (cell.kind === 'complete') return ['Complete', null];
-  if (cell.kind === 'incomplete') return ['Incomplete', null];
-  if (cell.kind === 'points')
-    return [`${pointsText(cell.points)} / ${pointsText(cell.outOf ?? piece.outOf)}`, cell.level];
-  if (cell.kind === 'level') return [forStudents.mark(of, cell.value, cell.percent), levelRead(cell.value)];
-  return ['', null];
-}
-
-/** As the teacher's screens have it now, in the words a student reads, in the shape of student-beside-teacher.js's `shownOn`. */
-export function teacherNow(parts, student, shown, view = NOW) {
-  const isNamed = id => shown.work.some(each => each.id === id && each.kind === 'back' && each.result.text);
-  const grades = gradesOf(parts, CID, view);
-  const { of } = grades;
-  const isLetter = of.style === 'letter';
-  const { letter, percent } = grades.course(student);
-  const month = monthChange(grades, student);
-  return {
-    overall: overallForStudents(grades, student),
-    letter: of.style === 'proficiency' || percent === null ? null : [letter, `${percent}%`],
-    month: month && month.dir ? { dir: month.dir, from: month.from } : null,
-    categories: (of.style === 'proficiency' ? [] : of.categories).flatMap(({ id, counting }) => {
-      const work = grades.work.filter(({ category }) => category === id);
-      const grade = gradeOn(grades, student, work, counting);
-      const each = grade.percent === null ? null : grades.shown(grade.percent);
-      return each === null ? [] : [[id, `${grades.letter(each)} ${each}%`, groupShown(grades, grade).level]];
-    }),
-    competencies: Object.fromEntries(
-      of.competencies.map(({ id }) => {
-        const value = grades.competency(student, id);
-        const text = value > 0 ? (isLetter ? levelText(of, value) : classWord(of, value)) : '';
-        const on = levelsByWork(grades, student, id)
-          .filter(({ work }) => isNamed(work))
-          .map(({ work, value: each }) => [work, isLetter ? levelText(of, each) : stepName(each)]);
-        return [id, { text, level: value > 0 ? levelRead(value) : 0, on: on.sort() }];
-      }),
-    ),
-    work: Object.fromEntries(
-      grades.work.flatMap(piece => {
-        const [text, level] = resultOf(grades, student, piece);
-        const isMissing = grades.mark(student, piece).status === 'missing';
-        return text && !isMissing ? [[piece.id, [text, level]]] : [];
-      }),
-    ),
-  };
 }
 
 /** Each place the two say different things: [where, teacher's, student's]. */

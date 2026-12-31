@@ -1,20 +1,12 @@
 // What is saved of one student's report comment, and saving it: the words and their approval, the six work habits, what
 // the student is reported on, and attendance. The words and what they were built from are one save.
-import { may } from './access.ts';
-import { dataVersion, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import { plainText } from './commentShown.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId } from './ids.ts';
-import './layer.ts';
-import { passOn } from './passOn.ts';
-import {
-  getStudentTermRating,
-  getTermAttendance,
-  loadTermAttendance,
-  saveTermAttendance,
-  upsertTermRating,
-} from '../shared/data-term-ratings.ts';
+import { may } from './access.ts';
+import { dataVersion, reportChanges } from './changes.ts';
+import type { ClassId, AssessmentId, StudentId } from './ids.ts';
+import { openClassId } from './open.ts';
+import { layer } from './parts.ts';
+import { attendanceOf, readTotals } from './termAttendance.ts';
 
 /** One student's comment in one report. */
 export interface CommentPlace {
@@ -24,6 +16,7 @@ export interface CommentPlace {
 }
 
 export const BASES = ['grade', 'ie', 'language_goals', 'iep_goals'] as const;
+
 /** What the student is reported on: a letter grade, IE, or goals in place of one. */
 export type Basis = 'grade' | 'ie' | 'language_goals' | 'iep_goals';
 
@@ -50,32 +43,6 @@ export interface SavedComment {
   readonly record: CommentRecord | null;
 }
 
-const isRecord = (value: unknown): value is CommentRecord =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const termOf = (report: number): string => `term-${report}`;
-
-export function readSavedComment({ classId, studentId, report }: CommentPlace): SavedComment {
-  const row = fieldsOf(getStudentTermRating(classId, studentId, termOf(report)));
-  const [piece] = listOf(row['mentionAssessments']);
-  const habits = Object.entries(fieldsOf(row['habits'])).map(([key, value]) => [key, numberOf(value) ?? 0] as const);
-  return {
-    words: plainText(textOf(row['narrative'])),
-    approvedAt: textOf(row['approvedAt']),
-    basis: oneOf(row['reportingBasis'], BASES) ?? 'grade',
-    deadline: textOf(row['ieDeadline']),
-    habits: Object.fromEntries(habits),
-    piece: piece ? toAssessmentId(piece) : null,
-    focus: textOf(row['focusSectionId']),
-    record: isRecord(row['draftMeta']) ? row['draftMeta'] : null,
-  };
-}
-
-let ofComments = 0;
-/** Goes up at every change but a comment's own save, so what rests on the marks isn't worked out again as the teacher
-    types. */
-export const marksVersion = (): number => dataVersion() - ofComments;
-
 export interface CommentChange {
   /** Different words take the approval off, unless they come with one. */
   readonly words?: string;
@@ -86,25 +53,6 @@ export interface CommentChange {
   readonly deadline?: string;
   readonly piece?: AssessmentId;
   readonly record?: CommentRecord;
-}
-
-/** Saves only what is given, so a rating made here undoes no comment typed on another device. False when it may not. */
-export function saveCommentChange({ classId, studentId, report }: CommentPlace, change: CommentChange): boolean {
-  if (!may(classId, 'edit')) return false;
-  passOn('saveCommentChange', { classId, studentId, report }, change);
-  const { words, approvedAt, habits, basis, deadline, piece, record } = change;
-  const before = dataVersion();
-  upsertTermRating(classId, studentId, termOf(report), {
-    ...(words !== undefined && { narrative: words }),
-    ...(approvedAt !== undefined && { approvedAt: approvedAt || null }),
-    ...(habits && { habits }),
-    ...(basis && { reportingBasis: basis }),
-    ...(deadline !== undefined && { ieDeadline: deadline || null }),
-    ...(piece && { mentionAssessments: [piece] }),
-    ...(record && { draftMeta: record }),
-  });
-  ofComments += dataVersion() - before;
-  return true;
 }
 
 /** The year's totals so far, as the teacher copied them. Null is not entered. */
@@ -120,29 +68,78 @@ export interface Attendance {
   };
 }
 
-export function readAttendance({ classId, studentId, report }: CommentPlace): Attendance {
-  const row = fieldsOf(getTermAttendance(classId, studentId, termOf(report)));
-  const reportIn = (term: unknown) => numberOf(/\d+$/.exec(textOf(term))?.[0]);
+type Reports = ReturnType<typeof layer>['reports'];
+
+type Change = Parameters<Reports['save']>[2];
+
+const at = ({ studentId, report }: CommentPlace) => ({ student: studentId, report });
+
+export function readSavedComment(place: CommentPlace): SavedComment {
+  const { words, approvedAt, basis, deadline, habits, piece, record } = layer().reports.read(place.classId, at(place));
   return {
-    absences: numberOf(row['absences']),
-    lates: numberOf(row['lates']),
-    before: {
-      absences: numberOf(row['prevAbsences']),
-      lates: numberOf(row['prevLates']),
-      absencesIn: reportIn(row['absencesPrevTerm']),
-      latesIn: reportIn(row['latesPrevTerm']),
-    },
+    words: plainText(words),
+    approvedAt: approvedAt ?? '',
+    basis,
+    deadline: deadline ?? '',
+    habits: Object.fromEntries(
+      Object.entries(habits).flatMap(([key, value]) => (value === null ? [] : [[key, value]])),
+    ),
+    piece,
+    focus: '',
+    record: record as CommentRecord | null,
+  };
+}
+
+let totals: ReturnType<typeof readTotals> | null = null;
+
+let ofTotals = 0;
+
+/** Goes up at every change but one to a report's own words, so what rests on the marks isn't worked out again as the teacher
+    types. */
+export function marksVersion(): number {
+  const open = openClassId();
+  const now = open && readTotals(open);
+  if (now !== totals) ofTotals += 1;
+  totals = now;
+  return dataVersion() - reportChanges() + ofTotals;
+}
+
+/** The set last changed wins whole, so one not rated is saved as not rated. */
+const NOT_RATED = { completes: null, ready: null, others: null, part: null, feedback: null, devices: null };
+
+/** Saves only what is given, so a rating made here undoes no comment typed on another device. False when it may not. */
+export function saveCommentChange(place: CommentPlace, change: CommentChange): boolean {
+  const { classId } = place;
+  if (!may(classId, 'edit')) return false;
+  const { words, approvedAt, habits, basis, deadline, piece, record } = change;
+  layer().reports.save(classId, at(place), {
+    ...(words !== undefined && { words }),
+    ...(approvedAt !== undefined && { isApproved: approvedAt !== '', ...(approvedAt && { approvedAt }) }),
+    ...(habits && { habits: { ...NOT_RATED, ...habits } }),
+    ...(basis && { basis }),
+    ...(deadline !== undefined && { deadline: deadline || null }),
+    ...(piece && { piece }),
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plain data, made by the engine
+    ...(record && { record: record as NonNullable<Change['record']> }),
+  });
+  return true;
+}
+
+export function readAttendance(place: CommentPlace): Attendance {
+  const { absences, lates } = attendanceOf(place);
+  return {
+    absences: absences.total,
+    lates: lates.total,
+    before: { absences: absences.before, lates: lates.before, absencesIn: absences.beforeIn, latesIn: lates.beforeIn },
   };
 }
 
 /** Both totals are one save. */
 export function saveAttendance(place: CommentPlace, absences: number | null, lates: number | null): boolean {
   if (!may(place.classId, 'edit')) return false;
-  saveTermAttendance(place.classId, place.studentId, termOf(place.report), absences, lates);
+  layer().reports.save(place.classId, at(place), { absences, lates });
   return true;
 }
 
-/** Reads the totals the server has, which don't come with the class. */
-export async function loadAttendance(classId: ClassId): Promise<void> {
-  if (await loadTermAttendance(classId)) noteChoice();
-}
+/** They come with the class. */
+export const loadAttendance = async (_classId: ClassId): Promise<void> => undefined;

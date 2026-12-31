@@ -44,7 +44,7 @@ export function useTypedBox(key: string, saved: string, save: (text: string) => 
   }, [savesAfter, typed]);
   useEffect(() => {
     const gone = () => commit();
-    // Before the outbox stops listening for this page's saves (shared/offline-queue.ts).
+    // Before the page stops listening for its own saves.
     window.addEventListener('pagehide', gone, { capture: true });
     return () => {
       window.removeEventListener('pagehide', gone, { capture: true });

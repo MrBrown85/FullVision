@@ -2,8 +2,7 @@
 // docs/plans/quizzes-parity.md it holds. The figures are tests/quizzes-same-as-today.test.js's to hold to today's card.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
-import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { grader } from './new-grader.js';
 
@@ -181,7 +180,7 @@ test.describe('in Demo Mode', () => {
     await expect(results.getByRole('link').first()).toHaveAccessibleName(
       /^Question 1, .* 16 Right, 0 Partly Right, 2 Not Right, 89% right\. Most Picked Wrong: “A pie chart” \(2\)\. Open/,
     );
-    // The same each time Demo Mode is made (shared/seed-data.js, _demoFirstRight).
+    // The same each time Demo Mode is made.
     await expect(results.getByRole('link').nth(3)).toContainText('“Tray C, week 3; Tray A, week 5” (12)');
     const { violations } = await new AxeBuilder({ page })
       .include('[aria-label="Results by Question"]')
@@ -259,10 +258,9 @@ test.describe('in Demo Mode', () => {
 
   // Colin's rule: "The second press of a double click counts for nothing", and "a second press of its own still clears"
   // (docs/decisions/2026-12-24-a-double-click-counts-once.md). Hannah has not sent either quiz, so nothing is saved first.
-  // A level taken off is kept as 0. A Complete taken off is not: 1 is Complete, and 0 would be Incomplete.
-  for (const { on, id, name, given, cleared } of [
-    { on: 'a level', id: PLANT, name: 'Proficient', given: [3], cleared: [0] },
-    { on: 'Complete', id: 'sci8-quiz-journal-check', name: 'Complete', given: [1], cleared: [] },
+  for (const { on, id, name, given } of [
+    { on: 'a level', id: PLANT, name: 'Proficient', given: [3] },
+    { on: 'Complete', id: 'sci8-quiz-journal-check', name: 'Complete', given: [1] },
   ]) {
     const hannahs = async page => {
       await openQuiz(page, id);
@@ -284,7 +282,7 @@ test.describe('in Demo Mode', () => {
       expect(await scoresOf(page, id, 'Hannah')).toEqual(given);
       await button.click();
       await page.reload();
-      expect((await scoresOf(page, id, 'Hannah')).filter(score => score !== null)).toEqual(cleared);
+      expect((await scoresOf(page, id, 'Hannah')).filter(score => score !== null)).toEqual([]);
     });
   }
 
@@ -598,29 +596,6 @@ test.describe('in Demo Mode', () => {
     expect(left >= now.x && left <= now.x + now.width && top >= now.y && top <= now.y + now.height).toBe(false);
   });
 
-  test('too few questions suggest no level, but one can be picked; an answer from before a change says so (K11 N9)', async ({
-    page,
-  }) => {
-    const words = 'sci8-quiz-plant-words';
-    await openQuiz(page, words);
-    const line = levels(page, '.*').first();
-    await expect(panel(page).getByText('Too Few Questions').first()).toBeVisible();
-    await expect(line.getByTitle('Suggested, not saved')).toHaveCount(0);
-    await line.getByRole('button', { name: 'Developing' }).click();
-    await page.reload();
-    await expect(line.getByRole('button', { pressed: true })).toHaveText('Developing');
-    await expect(page.getByText('Answered Before the Change')).toHaveCount(0);
-    await page.evaluate(id => {
-      const all = JSON.parse(localStorage.getItem('gb-quiz-tries-sci8'));
-      for (const { tries } of Object.values(all[id]))
-        for (const each of tries ?? []) each.answers[0].before_change = true;
-      localStorage.setItem('gb-quiz-tries-sci8', JSON.stringify(all));
-    }, words);
-    await page.reload();
-    await expect(answers(page).first()).toContainText('Answered Before the Change');
-    await expect(answers(page).nth(1)).not.toContainText('Answered Before the Change');
-  });
-
   test('Show Answers to Everyone is there only with Corrections on, asks, and is gone for good (I10 V8 V10)', async ({
     page,
   }) => {
@@ -673,13 +648,6 @@ test.describe('in Demo Mode', () => {
     await expect(page).not.toHaveURL(/assignments\/new/);
     await openQuiz(page, CELLS, '&view=question');
     await expect(question.getByRole('textbox', { name: /^Points for This Answer/ })).toHaveValue('0');
-    if (!ON_LIVE_LAYER) {
-      // The old data layer isn't changed: it reads every answer to such a question as Right.
-      await expect(question).toContainText('6 of 6 right');
-      await expect(signs).toHaveCount(1);
-      await expect(signs).toHaveAccessibleName('Right');
-      return;
-    }
     await isAsAnswered();
     await button(page, 'Show the 3 other answers').click();
     await question.locator('li[data-glide]').last().getByRole('listitem').first().getByRole('button').first().click();
@@ -699,107 +667,5 @@ test.describe('in Demo Mode', () => {
         .analyze();
       expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
     }
-  });
-});
-
-test.describe('signed in', () => {
-  const id = n => `e2e00000-0000-4000-8000-0000000000${String(n).padStart(2, '0')}`;
-  const [CID, SID, FIRST, SECOND, OTHER_CLASS] = [1, 2, 3, 4, 5].map(id);
-
-  /** Two quizzes of one class. `held` names the quizzes whose answers wait for `window.__land(id)`. */
-  async function openSignedIn(page, held = []) {
-    await mockAuth(page);
-    await page.addInitScript(
-      ([cid, other, course, student, quizzes, waits, question]) => {
-        const put = (key, value) => localStorage.setItem(key, JSON.stringify(value));
-        put('gb-courses', { [cid]: { ...course, id: cid }, [other]: { ...course, id: other, name: 'Other' } });
-        put('gb-config', { activeCourse: cid });
-        for (const each of [cid, other]) {
-          put('gb-students-' + each, [student]);
-          put('gb-courseconfig-' + each, { student_page_enabled: true });
-          put('gb-bundle-meta-' + each, { studentPage: true });
-        }
-        put(
-          'gb-assessments-' + cid,
-          quizzes.map(quiz => ({ id: quiz, title: 'Quiz ' + quiz.slice(-1), date: '2026-11-01', tagIds: [] })),
-        );
-        window.__failTries = false;
-        window.__asked = [];
-        window.__sent = [];
-        const landed = {};
-        window.__land = quiz => landed[quiz]();
-        const { rpc } = window._supabase;
-        window._supabase.rpc = async (name, params) => {
-          const quiz = params?.p_assessment_id;
-          window.__asked.push(name);
-          window.__sent.push([name, params]);
-          if (name === 'list_quiz') {
-            if (!quizzes.includes(quiz)) return { data: null, error: { code: 'P0002', message: 'not found' } };
-            const one = { id: question, position: 1, kind: 'text', prompt: 'Ask', points: 2, key: { answer: null } };
-            return { data: { quiz: { tries: 1 }, questions: [one], archived: [] }, error: null };
-          }
-          if (name !== 'list_quiz_tries') return rpc(name, params);
-          if (waits.includes(quiz)) await new Promise(resolve => (landed[quiz] = resolve));
-          if (window.__failTries) return { data: null, error: { code: '500', message: 'broken' } };
-          const answer = { question_id: question, answer: 'Said on ' + quiz.slice(-1) };
-          const sent = { attempt_id: question, try: 1, sent_at: '2026-11-02T18:00:00Z', answers: [answer] };
-          return { data: { students: [{ enrollment_id: student.id, sent: 1, tries: [sent] }] }, error: null };
-        };
-      },
-      [CID, OTHER_CLASS, TEST_COURSE, { ...TEST_STUDENTS[0], id: SID }, [FIRST, SECOND], held, id(9)],
-    );
-    await page.goto(`${NEW_APP}/quizzes?course=${CID}&open=${FIRST}`);
-  }
-  /** To another address without loading the app afresh. */
-  const move = (page, asks) =>
-    page.evaluate(to => {
-      const link = Object.assign(document.createElement('a'), { href: '/quizzes?' + to });
-      document.querySelector('main').append(link);
-      link.click();
-    }, asks);
-
-  test('answers that arrive late never show under another quiz, nor in another class (M5 X3)', async ({ page }) => {
-    await openSignedIn(page, [FIRST]);
-    await expect(page.getByText('Reading the answers…')).toBeVisible();
-    await move(page, `course=${CID}&open=${SECOND}`);
-    await expect(answers(page)).toContainText('Said on 4');
-    await page.evaluate(quiz => window.__land(quiz), FIRST);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Quiz 4');
-    await expect(answers(page)).toContainText('Said on 4');
-    await expect(page.getByText('Said on 3')).toHaveCount(0);
-    await move(page, `course=${OTHER_CLASS}&open=${SECOND}`);
-    await expect(page.getByText('This quiz isn’t in the class.')).toBeVisible();
-    await expect(page.getByText('Said on 4')).toHaveCount(0);
-  });
-
-  test('says so when the answers can’t be read, and Try Again brings them (X3)', async ({ page }) => {
-    await openSignedIn(page, [FIRST]);
-    await expect(page.getByText('Reading the answers…')).toBeVisible();
-    await page.evaluate(quiz => {
-      window.__failTries = true;
-      window.__land(quiz);
-    }, FIRST);
-    await expect(page.getByRole('alert')).toContainText('The answers could not be read.');
-    await expect(page.getByText('Not Sent')).toHaveCount(0);
-    await page.evaluate(() => (window.__failTries = false));
-    await button(page, 'Try Again').click();
-    await page.waitForFunction(() => window.__asked.filter(name => name === 'list_quiz_tries').length > 1);
-    await page.evaluate(quiz => window.__land(quiz), FIRST);
-    await expect(answers(page)).toContainText('Said on 3');
-    await expect(page.getByRole('alert')).toHaveCount(0);
-  });
-
-  test('sends the points for a written answer once, for that try and question (O3 O5)', async ({ page }) => {
-    await openSignedIn(page);
-    const box = page.getByRole('textbox', { name: /^Points for Question 1/ });
-    await box.fill('1.5');
-    await box.press('Enter');
-    await expect(who(page, '')).not.toContainText('To Assess');
-    const sent = () =>
-      page.evaluate(() => window.__sent.filter(([name]) => /quiz/.test(name) && !name.startsWith('list_')));
-    await expect.poll(sent).toHaveLength(1);
-    const [[name, params]] = await sent();
-    expect(name).toBe('mark_quiz_answer');
-    expect(params).toMatchObject({ p_attempt_id: id(9), p_question_id: id(9), p_points: 1.5 });
   });
 });

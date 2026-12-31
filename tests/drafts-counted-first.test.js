@@ -1,18 +1,18 @@
 /**
  * Who can see what: a class that stops keeping grades back gives its students every one it holds, those made on the
  * teacher's other device too. So the teacher is asked about all of them first, and with no server to ask nothing changes
- * (docs/plans/class-settings-parity.md, H9). Two devices of one teacher, on the live app's layer (door/pageSwitches.ts).
+ * (docs/plans/class-settings-parity.md, H9). Two devices of one teacher, on the live app's layer (data-api/pageSwitches.ts).
  */
 import './setup.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
-import { openFullVision } from '../door/open.ts';
-import { layer, putTogether } from '../door/parts.ts';
-import { changePage, countDrafts, readPageSwitches } from '../door/pageSwitches.ts';
-import { countWaiting } from '../door/saving.ts';
-import { sendNow, stopSending } from '../door/sending.ts';
-import { standFor } from '../door/session.ts';
+import { openFullVision } from '../data-api/open.ts';
+import { layer, putTogether } from '../data-api/parts.ts';
+import { changePage, countDrafts, readPageSwitches } from '../data-api/pageSwitches.ts';
+import { countWaiting } from '../data-api/saving.ts';
+import { sendNow, stopSending } from '../data-api/sending.ts';
+import { standFor } from '../data-api/session.ts';
 
 const TEACHER = 'teacher';
 vi.mock('../layer/browser-store.ts', () => ({ browserStore: async () => memoryStore('computer') }));

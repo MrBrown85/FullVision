@@ -1,5 +1,5 @@
 // swift-tools-version:6.0
-// What runs the web's data layer and grade math in the teacher's apps: the iPhone's, and the Mac and iPad's.
+// What runs the web's data layer and grade math in the teacher's iPhone app. It builds for macOS too, for its tests.
 import PackageDescription
 
 let package = Package(

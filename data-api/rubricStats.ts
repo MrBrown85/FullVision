@@ -1,17 +1,16 @@
-// How a class has scored on a rubric so far, for the teacher alone. One level a student for each assessment, read as the
-// printed sheet reads it. A + or − doesn't move the level, and Drafts and Excused students are left out.
+// How a class has scored on a rubric so far, for the teacher alone. One level a student for each assessment, as its row
+// has it. A + or − doesn't move the level, and Drafts and Excused students are left out.
+import type { Held } from '../layer/change.ts';
+import { number, whole } from '../layer/reads.ts';
+import { levelRead } from '../layer/grades/scale.ts';
 import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { onPiece } from './classGrades.ts';
+import { keepHere, readHere } from './device.ts';
 import type { AssessmentId, ClassId, RowId, RubricId } from './ids.ts';
-import { toRowId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { getAssessmentOverallScore, roundLevel } from '../shared/calc.ts';
-import { getRubricById } from '../shared/data-rubrics.ts';
-import { getAssignmentStatus } from '../shared/data-scoring.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
-import { readAssignments } from './classAssignments.ts';
-import { entriesOf, givenOn, roster } from './rubricSheets.ts';
-import { readRubricUses } from './wholeRubric.ts';
+import { layer } from './parts.ts';
+import { markOn } from './separate.ts';
+import { everyone } from './students.ts';
+import { readRubricUses, readWholeRubric } from './wholeRubric.ts';
 
 /** How many at each level, 1 to 4. */
 export type LevelTally = Readonly<Record<string, number>>;
@@ -24,36 +23,37 @@ export interface RubricStats {
   readonly overall: LevelTally | null;
 }
 
-const NONE: LevelTally = { 1: 0, 2: 0, 3: 0, 4: 0 };
-
 function tallied(levels: readonly number[]): LevelTally {
-  const tally: Record<string, number> = { ...NONE };
-  for (const level of levels) if (level >= 1 && level <= 4) tally[level] = (tally[level] ?? 0) + 1;
-  return tally;
+  const count = (level: number): number => levels.filter(each => each === level).length;
+  return { 1: count(1), 2: count(2), 3: count(3), 4: count(4) };
 }
+
+const levelIn = (parts: readonly Held[], row: RowId): number => {
+  const held = parts.find(({ part, criterion }) => part === 'level' && criterion === String(row));
+  return number(whole(held?.put ?? null)?.['level']);
+};
 
 /** On the assessments given, of those that use the rubric. */
 export const readRubricStats = kept(
   (classId: ClassId, rubricId: RubricId, only: readonly AssessmentId[]): RubricStats => {
-    const drafts = readAssignments(classId).flatMap(({ id, isDraft }) => (isDraft ? id : []));
+    const isGiven = (id: AssessmentId): boolean => layer().work.read(classId, id)?.isDraft === false;
     const uses = readRubricUses(classId, rubricId)
       .map(({ id }) => id)
-      .filter(id => !drafts.includes(id) && (!only.length || only.includes(id)));
-    const students = roster(classId).map(({ id }) => toStudentId(id));
+      .filter(id => isGiven(id) && (!only.length || only.includes(id)));
     const marked = uses.flatMap(assessmentId =>
-      students
-        .filter(studentId => getAssignmentStatus(classId, studentId, assessmentId) !== 'EXC')
-        .map(studentId => ({ studentId, assessmentId, entries: entriesOf(classId, studentId, assessmentId) })),
+      everyone(classId)
+        .map(({ id: studentId }) => ({ classId, studentId, assessmentId }))
+        .map(cell => ({ ...cell, parts: markOn(cell).parts }))
+        .filter(({ parts }) => parts['status/']?.put !== 'excused'),
     );
-    const rows = listOf(fieldsOf(getRubricById(classId, rubricId))['criteria']).map(fieldsOf);
-    const byRow = rows.map(row => {
-      const levels = marked.map(({ entries }) => givenOn(row, entries).level);
-      return [toRowId(row['id']), tallied(levels)] as const;
+    const rows = readWholeRubric(classId, rubricId)?.rows ?? [];
+    const byRow = rows.map(({ id }): [RowId, LevelTally] => {
+      return [id, tallied(marked.map(({ parts }) => levelIn(Object.values(parts), id)))];
     });
-    const isCustom = rows.length > 0 && rows.every(row => !listOf(row['tagIds']).length);
-    const overall = marked.flatMap(({ studentId, assessmentId }) => {
-      const value = isCustom ? getAssessmentOverallScore(classId, studentId, assessmentId) : null;
-      return value ? Math.min(4, Math.max(1, roundLevel(value))) : [];
+    const isCustom = rows.length > 0 && rows.every(({ tagIds }) => !tagIds.length);
+    const overall = (isCustom ? marked : []).flatMap(({ studentId, assessmentId }) => {
+      const level = onPiece(classId, assessmentId, null, (grades, piece) => grades.levelOn(studentId, piece));
+      return level ? Math.max(1, levelRead(level)) : [];
     });
     return {
       scores: byRow.flatMap(([, tally]) => Object.values(tally)).reduce((sum, count) => sum + count, 0),
@@ -67,18 +67,16 @@ export const readRubricStats = kept(
 const SHOWN = 'gb-rubric-bank-stats';
 
 /** Whether the teacher sees them, for every rubric, on this device. */
-export const readShowsStats = kept((): boolean => _safeParseLS(SHOWN, true) !== false);
+export const readShowsStats = kept((): boolean => readHere(SHOWN) !== 'false');
 
 export function setShowsStats(isOn: boolean): void {
-  _safeLSSet(SHOWN, JSON.stringify(isOn));
+  keepHere(SHOWN, String(isOn));
   noteChoice();
 }
 
-const CHOSEN = 'gb-rubric-bank-chosen';
+const chosenAt = (classId: ClassId): string => `gb-rubric-bank-chosen-${classId}`;
 
 /** The rubric last looked at in the class, on this device. '' for none. */
-export const readLastRubric = (classId: ClassId): string => textOf(fieldsOf(_safeParseLS(CHOSEN, {}))[classId]);
+export const readLastRubric = (classId: ClassId): string => readHere(chosenAt(classId)) ?? '';
 
-export function keepLastRubric(classId: ClassId, id: RubricId): void {
-  _safeLSSet(CHOSEN, JSON.stringify({ ...fieldsOf(_safeParseLS(CHOSEN, {})), [classId]: id }));
-}
+export const keepLastRubric = (classId: ClassId, id: RubricId): void => keepHere(chosenAt(classId), id);

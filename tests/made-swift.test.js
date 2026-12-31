@@ -1,17 +1,16 @@
 /**
- * The Swift that is made from the web's own files, for the Mac and iPad app: the door's types and calls
- * and the page rules it asks for (scripts/door-swift.mjs), and the house look (scripts/tokens-swift.mjs). The door's is made
- * with each build and never committed, so here it only has to come out whole; the look's is as its source now says.
+ * The Swift that is made from the web's own files, for the teachers' iPhone app: the door's types and calls and the page
+ * rules it asks for (scripts/door-swift.mjs). It is made with each build and never committed, so here it only has to come
+ * out whole.
  */
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { given, madeSwift, Swift } from '../scripts/door-swift.mjs';
-import { lookSwift, MADE as LOOK } from '../scripts/tokens-swift.mjs';
 
 describe('the Swift made from the web', () => {
-  it('has every read, save and page rule the Mac is given, and only those', () => {
+  it('has every read, save and page rule the app is given, and only those', () => {
     const { door, rules } = madeSwift();
     const calls = text => [...text.matchAll(/^ {2}public func (\w+)\(/gm)].map(m => m[1]).sort();
     const listed = (list, own = []) => {
@@ -24,27 +23,30 @@ describe('the Swift made from the web', () => {
     expect(doors.length).toBeGreaterThan(100);
     expect(calls(door)).toEqual(doors.sort());
     expect(calls(rules)).toEqual(listed('rules').sort());
-    expect(calls(rules)).toContain('readSheet');
+    expect(calls(rules)).toContain('readPhoneList');
   });
 
   it('calls each function by its own name: a swap in what the pack gives stops it, and one taken out is not made', () => {
-    const page = 'features/gradebook/mac/rules.ts';
+    const page = 'features/bulletins/mac/rules.ts';
     const rules = readFileSync(page, 'utf8');
     const named = (text, file = page) => given(text, file).map(({ name }) => name);
-    expect(named(rules)).toContain('titleChose');
-    expect(named(rules.replace('  titleChose,', ''))).not.toContain('titleChose');
-    const swapped = rules.replace('{ boxDone, boxLeft,', '{ boxDone as boxLeft, boxLeft as boxDone,');
-    expect(() => named(swapped)).toThrow('gives boxLeft: it has to be the function of that name');
+    expect(named(rules)).toContain('reminderShown');
+    expect(named(rules.replace('  reminderShown,', ''))).not.toContain('reminderShown');
+    const swapped = rules.replace(
+      '  reminderShown,\n  reminderTicked,',
+      '  reminderShown as reminderTicked,\n  reminderTicked as reminderShown,',
+    );
+    expect(() => named(swapped)).toThrow('gives reminderTicked: it has to be the function of that name');
     expect(() => named(`${rules}export const more = 1;\n`)).toThrow('each line of it is export { name }');
     // The same in the door's own list.
     const pack = 'scripts/teacher-pack/door.mjs';
     const door = readFileSync(pack, 'utf8');
-    expect(named(door, pack)).toContain('undoLast');
+    expect(named(door, pack)).toContain('setLevel');
     const crossed = door.replace(
-      '  undoChange,\n  undoLast,\n  unmark',
-      '  undoChange: undoLast,\n  undoLast: undoChange,\n  unmark',
+      '  setComment,\n  setFlagged,\n  setLevel,',
+      '  setComment: setLevel,\n  setFlagged,\n  setLevel: setComment,',
     );
-    expect(() => named(crossed, pack)).toThrow('gives undoChange: it has to be the imported function of that name');
+    expect(() => named(crossed, pack)).toThrow('gives setComment: it has to be the imported function of that name');
   });
 
   it('lets two pages list one function, and stops at one name for two', () => {
@@ -87,9 +89,6 @@ describe('the Swift made from the web', () => {
     const cell = struct(door, 'RowCell');
     expect(cell).toContain('try values.encode(rowId, forKey: .rowId)');
     expect(cell).toContain('try values.encode(classId, forKey: .classId)');
-    // `{ change } | { takingBack }`: a rule asks `'change' in undoes`, so Swift's own way is right.
-    expect(struct(rules, 'Undoes')).toContain('public var change: ChangeId?');
-    expect(struct(rules, 'Undoes')).not.toContain('func encode');
     // Only read, never handed over.
     expect(struct(door, 'Waiting')).not.toContain('func encode');
   });
@@ -145,23 +144,5 @@ export function planted(): Line {\n  return { name: '' };\n}\n`,
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
-  });
-
-  it('has the look as it is: if not, run node scripts/tokens-swift.mjs', () => {
-    expect(readFileSync(LOOK, 'utf8')).toBe(lookSwift());
-  });
-
-  it('reads each kind of token, and its dark value where it has one', () => {
-    const css = `:root { --a-1: #abc; /* --no: #000; */ --b: rgba(0, 10, 255, 0.5); --size: 0.875rem; --t: 150ms; --f: Inter; }
-      @media print { } @media (prefers-color-scheme: dark) { :root { --a-1: #010203; } }`;
-    const lines = lookSwift(css, '')
-      .split('\n')
-      .filter(line => line.includes('static let'));
-    expect(lines).toEqual([
-      '  static let a1 = colour(0xAABBCC, 1, dark: 0x010203, 1)',
-      '  static let b = colour(0x000AFF, 0.5, dark: 0x000AFF, 0.5)',
-      '  static let size: CGFloat = 14',
-      '  static let t: Double = 0.15',
-    ]);
   });
 });

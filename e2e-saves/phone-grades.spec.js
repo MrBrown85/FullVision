@@ -1,10 +1,11 @@
 // Marks given on the phone app's grading screen, read back from the database: a level, a points score and a rubric level
 // are each there once however the app is left, a group's mark is each member's, and a student sees a grade only once it is
 // returned.
+import { ask, quoted } from './local-database.js';
 import { expect, test as base } from './saves.js';
 import { answerPage, signOut } from './saves.js';
 import { openStudent } from './student.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
@@ -310,6 +311,24 @@ test('a group’s mark is stored for each member, and one member’s own mark st
     [4, null],
   ]);
   await expect.poll(work.onQuestion).toEqual([[], [4, null], []]);
+});
+
+test('a comment on one member’s own row is stored for them and no one else', async ({ phone, database, makeWork }) => {
+  const { title, ids, question } = await groupWork(database, makeWork);
+  const words = `You found the turning point ${fresh()}`;
+  await openAgain(phone);
+  await tab(phone, 'grade').click();
+  await phone.locator('.m-seg-btn[data-val="all"]').click();
+  await phone.locator('#m-grade-list .m-tg-row', { hasText: title }).click();
+  const row = criterion(member(phone, ids[1]), question);
+  await row.locator('.m-crit-comment-btn').click();
+  await row.locator('.m-crit-own-input').fill(words);
+  await row.locator('.m-crit-own-input').blur();
+  // Wherever else those words were kept, this would find them.
+  const kept = () =>
+    ask(`select string_agg(part || ' ' || student_id || ' ' || criterion_id, ', ') from fv.mark_part
+          where words like ${quoted(`%${words}%`)}`);
+  await expect.poll(kept).toBe(`own ${ids[1]} ${question}`);
 });
 
 test('Back to Group Grade gives a member the group’s mark and comment, and Undo gives back only what they had', async ({

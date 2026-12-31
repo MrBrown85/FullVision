@@ -2,7 +2,7 @@
 // scripts/split/cut-module.mjs — moves one part of a module to a new file, as text, and proves a split
 // (docs/plans/data-split-map.md, "How a Move Is Done").
 //
-//   node scripts/split/cut-module.mjs shared/data.ts --plan PLAN.json --part data-state.ts --about "What it holds."
+//   node scripts/split/cut-module.mjs s/send.ts --plan PLAN.json --part data-state.ts --about "What it holds."
 //   node scripts/split/cut-module.mjs --prove REF
 //
 // A cut takes the part's statements out of the module, each with the comments and types above it, and writes them to
@@ -31,7 +31,7 @@ import * as acorn from 'acorn';
 import { codeOf } from '../source-code.mjs';
 import { BRIDGES, describeModule, placeStatements, ranAtLoad } from './module-map.mjs';
 
-const LISTS = ['teacher-mobile/entry.js', 'data-api/layer.ts', 'scripts/eval/app.mjs', 'scripts/lint-ratchet.mjs'];
+const LISTS = ['teacher-mobile/entry.js', 'data-api/layer.ts'];
 const BRIDGE_NOTE = '// The bridge: the classic files read these as globals until each imports them.';
 const SETTER_NOTE =
   '// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on\n' +

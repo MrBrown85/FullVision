@@ -7,8 +7,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { packDoorForMac } from '../scripts/build-door-pack.mjs';
-import { pack, packForPhone } from '../scripts/build-teacher-pack.mjs';
+import { pack, packTeacherPack } from '../scripts/build-teacher-pack.mjs';
 import { packedFrom, reached } from '../scripts/ios-changes.mjs';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -50,34 +49,25 @@ describe('a change runs the checks of the apps it reaches', () => {
   beforeAll(async () => (held = await packedFrom()), 60000);
 
   it.each([
-    ['features/grades-print/web/SheetPage.tsx', false, true],
-    ['features/grades-print/web/SheetPage.module.css', false, true],
-    ['features/grades-print/web/printBox.ts', false, true],
-    ['features/gradebook/mac/rules.ts', false, true],
+    ['features/grades-print/web/SheetPage.tsx', false, false],
+    ['features/grades-print/web/SheetPage.module.css', false, false],
+    ['features/bulletins/mac/rules.ts', false, true],
     ['ui/labels.ts', false, true],
     ['scripts/door-swift.mjs', false, true],
-    ['s/quiz-picture.ts', false, true],
     ['s/bulletins-tabs.ts', false, false],
     ['layer/grades/scale.ts', false, true],
-    ['shared/calc.ts', false, false], // the pack has none of it (tests/one-grade-place.test.js)
     ['tests/fixtures/golden-grades.json', false, false], // held on the web (tests/golden-grades.test.js)
     ['docs/api/student-app.json', true, true],
-    ['ios/TeacherMac/Info.plist', true, true],
     ['ios/TeacherApp.xcodeproj/project.pbxproj', true, true],
     ['ios/FullVisionKit/Sources/FullVisionKeychain/Keychain.swift', true, true],
     ['ios/FullVisionKit/Sources/FullVisionKit/Bulletins/Tapback.swift', true, true],
     ['ios/TeacherApp/Observe/ObserveView.swift', true, true],
-    // What the iPhone app's pack and its tests' server are made of (ios/test-mac.sh).
-    ['scripts/new-door.mjs', false, true],
-    ['door/marks.ts', false, true],
-    ['door/sampleClass.json', false, true],
+    // What the iPhone app's pack and its tests' server are made of (ios/test.sh).
+    ['scripts/layer-in-app.mjs', false, true],
+    ['data-api/marks.ts', false, true],
+    ['data-api/sampleClass.json', false, true],
     ['layer/demo/server.ts', false, true],
     ['layer/app/browser-store.ts', false, true],
-    // The Mac app's alone, which nothing builds or tests (docs/decisions/2026-12-29-mac-app-on-ice.md).
-    ['features/print-reports/web/readSides.ts', false, false],
-    ['scripts/teacher-pack/report-page.mjs', false, false],
-    ['features/print-reports/tests/madePaper.ts', false, false],
-    ['features/print-reports/tests/sides.json', false, false],
     ['app/base.css', false, false],
     ['vendor/exceljs.min.js', false, false],
     ['s/entry.js', false, false],
@@ -86,12 +76,9 @@ describe('a change runs the checks of the apps it reaches', () => {
     expect(reached(['README.md', file], held)).toEqual({ students, teacher });
   });
 
-  it.each([
-    ['scripts/build-teacher-pack.mjs', packForPhone],
-    ['scripts/build-door-pack.mjs', packDoorForMac],
-  ])('%s names every file it opens', async (script, build) => {
-    const { sources } = await build();
-    const files = opened(script);
+  it('scripts/build-teacher-pack.mjs names every file it opens', async () => {
+    const { sources } = await packTeacherPack();
+    const files = opened('scripts/build-teacher-pack.mjs');
     expect(files).toContain('curriculum_by_course.json');
     expect(files.filter(file => !sources.includes(file) && !file.startsWith('assets/sample-'))).toEqual([]);
   });

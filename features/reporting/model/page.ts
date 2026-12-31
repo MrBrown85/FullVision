@@ -1,7 +1,7 @@
 // Everything Write Comments shows of a class, read at one moment.
-import { firstIdOf, readClassState } from '../../../data-api/classes.ts';
+import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
-import { studentIdNow, toStudentId } from '../../../data-api/ids.ts';
+import { toStudentId } from '../../../data-api/ids.ts';
 import type { Report, StudentComment } from '../../../data-api/reportComments.ts';
 import {
   readComments,
@@ -70,7 +70,7 @@ export function besideOf(
 /** The student an address names, '' for none. A class just opened may still have the last one's address, which names
     nobody here. One just made keeps its own, though the server has given it another id since. */
 export const studentAsked = (classId: ClassId, course: string, student: string): string =>
-  !course || course === classId || course === firstIdOf(classId) ? student : '';
+  !course || course === classId ? student : '';
 
 /** `asked`: `studentAsked`. */
 export function readWriteComments(classId: ClassId, asked: string, door: Reads = DOOR): WriteCommentsPage {
@@ -79,7 +79,7 @@ export function readWriteComments(classId: ClassId, asked: string, door: Reads =
   const report = door.readReportShown(classId);
   const students = door.readReportRoster(classId, report);
   const wanted = asked || door.readLastStudent(classId);
-  const id = wanted && studentIdNow(toStudentId(wanted));
+  const id = wanted && toStudentId(wanted);
   // Nobody else opens in place of the one asked for. The first may stand in for the last one open, once it is known gone.
   const mayBeFirst = !asked && (isKnown || (!wanted && state !== 'coming'));
   const at = students.findIndex(each => each.id === id);

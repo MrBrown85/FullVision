@@ -1,18 +1,13 @@
-// Saving a whole rubric, copying one, and moving an assessment's scores to a copy.
+// Saving a whole rubric, and copying one. Marks are kept under the first rubric's rows, which a copy's lead back to, so
+// work put on the copy has them already.
 import { may } from './access.ts';
-import { noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
-import { toRubricId } from './ids.ts';
-import './layer.ts';
-import { getRubrics, saveRubrics } from '../shared/data-rubrics.ts';
-import { _writesEnabled } from '../shared/data-server-calls.ts';
-import { _isUuid } from '../shared/data-utilities.ts';
-import { Grader } from '../shared/grader.ts';
+import type { AssessmentId, ChangeId, ClassId, RowId, RubricId } from './ids.ts';
+import { anotherId, toCompetencyId, toCriterionId } from './ids.ts';
 import { learnFrom } from './levelWording.ts';
+import { layer } from './parts.ts';
+import { keepPress } from './pressed.ts';
 import type { WholeRubric } from './wholeRubric.ts';
-import { lastChange, remember } from './undo.ts';
-import { readRowsScored, newBoxId, newRowId, newRubricId, toStored, toWhole } from './wholeRubric.ts';
+import { newRubricId, readRowsScored, readWholeRubric } from './wholeRubric.ts';
 
 /** Which part of the first each part of a copy came from, by the copy's own ids. */
 export interface CopiedFrom {
@@ -25,83 +20,99 @@ export interface RubricCopy {
   readonly from: CopiedFrom;
 }
 
-/** A copy with ids of its own, linked to nothing. */
+/** A copy for the same class, linked to nothing. Its rows and boxes go by the first's. */
 export function copyRubric(rubric: WholeRubric, name: string): RubricCopy {
-  const rows: Record<string, string> = {};
-  const boxes: Record<string, string> = {};
-  const copied = rubric.rows.map(row => {
-    const id = newRowId();
-    rows[id] = row.id;
-    const ownBoxes = row.boxes.map(box => {
-      const boxId = newBoxId();
-      boxes[boxId] = box.id;
-      return { ...box, id: boxId };
-    });
-    return { ...row, id, boxes: ownBoxes };
-  });
-  return { rubric: { ...rubric, id: newRubricId(), name, copyGroup: '', rows: copied }, from: { rows, boxes } };
+  const itself = (ids: readonly string[]) => Object.fromEntries(ids.map(id => [id, id]));
+  return {
+    rubric: { ...rubric, id: newRubricId(), name, copyGroup: '' },
+    from: {
+      rows: itself(rubric.rows.map(({ id }) => id)),
+      boxes: itself(rubric.rows.flatMap(({ boxes }) => boxes.map(({ id }) => id))),
+    },
+  };
 }
 
-/** Saves it, new or in place of the one with its id. It shows at once. Answers with what the server made of it, once it
-    has: its ids. */
-export async function saveRubric(classId: ClassId, rubric: WholeRubric): Promise<WholeRubric> {
-  if (!may(classId, 'edit')) return rubric;
-  const stored = toStored(rubric);
-  const list = listOf(getRubrics(classId)).map(each => structuredClone(fieldsOf(each)));
-  const isThere = list.some(each => each['id'] === rubric.id);
-  const next = isThere
-    ? list.map(each => (each['id'] === rubric.id ? { ...each, ...stored } : each))
-    : [...list, stored];
+type Kept = NonNullable<Parameters<ReturnType<typeof layer>['rubrics']['save']>[1]>;
+
+type KeptRow = Kept['rows'][number];
+
+type Row = WholeRubric['rows'][number];
+
+/** The id of a row or a box: the one it has in this rubric, else its own, unless another rubric's has that. */
+const idFor = <T extends string>(origin: T, own: T | undefined, isTaken: boolean): T =>
+  own ?? (isTaken ? anotherId(origin) : origin);
+
+function boxesAsKept(classId: ClassId, { boxes }: Row, had: KeptRow | undefined): KeptRow['boxes'] {
+  const { things } = layer();
+  return boxes.map(({ id: origin, level, label }) => {
+    const own = had?.boxes.find(each => each.origin === origin)?.id;
+    return { id: idFor(origin, own, things.read(classId, 'checkbox', origin) !== null), origin, level, label };
+  });
+}
+
+/** A row it has already stays the same row. One another rubric of the class has is a copy of that one, and any other is
+    new. */
+function rowAsKept(classId: ClassId, row: Row, had: Kept | null): KeptRow {
+  const origin = toCriterionId(row.id);
+  const own = had?.rows.find(each => each.origin === origin);
+  const { name, words, points, weight, comments, isEach } = row;
+  return {
+    id: idFor(origin, own?.id, layer().things.read(classId, 'criterion', origin) !== null),
+    origin,
+    name,
+    words,
+    points,
+    weight,
+    comments,
+    isEach,
+    competencies: row.tagIds.map(toCompetencyId),
+    boxes: boxesAsKept(classId, row, own),
+  };
+}
+
+function asKept(classId: ClassId, { id, name, style, comments, ...rubric }: WholeRubric): Kept {
+  const had = layer().rubrics.read(classId, id);
+  return {
+    id,
+    name,
+    style,
+    comments,
+    levels:
+      rubric.levels && rubric.levels.map(({ k, name: called, level, mod }) => ({ k, name: called, level, sign: mod })),
+    competencies: rubric.tagIds.map(toCompetencyId),
+    copyGroup: rubric.copyGroup || null,
+    rows: rubric.rows.map(row => rowAsKept(classId, row, had)),
+  };
+}
+
+/** The last change each rubric had from here. */
+const lastSaved = new Map<RubricId, string>();
+
+/** Saves it, new or in place of the one with its id. */
+export function saveRubricBehind(classId: ClassId, rubric: WholeRubric): void {
+  if (!may(classId, 'edit')) return;
   learnFrom(classId, rubric);
-  const saving = saveRubrics(classId, next);
-  noteChoice();
-  const { rubrics, idMap } = await saving;
-  const id = textOf(fieldsOf(idMap)[rubric.id]) || rubric.id;
-  const saved = listOf(rubrics).find(each => fieldsOf(each)['id'] === id);
-  return saved ? toWhole(saved) : { ...rubric, id: toRubricId(id) };
+  const change = layer().rubrics.save(classId, asKept(classId, rubric));
+  if (change) lastSaved.set(rubric.id, change);
 }
 
-/** Moves an assessment's levels, comments and ticks from the rubric it was on to the copy now saved as `saved`. `copy` is
-    the copy as it was sent, whose parts lead back to the first's. Nothing moves unless every row has the server's id:
-    a save that failed leaves the scores where the server has them. */
-export function moveScoresTo(classId: ClassId, id: AssessmentId, copy: RubricCopy, saved: WholeRubric): void {
-  const isNamed = _isUuid(saved.id) && saved.rows.every(row => _isUuid(row.id));
-  if (saved.rows.length !== copy.rubric.rows.length || (_writesEnabled() && !isNamed)) return;
-  const criteria: Record<string, string> = {};
-  const checks: Record<string, string> = {};
-  copy.rubric.rows.forEach((row, at) => {
-    const to = saved.rows[at];
-    const from = copy.from.rows[row.id];
-    if (!to || !from) return;
-    criteria[from] = to.id;
-    // Two boxes with the same words at a level are told apart by their order.
-    const left = [...to.boxes];
-    for (const box of row.boxes) {
-      const place = left.findIndex(({ level, label }) => level === box.level && label === box.label);
-      const [match] = place < 0 ? [] : left.splice(place, 1);
-      const first = copy.from.boxes[box.id];
-      if (match && first) checks[first] = match.id;
-    }
-  });
-  if (Object.keys(criteria).length) Grader.moveToRubric(classId, id, { rubricId: String(saved.id), criteria, checks });
+/** The same, and answers with what was saved. */
+export async function saveRubric(classId: ClassId, rubric: WholeRubric): Promise<WholeRubric> {
+  saveRubricBehind(classId, rubric);
+  return Promise.resolve(readWholeRubric(classId, rubric.id) ?? rubric);
 }
 
-/** The same, with nothing waiting for the server: what uses it takes its lasting id when that comes. */
-export const saveRubricBehind = (classId: ClassId, rubric: WholeRubric): void =>
-  void saveRubric(classId, rubric).catch(() => {}); // the sync dot says so
+/** Nothing to do: a copy's marks are the first's. */
+export const moveScoresTo = (_classId: ClassId, _id: AssessmentId, _copy: RubricCopy, _saved: WholeRubric): void =>
+  undefined;
 
-/** Keeps a change to a rubric to take back, once it is saved. Not after a row added since has been scored: that score
-    would go with it. */
+/** Keeps the last change to a rubric to take back. Not after a row added since has been scored: that score would no
+    longer show. */
 export function undoRubric(classId: ClassId, was: WholeRubric): ChangeId | null {
-  const stands = () => {
-    const kept = was.rows.map(({ id }) => String(id));
-    const scored = Object.entries(readRowsScored(classId, was.id));
-    return scored.length > 0 && scored.every(([id, count]) => !count || kept.includes(id));
-  };
-  const takeBack = () => {
-    saveRubricBehind(classId, was);
-    return () => false;
-  };
-  remember({ classId, cell: null, stands, takeBack });
-  return lastChange(classId);
+  const change = lastSaved.get(was.id);
+  if (!change) return null;
+  const had: readonly RowId[] = was.rows.map(({ id }) => id);
+  const holds = () =>
+    Object.entries(readRowsScored(classId, was.id)).every(([id, count]) => !count || had.some(row => row === id));
+  return keepPress({ classId, cell: null, holds }, [change]);
 }

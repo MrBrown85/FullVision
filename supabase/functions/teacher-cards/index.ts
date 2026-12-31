@@ -22,7 +22,6 @@
 import { loadCardKey } from '../_shared/card-key.ts';
 import { dbLogin } from '../_shared/db-login.ts';
 import { makeReporter } from '../_shared/error-report.ts';
-import { isNewData, newCards } from '../_shared/which-data.ts';
 import { authUser, makeHandler } from './handler.ts';
 
 const sql = dbLogin(Deno.env.get('TEACHER_CARDS_DB_URL'));
@@ -45,12 +44,12 @@ const report = makeReporter({
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
 });
 
-const todaysCards = {
+const cards = {
   // One statement. The items are tags and ids; no code is among them.
-  async issue(teacherId: string, courseId: string, items: unknown[], keyId: string, requestId: string) {
+  async issue(teacherId: string, classId: string, items: unknown[], keyId: string, requestId: string) {
     const [row] = await sql()`
-        select student_submit.issue_cards(
-          ${teacherId}::uuid, ${courseId}::uuid, ${sql().json(items)}::jsonb, ${keyId}::text, ${requestId}::uuid) as r`;
+        select student_new.issue_cards(
+          ${teacherId}::uuid, ${classId}::uuid, ${sql().json(items)}::jsonb, ${keyId}::text, ${requestId}::uuid) as r`;
     return row.r;
   },
 };
@@ -60,7 +59,7 @@ const handle = makeHandler({
   cardKey,
   report,
   whoIs: authUser(fetch, Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!),
-  db: isNewData(Deno.env.get('FV_DATA')) ? newCards(sql) : todaysCards,
+  db: cards,
 });
 
 Deno.serve(handle);

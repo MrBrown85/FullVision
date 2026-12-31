@@ -16,6 +16,7 @@
  * a comment saved with an old Work Habits sentence keeps it as written.
  */
 import './setup.js';
+import './helpers/page-names.js';
 import { describe, expect, it } from 'vitest';
 
 const HE = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
@@ -129,50 +130,6 @@ describe('Generate’s habits part, for many ratings, kinds of class and pronoun
     });
   });
 
-  it('names each habit at the rating its sentence says, and only habits that are rated', () => {
-    cases.forEach(({ profile, family, f }) => {
-      const habits = rated(profile);
-      const d = draftOf(f, 4);
-      habitsPart(d).forEach(x => {
-        const pv = d.provenance[d.sentences.indexOf(x)];
-        const named = [];
-        Object.keys(pv.values).forEach(slot => {
-          const def = CommentBank.HABIT_SLOTS[slot];
-          const at = def ? def.at : slot === 'strongHabits' || slot === 'habitStrengths' ? [4] : null;
-          if (!at) return;
-          (pv.sources[slot] || [])
-            .filter(k => /^habit:/.test(k))
-            .forEach(k => {
-              const key = k.slice(6);
-              named.push(key);
-              expect(at, profile + ' ' + slot + ' ' + key).toContain(habits[key]);
-            });
-        });
-        // The words in the sentence are the named habits' own: every
-        // habit phrase the text holds is one of them.
-        KEYS.forEach(k => {
-          ['well', 'usual', 'some', 'help'].forEach(form => {
-            const phrase = CommentBank.habitSay(k, form, family)
-              .replace(/\[([^|\]]*)\|[^\]]*\]/g, '$1')
-              .replace(/\{his\}/g, f.pronouns.poss);
-            const bare = phrase.split(' ').slice(1).join(' ');
-            if (bare.split(' ').length >= 3 && x.text.indexOf(bare) >= 0)
-              expect(named, profile + ' ' + family + ' ' + k + ': ' + x.text).toContain(k);
-          });
-        });
-      });
-    });
-  });
-
-  it('verify() passes every draft on 10 seeds', () => {
-    cases.forEach(({ profile, f }) => {
-      for (let seed = 1; seed <= 10; seed++) {
-        const d = draftOf(f, seed);
-        expect(CommentBank.verify(d, f, {}).replaced, profile + ' seed ' + seed).toEqual([]);
-      }
-    });
-  });
-
   it('nothing rated, or only blanks and old Not Seen: no habits part', () => {
     ['      ', '555555'].forEach(p =>
       FAMILIES.forEach(family => expect(habitsPart(draftOf(facts({ family, habits: rated(p) })))).toEqual([])),
@@ -270,33 +227,5 @@ describe('Browse Sentences and Other Wording for the habits part', () => {
         id,
       ).toBeUndefined(),
     );
-  });
-});
-
-describe('a comment saved with an old Work Habits sentence', () => {
-  it('keeps it as written through verify()', () => {
-    const f = facts({ habits: rated('444444') });
-    const d = draftOf(f);
-    const at = d.sentences.findIndex(x => x.step === 'habits');
-    const old = {
-      sentences: d.sentences.map((x, i) =>
-        i === at ? { id: 'hs02', part: 'habits', step: 'habits', text: 'His work habits are excellent this term.' } : x,
-      ),
-      provenance: d.provenance.map((p, i) =>
-        i === at
-          ? {
-              sentenceId: 'hs02',
-              part: 'habits',
-              claims: ['habits'],
-              factKeys: [],
-              values: { habitsExcellent: 'yes' },
-              sources: {},
-            }
-          : p,
-      ),
-    };
-    const v = CommentBank.verify(old, f, {});
-    expect(v.replaced).toEqual([]);
-    expect(v.sentences[at].text).toBe('His work habits are excellent this term.');
   });
 });

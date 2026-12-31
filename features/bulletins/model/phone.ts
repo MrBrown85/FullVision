@@ -175,7 +175,7 @@ export const phoneBulletinPosted = (
   classId: ClassId,
   words: BulletinWords,
   files: readonly NewBulletinFile[],
-): Promise<Answer> => postBulletin(classId, words, files, true);
+): Promise<Answer> => postBulletin(classId, words, files);
 
 interface PhoneFileOn {
   readonly id: BulletinFileId;

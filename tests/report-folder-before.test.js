@@ -1,13 +1,13 @@
 /**
  * A grade: a folder's row on a report says what its level was at the report before, beside what it is now. Both are the
  * plain average of its competencies, in a class of two courses that count equally too (Colin, 2026-12-29,
- * docs/decisions/2026-12-29-folder-average-and-student-page-levels.md). As the live app reads it (door/).
+ * docs/decisions/2026-12-29-folder-average-and-student-page-levels.md). As the live app reads it (data-api/).
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { noteChoice } from '../door/changes.ts';
-import { openFor } from '../door/parts.ts';
-import { readReportCard } from '../door/reportCard.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { openFor } from '../data-api/parts.ts';
+import { readReportCard } from '../data-api/reportCard.ts';
 import { CID, dice, oddClass, TODAY } from './helpers/odd-graded-class.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 

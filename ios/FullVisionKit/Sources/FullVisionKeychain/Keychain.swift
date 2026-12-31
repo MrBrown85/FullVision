@@ -61,7 +61,7 @@ public struct Keychain<Value: Codable & Sendable>: Sendable {
   }
 
   #if os(macOS)
-    /// Whether this Mac app may use the Keychain an iPhone has. One built without a developer's signature may not, and
+    /// Whether this program on a Mac, as a test is, may use the Keychain an iPhone has. One built without a developer's signature may not, and
     /// uses the Mac's older one.
     private var isSigned: Bool {
       let asked: [CFString: Any] = [

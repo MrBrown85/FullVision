@@ -1,14 +1,13 @@
 /**
  * Grades: Download Records, the copy a teacher keeps of a withdrawn student before deleting them for good
- * (door/withdrawnRecords.ts), says each score as the Gradebook does. On the live layer; the old app's was
+ * (data-api/withdrawnRecords.ts), says each score as the Gradebook does. On the live layer; the old app's was
  * tests/withdrawn-records-download.test.js. The scores are written out by hand.
  */
 import { beforeAll, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 let door;
 beforeAll(async () => {
-  useDoor();
   door = {
     ...(await import('../data-api/enrolment.ts')),
     ...(await import('../data-api/withdrawnRecords.ts')),

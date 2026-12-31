@@ -4,7 +4,6 @@
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
 import { readToReturn, returnGrades } from './returns.ts';
 import { dropChange, remember } from './undo.ts';
 

@@ -2,7 +2,6 @@
 // link takes or gives one file, and a teacher is given a link only to a file the database's own rule lets them read.
 import { randomUUID } from 'node:crypto';
 import { ask, quoted } from './local-database.js';
-import { IS_NEW } from './where.js';
 
 const files = new Map(); // "bucket/path" -> { type, bytes }
 const links = new Map(); // token -> what it does, and to which file
@@ -46,7 +45,7 @@ async function keep(name, file, putRow, isAgain = false) {
 }
 
 /** The new database keeps students' photos in the one place for all work. */
-export const placeOf = name => (IS_NEW ? name.replace('student-photos/', 'work/') : name);
+export const placeOf = name => name.replace('student-photos/', 'work/');
 
 /** What a stored file holds. @param {string} name "bucket/path" */
 export const stored = name => files.get(placeOf(name))?.bytes ?? null;

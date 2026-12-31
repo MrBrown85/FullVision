@@ -2,7 +2,6 @@
 // emails (https://supabase.com/docs/guides/auth/passwords).
 import { keepAccount, readAccount } from './account.ts';
 import { fieldsOf, textOf } from './check.ts';
-import './layer.ts';
 import { session } from '../shared/session-calls.ts';
 
 /** Why a change was refused. */

@@ -7,7 +7,6 @@ import type { CopyPlan } from '../../../data-api/classCopies.ts';
 import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import { undoTogether } from '../../../data-api/gradeMoves.ts';
 import type { AssessmentId, ChangeId, ClassId } from '../../../data-api/ids.ts';
-import { assessmentIdNow } from '../../../data-api/ids.ts';
 import type { LinkedChange } from '../../../data-api/linkedCopies.ts';
 import { makeLinkedChanges, readLinkedChanges } from '../../../data-api/linkedCopies.ts';
 import { readToday } from '../../../data-api/newAssessment.ts';
@@ -63,12 +62,12 @@ async function addToOthers({ classId, saved, targets }: SavedWork, id: Assessmen
   await Promise.all(targets.map(target => lookInClass(target.classId)));
   const failed = () => asks.say({ words: notAddedWords(classId, targets), undo: null });
   // The server may have named it while the other classes loaded.
-  const piece = storedPiece(classId, assessmentIdNow(id));
+  const piece = storedPiece(classId, id);
   if (!piece) return failed();
   const { plans, refused } = plansFor(classId, piece, targets);
   const checked = plans.some(needsCheck) ? await asks.check(plans) : plans;
   if (!checked) return;
-  const linked = checked.length ? linkCopies(classId, assessmentIdNow(id)) : null;
+  const linked = checked.length ? linkCopies(classId, id) : null;
   if (checked.length && !linked) return failed();
   const quizzes: Promise<QuizCopied>[] = linked ? checked.map(plan => addCopy(classId, linked, plan, saved.lost)) : [];
   asks.say({ words: addedWords(checked, refused), undo: null });

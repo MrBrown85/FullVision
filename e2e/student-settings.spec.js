@@ -1,7 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { CECE, fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, KEY, CHROMEBOOK, serve, stored, fits, named, contrast, signIn } from './student-card-fake.js';
-import { demoOnAComputer, openPreview } from './in-the-new-app.js';
 
 /* Settings on the student page (Colin, 2026-11-17: "let's replace the log
    out button and the class picker button at the top with a gear icon.
@@ -432,56 +431,4 @@ test.describe('Text Size in two tabs of one session', () => {
    it pinned to the left and stretched to the bottom). */
 test.describe('Preview as Student: Settings on the Chromebook', () => {
   test.use({ viewport: { width: 1440, height: 1000 } });
-
-  test('a small menu under the gear, inside the device, at each Text Size', async ({ page }) => {
-    const errors = [];
-    page.on('pageerror', e => {
-      /* Demo Mode leaves the sign-in page for the Dashboard at once, which cancels the service worker's load that
-         page began (login.html catches the failed registration). WebKit logs a cancelled load as "Cannot load
-         …/sw.js due to access control checks.", and Playwright's WebKit reports every logged error as a page error,
-         thrown or not; a thrown one has a stack. The Dashboard registers the worker again (below). Issue 2587. */
-      if (!e.stack && /\/sw\.js due to access control checks\.$/.test(e.message)) return;
-      errors.push(String(e));
-    });
-    await demoOnAComputer(page);
-    await page.waitForFunction(() => {
-      const cid = typeof getActiveCourse === 'function' && getActiveCourse();
-      return !!cid && getStudents(cid).length > 0;
-    });
-    await page.evaluate(() => setStudentPageSwitch(getActiveCourse(), true));
-    await openPreview(page);
-    await page.locator('[data-ps-device="chromebook"]').click();
-    const screen = page.locator('.ps-screen');
-    for (const size of ['normal', 'large', 'larger']) {
-      await screen.locator('[data-act="settings-open"]').click();
-      if (size !== 'normal') {
-        await screen.locator('.sp-set-size[data-size="' + size + '"]').click();
-        await screen.locator('.sp-set-done').click();
-        await screen.locator('[data-act="settings-open"]').click();
-      }
-      await page.waitForTimeout(300);
-      const set = await screen.locator('.sp-set').boundingBox();
-      const gear = await screen.locator('.sp-gear').boundingBox();
-      const dev = await screen.boundingBox();
-      // Inside the device's screen, always.
-      expect(set.x).toBeGreaterThanOrEqual(dev.x - 1);
-      expect(set.x + set.width).toBeLessThanOrEqual(dev.x + dev.width + 1);
-      expect(set.y + set.height).toBeLessThanOrEqual(dev.y + dev.height + 1);
-      // The preview's Chromebook is 820 px: zoomed to Large or Larger the page is under 760 px
-      // and takes the phone's layout, as a Chromebook that narrow would. At Normal, the menu.
-      if (size === 'normal') {
-        expect(set.width).toBeLessThan(500);
-        expect(set.y).toBeGreaterThanOrEqual(gear.y + gear.height - 1);
-        expect(Math.abs(set.x + set.width - (gear.x + gear.width))).toBeLessThanOrEqual(4);
-        expect(set.height).toBeLessThan(dev.height - 60);
-      }
-      await page.keyboard.press('Escape');
-      await expect(screen.locator('.sp-set')).toHaveCount(0);
-    }
-    expect(errors).toEqual([]);
-    // The teacher's page has its service worker, in WebKit too.
-    await expect
-      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/'))))
-      .toBe(true);
-  });
 });

@@ -3,16 +3,15 @@
  * (Colin, Dec 29, 2026: "Only Cal"; docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md).
  */
 import { beforeAll, beforeEach, expect, it } from 'vitest';
-import { openOnDoor, studentNamed, useDoor } from './helpers/class-on-door.js';
+import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
 
 const [ID, LAB] = ['newcomer', 'lab'];
 const NAMES = ['ana', 'ben', 'cal', 'dee'];
 const api = {};
 let parts;
 beforeAll(async () => {
-  useDoor();
   for (const name of ['groupRows', 'marks', 'typed', 'undo']) api[name] = await import(`../data-api/${name}.ts`);
-  api.changes = await import('../door/changes.ts');
+  api.changes = await import('../data-api/changes.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });

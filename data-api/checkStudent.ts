@@ -1,39 +1,27 @@
 // Check With a Student: one student's grade laid out, as the class is or as it would be under a scale not saved. It is the
-// year so far, whatever term is on screen. shared/calc.ts works out every figure.
-import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import { codeOf } from './classMap.ts';
-import { asIf } from './classMoves.ts';
-import { readGradingSetup } from './gradingSetup.ts';
-import type { ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import {
-  _scopedAssessments,
-  formatCoursePercent,
-  formatLevel,
-  formatLevelAs,
-  getAssessmentGroupPercentage,
-  getCountedTagScores,
-  getCourseLetterData,
-  getSectionProficiency,
-  readAsOfTerm,
-  studentGradeSummary,
-} from '../shared/calc.ts';
-import { formatScoreLevel } from '../shared/constants.ts';
-import { categoryCalcMode, getAssessmentCategoryId } from '../shared/data-categories.ts';
-import { getLearningMap } from '../shared/data-learning-map.ts';
+// year so far, whatever term is on screen.
 import type { Scale } from './percentSetup.ts';
-import { readPercentSetup, storedScale } from './percentSetup.ts';
+import { stored, readPercentSetup } from './percentSetup.ts';
+import type { Json } from '../layer/change.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { overallShown } from '../layer/grades/overall.ts';
+import { scaleFrom } from '../layer/grades/scale.ts';
+import { levelText, stepText } from '../layer/grades/words.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import { shortHeadingOf } from './competencyNames.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export interface CheckedCompetency {
+interface CheckedCompetency {
   readonly key: string;
   readonly code: string;
   /** Each that counts, the oldest first: "3+". */
   readonly scores: readonly string[];
   readonly level: string;
 }
+
 interface CheckedCategory {
   readonly key: string;
   readonly name: string;
@@ -41,6 +29,7 @@ interface CheckedCategory {
   readonly earned: string;
   readonly weight: number;
 }
+
 export interface CheckedStudent {
   /** "B 82%". '' for none. */
   readonly overall: string;
@@ -50,71 +39,6 @@ export interface CheckedStudent {
   readonly course: string;
 }
 
-/** The scale in place of the class's own. Null for the class as it is. */
-function under<T>(classId: ClassId, scale: Scale | null, read: () => T): T {
-  const now = () => readAsOfTerm(classId, null, read);
-  return scale ? asIf(classId, { settings: { gradingScale: storedScale(classId, scale) } }, now) : now();
-}
-
-function scoreText(classId: ClassId, { score, level, mod }: Fields): string {
-  const whole = numberOf(level);
-  if (whole !== null) return textOf(formatScoreLevel(whole, mod));
-  const value = numberOf(score) ?? 0;
-  return Number.isInteger(value) ? String(value) : textOf(formatLevelAs(classId, value, 'proficiency'));
-}
-
-function competenciesOf(classId: ClassId, studentId: StudentId): readonly CheckedCompetency[] {
-  const sections = listOf(fieldsOf(getLearningMap(classId))['sections']).map(fieldsOf);
-  return sections.flatMap(section => {
-    const tag = fieldsOf(listOf(section['tags'])[0]);
-    const [key, tagId] = [textOf(section['id']), textOf(tag['id'])];
-    if (!tagId) return [];
-    const scores = listOf(getCountedTagScores(classId, studentId, tagId)).map(fieldsOf);
-    const counted = scores.filter(({ score }) => (numberOf(score) ?? 0) > 0);
-    counted.sort((one, other) => textOf(one['date']).localeCompare(textOf(other['date'])));
-    const level = textOf(formatLevel(classId, getSectionProficiency(classId, studentId, key)));
-    return { key, code: codeOf(tag), scores: counted.map(score => scoreText(classId, score)), level };
-  });
-}
-
-function categoriesOf(classId: ClassId, studentId: StudentId): readonly CheckedCategory[] {
-  const work = listOf(_scopedAssessments(classId)).map(fieldsOf);
-  return readPercentSetup(classId).categories.map(({ id, name, weight, mode }) => {
-    const its = work.filter(piece => getAssessmentCategoryId(piece) === id);
-    const earned = getAssessmentGroupPercentage(classId, studentId, its, categoryCalcMode({ calcMode: mode }));
-    const percent = numberOf(fieldsOf(earned)['pct']);
-    return { key: id, name, earned: percent === null ? '' : formatCoursePercent(classId, percent), weight };
-  });
-}
-
-/** A letter and a percent as the class shows them. */
-function courseOf(classId: ClassId, studentId: StudentId) {
-  const { S: letter, R: percent } = fieldsOf(getCourseLetterData(classId, studentId));
-  const isSet = numberOf(percent) !== null;
-  return { letter: textOf(letter), percent: isSet ? formatCoursePercent(classId, numberOf(percent)) : '' };
-}
-
-const overallOf = (classId: ClassId, studentId: StudentId): string =>
-  textOf(fieldsOf(studentGradeSummary(classId, studentId))['text']);
-
-export function checkStudent(classId: ClassId, studentId: StudentId, scale: Scale | null): CheckedStudent {
-  const hasCourse = readGradingSetup(classId).style !== 'proficiency';
-  return under(classId, scale, () => {
-    const { letter, percent } = courseOf(classId, studentId);
-    return {
-      overall: overallOf(classId, studentId),
-      competencies: competenciesOf(classId, studentId),
-      categories: hasCourse ? categoriesOf(classId, studentId) : [],
-      course: hasCourse ? [letter, percent].filter(Boolean).join(' ') : '',
-    };
-  });
-}
-
-/** The student's overall as saved, to say what it was. */
-export const readOverallNow = kept((classId: ClassId, studentId: StudentId): string =>
-  under(classId, null, () => overallOf(classId, studentId)),
-);
-
 export interface LetterChange {
   readonly id: StudentId;
   readonly name: string;
@@ -122,14 +46,56 @@ export interface LetterChange {
   readonly to: string;
 }
 
+/** With the scale in place of the class's own. Null for the class as it is. */
+function gradesUnder(classId: ClassId, scale: Scale | null): Grades | null {
+  const grades = classGrades(classId, null);
+  if (!grades || !scale) return grades;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a scale as the class keeps it is plain data
+  return grades.as({}, { scale: scaleFrom(stored(scale) as Json) });
+}
+
+const competenciesOf = (classId: ClassId, grades: Grades, student: StudentId): readonly CheckedCompetency[] =>
+  layer()
+    .things.list(classId, 'competency')
+    .map(competency => ({
+      key: competency.id,
+      code: competency.code || shortHeadingOf(competency),
+      scores: grades.countedEvidence(student, competency.id).map(({ value }) => stepText(value)),
+      level: levelText(grades.of, grades.competency(student, competency.id)),
+    }));
+
+const categoriesOf = (classId: ClassId, grades: Grades, student: StudentId): CheckedStudent['categories'] =>
+  readPercentSetup(classId).categories.map(({ id, name, weight, mode }) => {
+    const its = grades.work.filter(({ category }) => category === id);
+    const percent = grades.percentOf(student, its, mode);
+    return { key: id, name, earned: percent === null ? '' : `${grades.shown(percent)}%`, weight };
+  });
+
+export function checkStudent(classId: ClassId, studentId: StudentId, scale: Scale | null): CheckedStudent {
+  const grades = gradesUnder(classId, scale);
+  if (!grades) return { overall: '', competencies: [], categories: [], course: '' };
+  const hasCourse = grades.of.style !== 'proficiency';
+  const { letter, percent } = grades.course(studentId);
+  return {
+    overall: overallShown(grades, studentId).text,
+    competencies: competenciesOf(classId, grades, studentId),
+    categories: hasCourse ? categoriesOf(classId, grades, studentId) : [],
+    course: hasCourse && percent !== null ? `${letter} ${percent}%` : '',
+  };
+}
+
+/** The student's overall as saved, to say what it was. */
+export const readOverallNow = kept((classId: ClassId, studentId: StudentId): string => {
+  const grades = classGrades(classId, null);
+  return grades ? overallShown(grades, studentId).text : '';
+});
+
 /** The students whose letter a scale not saved would change, by last name. None in a Proficiency class. */
 export function lettersThatChange(classId: ClassId, scale: Scale): readonly LetterChange[] {
-  if (readGradingSetup(classId).style === 'proficiency') return [];
-  const students = readStudents(classId, 'lastName');
-  const letters = () => students.map(({ id }) => courseOf(classId, id).letter);
-  const [was, now] = [under(classId, null, letters), under(classId, scale, letters)];
-  return students.flatMap(({ id, firstName, lastName }, at) => {
-    const [from, to] = [was[at] ?? '', now[at] ?? ''];
-    return from === to ? [] : [{ id, name: `${firstName} ${lastName}`.trim(), from: from || '—', to: to || '—' }];
+  const [was, now] = [gradesUnder(classId, null), gradesUnder(classId, scale)];
+  if (!was || !now || was.of.style === 'proficiency') return [];
+  return readStudents(classId, 'lastName').flatMap(({ id, firstName, lastName }) => {
+    const [from, to] = [was.course(id).letter, now.course(id).letter];
+    return from === to ? [] : [{ id, name: `${firstName} ${lastName}`.trim(), from: from ?? '—', to: to ?? '—' }];
   });
 }

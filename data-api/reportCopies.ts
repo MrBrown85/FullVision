@@ -1,11 +1,9 @@
-// The copies kept of the reports that were printed: each student's pages as they went home, on the account and on this
-// device. Today's app reads and makes the same ones.
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
+// The copies kept of the reports that were printed: each student's pages as they went home. They come when one is opened.
 import { ReportIssues } from '../shared/report-copies.ts';
+import type { CopyId } from '../layer/ids.ts';
+import { kept } from './changes.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
 
 type CopyPaper = 'letter' | 'legal';
 
@@ -30,29 +28,6 @@ export interface Copy extends CopyListed {
   readonly students: readonly PrintedPages[];
 }
 
-const termOf = (report: number): string => `term-${report}`;
-
-/** What was printed of this report, the newest first. */
-export const readCopies = kept((classId: ClassId, report: string): readonly CopyListed[] =>
-  ReportIssues.list(classId, termOf(Number(report))).map(entry => ({
-    id: entry.id,
-    name: ReportIssues.label(entry),
-  })),
-);
-
-/** Asks the account for the copies made on other computers. */
-export async function loadCopies(classId: ClassId): Promise<void> {
-  if (await ReportIssues.sync(classId)) noteChoice();
-}
-
-/** What a student's pages come to. The day in "As of" is left out, so another day alone is no change. */
-export const markOfPages = (html: string): string => ReportIssues.hash(html);
-
-/** Each student's, in the last copy they were printed in. */
-export const readPrinted = kept((classId: ClassId, report: string): Readonly<Record<StudentId, string | undefined>> =>
-  ReportIssues.printedHashes(classId, termOf(Number(report))),
-);
-
 export interface ToKeep {
   readonly classId: ClassId;
   readonly report: number;
@@ -63,43 +38,68 @@ export interface ToKeep {
   readonly students: readonly PrintedPages[];
 }
 
+/** What a copy made here starts with. Today's app shows it too. */
+const OWN_LOOKS = 'data-own-looks';
+
+export { OWN_LOOKS };
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page hands back the id it was given
+const asCopy = (id: string): CopyId => id as CopyId;
+
+const nameOf = (printedAt: string): string => ReportIssues.label({ issuedAt: printedAt });
+
+/** What was printed of this report, the newest first. */
+export const readCopies = kept((classId: ClassId, report: string): readonly CopyListed[] =>
+  layer()
+    .printed.copies(classId, Number(report))
+    .map(({ id, printedAt }) => ({ id, name: nameOf(printedAt) })),
+);
+
+/** The list comes with the class. */
+export const loadCopies = async (_classId: ClassId): Promise<void> => undefined;
+
+/** What a student's pages come to. The day in "As of" is left out, so another day alone is no change. */
+export const markOfPages = (html: string): string => ReportIssues.hash(html);
+
+/** Each student's, in the last copy they were printed in. */
+export const readPrinted = kept((classId: ClassId, report: string): Readonly<Record<StudentId, string | undefined>> =>
+  Object.fromEntries(
+    [...layer().printed.last(classId, { report: Number(report) })].map(([id, { hash }]) => [id, hash]),
+  ),
+);
+
 /** Keeps a copy of what has just printed. Answers with its id. */
-export async function keepCopy(copy: ToKeep): Promise<string> {
-  const saved = await ReportIssues.issue({
-    cid: copy.classId,
-    termId: termOf(copy.report),
-    termLabel: copy.reportName,
-    paper: copy.paper,
-    form: { one: copy.setup },
-    students: copy.students.map(({ studentId, name, sheets, html }) => ({ sid: studentId, name, sheets, html })),
-  });
-  noteChoice();
-  return textOf(fieldsOf(saved.entry)['id']);
+export async function keepCopy({ classId, report, paper, students }: ToKeep): Promise<string> {
+  const pages = students.map(({ studentId, sheets, html }) => ({
+    student: studentId,
+    sheets,
+    hash: markOfPages(html),
+    pages: html,
+  }));
+  return Promise.resolve(layer().printed.keep(classId, { report, paper }, pages).id);
 }
 
 /** Takes a copy away: what it was made of didn't print. */
-export function dropCopy(classId: ClassId, id: string): void {
-  ReportIssues.remove(classId, id).catch(reportError);
-  noteChoice();
-}
+export const dropCopy = (classId: ClassId, id: string): void => void layer().printed.remove(classId, asCopy(id));
 
-/** What a copy made here starts with. Today's app shows it too. */
-export const OWN_LOOKS = 'data-own-looks';
-
-/** Null when it is on another device and can't be fetched now. */
+/** Null when it can't be fetched now. */
 export async function openCopy(classId: ClassId, id: string): Promise<Copy | null> {
-  const found: unknown = await ReportIssues.load(id, classId);
-  if (!found) return null;
-  const copy = fieldsOf(found);
-  const students = listOf(copy['students']).map(row => {
-    const { sid, name, sheets, html } = fieldsOf(row);
-    return { studentId: toStudentId(sid), name: textOf(name), sheets: Number(sheets) || 1, html: textOf(html) };
-  });
+  const { printed, things } = layer();
+  const reports = new Set(things.list(classId, 'printed').map(({ report }) => report ?? 0));
+  const copy = [...reports].flatMap(report => printed.copies(classId, report)).find(each => each.id === id);
+  const pages = copy && (await printed.open(classId, copy.id).catch(() => null));
+  if (!copy || !pages) return null;
+  const students = copy.students.map(({ student, sheets }) => ({
+    studentId: student,
+    name: '',
+    sheets: sheets || 1,
+    html: pages.get(student) ?? '',
+  }));
   const isOwn = students.every(({ html }) => html.includes(OWN_LOOKS));
   return {
     id,
-    name: ReportIssues.label({ issuedAt: textOf(copy['issuedAt']) }),
-    paper: copy['paper'] === 'legal' ? 'legal' : 'letter',
+    name: nameOf(copy.printedAt),
+    paper: copy.paper,
     looks: isOwn ? '' : (await import('../shared/report-old-look.ts')).OLD_LOOK,
     students,
   };

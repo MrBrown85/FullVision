@@ -1,12 +1,17 @@
-// Grades as the class shows them. All of it comes from shared/calc.ts, in the class's grading style: a screen draws these
+// Grades as the class shows them. All of it comes from layer/grades, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
+import { cellOf, givenOn } from '../layer/grades/cell.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { overallShown } from '../layer/grades/overall.ts';
+import { readingsOn } from '../layer/grades/reading.ts';
+import { classWord, NONE } from '../layer/grades/words.ts';
+import { MOST_CREDIT } from '../layer/limits.ts';
+import { DIBELS_LEVELS } from '../shared/constants.ts';
 import { kept, keptForStudent } from './changes.ts';
-import { fieldsOf, handBack, numberOf, oneOf, textOf } from './check.ts';
+import { basisOf, classGrades, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { assessmentCellValue, levelWord, studentGradeSummary, viewedReportTerm } from '../shared/calc.ts';
-import { isGradedSeparately } from '../shared/data-scoring.ts';
-import { pieceOf } from './piece.ts';
+import { isSeparate } from './separate.ts';
 
 /** A grade's words, and the level from 0 to 4 its colour comes from (0: none). */
 export interface Shown {
@@ -15,10 +20,6 @@ export interface Shown {
 }
 
 const KINDS = ['none', 'level', 'points', 'complete', 'incomplete', 'missing', 'excused', 'dibels'] as const;
-const STATUS_KINDS: Readonly<Record<string, string>> = { NS: 'missing', EXC: 'excused' };
-
-/** A reading benchmark's level by its colour: Above, Core, Strategic, Intensive. */
-const READINGS = ['intensive', 'strategic', 'core', 'above'] as const;
 
 export interface CellShown extends Shown {
   readonly kind: (typeof KINDS)[number];
@@ -35,15 +36,38 @@ export interface CellShown extends Shown {
   readonly separate: boolean;
 }
 
-/** The two halves of "3.3 · 78%", which a narrow column stacks. */
-const linesOf = (text: string): readonly string[] => text.split(' · ');
-
 /** The student's grade in the class, for the term on screen: IE or No Letter Grade where that report says so. '' when they
     have none yet. */
 export const readGrade = kept((classId: ClassId, studentId: StudentId): Shown => {
-  const grade = fieldsOf(studentGradeSummary(classId, studentId, viewedReportTerm(classId)));
-  return { text: textOf(grade['text']), level: numberOf(grade['level']) ?? 0 };
+  const grades = classGrades(classId);
+  return grades ? overallShown(grades, studentId, basisOf(classId, studentId)) : { text: '', level: 0 };
 });
+
+/** A reading benchmark's level by its colour: Above, Core, Strategic, Intensive. */
+const READINGS = ['intensive', 'strategic', 'core', 'above'] as const;
+
+const WORDS = { none: NONE, missing: 'M', excused: 'EXC', complete: '✓', incomplete: '✗' } as const;
+
+type Own = Pick<CellShown, 'kind' | 'text' | 'level'> & Partial<CellShown>;
+
+function readingShown(grades: Grades, studentId: StudentId, piece: Piece): Own {
+  const latest = readingsOn(grades, studentId, piece).at(-1);
+  if (!latest) return { kind: 'dibels', text: NONE, level: 0 };
+  return { kind: 'dibels', text: DIBELS_LEVELS[latest.level].label, level: READINGS.indexOf(latest.level) + 1 };
+}
+
+function shownOf(grades: Grades, studentId: StudentId, piece: Piece): Own {
+  const cell = cellOf(grades, studentId, piece);
+  const { kind } = cell;
+  if (kind === 'none' && piece.scoring === 'reading') return readingShown(grades, studentId, piece);
+  if (kind === 'points') {
+    const { points, outOf, level, text } = cell;
+    return { kind, text, level, outOf, outOfRange: points > (outOf ?? piece.outOf) * MOST_CREDIT };
+  }
+  if (kind !== 'level') return { kind, text: WORDS[kind], level: 0 };
+  const { value, level, text } = cell;
+  return { kind, text, level, word: classWord(grades.of, level), outOfRange: value > 4 };
+}
 
 const NOTHING: CellShown = {
   kind: 'none',
@@ -59,36 +83,31 @@ const NOTHING: CellShown = {
 
 /** What the Gradebook shows for one student on one assessment. */
 export const readCellShown = keptForStudent(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown => {
-    const piece = pieceOf(classId, assessmentId);
-    if (!piece) return NOTHING;
-    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
-    const kind = oneOf(STATUS_KINDS[textOf(cell['status'])] ?? cell['mark'] ?? cell['kind'], KINDS) ?? 'none';
-    const text = textOf(cell['text']);
-    const level = numberOf(cell['level']) ?? 0;
-    const reading = oneOf(fieldsOf(cell['dibels'])['level'], READINGS);
-    return {
-      kind,
-      text,
-      lines: linesOf(text),
-      level: reading ? READINGS.indexOf(reading) + 1 : level,
-      word: kind === 'level' ? textOf(levelWord(classId, level)) : '',
-      late: cell['late'] === true,
-      outOf: numberOf(cell['outOf']),
-      outOfRange: cell['outOfRange'] === true,
-      separate: Boolean(isGradedSeparately(handBack(piece), studentId)),
-    };
-  },
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): CellShown =>
+    onPiece(classId, assessmentId, NOTHING, (grades, piece) => {
+      const shown = shownOf(grades, studentId, piece);
+      return {
+        ...NOTHING,
+        ...shown,
+        lines: shown.text.split(' · '), // the two halves of "3.3 · 78%", which a narrow column stacks
+        late: grades.mark(studentId, piece).status === 'late',
+        separate: isSeparate({ classId, studentId, assessmentId }),
+      };
+    }),
 );
 
 /** The grade kept under Missing or Excused, as the class shows it. '' for none. */
 export const readKeptText = keptForStudent(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): string => {
-    const piece = pieceOf(classId, assessmentId) ?? {};
-    const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece), true));
-    return cell['kind'] === 'none' || cell['kind'] === 'dibels' ? '' : textOf(cell['text']);
-  },
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): string =>
+    onPiece(classId, assessmentId, '', (grades, piece) => {
+      const given = givenOn(grades, studentId, piece);
+      if (given.kind === 'level' || given.kind === 'points') return given.text;
+      return given.kind === 'complete' || given.kind === 'incomplete' ? WORDS[given.kind] : '';
+    }),
 );
 
 /** "Proficient". '' in a class that shows no level words. */
-export const levelWordIn = (classId: ClassId, level: number): string => textOf(levelWord(classId, level));
+export function levelWordIn(classId: ClassId, level: number): string {
+  const grades = classGrades(classId);
+  return grades ? classWord(grades.of, level) : '';
+}

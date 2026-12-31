@@ -59,9 +59,8 @@ export async function putFile(url, bytes, type = 'image/jpeg') {
 /** What a link to a file opens. */
 export const fileAt = url => files.get(url);
 
-/** As the servers are once they are switched over. Here the new schema has the name it takes in the end. */
+/** Here the new schema has the name it takes in the end. */
 const data = dataOf(
-  'new',
   { call: (sql, params) => asLogin('fv_student_submit', sql.replaceAll('student_new.', 'student_submit.'), params) },
   bucket,
 );

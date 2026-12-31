@@ -152,23 +152,6 @@ interface CpKept {
   uses: number;
 }
 
-/** A server row of the comment-template table. */
-interface CpServerRow {
-  id: string;
-  text: string;
-  slots?: string[];
-  condition?: Partial<CpCondition>;
-  uses?: number;
-}
-
-/** What a window.v2 comment-template call resolves with. */
-interface CpV2Res {
-  data?: CpServerRow[] | CpServerRow;
-}
-
-/** A window.v2 comment-template call. */
-type CpV2Fn = (...args: unknown[]) => Promise<CpV2Res | null | undefined>;
-
 /** The suggestions kept on this device for a class's report. */
 interface CpState {
   by: Record<string, { name: string; items: CpSuggestion[] }>;
@@ -191,13 +174,4 @@ interface CpReview {
   left: Array<{ text: string; reason: string }>;
   done: boolean;
   status: string;
-}
-
-/** What the sheet is opened for. */
-interface CpSheetIn {
-  cid: string;
-  termId: string;
-  order?: Array<string | number>;
-  course?: string;
-  total?: number;
 }

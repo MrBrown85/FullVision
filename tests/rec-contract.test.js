@@ -7,21 +7,10 @@
  * and tried again.
  */
 import { appSource } from './helpers/app-source.js';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
-import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { openStudentPage } from './helpers/student-page-context.js';
-import {
-  checkFeedback,
-  checkSettings,
-  checkStudentRecording,
-  checkStudentRow,
-  checkTeacherComments,
-  checkTeacherRecording,
-  checkTeamAsking,
-  checkTeamState,
-} from './helpers/rec-contract.js';
+import { checkFeedback, checkStudentRecording, checkStudentRow, checkTeamState } from './helpers/rec-contract.js';
 
 // In a block: a module's const can be declared again when a test loads its file a second time.
 const load = file => runInThisContext('{' + appSource(file) + '\n}', { filename: file });
@@ -161,134 +150,6 @@ describe('RecData (student), a live half through the seam', () => {
   });
 });
 
-describe('RecordingData (teacher), Demo Mode', () => {
-  let wasDemo;
-  beforeAll(() => {
-    wasDemo = window.isDemoMode;
-    load('shared/seed-data.js');
-    load('shared/seed-recordings.ts');
-  });
-  afterAll(() => {
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
-  beforeEach(() => {
-    window.isDemoMode = () => true;
-    Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
-    localStorage.clear();
-    CURRICULUM_INDEX = newBankIndex(['SCI8']);
-    seedIfNeeded();
-  });
-  it('every seeded recording and its comments, in the seam’s shape', () => {
-    const items = JSON.parse(localStorage.getItem('gb-student-recordings-sci8')).items;
-    expect(items.length).toBeGreaterThan(1);
-    for (const i of items) {
-      const rec = RecordingData.of('sci8', i.aid, i.sid);
-      checkTeacherRecording(rec);
-      expect(RecordingShape.recording(rec)).toMatchObject(rec);
-      checkTeacherComments(RecordingData.comments('sci8', i.aid, i.sid));
-      checkSettings(RecordingData.settings('sci8', i.aid));
-    }
-    expect(typeof RecordingData.minutes('sci8', items[0].aid)).toBe('number');
-  });
-  it('sync and saveSettings do nothing in Demo Mode', async () => {
-    window.RecordingDataLive = { refresh: vi.fn(), saveSettings: vi.fn() };
-    localStorage.setItem('fv-build-recordings', '1');
-    await RecordingData.sync('sci8', { force: true });
-    await RecordingData.saveSettings('sci8', 'sci8a5', { takes_link: true });
-    expect(window.RecordingDataLive.refresh).not.toHaveBeenCalled();
-    expect(window.RecordingDataLive.saveSettings).not.toHaveBeenCalled();
-    delete window.RecordingDataLive;
-  });
-});
-
-describe('RecordingData (teacher), a live half through the seam', () => {
-  let wasDemo;
-  beforeEach(() => {
-    wasDemo = window.isDemoMode;
-    window.isDemoMode = () => false;
-    localStorage.setItem('fv-build-recordings', '1');
-  });
-  afterEach(() => {
-    window.isDemoMode = wasDemo;
-    localStorage.removeItem('fv-build-recordings');
-    delete window.RecordingDataLive;
-    vi.useRealTimers();
-  });
-  const raw = {
-    assessmentId: 'a1',
-    me: 'e1',
-    members: [{ id: 'e1', name: 'Priya Kaur', initials: 'PK' }],
-    parts: [
-      { id: 'p1', by: 'e1', ms: 1000 },
-      { id: 'p2', by: 'e1', ms: 500, state: 'uploading' },
-    ],
-  };
-  it('puts what of() answers in the shape, leaving out a part still uploading', () => {
-    window.RecordingDataLive = { of: () => raw };
-    const rec = RecordingData.of('c1', 'a1', 'e1');
-    checkTeacherRecording(rec);
-    expect(rec.parts.map(p => p.id)).toEqual(['p1']);
-    expect(rec.status).toBe('sent');
-  });
-  it('sync reads at most every 30 seconds unless forced, and draws again only when something changed', async () => {
-    const refresh = vi.fn(() => Promise.resolve({ changed: true }));
-    window.RecordingDataLive = { refresh };
-    // Set, not spyOn: _invalidateAndRerender is a getter and setter on window (shared/data.ts's module bridge), and
-    // only the setter reaches the module's own calls and any file that imports it.
-    const real = _invalidateAndRerender;
-    const redraw = vi.fn();
-    globalThis._invalidateAndRerender = redraw;
-    try {
-      await RecordingData.sync('c-sync');
-      await RecordingData.sync('c-sync');
-      expect(refresh).toHaveBeenCalledTimes(1);
-      await RecordingData.sync('c-sync', { force: true });
-      expect(refresh).toHaveBeenCalledTimes(2);
-      expect(redraw).toHaveBeenCalledTimes(2);
-      refresh.mockImplementation(() => Promise.reject(new Error('network')));
-      await expect(RecordingData.sync('c-sync', { force: true })).resolves.toBeUndefined();
-    } finally {
-      globalThis._invalidateAndRerender = real;
-    }
-  });
-  it('sync does nothing with the recordings flag off', async () => {
-    localStorage.setItem('fv-build-recordings', '0');
-    const refresh = vi.fn();
-    window.RecordingDataLive = { refresh };
-    await RecordingData.sync('c-off', { force: true });
-    expect(refresh).not.toHaveBeenCalled();
-  });
-  it('a comment save that fails is held, answered by comments(), and tried again until it lands', async () => {
-    vi.useFakeTimers();
-    let fail = 2;
-    const saved = [];
-    window.RecordingDataLive = {
-      comments: () => [],
-      saveComments: (c, a, s, list) =>
-        fail-- > 0 ? Promise.reject(new Error('not_found')) : (saved.push(list), Promise.resolve()),
-    };
-    const list = [{ id: 'k1', at: 1000, crit: null, text: 'Clear opening.' }];
-    await RecordingData.saveComments('c1', 'a1', 'e1', list);
-    expect(RecordingShape.unsaved('c1', 'a1', 'e1')).toBe(true);
-    expect(RecordingData.comments('c1', 'a1', 'e1')).toEqual(list);
-    await vi.advanceTimersByTimeAsync(RecordingShape.WAITS[0]);
-    expect(saved).toEqual([]);
-    await vi.advanceTimersByTimeAsync(RecordingShape.WAITS[1]);
-    expect(saved).toEqual([list]);
-    expect(RecordingShape.unsaved('c1', 'a1', 'e1')).toBe(false);
-  });
-  it('saveSettings goes to the live half, and is refused plainly when there is none', async () => {
-    await expect(RecordingData.saveSettings('c1', 'a1', { takes_link: true })).rejects.toThrow('not_ready');
-    const saveSettings = vi.fn(() => Promise.resolve());
-    window.RecordingDataLive = { saveSettings };
-    await RecordingData.saveSettings('c1', 'a1', { takes_link: true });
-    expect(saveSettings).toHaveBeenCalledWith('c1', 'a1', { takes_link: true });
-  });
-});
-
 describe('TeamData and TeamRequests, Demo Mode', () => {
   it('TeamData.get answers every preset in the seam’s shape', async () => {
     for (const preset of ['none', 'started', 'waiting', 'ok', 'refused', 'closed', 'sent']) {
@@ -296,24 +157,5 @@ describe('TeamData and TeamRequests, Demo Mode', () => {
       ctx.TeamData.demo(preset);
       checkTeamState(await ctx.TeamData.get('demo-fair'));
     }
-  });
-  it('TeamRequests.asking carries askedAt, and an answer with another askedAt is refused as changed', async () => {
-    window.isDemoMode = () => true;
-    Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
-    localStorage.clear();
-    localStorage.setItem('fv-build-workTogether', '1');
-    CURRICULUM_INDEX = newBankIndex(['SCI8']);
-    seedIfNeeded();
-    const pieces = await TeamRequests.asking('sci8');
-    expect(pieces.length).toBeGreaterThan(0);
-    pieces.forEach(checkTeamAsking);
-    const g = pieces[0].groups[0];
-    await expect(TeamRequests.answer('sci8', pieces[0].assessmentId, g.id, 'ok', 'then')).rejects.toMatchObject({
-      code: 'changed',
-    });
-    await expect(TeamRequests.answer('sci8', pieces[0].assessmentId, g.id, 'ok', g.askedAt)).resolves.toMatchObject({
-      ok: true,
-    });
-    localStorage.clear();
   });
 });

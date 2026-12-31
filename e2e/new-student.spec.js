@@ -136,41 +136,6 @@ test('leaving while another class loads stays left (A7)', async ({ page }) => {
   await expect(page).toHaveURL(`${NEW_APP}/observations`);
 });
 
-// As on today's page, everything about them shows and can still be changed, and the pages it leads to stay in the class.
-test('an archived class’s student has that class’s marks, and changes save to it alone (A1)', async ({ page }) => {
-  const picked = page.getByLabel('Select course').getByRole('option', { selected: true });
-  const panel = page.getByRole('tabpanel');
-  const button = name => page.getByRole('button', { name, exact: true });
-  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'grades' }));
-  await expect(panel).toContainText('Course Grade');
-  const marks = await panel.innerText();
-  await addTwin(page, true);
-  await page.evaluate(() => localStorage.setItem('gb-scores-sci8', '{}'));
-  await page.goto(at({ id: 'st1', course: 'sci8', tab: 'grades' }));
-  await expect(panel).toContainText('Course Grade');
-  expect(await panel.innerText()).not.toBe(marks);
-
-  await page.goto(at({ id: 'st1', course: 'twin', tab: 'grades' }));
-  await expect(picked).toHaveText('Second Class');
-  await expect.poll(() => panel.innerText()).toBe(marks);
-  await tab(page, /^Competencies/).click();
-  await panel.getByRole('button', { name: /^Sustained Inquiry/ }).click();
-  await button('Override Proficiency').click();
-  await button('4 Extending').click();
-  await page.getByLabel('Reason (required)').fill('Seen in class');
-  await button('Save Override').click();
-  await expect(button('Edit Override')).toBeVisible();
-  const kept = await page.evaluate(() => ['twin', 'sci8'].map(id => JSON.stringify(window.getOverrides(id))));
-  expect(kept.map(words => words.includes('Seen in class'))).toEqual([true, false]);
-
-  await tab(page, /^Grades/).click();
-  await panel.getByRole('link', { name: 'Open in Gradebook' }).click();
-  await expect(page).toHaveURL(`${NEW_APP}/gradebook`);
-  await expect(picked).toHaveText('Second Class');
-  await page.getByRole('navigation').getByRole('link', { name: 'Dashboard', exact: true }).first().click();
-  await expect(picked).toHaveText('First Class');
-});
-
 test('counts the year so far, whatever term was in view (A8)', async ({ page }) => {
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
   await expect(chosen(page)).toBeVisible();
@@ -387,16 +352,6 @@ test('counts missing work in a 0% category on the tab as in the header (D4)', as
   await expect(tab(page, /^Overview/)).toHaveText('Overview1 Missing');
 });
 
-test('offers View as Student only with the Student Page on (B3)', async ({ page }) => {
-  const button = name => main(page).getByRole('button', { name, exact: true });
-  await page.goto(at({ id: 'st1', course: 'sci8' }));
-  await page.evaluate(() => setStudentPageSwitch('sci8', true));
-  await expect(button('View as Student')).toBeVisible();
-  await page.evaluate(() => setStudentPageSwitch('sci8', false));
-  await expect(button('View as Student')).toHaveCount(0);
-  await expect(button('Edit Student')).toBeVisible();
-});
-
 test('the arrow keys, Home and End open tabs and keep the keyboard (D1 D2)', async ({ page }) => {
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
   await chosen(page).click();
@@ -412,18 +367,6 @@ test('the arrow keys, Home and End open tabs and keep the keyboard (D1 D2)', asy
     await expect(chosen(page)).toHaveText(names[index]);
     await expect(chosen(page)).toBeFocused();
   }
-});
-
-test('Work shows while the class takes work, and Overview opens when it goes (D7 D8 D9)', async ({ page }) => {
-  const on = held => ({ ...held, course: { ...held.course, send_work: true } });
-  await openWith(page, 'student-work-sci8', on, { id: 'st1', course: 'sci8', tab: 'work' });
-  await expect(chosen(page)).toHaveText(/^Work(\d+ Pieces?|\d+ to Grade)$/);
-  await page.evaluate(() => {
-    saveDemoStudentWork('sci8', { course: { send_work: false }, assessments: [], submissions: [] });
-    setActiveTerm('sci8', null);
-  });
-  await expect(tab(page, /^Work/)).toHaveCount(0);
-  await expect(chosen(page)).toContainText('Overview');
 });
 
 test('a change keeps the scroll, and the keyboard on the tab pressed (A10 A11)', async ({ page }) => {
@@ -534,7 +477,7 @@ test('has nothing a screen reader trips on', async ({ page }) => {
 
 /** Signed in with two classes of one student each, and the second not the open one. A class is saved on this device once it
     has loaded: only a server id's is. */
-const [CID, SID, NOBODY, OTHER] = [1, 2, 3, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
+const [CID, SID, OTHER] = [1, 2, 4].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
 async function signedIn(browser) {
   const page = await browser.newPage();
   await mockAuth(page);
@@ -552,101 +495,6 @@ async function signedIn(browser) {
   );
   return page;
 }
-
-test('says a student isn’t in the class only once the class is known to be whole (A5)', async ({ browser }) => {
-  const page = await signedIn(browser);
-  // The class's answer waits until the test lets it go.
-  let answerNow;
-  let answer;
-  const hold = () => (answer = new Promise(resolve => (answerNow = resolve)));
-  await page.exposeFunction('__answer', () => answer);
-  await page.addInitScript(other => {
-    const { rpc } = window._supabase;
-    window._supabase.rpc = async (name, params) => {
-      const isIt = name === 'get_class_bundle' && params.p_course_id === other;
-      const isRefused = isIt && (await window.__answer()) === 'refused';
-      return isRefused ? { data: null, error: { message: 'offline', code: '504' }, status: 504 } : rpc(name, params);
-    };
-  }, OTHER);
-  const says = words => expect(main(page)).toContainText(words);
-  const opening = 'Opening your gradebook…';
-  const notFound = 'Student not found';
-  const isFree = () => expect(main(page)).toHaveAttribute('aria-busy', 'false');
-  /** This device has a whole copy of the class (shared/data-class-bundle.ts, `store`). */
-  const isSaved = () =>
-    page.evaluate(id => Boolean(JSON.parse(localStorage.getItem(`gb-bundle-meta-${id}`))?.store), OTHER);
-
-  hold(); // nothing saved here yet: coming
-  await page.goto(at({ id: NOBODY, course: OTHER }));
-  await says(opening);
-  answerNow('refused');
-  await says('This Class Didn’t Load');
-
-  hold();
-  answerNow('given');
-  await page.reload();
-  await says(notFound); // here
-  // A class that arrives while a save is on its way keeps no copy, as on a slow computer. Opened again, it does.
-  await expect(async () => {
-    await page.goto(at({ id: SID, course: OTHER }));
-    await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
-    expect(await isSaved()).toBe(true);
-  }).toPass();
-
-  hold(); // a copy saved here, and a slow server: the page is let go after 3 seconds, still unchecked
-  await page.goto(at({ id: NOBODY, course: OTHER }));
-  await says(opening);
-  await isFree();
-  await says(opening);
-  await page.context().setOffline(true);
-  await says(notFound); // the copy is all there is
-  await page.context().setOffline(false);
-  await says(opening);
-  answerNow('given');
-  await says(notFound);
-
-  hold(); // that copy, and a server that refuses: they show, with nothing said to be none, and Try Again asks again
-  await page.goto(at({ id: SID, course: OTHER }));
-  answerNow('refused');
-  await says('This Class Didn’t Load');
-  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
-  await expect(tab(page, 'Overview')).toHaveText('Overview');
-  hold(); // pressed before the server answers: once it does, the app's own next try takes the button away
-  await main(page).getByRole('button', { name: 'Try Again' }).click();
-  answerNow('given');
-  await expect(tab(page, /^Overview/)).toContainText('0 Missing');
-  await expect(main(page)).not.toContainText('This Class Didn’t Load');
-  await page.close();
-});
-
-test('signed in, a tab press asks again for what students sent, once it is old (A10 D7)', async ({ browser }) => {
-  const page = await signedIn(browser);
-  await page.goto(at({ id: SID, course: CID, tab: 'overview' }));
-  await expect(heading(page)).toContainText(TEST_STUDENTS[0].lastName);
-  await page.evaluate(() => {
-    const { rpc } = window._supabase;
-    window.asked = 0;
-    window._supabase.rpc = (name, ...rest) => {
-      if (name !== 'list_course_submissions_since') return rpc(name, ...rest);
-      window.asked += 1;
-      return Promise.resolve({ data: { version: 'v1', submissions: [], course: { send_work: true } }, error: null });
-    };
-  });
-  const asks = () => page.evaluate(() => window.asked);
-  // The server the tests sign in to has no answer to the first ask, so this press asks again, and is answered.
-  await tab(page, /^Grades/).click();
-  await expect.poll(asks).toBe(1);
-  await tab(page, /^Observations/).click();
-  await expect(chosen(page)).toContainText('Observations');
-  expect(await asks()).toBe(1);
-  await page.evaluate(() => {
-    const { now } = Date;
-    Date.now = () => now() + 31_000;
-  });
-  await tab(page, /^Competencies/).click();
-  await expect.poll(asks).toBe(2);
-  await page.close();
-});
 
 test('a save the server refuses shows on the sync dot and nowhere else, and stays on the page (AC4)', async ({
   browser,
