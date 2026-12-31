@@ -56,7 +56,7 @@ What holds now. It replaces 22 older entries, and parts of three more; `DECISION
 8. Every part prints as the Assessments list does: no boxes, the part's name, a black rule, and grey rules between rows.
 9. **Assessments** holds what were Assignment Grades and Missing Work. One List prints as it always has (Colin: "i don't want that to change"). Only Missing Work lists every missing piece.
 10. **Work Habits** explains itself to a family. Its Student Self-Assessment adds circles to fill in on paper, and nothing is stored.
-11. "Strongest now" in a Both class is the top skill and any that print the same percent **(for Colin)**.
+11. "Strongest now" in a Both class is the top skill and any that print the same percent **(for Colin)**. "Lowest work" is named only when it scored below the best work named. The two lines are of different competencies, so without that an 85% could print as the lowest under an 82% best (Colin, December 31).
 12. In a Proficiency class, Next Steps' second skill goes by the word, not a hidden figure: a report goes by what it prints **(for Colin)**.
 13. Progress in One Area lists DIBELS scores **(for Colin)**.
 14. A Letter class's choice is named "Percent", which is what it prints, not "Score out of 4" **(for Colin)**.
@@ -132,8 +132,8 @@ Every print dialog is drawn in One Print Box.
 1. The year, not the term. Colin: "teachers always grade year-to-date and never in individual, isolated terms." Lines about marks rising say "since the last report" and aren't offered until there is a last report. Missing work is counted year to date.
 2. **The app differs:** six For the Family lines (f69, f71, f89, f279, f412, f496) and one Language Goals line (lg-writing, in `shared/comment-bank/class-lines.ts`) still say "this term". One PE next step (g202) says "the rest of the term".
 3. No shared sentence names a competency by its label (Colin). It uses the skill's own phrase. A teacher's own sentence may use the label.
-4. The strength says where the student is now (Colin): the phrase, with the Ministry scale's words for the level: "is beginning to", "with growing consistency", "consistently", "with depth and complexity".
-5. The best piece backs up the strength. Of pieces tied at the top mark it is one on the strongest competency, then the higher mark, then the newest.
+4. The strength says where the student is now (Colin): the phrase, with the Ministry scale's words for the level: "is beginning to", "with growing consistency", "consistently", "with depth and complexity". Generate calls a skill a strength only on three or more scored pieces, the same as "strongest": one lab had become "pursues a scientific question over weeks" (Colin, December 31). So early in the year a comment may name no strength. The teacher can still add one from Browse.
+5. The best piece is the highest mark as the report prints it: in a Letter or Both class the percent, so an 85% is ahead of an 82% though both are Proficient (Colin, December 31). Of pieces that print the same top mark it is one on the strongest competency, so it backs up the strength, then the higher mark, then the newest.
 6. The best piece names the skill it shows, with one sentence a skill (Colin). It is a skill the piece scored Proficient or above on, never one the comment names elsewhere. A Note for the Report takes its place and is used as written. That sentence counts all of a student's work **(for Colin)**.
 7. A competency that climbed a level or more can be said (Colin): "Maya rose from Developing to Proficient in her ability to …". Only where level words show, and never for the next step's skill.
 8. In an IE comment the plan is the next step. The deadline and the meeting are each required on their own. An IE comment with no plan is flagged "No Next Step" until it is approved **(for Colin)**.

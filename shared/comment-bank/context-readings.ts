@@ -11,6 +11,7 @@ import {
   bestOrderOf,
   bestPieceSkillOf,
   highestFallbackOf,
+  markRank,
   pieceIsTest,
   pieceTitle,
   spreadOf,
@@ -117,7 +118,7 @@ function _workReadings(f: CbFacts) {
   // At a Glance reads too (bestOrderOf).
   const best = bestOrderOf(f);
   const low = f.work.slice().sort(function (a, b) {
-    return a.v - b.v || b.d.localeCompare(a.d);
+    return markRank(f, a) - markRank(f, b) || a.v - b.v || b.d.localeCompare(a.d);
   });
   const top = best[0];
   // The skill the best piece shows, said when it has no note
@@ -137,13 +138,13 @@ function _workReadings(f: CbFacts) {
   // marks spread thinly (spreadOf).
   const tent = tentSkillOf(f);
   const spread = spreadOf(f);
-  const weak = low[0] && top && tenths(low[0].v) < tenths(top.v) ? low[0] : null;
+  const weak = low[0] && top && markRank(f, low[0]) < markRank(f, top) ? low[0] : null;
   // Titles in quotes, the lesson number dropped (the realiser's rule).
   const the = function (w: CbWork) {
     return R.quoteTitle(w.title);
   };
   const weakTwo = low.filter(function (w) {
-    return top && tenths(w.v) < tenths(top.v);
+    return top && markRank(f, w) < markRank(f, top);
   });
   return {
     best,

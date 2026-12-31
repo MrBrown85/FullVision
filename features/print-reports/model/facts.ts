@@ -62,8 +62,17 @@ export function facts(card: ReportCard, choices: CompetencyChoices): readonly Fa
       ? []
       : [{ title, words: `${inWords(named.map(({ name }) => name))} ${named[0]?.now ?? ''}.${work}` }];
   const best = workWords(card, workUnder(highest), 'best');
-  // A piece named as best is not named again as lowest: a rubric can put one at both ends.
-  const others = workUnder(lowest).filter(id => !best.pieces.some(piece => piece.id === id));
+  // Lowest work is only what ranks and prints below the best work named. The two lines are of different competencies, so
+  // all that is left under the lowest can be better work.
+  const figureOf = (piece?: ReportWork) => piece && (piece.percent || markText(card, piece));
+  const last = Math.max(...best.pieces.map(({ id }) => card.bestFirst.indexOf(id)));
+  const others = workUnder(lowest).filter(id => {
+    const piece = card.work.find(each => each.id === id);
+    return (
+      !best.pieces.length ||
+      (piece && card.bestFirst.indexOf(id) > last && figureOf(piece) !== figureOf(best.pieces[0]))
+    );
+  });
   return [
     ...(differ || card.gradingStyle === 'letter' ? lineOf('Strongest now:', highest, best.words) : []),
     ...(differ ? lineOf('Next focus:', lowest, workWords(card, others, 'lowest').words) : []),
