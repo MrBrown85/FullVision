@@ -21,6 +21,3 @@ export function bumpGradeData(onlyStudent?: string) {
   anyGradeAt = gradeVersion;
   studentAt.clear();
 }
-
-// The bridge: tests ask for it by name.
-Object.assign(window, { bumpGradeData });
