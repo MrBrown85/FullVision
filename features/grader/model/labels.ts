@@ -76,6 +76,7 @@ export const LABELS = {
   returnNextTip: 'Return, then the next student (Ctrl+Enter or ⌘+Enter)',
   emptyTip: 'Nothing is graded yet.',
   returnUnassessed: 'Return This Grade Now?',
+  returnAnyway: 'Return Anyway',
   revisedTip: 'The revision isn’t graded yet.',
   draft: 'Draft',
   draftSaid: 'Saved. Not returned yet.',

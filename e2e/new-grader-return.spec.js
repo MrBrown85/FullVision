@@ -507,6 +507,50 @@ test('Show counts who waits, keeps ‹ and › to them, and goes back to All whe
   await expect(show(page)).toHaveText(all);
 });
 
+test('with a criterion blank every way to return asks first, going back returns nothing, and Return Anyway returns it (L5 Q11)', async ({
+  page,
+}) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  // Pressed again, a level comes off.
+  await card(page, FIRST).getByRole('group', { name: 'Level' }).locator('[aria-pressed=true]').first().click();
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+  const graded = (await saved(page, HANNAH, RUBRIC)).scores;
+  const returnAll = async () => {
+    await show(page).click();
+    await page.getByRole('menuitem', { name: 'Return 1 Graded' }).click();
+  };
+  for (const press of [
+    () => returnNext(page).click(),
+    () => page.keyboard.press('ControlOrMeta+Enter'),
+    () => fromMenu(page, 'Return'),
+    returnAll,
+  ]) {
+    await press();
+    await expect(question(page)).toContainText('Variable Identification isn’t scored yet.');
+    await answer(page, 'Cancel');
+    await expect(question(page)).toHaveCount(0);
+    await expect(nameShown(page)).toHaveText(HANNAH);
+  }
+  await openGradebook(page);
+  await openGrader(page, HANNAH, RUBRIC);
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+
+  await returnNext(page).click();
+  await answer(page, 'Return Anyway');
+  await expect(nameShown(page)).toHaveText(SAM);
+  // Sam's has every criterion, so it goes with no question.
+  await draft(page);
+  await returnNext(page).click();
+  await expect(question(page)).toHaveCount(0);
+  await openGradebook(page);
+  for (const who of [HANNAH, SAM]) {
+    await openGrader(page, who, RUBRIC);
+    await expect(foot(page).getByRole('button', { name: /^Returned [A-Z]/ })).toBeVisible();
+    await grader(page).getByRole('button', { name: 'Done' }).click();
+  }
+  expect((await saved(page, HANNAH, RUBRIC)).scores).toEqual(graded);
+});
+
 test('Return N Graded asks, names who gets one, and returns them (Q17 Q18 A18)', async ({ page }) => {
   await openGrader(page, HANNAH, RUBRIC);
   await draft(page);
@@ -570,6 +614,8 @@ test('a group’s Take Back asks first, naming them (Q12 Q23)', async ({ page })
   await level(page, 'Research Quality', 'Proficient').click();
   // Its work is a recording, so Return says how many it goes to.
   await fromMenu(page, 'Return 8');
+  // Two of its three criteria are blank.
+  await answer(page, 'Return Anyway');
   await fromMenu(page, 'Take Back');
   await expect(question(page)).toContainText(/Take Back \d Grades\?/);
   await expect(question(page)).toContainText('Noor');

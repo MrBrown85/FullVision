@@ -35,6 +35,32 @@
   min-width: 0;
 }
 
+/* A group's has the students its grade goes to on a second line, as the title has what it counts as. */
+@media (min-width: 601px) {
+  .whose[data-group] {
+    display: grid;
+    /* The names give way, and never the group's own or its count. */
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    gap: 0 var(--space-2);
+    min-width: min-content;
+  }
+
+  .whose[data-group] > div {
+    grid-column: 1 / 4;
+  }
+}
+
+/* The names have the room they need, up to this. */
+@media (min-width: 901px) {
+  .bar:has(.whose[data-group]) {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(min-content, 1fr);
+  }
+
+  .who:has(.whose[data-group]) {
+    max-width: min(640px, 55vw);
+  }
+}
+
 .count {
   flex: none;
   color: var(--text-2);
@@ -276,6 +302,20 @@
     max-width: 100%;
     font-size: var(--text-lg);
     line-height: 22px;
+  }
+
+  /* A group's name is short, and its students are beside it. */
+  .whose[data-group] > .name {
+    grid-column: 1;
+    font-size: var(--text-md);
+  }
+
+  .whose[data-group] > .count {
+    grid-area: 2 / 1;
+  }
+
+  .whose[data-group] > div {
+    grid-area: 1 / 2;
   }
 
   .printed,
