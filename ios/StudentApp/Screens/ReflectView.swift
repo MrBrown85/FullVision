@@ -18,7 +18,7 @@ struct ReflectView: View {
           DidNotLoad(title: "Reflections Not Loaded") { await session.reflections?.read() }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-          ProgressView("Loading Reflections…").frame(maxWidth: .infinity, maxHeight: .infinity)
+          LoadingScreen("Loading Reflections", lines: .student)
         }
       }
       .background(Color.page)

@@ -17,7 +17,7 @@ struct BulletinsView: View {
         } else if session.bulletins?.failed == true {
           DidNotLoad(title: "Bulletins Not Loaded") { await session.bulletins?.read() }
         } else {
-          ProgressView("Loading Bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity)
+          LoadingScreen("Loading Bulletins", lines: .student)
         }
       }
       .background(.white)

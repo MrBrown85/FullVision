@@ -8,7 +8,7 @@ struct BulletinsView: View {
   let model: Bulletins?
 
   var body: some View {
-    if let model { BulletinFeedView(model: model) } else { ProgressView() }
+    if let model { BulletinFeedView(model: model) } else { LoadingScreen("Loading Bulletins", lines: .teacher) }
   }
 }
 
@@ -65,7 +65,7 @@ private struct BulletinFeedView: View {
       if let feed, feed.state != .coming || !feed.bulletins.isEmpty {
         bulletins(feed).transition(.opacity)
       } else {
-        ProgressView("Loading Bulletins…").frame(maxWidth: .infinity, maxHeight: .infinity).transition(.opacity)
+        LoadingScreen("Loading Bulletins", lines: .teacher).transition(.opacity)
       }
     }
     .animation(.smooth(duration: 0.2), value: feed == nil || feed?.state == .coming)
