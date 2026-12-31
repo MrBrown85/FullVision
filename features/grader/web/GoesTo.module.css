@@ -46,5 +46,10 @@
 @media (max-width: 600px) {
   .line {
     font-size: var(--text-xs);
+    line-height: 14px;
+  }
+
+  .more {
+    font-weight: 500;
   }
 }

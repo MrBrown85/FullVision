@@ -42,7 +42,17 @@
     /* The names give way, and never the group's own or its count. */
     grid-template-columns: max-content max-content minmax(0, 1fr);
     gap: 0 var(--space-2);
+    /* Down to its own name and count, before what follows it shortens. */
+    flex-shrink: 1000000;
     min-width: min-content;
+  }
+
+  .whose[data-group] ~ .printed,
+  .whose[data-group] ~ .needs {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .whose[data-group] > div {
@@ -304,18 +314,29 @@
     line-height: 22px;
   }
 
-  /* A group's name is short, and its students are beside it. */
-  .whose[data-group] > .name {
-    grid-column: 1;
-    font-size: var(--text-md);
+  /* A group has a line more, as tall in all: its students have the whole width. */
+  .who:has(.whose[data-group]) {
+    grid-template-rows: 16px 14px 16px;
   }
 
-  .whose[data-group] > .count {
-    grid-area: 2 / 1;
+  .who:has(.whose[data-group]) > .step,
+  .whose[data-group] {
+    grid-row: 1 / 4;
+  }
+
+  .whose[data-group] > .name {
+    font-size: var(--text-md);
+    line-height: 16px;
   }
 
   .whose[data-group] > div {
-    grid-area: 1 / 2;
+    grid-area: 2 / 1 / 3 / 3;
+  }
+
+  .whose[data-group] > .count {
+    grid-area: 3 / 1;
+    font-size: var(--text-xs);
+    line-height: 16px;
   }
 
   .printed,
