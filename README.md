@@ -46,46 +46,14 @@ The database is Supabase (PostgreSQL) in `ca-central-1`; the live tables and fun
 
 ## Run It
 
-You need Node 24, which `.nvmrc` pins.
-
 ```bash
 git clone https://github.com/MrBrown85/FullVision.git
 cd FullVision
-nvm install
 npm ci
-```
-
-The computer app, in Demo Mode, needs no keys:
-
-```bash
 FV_LAYER=new npx vite --config vite.app.config.mjs
 ```
 
-Open `http://localhost:8350/login.html?demo=1`.
-
-The phone page and the student page:
-
-```bash
-FV_LAYER=new npm run dev
-```
-
-Open `http://localhost:8347/teacher-mobile/` or `http://localhost:8347/s/`. For the help site, run `node scripts/build-help.mjs` first, then open `http://localhost:8347/help/`.
-
-`FV_LAYER=new` picks the data layer fullvision.ca runs on. Without it you get the older one.
-
-## Check a Change
-
-Run only the tests for what you changed. GitHub runs the rest on the pull request.
-
-```bash
-npx vitest run <the test files for your change>
-FV_LAYER=new npx playwright test e2e/<your spec>.spec.js
-npm run typecheck
-npm run check:new
-npm run format:check
-```
-
-The first browser test on a computer needs `npx playwright install`. What each check covers is in [docs/testing.md](docs/testing.md).
+Open `http://localhost:8350/login.html?demo=1`. It needs no keys. The phone page, the student page, the tests and the traps are in [docs/setup.md](docs/setup.md).
 
 ## Release
 
@@ -116,7 +84,8 @@ Work merges into `main`, which deploys nothing. A release is one pull request in
 3. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how it is built
 4. [docs/new-code.md](docs/new-code.md): where code goes, and what may import what
 5. [docs/ROADMAP.md](docs/ROADMAP.md): what is built, and what is open
-6. [docs/decisions/](docs/decisions/README.md): what was decided, and why, one page for each topic
+6. [docs/restore.md](docs/restore.md): what is backed up, and how to bring it back
+7. [docs/decisions/](docs/decisions/README.md): what was decided, and why, one page for each topic
 
 ## License
 

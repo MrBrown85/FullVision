@@ -98,7 +98,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 - **Access.** Nobody signed in has any right on `fv`. The apps call functions in `public` that ask first who is calling and what their place in the class allows (`fv.may`). A visitor can run none of them. `database/tests/access.test.mjs` and `work-access.test.mjs` hold this.
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).
 - **Stored files.** The bucket `work` holds a class's files as `<class>/<file>`, and `student-takes` the pieces of a recording being made. The old buckets stay beside them: `student-photos`, `student-audio`, `work-originals`, `handout-files`, `bulletin-files`, `quiz-pictures`.
-- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `door/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
+- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `door/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are in `database/jobs.sql`.
 - **The old tables.** `fv-move-keep`, the job that kept the two sides the same, is off since December 29 2026. What a device or an older app still saves to the old tables stays there: it is counted, reading only, and entered again by hand (Colin: "Yes, just check"). The old tables are not locked. They are kept until after July 2027 and deleted only on Colin's word.
 - **The old tables' shape.** [`schema.generated.sql`](schema.generated.sql) is the exact live shape of `public` and `student_submit`; CI fails when it drifts. Every table there has RLS, through the `fv_owns_*` functions, and is written only through `public` RPCs. The file leaves out the new database's own functions. [`../schema.sql`](../schema.sql) is a hand-written reading guide to the old tables.
 - **Still in the old tables:** a teacher's account row, which Delete My Account and Restore Account change, and the app icon count sent to a phone while FullVision is closed (`badge-push`).
@@ -158,7 +158,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 - **Files.** A built file is named after its contents, in `bundle/`, and cached for a year, with source maps. Files a page loads by address (Help, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) keep their names ([`decisions/topics/how-we-build.md`](decisions/topics/how-we-build.md)).
 - **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing. `live-site.yml` then checks the live site, and does so every night.
 - **Settings.** The computer app reads the Supabase address and public key from `env.js`, written as it is built (`scripts/new-app-site.mjs`). `netlify/edge-functions/inject-env.js` puts them into the other pages, and gives every page its content policy with a fresh nonce (and the handout frame a policy of its own). `netlify/edge-functions/bundle-not-found.js` stops a missing `bundle/` file's 404 from being cached for a year.
-- **Local.** `FV_LAYER=new npx vite --config vite.app.config.mjs` serves the computer app at `http://localhost:8350`. `FV_LAYER=new npm run dev` serves the phone page and the student page at `http://localhost:8347`. Neither needs keys: `/login.html?demo=1` opens Demo Mode. `npm run dev:local` adds the Supabase settings in `.env`.
+- **Local.** [`setup.md`](setup.md). `npm run dev:local` adds the Supabase settings in `.env`.
 
 ### Service worker
 
@@ -221,6 +221,7 @@ The open class subscribes to its `course_sync_cursor` row and is read again when
 ## Other docs
 
 - [`../README.md`](../README.md): getting started.
+- [`setup.md`](setup.md): a fresh clone to a running app and tests. [`restore.md`](restore.md): what is backed up, and bringing it back.
 - [`../CLAUDE.md`](../CLAUDE.md): the working rules.
 - [`new-code.md`](new-code.md): the rules for `app/`, `features/`, `ui/`, `data-api/`, `door/` and `layer/`.
 - [`data-api.md`](data-api.md), [`../layer/README.md`](../layer/README.md) and [`../database/README.md`](../database/README.md): the door, the data layer and the new tables.
