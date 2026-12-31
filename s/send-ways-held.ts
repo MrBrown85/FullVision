@@ -195,11 +195,13 @@ export const SendWaysHeld = (function () {
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
     var SW = window.SendWriting;
     var off = (!n && !SW.has(send)) || send.busy || SW.waiting(send) || blocked(send, W.piece(send));
+    // A file handed in as it is says Handing In… on its own button (s/send-kept.ts).
+    const mine = n > 0 || SW.has(send) || !send.wordCant;
     return (
       '<div class="sp-send-foot"><button type="button" class="sp-btn sp-btn-primary sp-btn-big sp-send-go" data-act="send-go"' +
       (off ? ' disabled' : '') +
       '>' +
-      SW.labelHtml(late, send.step === 'sending') +
+      SW.labelHtml(late, send.step === 'sending' && mine) +
       '</button></div>'
     );
   }

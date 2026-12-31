@@ -9,8 +9,10 @@ import { layer } from './parts.ts';
 import type { Handin, WorkCell } from './sentWork.ts';
 import { againOf, sentOf } from './sentWork.ts';
 
+/** A group's recording before a link one of them sent. */
 export function recordingIn(cell: WorkCell, isFirst = false): Handin | null {
-  return sentOf(cell, isFirst).find(({ recording, link }) => recording ?? link) ?? null;
+  const all = sentOf(cell, isFirst);
+  return all.find(({ recording }) => recording) ?? all.find(({ link }) => link) ?? null;
 }
 
 const soundsIn = ({ files }: Handin): Handin['files'] => files.filter(({ kind }) => kind === 'audio');
@@ -33,8 +35,9 @@ export interface Raw {
   readonly sent: Handin;
 }
 
-export function rawRecording(cell: Cell): Raw | null {
-  const sent = recordingIn(cell);
+/** `isFirst`: the first try's, while a second is in. */
+export function rawRecording(cell: Cell, isFirst = false): Raw | null {
+  const sent = recordingIn(cell, isFirst);
   return sent?.student ? { owner: sent.student, parts: partsIn(sent), sent } : null;
 }
 
