@@ -14,17 +14,17 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 ## Where things live
 
 - `app/`, `features/`, `ui/`: the computer app.
-- `door/`: the only way a screen reads or saves (`docs/data-api.md`). Screens import `data-api/`; `FV_LAYER=new`, which the live build has, puts `door/` in its place.
-- `layer/`: the data layer (`layer/README.md`). `shared/data*.ts` is the old one.
-- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js`). `layer/student-page/`: a student's page, read into it. `shared/calc.ts`: the old data layer's copy, in no live build; change a rule in both until it goes.
-- `door/sampleClass.json`: Demo Mode's class, the only sample data (`shared/seed-data.js` on the old data layer).
+- `data-api/`: the only way a screen reads or saves (`docs/data-api.md`).
+- `layer/`: the data layer (`layer/README.md`).
+- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js`). `layer/student-page/`: a student's page, read into it.
+- `data-api/sampleClass.json`: Demo Mode's class, the only sample data.
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
 - `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps (Swift; `ios/README.md`).
 - `supabase/functions/`: the edge functions, deployed apart from Netlify.
 - `database/`: the live tables and functions, one file each (`database/README.md`).
 - `database/old/`: the old tables, rebuilt for their tests; their change files are in git (tag `before-lean`). `schema.sql`: a readable snapshot, not a replayable log.
 - `data/bc-curriculum-*.json`: the curriculum bank's source. `scripts/build-curriculum-bank.mjs` builds `curriculum_by_course.json` and `curriculum_data.js`; never edit those by hand.
-- `tests/`: Vitest. `e2e/`: Playwright (`npm run test:e2e`). `e2e-saves/`: saves to a throwaway database (`npm run test:saves:new`). `e2e-live/`: against the live site, after a release.
+- `tests/`: Vitest. `e2e/`: Playwright (`npm run test:e2e`). `e2e-saves/`: saves to a throwaway database (`npm run test:saves`). `e2e-live/`: against the live site, after a release.
 - `GLOSSARY.md`: what each word means.
 - `docs/`: also `ARCHITECTURE.md`, `screens.md` and `plans/`.
 
@@ -32,8 +32,8 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 
 ```bash
 npm test                                             # vitest
-FV_LAYER=new npx vite --config vite.app.config.mjs   # the computer app on :8350, no keys
-FV_LAYER=new npm run dev                             # the phone and student pages on :8347, no keys
+npx vite --config vite.app.config.mjs                # the computer app on :8350, no keys
+npm run dev                                          # the phone and student pages on :8347, no keys
 npm run format:check                                 # prettier; CI enforces it
 ```
 
@@ -46,7 +46,7 @@ Demo Mode (`/login.html?demo=1`) runs with no Supabase. Every feature must work 
 3. **Grades always follow the class's grading style** (Proficiency / Letter / Both), and only `layer/grades/` works one out or words one (`grades.ts`, `overall.ts`, `words.ts`). Never `toFixed` a level, divide points by a total, or word a grade anywhere else.
 4. **Demo Mode is the only sample data.** No Welcome Class, no seeded rows for signed-in teachers.
 5. **Sync failures show only on the sync dot.** No banners, toasts or failed-item lists.
-6. **Client ids:** every id is a UUID made on the device, and the server keeps it (`layer/ids.ts`, `layer/slot.ts`). An id that is not a UUID reaching the database is a bug. Only the old data layer makes local ids and re-keys them.
+6. **Client ids:** every id is a UUID made on the device, and the server keeps it (`layer/ids.ts`, `layer/slot.ts`). An id that is not a UUID reaching the database is a bug.
 7. **Every write is idempotent:** a change has an id made on the device, and `exchange` answers a second send with the first one's outcome; keep that when adding a write. The old tables' write RPCs do it through `p_idempotency_key` (`fv_idem_check`).
 8. **One pull request per landing train; a release is a separate step.** A PR merges only when the required checks `test-and-format`, `browser-tests` and `iphone-app` pass. **Quick checks before a merge, thorough ones after** (Colin, 2026-12-22): a PR gets the unit tests, the browser tests in Chrome and the Swift apps' quick check; Safari runs on main after each merge and nightly, and the long simulator tests after each merge. **Run only the tests for what you changed, then push: the checks do the full sweep, so never run a whole suite on the Mac** (`docs/testing.md`). The Swift checks run on GitHub's Macs. Set auto-merge when it opens and confirm it (`gh pr view N --json autoMergeRequest`). If main's run is red, whoever caused it opens the fix next (check `gh pr list` first). Merging to `main` deploys nothing; a release is one PR into `production`, only when Colin says (each costs a Netlify credit). It ships main if main's latest browser run is green, else the newest green main commit (`git push origin <sha>:refs/heads/release/<sha>`, then `gh pr create --base production --head release/<sha>`). No merge freeze. End commit messages with the session's attribution line.
 9. **Plain language in the UI:** Title Case for labels, headings, buttons and tabs; plain sentences for hints and messages. No jargon without a legend, no all-caps prompts. The rest: `docs/design.md`.
