@@ -50,9 +50,15 @@ export const readTranscripts = kept((classId: ClassId, owner: StudentId, assessm
   const sent: unknown = RecordingData.of(classId, assessmentId, owner);
   return {
     students: linesOf(fieldsOf(sent)['transcript']),
-    own: maker.madeFor({ classId, assessmentId, owner }) ?? linesOf(savedOwn(classId, assessmentId, owner)),
+    own:
+      maker.madeFor({ classId, assessmentId, owner, isFirst: false }) ??
+      linesOf(savedOwn(classId, assessmentId, owner)),
   };
 });
+
+/** The first try's. Only the live data layer keeps it apart from the newest's. */
+export const readFirstTranscripts = (classId: ClassId, owner: StudentId, assessmentId: AssessmentId): Transcripts =>
+  readTranscripts(classId, owner, assessmentId);
 
 /** The class's, on this device. */
 export const readLanguage = kept((classId: ClassId): Language => {
@@ -81,13 +87,17 @@ export async function keepTranscript(
   const { classId, assessmentId } = cell;
   const raw = rawRecording(cell);
   if (!raw || !may(classId, 'edit')) return sayWhy('failed');
-  return maker.keep({ classId, assessmentId, owner: raw.owner }, { by: 'teacher', lang: language, lines });
+  return maker.keep(
+    { classId, assessmentId, owner: raw.owner, isFirst: false },
+    { by: 'teacher', lang: language, lines },
+  );
 }
 
 /** Why one couldn't be made: `code` is shared/transcribe.ts's. */
 export const transcriptFailed = (code: string): string => sayWhy(code);
 
 export const readMaking = maker.now;
-/** Makes the teacher's own, in place of any made before. */
-export const makeTranscript = (cell: Cell, language: Language): Promise<TranscriptMade> => maker.make(cell, language);
+/** Makes the teacher's own, in place of any made before. Here a first try's is the newest's too. */
+export const makeTranscript = (cell: Cell, language: Language, _isFirst: boolean): Promise<TranscriptMade> =>
+  maker.make(cell, language, false);
 export const stopTranscript = maker.stop;

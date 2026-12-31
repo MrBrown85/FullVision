@@ -205,6 +205,7 @@ const QUIET: Door = {
   readStudentWork: () => null,
   didWorkFail: () => false,
   isListHere: () => true,
+  readFirstRecording: () => null,
   readRecording: () => null,
   giveRowLevel: saved,
   lastChange: () => toChangeId('change-1'),

@@ -1,5 +1,5 @@
 /**
- * A save the server refused is not a sign-in that ended (shared/data-server-errors.ts). Guards the saves: one taken for
+ * A save the server refused is not a sign-in that ended (shared/auth-check.ts). Guards the saves: one taken for
  * the other was sent twice and asked the teacher to sign in for nothing.
  * The answers below are PostgREST's and PostgreSQL's own (the first is run 52600189631's), and the
  * codes are those of docs.postgrest.org's error list and of our functions (PT401).
@@ -127,9 +127,5 @@ describe('a refused save and an ended sign-in', () => {
     await outbox.flush();
     expect(outbox.stats()).toMatchObject({ queued: 1, deadLettered: 0, signedOut: true });
   };
-  const WORDS = 'only its words';
-  it.each(Object.keys(ENDED).filter(what => what !== WORDS))('ended, as said by %s: the save waits', waits);
-  // The outbox doesn't know these words and gives the save up, as it did on the phone before the old app went. The old app's
-  // Sign In Again had hidden it. Take .fails off with the fix (offline-queue.ts, _isSessionExpired).
-  it.fails(`ended, as said by ${WORDS}: the save waits`, () => waits(WORDS));
+  it.each(Object.keys(ENDED))('ended, as said by %s: the save waits', waits);
 });

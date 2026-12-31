@@ -10,8 +10,7 @@ struct SharedWork: ViewModifier {
   @State private var open: Opened?
   /// The share on screen, until its sheet has closed.
   @State private var using: String?
-  // Tests hand over a shelf of their own, by path (TeacherAppUITests).
-  private let shelf = SharedShelf(folder: ProcessInfo.processInfo.environment["FV_SHELF"].map { URL(filePath: $0) })
+  private var shelf: SharedShelf { teacher.shelf }
 
   struct Opened: Identifiable {
     let id: String, assessment: String
@@ -23,8 +22,8 @@ struct SharedWork: ViewModifier {
       .task(id: "\(teacher.classID ?? "") \(teacher.version) \(teacher.phase == .open)") { await list() }
       .onChange(of: scene) { if scene == .active { Task { await pickUp() } } }
       .onChange(of: teacher.phase) {
-        if teacher.phase == .open { Task { await pickUp() } }
-        if teacher.phase == .signIn { shelf.forget() }
+        // Closed by the app and not by the teacher, so it stays on the shelf.
+        if teacher.phase == .open { Task { await pickUp() } } else { (using, open) = (nil, nil) }
       }
       .sheet(item: $open) {
         if let using { shelf.drop(using) }
@@ -41,16 +40,27 @@ struct SharedWork: ViewModifier {
     guard let offers = try? await teacher.door.rules.readPhoneOffers(classId) else { return }
     let offered = offers.map { SharedShelf.Assessment(id: $0.id.rawValue, title: $0.title, line: $0.line) }
     shelf.set(
-      SharedShelf.Course(id: teacher.current(course), name: teacher.className, assessments: offered),
+      SharedShelf.Course(
+        id: teacher.current(course), name: teacher.className, assessments: offered, teacher: teacher.userID),
       among: teacher.classes.map(\.id))
   }
 
   private func pickUp() async {
-    guard teacher.phase == .open, using == nil,
-      let shared = shelf.waiting().first(where: { waiting in teacher.classes.contains { $0.id == waiting.course } })
-    else { return }
-    await teacher.switchClass(shared.course)
+    guard using == nil, let shared = await teacher.openShared(), using == nil else { return }
     using = shared.id
     open = Opened(id: shared.id, assessment: shared.assessment, files: shelf.files(shared))
+  }
+}
+
+extension Teacher {
+  /// The oldest share waiting for one of the classes, once that class is open for it. Nil when it did not open, or the
+  /// sign-in ended meanwhile: the share waits.
+  func openShared() async -> SharedShelf.Shared? {
+    guard phase == .open,
+      let shared = shelf.waiting().first(where: { waiting in classes.contains { $0.id == waiting.course } })
+    else { return nil }
+    let mine = userID
+    await switchClass(shared.course)
+    return phase == .open && userID == mine && classID == shared.course ? shared : nil
   }
 }

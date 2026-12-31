@@ -79,6 +79,7 @@ const CROSSED = {
   'teacher-mobile/grade-screen.ts': [],
   'teacher-mobile/grade-shared.ts': [],
   'teacher-mobile/grade-kept.ts': [],
+  'teacher-mobile/grade-link.ts': [],
   'teacher-mobile/grade-photos.ts': ['MarkupPaint'], // marks laid over a picture on the page: no data
   'teacher-mobile/grade-quiz.ts': [],
   'teacher-mobile/grade-work.ts': [],

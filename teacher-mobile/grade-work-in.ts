@@ -86,7 +86,7 @@ export function studentList(cid: string, sid: string): { a: Assessment; kind: 'g
 
 /* ── Words ──────────────────────────────────────────────────── */
 
-/** "2 photos", "Writing · 1 photo", "Recording · 8:57". */
+/** "2 photos", "Writing · 1 photo", "Recording · 8:57", "Link". */
 function whatText(sent: HandIn, given: PhoneWorkAnswer) {
   const n = sent.pages.length;
   const parts = [...(sent.writings.length ? ['Writing'] : []), ...sent.files.map(({ what }) => what)];
@@ -102,11 +102,12 @@ export function sentLine(
   cid: string,
 ) {
   const [sid, aid] = [of?.enrollment_id, of?.assessment_id];
-  const given = sid && aid ? work(cid, sid, aid) : null;
-  const sent = sid && aid ? workAt(cid, sid, aid)?.sent : null;
+  if (!sid || !aid) return '';
+  const given = work(cid, sid, aid);
+  const sent = workAt(cid, sid, aid)?.sent;
   if (!given || !sent) return '';
   if (sent.how === 'paper') return 'Handed in on paper';
-  const what = ' · ' + whatText(sent, given);
+  const what = ' · ' + whatText(sent, { ...given, enrollment_id: sid, assessment_id: aid });
   if (!given.group) return (verb || 'Sent') + (sent.day ? ' ' + sent.day : '') + what;
   const by = sent.how === 'teacher' ? null : studentAt(cid, sent.senderId);
   const last = by ? by.lastName.trim() : '';
