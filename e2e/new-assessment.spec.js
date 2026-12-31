@@ -522,3 +522,31 @@ test('a change that moves grades asks first, and Undo puts them back (M7 M12)', 
   await button(page, 'Undo').click();
   await expect.poll(now).toEqual(work);
 });
+
+test('a rubric copied for scored work, then No to what its save asks, writes nothing: not even the copy', async ({
+  page,
+}) => {
+  const NAME = 'Circuit Design Challenge';
+  await openDemo(page);
+  await page.goto(NEW_APP + '/gradebook');
+  await expect(plus(page)).toBeVisible();
+  const kept = () =>
+    page.evaluate(() => [window.getRubrics('sci8'), window.getAssessments('sci8'), window.getScores('sci8')]);
+  const before = await kept();
+  const { id } = before[1].find(work => work.title === NAME);
+  await page.goto(`${NEW_APP}/assignments/new?course=sci8&edit=${id}`);
+  await button(page, 'Edit Rubric').click();
+  await button(page, `Edit a Copy for ${NAME}`).click();
+  await button(page.getByRole('dialog'), 'Save Rubric').click();
+  await button(page.getByRole('alertdialog'), 'Change the Rubric').click();
+  await expect(rubricCard(page)).toContainText(`· ${NAME}`);
+  await button(page, 'Raise the factor').click();
+  await button(page, 'Save Changes').click();
+  const asked = page.getByRole('alertdialog');
+  await expect(asked).toBeVisible();
+  await button(asked, 'Cancel').click();
+  await expect(asked).toHaveCount(0);
+  await page.waitForTimeout(300); // a rubric saved behind the form would be kept by then
+  expect(await kept()).toEqual(before);
+  await expect(title(page)).toHaveValue(NAME);
+});

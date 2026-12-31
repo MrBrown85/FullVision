@@ -105,19 +105,19 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 
 ## The phone page
 
-`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through the door: `redraw.ts` says how, and `tests/phone-crossed-files.test.js` holds them to it. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. `private-words.ts` keeps a private one's words hidden until Show, `observe-pills.ts` draws its type and tags, and `concerns-sheet.ts` lists a student's open concerns.
+`teacher-mobile/shell.ts` opens the classes through `data-api/open.ts` and draws the tabs. `sign-in.ts` is its sign-in screen. Every phone file reads and saves through the door: `redraw.ts` says how. The Observe tab and Sweep read observations through `observe-notes.ts`, and `observe-follow-ups.ts` draws the follow-ups under one. `private-words.ts` keeps a private one's words hidden until Show, `observe-pills.ts` draws its type and tags, and `concerns-sheet.ts` lists a student's open concerns.
 
 - Shell: `tab-bar.ts` (the bar and the tab last used), `tab-slide.ts`, `pull-refresh.ts`, `screen-keep.ts` (what a redraw keeps), `tab-room.ts`, `pin-page.ts`, `not-open.ts` (when the classes can't be reached and none are kept), `settings-sheet.ts`, with `tabs.css` and `styles.css`.
 - Shared pieces: `components.ts` (`MC`, and `MC.tabBar`, every tab's top bar), `card-stack.ts`, `level-sheet.ts`.
 - Students: `tab-students.ts`, `students-list.ts`, `student-detail.ts`, `student-card.ts`, `students.css`.
 - Observe: `tab-observe.ts`, `sweep.ts`, `observe.css`.
 - Bulletins: `tab-bulletins.ts`, `bulletins-model.ts`, `bulletins-bubbles.ts` (drawn by `s/bulletins-view.ts`), `bulletins-seen.ts`, `bulletins-edit.ts`, `bulletins-write.ts`, `bulletins-pin-done.ts`, `bulletins-bubbles.css`. A post with a photo waits as every file does (`layer/files.ts`).
-- Grade: `tab-grade.ts` (puts `MGrade` together), `grade-shared.ts`, the list (`grade-list.ts`, `grade-list-filters.ts`, `grade-list-rows.ts`, `grade-list-menu.ts`, `grade-list-sheet.ts`, `grade-list-return.ts`), the grading screen and card (`grade-screen.ts`, `grade-swiper.ts`, `grade-units.ts`, `grade-rubric.ts`, `grade-card.ts`, `grade-card-criteria.ts`, `grade-card-rows.ts`, `grade-card-paint.ts`, `grade-card-typed.ts`, `grade-card-writes.ts`, `grade-card-reader.ts`, `grade-paper.ts`, `grade-return-bar.ts`, `grade-revision-bar.ts`, `grade-revision.ts`, `grade-move.ts`), one student's work (`grade-work.ts`, `grade-work-tabs.ts`), the Work Wall (`work-wall.ts`, drawn by `work-wall-view.ts`, its rules `features/work-wall/model/wall.ts`), `grade-look.ts`, `grade-photos.ts` (what is in, `grade-work-in.ts`, and how it is drawn, `grade-work-card.ts`), `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `old-grades.ts` (how the old data layer works out a grade, for the saves it still sends), `grade-link.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
+- Grade: `tab-grade.ts` (puts `MGrade` together), `grade-shared.ts`, the list (`grade-list.ts`, `grade-list-filters.ts`, `grade-list-rows.ts`, `grade-list-menu.ts`, `grade-list-sheet.ts`, `grade-list-return.ts`), the grading screen and card (`grade-screen.ts`, `grade-swiper.ts`, `grade-units.ts`, `grade-rubric.ts`, `grade-card.ts`, `grade-card-criteria.ts`, `grade-card-rows.ts`, `grade-card-paint.ts`, `grade-card-typed.ts`, `grade-card-writes.ts`, `grade-card-reader.ts`, `grade-paper.ts`, `grade-return-bar.ts`, `grade-revision-bar.ts`, `grade-revision.ts`, `grade-move.ts`), one student's work (`grade-work.ts`, `grade-work-tabs.ts`), the Work Wall (`work-wall.ts`, drawn by `work-wall-view.ts`, its rules `features/work-wall/model/wall.ts`), `grade-look.ts`, `grade-photos.ts` (what is in, `grade-work-in.ts`, and how it is drawn, `grade-work-card.ts`), `grade-quiz.ts`, `grade-writing.ts`, `grade-writing-comments.ts`, `grade-kept.ts`, `grade-link.ts`, `grade-reader.ts`, `grade-reader-bar.ts`, `grade-take-back.ts`, `revision-sheet.ts`, `crit-own.ts`, `grade.css`, `grade-writing.css`.
 - Recordings on the card: `grade-audio.ts`, `grade-audio-data.ts`, `grade-audio-model.ts`, `grade-audio-player.ts`, `grade-audio-wave.ts`, `grade-audio-moments.ts`, `grade-audio-comment.ts`, `grade-audio.css`.
 - Group work: `grade-group-rows.ts`, `grade-group-moves.ts`, `group-rows.css`, and Groups Asking in `team-phone.ts`, `team-phone-change.ts`, `team.css`.
 - Adding work: `add-work.ts` (photographing paper), `add-work-view.ts` and `add-work-kept.ts` (photos the server turned down, given back), `split-scan.ts` with its parts (`split-scan-model.ts`, `split-scan-names.ts`, `split-scan-check.ts`, `split-scan-pictures.ts`, `split-scan-view.ts`) and `split-scan.css`, `markup.ts` (Mark Up) with its parts (`markup-state.ts`, `markup-view.ts`, `markup-marks.ts`, `markup-fingers.ts`, `markup-icons.ts`).
 
-It also loads the writing files from `shared/`, and `shared/grader-quiz.ts` with `shared/quiz-model.ts` for quizzes.
+It also loads the writing files from `shared/`.
 
 ## The student page
 
@@ -165,7 +165,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 
 ## Shared code
 
-`shared/` holds what more than one page uses. The code is strict TypeScript. A few files stay `.js`: the classic scripts a page runs before its entry (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`, `shared/entry-guard.js`, `shared/scan-label-look.js`, `shared/link-nav.js`), the workers (`shared/audio-squeeze-worker.js`, `shared/scan-label-worker.js`, `shared/transcribe-worker.js`) and the audio code they share, the entries (`entry.js`), the data banks (`shared/bank-*.js`, `shared/comment-bank.js`, `curriculum_data.js`) and the sample class (`shared/seed-data.js`).
+`shared/` holds what more than one page uses. The code is strict TypeScript. A few files stay `.js`: the classic scripts a page runs before its entry (`shared/sentry-init.js`, `shared/motion-safety.js`, `shared/device.js`, `shared/entry-guard.js`, `shared/scan-label-look.js`, `shared/link-nav.js`), the workers (`shared/audio-squeeze-worker.js`, `shared/scan-label-worker.js`, `shared/transcribe-worker.js`) and the audio code they share, the entries (`entry.js`) and the data banks (`shared/bank-*.js`, `shared/comment-bank.js`, `curriculum_data.js`). The sample class is `data-api/sampleClass.json`.
 
 ### How the phone and student pages boot
 
@@ -183,11 +183,11 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 - Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.
 - Writing: `shared/writing-*.ts`, `shared/word-writing.ts`, `shared/word-equations.ts`, `shared/kept-file.ts`.
-- App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.
-- Other: `shared/sign-in.ts` (what both sign-in screens share), `shared/core-self.ts`, `shared/questionnaire-templates.ts` (generated by `scripts/questionnaire_templates.py`), `shared/transcribe.ts`, `shared/bank-*.js` (curriculum bank slices; do not edit).
-- Print Reports: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-response.ts`, `shared/report-student-page.ts`, `shared/reports.css`, `shared/grade-report.ts`, and the copies kept of what was printed (`shared/report-issues.ts`, `shared/report-issue-pages.ts`).
+- App icon number: `shared/app-badge.ts`.
+- Other: `shared/sign-in.ts` (what both sign-in screens share), `shared/questionnaire-templates.ts` (generated by `scripts/questionnaire_templates.py`), `shared/transcribe.ts`, `shared/bank-*.js` (curriculum bank slices; do not edit).
+- Print Reports: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-response.ts`, `shared/reports.css`, `shared/grade-report.ts`, and the copies kept of what was printed (`shared/report-issues.ts`).
 - The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/pronoun-sets.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`). It asks a class of `shared/comment-source.ts`, which `data-api/commentSource.ts` answers.
-- Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
+- Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`.
 - Adding work on the phone: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
 - Styles: `shared/styles.css` (the phone, sign-in, Privacy and the health page); `shared/obs-capture.css`, `shared/work-wall.css` and `shared/writing-work.css` (the phone).
 

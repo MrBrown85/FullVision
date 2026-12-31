@@ -6,7 +6,7 @@
    ("1,5"), or with Fractions a fraction ("9/4") or a mixed number ("2 1/4"); then, with a unit, the unit if the
    student typed one ("2 1/4 cups"). With Unit Required the student is sent { unit_hidden: true } in place of the unit
    (quizStudentBody) and may type any unit after the number. With no body the answer is a number, as it always was.
-   Nothing here marks an answer: shared/calc.js does (quizNumberResult). */
+   Nothing here marks an answer: layer/grades/ does (quizNumberResult). */
 
 import { quizAnswerText } from './quiz-try-rules.ts';
 

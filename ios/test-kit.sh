@@ -28,7 +28,7 @@ import { movedTo, sampleOf } from './layer/demo/sample.ts';
 import { demoServer } from './layer/demo/server.ts';
 const teacher = 'aaaaaaaa-0000-4000-8000-00000000000a';
 const now = () => Date.now();
-const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), now());
+const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), now());
 const held = { [sample.id]: sampleOf(sample), [teacher]: { things: sample.own } };
 const server = demoServer({ now, classIds: () => [sample.id], classOf: id => held[id], isOwn: id => id === teacher });
 const whole = {};

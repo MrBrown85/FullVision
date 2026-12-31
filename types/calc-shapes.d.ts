@@ -1,7 +1,5 @@
-// Shapes shared/calc.ts reads from the data layer, which does not type them
-// (getAssessments, getScores and the rest return untyped lists). Each has the
-// one field calc.js can rely on and lets the rest through, so a typo in a field
-// name is not caught; the data layer's own typing is the place to tighten them.
+// A quiz question's parts, as the server's rows hold them. Each has the fields a reader can rely on and lets the rest
+// through, so a typo in a field name is not caught.
 
 /** A quiz question as list_quiz returns it (its key beside it when the teacher reads it). */
 interface CalcQuizQuestion {

@@ -6,9 +6,9 @@ What to run before a pull request opens, and how to read the results. Merge and 
 
 ## What gates a merge
 
-Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge. The Mac app is on ice, and nothing checks it: `docs/decisions/topics/phone-and-iphone-apps.md`). `browser-tests` is Chrome on a pull request, the new web app on the live data layer alone (below); the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
+Three required checks: `test-and-format` (vitest, the innerHTML audit, the database drift check, Prettier), `browser-tests` (Playwright against the Vite build) and `iphone-app` (the iPhone apps' quick check when a pull request touches them or what they pack: the students' app, and the teachers' app's tests with one screen test and its engine's; it passes on its own otherwise. The teachers' other screen tests run on main after the merge). `browser-tests` is Chrome on a pull request; the student page in Safari's engine (`e2e-webkit`) runs on main after the merge, and its text-size sweep nightly.
 
-On a pull request each browser test runs once: the new web app's on the data layer fullvision.ca runs on, on 5 machines (`e2e-live`), and all the rest, with those that wait for that layer, on 4 (`e2e`). After a merge both run whole, on 8 each. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
+Each browser test runs once, on 8 machines (`e2e`), on a pull request and after a merge alike. `tests/e2e-every-test-runs.test.js` fails if a test would run on none, and a machine fails when a test skips itself and `e2e/skipped.js` doesn't say why. Two pull requests' runs fit in the account's 40 jobs at once; a third waits. Tests made in a loop on one line share a shard, so a long loop gets one `test(...)` line per part. Refresh shard timings weekly: `gh run view <green main run id> --log | grep '^e2e (' > log.txt`, then `node scripts/e2e-shard.mjs --refresh log.txt > scripts/e2e-shard-times.json`.
 
 A pull request that changes only `docs/`, top-level `.md` files or `.claude/`, or that the same-program proof passes on, skips the browser shards.
 
@@ -81,7 +81,7 @@ When the wide run fails, fix the layout, never the assertion, and show it fails 
 
 ### Timing
 
-A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed four to six times (CDP `Emulation.setCPUThrottlingRate`). Prove a timing fix with `--repeat-each=20 --workers=5` under the slowdown. A slowdown that changes what a teacher sees is an app bug. Phone specs wait for `settled()` (`e2e/phone-jump.js`) before reading the current card.
+A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed four to six times (CDP `Emulation.setCPUThrottlingRate`). Prove a timing fix with `--repeat-each=20 --workers=5` under the slowdown. A slowdown that changes what a teacher sees is an app bug.
 
 ### Speed for loading changes
 
@@ -96,7 +96,7 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 Specs run against `dist/`, the Vite build Netlify publishes.
 
 - A spec waits on what the screen shows, never on a source file's address or a script tag. Use `builtFile(...)` for a file loaded on demand and `entryFile(page)` for a page's entry (`scripts/e2e-build.mjs`).
-- A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/sw-upgrade.spec.js` in Chromium and WebKit.
+- A change to a build script, `sw.js` or `shared/auto-update.ts` runs `e2e/old-app-saved.spec.js` in Chromium and WebKit.
 
 ### The door's Swift
 
@@ -173,7 +173,6 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 - A run can say "success" with its `e2e (n)` jobs skipped: judge `main`'s last green commit by its jobs (`gh run view <id> --json jobs`).
 - Auto-merge can turn itself off. Confirm `gh pr view N --json state` says `MERGED`; if not, merge by hand.
 - A green pull request can be broken by what merged since: `gh pr update-branch` and rerun.
-- `e2e/work-wall.spec.js` fails only on a Mac; don't chase it.
 
 ## Live checks
 

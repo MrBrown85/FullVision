@@ -2,7 +2,7 @@
 /* A Fill in the Blanks question's answer, read the same way on the student page and in the teacher's app (Quiz
    Answers Board, Stage 4, slice T2; docs/decisions/2026-12-05-quiz-type-storage.md 3). Its body is { parts, bank }:
    the sentence as text pieces with { id } for each blank, and the Word Bank, if any. An answer is each blank's id to
-   its text. Nothing here marks an answer: shared/calc.js does (quizBlanksRight). */
+   its text. Nothing here marks an answer: layer/grades/ does (quizBlanksRight). */
 
 import { quizAnswerText } from './quiz-try-rules.ts';
 
