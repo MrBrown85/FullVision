@@ -1,4 +1,4 @@
--- A returned grade stays with the student when its work is given a rubric. NOT RUN YET: only on Colin's yes.
+-- A returned grade stays with the student when its work is given a rubric. Ran on live Dec 31 2026.
 -- Safe to run twice. Undo: 002-returned-on-a-rubric-undo.sql.
 -- What it does: adds one function and calls it from one line of another. No table and no permission.
 --   fv.mark_return_follow  after a save that gives work a rubric (or its Undo), puts a returned level in the student's copy under the
