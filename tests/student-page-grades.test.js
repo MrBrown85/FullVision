@@ -20,7 +20,7 @@ import { apart, ODD, openOdd } from './helpers/one-grade.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 
 const KINDS = kinds();
-const NAMES = Object.keys(KINDS).filter(name => !process.env.FC_KIND || name === process.env.FC_KIND);
+const NAMES = Object.keys(KINDS);
 const RUNS = Number(process.env.FC_RUNS || 6 * NAMES.length);
 const SEED = Number(process.env.FC_SEED || 20261230);
 

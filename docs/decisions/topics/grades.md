@@ -77,6 +77,19 @@ What holds now. It replaces 44 older entries; `DECISIONS.md` lists them. **(wait
 9. A draft regrade shows in the teacher's views, marked Draft. Students and reports keep the returned grade until it is returned. (A ruling made for Colin; he can reverse it.)
 10. Assignment Grades leaves out work dated after today. Undated work still shows, and so does later work that already has a mark or a status.
 
+## Where a Student and Their Teacher Used to Differ
+
+Both read the same grade. Colin, December 30 2026: "For grade math, go with whatever you think real users would expect for everything. All questions." Each point here was chosen for him on that sentence, and he can reverse it. The reason for all of them: a student who reads one grade, and hears another from their teacher, trusts neither.
+
+1. **Work with no date counts from the day it was first graded,** on the student's page too. Their page is told that day only once a score or level on the work is returned.
+2. **A competency in no course,** with Each Course Counts Equally on, is left out of the overall when the class has competencies in two or more courses, and averaged in with one. Two courses at 4 and a loose competency at 1 is a 4.
+3. **A competency whose course was deleted** counts as one in no course. It shows in the student's My Learning, under the class's name when headings show. Its name was already on their page, beside the work, so nothing new is told.
+4. **Missing over a score with the student's own total** is 0 of that total, 0 of 9 and not 0 of 10. The student's page is told the total and never the score.
+5. **A comment on something the work is no longer about doesn't hide a grade given for the whole work.** The student sees the grade once it is returned, and not the old comment. A level left there still hides it, and so does a comment on a competency the work is about now, because the teacher's screens count no grade for the whole work then.
+6. **A rubric with no rows is no rubric.** The work reads by its competencies, or by one level for the whole of it, and the student isn't shown the empty rubric.
+
+`tests/student-page-grades.test.js` and `database/tests/student-same-grade.test.mjs` hold these.
+
 ## Class Averages
 
 1. One rule for the Gradebook, the printed sheet and the exports. A status counts as it does in the student's own grade for that work.
