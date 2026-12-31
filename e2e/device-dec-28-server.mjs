@@ -11,7 +11,8 @@ const wordsIn = value =>
   typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(wordsIn) : [];
 
 /** `theirs`: whether the server had this id by Dec 28. `localIds`: the names this device gave to what it made. `categories`:
-    what a class has for them there. */
+    what a class has for them there.
+    `refusesWork`, on what it gives back: a student's photos are turned down. */
 export function oldTables({ theirs, localIds, categories }) {
   /** What arrived, in order: { name, sent, answer }. */
   const arrived = [];
@@ -59,6 +60,7 @@ export function oldTables({ theirs, localIds, categories }) {
     save_quiz: () => ({ quiz: { updated_at: '2026-12-30T18:00:00Z' }, questions: [], archived: [], passages: [] }),
     add_assessment_link: () => ({ id: create() }),
     start_work_upload: sent => {
+      if (tables.refusesWork) return { result: 'not_open' };
       const [submission, course] = [create(), classOf.get(sent.p_assessment_id) ?? theirs.course];
       const at = [course, sent.p_assessment_id, sent.p_enrollment_id, submission].join('/');
       const pages = sent.p_pages.map((_, i) => {
@@ -148,7 +150,8 @@ export function oldTables({ theirs, localIds, categories }) {
     return unknown ? { code: 'P0002', message: 'not found: ' + unknown } : null;
   }
 
-  return {
+  const tables = {
+    refusesWork: false,
     arrived,
     refused,
     files,
@@ -176,4 +179,5 @@ export function oldTables({ theirs, localIds, categories }) {
       return { json: { Key: path, Id: randomUUID() } };
     },
   };
+  return tables;
 }

@@ -2,12 +2,14 @@
 // today's tables, as it did. Nothing brings it over from there since Dec 29 2026 (docs/ARCHITECTURE.md, The old tables).
 // This goes when today's database does.
 import '../data-api/layer.ts';
-import '../data-api/keptRefused.ts';
+import { keepRefusedWork } from '../data-api/keptRefused.ts';
+import { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';
 import { resumeBulletinUploads } from '../shared/data-bulletins-queue.ts';
 import { _scopeLocalDataToTeacher } from '../shared/data-landing.ts';
 import { _resumeHandoutUploads } from '../shared/data-resources.ts';
 import { _sendOnlyFor } from '../shared/data-server-calls.ts';
 import { _resumeWorkUploads } from '../shared/data-student-work.ts';
+import { QuizPictures } from '../shared/data-quiz-pictures-send.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { PhotoQueue } from '../shared/photo-queue.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
@@ -27,7 +29,9 @@ export function sendTodays(): void {
   sendsFor = teacher.id;
   _scopeLocalDataToTeacher(teacher.id); // what another teacher left here is not sent as this one's
   keepBefore(teacher.id);
+  startTodaysParts();
   _sendOnlyFor(teacher.id);
+  QuizPictures.resume(); // its own start, as the page loads, can come before this
   if (document.readyState !== 'complete') {
     window.addEventListener('load', () => resumeBulletinUploads(), { once: true }); // today's code starts the others itself then
     return;
@@ -35,6 +39,14 @@ export function sendTodays(): void {
   resumeBulletinUploads();
   _resumeWorkUploads();
   _resumeHandoutUploads();
+}
+
+/** What today's code does only where it is asked to. */
+function startTodaysParts(): void {
+  // Pages the server refuses stay on this device. The phone's web page lets them go, as it did: the iPhone app doesn't.
+  if (before || !fieldsOf(window)['__MOBILE']) keepRefusedWork();
+  // Signing out takes this device off the App Icon Count's push, which was asked for before Dec 29 2026.
+  AppBadgeTeacher.soon();
 }
 
 function keepBefore(teacher: TeacherId): void {

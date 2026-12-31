@@ -1,10 +1,11 @@
 // Starting FullVision and opening a class, in the order the app has always started (teacher/router.ts, boot).
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
+import { fieldsOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './keptCopy.ts';
-import './keptRefused.ts';
+import { keepRefusedWork } from './keptRefused.ts';
 import './layer.ts';
 import { _pageLocks, setPageLock } from '../shared/data-class-bundle.ts';
 import { initData, preloadClasses } from '../shared/data-class-loading.ts';
@@ -17,6 +18,9 @@ import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { COURSES } from '../shared/data.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { startDemoMode } from '../shared/sign-in.ts';
+
+// The phone's page shows no kept work, so there a refusal still lets its pages go and says so on the sync dot.
+if (!fieldsOf(window)['__MOBILE']) keepRefusedWork();
 
 let started = false;
 /** The class list saved on this device, once it has opened ahead of the server's. */

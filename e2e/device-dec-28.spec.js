@@ -38,6 +38,29 @@ Object.assign(guarded.entry, {
 if ('seq' in guarded) guarded.seq = Math.max(...inOrder.map(([row]) => row.seq)) + 1;
 inOrder.push([guarded]);
 
+/* A quiz's picture chosen with no internet. It waits in a list of its own, and asks for its place itself (`resume`,
+   shared/data-quiz-pictures-send.ts). */
+const PICTURE = 'e0000000-0000-4000-8000-000000000971';
+const QUIZ = 'e0000000-0000-4000-8000-000000000317';
+const photos = HELD.databases['fv-photo-queue'].stores;
+const pictureFile = { id: 'pquizpicture01', batch: '00000000-0000-4000-8000-0000000000cb', mime: 'image/jpeg' };
+photos.meta.rows.push([
+  {
+    ...photos.meta.rows[1][0],
+    ...pictureFile,
+    ids: { course: CLASS, assessment: QUIZ, resource: PICTURE, file: pictureFile.id },
+  },
+]);
+photos.blobs.rows.push([{ ...photos.blobs.rows[1][0], type: 'image/jpeg' }, pictureFile.id]);
+const pictures = `gb-quiz-pictures-${CLASS}`;
+HELD.localStorage[pictures] = JSON.stringify({
+  ...JSON.parse(HELD.localStorage[pictures]),
+  [PICTURE]: {
+    ...{ id: PICTURE, aid: QUIZ, description: 'A map of the harbour', sent: null, mime: 'image/jpeg', bytes: 60 },
+    ...{ status: 'waiting', file: `photo-queue:${pictureFile.id}`, key: pictureFile.batch, qids: [pictureFile.id] },
+  },
+});
+
 const WAITING = rowsOf(HELD, 'fv-outbox', 'q').map(({ entry }) => entry);
 const SENT = WAITING.filter(({ id }) => id !== own.id);
 const TEACHER = { id: WAITING[0].owner, email: 'teacher@example.ca', user_metadata: { display_name: 'Sam Teacher' } };
@@ -52,7 +75,7 @@ const LOCAL = new Set([
 const FOLLOWS = [
   ...['bulletin_file', 'handout_file', 'handout_original', 'handout_original'].map(file => `finish_${file}`),
   ...['handout_upload', 'handout_upload', 'work_upload', 'work_upload'].map(file => `finish_${file}`),
-  'start_handout_original',
+  ...['start_handout_original', 'start_quiz_picture_upload', 'finish_quiz_picture_upload'],
   ...['upsert_subject', 'upsert_section', 'upsert_tag', 'create_assessment', 'update_assessment'],
   ...['create_student_and_enroll', 'create_student_and_enroll', 'create_observation', 'upsert_tag_score'],
 ].sort();
@@ -208,5 +231,20 @@ test.describe('a browser from Dec 28 2026', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(server.site + '/teacher-mobile/');
     await allArrive();
+  });
+
+  test('keeps the photos the old tables turn down on this computer', async () => {
+    tables.refusesWork = true;
+    await signedIn();
+    await page.goto(server.site + '/dashboard');
+    const students = rowsOf(HELD, 'fv-photo-queue', 'meta').filter(({ ids }) => ids.enrollment);
+    await expect
+      .poll(() => tables.arrived.filter(({ name }) => name === 'start_work_upload').length, { timeout: 60_000 })
+      .toBe(2);
+    await expect.poll(async () => (await left()).waiting, { timeout: 60_000 }).toEqual([]);
+    const held = await page.evaluate(readBrowser);
+    const kept = rowsOf(held, 'fv-photo-queue', 'meta').map(({ id }) => id);
+    expect(kept.sort()).toEqual(students.map(({ id }) => id).sort());
+    expect(rowsOf(held, 'fv-photo-queue', 'blobs')).toHaveLength(students.length);
   });
 });

@@ -1,8 +1,7 @@
-// Hears that the server refused work a teacher added (keptWork.ts), and keeps its pages. open.ts reads this file, so it is
-// heard on whichever page is open, and so does the live site as it sends what waited (door/todaysWaiting.ts): without it the
-// pages would go with nothing said.
+// Hears that the server refused work a teacher added (keptWork.ts), and keeps its pages: without it they would go with
+// nothing said. Whichever page is open, so open.ts asks for it, and so does the live site as it sends what waited
+// (door/todaysWaiting.ts).
 import { noteChoice } from './changes.ts';
-import { fieldsOf } from './check.ts';
 import './layer.ts';
 import { _workUploads, _workUploadsSave, _workWriteLanded } from '../shared/data-student-work.ts';
 import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
@@ -28,5 +27,8 @@ const keep = (key: string, answer: WorkAnswer): boolean => {
   noteChoice();
   return true;
 };
-// The phone app shows no kept work yet, so there a refusal still lets its pages go and says so on the sync dot.
-if (!fieldsOf(window)['__MOBILE']) keptWork.keep = keep;
+/** From now on it does. Asked for by name, as each app starts: left to loading this file, it went with the last import of it
+    (docs/testing.md, "What a build does by loading"). */
+export const keepRefusedWork = (): void => {
+  keptWork.keep = keep;
+};

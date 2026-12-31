@@ -58,7 +58,7 @@ describe('every on-demand app file is fetched by a literal import()', () => {
     const want = {
       'shared/competency-wording.ts': ["import('./bank-proficiency.js')", "import('./bank-comment.js')"],
       'shared/comment-bank-engine.ts': ["import('./bank-sets.js')", "import('./comment-bank.js')"],
-      'shared/data-demo.ts': ["import('./seed-data.js')"],
+      'shared/data-grades.ts': ["import('./seed-data.js')"],
       'shared/word-writing.ts': ["import('./word-equations.ts')"],
       'shared/add-work-files.ts': [
         "import('./writing-paste-lines.ts')",
