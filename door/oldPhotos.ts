@@ -1,7 +1,6 @@
 // The classes whose photos will soon be deleted: a night after a class is a year unopened, the server clears what its
 // students handed in (database/functions/clear-out.sql). Opening one keeps them, so there is no other way to put a line away.
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
-import type { OldPhotos } from '../data-api/oldPhotos.ts';
 import { wasAnswered } from '../layer/change.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept, noteChoice } from './changes.ts';
@@ -10,10 +9,16 @@ import { toClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { photosGoing } from './session.ts';
 
-export type * from '../data-api/oldPhotos.ts';
+export interface OldPhotos {
+  readonly classId: ClassId;
+  /** "Photos in Science 8 will be deleted on Dec 17 because the class hasn't been opened for a year. Open it to keep them." */
+  readonly words: string;
+}
 
 const DAY = 86_400_000;
+
 const WARNED = 30 * DAY;
+
 /** When `fv-clear-out` runs each night on the live database, in UTC: a row in cron.job there, "47 3 * * *".
     database/functions/photos-going.sql has it too. */
 const RUNS_AT = [3, 47] as const;
@@ -23,6 +28,7 @@ interface Going {
   /** The last night that leaves them. The next one takes them. */
   readonly goAfter: number;
 }
+
 /** What the server said to whoever is signed in. Null: nobody has asked it. */
 let said: { readonly whose: ReturnType<typeof layer>; readonly going: readonly Going[] } | null = null;
 

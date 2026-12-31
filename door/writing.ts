@@ -1,5 +1,5 @@
 // A student's typed writing, whole. It comes with the class.
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type { OpenedWriting } from '../data-api/writingBlocks.ts';
 import { openedFrom } from '../data-api/writingBlocks.ts';
 import type { HandInId } from './ids.ts';

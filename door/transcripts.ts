@@ -1,6 +1,6 @@
 // The words of a recording: the ones its students sent, and the teacher's own, made on this computer and shown to nobody
 // else (data-api/transcriptMaker.ts).
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type {
   Language,
   RecordingAt,

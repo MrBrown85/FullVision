@@ -1,6 +1,5 @@
 // The student list beside every page: its order, what shows beside each name, and whether it is open. Each choice is the
 // teacher's own, kept with their account.
-import type { RosterBadge, RosterOrder, RosterRow, RosterShow } from '../data-api/roster.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { rosterParts } from '../layer/grades/overall.ts';
 import { orNull } from '../layer/reads.ts';
@@ -11,10 +10,33 @@ import { layer } from './parts.ts';
 import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
-export type { RosterBadge, RosterOrder, RosterRow, RosterShow } from '../data-api/roster.ts';
+const ORDERS = ['firstName', 'lastName', 'gradeLow', 'missing', 'flagged'] as const;
+
+export type RosterOrder = (typeof ORDERS)[number];
+
+const SHOWS = ['grade', 'percent', 'both', 'none'] as const;
+
+/** What shows beside a name. */
+export type RosterShow = (typeof SHOWS)[number];
+
+/** A grade beside a name: "PRF", "B 78%". `level` from 0 to 4 gives its colour. */
+export interface RosterBadge {
+  readonly text: string;
+  readonly level: number;
+  /** The code in words, for a tooltip. */
+  readonly title: string;
+}
+
+/** A student in the list, with what shows beside their name. */
+export interface RosterRow {
+  readonly student: Student;
+  readonly badges: readonly RosterBadge[];
+}
 
 const orderIn = orNull('firstName', 'lastName', 'gradeLow', 'missing', 'flagged');
+
 const showIn = orNull('grade', 'percent', 'both', 'none');
+
 const [ORDER, SHOW, OPEN] = ['gb-roster-sort-', 'gb-roster-show-', 'gb-sidebar-vis'];
 
 export const readRosterOrder = kept(

@@ -1,13 +1,27 @@
 // Before a class's reports print: the drafts they would leave out, returning those, and whether the class is up to date.
-import type { DraftsLeftOut, Unconfirmed } from '../data-api/reportPrint.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { reportGrades } from './reportGrades.ts';
 import { hasDraft, readToReturn, readUnconfirmed, returnGrades } from './returns.ts';
 import { isInStep } from './sending.ts';
 import { holdsGrades } from './waiting.ts';
 
-export type { DraftsLeftOut, Unconfirmed } from '../data-api/reportPrint.ts';
+export interface DraftsLeftOut {
+  readonly count: number;
+  readonly pieces: readonly {
+    readonly assessmentId: AssessmentId;
+    readonly title: string;
+    readonly students: readonly StudentId[];
+    /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
+    readonly who: string;
+  }[];
+}
+
+/** A piece of work, and those whose Return of it the server has yet to answer for. */
+export interface Unconfirmed {
+  readonly assessmentId: AssessmentId;
+  readonly students: readonly StudentId[];
+}
 
 /** The work this report counts. */
 function countedWork(classId: ClassId, report: number) {

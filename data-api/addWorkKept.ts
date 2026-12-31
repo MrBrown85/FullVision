@@ -23,7 +23,7 @@ export interface SplitSetup {
 }
 
 /** The last one, and where it was. Null when none is kept. */
-export function lastSetup(): (SplitSetup & WorkPlace) | null {
+function lastSetup(): (SplitSetup & WorkPlace) | null {
   const { cid, aid, per, leaveOut } = fieldsOf(_safeParseLS(SETUP, null));
   const perStudent = Math.round(numberOf(per) ?? 0);
   if (perStudent < 1 || perStudent > MOST_PAGES || typeof leaveOut !== 'boolean') return null;

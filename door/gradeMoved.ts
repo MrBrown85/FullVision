@@ -1,7 +1,6 @@
 // What a change to an assessment does to grades, so the teacher can be asked first: its Factor, its category, its Date
 // Assigned across a term's end, and its points, competencies, scoring or rubric on work that is scored.
 import type { Fields as Opaque } from '../data-api/check.ts';
-import type { Move } from '../data-api/gradeMoved.ts';
 import { isSame } from '../data-api/same.ts';
 import type { Fields } from '../layer/fields.ts';
 import { pieceOf } from '../layer/grades/for-class.ts';
@@ -15,7 +14,22 @@ import { countsIn, shareText, termCrossed } from './movesGrade.ts';
 import { layer } from './parts.ts';
 import { isPartOf } from './separate.ts';
 
-export type { Move } from '../data-api/gradeMoved.ts';
+export type Move =
+  /** `was` and `now` are its share of its category, when both can be said and differ. */
+  | { readonly what: 'factor'; readonly times: string; readonly was: string; readonly now: string }
+  | {
+      readonly what: 'category';
+      /** '' for none. */
+      readonly from: string;
+      readonly to: string;
+      /** `to` is worth 0%. */
+      readonly isNothing: boolean;
+      /** `from` was worth 0%. */
+      readonly isStart: boolean;
+    }
+  | { readonly what: 'date'; readonly term: string; readonly isOut: boolean }
+  /** Its points, competencies, scoring or rubric, on scored work. */
+  | { readonly what: 'scoring' };
 
 type Piece = Fields<'assessment'> & { readonly id: AssessmentId };
 

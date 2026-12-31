@@ -1,6 +1,5 @@
 // Changing an assessment from a list: one field, on one piece or many, with the way to put each back. A change that moves
 // grades asks first (gradeQuestions.ts). Its dates and Late Work are in workDates.ts, and its order in workOrder.ts.
-import type { Sends, WorkField } from '../data-api/workChanges.ts';
 import type { Fields } from '../layer/fields.ts';
 import { editsOf } from '../layer/things.ts';
 import { may } from './access.ts';
@@ -12,7 +11,13 @@ import { layer } from './parts.ts';
 import { keepPress } from './pressed.ts';
 
 export { factorStepped, factorTyped } from '../data-api/workRules.ts';
-export type { Sends, WorkField } from '../data-api/workChanges.ts';
+
+/** sends: what students send. The rest are the piece's own; its due date is
+ * workDates.ts's. */
+export type WorkField = 'title' | 'module' | 'category' | 'assigned' | 'factor' | 'sends';
+
+/** What students send for a piece. */
+export type Sends = 'nothing' | 'photos' | 'photos_files';
 
 type Work = Fields<'assessment'>;
 

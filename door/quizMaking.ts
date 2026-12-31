@@ -2,7 +2,6 @@
 //
 // Everything a quiz has comes with its class, and a save sends only what differs. A quiz changed on another device while its
 // form is open is still never written over: the teacher chooses.
-import type { OpenedQuiz, QuizBar, QuizCompetency } from '../data-api/quizMaking.ts';
 import type { MadeQuestion, MadeQuiz } from '../data-api/quizMade.ts';
 import { canAskByLevel } from '../layer/grades/quiz.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
@@ -13,7 +12,7 @@ import { may } from './access.ts';
 import { scoredOn } from './assessmentEdit.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
-import type { AssessmentId, ClassId, QuestionId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, QuestionId, StudentId, CompetencyId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
 import { isHere } from './open.ts';
 import { layer } from './parts.ts';
@@ -21,12 +20,42 @@ import { keptFrom, lineOf, madeOf } from './quizForm.ts';
 import { savePictures } from './quizPictures.ts';
 import { markOn } from './separate.ts';
 
-export type { OpenedQuiz, QuizBar, QuizCompetency } from '../data-api/quizMaking.ts';
+/** A competency a question can count toward. */
+export interface QuizCompetency {
+  readonly id: CompetencyId;
+  readonly name: string;
+}
+
+/** Why a quiz can't be put on an assessment. unknown: the class's scores aren't all here yet. */
+export type QuizBar = 'none' | 'scores' | 'work' | 'unknown';
+
+/* ── Opening one ──────────────────────────────────────────────── */
+
+export interface OpenedQuiz {
+  /** Null for no quiz on it. */
+  readonly quiz: MadeQuiz | null;
+  /** The server has one. */
+  readonly isSaved: boolean;
+  readonly savedAt: string | null;
+  /** Those a student has answered: their kind and choices can't change. */
+  readonly answered: readonly QuestionId[];
+  /** How many students have sent it. */
+  readonly sent: number;
+  /** "2026-12-09", when Show Answers to Everyone was pressed. '' if it wasn't. */
+  readonly shownOn: string;
+  /** What to say of its last save: refused, or not answered yet. '' when all is well. */
+  readonly said: string;
+  /** Changed somewhere else since: `theirs` is what the server has now, and nothing is saved until the teacher picks. */
+  readonly isStale: boolean;
+  readonly theirs: MadeQuiz | null;
+  readonly theirsAt: string | null;
+}
 
 const classOf = (classId: ClassId) => layer().things.read(classId, 'class', classId);
 
 /** The class's Student Page is on. */
 export const offersNewQuiz = kept((classId: ClassId): boolean => Boolean(classOf(classId)?.studentPage));
+
 export const mayMakeQuiz = kept((classId: ClassId): boolean => may(classId, 'edit') && offersNewQuiz(classId));
 
 /** All of it comes with the class. */
@@ -68,10 +97,12 @@ const keptOn = (classId: ClassId, id: AssessmentId) => {
   const quiz = work.read(classId, id)?.quiz;
   return quiz ? { quiz, ...work.questions(classId, id) } : null;
 };
+
 const triesOn = (classId: ClassId, id: AssessmentId) =>
   layer()
     .things.list(classId, 'try')
     .filter(({ work }) => work === id);
+
 const hasAnswer = ({ answers }: ReturnType<typeof triesOn>[number], id: QuestionId): boolean => !isBlank(answers?.[id]);
 
 /** Null: the assessment is not in the class. */

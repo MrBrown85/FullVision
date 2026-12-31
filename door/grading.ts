@@ -1,10 +1,8 @@
 // What the Grader shows beside a mark: what the piece counts as, the grade in words, the Score box, and how this device
 // keeps a rubric.
-import type { Given, PointsRead, ScoreBox } from '../data-api/grading.ts';
 import { givenOn } from '../layer/grades/cell.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
-import { factored, nameOf, percentText, pointsText } from '../layer/grades/words.ts';
-import { wordLevel } from '../layer/grades/words.ts';
+import { factored, nameOf, percentText, pointsText, wordLevel } from '../layer/grades/words.ts';
 import { worthOf } from '../layer/grades/worth.ts';
 import { formatFactor, parsePointsInput } from '../shared/constants.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
@@ -15,7 +13,38 @@ import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 
 export { hidesChecklists, readLevelWords, setLevelWords } from '../data-api/gradingPrefs.ts';
-export type { Given, LevelWords, PointsRead, ScoreBox } from '../data-api/grading.ts';
+
+const GIVEN = ['level', 'points', 'complete', 'incomplete'] as const;
+
+/** The grade given, in words, with the level its colour comes from: 0 for points, which take none. */
+export interface Given {
+  readonly kind: (typeof GIVEN)[number];
+  /** "Developing (1.7)", with a percent where the class shows one; "7 of 10"; "Complete". */
+  readonly words: string;
+  readonly level: number;
+}
+
+/** The Score box: what it holds, and what is beside it. */
+export interface ScoreBox {
+  /** "7.5", '' for no score. */
+  readonly text: string;
+  /** The student's own total, where a question was dropped for them. */
+  readonly outOf: string;
+  /** "75%", and "= 20 / 24" where the piece counts more or less than once. '' with no score. */
+  readonly percent: string;
+  readonly factored: string;
+}
+
+/** What was typed in the Score box, as points. A typo, or points that can't be a score, is the score it had. */
+export interface PointsRead {
+  readonly points: number | null;
+  /** Said of points that can't be a score, naming `name`. '' for any other. */
+  readonly problem: string;
+}
+
+/** Whether a rubric's words show under its levels. auto: where there is room. One choice with the Assignments page's, on
+    this device alone, and so is Hide Checklists. */
+export type LevelWords = 'auto' | 'show' | 'hide';
 
 /** "Counts as 20 points in Labs (5 criteria).", or why it doesn't count. '' in a class with no course %. */
 export const readCountsAs = kept((classId: ClassId, assessmentId: AssessmentId): string =>

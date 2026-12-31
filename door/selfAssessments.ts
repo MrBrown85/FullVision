@@ -1,6 +1,5 @@
 // The Core Competencies in a student's own words, by reporting term: the step they choose, what they say and their goal.
 // It is the student's self-assessment and never a grade. What the teacher enters for them stands over what they sent.
-import type { CoreSelves, SelfAssessment, SelfSaid } from '../data-api/selfAssessments.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 import { may } from './access.ts';
@@ -11,9 +10,46 @@ import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { entriesOf } from './voiceEntries.ts';
 
-export type * from '../data-api/selfAssessments.ts';
+/** What is chosen and written, without when. */
+export interface SelfSaid {
+  /** 1 Beginning to 4 Leading, 0 for none. */
+  readonly step: number;
+  readonly words: string;
+  readonly goal: string;
+}
+
+export interface SelfAssessment extends SelfSaid {
+  readonly at: string;
+}
+
+export interface CoreSelf {
+  /** "COM". */
+  readonly id: string;
+  readonly name: string;
+  /** "Communication". */
+  readonly group: string;
+  /** As the teacher entered it. */
+  readonly entered: SelfAssessment | null;
+  /** As the student sent it. */
+  readonly sent: SelfAssessment | null;
+  /** The scored assessments tagged with it. */
+  readonly tagged: number;
+}
+
+export interface CoreTerm {
+  readonly number: number;
+  readonly name: string;
+}
+
+export interface CoreSelves {
+  /** The term shown: null in a class with none. */
+  readonly term: { readonly number: number; readonly name: string; readonly ends: string } | null;
+  readonly terms: readonly CoreTerm[];
+  readonly cores: readonly CoreSelf[];
+}
 
 type Core = Parameters<ReturnType<typeof layer>['progress']['setSelf']>[2];
+
 const CORES = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'] as const satisfies readonly Core[];
 
 const orNone = (said: SelfAssessment): SelfAssessment | null => (said.step || said.words || said.goal ? said : null);

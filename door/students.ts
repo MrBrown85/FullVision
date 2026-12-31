@@ -1,7 +1,5 @@
 // A class's students as every screen lists them, and the flag beside a name.
 import { byLastName } from '../data-api/nameOrder.ts';
-import type { Student, StudentOrder } from '../data-api/students.ts';
-import { colourOf, toDesignations } from '../data-api/students.ts';
 import type { Fields } from '../layer/fields.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { overallValue } from '../layer/grades/overall.ts';
@@ -13,9 +11,59 @@ import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
+import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
+import { _AVATAR_COLORS, designationInfo } from '../shared/constants.ts';
+
+/** A Ministry designation or a support flag. */
+export interface Designation {
+  readonly code: string;
+  readonly name: string;
+  /** "G — Autism Spectrum Disorder · IEP", for a tooltip. */
+  readonly words: string;
+  readonly isLowIncidence: boolean;
+  readonly needsIep: boolean;
+  readonly isModified: boolean;
+}
+
+export interface Student {
+  readonly id: StudentId;
+  /** "Teddy Okafor": the preferred name, then the last name. */
+  readonly name: string;
+  readonly shortName: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly pronouns: string;
+  /** Their school's number for them, '' when not set. */
+  readonly number: string;
+  readonly flagged: boolean;
+  /** The letters and the colour of their picture: the same two on every screen. */
+  readonly initials: string;
+  readonly colour: string;
+  readonly designations: readonly Designation[];
+}
+
+export type StudentOrder = 'lastName' | 'firstName' | 'proficiency' | 'gradeLow' | 'missing' | 'flagged';
+
+/** A student keeps one colour, and so does a class, worked out from the id. */
+function colourOf(id: StudentId | ClassId): string {
+  let sum = 0;
+  for (let i = 0; i < id.length; i += 1) sum = ((sum << 5) - sum + id.charCodeAt(i)) | 0;
+  return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
+}
+
+/** Those of `codes` there are. */
+function toDesignations(codes: unknown): readonly Designation[] {
+  return listOf(codes).flatMap(value => {
+    const code = textOf(value);
+    const { level, iep, modified, ...info } = fieldsOf(designationInfo(code));
+    const name = textOf(info['name']);
+    const marks = { needsIep: Boolean(iep), isModified: Boolean(modified) };
+    const words = [`${code} — ${name}`, iep && 'IEP', modified && 'Modified'].filter(Boolean).join(' · ');
+    return name ? [{ code, name, words, isLowIncidence: (numberOf(level) ?? 0) > 0, ...marks }] : [];
+  });
+}
 
 export { colourOf, toDesignations };
-export type { Designation, Student, StudentOrder } from '../data-api/students.ts';
 
 type Row = ReturnType<ReturnType<typeof layer>['students']['list']>[number];
 
@@ -46,6 +94,7 @@ function toStudent({
 }
 
 type Name = Pick<Fields<'person'>, 'firstName' | 'lastName'>;
+
 const byFirst = (one: Name, other: Name): number =>
   one.firstName.localeCompare(other.firstName) || one.lastName.localeCompare(other.lastName);
 

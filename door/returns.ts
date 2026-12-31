@@ -1,6 +1,5 @@
 // Giving students their grades on a piece of work, and taking them back, in a class that holds grades until the teacher
 // returns them.
-import type { ReturnLists, Returned, ReturnState, RunToReturn, ToReturn } from '../data-api/returns.ts';
 import { markKey } from '../layer/change.ts';
 import { dropChange, lastChange, remember } from '../data-api/undo.ts';
 import { may } from './access.ts';
@@ -17,10 +16,62 @@ import { everyone } from './students.ts';
 import { draftsAmong, holdsGrades, shortDay, takesRevisions, takesWork, thoseAt } from './waiting.ts';
 
 export { returnWords } from './returnWords.ts';
-export type { ReturnLists, Returned, ReturnState, RunToReturn, ToReturn } from '../data-api/returns.ts';
+
+const STANDS = ['empty', 'draft', 'marks', 'returned', 'revising', 'revised'] as const;
+
+/** Where one grade stands with the student, or the group it is given to. */
+export interface ReturnState {
+  /** empty: nothing graded. draft: it waits for a Return. marks: the grade is returned, and marks made on the work since
+      are not. revising: sent back, and nothing in. revised: in again, and not
+      graded yet. */
+  readonly stands: (typeof STANDS)[number];
+  /** "Nov 3", when it was last returned. '' when that isn't known, or never was. */
+  readonly day: string;
+  /** Under a draft, they still see the grade given before it. */
+  readonly isGiven: boolean;
+  /** A quiz's answer is still to assess, so Return asks first. */
+  readonly isUnassessed: boolean;
+  readonly canTakeBack: boolean;
+}
+
+/** Who in the class is where on this work. */
+export interface ReturnLists {
+  readonly toReturn: readonly StudentId[];
+  readonly returned: readonly StudentId[];
+  /** Work is in and not graded, and nothing is in. Empty while the piece takes none. */
+  readonly toGrade: readonly StudentId[];
+  readonly notIn: readonly StudentId[];
+  readonly takesWork: boolean;
+}
+
+/** The grades a Return gives. */
+export interface ToReturn {
+  readonly students: readonly StudentId[];
+  /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
+  readonly who: string;
+  /** Whose grade stays back, because an answer is still to be assessed. '' for nobody. */
+  readonly leftOut: string;
+}
+
+/** What waits to be returned on several pieces, over the whole class. */
+export interface RunToReturn {
+  readonly pieces: readonly { readonly assessmentId: AssessmentId; readonly count: number }[];
+  readonly count: number;
+  /** "4 drafts: Avery, Mia, Sam and 1 other can’t see them yet." Someone with two is named once. */
+  readonly who: string;
+  readonly leftOut: string;
+}
+
+/** Those a returned grade can be taken back from. */
+export interface Returned {
+  readonly students: readonly StudentId[];
+  /** Their first names, in the order asked. */
+  readonly names: readonly string[];
+}
 
 const hasMarksWaiting = ({ classId, studentId, assessmentId }: Cell): boolean =>
   layer().markups.isWaiting(classId, assessmentId, studentId);
+
 const isGiven = (cell: Cell): boolean => markOn(cell).returned.given !== undefined;
 
 type Stands = Pick<ReturnState, 'stands' | 'isGiven'> & { readonly at?: string | undefined };
@@ -215,6 +266,7 @@ export function takeBackGrades(classId: ClassId, assessmentId: AssessmentId, stu
 
 /** How long a grade on its way back can still be kept, in milliseconds. */
 export const TO_UNDO = 6000;
+
 let onItsWay: {
   readonly grade: string;
   readonly change: ChangeId | null;

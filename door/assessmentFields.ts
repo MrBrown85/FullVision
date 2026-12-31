@@ -1,5 +1,5 @@
 // What the assessment form fills in, as the new layer keeps it, and back. A piece passed about here is the layer's own.
-import type { NewAssessment, NewScoring, WorkTogether } from '../data-api/assessmentFields.ts';
+import type { NewScoring, WorkTogether } from '../data-api/workRules.ts';
 import { ALONE, mayShowFactored } from '../data-api/workRules.ts';
 import type { Fields as Opaque } from '../data-api/check.ts';
 import { isSame } from '../data-api/same.ts';
@@ -8,11 +8,42 @@ import type { Fields } from '../layer/fields.ts';
 import { fieldsFrom } from '../layer/things.ts';
 import { assessmentTypeKey } from '../shared/constants.ts';
 import { readChoosable } from './choosable.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId, CategoryId, CompetencyId, ModuleId, RubricId } from './ids.ts';
 import { layer } from './parts.ts';
 
 export { ALONE, FIRST_KIND, mayShowFactored } from '../data-api/workRules.ts';
-export type { NewAssessment, NewScoring, Way, WorkChoices, WorkTogether } from '../data-api/assessmentFields.ts';
+export type { NewScoring, Way, WorkTogether } from '../data-api/workRules.ts';
+
+/** Everything the form fills in but Max Points, which it holds as typed. */
+export interface WorkChoices {
+  /** From `newAssessmentId`, once for each form. */
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly description: string;
+  readonly categoryId: CategoryId | null;
+  readonly moduleId: ModuleId | null;
+  /** Days as YYYY-MM-DD. With '' it is assigned today, and has no due date. */
+  readonly assigned: string;
+  readonly due: string;
+  readonly scoring: NewScoring;
+  /** For Rubric alone. */
+  readonly rubricId: RubricId | null;
+  readonly competencyIds: readonly CompetencyId[];
+  /** What kind of task it is: "written", or a word of the teacher's own. Only the teacher sees it. */
+  readonly kind: string;
+  /** Codes of the Core Competencies. They count toward no grade. */
+  readonly core: readonly string[];
+  /** How many times it counts. */
+  readonly factor: number;
+  /** Students see their points times the Factor. */
+  readonly showsFactored: boolean;
+  readonly together: WorkTogether;
+}
+
+export interface NewAssessment extends WorkChoices {
+  /** For points alone. */
+  readonly outOf: number | null;
+}
 
 type Piece = Fields<'assessment'>;
 
@@ -28,7 +59,9 @@ const SCORED = {
   complete: 'complete',
   dibels: 'reading',
 } as const;
+
 const WAYS = { individual: 'alone', pair: 'pair', group: 'group' } as const;
+
 const NAMED = { alone: 'individual', pair: 'pair', group: 'group' } as const;
 
 const inUse = (groups: readonly (readonly StudentId[])[]) => groups.filter(({ length }) => length > 0);

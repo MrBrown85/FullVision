@@ -1,11 +1,12 @@
 // How the teacher keeps their Gradebook, saved with their account and so the same on every device.
-import type { RubricColumns } from '../data-api/gradebook.ts';
 import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { RubricColumns } from '../data-api/gradebook.ts';
+/** How the Competencies view shows work marked on a rubric: a column for each criterion, or for each competency. */
+export type RubricColumns = 'criteria' | 'competencies';
 
 const read = (key: string) => layer().own?.choice(key) ?? null;
+
 const keep = (key: string, put: string | number | null): void => void layer().own?.choose(key, put);
 
 /** On until they turn it off. */

@@ -1,6 +1,5 @@
 // What a new rubric can start from beside a blank one: the BC six-point scale and the English 12 scoring guides, in
 // classes that are offered them (shared/rubric-scale.ts).
-import type { ScoringGuide } from '../data-api/rubricStarts.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { kept } from './changes.ts';
 import type { ClassId } from './ids.ts';
@@ -8,7 +7,12 @@ import { layer } from './parts.ts';
 import type { WholeRubric } from './wholeRubric.ts';
 import { newBoxId, toWhole } from './wholeRubric.ts';
 
-export type { ScoringGuide } from '../data-api/rubricStarts.ts';
+export interface ScoringGuide {
+  readonly key: string;
+  /** "English 12: Composition" */
+  readonly name: string;
+  readonly about: string;
+}
 
 /** None outside English and Social Studies. */
 export const readGuides = kept((classId: ClassId): readonly ScoringGuide[] => {

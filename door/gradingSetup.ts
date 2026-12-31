@@ -1,5 +1,4 @@
 // The Grading tab's own settings: the class's grading style, and how a competency's proficiency comes from its scores.
-import type { GradeCount, GradingSetup, LevelOrder, Method, SetupChange } from '../data-api/gradingSetup.ts';
 import type { Fields } from '../layer/fields.ts';
 import { exampleOf } from '../layer/grades/evidence.ts';
 import { figure, NONE } from '../layer/grades/words.ts';
@@ -13,7 +12,41 @@ import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
 export { styleFor } from '../data-api/gradeStyle.ts';
-export type * from '../data-api/gradingSetup.ts';
+
+export type Method = 'mostRecent' | 'highest' | 'decayingAvg' | 'average' | 'median' | 'mode';
+
+/** first: Emerging First. last: Extending First. */
+export type LevelOrder = 'asc' | 'desc';
+
+export interface GradingSetup {
+  readonly canChange: boolean;
+  readonly style: GradingStyle;
+  readonly levels: LevelOrder;
+  readonly method: Method;
+  /** How much a newer score counts in a Decaying Average, as a percent. */
+  readonly newer: number;
+  /** Only a competency's last so many scores count. Null for all of them. */
+  readonly recent: number | null;
+  /** The courses of a combined class that have competencies. Empty for a class of one. */
+  readonly courses: readonly string[];
+  readonly areCoursesEqual: boolean;
+}
+
+/** How many students' overall would change, and one of them. */
+export interface GradeCount {
+  readonly changed: number;
+  readonly total: number;
+  readonly example: { readonly name: string; readonly before: string; readonly after: string } | null;
+  /** Letter classes: it changes the competencies' proficiency, not the %. */
+  readonly isLetter: boolean;
+}
+
+/** One choice of the tab, as it would be. */
+export type SetupChange =
+  | { readonly method: Method }
+  | { readonly newer: number }
+  | { readonly recent: number | null }
+  | { readonly areCoursesEqual: boolean };
 
 /** 65%, where the class has chosen none. */
 const DECAY = 0.65;

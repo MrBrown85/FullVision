@@ -2,24 +2,57 @@
 // anything is saved. Nothing here copies a score. A copy brings its handouts and links
 // (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 1).
 import type { Fields as Opaque } from '../data-api/check.ts';
-import type { CopyPlan, QuizCopied, Target } from '../data-api/classCopies.ts';
 import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
 import { pieceFrom, storedPiece } from './assessmentFields.ts';
+import type { Category } from './assessments.ts';
 import { readCategories } from './assessments.ts';
 import { readClass } from './classes.ts';
 import { readModules } from './competencies.ts';
 import { copyQuiz } from './copiedQuiz.ts';
 import { keepHere, readHere } from './device.ts';
 import { copyHandouts } from './handouts.ts';
-import type { AssessmentId, ClassId, CompetencyId, LinkedTagId, RubricId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, LinkedTagId, RubricId, CategoryId } from './ids.ts';
 import { toAssessmentId, toCompetencyId, toLinkedTagId } from './ids.ts';
 import { matchTags, sameNamed } from './matching.ts';
 import { newAssessmentId, offersDibels, readRubrics } from './newAssessment.ts';
 import { readOtherClasses } from './otherClasses.ts';
 import { layer } from './parts.ts';
 
-export type { CopyPlan, QuizCopied, Target } from '../data-api/classCopies.ts';
+/** One of the classes work is being given to, with its own dates. */
+export interface Target {
+  readonly classId: ClassId;
+  /** Days as YYYY-MM-DD. */
+  readonly assigned: string;
+  readonly due: string;
+}
+
+/** What a copy would be in the other class, whose work has loaded. */
+export interface CopyPlan {
+  readonly to: Target;
+  readonly className: string;
+  /** What it is listed by, where several pieces go to one class: the piece's title. */
+  readonly heading?: string;
+  /** The category of the same name there. */
+  readonly categoryId: CategoryId | null;
+  /** '' when the first has none. */
+  readonly categoryWas: string;
+  readonly categories: readonly Category[];
+  /** A reading benchmark may go in with none. */
+  readonly needsCategory: boolean;
+  readonly tagIds: readonly LinkedTagId[];
+  /** The names of the competencies left off. */
+  readonly dropped: readonly string[];
+  readonly rubricId: RubricId | null;
+  /** The name of a rubric that has to be copied there. '' for none. */
+  readonly rubricCopied: string;
+  /** The name of its module, when there is none by that name there. '' otherwise. */
+  readonly moduleLost: string;
+  /** Pair or group work: the copy has no pairs or groups. */
+  readonly losesTeams: boolean;
+}
+
+export type QuizCopied = { readonly className: string; readonly unmatched: number; readonly isRefused: boolean } | null;
 
 type Piece = Fields<'assessment'>;
 

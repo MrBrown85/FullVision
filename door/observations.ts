@@ -1,29 +1,84 @@
 // What a teacher notices about a student: what an observation can say of itself, and adding one. A class's own tags, and
 // the teacher's sentence starters, are added here too.
-import type {
-  Added,
-  Changed,
-  MapSection,
-  NewObservation,
-  NewStarter,
-  Observation,
-  Starter,
-  TagGroup,
-} from '../data-api/observations.ts';
-import { CONTEXTS, toTag } from '../data-api/observationKinds.ts';
+import { CONTEXTS, toTag, TYPES } from '../data-api/observationKinds.ts';
 import { oneOf } from '../data-api/check.ts';
 import { CORE_COMPETENCIES, LEARNING_DIMS, RELATIONAL_DIMS } from '../shared/constants.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { headingOf } from './competencyNames.ts';
-import type { AssessmentId, ClassId, ObservationId, StarterId, StudentId, TagId } from './ids.ts';
+import type { AssessmentId, ClassId, ObservationId, StarterId, StudentId, TagId, RowId } from './ids.ts';
 import { toCompetencyId, toRowId, toTagId } from './ids.ts';
 import { layer } from './parts.ts';
 import { noteUse, usesOf } from './starterUse.ts';
 
 export { CONTEXTS, toTag, TYPES } from '../data-api/observationKinds.ts';
-export type * from '../data-api/observations.ts';
+
+export type ObservationType = (typeof TYPES)[number];
+
+export type ObservationContext = (typeof CONTEXTS)[number];
+
+export interface Tag {
+  readonly id: TagId;
+  readonly name: string;
+  readonly colour: string;
+}
+
+export interface TagGroup {
+  readonly name: string;
+  readonly tags: readonly Tag[];
+}
+
+/** One of the teacher's own sentences, and what it sets with it. The same in every class. */
+export interface Starter {
+  readonly id: StarterId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+  readonly context: ObservationContext | null;
+  readonly tags: readonly Tag[];
+}
+
+/** One thing on the learning map. */
+interface MapLine {
+  readonly id: RowId;
+  readonly name: string;
+}
+
+export interface MapSection {
+  readonly name: string;
+  readonly lines: readonly MapLine[];
+}
+
+/** One already added. */
+export interface Observation {
+  readonly id: ObservationId;
+  readonly studentId: StudentId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+  readonly isFromReflection: boolean;
+}
+
+/** A sentence, and what goes with it. */
+export interface NewStarter {
+  readonly text: string;
+  readonly type: ObservationType | null;
+  readonly context: ObservationContext | null;
+  readonly tagIds: readonly TagId[];
+}
+
+export interface NewObservation extends NewStarter {
+  readonly studentId: StudentId;
+  readonly assessmentId: AssessmentId | null;
+  /** The line of the learning map it is about. */
+  readonly mapLineId: RowId | null;
+  /** The starter its words came from, which counts how often each is used. */
+  readonly starterId: StarterId | null;
+}
+
+/** no room: this device is full, so it may be lost when FullVision closes. failed: it wasn't kept. */
+export type Added = 'added' | 'not allowed' | 'not found' | 'no words' | 'no room' | 'failed';
+
+export type Changed = 'changed' | 'not allowed' | 'not found' | 'no words' | 'no room';
 
 const ownTags = (classId: ClassId): readonly string[] => layer().things.read(classId, 'class', classId)?.tags ?? [];
 
@@ -39,6 +94,7 @@ export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
 });
 
 type Own = NonNullable<ReturnType<typeof layer>['own']>;
+
 export const shownStarter = ({ id, words, type, context, tags }: ReturnType<Own['starters']>[number]): Starter => ({
   id,
   text: words,

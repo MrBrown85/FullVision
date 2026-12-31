@@ -1,5 +1,4 @@
 // What each assessment counts as, in a few words under its Factor in Bulk Edit.
-import type { WorkShare } from '../data-api/workShare.ts';
 import type { GradedClass, Piece } from '../layer/grades/graded-class.ts';
 import { worthOf } from '../layer/grades/worth.ts';
 import { kept } from './changes.ts';
@@ -7,7 +6,12 @@ import { classGrades } from './classGrades.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { shareText } from './movesGrade.ts';
 
-export type { WorkShare } from '../data-api/workShare.ts';
+export interface WorkShare {
+  /** 1 where it isn't set. */
+  readonly factor: number;
+  /** "≈ 12% of its category". '' where there is nothing to say. */
+  readonly words: string;
+}
 
 function wordsOf(of: GradedClass, piece: Piece): string {
   if (piece.scoring === 'reading') return 'Counts toward no grade';

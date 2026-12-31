@@ -1,5 +1,5 @@
 // The work waiting, in a stack for each assessment, as the Dashboard's Inbox and Start Grading take them.
-import type { WorkSheet, WorkStack } from '../data-api/inbox.ts';
+import type { WorkSheet, WorkStack } from './inbox.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { toPageId, toStudentId } from './ids.ts';

@@ -1,12 +1,16 @@
 // Work a teacher added that the server refused once they had gone on, or had left Add Work. Its pages stay on this device,
 // for the student they were for, until the teacher adds them again or takes them off (Colin, Dec 23 2026: "Keep them on this
 // computer").
-import type { KeptWork } from '../data-api/keptWork.ts';
-import type { WorkPlace } from '../data-api/sameAssessment.ts';
+import type { WorkPlace } from './sameAssessment.ts';
 import type { WorkPage } from '../data-api/workPages.ts';
 import { layer } from './parts.ts';
+import type { StudentId } from './ids.ts';
 
-export type { KeptWork } from '../data-api/keptWork.ts';
+export interface KeptWork {
+  /** What `readUpload` asks about it by. */
+  readonly upload: string;
+  readonly studentId: StudentId;
+}
 
 /** This device's refused work for one assessment, the oldest first. */
 export const readKeptWork = ({ classId, assessmentId }: WorkPlace): readonly KeptWork[] =>

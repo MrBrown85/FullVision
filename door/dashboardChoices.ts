@@ -1,15 +1,31 @@
 // What the Dashboard remembers: Cards or Grid with the teacher's own settings, and the rest on this device for each class.
-import type { ClassChoiceKind, StudentsAs } from '../data-api/dashboardChoices.ts';
 import { noteChoice } from './changes.ts';
 import { keepHere, readHere } from './device.ts';
 import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/dashboardChoices.ts';
+export type StudentsAs = 'cards' | 'grid';
+
+/** comp-page: Curricular or Core. comp-span: the term or the year. inbox-view: To Grade or Roll Call. inbox-rollpiece:
+ * the assessment Roll Call shows. inbox-seen: when the teacher last looked. sweep-order: the longest since observed first, or not. sweep-skipped: a day,
+ * and who was skipped on it. bulletins-ticked: the reminders ticked off the iPhone's bar. grade-filter: what the
+ * iPhone's Grade list is narrowed to. last-comments: the last comment written on each criterion there. */
+export type ClassChoiceKind =
+  | 'comp-page'
+  | 'comp-span'
+  | 'inbox-view'
+  | 'inbox-rollpiece'
+  | 'inbox-seen'
+  | 'sweep-order'
+  | 'sweep-skipped'
+  | 'bulletins-ticked'
+  | 'grade-filter'
+  | 'last-comments';
 
 const STUDENTS_AS = 'dashboardStudents';
 
 export const readStudentsAs = (): StudentsAs => (layer().own?.choice(STUDENTS_AS) === 'grid' ? 'grid' : 'cards');
+
 export const keepStudentsAs = (as: StudentsAs): void => void layer().own?.choose(STUDENTS_AS, as);
 
 /** Today's names, so a choice made there holds here. */

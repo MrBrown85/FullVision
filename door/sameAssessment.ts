@@ -1,5 +1,4 @@
 // The same assessment in the teacher's other classes, by its title, for one pile with two classes' papers in it.
-import type { SameWork, WorkPlace } from '../data-api/sameAssessment.ts';
 import { may } from './access.ts';
 import { readReceivers } from './addWork.ts';
 import { readAssessments } from './assessments.ts';
@@ -9,7 +8,15 @@ import type { AssessmentId, ClassId } from './ids.ts';
 import { bring } from './open.ts';
 import { sendNow } from './sending.ts';
 
-export type { SameWork, WorkPlace } from '../data-api/sameAssessment.ts';
+/** One assessment of one class. */
+export interface WorkPlace {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+}
+
+export interface SameWork extends WorkPlace {
+  readonly className: string;
+}
 
 const plain = (title: string): string => title.toLowerCase().replace(/\s+/g, ' ').trim();
 

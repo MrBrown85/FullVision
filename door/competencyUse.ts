@@ -1,17 +1,44 @@
 // More about each competency an assessment can be linked to, for choosing one: its "I Can" statements, where it comes from
 // and how often it is scored. And what a Core Competency means.
-import type { ChoosingView, CompetencyMore, CoreMore, UseSoFar } from '../data-api/competencyUse.ts';
 import { coreWordsOf } from '../data-api/coreWords.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept, noteChoice } from './changes.ts';
 import { headingOf } from './competencyNames.ts';
 import { keepHere, readHere } from './device.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId } from './ids.ts';
 import { layer } from './parts.ts';
 
 export { loadCoreWords } from '../data-api/coreWords.ts';
-export type { ChoosingView, CompetencyMore, CoreMore, UseSoFar } from '../data-api/competencyUse.ts';
+
+export interface UseSoFar {
+  readonly count: number;
+  /** "last Density Lab, Oct 5", or '' for none. */
+  readonly last: string;
+}
+
+export interface CompetencyMore {
+  readonly id: CompetencyId;
+  readonly statements: readonly string[];
+  /** The course it is of, while the class has more than one. */
+  readonly course: string;
+  /** "BC Curriculum · Science 8 · Processing" */
+  readonly from: string;
+  readonly use: UseSoFar;
+}
+
+export interface CoreMore {
+  /** '' until its words are here. */
+  readonly words: string;
+  /** "Thinking" */
+  readonly group: string;
+  readonly use: UseSoFar;
+  /** How much work the class has. */
+  readonly of: number;
+}
+
+/** How Choose Competencies shows them, kept on this device. */
+export type ChoosingView = 'list' | 'codes';
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
 

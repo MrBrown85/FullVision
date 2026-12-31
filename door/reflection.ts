@@ -1,7 +1,7 @@
 // What a student said about the feedback they were given on a piece of work, and the teacher's answer, which only that
 // student sees. And the teacher's line for the report on what a student did there.
-import type { Cell, Saved } from '../data-api/marks.ts';
-import type { Reflection, ReportNote, sendAnswer as sendToday } from '../data-api/reflection.ts';
+import type { Cell, Saved } from './marks.ts';
+import { giveTo, refusal } from './marks.ts';
 import { text } from '../layer/reads.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
@@ -9,12 +9,48 @@ import { kept } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';
 import { readGradeUnits } from './groups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { giveTo, refusal } from './marks.ts';
 import { layer } from './parts.ts';
 import { markOn } from './separate.ts';
 import { shortDay } from './waiting.ts';
 
-export type { Reflection, ReportNote } from '../data-api/reflection.ts';
+/** Words said, and the day. */
+interface SaidOn {
+  readonly words: string;
+  /** "Nov 5", '' when it isn't known. */
+  readonly day: string;
+}
+
+export interface Reflection {
+  readonly id: string;
+  /** "Nov 4". */
+  readonly day: string;
+  /** Days after the grade was returned. Null when that isn't known, or it was returned again since. */
+  readonly daysAfter: number | null;
+  /** False: they are not sure about the feedback, and ask. */
+  readonly makesSense: boolean;
+  readonly question: string;
+  readonly plan: string;
+  readonly wentWell: string;
+  readonly answer: SaidOn | null;
+  /** What they said of that answer. */
+  readonly makesSenseNow: boolean;
+  readonly followUp: string;
+  readonly followUpAnswer: SaidOn | null;
+  /** A question has no answer yet. */
+  readonly isWaiting: boolean;
+  /** Their plan and what went well are kept as an observation already. */
+  readonly isKept: boolean;
+}
+
+/** What became of an answer. */
+type Answered = 'answered' | 'invalid' | 'already_answered' | 'not_found' | 'not_available' | 'failed';
+
+/** The Note for the Report. */
+export interface ReportNote {
+  readonly text: string;
+  /** It is saved with the score, so it waits for one, or for a comment. */
+  readonly isOff: boolean;
+}
 
 type Said = NonNullable<ReturnType<ReturnType<typeof layer>['feedback']['of']>>;
 
@@ -68,7 +104,7 @@ export const readReflection = kept(
 const LONGEST_ANSWER = 2000;
 
 /** Sends the teacher's answer to this student alone. */
-export function sendAnswer(classId: ClassId, reflectionId: string, answer: string): ReturnType<typeof sendToday> {
+export function sendAnswer(classId: ClassId, reflectionId: string, answer: string): Promise<Answered> {
   if (!may(classId, 'edit')) return Promise.resolve('not_available');
   const { feedback } = layer();
   const said = feedback.list(classId).find(({ id }) => id === reflectionId);

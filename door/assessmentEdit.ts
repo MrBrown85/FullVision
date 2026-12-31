@@ -1,7 +1,7 @@
 // Changing an assessment: what the form opens with, and saving only what the teacher changed.
-import type { Edit, Edited, OpenedWork } from '../data-api/assessmentEdit.ts';
 import type { Fields as Opaque } from '../data-api/check.ts';
 import { may } from './access.ts';
+import type { NewAssessment } from './assessmentFields.ts';
 import { changedIn, pieceFrom, readWork, storedFrom, storedPiece, writePiece } from './assessmentFields.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
@@ -10,7 +10,23 @@ import { layer } from './parts.ts';
 import { isShownOn, markOn } from './separate.ts';
 import { everyone } from './students.ts';
 
-export type { Edit, Edited, OpenedWork } from '../data-api/assessmentEdit.ts';
+export interface OpenedWork {
+  readonly work: NewAssessment;
+  readonly isDraft: boolean;
+  /** How many students have a score or feedback on it. */
+  readonly scored: number;
+}
+
+export interface Edit {
+  readonly id: AssessmentId;
+  /** As the form opened. */
+  readonly was: NewAssessment;
+  readonly now: NewAssessment;
+  /** A Draft, given out with this save. */
+  readonly assigns?: boolean;
+}
+
+export type Edited = 'saved' | 'not allowed' | 'not found';
 
 const GIVEN = new Set(['score', 'level', 'line', 'beyond', 'own', 'comment', 'reading']);
 

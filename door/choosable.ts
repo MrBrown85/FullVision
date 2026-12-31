@@ -1,13 +1,20 @@
 // The competencies an assessment can be linked to.
-import type { Choosable } from '../data-api/choosable.ts';
 import { cssColor } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { readCompetencies } from './competencies.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, CompetencyId, LinkedTagId } from './ids.ts';
 import { toCompetencyId, toLinkedTagId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { Choosable } from '../data-api/choosable.ts';
+/** A competency an assessment can be linked to, in its folder's order. */
+export interface Choosable {
+  readonly id: CompetencyId;
+  readonly storedAs: LinkedTagId;
+  readonly code: string;
+  readonly name: string;
+  readonly wording: string;
+  readonly colour: string;
+}
 
 export const readChoosable = kept((classId: ClassId): readonly Choosable[] => {
   const { folders, loose } = readCompetencies(classId);

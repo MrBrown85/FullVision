@@ -1,12 +1,15 @@
 // Where the copies of a rubric are, in the teacher's other classes.
-import type { RubricCopyThere } from '../data-api/rubricsThere.ts';
 import { readClass } from './classes.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, RubricId } from './ids.ts';
 import { readOtherClasses } from './otherClasses.ts';
 import { layer } from './parts.ts';
 import { lookInClass } from './rubricElsewhere.ts';
 
-export type { RubricCopyThere } from '../data-api/rubricsThere.ts';
+export interface RubricCopyThere {
+  readonly classId: ClassId;
+  readonly rubricId: RubricId;
+  readonly className: string;
+}
 
 export const copiesIn = (classId: ClassId, group: string): readonly RubricCopyThere[] =>
   layer()

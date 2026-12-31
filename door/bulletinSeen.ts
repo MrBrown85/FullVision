@@ -1,11 +1,33 @@
 // Who has seen a bulletin, and who gave which reaction. For the teacher alone.
-import type { WhoHasSeen } from '../data-api/bulletinSeen.ts';
 import { BULLETIN_REACTIONS, reactionWord } from '../shared/bulletin-reactions.ts';
 import { askReaders, readAudience, seenBy } from './bulletinReaders.ts';
 import type { BulletinId, ClassId, StudentId } from './ids.ts';
 import { readStudents } from './students.ts';
 
-export type * from '../data-api/bulletinSeen.ts';
+interface Person {
+  readonly id: StudentId;
+  readonly name: string;
+  readonly initials: string;
+  readonly colour: string;
+}
+
+interface ReactionGiven {
+  readonly emoji: string;
+  readonly name: string;
+  readonly by: readonly Person[];
+}
+
+export interface WhoHasSeen {
+  readonly notSeen: readonly Person[];
+  readonly seen: readonly Person[];
+  /** Each one given. */
+  readonly reactions: readonly ReactionGiven[];
+  readonly paused: number;
+  readonly withoutCard: number;
+  /** Those of them still in the class. */
+  readonly pausedStudents: readonly Person[];
+  readonly studentsWithoutCard: readonly Person[];
+}
 
 /** The six a student can give, in their order. */
 export const REACTIONS: readonly string[] = BULLETIN_REACTIONS.map(({ emoji }) => emoji);

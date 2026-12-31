@@ -1,39 +1,89 @@
 // Writing to a class: a bulletin posted, changed, pinned, deleted, put back at the top of a student's page, or taken back
 // before it is sent. Each is kept on this device at once and goes to the server by itself, files and all, with the internet
 // or without it. Null, or a sentence why not, is only for what can't be kept.
-import type { NewBulletinFile } from '../data-api/bulletinFiles.ts';
-import type {
-  Answer,
-  BulletinWords,
-  Editable,
-  FilesLeft,
-  LinkableWork,
-  Returned,
-  TakeBackStands,
-} from '../data-api/bulletinPosts.ts';
+import type { NewBulletinFile } from './bulletinFiles.ts';
+import { heldFiles } from './bulletinFiles.ts';
 import { fieldsOf, oneOf, textOf } from '../data-api/check.ts';
 import { hashOf } from '../layer/hash.ts';
 import type { FileId } from '../layer/ids.ts';
 import { BULLETIN_WORDS_MAX, bulletinDraftProblem } from '../shared/data-bulletins.ts';
 import { may } from './access.ts';
-import { heldFiles } from './bulletinFiles.ts';
 import { kept } from './changes.ts';
 import { keepHere, readHere } from './device.ts';
-import type { AssessmentId, BulletinId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, BulletinId, ClassId, StudentId, BulletinFileId } from './ids.ts';
 import { toAssessmentId, toBulletinFileId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/bulletinPosts.ts';
+/** All a teacher sets on a bulletin, but its files. A reminder's own two are kept through a change of mind, and an
+ * announcement is posted without them. */
+export interface BulletinWords {
+  readonly kind: (typeof KINDS)[number];
+  readonly text: string;
+  /** The two boxes for a link are open. */
+  readonly hasLink: boolean;
+  readonly link: string;
+  readonly linkName: string;
+  /** The last day it stays pinned, "2026-11-19", or ''. */
+  readonly until: string;
+  readonly workId: AssessmentId | null;
+  readonly reactionsOn: boolean;
+}
+
+export interface Answer {
+  readonly isDone: boolean;
+  /** Why not, in a sentence. '' when there is nothing to say. */
+  readonly why: string;
+}
+
+/** One already posted, to change. */
+export interface Editable {
+  readonly words: BulletinWords;
+  readonly files: readonly { readonly id: BulletinFileId; readonly name: string; readonly pages: number }[];
+  /** A reminder that has been unpinned has no last day to change. */
+  readonly isUnpinned: boolean;
+}
+
+export interface LinkableWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+}
+
+/** What a change of files got through, so the rest can be tried again without doing any twice. */
+export interface FilesLeft {
+  readonly add: readonly NewBulletinFile[];
+  readonly remove: readonly BulletinFileId[];
+}
+
+/** What taking one back does now. waiting: it is never sent. sent: students may have it, so it is deleted. none: there is
+ * no such bulletin. */
+export type TakeBackStands = 'waiting' | 'sent' | 'none';
+
+/** One of words alone that the server turned down, or that was lost on its way. */
+export interface Returned {
+  readonly key: string;
+  /** When it was written, to the millisecond. */
+  readonly written: string;
+  readonly words: BulletinWords;
+  /** '' when it was lost. */
+  readonly why: string;
+}
 
 type Bulletins = ReturnType<typeof layer>['bulletins'];
+
 type Kept = ReturnType<Bulletins['refused']>[number]['bulletin'];
+
 type Paper = Parameters<Bulletins['post']>[2][number];
 
 export const MOST_BULLETIN_WORDS = BULLETIN_WORDS_MAX;
+
 const KINDS = ['announcement', 'reminder'] as const;
+
 const DONE: Answer = { isDone: true, why: '' };
+
 const NOT_ALLOWED: Answer = { isDone: false, why: 'Not saved. You can look at this class, but not change it.' };
+
 const NO_ROOM: Answer = { isDone: false, why: 'Bulletins could not be saved. Try again in a moment.' };
+
 const NOT_THERE: Answer = { isDone: false, why: 'That bulletin is no longer there.' };
 
 /** What is missing or wrong, in a sentence, or ''. `pages`: how many each file has. */

@@ -1,11 +1,10 @@
 // A class's To Grade, for the Dashboard: the counts, how long the oldest work has waited, and where grading starts. All of
 // it comes with the class, so with the class here nothing is left to load.
-import type { GradingStart, WorkLoad, WorkSummary } from '../data-api/work.ts';
 import { readAssessments } from './assessments.ts';
 import { questionsIn } from './asking.ts';
 import { kept } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, AssessmentId, StudentId } from './ids.ts';
 import { couldNotOpen, isHere } from './open.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
@@ -16,7 +15,32 @@ import { takesRevisions, thoseAt } from './waiting.ts';
 import { stacksIn } from './workStacks.ts';
 import { classCounts } from './workCounts.ts';
 
-export type * from '../data-api/work.ts';
+/** Whether what a class's counts are made of has come from the server: `partial` when only some quiz answers didn't,
+ * `more` when some pieces are still to be asked about, `off` when all has for a class that takes no work, whose quizzes
+ * still count. The work is never kept on the device, so offline there may be none. */
+export type WorkLoad = 'off' | 'reading' | 'failed' | 'partial' | 'more' | 'ready';
+
+/** Where grading starts, and the students waiting there in the order they sent their work. */
+export interface GradingStart {
+  readonly assessmentId: AssessmentId;
+  readonly studentIds: readonly StudentId[];
+}
+
+export interface WorkSummary {
+  /** Work in and not graded. A pair or group graded together counts once. */
+  readonly toGrade: number;
+  /** Of those: pairs and groups, and work sent in again. */
+  readonly groups: number;
+  readonly revised: number;
+  /** Grades the students can't see yet. */
+  readonly notReturned: number;
+  readonly questions: number;
+  readonly returnedThisWeek: number;
+  /** How many days the oldest work to grade has waited, by the class's own days. */
+  readonly oldestDays: number;
+  /** Null when nothing waits but quizzes, which the Grader doesn't open. */
+  readonly start: GradingStart | null;
+}
 
 export const readWorkLoad = (classId: ClassId): WorkLoad =>
   isHere(classId) ? 'ready' : couldNotOpen(classId) ? 'failed' : 'reading';
@@ -26,13 +50,16 @@ export const lookForWork = lookAgain;
 
 /** The class is asked for again and again while it is open (sending.ts), quizzes and their answers with it. */
 export const lookForNewWork = (_classId: ClassId): Promise<void> => Promise.resolve();
+
 export const lookForQuizAnswers = (_classId: ClassId): Promise<void> => Promise.resolve();
+
 export const hasMoreToAsk = (_classId: ClassId): boolean => false;
 
 /** Whether the server can be asked at all. */
 export const canLook = (): boolean => !isOffline();
 
 const DAY = 86_400_000;
+
 const daysBetween = (from: string, to: string): number => Math.round((Date.parse(to) - Date.parse(from)) / DAY);
 
 /** Grades given back in the last seven days, by the class's own days. */

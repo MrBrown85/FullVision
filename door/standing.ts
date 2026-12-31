@@ -1,6 +1,6 @@
 // Where one student's grade on a piece of work stands: given to them, or waiting to be, and what holds it back.
-import { isAlike, markKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
+import { isAlike, markKey } from '../layer/change.ts';
 import { quizFor } from '../layer/grades/for-class.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -8,7 +8,7 @@ import { openReturns } from '../layer/returns.ts';
 import { copyOf } from '../layer/view.ts';
 import { text } from '../layer/reads.ts';
 import type { Cell as Place } from '../layer/work.ts';
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';

@@ -1,17 +1,9 @@
 // My Bank: the sentences a teacher keeps to use again, on every device, and the ones offered to it from the comments of a
 // class once they are all approved. A kept sentence holds blanks where a student's own facts go. The wording is the comment
 // engine's own (shared/comment-personal.ts), which reads them through commentSource.ts.
-import type {
-  About,
-  Binding,
-  dropOwn as dropToday,
-  OwnSentence,
-  OwnTemplate,
-  Review,
-  Reviewed,
-} from '../data-api/ownSentences.ts';
 import type { SentenceId } from '../layer/ids.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
+import type { Context, Facts } from './commentEngine.ts';
 import { engine, loadCommentEngine, readEngineState } from './commentEngine.ts';
 import { readOtherNames, rowOf } from './commentFacts.ts';
 import { keepHere, readHere } from './device.ts';
@@ -19,14 +11,66 @@ import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepAnswer, keepOffer, keepStatus } from './reviewSheet.ts';
 import { sendNow } from './sending.ts';
+import type { CommentPlace } from './commentSaved.ts';
 
-export type * from '../data-api/ownSentences.ts';
+/** What a sentence is for: the part it fills, and what must be true of a student to be offered it. */
+export interface Binding {
+  readonly step: string;
+  readonly when?: Readonly<Record<string, string | number | boolean>>;
+  readonly needs?: readonly string[];
+  readonly group?: string;
+}
+
+export type OwnTemplate = CpTemplate;
+
+/** Whose comment a sentence was written for. */
+export interface About {
+  readonly place: CommentPlace;
+  readonly context: Context;
+  readonly facts: Facts;
+}
+
+/** A sentence as it would be kept. */
+export interface OwnSentence {
+  /** Null while there are no words. */
+  readonly template: OwnTemplate | null;
+  /** With its blanks named. */
+  readonly savedAs: string;
+  /** When it will be offered. */
+  readonly offered: string;
+  readonly advice: readonly string[];
+  /** Why it can't be kept: a word about health, or a classmate's name. '' when it can. */
+  readonly refused: string;
+}
+
+/** A class's report whose comments are all approved. */
+export interface Reviewed {
+  readonly classId: ClassId;
+  readonly report: number;
+}
+
+export interface Suggested {
+  readonly key: string;
+  readonly from: string;
+  readonly text: string;
+  /** What changes for another student: "Gabriel", "student's name". */
+  readonly blanks: readonly { readonly from: string; readonly to: string }[];
+  readonly offered: string;
+}
+
+export interface Review {
+  readonly waiting: readonly Suggested[];
+  /** Those it won't offer, and why. */
+  readonly leftOut: readonly { readonly text: string; readonly reason: string }[];
+}
 
 const bank = () => engine().PersonalBank;
+
 const sentences = () => layer().own?.sentences() ?? [];
 
 /** The bank's own list holds the teacher's too, so it is told whenever they change, on another device as well. */
 let installed = '';
+
 function install(): void {
   if (readEngineState() !== 'here') return;
   const now = JSON.stringify(sentences().map(({ id, words, condition }) => [id, words, condition]));
@@ -34,12 +78,14 @@ function install(): void {
   installed = now;
   bank().install();
 }
+
 onChange(install);
 
 function studentIn({ place: { classId, studentId } }: About): CpStudent {
   const { firstName = '', lastName = '', preferred = '' } = rowOf(classId, studentId) ?? {};
   return { id: studentId, firstName, lastName, preferred };
 }
+
 const othersIn = ({ place }: About) => ({ others: readOtherNames(place.classId, place.studentId) });
 
 /** `from`: the bank sentence it was, with what that one rests on. */
@@ -68,6 +114,7 @@ export function keepOwn({ text, slots, condition }: OwnTemplate): string {
   noteChoice();
   return id ? `mine:${id}` : '';
 }
+
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the engine's own, kept as plain data
 const fieldsIn = (condition: CpCondition) => JSON.parse(JSON.stringify(condition)) as Record<string, string>;
 
@@ -81,7 +128,7 @@ export function isOwnKept(text: string, about: About): boolean {
 }
 
 /** Takes one out of the bank, at once. Undo puts it back as it was. */
-export const dropOwn: typeof dropToday = id => {
+export const dropOwn = (id: string): { readonly undo: () => void; readonly end: () => void } | null => {
   const { own } = layer();
   const bare = id.replace(/^mine:/, '');
   const found: SentenceId | undefined = sentences().find(sentence => sentence.id === bare)?.id;
@@ -102,6 +149,7 @@ export const dropOwn: typeof dropToday = id => {
 };
 
 const HEIGHT = 'fv-browse-sentences-height';
+
 const [USUAL_HEIGHT, LEAST_HEIGHT] = [420, 160];
 
 /** How tall the Comment Bank's list was last made on this device. */
@@ -109,6 +157,7 @@ export function readBankHeight(): number {
   const height = Number(readHere(HEIGHT));
   return height >= LEAST_HEIGHT ? height : USUAL_HEIGHT;
 }
+
 export const saveBankHeight = (height: number): void => keepHere(HEIGHT, String(Math.round(height)));
 
 export const countOwn = (): number => bank().count();
@@ -127,6 +176,7 @@ export function noteForReview(of: Reviewed, name: string, rows: readonly CpRow[]
   keepOffer(about.place.studentId, termOf(of), name, items);
   noteChoice();
 }
+
 export const isNoted = (of: Reviewed, studentId: StudentId): boolean =>
   bank().hasNote(of.classId, termOf(of), studentId);
 

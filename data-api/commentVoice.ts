@@ -28,7 +28,7 @@ const WHERE: Readonly<Record<AnswerKey, readonly ['about' | 'checkin', string]>>
 };
 
 /** The newest of each, whichever report is open. */
-export function answersIn(entries: ReturnType<typeof StudentVoice.entries>): readonly Answer[] {
+function answersIn(entries: ReturnType<typeof StudentVoice.entries>): readonly Answer[] {
   const profile = fieldsOf(StudentVoice.profile(entries));
   const status = fieldsOf(fieldsOf(fieldsOf(profile['checkin'])['status'])['v']);
   return ANSWERS.flatMap(key => {

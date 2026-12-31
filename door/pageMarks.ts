@@ -1,6 +1,5 @@
 // The teacher's marks on the pages of a student's work: read and saved a page at a time, each mark kept by itself. They lie
 // over the photo, which never changes, and the student has them once they are returned.
-import type { MarkedPage } from '../data-api/pageMarks.ts';
 import type { PageMark } from '../data-api/markShapes.ts';
 import { markOf, stored } from '../data-api/markShapes.ts';
 import { may } from './access.ts';
@@ -12,8 +11,20 @@ import { isInStep } from './sending.ts';
 import { holdsGrades } from './standing.ts';
 
 export type { Ink, InkLine, PageMark, PageNote, PagePoint } from '../data-api/markShapes.ts';
-export type { MarkedPage, MarksSaved } from '../data-api/pageMarks.ts';
 export { INKS, LONGEST_NOTE, readLines, settled } from '../data-api/markShapes.ts';
+
+/** What became of a save. changed: another device saved first, and `marks` are its. gone: the page isn't handed in any
+    more. off: this class keeps none. skipped: made on top of marks that another device's replaced. */
+export interface MarksSaved {
+  readonly result: 'saved' | 'changed' | 'gone' | 'off' | 'failed' | 'skipped';
+  readonly marks: readonly PageMark[];
+}
+
+/** One page being marked. */
+export interface MarkedPage {
+  readonly marks: readonly PageMark[];
+  readonly save: (marks: readonly PageMark[]) => Promise<MarksSaved>;
+}
 
 const NO_MARKS: readonly PageMark[] = [];
 

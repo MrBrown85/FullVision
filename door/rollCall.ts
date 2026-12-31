@@ -1,5 +1,4 @@
 // One assessment's roll call: whose work is in, and marking work handed in on paper.
-import type { RollAssessment, RollStudent } from '../data-api/rollCall.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { gradedWith } from './groups.ts';
@@ -13,7 +12,22 @@ import type { WorkState } from './waiting.ts';
 import { takesWork, workStateOf } from './waiting.ts';
 import { countsOn } from './workCounts.ts';
 
-export type * from '../data-api/rollCall.ts';
+export interface RollAssessment {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly toGrade: number;
+}
+
+/** Where one student's work stands. `begun`: graded and not returned, or grading has started. */
+export interface RollStudent {
+  readonly id: StudentId;
+  readonly stands: 'toGrade' | 'begun' | 'returned' | 'missing' | 'notIn' | 'excused';
+  readonly isIn: boolean;
+  readonly isOnPaper: boolean;
+  readonly isLate: boolean;
+  /** Their group, when the work in is one of the others'. */
+  readonly mates: readonly StudentId[];
+}
 
 /** Every assessment that takes work or has some in, the newest first. */
 export const readRollAssessments = kept((classId: ClassId): readonly RollAssessment[] => {

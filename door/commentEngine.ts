@@ -1,17 +1,46 @@
 // Today's comment engine, for Write Comments: the bank's sentences, what each needs to be true, and the check of a
 // sentence against the marks. It is loaded the first time the page opens, and asks this data layer for a class's facts.
 import { fieldsOf, textOf } from '../data-api/check.ts';
-import type { Context } from '../data-api/commentEngine.ts';
 import { giveCommentSource } from '../shared/comment-source.ts';
 import { noteChoice } from './changes.ts';
 import { source } from './commentSource.ts';
 
-export type * from '../data-api/commentEngine.ts';
+/** What FullVision has for one student's report. */
+export type Facts = CbFacts;
+
+export type Competency = CbComp;
+
+export type Piece = CbWork;
+
+/** The facts as the bank's sentences read them, for one student. */
+export type Context = CbCtx;
+
+export type BankSentence = CbSentence;
+
+/** What a sentence claims, and what it was filled from. */
+export type Provenance = CbProv;
+
+/** A sentence with its parts, so its name and pronouns can be said again. */
+export type Spoken = CbRaw;
+
+export type Draft = CbDraft;
+
+export type Values = CbValues;
+
+export type RecordedSentence = CbMetaSentence;
+
+export type Stale = CbStale;
+
+export type Pronouns = CbPronouns;
+
+export type ClassLine = CbLine;
 
 type Engine = typeof import('../shared/comment-engine.ts');
 
 let engineIn: Engine | null = null;
+
 let state: 'loading' | 'here' | 'failed' = 'loading';
+
 let asked: Promise<void> | null = null;
 
 export const readEngineState = (): typeof state => state;

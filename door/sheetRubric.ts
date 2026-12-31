@@ -1,20 +1,20 @@
 // A rubric laid out for a printed sheet: the teacher's own, or one made of what the work is scored on.
-import type { SheetRow, SheetRows, SheetRubric } from '../data-api/rubricShown.ts';
+import type { SheetRow, SheetRows, SheetRubric } from './rubricShown.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { PROF_LABELS } from '../shared/constants.ts';
 import { textOf } from '../data-api/check.ts';
 import { RubricChecks } from '../shared/rubric-checks.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
-import { readAssessment } from './assessments.ts';
 import type { Assessment } from './assessments.ts';
+import { readAssessment } from './assessments.ts';
 import { WHOLE } from './classGrades.ts';
 import type { AssessmentId, ClassId, RubricId } from './ids.ts';
 import { toCompetencyId, toLinkedTagId } from './ids.ts';
 import { levelOrder } from './levelOrder.ts';
 import { wordsFor } from './levelWording.ts';
 import { layer } from './parts.ts';
-import { readRubric } from './rubricOf.ts';
 import type { WorkRubric } from './rubricOf.ts';
+import { readRubric } from './rubricOf.ts';
 
 type Row = Pick<WorkRubric['rows'][number], 'id' | 'name' | 'words' | 'competencies' | 'checks'>;
 

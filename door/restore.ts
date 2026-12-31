@@ -2,12 +2,11 @@
 // app saved is read too, by today's own rules (shared/backup-restore.ts).
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import { plainText } from '../data-api/commentShown.ts';
-import type { BackupRead, Restored } from '../data-api/restore.ts';
-import { editsFromFile, isClassFile } from '../layer/backup.ts';
 import type { ClassFile } from '../layer/backup.ts';
+import { editsFromFile, isClassFile } from '../layer/backup.ts';
 import type { Edit, Json } from '../layer/change.ts';
-import { editsFromRows } from '../layer/from-rows.ts';
 import type { Row, Rows } from '../layer/from-rows.ts';
+import { editsFromRows } from '../layer/from-rows.ts';
 import { withLeftOut } from '../layer/old-file.ts';
 import { editsOf } from '../layer/things.ts';
 import { withUsualIds } from '../layer/usual-ids.ts';
@@ -19,10 +18,29 @@ import { dayIn, layer } from './parts.ts';
 import { keepUnsaved } from './saving.ts';
 import { sendNow } from './sending.ts';
 
-export type { BackupRead, Restored } from '../data-api/restore.ts';
+/** What a chosen file holds. */
+export interface BackupRead {
+  /** Why it is no backup, or null. The rest is empty then. */
+  readonly problem: string | null;
+  readonly name: string;
+  readonly students: number;
+  readonly assessments: number;
+  /** When it was saved. '' when the file doesn't say. */
+  readonly saved: string;
+  /** False in a file from before November 2026: the class starts as Proficiency. */
+  readonly hasSettings: boolean;
+}
+
+export interface Restored {
+  readonly classId: ClassId;
+  /** Whether the server took it. False takes the class away again. Offline it waits, and the class is here meanwhile. */
+  readonly sent: Promise<boolean>;
+}
 
 const newId = (): string => crypto.randomUUID();
+
 const rules = async () => (await import('../shared/backup-restore.ts')).FVBackupRestore;
+
 const NONE: BackupRead = { problem: null, name: '', students: 0, assessments: 0, saved: '', hasSettings: false };
 
 /** A file this app saved, or null. */
@@ -77,6 +95,7 @@ export async function readNotInBackup(): Promise<readonly string[]> {
 }
 
 type Known = ReturnType<typeof peopleIn>[number];
+
 const peopleIn = (classId: ClassId) => layer().things.list(classId, 'person');
 
 /** Everyone in the teacher's own classes, by their id and by their student number. */

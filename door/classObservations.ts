@@ -1,17 +1,46 @@
 // Everything noticed in a class, for the page that lists it. It comes whole, with the class.
-import type { ClassObservation } from '../data-api/classObservations.ts';
 import { oneOf } from '../data-api/check.ts';
 import { kept } from './changes.ts';
 import type { ClassClock } from './classClock.ts';
 import { clockOf } from './classClock.ts';
+import type { FollowUp } from './followUps.ts';
 import { followUpsIn } from './followUps.ts';
-import type { AssessmentId, ClassId, ObservationId } from './ids.ts';
+import type { AssessmentId, ClassId, ObservationId, RowId, StudentId } from './ids.ts';
 import { toRowId } from './ids.ts';
+import type { ObservationContext, ObservationType, Tag } from './observations.ts';
 import { CONTEXTS, toTag } from './observations.ts';
 import { layer } from './parts.ts';
 
 export { coverOf, isPrivate } from '../data-api/observationKinds.ts';
-export type { ClassObservation } from '../data-api/classObservations.ts';
+
+/** A note about one student. One written for several is a note for each. */
+export interface ClassObservation {
+  readonly id: ObservationId;
+  readonly studentId: StudentId;
+  readonly text: string;
+  readonly type: ObservationType | null;
+  /** A Concern with no Resolved follow-up. */
+  readonly isOpenConcern: boolean;
+  /** Saved from what the student wrote in a reflection. It stays between them and the teacher, whatever its type. */
+  readonly isFromReflection: boolean;
+  readonly context: ObservationContext | null;
+  readonly tags: readonly Tag[];
+  /** The title of the work it is about. Null when it is about none. */
+  readonly work: string | null;
+  /** The line of the learning map it is about. */
+  readonly mapLineId: RowId | null;
+  /** When it was written, to the millisecond. */
+  readonly written: string;
+  /** The day it was observed, "2026-10-16": the day it was written by the class's own clock, unless the teacher gave it
+   * another. */
+  readonly day: string;
+  /** The time it was written, by the class's own clock: "9:05 p.m." */
+  readonly time: string;
+  /** The oldest first. */
+  readonly followUps: readonly FollowUp[];
+  /** The reports whose comment quotes it. Null for none. */
+  readonly quotedIn: readonly number[] | null;
+}
 
 type Noted = ReturnType<ReturnType<typeof layer>['observations']['list']>[number];
 
@@ -73,7 +102,9 @@ export const readClassObservations = kept((classId: ClassId): readonly ClassObse
 });
 
 export const readOlderComing = (_classId: ClassId): boolean => false;
+
 export const readMayHaveOlder = (_classId: ClassId): boolean => false;
+
 export const askForOlder = (_classId: ClassId): void => undefined;
 
 /** Today, where the class is: "2026-10-16". Never kept: it changes with no change to the class. */

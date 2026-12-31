@@ -1,15 +1,41 @@
 // The lines a teacher writes or ticks once for a class's comments: support, language goals and the closing sentence, kept
 // with the class's report settings, and the late work line, which is the class's own.
 import type { Fields } from '../data-api/check.ts';
-import { fieldsOf } from '../data-api/check.ts';
-import type { LineKind } from '../data-api/classLines.ts';
-import { lineChanges } from '../data-api/classLines.ts';
+import { fieldsOf, listOf } from '../data-api/check.ts';
 import { may } from './access.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepSetup, keptSetup } from './reportSetup.ts';
 
-export type { LineKind } from '../data-api/classLines.ts';
+export type LineKind = 'support' | 'language';
+
+/** Where each kind is kept: the ones ticked, the teacher's own, and each student's pick in a report. */
+const KEPT = {
+  support: { chosen: 'supportChosen', own: 'supportOwn', picks: 'supportFor' },
+  language: { chosen: 'languageGoalsChosen', own: 'languageGoalsOwn', picks: 'languageGoalsFor' },
+} as const;
+
+/** What each of these changes of a class's settings. */
+const lineChanges = {
+  tick(settings: Fields, kind: LineKind, line: string, isOn: boolean): Fields {
+    const { chosen } = KEPT[kind];
+    const others = listOf(settings[chosen]).filter(each => each !== line);
+    return { [chosen]: isOn ? [...others, line] : others };
+  },
+  add(settings: Fields, kind: LineKind, text: string): Fields {
+    const { chosen, own } = KEPT[kind];
+    const id = `own-${Date.now().toString(36)}`;
+    return { [own]: [...listOf(settings[own]), { id, text }], [chosen]: [...listOf(settings[chosen]), id] };
+  },
+  pick(settings: Fields, kind: LineKind, studentId: StudentId, report: number, line: string): Fields {
+    const { picks } = KEPT[kind];
+    const all = fieldsOf(settings[picks]);
+    const term = `term-${report}`;
+    // A language goal is left out until one is picked, so none is no pick.
+    const pick = kind === 'language' && line === 'none' ? null : line;
+    return { [picks]: { ...all, [term]: { ...fieldsOf(all[term]), [studentId]: pick } } };
+  },
+};
 
 /** Changes only what `change` gives: the rest of the class's report setup stays. */
 function save(classId: ClassId, change: (settings: Fields) => Fields): boolean {

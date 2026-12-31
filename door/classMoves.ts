@@ -1,15 +1,23 @@
 // Whose grade a change to a class would move, before it is saved. The grade code works out every grade, once with the class
 // as it is and once as if it were changed: nothing is saved, sent or told.
-import type { GradeMove } from '../data-api/classMoves.ts';
 import { gradesOf } from '../layer/grades/for-class.ts';
 import { overallShown } from '../layer/grades/overall.ts';
 import type { Edits } from './asIf.ts';
 import { asIf } from './asIf.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export type { GradeMove } from '../data-api/classMoves.ts';
+/** One grade that would read differently. */
+export interface GradeMove {
+  readonly studentId: StudentId;
+  readonly name: string;
+  /** The report it is on, by its term's number, or null for the year so far. */
+  readonly term: number | null;
+  /** As the page shows it: "B 78.9%". '' for none. */
+  readonly from: string;
+  readonly to: string;
+}
 
 type Layer = ReturnType<typeof layer>;
 

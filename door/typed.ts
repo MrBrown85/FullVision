@@ -1,5 +1,4 @@
 // A score typed straight into a cell of the Gradebook, or cleared from it, and every save undo.ts can take back.
-import type { RowCell } from '../data-api/typed.ts';
 import { canGoOn, canUndo, dropChange, lastChange } from '../data-api/undo.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import type { Whose } from '../layer/limits.ts';
@@ -11,7 +10,10 @@ import { giveTo, readMark, refusal, rowAt, setComment, setComplete, setPoints, s
 import { changesOf, clear, isLocked, keepPress } from './pressed.ts';
 import { markOn, rowsSeparate } from './separate.ts';
 
-export type { RowCell } from '../data-api/typed.ts';
+/** A cell, and the row of the work it shows where it shows only one: a competency, or a rubric's criterion. */
+export interface RowCell extends Cell {
+  readonly rowId: RowId | null;
+}
 
 /** Saves a score so that it can be undone: one row's, or the whole work's. */
 export function undoably(cell: Cell, write: () => Saved, rowId: RowId | null = null): Saved {

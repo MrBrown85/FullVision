@@ -1,17 +1,56 @@
 // What a student said about their returned feedback: whether it makes sense, what they asked and were answered, and what
 // they plan to do. Only while the class has Reflect on Feedback on.
-import type { FeedbackSaid, FeedbackSaids } from '../data-api/feedbackSaid.ts';
 import { oldestFirst } from '../layer/when.ts';
 import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
+import type { Shown } from './grades.ts';
 import { readCellShown } from './grades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { standOf } from './standing.ts';
 
-export type * from '../data-api/feedbackSaid.ts';
+/** A question, and the teacher's answer to it. */
+interface Asked {
+  readonly words: string;
+  /** '' while it waits. */
+  readonly answer: string;
+  readonly answeredAt: string;
+}
+
+interface Planned {
+  readonly words: string;
+  /** Work has come in since, which could show it. */
+  readonly isShown: boolean;
+  /** Whether they did it there. Null when they didn't say. */
+  readonly followed: 'yes' | 'partly' | 'no' | null;
+}
+
+export interface FeedbackSaid {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  /** Null with none. */
+  readonly grade: Shown | null;
+  readonly at: string;
+  readonly makesSense: boolean;
+  readonly question: Asked | null;
+  /** After the answer: it makes sense now, or another question. */
+  readonly makesSenseNow: boolean;
+  readonly followUp: Asked | null;
+  readonly plan: Planned | null;
+  readonly proudOf: string;
+}
+
+export interface FeedbackSaids {
+  /** The newest first. */
+  readonly said: readonly FeedbackSaid[];
+  readonly returned: number;
+  readonly waiting: number;
+  /** Their newest plan, and the piece it came from. */
+  readonly workingOn: { readonly plan: string; readonly assessmentId: AssessmentId; readonly at: string } | null;
+}
 
 type Said = ReturnType<ReturnType<typeof layer>['feedback']['list']>[number];
+
 interface SaidOn extends Said {
   readonly on: AssessmentId;
 }

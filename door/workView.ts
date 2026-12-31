@@ -1,10 +1,26 @@
 // How the Grader shows a student's work on this device: the fit, the zoom, and the rubric's place and width.
-import type { WorkView } from '../data-api/workView.ts';
 import { oneOf, orNull } from '../layer/reads.ts';
 import { kept, noteChoice } from './changes.ts';
 import { keepHere, readHere } from './device.ts';
 
-export type { RubricPlace, WorkFit, WorkView } from '../data-api/workView.ts';
+/** all: Side by Side. */
+export type WorkFit = 'width' | 'page' | 'all';
+
+/** beside: the work is as wide as the rubric leaves. over: the rubric floats over it. */
+export type RubricPlace = 'beside' | 'over';
+
+export interface WorkView {
+  readonly fit: WorkFit;
+  /** In percent of the fit. */
+  readonly zoom: number;
+  /** Null until the teacher has chosen. */
+  readonly place: RubricPlace | null;
+  /** The small rubric, in place of the large. */
+  readonly isSmall: boolean;
+  /** The width it was dragged to in each place, in pixels. Null for the large or the small. */
+  readonly beside: number | null;
+  readonly over: number | null;
+}
 
 const KEYS: Readonly<Record<keyof WorkView, string>> = {
   fit: 'fv-grader-work-fit',

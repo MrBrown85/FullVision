@@ -1,9 +1,9 @@
 // A press on the new layer, kept so that undo.ts can take it back and do it again.
-import type { Cell, Saved } from '../data-api/marks.ts';
-import type { RowCell } from '../data-api/typed.ts';
+import type { Cell, Saved } from './marks.ts';
+import type { RowCell } from './typed.ts';
 import { remember } from '../data-api/undo.ts';
-import { isWithheld } from '../layer/limits.ts';
 import type { Give } from '../layer/limits.ts';
+import { isWithheld } from '../layer/limits.ts';
 import { may } from './access.ts';
 import type { ChangeId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';

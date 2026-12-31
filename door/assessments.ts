@@ -1,17 +1,73 @@
 // A class's assessments and its categories, as every screen lists them: read only.
-import type { Assessment, Category, Scoring, Together } from '../data-api/assessments.ts';
 import type { Fields } from '../layer/fields.ts';
 import { categoryTintByIndex, formatFactor } from '../shared/constants.ts';
 import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { classGrades, onPiece, WHOLE } from './classGrades.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, CategoryId, CompetencyId, ModuleId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isSeparate } from './separate.ts';
 
 export { printName } from '../data-api/workRules.ts';
-export type { Assessment, Category, Scoring, Together } from '../data-api/assessments.ts';
+
+/** levels: 1 to 4 on each row. points: out of a total. complete: Complete or Incomplete. dibels: a reading benchmark. */
+export type Scoring = 'levels' | 'points' | 'complete' | 'dibels';
+
+/** One thing a level is given on: a competency, or a row of the assessment's rubric. */
+interface Row {
+  readonly id: RowId;
+  readonly name: string;
+}
+
+export type Together = 'pair' | 'group';
+
+export interface Assessment {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly scoring: Scoring;
+  /** The total it is marked out of, for points. */
+  readonly outOf: number | null;
+  /** For levels. Points and Complete work have one mark for the whole piece. */
+  readonly rows: readonly Row[];
+  /** Marked on its rubric, row by row: it takes no typed score. */
+  readonly onRubric: boolean;
+  readonly categoryId: CategoryId | null;
+  readonly moduleId: ModuleId | null;
+  /** The competencies it is linked to. */
+  readonly competencyIds: readonly CompetencyId[];
+  /** Days as YYYY-MM-DD, '' when not set. */
+  readonly assigned: string;
+  readonly due: string;
+  /** "Oct 10", with the year in another school year. */
+  readonly assignedShort: string;
+  readonly dueShort: string;
+  /** Done in pairs or groups, once they are set. */
+  readonly together: Together | null;
+  /** Its grade counts nowhere until it has a category. */
+  readonly needsCategory: boolean;
+  /** Its first competency's colour, '' with none. */
+  readonly colour: string;
+  /** Someone in a pair or group is graded on their own. */
+  readonly someSeparate: boolean;
+  /** "2×", when it counts more or less than once. '' when it counts once. */
+  readonly factor: string;
+}
+
+/** A pale fill, and words dark enough to read on it. */
+interface Pill {
+  readonly fill: string;
+  readonly words: string;
+}
+
+export interface Category {
+  readonly id: CategoryId;
+  readonly name: string;
+  readonly colour: string;
+  readonly pill: Pill;
+  /** Its share of the grade, as a percent. */
+  readonly weight: number;
+}
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
 

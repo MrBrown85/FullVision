@@ -1,5 +1,5 @@
 // What one student has put on a piece by themselves, whoever they are graded with.
-import type { OwnWork } from '../data-api/changeGroups.ts';
+import type { OwnWork } from './changeGroups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { partsIn } from './recorded.ts';

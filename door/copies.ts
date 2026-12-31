@@ -1,10 +1,15 @@
 // The same work in the teacher's other classes: a piece copied to them, and still linked.
-import type { WorkCopy } from '../data-api/copies.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { bring } from './open.ts';
 import { layer } from './parts.ts';
 
-export type { WorkCopy } from '../data-api/copies.ts';
+/** A copy, in a class that is now loaded: its results can be read. */
+export interface WorkCopy {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  /** "Science 8 (B)". */
+  readonly className: string;
+}
 
 /** Finds them, and has their classes ready to read. None for work that was never copied. A class that can't come now is
     left out. */

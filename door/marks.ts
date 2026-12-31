@@ -1,6 +1,5 @@
 // One student's mark on one assessment: reading it and saving it. A save here is done when the function returns: it is on
 // this device, and is sent, held with no internet and tried again. saving.ts says when the server has it.
-import type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
 import type { Marked } from '../layer/grades/marked.ts';
 import type { Give, Whose } from '../layer/limits.ts';
 import { isWithheld } from '../layer/limits.ts';
@@ -9,8 +8,8 @@ import { fieldIn } from '../layer/view.ts';
 import { refusedPointsText } from '../shared/points-typed.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { may } from './access.ts';
-import { readAssessment, readAssessments } from './assessments.ts';
 import type { Scoring } from './assessments.ts';
+import { readAssessment, readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import { keyOf, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
@@ -21,9 +20,39 @@ import { markOn } from './separate.ts';
 import { readStudents } from './students.ts';
 
 export { refusedWords, statusFrom } from '../data-api/markWords.ts';
-export type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
 
-type Refusal = Extract<Saved, { readonly saved: false }>['why'];
+/** Which mark: whose, on what. */
+export interface Cell {
+  readonly classId: ClassId;
+  readonly studentId: StudentId;
+  readonly assessmentId: AssessmentId;
+}
+
+export type LevelNumber = 1 | 2 | 3 | 4;
+
+/** Emerging 1 to Extending 4, with + (1) or − (-1). */
+export interface Level {
+  readonly level: LevelNumber;
+  readonly plusMinus: -1 | 0 | 1;
+}
+
+export type Status = 'missing' | 'excused' | 'late';
+
+export interface Mark {
+  /** By row. A row with no level isn't in it. */
+  readonly levels: Readonly<Record<RowId, Level>>;
+  readonly points: number | null;
+  readonly complete: boolean | null;
+  readonly status: Status | null;
+  /** Missing and Excused work takes no new mark until the status comes off. */
+  readonly locked: boolean;
+  readonly comment: string;
+}
+
+/** Why nothing was saved. no room: this device is full, so the mark may be lost when FullVision closes. */
+type Refusal = 'not allowed' | 'not found' | 'locked' | 'wrong kind of mark' | 'not a possible mark' | 'no room';
+
+export type Saved = { readonly saved: true } | { readonly saved: false; readonly why: Refusal };
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 
@@ -109,6 +138,7 @@ export const giveTo = (cell: Cell, why: Refusal | null, parts: readonly Part[]):
         cell,
         parts.map(part => ({ student: cell.studentId, work: cell.assessmentId, ...part })),
       );
+
 type Part = Give extends infer G ? (G extends Give ? Omit<G, 'student' | 'work'> : never) : never;
 
 /** Where a row's marks are kept: under its rubric's row, its competency, or neither for the whole of the work. */

@@ -1,17 +1,51 @@
 // The copies kept of the reports that were printed: each student's pages as they went home. They come when one is opened.
-import type { Copy, CopyListed, ToKeep } from '../data-api/reportCopies.ts';
-import { OWN_LOOKS } from '../data-api/reportCopies.ts';
 import { ReportIssues } from '../shared/report-copies.ts';
 import type { CopyId } from '../layer/ids.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
+type CopyPaper = 'letter' | 'legal';
+
+export interface CopyListed {
+  readonly id: string;
+  /** "Printed Oct 20, 3:40 p.m." */
+  readonly name: string;
+}
+
+interface PrintedPages {
+  readonly studentId: StudentId;
+  /** '' for a copy that came from the account, which keeps no names. */
+  readonly name: string;
+  readonly sheets: number;
+  readonly html: string;
+}
+
+export interface Copy extends CopyListed {
+  /** The styles it was printed in. '' for one made here, which has its own with it. */
+  readonly looks: string;
+  readonly paper: CopyPaper;
+  readonly students: readonly PrintedPages[];
+}
+
+export interface ToKeep {
+  readonly classId: ClassId;
+  readonly report: number;
+  readonly reportName: string;
+  readonly paper: CopyPaper;
+  /** The class's setup they were printed with. */
+  readonly setup: unknown;
+  readonly students: readonly PrintedPages[];
+}
+
+/** What a copy made here starts with. Today's app shows it too. */
+const OWN_LOOKS = 'data-own-looks';
+
 export { OWN_LOOKS };
-export type * from '../data-api/reportCopies.ts';
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page hands back the id it was given
 const asCopy = (id: string): CopyId => id as CopyId;
+
 const nameOf = (printedAt: string): string => ReportIssues.label({ issuedAt: printedAt });
 
 /** What was printed of this report, the newest first. */

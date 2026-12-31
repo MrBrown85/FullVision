@@ -1,6 +1,6 @@
 // The levels the phone app gives. The new database keeps the day work was first graded, and an Overall Comment apart from
 // a level, so here only one thing is the phone's own: a chosen level can be taken off Missing or Excused work.
-import type { CompetencyMark } from '../data-api/byCompetency.ts';
+import type { CompetencyMark } from './byCompetency.ts';
 import { readCompetencyMarks, readCompetencyRows, readExtraRows, partsFor } from './byCompetency.ts';
 import { readAssessment } from './assessments.ts';
 import type { RowId } from './ids.ts';

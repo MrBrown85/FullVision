@@ -1,10 +1,9 @@
 // What the Competencies view shows in a cell: a level on one row of the work, or the score on the whole of it.
-import type { PointsShown, RowShown } from '../data-api/rowGrades.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Marked } from '../layer/grades/marked.ts';
 import { competencyLevel, rubricLevel } from '../layer/grades/piece.ts';
-import { fillOf, pointsPercent } from '../layer/grades/scale.ts';
 import type { Scale } from '../layer/grades/scale.ts';
+import { fillOf, pointsPercent } from '../layer/grades/scale.ts';
 import { figure, percentText, pointsText, stepName, stepText } from '../layer/grades/words.ts';
 import { parsePointsInput } from '../shared/constants.ts';
 import { kept } from './changes.ts';
@@ -12,7 +11,27 @@ import { keyOf, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 
-export type { PointsShown, RowShown } from '../data-api/rowGrades.ts';
+export interface RowShown {
+  /** "3+", '' for none. */
+  readonly text: string;
+  readonly level: number;
+  /** "Proficient +". */
+  readonly word: string;
+  /** Its criteria disagree, so this is the lowest. */
+  readonly mixed: boolean;
+  /** Scored by the whole rubric, whose criteria come to this percent. '' for any other row. */
+  readonly wholePercent: string;
+}
+
+export interface PointsShown {
+  /** "33.5". */
+  readonly points: string;
+  readonly outOf: string;
+  /** "83.8%". */
+  readonly percent: string;
+  /** Over the total: extra credit. */
+  readonly bonus: boolean;
+}
 
 const BLANK: RowShown = { text: '', level: 0, word: '', mixed: false, wholePercent: '' };
 

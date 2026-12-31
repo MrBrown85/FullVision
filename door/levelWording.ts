@@ -1,8 +1,7 @@
 // What each level of a competency means, in words: the teacher's own, else the curriculum bank's, else the BC scale's.
 // The teacher's own is kept for them, in every class.
 import { textOf } from '../data-api/check.ts';
-import type { LevelMeaning } from '../data-api/competencyScores.ts';
-import type { LevelExplained, OwnWords } from '../data-api/levelWording.ts';
+import type { LevelMeaning } from './competencyScores.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
 import { noteChoice } from './changes.ts';
@@ -12,7 +11,24 @@ import { layer } from './parts.ts';
 import type { WholeRubric, WordsByLevel } from './wholeRubric.ts';
 import { toStored } from './wholeRubric.ts';
 
-export type { LevelExplained, OwnWords } from '../data-api/levelWording.ts';
+export interface OwnWords {
+  readonly level: number;
+  /** The teacher's own. '' for none. */
+  readonly own: string;
+  /** What is used without them. */
+  readonly bank: string;
+}
+
+/** What one level of a competency looks like. */
+export interface LevelExplained {
+  /** The competency's name. */
+  readonly title: string;
+  readonly words: string;
+  /** The competency's I Can statements: what Proficient means. */
+  readonly means: readonly string[];
+  /** The bank's. '' for none. */
+  readonly next: string;
+}
 
 const LEVELS = [4, 3, 2, 1] as const;
 
@@ -32,6 +48,7 @@ export function tagOf(classId: ClassId, tagId: LinkedTagId) {
 }
 
 export const ownAt = (key: string, level: number): string => (key && layer().own?.wording(key, level)) || '';
+
 const ownFor = (key: string) => Object.fromEntries(LEVELS.map(level => [level, ownAt(key, level)]));
 
 /** `tagId` is what the competency is stored as. */

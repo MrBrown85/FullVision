@@ -1,5 +1,4 @@
 // What a printed rubric or score sheet shows, for each student and blank.
-import type { NameOnSheet, Sheet } from '../data-api/rubricSheets.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
 import { forStudents, percentText, pointsText } from '../layer/grades/words.ts';
@@ -10,13 +9,40 @@ import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
-import { feedbackOf, handed, markedOn, statusOf, workedOut } from './sheetMarks.ts';
 import type { Marked, Worked } from './sheetMarks.ts';
-import { bareRow, ownRubric, rubricOn, shapeOf } from './sheetRubric.ts';
+import { feedbackOf, handed, markedOn, statusOf, workedOut } from './sheetMarks.ts';
 import type { Shown } from './sheetRubric.ts';
+import { bareRow, ownRubric, rubricOn, shapeOf } from './sheetRubric.ts';
 import { everyone } from './students.ts';
+import type { SheetRow, SheetRubric } from './rubricShown.ts';
 
-export type { NameOnSheet, Sheet } from '../data-api/rubricSheets.ts';
+/** preferred: the Preferred Name. The last name always follows. */
+export type NameOnSheet = 'preferred' | 'first';
+
+/** The mark at the top right of a sheet, always as the class shows marks to a student. */
+interface SheetMark {
+  readonly text: string;
+  /** What stands beside it. '' for nothing. */
+  readonly word: string;
+}
+
+/** One student's sheet, or a blank one to write on. */
+export interface Sheet {
+  readonly key: string;
+  /** '' on a blank one, which has a line for it. */
+  readonly student: string;
+  /** "Science 8 · Lab Report · Oct 10, 2026" */
+  readonly about: string;
+  /** Null for points, and Complete or Incomplete. */
+  readonly rubric: SheetRubric | null;
+  readonly rows: readonly SheetRow[];
+  readonly mark: SheetMark | null;
+  /** Missing, Excused or Late. '' for none. Late is not printed. */
+  readonly status: string;
+  readonly description: string;
+  readonly feedback: string;
+  readonly isScored: boolean;
+}
 
 /** As a student reads it, and never a number out of 4. A rubric with its own levels and one row puts its own first. */
 function rubricMark(rubric: Shown, { rows, value }: Worked, { of, cell }: Marked): Sheet['mark'] {

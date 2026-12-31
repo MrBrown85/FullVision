@@ -27,7 +27,7 @@ import type { Scale } from './percentScale.ts';
 import { stored, toScale } from './percentScale.ts';
 import { isSame } from './same.ts';
 
-export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from './percentScale.ts';
+export { bcBands, defaultScale, letterAt, levelAt, stepPercents } from './percentScale.ts';
 export type { Scale } from './percentScale.ts';
 
 /** points: adds up every assessment's points. percent: each assessment counts the same. */

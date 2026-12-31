@@ -1,6 +1,5 @@
 // The pairs or groups on a piece of work, changed after it is made. A student whose grading has started stays with their
 // group (layer/teams.ts).
-import type { Teams, TeamWork } from '../data-api/changeGroups.ts';
 import { planned } from '../layer/teams.ts';
 import { may } from './access.ts';
 import { readGivenTo } from './blocks.ts';
@@ -9,7 +8,29 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { ownWork } from './ownWork.ts';
 import { layer } from './parts.ts';
 
-export type { OwnWork, Teams, TeamWay, TeamWork } from '../data-api/changeGroups.ts';
+/** What one student has put on the work. */
+export interface OwnWork {
+  readonly isGraded: boolean;
+  readonly photos: number;
+  readonly hasWriting: boolean;
+  /** Recorded. */
+  readonly parts: number;
+}
+
+export type TeamWay = 'individual' | 'pair' | 'group';
+
+export type Teams = readonly (readonly StudentId[])[];
+
+export interface TeamWork {
+  readonly title: string;
+  readonly way: TeamWay;
+  readonly teams: Teams;
+  /** The students the work was given to. */
+  readonly studentIds: readonly StudentId[];
+  readonly own: Readonly<Record<StudentId, OwnWork>>;
+  /** The groups students made themselves that still stand. */
+  readonly made: readonly { readonly team: string; readonly studentIds: readonly StudentId[] }[];
+}
 
 /** Null when the work is gone, or is a Draft. */
 export const readTeamWork = kept((classId: ClassId, id: AssessmentId): TeamWork | null => {

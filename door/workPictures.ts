@@ -1,15 +1,34 @@
 // The pictures of the pages students have in, as the phone app shows them: small or whole, many at once.
 import { whenCame } from '../data-api/addWorkParts.ts';
-import type { Cell } from '../data-api/marks.ts';
-import type { PictureSize } from '../data-api/studentWork.ts';
-import type { PagePlace, PagesIn, Pictures } from '../data-api/workPictures.ts';
-import type { PageId } from './ids.ts';
+import type { Cell } from './marks.ts';
+import type { PictureSize } from './studentWork.ts';
+import { letGo, openPicture } from './studentWork.ts';
+import type { PageId, ClassId } from './ids.ts';
 import { toPageId } from './ids.ts';
 import { layer } from './parts.ts';
-import { letGo, openPicture } from './studentWork.ts';
 import { pagesIn } from './whatCame.ts';
 
-export type { PagePlace, PagesIn, Pictures } from '../data-api/workPictures.ts';
+export interface PagesIn {
+  /** "Oct 30, 8:41 pm". '' when not known. */
+  readonly when: string;
+  readonly pages: readonly PageId[];
+}
+
+/** The page an image is for, and the student whose work it is in. */
+export interface PagePlace {
+  readonly cell: Cell;
+  readonly pageId: PageId;
+}
+
+/** One screen's pictures. */
+export interface Pictures {
+  /** Puts each page's picture in its <img data-work-pic>, once it comes: small, or whole where the image says
+      data-work-which="page". With data-work-first="thumb" too, the small one shows while the whole one is on its way. */
+  readonly show: (root: Element, classId: ClassId, placeOf: (img: Element) => PagePlace | null) => void;
+  /** Lets go of those that no image on the page shows. */
+  readonly sweep: () => void;
+  readonly letGo: () => void;
+}
 
 /** The pages a student has in themselves. */
 export function readPagesIn({ classId, studentId, assessmentId }: Cell): PagesIn {
@@ -24,6 +43,7 @@ interface Held {
 }
 
 const keyOf = (pageId: PageId, size: PictureSize): string => `${pageId} ${size}`;
+
 const sizeOf = (img: Element): PictureSize => (img.getAttribute('data-work-which') === 'page' ? 'page' : 'thumb');
 
 /** Each picture's address, asked for once and kept until it is let go. */

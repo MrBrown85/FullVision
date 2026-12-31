@@ -1,9 +1,8 @@
 // What an assessment asks students to send, and until when: the Student Work card of the form.
-import type { Way } from '../data-api/assessmentFields.ts';
-import type { HandInAsked, WorkKind, WorkOffer, WorkWas } from '../data-api/workAsked.ts';
+import type { Way } from './assessmentFields.ts';
+import { changedIn, storedPiece } from './assessmentFields.ts';
 import { FIRST_WORK, KINDS } from '../data-api/handInKinds.ts';
 import type { Fields } from '../layer/fields.ts';
-import { changedIn, storedPiece } from './assessmentFields.ts';
 import { kept } from './changes.ts';
 import { hasQuiz } from './grading.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
@@ -12,7 +11,45 @@ import { layer } from './parts.ts';
 import { classTakesWork } from './showLists.ts';
 
 export { FIRST_WORK, KINDS } from '../data-api/handInKinds.ts';
-export type { HandInAsked, WorkKind, WorkOffer, WorkWas } from '../data-api/workAsked.ts';
+
+export type WorkKind = 'photos' | 'files' | 'writing' | 'recording' | 'link';
+
+export interface HandInAsked {
+  readonly takes: boolean;
+  /** Kept while `takes` is false, for a Yes again. */
+  readonly kinds: readonly WorkKind[];
+  /** The longest recording. Null for no limit. */
+  readonly minutes: number | null;
+  /** For a pair or group: that long for each student, not in all. */
+  readonly isEach: boolean;
+  readonly takesLate: boolean;
+  /** How long late work is taken: always, to the end of the due date's term, or to `until`. */
+  readonly late: 'keep' | 'term' | 'until';
+  /** YYYY-MM-DD, or ''. */
+  readonly until: string;
+  readonly showsFeedback: boolean;
+  /** Students make their own pairs or groups: never, freely, or once the teacher says so. */
+  readonly ownGroups: 'no' | 'yes' | 'ok';
+  /** The most in one. Null for any number. */
+  readonly ownMost: number | null;
+}
+
+export interface WorkOffer {
+  /** The class has Send Work on. */
+  readonly isOffered: boolean;
+  /** Recording and Link can be ticked. */
+  readonly hasRecording: boolean;
+  /** Each kind can be ticked on its own. An older server keeps Photos and Text Editor on, and a link only with a
+      recording. */
+  readonly hasEachKind: boolean;
+  readonly hasOwnGroups: boolean;
+}
+
+/** How the form stood when it opened: `way` is null for a new assessment, and `due` is '' with none. */
+export interface WorkWas {
+  readonly way: Way | null;
+  readonly due: string;
+}
 
 export const readWorkOffer = kept((classId: ClassId): WorkOffer => ({
   isOffered: classTakesWork(classId),

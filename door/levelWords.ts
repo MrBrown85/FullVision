@@ -1,7 +1,6 @@
 // What each of the four levels means for a competency: the teacher's own words, else the curriculum bank's, else BC's
 // general ones. Printed rubrics use the same.
 import { fieldsOf, textOf } from '../data-api/check.ts';
-import type { LevelMeaning, LevelTyped } from '../data-api/levelWords.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
 import { may } from './access.ts';
@@ -10,9 +9,24 @@ import { toLinkedTagId } from './ids.ts';
 import { loadWording, ownAt, saveOwnWords, tagOf } from './levelWording.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/levelWords.ts';
+export interface LevelMeaning {
+  readonly level: number;
+  /** "Developing" */
+  readonly name: string;
+  readonly words: string;
+  /** '' at Extending, and for a competency that isn't the curriculum's. */
+  readonly next: string;
+  /** What shows when the teacher has written nothing. */
+  readonly without: string;
+}
+
+export interface LevelTyped {
+  readonly level: number;
+  readonly words: string;
+}
 
 const LEVELS = [1, 2, 3, 4];
+
 const tagFor = (classId: ClassId, id: CompetencyId) => tagOf(classId, toLinkedTagId(id));
 
 export function readLevelWords(classId: ClassId, id: CompetencyId): readonly LevelMeaning[] {

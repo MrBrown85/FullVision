@@ -1,12 +1,11 @@
 // What one student handed in on one piece of work: its pages, its writing and its note. It comes with the class, so with
 // the class here nothing more is on its way. A picture opens only for the student it belongs to, asked again once it
 // arrives.
-import type { Cell } from '../data-api/marks.ts';
-import type { HandIn, PictureSize, StudentWork } from '../data-api/studentWork.ts';
+import type { Cell } from './marks.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { clockOf } from './classClock.ts';
-import type { AssessmentId, ClassId, PageId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, PageId, StudentId, HandInId } from './ids.ts';
 import { toPageId } from './ids.ts';
 import { isHere } from './open.ts';
 import { layer } from './parts.ts';
@@ -16,8 +15,69 @@ import type { Handin, WorkCell } from './sentWork.ts';
 import { againOf, isTogether, pagesOf, sentOf } from './sentWork.ts';
 import { takesWork } from './waiting.ts';
 import { keptIn, linksIn, wordsOf } from './whatCame.ts';
+import type { KeptWorkFile, WorkLink } from './workFiles.ts';
 
-export type { HandIn, PictureSize, StudentWork, StudentWorkLoad } from '../data-api/studentWork.ts';
+/** A photo, or a page of a file. */
+interface WorkPage {
+  readonly id: PageId;
+  /** Its width over its height. Null when it isn't known. */
+  readonly shape: number | null;
+}
+
+/** One student's typed writing, which openWriting opens. */
+interface WorkWriting {
+  readonly id: HandInId;
+  readonly studentId: StudentId;
+}
+
+export interface HandIn {
+  readonly how: 'paper' | 'teacher' | 'student';
+  /** Work the whole group is graded on, whoever sent it. */
+  readonly forGroup: boolean;
+  /** Who sent it. For a group, whoever was first. */
+  readonly senderId: StudentId;
+  /** The second try, after a grade was returned. */
+  readonly isRevision: boolean;
+  /** "Oct 30" and "8:41 pm", where the class is. '' when it isn't known. */
+  readonly day: string;
+  readonly time: string;
+  readonly isAfterDue: boolean;
+  /** "2 photos", "Writing · 1 photo". '' for none of these. */
+  readonly what: string;
+  readonly pages: readonly WorkPage[];
+  readonly writings: readonly WorkWriting[];
+  readonly note: string;
+  readonly noteBy: StudentId | null;
+  /** Files read in an app of their own. */
+  readonly files: readonly KeptWorkFile[];
+  readonly links: readonly WorkLink[];
+}
+
+/** ready: the class's list of work has come since the app was opened, so with nothing sent nothing was in by then. It stays
+    ready when a later look for it fails, as in today's Grader. The list is not kept on the device: without the internet
+    it may never come. */
+export type StudentWorkLoad = 'ready' | 'reading' | 'failed';
+
+export interface StudentWork {
+  readonly load: StudentWorkLoad;
+  /** The newest hand-in. */
+  readonly sent: HandIn | null;
+  /** The first try, to look back at, while a second is in. */
+  readonly first: HandIn | null;
+  /** Days past the due day, today. 0 when it isn't due yet, or has no due day. */
+  readonly daysLate: number;
+  /** "Oct 30", or ''. */
+  readonly due: string;
+  /** A recording, or a link in place of one, is in (recordings.ts). */
+  readonly hasRecording: boolean;
+  /** Students may send one. */
+  readonly takesRecording: boolean;
+  /** One hand-in is the whole group's. */
+  readonly isTogether: boolean;
+}
+
+/** A page whole, or small, which comes sooner. */
+export type PictureSize = 'page' | 'thumb';
 
 /** The list of work didn't come. It is part of the class. */
 export const didWorkFail = (_classId: ClassId): boolean => false;

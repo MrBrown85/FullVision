@@ -1,8 +1,6 @@
 // What each level means on a competency, to start a question assessed by level from: the teacher's own wording, then the
 // BC bank's, then general words.
 import { textOf } from '../data-api/check.ts';
-import type { LevelWording } from '../data-api/quizWording.ts';
-import { LONGEST_DESCRIPTOR } from '../data-api/quizWording.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { RubricDraft } from '../shared/rubric-draft.ts';
 import { kept } from './changes.ts';
@@ -10,8 +8,17 @@ import type { ClassId, CompetencyId } from './ids.ts';
 import { toLinkedTagId } from './ids.ts';
 import { loadWording, ownAt, tagOf } from './levelWording.ts';
 
+export interface LevelWording {
+  /** Emerging first. */
+  readonly descriptors: readonly string[];
+  /** False until the bank has been read. */
+  readonly isReady: boolean;
+}
+
+/** The most a descriptor holds. */
+const LONGEST_DESCRIPTOR = 300;
+
 export { LONGEST_DESCRIPTOR };
-export type { LevelWording } from '../data-api/quizWording.ts';
 
 const wordingFor = kept((classId: ClassId, competencyId: string): LevelWording => {
   const tag = competencyId ? tagOf(classId, toLinkedTagId(competencyId)) : null;

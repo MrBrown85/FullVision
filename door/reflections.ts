@@ -1,27 +1,101 @@
 // The reflections a class's students answer on their page: About Me, each reporting period's with its Goal Check-In, and
 // the teacher's own. What students write in them is in reflectAnswers.ts.
-import type { OwnReflection, Reflection, TurnOn } from '../data-api/reflections.ts';
-import { oneOf } from '../data-api/check.ts';
+import { oneOf, fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import type { FormId } from '../layer/ids.ts';
 import { Questionnaires } from '../shared/questionnaires.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, StudentId } from './ids.ts';
 import { bring, isHere } from './open.ts';
 import { layer } from './parts.ts';
 import type { Form, NewQuestion } from './reflectionForms.ts';
 import { copied, formIn, fromTemplate, questionKept, questionShown, statusOf } from './reflectionForms.ts';
+import type { ReflectQuestion } from '../data-api/reflectQuestions.ts';
+import { questionOf } from '../data-api/reflectQuestions.ts';
+import { CORE_COMPETENCIES } from '../shared/constants.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 
-export {
-  keepDraft,
-  readAboutMe,
-  readCheckIn,
-  readCores,
-  readDraft,
-  readForReport,
-  reportNow,
-} from '../data-api/reflections.ts';
-export type * from '../data-api/reflections.ts';
+const KINDS = ['about_me', 'core_reflection', 'goal_checkin', 'custom'] as const;
+
+type Kind = (typeof KINDS)[number];
+
+export interface Reflection {
+  readonly id: string;
+  readonly kind: Kind;
+  readonly title: string;
+  /** A ready-made one's theme, or the teacher's description. */
+  readonly about: string;
+  /** The report it is for, or null. */
+  readonly report: number | null;
+  /** The grade its theme is for, or null. */
+  readonly grade: number | null;
+  /** open: in the students' Reflect tab now. closed: on, and past its last day. */
+  readonly state: 'open' | 'closed' | 'upcoming' | 'off';
+  /** "Closed Feb 1" */
+  readonly stateWords: string;
+  /** "Until Feb 1", or "Until you turn it off". '' when it isn't open. */
+  readonly untilWords: string;
+  /** Its last day, or ''. */
+  readonly closes: string;
+  readonly questions: readonly ReflectQuestion[];
+  /** The words for a report card, to paste into MyEd. */
+  readonly familyWords: string;
+  /** Those in the class who have. */
+  readonly answered: readonly StudentId[];
+  /** Somebody has, in the class now or not: it can't be deleted then. */
+  readonly hasAnswers: boolean;
+  /** Its Goal Check-In, or null. */
+  readonly checkIn: Reflection | null;
+}
+
+/** A ready-made reflection, before the class has it. */
+export interface ReadyMade {
+  readonly id: string;
+  readonly about: string;
+  readonly questions: readonly ReflectQuestion[];
+}
+
+function readyMade(found: unknown): ReadyMade | null {
+  const template = fieldsOf(found);
+  const id = textOf(template['id']);
+  if (!id) return null;
+  return { id, about: textOf(template['theme']), questions: listOf(template['questions']).map(questionOf) };
+}
+
+export const readAboutMe = (): ReadyMade | null => readyMade(Questionnaires.template('about-me'));
+
+export const readCheckIn = (): ReadyMade | null => readyMade(Questionnaires.template('goal-checkin'));
+
+/** A grade's reflection for a report, with that grade's theme. */
+export const readForReport = (grade: number, report: number): ReadyMade | null =>
+  readyMade(Questionnaires.reflectionTemplate(grade, report));
+
+/** The report being worked toward: 1 to December, 2 to March, then 3. */
+export const reportNow = (): number => Questionnaires.periodFor(new Date());
+
+export const readCores = (): readonly { readonly id: string; readonly name: string }[] =>
+  CORE_COMPETENCIES.map(({ id, label }) => ({ id, name: label }));
+
+/** What is turned on: one the class has, or a ready-made one it hasn't. */
+export type TurnOn =
+  | { readonly id: string }
+  | { readonly kind: 'about_me' | 'core_reflection'; readonly readyMade: string; readonly report: number | null };
+
+/** One of the teacher's own, new when `id` is ''. */
+export interface OwnReflection {
+  readonly id: string;
+  readonly title: string;
+  readonly about: string;
+  readonly closes: string;
+  readonly isOn: boolean;
+  readonly questions: readonly ReflectQuestion[];
+}
+
+/** One half built, as the builder keeps it. '' for none. */
+export const readDraft = (classId: ClassId): string => textOf(_safeParseLS(`gb-reflection-draft-${classId}`, ''));
+
+export const keepDraft = (classId: ClassId, draft: string): void =>
+  void _safeLSSet(`gb-reflection-draft-${classId}`, JSON.stringify(draft));
 
 function toReflection(classId: ClassId, form: Form): Reflection {
   const status = statusOf(classId, form);
@@ -83,16 +157,19 @@ function change(classId: ClassId, id: string, to: (form: Form) => unknown): Prom
   if (form) to(form);
   return Promise.resolve(form !== null);
 }
+
 const changeQuestions = (
   classId: ClassId,
   id: string,
   to: (questions: readonly NewQuestion[]) => readonly NewQuestion[],
 ): Promise<boolean> => change(classId, id, form => layer().forms.setQuestions(classId, form.id, to(form.questions)));
+
 const changeQuestion = (classId: ClassId, id: string, question: string, put: Partial<NewQuestion>): Promise<boolean> =>
   changeQuestions(classId, id, all => all.map(each => (each.id === question ? { ...each, ...put } : each)));
 
 export const setQuestionWords = (classId: ClassId, id: string, question: string, words: string): Promise<boolean> =>
   changeQuestion(classId, id, question, { words });
+
 export const setQuestionCores = (
   classId: ClassId,
   id: string,
@@ -139,10 +216,12 @@ function daysOn(classId: ClassId, { opens, closes }: Pick<Form, 'opens' | 'close
 }
 
 type Settings = Omit<Parameters<ReturnType<typeof layer>['forms']['make']>[1], 'title' | 'questions'>;
+
 const makeReady = (classId: ClassId, template: string, settings: Settings): FormId | null => {
   const ready = fromTemplate(template);
   return ready && (layer().forms.make(classId, { ...ready, ...settings, isOn: true })?.id ?? null);
 };
+
 const addCheckIn = (classId: ClassId, { id, report, opens, closes }: Form): FormId | null =>
   makeReady(classId, 'goal-checkin', { kind: 'goal_checkin', parent: id, report, opens, closes });
 

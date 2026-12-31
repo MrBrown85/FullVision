@@ -1,5 +1,4 @@
 // A class's grades as its spreadsheet takes them (the Gradebook's Export): figures, where the page has marks and colours.
-import type { ClassFigures } from '../data-api/figures.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import { columnAverage } from '../layer/grades/column.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
@@ -20,7 +19,35 @@ import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export type { ClassFigures } from '../data-api/figures.ts';
+type ByAssessment = Readonly<Record<AssessmentId, string>>;
+
+/** One student's figures, '' for each they don't have. */
+interface StudentFigures {
+  /** On the school's list, not the one they go by. */
+  readonly name: string;
+  /** In the order of the class's folders. */
+  readonly folders: readonly string[];
+  /** In the order of the class's competencies. */
+  readonly competencies: readonly string[];
+  readonly overall: string;
+  readonly finalPercent: string;
+  /** "B (78%)". */
+  readonly letter: string;
+  readonly scores: ByAssessment;
+}
+
+export interface ClassFigures {
+  /** The class's own name, without its block. */
+  readonly className: string;
+  readonly showsLetter: boolean;
+  /** Only folders with something in them. */
+  readonly folders: readonly string[];
+  /** In the learning map's order. */
+  readonly competencies: readonly string[];
+  /** By last name. */
+  readonly students: readonly StudentFigures[];
+  readonly averages: ByAssessment;
+}
 
 const CODES = { missing: 'NS', excused: 'EXC', complete: 'Complete', incomplete: 'Incomplete' } as const;
 

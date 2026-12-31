@@ -1,9 +1,8 @@
 // The Dashboard's Inbox: the work waiting, in a stack for each assessment, and who it is from.
-import type { Inbox, OpenStack, Taking } from '../data-api/inbox.ts';
 import { kept } from './changes.ts';
 import { clockOf } from './classClock.ts';
 import { gradedWith } from './groups.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId, PageId } from './ids.ts';
 import { takingNow } from './lateWork.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
@@ -12,7 +11,81 @@ import { pagesIn } from './whatCame.ts';
 import { classCounts, countsOn, ownSent } from './workCounts.ts';
 import { millisOf, sheetOf, stacksIn } from './workStacks.ts';
 
-export type * from '../data-api/inbox.ts';
+/** What a sheet shows: a page's picture, that it came on paper, a recording's sound, or plain lines. */
+export interface WorkSheet {
+  readonly kind: 'page' | 'paper' | 'recording' | 'none';
+  readonly studentId: StudentId;
+  readonly pageId: PageId | null;
+}
+
+interface QuizWaiting {
+  /** Answers still to assess. With none, the levels wait to be confirmed. */
+  readonly toAssess: number;
+}
+
+/** One assessment's work to grade. */
+export interface WorkStack {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  /** A pair or group once. */
+  readonly toGrade: number;
+  /** Who to grade, in the order their work was sent. */
+  readonly studentIds: readonly StudentId[];
+  readonly isLate: boolean;
+  /** When a student last sent any of it, in milliseconds. 0 when none is a student's own sending. */
+  readonly newest: number;
+  /** When the oldest of it was sent. Null when that isn't known. */
+  readonly since: number | null;
+  /** The newest of it. */
+  readonly top: WorkSheet;
+  /** Minutes of listening. 0 for work that isn't recorded. */
+  readonly minutes: number;
+  readonly quiz: QuizWaiting | null;
+}
+
+/** Grades waiting to be returned. */
+export interface ReturnPile {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  readonly toReturn: number;
+}
+
+/** An assessment still taking work, and how many have sent none. */
+export interface Taking {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  readonly notIn: number;
+  /** The day it was assigned and is due, YYYY-MM-DD, and the last day it takes work. '' for none. */
+  readonly assigned: string;
+  readonly due: string;
+  readonly closes: string;
+}
+
+export interface Inbox {
+  readonly stacks: readonly WorkStack[];
+  readonly piles: readonly ReturnPile[];
+  /** The one assigned last first. */
+  readonly taking: readonly Taking[];
+}
+
+/** One piece of work in an open stack: a student's, or a pair's or group's. */
+interface PieceIn {
+  readonly studentId: StudentId;
+  /** Whoever sent it first. */
+  readonly members: readonly StudentId[];
+  readonly sheet: WorkSheet;
+  readonly pages: number;
+  /** "Thu 1:05 pm", or "Nov 3, 1:05 pm" once it is six days old. '' when it isn't known. */
+  readonly sent: string;
+  readonly isLate: boolean;
+}
+
+export interface OpenStack {
+  /** The oldest first. */
+  readonly pieces: readonly PieceIn[];
+  /** By last name. */
+  readonly notIn: readonly StudentId[];
+}
 
 function takingOf(classId: ClassId, { id, notIn }: ReturnType<typeof classCounts>[number]): readonly Taking[] {
   const work = layer().work.read(classId, id);
@@ -51,8 +124,6 @@ function whenWords(classId: ClassId, at: number, now: number): string {
     ? `${words({ month: 'short', day: 'numeric' })}, ${time}`
     : `${words({ weekday: 'short' })} ${time}`;
 }
-
-type PieceIn = OpenStack['pieces'][number];
 
 /** A student's, or with everyone still graded with them who waits too. */
 function pieceIn(

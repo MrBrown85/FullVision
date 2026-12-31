@@ -1,6 +1,5 @@
 // One student's work in groups, by category, unit, type or rubric, with their grade on each and the class's. The groups
 // are in the class's own order, and work in none is last.
-import type { PieceGroup, PieceGrouping } from '../data-api/pieceGroups.ts';
 import type { Category, Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import type { GroupGrade } from '../layer/grades/overall.ts';
@@ -15,11 +14,24 @@ import { kept } from './changes.ts';
 import { basisOf, classGrades } from './classGrades.ts';
 import { levelIn } from './competencyLevels.ts';
 import type { Shown } from './grades.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/pieceGroups.ts';
+export type PieceGrouping = 'category' | 'module' | 'type' | 'rubric';
+
+export interface PieceGroup {
+  /** '' for the work in none. */
+  readonly id: string;
+  readonly name: string;
+  readonly pieces: readonly AssessmentId[];
+  /** Its share of the grade, in percent: a category's. 0 for the rest. */
+  readonly weight: number;
+  /** Null with nothing graded. */
+  readonly grade: Shown | null;
+  /** How full a bar of it is, in percent. */
+  readonly fill: number;
+}
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
 

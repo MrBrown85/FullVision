@@ -1,16 +1,64 @@
 // The cards that open a student's page. A code is made once, printed or shown, and never kept: no screen can read it again.
-import type { CardAsk, MadeCard, PageCard, UntilDays } from '../data-api/cards.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
 import { may } from './access.ts';
 import { readTerms } from './classes.ts';
 import { keepHere, readHere } from './device.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { cards } from './session.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 
-export { cardAddress } from '../data-api/cards.ts';
-export type * from '../data-api/cards.ts';
+export interface PageCard {
+  readonly id: string;
+  readonly studentId: StudentId;
+  /** 1 for a student's first, or null. */
+  readonly number: number | null;
+  /** The moments of each, '' for never. */
+  readonly made: string;
+  readonly printed: string;
+  readonly opened: string;
+  readonly locked: string;
+  /** The wrong tries that locked it. */
+  readonly wrongTries: number;
+  /** Its last day, or ''. */
+  readonly until: string;
+  readonly needsNew: boolean;
+}
+
+/** A card to make, in place of the one the list shows for the student. */
+export interface CardAsk {
+  readonly studentId: StudentId;
+  readonly replaces: string | null;
+}
+
+export interface MadeCard {
+  readonly studentId: StudentId;
+  readonly id: string;
+  readonly number: number | null;
+  /** "K7M4-QX2P". '' when it was made and its code was lost on the way: it has to be made again. */
+  readonly code: string;
+  /** Only for a student with no birthday or number on file. */
+  readonly password: string;
+}
+
+/** The address a card's QR opens. The code sits after # so it never reaches a server's log. */
+export const cardAddress = (site: string, card: MadeCard): string =>
+  inDemoMode() ? `${site}/s/#demo-card${card.password && '-password'}` : `${site}/s/#${encodeURIComponent(card.code)}`;
+
+/** Cards Work Until, and the days offered for it. */
+export interface UntilDays {
+  /** The day cards stop, as 2027-01-26. */
+  readonly day: string;
+  /** Null while it is the end of the course. */
+  readonly chosen: string | null;
+  readonly courseEnds: string;
+  /** False when the class has no reporting date ahead: the course then ends on June 30. */
+  readonly hasReporting: boolean;
+  /** The end of the term under way, or '' when that is the course's. */
+  readonly termEnds: string;
+  readonly today: string;
+}
 
 const LOCKS_AFTER = 5;
 
@@ -19,8 +67,10 @@ const classIn = (classId: ClassId) => layer().things.read(classId, 'class', clas
 /* A card that went to the printer may be in a student's hand, so it must never read as Not Printed, which the next press
    replaces without asking. What this device printed is kept here until the server's own list says so too. */
 const PRINTED = 'fv-cards-printed-';
+
 const printedHere = (classId: ClassId): readonly string[] =>
   (readHere(PRINTED + classId) ?? '').split(' ').filter(Boolean);
+
 const keepPrinted = (classId: ClassId, ids: readonly string[]): void => keepHere(PRINTED + classId, ids.join(' '));
 
 /** Tells the server what it doesn't know was printed. No answer: it is told at the next read. */

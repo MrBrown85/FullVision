@@ -1,6 +1,5 @@
 // The top of a student's page: what goes beside their name, and what each tab counts. It gives counts and titles only:
 // no note, and nothing a student wrote, leaves here.
-import type { StudentFigures } from '../data-api/studentPage.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { classWord, figure, nameOf, NONE as NO_LEVEL } from '../layer/grades/words.ts';
@@ -20,7 +19,69 @@ import { lookForHandIns } from './studentWork.ts';
 import { entriesOf } from './voiceEntries.ts';
 import { workStateOf } from './waiting.ts';
 
-export type * from '../data-api/studentPage.ts';
+interface LevelNow {
+  readonly text: string;
+  readonly word: string;
+  readonly level: number;
+}
+
+interface LetterNow {
+  readonly text: string;
+  readonly percent: string;
+}
+
+interface WorkIn {
+  readonly pieces: number;
+  readonly toGrade: number;
+}
+
+interface Reflected {
+  readonly count: number;
+  readonly waiting: number;
+}
+
+/** What students send comes after their class, so the class can be here while a count of it isn't known.
+ * reading: not come yet. failed: the server was asked and gave none of it. here: it has come once; a later failure leaves
+ * the last of it. */
+type SentLoad = 'reading' | 'failed' | 'here';
+
+/** The counts of a part that isn't `here` mean nothing yet. */
+export interface SentLoads {
+  /** Work handed in: `work`. */
+  readonly work: SentLoad;
+  /** Reflections and questions: `reflections`. */
+  readonly feedback: SentLoad;
+  /** Questionnaires, with the student's own goals: `goals`. */
+  readonly answers: SentLoad;
+}
+
+export interface StudentFigures {
+  /** The class's Student Page is on, so there is something to view as the student. */
+  readonly hasStudentPage: boolean;
+  /** "Mar 4, 2012", '' when not set. */
+  readonly birthday: string;
+  /** The titles of their work with each status, in the class's order. */
+  readonly missing: readonly string[];
+  readonly excused: readonly string[];
+  readonly late: readonly string[];
+  /** "2.8" and "Proficient", or "—" and "No Evidence". Null in a Letter class. */
+  readonly level: LevelNow | null;
+  /** "B" and "78%", or two dashes. Null in a Proficiency class, and in a Both class with no grade at all. */
+  readonly letter: LetterNow | null;
+  readonly competencies: number;
+  /** Of those, the ones with a level, and the ones at Proficient or Extending. */
+  readonly scored: number;
+  readonly proficient: number;
+  readonly assessments: number;
+  /** Work handed in, and what of it is to grade. Null when the class takes none and none is in. */
+  readonly work: WorkIn | null;
+  readonly notes: number;
+  /** The student's own, and those set on a competency. Null when there may be more: see `goalsOf`. */
+  readonly goals: number | null;
+  /** On feedback, and the questions waiting for an answer. Null while the class has it off. */
+  readonly reflections: Reflected | null;
+  readonly sent: SentLoads;
+}
 
 function gradeOf(grades: Grades | null, student: StudentId): Pick<StudentFigures, 'level' | 'letter'> {
   if (!grades) return { level: null, letter: null };

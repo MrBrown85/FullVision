@@ -1,6 +1,5 @@
 // How a class has scored on a rubric so far, for the teacher alone. One level a student for each assessment, as its row
 // has it. A + or − doesn't move the level, and Drafts and Excused students are left out.
-import type { LevelTally, RubricStats } from '../data-api/rubricStats.ts';
 import type { Held } from '../layer/change.ts';
 import { number, whole } from '../layer/reads.ts';
 import { levelRead } from '../layer/grades/scale.ts';
@@ -13,7 +12,16 @@ import { markOn } from './separate.ts';
 import { everyone } from './students.ts';
 import { readRubricUses, readWholeRubric } from './wholeRubric.ts';
 
-export type { LevelTally, RubricStats } from '../data-api/rubricStats.ts';
+/** How many at each level, 1 to 4. */
+export type LevelTally = Readonly<Record<string, number>>;
+
+export interface RubricStats {
+  readonly scores: number;
+  readonly assessments: number;
+  readonly byRow: Readonly<Record<RowId, LevelTally>>;
+  /** Each student's own level on the whole rubric, for one linked to no competency. Null for the rest. */
+  readonly overall: LevelTally | null;
+}
 
 function tallied(levels: readonly number[]): LevelTally {
   const count = (level: number): number => levels.filter(each => each === level).length;

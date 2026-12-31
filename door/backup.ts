@@ -1,13 +1,16 @@
 // Download Class Backup: everything the class holds, as one file. Restore makes a new class of it (layer/backup.ts). Work
 // students sent or wrote in Reflect, bulletins and quizzes are the server's to keep, and the file says so.
-import type { BackupFile } from '../data-api/backup.ts';
 import { classFile } from '../layer/backup.ts';
 import { may } from './access.ts';
 import { readClassState } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { BackupFile } from '../data-api/backup.ts';
+/** A file for the page to save. */
+export interface BackupFile {
+  readonly name: string;
+  readonly text: string;
+}
 
 /** The file and the window say the same. */
 export const REFLECT_NOT_IN_BACKUP = 'What students wrote in Reflect is not in a backup.';

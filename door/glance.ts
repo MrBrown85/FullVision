@@ -1,6 +1,5 @@
 // What the top of the Dashboard says of a class's marks: its average with the level's word, how it has moved and spread,
 // what is Missing or Late, and how far along the next report is.
-import type { ClassGrade, GradeChange, MissingLate, NextReport } from '../data-api/glance.ts';
 import { reportBefore } from '../layer/grades/over-time.ts';
 import { classBands, classChange } from '../layer/grades/overall.ts';
 import { classWord } from '../layer/grades/words.ts';
@@ -10,12 +9,44 @@ import { kept } from './changes.ts';
 import type { Band } from './classColumns.ts';
 import { classGrades } from './classGrades.ts';
 import { readTerms, readTermShown } from './classes.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, AssessmentId, StudentId } from './ids.ts';
 import { idsIn, readClassOverall } from './overall.ts';
 import { layer } from './parts.ts';
 import { markOn } from './separate.ts';
+import type { Shown } from './grades.ts';
 
-export type * from '../data-api/glance.ts';
+export interface ClassGrade extends Shown {
+  /** "Proficient". '' in a Letter class, and with no grades yet. */
+  readonly word: string;
+}
+
+/** The class's average against the last report's. */
+export interface GradeChange {
+  /** "▲ 0.3". */
+  readonly text: string;
+  readonly isUp: boolean;
+  /** "Report 1". */
+  readonly since: string;
+}
+
+/** The class's first report that hasn't ended, else its last. */
+export interface NextReport {
+  /** In the school's words, on a school's dates. */
+  readonly name: string;
+  /** YYYY-MM-DD, '' when not set. */
+  readonly ends: string;
+  readonly hasEnded: boolean;
+  /** Students whose comment is approved. */
+  readonly ready: number;
+}
+
+/** Work marked Missing or Late, one for each student and assessment. */
+export interface MissingLate {
+  readonly missing: number;
+  readonly late: number;
+  readonly students: readonly StudentId[];
+  readonly assessments: readonly AssessmentId[];
+}
 
 /** The class's average in its grading style. */
 export const readClassGrade = kept((classId: ClassId): ClassGrade => {

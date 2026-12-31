@@ -1,7 +1,6 @@
 // The cards that print after a report: each piece's rubric and written feedback as they were returned, and the term's
 // observations. A family reads all of it, so a draft, a private observation and a transcript the teacher made are left out.
 import { fieldsOf, numberOf } from '../data-api/check.ts';
-import type { FeedbackPiece, FeedbackRow, FeedbackRubric, ReportFeedback } from '../data-api/reportFeedback.ts';
 import { linesOf } from '../data-api/transcriptMaker.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
@@ -16,7 +15,7 @@ import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
 import { isPrivate, readClassObservations } from './classObservations.ts';
 import { headingOf } from './competencyNames.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId, ObservationId } from './ids.ts';
 import { toCompetencyId, toLinkedTagId } from './ids.ts';
 import { wordsFor } from './levelWording.ts';
 import type { Marking, MarkingRow } from './marking.ts';
@@ -31,7 +30,88 @@ import type { Marked } from './sheetMarks.ts';
 import { commentsOn, feedbackOf, handed, statusOf } from './sheetMarks.ts';
 import { draftsAmong } from './waiting.ts';
 
-export type * from '../data-api/reportFeedback.ts';
+interface FeedbackCheck {
+  readonly words: string;
+  readonly isTicked: boolean;
+}
+
+interface FeedbackLevel {
+  readonly words: string;
+  readonly checks: readonly FeedbackCheck[];
+  readonly isChosen: boolean;
+}
+
+export interface FeedbackRow {
+  readonly name: string;
+  /** Under the rubric's own levels, in their order. */
+  readonly levels: readonly FeedbackLevel[];
+  /** "+" or "−" on the level chosen. */
+  readonly plusMinus: '' | '+' | '−';
+  /** "Proficient +", for a single-point rubric. '' for none. */
+  readonly levelName: string;
+  readonly comment: string;
+  readonly wentBeyond: string;
+  /** What Proficient asks, on a single-point rubric. */
+  readonly standard: string;
+}
+
+export interface FeedbackRubric {
+  readonly name: string;
+  /** One standard, with what to work on and what went beyond it. */
+  readonly isSinglePoint: boolean;
+  /** "Emerging", or a rubric's own "5 Proficient". */
+  readonly levels: readonly string[];
+  readonly rows: readonly FeedbackRow[];
+}
+
+interface Said {
+  /** "1:05" */
+  readonly at: string;
+  readonly words: string;
+  readonly about: string;
+}
+
+interface FeedbackRecording {
+  /** "Recording · 8:57 · 3 Parts" */
+  readonly line: string;
+  readonly comments: readonly Said[];
+  /** Only one the students handed in. */
+  readonly transcript: readonly Said[];
+}
+
+export interface FeedbackPiece {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly category: string;
+  /** YYYY-MM-DD, '' when undated. */
+  readonly day: string;
+  readonly kind: 'rubric' | 'points' | 'complete';
+  /** The class's way: "Proficient", "B 80%" or "Proficient · B 80%". '' with no mark, and for Missing or Excused. */
+  readonly grade: string;
+  readonly status: '' | 'Late' | 'Missing' | 'Excused';
+  /** The Overall Comment, a paragraph each. */
+  readonly comment: readonly string[];
+  readonly rubric: FeedbackRubric | null;
+  readonly score: string;
+  readonly outOf: string;
+  readonly percent: string;
+  readonly isComplete: boolean | null;
+  readonly recording: FeedbackRecording | null;
+}
+
+export interface FeedbackObservation {
+  readonly id: ObservationId;
+  readonly day: string;
+  readonly text: string;
+  readonly tags: readonly string[];
+}
+
+export interface ReportFeedback {
+  /** Oldest first. Only work scored on the teacher's own rubric, or with something written. */
+  readonly pieces: readonly FeedbackPiece[];
+  /** The term's, oldest first. */
+  readonly observations: readonly FeedbackObservation[];
+}
 
 /** One student's work, as they have been given it. */
 interface Given {
@@ -119,6 +199,7 @@ function gradeOf({ grades, piece, cell: { studentId } }: Given): string {
 }
 
 type Score = Pick<FeedbackPiece, 'score' | 'outOf' | 'percent' | 'isComplete'>;
+
 function scoreOf({ piece, marked }: Given, isOff: boolean): Score {
   const score = isOff ? null : marked.score;
   const none = { score: '', outOf: '', percent: '', isComplete: null };

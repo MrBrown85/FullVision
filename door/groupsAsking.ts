@@ -1,14 +1,26 @@
 // Groups students have made for themselves, which wait for the teacher's OK.
-import type { GroupAnswered, GroupAsking } from '../data-api/groupsAsking.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { hasQuiz } from './grading.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { ownWork } from './ownWork.ts';
 import { layer } from './parts.ts';
 import { sendNow } from './sending.ts';
 
-export type { GroupAnswered, GroupAsking } from '../data-api/groupsAsking.ts';
+export interface GroupAsking {
+  /** Its own id, which only its answer uses. */
+  readonly team: string;
+  readonly studentIds: readonly StudentId[];
+  /** The moment it asked. An answer names it: a group that has changed since asks again. */
+  readonly askedAt: string;
+  /** What it has added so far. */
+  readonly photos: number;
+  readonly hasWriting: boolean;
+  readonly parts: number;
+}
+
+/** changed: someone joined or left since it was read, so it asks again. */
+export type GroupAnswered = 'saved' | 'changed' | 'failed';
 
 export const asking = (classId: ClassId) =>
   layer()

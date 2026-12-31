@@ -1,22 +1,34 @@
 // A piece of work's results on each thing it is marked on: a row for each criterion of its rubric, or each competency.
-import type { ResultRow, ResultsBy } from '../data-api/resultRows.ts';
 import { averageLevelText } from '../layer/grades/column.ts';
-import { byCompetency, byRow } from '../layer/grades/results.ts';
 import type { RowResult } from '../layer/grades/results.ts';
+import { byCompetency, byRow } from '../layer/grades/results.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { onPiece, WHOLE } from './classGrades.ts';
 import { shortHeadingOf } from './competencyNames.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
+import type { LevelCount } from './results.ts';
 import { levelsInOrder } from './results.ts';
+import type { Shown } from './grades.ts';
 
-export type { ResultRow, ResultsBy } from '../data-api/resultRows.ts';
+export type ResultsBy = 'rubric' | 'competency';
+
+export interface ResultRow {
+  readonly id: RowId;
+  /** "QAP1 Questioning", or the criterion's name. */
+  readonly name: string;
+  /** In the class's order. */
+  readonly levels: readonly LevelCount[];
+  /** '' when nobody counts. */
+  readonly average: Shown;
+}
 
 type Result = RowResult & ReturnType<typeof byRow>[number];
+
 type OnCompetency = ReturnType<typeof byCompetency>[number];
 
 /** A competency's code, then its name; or the criterion's name. */

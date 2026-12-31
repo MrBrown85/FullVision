@@ -1,6 +1,5 @@
 // Giving many cells of one piece of work the same mark at once, and taking it back: Set Unmarked To, Set Everyone To and
 // Fill Row on the Assignments page. A score already there is written over only by Fill Row.
-import type { EveryonePlan, Filled } from '../data-api/fills.ts';
 import { isSame } from '../data-api/same.ts';
 import type { Give } from '../layer/limits.ts';
 import { may } from './access.ts';
@@ -8,7 +7,7 @@ import { readAssessment } from './assessments.ts';
 import type { Block } from './blocks.ts';
 import { readGivenTo, readRowLines } from './blocks.ts';
 import { kindOf } from './fill.ts';
-import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, RowId, StudentId, ChangeId } from './ids.ts';
 import { readMarking } from './marking.ts';
 import type { Level } from './marks.ts';
 import { readMark, rowAt } from './marks.ts';
@@ -18,7 +17,24 @@ import { isLocked, keepPress } from './pressed.ts';
 import { markOn } from './separate.ts';
 import { holdsGrades } from './standing.ts';
 
-export type { EveryonePlan, Filled } from '../data-api/fills.ts';
+/** What was filled. */
+export interface Filled {
+  readonly count: number;
+  /** What takes it back: every cell still as the fill left it. Null when nothing was filled. */
+  readonly change: ChangeId | null;
+}
+
+/** What Set Everyone To would do. */
+export interface EveryonePlan {
+  /** Each cell with no score, by student and row. */
+  readonly cells: readonly { readonly studentId: StudentId; readonly rowId: string }[];
+  readonly students: number;
+  /** Marked Missing or Excused, and left out. */
+  readonly leftOut: number;
+  /** How many rows each student has. */
+  readonly rows: number;
+  readonly isRubric: boolean;
+}
 
 const NOTHING: Filled = { count: 0, change: null };
 

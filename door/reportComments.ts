@@ -2,7 +2,6 @@
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import { plainText, withDeadline } from '../data-api/commentShown.ts';
 import { mayHaveOldPronouns } from '../data-api/pronouns.ts';
-import type { readComments as commentsToday, Report, StudentComment } from '../data-api/reportComments.ts';
 import { dayOf } from '../data-api/lastOpened.ts';
 import { designationInfo } from '../shared/constants.ts';
 import { reportingTermReportNames } from '../shared/reporting-term-presets.ts';
@@ -17,7 +16,37 @@ import { storedTerms } from './storedTerms.ts';
 import { readStudents } from './students.ts';
 
 export { keepLastStudent, keepLastTab, readLastStudent, readLastTab } from '../data-api/lastOpened.ts';
-export type { Report, StudentComment } from '../data-api/reportComments.ts';
+
+/** Report N goes home at the end of the class's term N. */
+export interface Report {
+  readonly number: number;
+  /** The school's own name for it, else the term's. */
+  readonly name: string;
+}
+
+/** One in a report before this one. */
+interface EarlierComment {
+  readonly report: number;
+  readonly text: string;
+  readonly isApproved: boolean;
+}
+
+/** Null is not known: the class has not loaded, and this device's copy has nothing of it. Never that there is none. */
+export interface StudentComment {
+  readonly studentId: StudentId;
+  /** Whether there is a comment. One can be written and have no text to show: its one sentence held a passed deadline. */
+  readonly isWritten: boolean | null;
+  /** Plain text, as today's page shows it. Draw it as text, never as HTML. */
+  readonly text: string | null;
+  /** Not approved is a draft: no family may read it. */
+  readonly isApproved: boolean | null;
+  /** "Dec 9", '' when it isn't approved. */
+  readonly approvedOn: string;
+  /** A draft that may say "he" of a student who is now "they". Today's page would write it again with the new ones. */
+  readonly mayHaveOldPronouns: boolean;
+  /** The student's comments in the reports before this one, the newest first. */
+  readonly earlier: readonly EarlierComment[] | null;
+}
 
 const SIX = [1, 2, 3, 4, 5, 6].map(number => ({ number, name: `Report ${number}` }));
 
@@ -40,6 +69,7 @@ function reportNow(classId: ClassId): number {
 }
 
 let picked: { readonly classId: ClassId; readonly report: number } | null = null;
+
 // Another class opened: this one opens on now's report again.
 onChange(() => {
   if (picked && picked.classId !== openClassId()) picked = null;
@@ -88,7 +118,7 @@ const readKept = kept((classId: ClassId, report: string, state: ClassState, _tod
 });
 
 /** One for each student in the class, by last name. */
-export const readComments: typeof commentsToday = (classId, report) =>
+export const readComments = (classId: ClassId, report: number): readonly StudentComment[] =>
   readKept(classId, String(report), readClassState(classId), readToday(classId));
 
 type Support = 'ELL' | 'IEP';

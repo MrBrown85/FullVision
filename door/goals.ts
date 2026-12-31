@@ -1,12 +1,26 @@
 // What is set on each competency for one student: the teacher's goal, and what the student says of themselves in it.
-import type { CompetencyGoal, Goal } from '../data-api/goals.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { ClassId, CompetencyId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { turnBack } from './pressed.ts';
 
-export type { CompetencyGoal, Goal } from '../data-api/goals.ts';
+/** A goal, and the moment it was set. */
+export interface Goal {
+  readonly text: string;
+  /** '' when it isn't known. */
+  readonly at: string;
+}
+
+export interface CompetencyGoal {
+  readonly id: CompetencyId;
+  /** Null with none. */
+  readonly goal: Goal | null;
+  /** The student's own words, '' for none, and how confident they are: 1 Beginning to 4 Leading, 0 for not said. */
+  readonly words: string;
+  readonly confidence: number;
+  readonly reflectedAt: string;
+}
 
 /** Each of the class's competencies, in its order. */
 export const readGoals = kept((classId: ClassId, studentId: StudentId): readonly CompetencyGoal[] => {

@@ -1,16 +1,42 @@
 // What students ask of the teacher: a question on their feedback, in any of the teacher's classes, and to work together.
-import type { GroupsAsking, StudentQuestion } from '../data-api/asking.ts';
 import { oldestFirst } from '../layer/when.ts';
 import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import { readClass } from './classes.ts';
 import { asking, lookForAsking } from './groupsAsking.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 import { shortDay } from './waiting.ts';
 
-export type * from '../data-api/asking.ts';
+/** A question with no answer yet, in the student's own words. */
+export interface StudentQuestion {
+  readonly classId: ClassId;
+  readonly className: string;
+  readonly studentId: StudentId;
+  readonly student: string;
+  readonly initials: string;
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  readonly words: string;
+  /** "Nov 3", by the class's own day. */
+  readonly day: string;
+}
+
+/** Groups that students made themselves, waiting for the teacher's OK. */
+/** One of a group that is asking, as the class list draws them. */
+interface AskingMember {
+  readonly initials: string;
+  readonly colour: string;
+}
+
+export interface GroupsAsking {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  readonly count: number;
+  /** Up to three of the first group's members. */
+  readonly members: readonly AskingMember[];
+}
 
 /** The oldest first. A follow-up after an answer waits again, in its own words. */
 export const questionsIn = kept((classId: ClassId): readonly StudentQuestion[] => {

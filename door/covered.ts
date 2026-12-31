@@ -1,6 +1,5 @@
 // What a class's work has covered, over the term now or the year: how many assessments carry each competency and Core
 // Competency, and where each student stands on it.
-import type { AtLevel, CoreCovered, CoveredFolder, CoveredRow, CoveredSpan } from '../data-api/covered.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { isInTerm } from '../layer/grades/over-time.ts';
@@ -8,16 +7,48 @@ import { levelText } from '../layer/grades/words.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
 import { kept, noteChoice } from './changes.ts';
+import type { Band } from './classColumns.ts';
 import { spreadOn } from './classColumns.ts';
 import { classGrades } from './classGrades.ts';
 import type { Term } from './classes.ts';
 import { readTerms } from './classes.ts';
 import { shortHeadingOf } from './competencyNames.ts';
-import type { ClassId, CompetencyId } from './ids.ts';
+import type { ClassId, CompetencyId, StudentId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/covered.ts';
+/** What is counted: the assessments dated in the term now, or the year's. */
+export type CoveredSpan = 'term' | 'year';
+
+export interface CoveredRow {
+  readonly id: CompetencyId;
+  readonly name: string;
+  /** Assessments that carry it, scored or not. */
+  readonly count: number;
+  /** Who is at each level, Emerging to Extending. Nobody when nothing carries it. */
+  readonly bands: readonly Band[];
+}
+
+export interface CoveredFolder {
+  /** '' for those in no folder. */
+  readonly name: string;
+  readonly rows: readonly CoveredRow[];
+}
+
+export interface CoreCovered {
+  readonly name: string;
+  readonly count: number;
+}
+
+/** The students at one level on a competency, the lowest first. */
+export interface AtLevel {
+  readonly competency: string;
+  /** "Proficient". */
+  readonly level: string;
+  /** The curriculum bank's, for that level. '' when it has none. */
+  readonly nextStep: string;
+  readonly students: readonly { readonly id: StudentId; readonly text: string }[];
+}
 
 /** The term whose dates hold today. Null when none does. */
 export const readTermNow = kept((classId: ClassId): Term | null => {

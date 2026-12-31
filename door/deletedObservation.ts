@@ -1,12 +1,20 @@
 // The observation deleted a moment ago, for the message that offers Undo. It is off every page, and saved, as soon as it
 // is deleted, so closing FullVision before the message goes loses nothing.
-import type { Copy } from '../data-api/deletedObservation.ts';
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import { layer } from './parts.ts';
 import { turnBack } from './pressed.ts';
+import type { ClassId, ObservationId, StudentId } from './ids.ts';
 
-export type { Copy } from '../data-api/deletedObservation.ts';
+/** One student's copy of a note. */
+export interface Copy {
+  readonly classId: ClassId;
+  readonly studentId: StudentId;
+  readonly id: ObservationId;
+  /** The phone app's: a note the server keeps as one for several students goes for all of them, as it always has there.
+   * The new database keeps one for each, so nothing there asks this. */
+  readonly isForAll?: boolean;
+}
 
 let deleted: { readonly copy: Copy; readonly change: string } | null = null;
 

@@ -1,6 +1,6 @@
 // A student's absences and lates as a teacher copies them: the year's totals so far, on each report. What the term's own
 // come to is worked out from the reports before.
-import type { CommentPlace } from '../data-api/commentSaved.ts';
+import type { CommentPlace } from './commentSaved.ts';
 import { kept } from './changes.ts';
 import { readTerms } from './classes.ts';
 import type { ClassId, StudentId } from './ids.ts';

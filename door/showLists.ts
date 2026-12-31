@@ -1,5 +1,4 @@
 // Whose work each assessment is waiting on, for the Assignments page's Show: sent in, to grade, to return, and not in.
-import type { ShowLists } from '../data-api/showLists.ts';
 import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -7,7 +6,15 @@ import { layer } from './parts.ts';
 import { isLocked } from './pressed.ts';
 import { draftsAmong, holdsGrades, takesRevisions, thoseAt, unitsOf } from './waiting.ts';
 
-export type { ShowLists } from '../data-api/showLists.ts';
+export interface ShowLists {
+  readonly submitted: readonly StudentId[];
+  readonly toGrade: readonly StudentId[];
+  /** A pair or group graded together counts once. */
+  readonly toGradeCount: number;
+  readonly toReturn: readonly StudentId[];
+  /** Nothing in, where work is taken. Excused students are left out. */
+  readonly notIn: readonly StudentId[];
+}
 
 /** Whether students send work in this class, so there is work to show. */
 export const classTakesWork = takesRevisions;

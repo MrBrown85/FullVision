@@ -1,5 +1,4 @@
 // Class Settings' classes: every one of the teacher's, archived too, read without opening it, and what each says of itself.
-import type { ClassDetails, DetailRefusal, TypedDetail } from '../data-api/classDetails.ts';
 import { courseBlockLabel, normalizeCourseBlock, sortCoursesByBlock } from '../shared/data-courses-terms.ts';
 import { may } from './access.ts';
 import { classEdits } from './asIf.ts';
@@ -11,8 +10,35 @@ import type { ClassId } from './ids.ts';
 import { bring, isHere } from './open.ts';
 import { layer } from './parts.ts';
 import { colourOf } from './students.ts';
+import type { NotRead } from '../data-api/notRead.ts';
 
-export type { ClassDetails, DetailRefusal, TypedDetail } from '../data-api/classDetails.ts';
+export interface ClassDetails {
+  readonly id: ClassId;
+  /** `firstIdOf` */
+  readonly firstId: string;
+  /** Without its block. */
+  readonly name: string;
+  /** "A", or a longer label as it was typed. '' for none, as with the next four. */
+  readonly block: string;
+  /** "Block A" */
+  readonly blockLabel: string;
+  readonly grade: string;
+  readonly description: string;
+  readonly lateWork: string;
+  readonly archived: boolean;
+  /** Its picture's colour. */
+  readonly colour: string;
+  /** Why there is nothing of it to show, which is not the same as empty. Null when there is. */
+  readonly problem: NotRead | null;
+  /** Null until that is known (`readClassState`), or when it can't be. */
+  readonly students: number | null;
+}
+
+/** What the teacher types about a class. A new grade level can move grades: `movesOfGradeLevel` says whose, and is asked
+    first. */
+export type TypedDetail = 'name' | 'grade' | 'block' | 'description' | 'lateWork';
+
+export type DetailRefusal = 'not allowed' | 'blank name';
 
 export const readClassDetails = kept((classId: ClassId): ClassDetails | null => {
   const row = layer()

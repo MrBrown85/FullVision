@@ -1,6 +1,6 @@
 // Marking many blank cells at once, Missing or Excused, and taking the last such marking back.
-import type { BlankStatus } from '../data-api/blanks.ts';
-import type { RowKind } from '../data-api/rowMarks.ts';
+import type { BlankStatus } from './blanks.ts';
+import type { RowKind } from './rowMarks.ts';
 import { forget } from '../data-api/undo.ts';
 import type { Back } from '../layer/back.ts';
 import { orNull } from '../layer/reads.ts';

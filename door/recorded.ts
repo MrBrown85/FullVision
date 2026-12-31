@@ -1,7 +1,7 @@
 // The recording a student is graded on, as it is kept: their own, or the group's, which is under whoever sent it. Its parts
 // are the hand-in's own files; with a link sent in place of one, there are none.
 import { fieldsOf } from '../data-api/check.ts';
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type { RawPart } from '../data-api/soundParts.ts';
 import { rawPart } from '../data-api/soundParts.ts';
 import type { ClassId, StudentId } from './ids.ts';

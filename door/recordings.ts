@@ -1,6 +1,6 @@
 // A recording a student or a group sent, in parts, or a link sent in place of one, and the comments at its moments. The sound
 // is the player's (recordingPlayer.ts), and the words are transcripts.ts's.
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type {
   EarlierMoments,
   FirstSending,

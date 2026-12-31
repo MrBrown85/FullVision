@@ -1,6 +1,5 @@
 // Grades as the class shows them. All of it comes from layer/grades, in the class's grading style: a screen draws these
 // words and never works out or formats a grade.
-import type { CellShown, Shown } from '../data-api/grades.ts';
 import { cellOf, givenOn } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
@@ -14,7 +13,28 @@ import { basisOf, classGrades, onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { isSeparate } from './separate.ts';
 
-export type { CellShown, Shown } from '../data-api/grades.ts';
+/** A grade's words, and the level from 0 to 4 its colour comes from (0: none). */
+export interface Shown {
+  readonly text: string;
+  readonly level: number;
+}
+
+const KINDS = ['none', 'level', 'points', 'complete', 'incomplete', 'missing', 'excused', 'dibels'] as const;
+
+export interface CellShown extends Shown {
+  readonly kind: (typeof KINDS)[number];
+  /** The text on its own lines: a class that shows both grades has the level, then its percent. */
+  readonly lines: readonly string[];
+  /** "Proficient", for a level in a class that uses the words. */
+  readonly word: string;
+  readonly late: boolean;
+  /** A student's own total, where a question was dropped for them. Null when it is the assessment's. */
+  readonly outOf: number | null;
+  /** More than extra credit allows, or a level above 4: the mark is worth checking. */
+  readonly outOfRange: boolean;
+  /** In a pair or group, but graded on their own. */
+  readonly separate: boolean;
+}
 
 /** The student's grade in the class, for the term on screen: IE or No Letter Grade where that report says so. '' when they
     have none yet. */
@@ -25,6 +45,7 @@ export const readGrade = kept((classId: ClassId, studentId: StudentId): Shown =>
 
 /** A reading benchmark's level by its colour: Above, Core, Strategic, Intensive. */
 const READINGS = ['intensive', 'strategic', 'core', 'above'] as const;
+
 const WORDS = { none: NONE, missing: 'M', excused: 'EXC', complete: '✓', incomplete: '✗' } as const;
 
 type Own = Pick<CellShown, 'kind' | 'text' | 'level'> & Partial<CellShown>;

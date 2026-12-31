@@ -1,6 +1,5 @@
 // A class's competencies as the Dashboard's cards and grid have them: a folder is one column, and so is a competency in no
 // folder. Every level is layer/grades'.
-import type { Band, ClassColumn, ColumnLevel, ColumnSpread } from '../data-api/classColumns.ts';
 import type { Fields } from '../layer/fields.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { classLevels } from '../layer/grades/overall.ts';
@@ -9,12 +8,49 @@ import { kept, keptForStudent } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import { folderNote, levelIn } from './competencyLevels.ts';
 import { headingOf, shortHeadingOf } from './competencyNames.ts';
-import type { ClassId, CompetencyId, StudentId } from './ids.ts';
+import type { ClassId, CompetencyId, StudentId, FolderId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
 import { levelsInOrder } from './results.ts';
+import type { Shown } from './grades.ts';
 
-export type * from '../data-api/classColumns.ts';
+export interface ClassColumn {
+  readonly key: string;
+  /** Null for a competency in no folder. */
+  readonly folderId: FolderId | null;
+  readonly competencyIds: readonly CompetencyId[];
+  /** Its competencies' own codes, '' for one with none: "CE1". */
+  readonly codes: readonly string[];
+  readonly name: string;
+  /** In full. */
+  readonly title: string;
+  /** How a folder counts, when it isn't counted as one. '' otherwise. */
+  readonly note: string;
+}
+
+/** One student in one column. */
+export interface ColumnLevel extends Shown {
+  /** "Proficient", '' in a Letter class and with no level. */
+  readonly word: string;
+  /** What the column sorts by. 0 for no level. */
+  readonly value: number;
+  /** How many of its competencies have work. */
+  readonly withWork: number;
+}
+
+export interface Band {
+  readonly level: number;
+  /** "Proficient". */
+  readonly name: string;
+  readonly students: readonly StudentId[];
+}
+
+/** The whole class in one column. */
+export interface ColumnSpread {
+  readonly average: string;
+  /** Emerging to Extending. */
+  readonly bands: readonly Band[];
+}
 
 /** One competency as a column of its own. */
 const columnFor = (own: Fields<'competency'> & { readonly id: CompetencyId }): ClassColumn => ({

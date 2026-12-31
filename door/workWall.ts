@@ -1,12 +1,11 @@
 // The Work Wall: every student's work on one assessment, side by side, with how each stands and the level they have. It can
 // be looked at by one criterion of the rubric, or by one competency. The teacher's own view: a grade not returned is in it.
-import type { WallRow, WallViews } from '../data-api/workWall.ts';
 import { levelOnRow, outOfFour } from '../layer/grades/cell.ts';
 import { competencyLevel, isOut } from '../layer/grades/piece.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { levelText } from '../layer/grades/words.ts';
-import { readAssessment } from './assessments.ts';
 import type { Assessment } from './assessments.ts';
+import { readAssessment } from './assessments.ts';
 import { readGivenTo } from './blocks.ts';
 import { kept } from './changes.ts';
 import { onPiece, WHOLE } from './classGrades.ts';
@@ -15,12 +14,44 @@ import { readGradeUnits } from './groups.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { rubricOf } from './rubricOf.ts';
 import { isDraft } from './standing.ts';
+import type { HandedInWork } from './studentHandIns.ts';
 import { cornerOf, readHandedIn, showsWork } from './studentHandIns.ts';
 import { everyone } from './students.ts';
 import { workStateOf } from './waiting.ts';
 
 export { WALL_LEVELS } from '../data-api/wallLevels.ts';
-export type { WallRow, WallView, WallViews } from '../data-api/workWall.ts';
+
+/** A criterion or a competency to look at the work by. */
+export interface WallView {
+  readonly id: string;
+  readonly name: string;
+}
+
+export interface WallViews {
+  readonly kind: 'criterion' | 'competency';
+  readonly views: readonly WallView[];
+}
+
+/** What a card says of the work. */
+interface WallMark {
+  /** "3+", "65/80", "M". '' for nothing given. */
+  readonly mark: string;
+  /** Its band, 1 to 4. 0 for none. */
+  readonly level: number;
+  /** To put them in order: the level, 0 to 4. */
+  readonly worth: number;
+}
+
+export interface WallRow extends WallMark {
+  readonly studentId: StudentId;
+  /** Null for work graded, or that takes nothing. */
+  readonly state: 'toGrade' | 'notIn' | null;
+  readonly isDraft: boolean;
+  /** Null with nothing in. */
+  readonly handedIn: HandedInWork | null;
+  /** Students graded together are one piece of work to grade, and share this. '' for one on their own. */
+  readonly together: string;
+}
 
 /** Whether there is a wall: the work takes something from students, or something is in. */
 export const hasWorkWall = showsWork;
@@ -33,7 +64,6 @@ export const readWallViews = kept((classId: ClassId, id: AssessmentId): WallView
   return { kind: 'competency', views: views.length > 1 ? views : [] };
 });
 
-type WallMark = Pick<WallRow, 'mark' | 'level' | 'worth'>;
 const UNMARKED: WallMark = { mark: '', level: 0, worth: 0 };
 
 /** On one criterion or competency alone. A mark that isn't a level, such as Missing, still shows. */

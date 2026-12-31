@@ -1,11 +1,10 @@
 // The Gradebook's Overall column and its Class Average row, over the whole class and in its grading style. A search or a
 // filter on the page never changes them.
-import type { Overall } from '../data-api/overall.ts';
-import { averageText, columnAverage } from '../layer/grades/column.ts';
 import type { ColumnAverage } from '../layer/grades/column.ts';
+import { averageText, columnAverage } from '../layer/grades/column.ts';
 import { classShown, overallParts, overallValue } from '../layer/grades/overall.ts';
-import { levelOfPoints, levelRead } from '../layer/grades/scale.ts';
 import type { Scale } from '../layer/grades/scale.ts';
+import { levelOfPoints, levelRead } from '../layer/grades/scale.ts';
 import { classWord } from '../layer/grades/words.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { basisOf, classGrades, keyOf, onPiece } from './classGrades.ts';
@@ -13,9 +12,17 @@ import type { Shown } from './grades.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { everyone } from './students.ts';
 
-export type { Overall } from '../data-api/overall.ts';
+/** A student's Overall: a line for each grade the class shows. None when they have no grade yet. */
+export interface Overall {
+  readonly grades: readonly Shown[];
+  /** "Proficient", under the number in a Proficiency class. '' in the others. */
+  readonly word: string;
+  /** What the column sorts by: the percent in a Letter class, else the level. Null when they have no grade yet. */
+  readonly sortsBy: number | null;
+}
 
 const NOBODY: Shown = { text: '', level: 0 };
+
 export const idsIn = (classId: ClassId): readonly StudentId[] => everyone(classId).map(({ id }) => id);
 
 export const readOverall = keptForStudent((classId: ClassId, studentId: StudentId): Overall => {

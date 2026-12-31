@@ -1,10 +1,10 @@
 // Changes to a class's competencies, folders and courses. Each is worked out on the whole list, so what a change would do
 // to grades can be asked before it is saved, and several made together are one save.
-import type { CompetencyEdit, MapChange, NewCompetency } from '../data-api/mapChanges.ts';
 import type { Fields } from '../layer/fields.ts';
 import type { Edits } from './asIf.ts';
 import { classEdits, saveEdits } from './asIf.ts';
 import { may } from './access.ts';
+import type { ClassCompetency } from './classMap.ts';
 import { readMapColours } from './classMap.ts';
 import type { GradeMove } from './classMoves.ts';
 import { gradeMoves } from './classMoves.ts';
@@ -15,15 +15,76 @@ import type { MapRows } from './mapRows.ts';
 import { mapEdits, rowsOf } from './mapRows.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/mapChanges.ts';
+/** What can be typed or picked for a competency. */
+export type CompetencyEdit = Partial<
+  Pick<ClassCompetency, 'name' | 'code' | 'words' | 'source' | 'iCan' | 'subject' | 'colour' | 'bankId'>
+>;
+
+/** A competency for the class to have, from the curriculum or a file. */
+export interface NewCompetency {
+  readonly name: string;
+  readonly code: string;
+  readonly words: string;
+  readonly source: string;
+  readonly iCan: readonly string[];
+  readonly bankId: string;
+  /** Its folder's name. '' for none. */
+  readonly folder: string;
+  /** Whether that folder is made when the class has none by its name. */
+  readonly makesFolder: boolean;
+  /** Its BC course. Null for the class's first. */
+  readonly course: { readonly key: string; readonly name: string; readonly colour: string } | null;
+}
+
+export type MapChange =
+  | { readonly kind: 'edit'; readonly id: CompetencyId; readonly to: CompetencyEdit }
+  /** Into a folder or out of all, before another or at the end of that folder. */
+  | {
+      readonly kind: 'place';
+      readonly ids: readonly CompetencyId[];
+      readonly folder: FolderId | null;
+      readonly before: CompetencyId | null;
+    }
+  | { readonly kind: 'add'; readonly id: CompetencyId; readonly competency: NewCompetency }
+  | { readonly kind: 'remove'; readonly ids: readonly CompetencyId[] }
+  | { readonly kind: 'put back'; readonly ids: readonly CompetencyId[] }
+  /** Into the folder of this name, which is made when the class has none. */
+  | { readonly kind: 'into'; readonly id: CompetencyId; readonly folder: string }
+  | {
+      readonly kind: 'add folder';
+      readonly id: FolderId;
+      readonly name: string;
+      readonly colour: string;
+      readonly ids: readonly CompetencyId[];
+    }
+  | {
+      readonly kind: 'folder';
+      readonly id: FolderId;
+      readonly to: { readonly name?: string; readonly colour?: string; readonly isOne?: boolean };
+    }
+  | { readonly kind: 'drop folder'; readonly id: FolderId }
+  /** Whether the class counts folders as one. With `only`, that folder does and the others don't. */
+  | { readonly kind: 'folders'; readonly areOne: boolean; readonly only: FolderId | null }
+  | { readonly kind: 'add subject'; readonly id: SubjectId; readonly name: string; readonly colour: string }
+  | {
+      readonly kind: 'subject';
+      readonly id: SubjectId;
+      readonly to: { readonly name?: string; readonly colour?: string };
+    }
+  /** Only one that holds nothing (`isSubjectEmpty`): any other is left, as deleting it there erases its scores. */
+  | { readonly kind: 'drop subject'; readonly id: SubjectId }
+  | { readonly kind: 'courses'; readonly courses: readonly string[] };
 
 export const newCompetencyId = (): CompetencyId => toCompetencyId(crypto.randomUUID());
+
 export const newFolderId = (): FolderId => toFolderId(crypto.randomUUID());
+
 export const newSubjectId = (): SubjectId => toSubjectId(crypto.randomUUID());
 
 type Competency = MapRows['competencies'][number];
 
 const plain = (name: string): string => name.trim().toLowerCase().replaceAll(/\s+/g, ' ');
+
 const changed = <T extends { readonly id: string }>(rows: readonly T[], id: string, to: (row: T) => T): readonly T[] =>
   rows.map(row => (row.id === id ? to(row) : row));
 
@@ -96,6 +157,7 @@ function added(map: MapRows, id: CompetencyId, competency: NewCompetency): MapRo
 }
 
 type Of<K extends MapChange['kind']> = Extract<MapChange, { kind: K }>;
+
 const GROUP_KINDS = [
   'add folder',
   'folder',
@@ -106,7 +168,9 @@ const GROUP_KINDS = [
   'drop subject',
   'courses',
 ] as const satisfies readonly MapChange['kind'][];
+
 type GroupChange = Of<(typeof GROUP_KINDS)[number]>;
+
 const isGroupChange = (change: MapChange): change is GroupChange => GROUP_KINDS.some(kind => kind === change.kind);
 
 const without = <T extends { readonly id: string }>(rows: readonly T[], ids: readonly string[]): readonly T[] =>

@@ -1,6 +1,5 @@
 // Where a student's competencies stood before the report, what changed, and the work each rests on: of the report's own
 // grades (reportCard.ts). Every figure, average and word is layer/grades'.
-import type { CompetencyWork, Earlier, ReportFocus, Standings as StandingsToday } from '../data-api/reportStandings.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { hasPoints } from '../layer/grades/graded-class.ts';
@@ -22,6 +21,50 @@ import {
 } from '../layer/grades/words.ts';
 import type { AssessmentId, CompetencyId, StudentId } from './ids.ts';
 
+/** What was said before this report, as the class prints a level. */
+export interface Earlier {
+  /** "Developing", "Developing · 62%" or "62%". '' for none. */
+  readonly before: string;
+  /** `before` as its word alone. A Letter class prints it only with its Proficiency Word on. */
+  readonly beforeWord: string;
+  /** "↑ Up", "↓ Down", "Same", "+5%", or "—" with nothing to compare. */
+  readonly change: string;
+}
+
+/** Progress in One Area measures from the last report, or, for a competency it had no level for, the start of the term. */
+interface AreaEarlier {
+  readonly title: string;
+  readonly before: string;
+  readonly change: string;
+  readonly isSinceReport: boolean;
+}
+
+/** A competency's own mark on one piece: where its standards disagree on the piece, the highest of theirs. */
+interface CompetencyMark {
+  readonly id: AssessmentId;
+  readonly score: string;
+  readonly outOf: string;
+  readonly percent: string;
+  /** "Proficient": a Letter class's Proficiency Word. '' in any other. */
+  readonly word: string;
+}
+
+/** The competency a report follows when the teacher has picked none. */
+export interface ReportFocus {
+  readonly id: CompetencyId;
+  /** It changed most. When none changed it is only the lowest now. */
+  readonly isBiggestChange: boolean;
+}
+
+/** What a competency has that a folder hasn't. */
+export interface CompetencyWork {
+  /** The work it rests on, oldest first. */
+  readonly marks: readonly CompetencyMark[];
+  /** Those with a mark, the best first, and of two alike the newest. */
+  readonly bestFirst: readonly AssessmentId[];
+  readonly area: AreaEarlier;
+}
+
 /** One student's grades as their report has them. */
 export interface Reported {
   readonly grades: Grades;
@@ -33,13 +76,20 @@ export interface Reported {
 }
 
 interface Before extends Earlier, CompetencyWork {}
-export interface Standings extends Pick<StandingsToday, 'beforeTitle' | 'overall' | 'focus'> {
+
+export interface Standings {
+  /** "Report 1", or "Start of Term" on the year's first report. */
+  readonly beforeTitle: string;
+  readonly overall: Earlier;
+  /** Null when no competency has a level. */
+  readonly focus: ReportFocus | null;
   readonly of: (competency: CompetencyId) => Before;
   /** A folder's competencies together. */
   readonly together: (competencies: readonly CompetencyId[], now: number) => Earlier;
 }
 
 const START_OF_TERM = 'Start of Term';
+
 const DAY = 86_400_000;
 
 /** The oldest first. Of two on one day, the one made first. */

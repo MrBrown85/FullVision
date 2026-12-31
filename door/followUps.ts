@@ -1,11 +1,24 @@
 // What the teacher did about an observation, or what happened next: dated entries under it. For the teacher alone.
-import type { FollowUp, FollowUpWords } from '../data-api/followUps.ts';
 import { may } from './access.ts';
 import { dayOfMoment } from './classClock.ts';
 import type { ClassId, FollowUpId, ObservationId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/followUps.ts';
+const FOLLOW_UP_KINDS = ['called_home', 'spoke_with_student', 'still_happening', 'resolved'] as const;
+
+/** What happened. Resolved closes a Concern. */
+export type FollowUpKind = (typeof FOLLOW_UP_KINDS)[number];
+
+export interface FollowUpWords {
+  readonly kind: FollowUpKind | null;
+  readonly text: string;
+}
+
+export interface FollowUp extends FollowUpWords {
+  readonly id: FollowUpId;
+  /** "2026-11-15" */
+  readonly day: string;
+}
 
 type Noted = ReturnType<ReturnType<typeof layer>['observations']['list']>[number];
 

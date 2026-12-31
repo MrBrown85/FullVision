@@ -1,5 +1,4 @@
 // Class Settings' Student Page switches: the page itself, when a grade shows on it, and what students can do there.
-import type { Extra, PageChange, PageSwitches } from '../data-api/pageSwitches.ts';
 import { releasesDrafts } from '../data-api/returnWays.ts';
 import { isSame } from '../data-api/same.ts';
 import type { Fields } from '../layer/fields.ts';
@@ -11,9 +10,37 @@ import { layer } from './parts.ts';
 import { isInStep } from './sending.ts';
 import { isDraft } from './standing.ts';
 import { everyone } from './students.ts';
+import type { GradingStyle } from './classes.ts';
 
 export { releasesDrafts } from '../data-api/returnWays.ts';
-export type * from '../data-api/pageSwitches.ts';
+
+/** When a grade shows on a student's page: when the teacher returns it, or as soon as it is saved. */
+export type ReturnWay = 'on_return' | 'on_save';
+
+/** What a student may do or see on their page. */
+interface Extras {
+  readonly sendWork: boolean;
+  /** Reflect on Feedback. */
+  readonly reflect: boolean;
+  /** Show Overall Grade, for the class. */
+  readonly overall: boolean;
+}
+
+/** One of them. */
+export type Extra = 'sendWork' | 'reflect' | 'overall';
+
+export interface PageSwitches {
+  readonly isOn: boolean;
+  /** Null when the teacher has never chosen: a grade then shows as soon as it is saved. */
+  readonly returns: ReturnWay | null;
+  /** Null until the server keeps these for the class. */
+  readonly extras: Extras | null;
+  /** Photos of student work are kept, whatever Send Work is now. */
+  readonly hasPhotos: boolean;
+  readonly style: GradingStyle;
+}
+
+export type PageChange = { readonly isOn: boolean } | { readonly returns: ReturnWay };
 
 /** Pictures and files that were handed in, of one student or of anyone. */
 export function hasFilesSent(classId: ClassId, student: StudentId | null): boolean {

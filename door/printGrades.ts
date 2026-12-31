@@ -1,6 +1,5 @@
 // What Print Grades prints of a class, and how the teacher last printed it. Every grade is layer/grades'.
 import { fieldsOf, oneOf } from '../data-api/check.ts';
-import type { KeptPrinting, PrintedClass, PrintedScore, ScoresAs } from '../data-api/printGrades.ts';
 import { passOn } from '../data-api/passOn.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import { averageLevelText, columnAverage } from '../layer/grades/column.ts';
@@ -14,18 +13,71 @@ import { figure, NONE, percentText, pointsText } from '../layer/grades/words.ts'
 import { DIBELS_LEVELS } from '../shared/constants.ts';
 import { courseBlockLabel } from '../shared/data-courses-terms.ts';
 import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
+import type { Assessment, Category } from './assessments.ts';
 import { readAssessments, readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
+import type { SchoolClass, Term } from './classes.ts';
 import { readTerms } from './classes.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { layer } from './parts.ts';
 import { savedTeacher } from './session.ts';
 import { storedTerms } from './storedTerms.ts';
+import type { Student } from './students.ts';
 import { readStudents } from './students.ts';
 
-export type * from '../data-api/printGrades.ts';
+/** How a score prints: as a level, as a percent, or as it was marked. */
+export type ScoresAs = 'proficiency' | 'percent' | 'points';
+
+export interface PrintedScore {
+  readonly text: string;
+  /** M, EXC, ✓, ✗, or — for no score: what the key at the foot of the page explains. '' for a score. */
+  readonly mark: string;
+  readonly late: boolean;
+}
+
+export interface PrintedStudent extends Student {
+  readonly final: string;
+  readonly scores: Readonly<Record<AssessmentId, PrintedScore>>;
+}
+
+export interface PrintedWork extends Assessment {
+  /** "/10", for points. */
+  readonly total: string;
+  readonly average: string;
+}
+
+export interface PrintedClass {
+  /** '' unless its terms are a school's own. */
+  readonly school: string;
+  /** Without its block. */
+  readonly className: string;
+  /** "Block A". */
+  readonly block: string;
+  readonly teacher: string;
+  readonly gradingStyle: SchoolClass['gradingStyle'];
+  readonly terms: readonly Term[];
+  readonly categories: readonly Category[];
+  /** In the class's own order. */
+  readonly work: readonly PrintedWork[];
+  /** By last name. */
+  readonly students: readonly PrintedStudent[];
+  /** The class average of the final grades. */
+  readonly final: string;
+}
+
+/** The choices that open the way the teacher left them, for each class. */
+export interface KeptPrinting {
+  readonly paper: 'letter' | 'legal';
+  readonly size: 'normal' | 'compact';
+  /** What names a student. */
+  readonly students: 'both' | 'name' | 'number';
+  readonly sortBy: 'last' | 'first' | 'number';
+  readonly finalGrade: boolean;
+  readonly average: boolean;
+  readonly late: boolean;
+}
 
 const MARKS = { none: NONE, missing: 'M', excused: 'EXC', complete: '✓', incomplete: '✗' } as const;
 
@@ -110,6 +162,7 @@ export const readPrintedClass = kept((classId: ClassId, as: ScoresAs, term: stri
 
 /** Reports prints the class on the same paper. */
 const paperKey = (classId: ClassId) => `gb-report-paper-${classId}`;
+
 const optionsKey = (classId: ClassId) => `grades-print-options-${classId}`;
 
 export function readKeptPrinting(classId: ClassId): KeptPrinting {

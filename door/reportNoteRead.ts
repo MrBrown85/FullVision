@@ -1,14 +1,18 @@
 // The sentence a student's report comment would make of the Note for the Report, worded by today's comment engine
 // (shared/comment-bank-engine.ts), which loads the first time it is asked for.
-import type { Cell } from '../data-api/marks.ts';
-import type { NoteRead } from '../data-api/reportNoteRead.ts';
+import type { Cell } from './marks.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { commentBank, engine, readEngineState } from './commentEngine.ts';
 import { rowOf } from './commentFacts.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 
-export type { NoteRead } from '../data-api/reportNoteRead.ts';
+export interface NoteRead {
+  /** "Her best piece was ‘Lab 3’, where she compared two cells." */
+  readonly sentence: string;
+  /** False for a note that doesn't start with what the student did: it is saved, and the sentence leaves it out. */
+  readonly isUsed: boolean;
+}
 
 /** The skill the piece shows, which the sentence names when there is no note. From all work, as the Grader is the
     teacher's own page. '' for none. */

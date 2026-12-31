@@ -1,6 +1,5 @@
 // What the gradebook has for one student's comment: grades from returned work only, for the year as of the report's last
 // day. layer/grades works out every figure and words it; nothing here or on the page does.
-import type { ClassmateComment, OwedWork } from '../data-api/commentFacts.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import { overallParts } from '../layer/grades/overall.ts';
 import { fillOf, levelRead } from '../layer/grades/scale.ts';
@@ -13,12 +12,24 @@ import type { Context, Facts } from './commentEngine.ts';
 import { engine, readEngineState } from './commentEngine.ts';
 import type { CommentPlace, SavedComment } from './commentSaved.ts';
 import { readSavedComment } from './commentSaved.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { reportGrades } from './reportGrades.ts';
 import { joinedOn } from './studentFacts.ts';
 
-export type { ClassmateComment, OwedWork } from '../data-api/commentFacts.ts';
+/** A classmate's comment, with the names that may stand in it. */
+export interface ClassmateComment {
+  readonly sid: StudentId;
+  readonly text: string;
+  readonly names: string[];
+}
+
+/** Work labelled Missing, or marked and handed in late. */
+export interface OwedWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly isMissing: boolean;
+}
 
 /** Every fact here is read as the report has it, so there is nothing to switch over to and back. */
 export const asOfReport = <T>(_classId: ClassId, _report: number, read: () => T): T => read();
@@ -134,10 +145,13 @@ export function levelText(classId: ClassId, level: number): string {
   const grades = classGrades(classId);
   return grades ? textOfLevel(grades.of, level) : NONE;
 }
+
 /** "Proficient", in every class. */
 export const levelName = (_classId: ClassId, level: number): string => wordOf(level);
+
 /** From 1 to 4, for its colour. */
 export const levelStep = (level: number): number => Math.max(1, levelRead(level));
+
 /** How full a bar of it is, from 0 to 1. */
 export const levelBar = (level: number): number => fillOf(level) / 100;
 

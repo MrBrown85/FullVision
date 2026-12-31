@@ -1,17 +1,8 @@
 // How the class did on one assessment: its average, how the scores spread over the levels, and who is where. Always the
 // whole class, whatever the page shows. No figure compares a group of students with the class (docs/DECISIONS.md, Class
 // Results).
-import type {
-  Below,
-  ClassFigure,
-  Completion,
-  Feedback,
-  LevelCount,
-  Span,
-  Standing,
-  TrendPoint,
-} from '../data-api/results.ts';
 import { cellOf } from '../layer/grades/cell.ts';
+import type { ColumnAverage } from '../layer/grades/column.ts';
 import {
   averageText,
   columnAverage,
@@ -20,7 +11,6 @@ import {
   rangeText,
   spreadText,
 } from '../layer/grades/column.ts';
-import type { ColumnAverage } from '../layer/grades/column.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
 import { whoHasWhat } from '../layer/grades/results.ts';
 import type { Level } from '../layer/grades/scale.ts';
@@ -36,17 +26,77 @@ import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { idsIn, levelOf } from './overall.ts';
 import { layer } from './parts.ts';
 import { markOn } from './separate.ts';
+import type { Shown } from './grades.ts';
 
-export type {
-  Below,
-  ClassFigure,
-  Completion,
-  Feedback,
-  LevelCount,
-  Span,
-  Standing,
-  TrendPoint,
-} from '../data-api/results.ts';
+/** The Class Average, in full: "3.0", "7.3/10 · 73%", or "92%". Its text is '' when nobody counts. */
+export interface ClassFigure extends Shown {
+  /** "Proficient", for levels in a class that uses the words. */
+  readonly word: string;
+  /** How full a bar of it is, in percent. */
+  readonly fill: number;
+}
+
+/** The students at one level. */
+export interface LevelCount {
+  readonly level: number;
+  readonly name: string;
+  readonly students: readonly StudentId[];
+}
+
+/** Who has a score, and who has none and why. Late work keeps its score. */
+export interface Standing {
+  readonly scored: number;
+  readonly total: number;
+  readonly missing: readonly StudentId[];
+  readonly excused: readonly StudentId[];
+  readonly late: readonly StudentId[];
+}
+
+/** The scores' middle and ends, as the class reads them. */
+export interface Span {
+  readonly median: string;
+  readonly lowest: string;
+  readonly highest: string;
+  /** "2.0–4.0". */
+  readonly range: string;
+}
+
+/** A student below Proficient, and what they have. */
+export interface Below {
+  readonly studentId: StudentId;
+  /** Missing, which counts as 0 in a class that grades in percent. */
+  readonly isMissing: boolean;
+  readonly text: string;
+  readonly level: number;
+  /** "Developing". */
+  readonly name: string;
+}
+
+/** Complete/Incomplete work: who has which. */
+export interface Completion {
+  readonly complete: readonly StudentId[];
+  readonly incomplete: readonly StudentId[];
+  readonly unmarked: readonly StudentId[];
+  readonly missing: readonly StudentId[];
+  readonly excused: readonly StudentId[];
+}
+
+export interface Feedback {
+  readonly written: number;
+  /** Scored, with no comment. */
+  readonly without: readonly StudentId[];
+}
+
+/** One average on the line of a category's work. */
+export interface TrendPoint {
+  readonly title: string;
+  /** "Jul 12", or its title when it has no day. */
+  readonly day: string;
+  readonly text: string;
+  readonly fill: number;
+  /** The one the results are for. */
+  readonly isThis: boolean;
+}
 
 /** How full a bar of an average is, in percent. */
 function fillOf(of: GradedClass, { isPoints, value, percent }: ColumnAverage): number {
@@ -92,6 +142,7 @@ export const readLevelCounts = kept((classId: ClassId, assessmentId: AssessmentI
 });
 
 const UNKNOWN = { scored: [], missing: [], excused: [], unmarked: [], late: [] };
+
 const whoHas = (classId: ClassId, assessmentId: AssessmentId): ReturnType<typeof whoHasWhat> =>
   onPiece(classId, assessmentId, UNKNOWN, (grades, piece) => whoHasWhat(grades, idsIn(classId), piece));
 

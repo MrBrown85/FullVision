@@ -1,11 +1,11 @@
 // Marking a student's whole row Missing or Excused, or clearing it, and taking the last one back.
-import type { RowKind } from '../data-api/rowMarks.ts';
 import type { BlankStatus } from './blanks.ts';
 import { kept } from './changes.ts';
 import { fill, isFilled, kindOf, takesStatus, unfill } from './fill.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 
-export type { RowKind } from '../data-api/rowMarks.ts';
+/** What a cell holds that a mark on the row can change. Blank is nothing at all: no score, mark, status or comment. */
+export type RowKind = 'blank' | 'missing' | 'excused' | 'late';
 
 const keyOf = (classId: ClassId, studentId: StudentId): string => `row ${classId} ${studentId}`;
 

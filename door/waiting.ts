@@ -1,5 +1,4 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
-import type { CameIn, CellWaiting, Count, Waiting } from '../data-api/waiting.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { readAssessments } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
@@ -15,8 +14,45 @@ import { givenNow, holdsGrades, isReturnable, revisionState, standOf, takesRevis
 import { everyone } from './students.ts';
 import { wordsOf } from './whatCame.ts';
 
+/** One kind of waiting, over the students and assessments asked about. */
+export interface Count {
+  readonly total: number;
+  readonly students: readonly StudentId[];
+  readonly assessments: readonly AssessmentId[];
+}
+
+/** Null for a kind the class doesn't use. */
+export interface Waiting {
+  /** Work in and not graded. A pair or group graded together counts once. */
+  readonly toGrade: Count | null;
+  /** Grades the students can't see yet. */
+  readonly toReturn: Count | null;
+  readonly questions: Count | null;
+}
+
+/** What a student handed in. */
+export interface CameIn {
+  readonly how: 'paper' | 'teacher' | 'student';
+  /** "Oct 30". */
+  readonly day: string;
+  readonly photos: number;
+  /** "2 photos", "Writing · 1 photo", "Pages File". */
+  readonly what: string;
+}
+
+/** The marks beside a score. */
+export interface CellWaiting {
+  /** Graded, and not returned. */
+  readonly draft: boolean;
+  readonly toGrade: boolean;
+  /** Sent back for another try, and nothing in yet. */
+  readonly revising: boolean;
+  /** The day the student asked a question that has no answer yet, '' if it has none. Null when there is no question. */
+  readonly asked: string | null;
+  readonly cameIn: CameIn | null;
+}
+
 export { holdsGrades, takesRevisions };
-export type { CameIn, CellWaiting, Count, Waiting } from '../data-api/waiting.ts';
 
 /** Whether students hand in work for this piece. */
 export const takesWork = kept((classId: ClassId, assessmentId: AssessmentId): boolean => {

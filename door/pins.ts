@@ -1,14 +1,31 @@
 // The teacher's comments pinned to a student's writing, each kept by itself. The student has them once they are returned.
-import type { Cell } from '../data-api/marks.ts';
-import type { OpenedPins, Pin } from '../data-api/pins.ts';
+import type { Cell } from './marks.ts';
 import { number, text } from '../layer/reads.ts';
 import { may } from './access.ts';
-import type { HandInId } from './ids.ts';
+import type { HandInId, PinId } from './ids.ts';
 import { toPinId } from './ids.ts';
 import { keepAt, putsAt } from './pinned.ts';
 import { writingIn } from './writing.ts';
 
-export type { OpenedPins, Pin } from '../data-api/pins.ts';
+/** `start` and `end` are places in the writing's words, so it stays on them at any width or zoom. */
+export interface Pin {
+  readonly id: PinId;
+  readonly start: number;
+  readonly end: number;
+  readonly text: string;
+}
+
+type Pins = readonly Pin[];
+
+type Change = (pins: Pins) => Pins;
+
+/** One writing's comments. */
+export interface OpenedPins {
+  /** With every change made here, sent or not. */
+  readonly now: () => Pins;
+  /** Shown at once, and saved in turn. Answers once `now` has what the server said. */
+  readonly change: (change: Change) => Promise<void>;
+}
 
 export const LONGEST_PIN = 1000;
 

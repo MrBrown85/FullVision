@@ -1,15 +1,14 @@
 // The work one student has in, piece by piece: its pages, links and writing, and whether it is graded and returned. Drafts
 // of the class's assessments have none. The pages open through studentWork.ts.
-import type { HandedInWork, HandInState, StudentHandIn } from '../data-api/studentHandIns.ts';
 import { openedFrom } from '../data-api/writingBlocks.ts';
 import { pointsText } from '../layer/grades/words.ts';
-import { readAssessment, readAssessments } from './assessments.ts';
 import type { Assessment } from './assessments.ts';
+import { readAssessment, readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';
 import { onPiece } from './classGrades.ts';
 import { readCellShown } from './grades.ts';
-import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId, CategoryId, PageId } from './ids.ts';
 import { toPageId } from './ids.ts';
 import { layer } from './parts.ts';
 import type { Handin } from './sentWork.ts';
@@ -17,7 +16,42 @@ import { pagesOf, sentOf } from './sentWork.ts';
 import { isDraft } from './standing.ts';
 import { takesWork, workStateOf } from './waiting.ts';
 
-export type { HandedInWork, HandInState, StudentHandIn } from '../data-api/studentHandIns.ts';
+interface HandedInPage {
+  readonly id: PageId;
+  readonly hasThumb: boolean;
+}
+
+interface HandedInLink {
+  readonly url: string;
+  readonly title: string;
+}
+
+export interface HandedInWork {
+  readonly pages: readonly HandedInPage[];
+  /** The first lines of what was typed, the title first. None with no writing. */
+  readonly writing: readonly string[];
+  readonly links: readonly HandedInLink[];
+  readonly isOnPaper: boolean;
+}
+
+/** toGrade: nothing given yet. toReturn: graded, and kept back. */
+export type HandInState = 'toGrade' | 'toReturn' | 'returned';
+
+export interface StudentHandIn extends HandedInWork {
+  readonly assessmentId: AssessmentId;
+  readonly title: string;
+  /** The moment it came in, to put them in order, and its day where the class is: "2026-10-16". */
+  readonly at: string;
+  readonly day: string;
+  readonly state: HandInState;
+  /** What was given: "3+", "65/80", "M". '' for nothing. */
+  readonly mark: string;
+  readonly level: number;
+  /** The student hasn't got the grade back. */
+  readonly isDraft: boolean;
+  readonly competencyIds: readonly CompetencyId[];
+  readonly categoryId: CategoryId | null;
+}
 
 const LINES = 7;
 

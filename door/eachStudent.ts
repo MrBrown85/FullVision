@@ -1,17 +1,49 @@
 // Pair and group work graded two ways: the rows of it graded for each student, set from the form. How a row goes back to
 // the group, and what each member then holds, is layer/each-student.ts's.
 import type { Fields as Opaque } from '../data-api/check.ts';
-import type { BackToGroup, EachRows, RowSetting, RowsSet } from '../data-api/eachStudent.ts';
 import type { Held } from '../layer/change.ts';
 import { may } from './access.ts';
 import { pieceFrom } from './assessmentFields.ts';
 import { kept } from './changes.ts';
-import type { AssessmentId, ClassId, RowId } from './ids.ts';
+import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toAssessmentId, toRowId } from './ids.ts';
 import { layer } from './parts.ts';
 import { stand, turnBack } from './pressed.ts';
 
-export type { BackToGroup, EachRows, RowSetting, RowsSet } from '../data-api/eachStudent.ts';
+export interface EachRows {
+  /** The rows graded for each student now. */
+  readonly rows: readonly RowId[];
+  /** The rubric's rows that are this work's already, so its rubric's own setting for them no longer matters. */
+  readonly owned: readonly RowId[];
+  /** False while its rubric isn't here, so a row can't be changed. */
+  readonly isKnown: boolean;
+}
+
+type HeldMark = 'mark' | 'comment' | 'Went Beyond note' | 'checkboxes';
+
+/** What a row going back to the group would do. */
+export interface BackToGroup {
+  /** Members with nothing on it, who take the group's. */
+  readonly takes: readonly StudentId[];
+  /** What they take. */
+  readonly held: readonly HeldMark[];
+  /** Members whose marks differ, who each keep their own. */
+  readonly apart: readonly StudentId[];
+}
+
+export interface RowSetting {
+  readonly rowId: RowId;
+  readonly isEach: boolean;
+  /** On a copy of the rubric: the first's row was graded for each student, so going back to the group moves marks. */
+  readonly wasEach: boolean;
+}
+
+export interface RowsSet {
+  /** Rows gone back to the group, and what that did. */
+  readonly back: readonly (BackToGroup & { readonly rowId: RowId })[];
+  /** Puts back every row this set, with the marks, comments and boxes it copied. Null when nothing was set. */
+  readonly takeBack: (() => void) | null;
+}
 
 /** `owned`: the rubric's rows that are this work's already, so its rubric's own setting for them no longer matters. */
 export const readEachRows = kept((classId: ClassId, id: AssessmentId): EachRows => {
@@ -33,6 +65,7 @@ const kindsOf = (held: readonly Held[]): BackToGroup['held'] => {
 };
 
 type Back = NonNullable<ReturnType<ReturnType<typeof layer>['eachStudent']['back']>>;
+
 const asTold = ({ takes, apart, held }: Back): BackToGroup => ({
   takes: takes.map(({ student }) => student),
   held: kindsOf(held),

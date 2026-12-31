@@ -1,7 +1,6 @@
 // What a student's printed report says of their grades, as of the report's last day and from returned grades only. Every
 // figure and grade word is layer/grades', and a family reads all of it, so nothing private is here: that a level was changed
 // by hand, and why, is left out.
-import type { ReportCard, ReportCardRead, ReportCardState, ReportWork } from '../data-api/reportCard.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { gradeOn, groupForStudents, overallForStudents } from '../layer/grades/overall.ts';
@@ -12,17 +11,135 @@ import { figure, percentText, pointsText, stepName, wordOf as anyWordOf } from '
 import { printedStudentName } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { readToday } from './classObservations.ts';
+import type { GradingStyle, Term } from './classes.ts';
 import { readClassState } from './classes.ts';
-import type { ClassId, CompetencyId, StudentId } from './ids.ts';
+import type { ClassId, CompetencyId, StudentId, AssessmentId, CategoryId, FolderId } from './ids.ts';
 import { layer } from './parts.ts';
 import { headerOf } from './printGrades.ts';
 import { reportGrades, termOf } from './reportGrades.ts';
-import type { Reported, Standings } from './reportStandings.ts';
+import type { Reported, Standings, CompetencyWork, Earlier, ReportFocus } from './reportStandings.ts';
 import { levelFor, rankedWork, standingsOf, wordOf } from './reportStandings.ts';
 
-export type * from '../data-api/reportCard.ts';
+interface ReportHeader {
+  /** '' unless the class's terms are that school's own. */
+  readonly school: string;
+  readonly className: string;
+  /** "Block A". */
+  readonly block: string;
+  readonly teacher: string;
+  readonly preferredName: string;
+  readonly firstName: string;
+  /** Without the last name, for a line said to or of the student: "Ava". */
+  readonly calledPreferred: string;
+  readonly calledFirst: string;
+  readonly studentNumber: string;
+  /** The report's own term. Null in a class with none. */
+  readonly term: Term | null;
+  readonly hasStudentPage: boolean;
+}
+
+/** A level as the class prints it. */
+interface ReportLevel extends Earlier {
+  readonly name: string;
+  /** "Proficient", "Proficient · 80%" or "80%". '' with no evidence. */
+  readonly now: string;
+  /** `now` as its word alone. A Letter class prints it only with its Proficiency Word on. */
+  readonly word: string;
+  /** For Lowest First, never to print: it goes by what is printed, so a word's is the whole level. Null with no evidence. */
+  readonly sortsBy: number | null;
+  /** For naming the highest and lowest, never to print: the level itself where a percent prints, else as `sortsBy`. */
+  readonly ranksBy: number | null;
+}
+
+export interface ReportCompetency extends ReportLevel, CompetencyWork {
+  readonly id: CompetencyId;
+  /** Its first I Can statement, '' for none. */
+  readonly iCan: string;
+}
+
+export interface ReportFolder extends ReportLevel {
+  readonly id: FolderId;
+  /** The grade counts it as one competency. */
+  readonly countsAsOne: boolean;
+  readonly competencies: readonly ReportCompetency[];
+}
+
+interface ReportCategory {
+  readonly id: CategoryId;
+  readonly name: string;
+  readonly weight: number;
+  /** For the year so far, whatever the report lists. '' when the student has none. */
+  readonly grade: string;
+}
+
+export type ReportWorkStatus = 'missing' | 'excused';
+
+/** What a line says of a piece besides its mark. */
+export interface NamedWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+  /** YYYY-MM-DD, '' when undated. */
+  readonly day: string;
+  readonly isThisTerm: boolean;
+}
+
+export interface ReportWork extends NamedWork {
+  readonly categoryId: CategoryId | null;
+  /** False for work with no mark yet. */
+  readonly isAssessed: boolean;
+  readonly status: ReportWorkStatus | null;
+  readonly isLate: boolean;
+  /** "Developing +", "17", "Complete", or in a Letter class a level's "3.2". */
+  readonly score: string;
+  /** "20". A Letter class's level is out of "4". */
+  readonly outOf: string;
+  /** '' in a Proficiency class, which prints none. */
+  readonly percent: string;
+  /** "Proficient": a Letter class's Proficiency Word, for a level or points. '' in any other. */
+  readonly word: string;
+}
+
+export interface ReportCard {
+  readonly gradingStyle: GradingStyle;
+  readonly header: ReportHeader;
+  /** "Proficient", "B 82%" or "Proficient · B 82%", with IE or No Letter Grade where this report says so. '' for none. */
+  readonly courseGrade: string;
+  /** The competencies table's own Overall: its competencies together in a Proficiency class, the course grade in any other. */
+  readonly overall: string;
+  readonly overallBefore: Earlier;
+  /** What the earlier level is from: "Report 1", or "Start of Term". */
+  readonly beforeTitle: string;
+  /** Null when no competency has a level. */
+  readonly focus: ReportFocus | null;
+  /** The work with a level, in the order Strongest Now names it, and the order Next Focus does. */
+  readonly bestFirst: readonly AssessmentId[];
+  readonly lowestFirst: readonly AssessmentId[];
+  /** Only those with work so far, in the class's order. */
+  readonly categories: readonly ReportCategory[];
+  /** Only folders with something in them. */
+  readonly folders: readonly ReportFolder[];
+  /** The competencies in no folder. */
+  readonly loose: readonly ReportCompetency[];
+  /** Oldest first, undated before it. Work not marked and not yet due is left out. */
+  readonly work: readonly ReportWork[];
+  /** The DIBELS benchmarks, which only Progress in One Area and Next Steps name, beside the competencies they score. */
+  readonly benchmarks: readonly NamedWork[];
+  /** The day it is read, where the class is. */
+  readonly today: string;
+}
+
+/** The class's own (`ClassState`, data-api/classes.ts), or why it has no such report. not found: no such student, said only once the class is known. */
+export type ReportCardState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed' | 'not found';
+
+export interface ReportCardRead {
+  readonly state: ReportCardState;
+  /** Here whenever the class's grades are, the copy saved on this device included, as today. Null in any other, so nothing
+   * can be printed of a class that hasn't loaded. */
+  readonly card: ReportCard | null;
+}
 
 type Row = ReturnType<ReturnType<typeof layer>['students']['list']>[number];
+
 const studentOf = (classId: ClassId, studentId: StudentId): Row | undefined =>
   layer()
     .students.list(classId)
@@ -103,6 +220,7 @@ const categoriesOf = (classId: ClassId, { grades, student }: Reported): ReportCa
     });
 
 type Mark = Pick<ReportWork, 'score' | 'outOf' | 'percent' | 'word'>;
+
 const NO_MARK: Mark = { score: '', outOf: '', percent: '', word: '' };
 
 function markOf({ grades, student }: Reported, piece: Piece): Mark {

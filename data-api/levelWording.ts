@@ -69,7 +69,7 @@ export function learnFrom(classId: ClassId, rubric: WholeRubric): void {
 }
 
 /** What one level of a competency looks like. */
-export interface LevelExplained {
+interface LevelExplained {
   /** The competency's name. */
   readonly title: string;
   readonly words: string;

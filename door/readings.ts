@@ -1,27 +1,61 @@
 // One student's reading benchmark (DIBELS): the numbers entered in one window, what they come to, and saving them.
-import type { Cell, Saved } from '../data-api/marks.ts';
-import type { ReadingCuts, ReadingField, Readings, WindowKey } from '../data-api/readings.ts';
+import type { Cell, Saved } from './marks.ts';
+import { giveTo, refusal } from './marks.ts';
 import type { Json } from '../layer/change.ts';
 import type { Period } from '../layer/grades/marked.ts';
 import { accuracyOf, goalsOf, mazeScore, readingLevel as levelFor } from '../layer/grades/reading.ts';
 import { pointsText } from '../layer/grades/words.ts';
 import { amount } from '../layer/reads.ts';
 import { DIBELS_PERIOD_NAMES, dibelsPeriodFor } from '../shared/constants.ts';
+import type { ReadingLevel } from './benchmark.ts';
 import { readingLevel } from './benchmark.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { giveTo, refusal } from './marks.ts';
 import { layer } from './parts.ts';
 import { markOn } from './separate.ts';
 import { undoably } from './typed.ts';
 
-export type { ReadingCuts, ReadingField, Readings, ReadingWindowName, WindowKey } from '../data-api/readings.ts';
+export type WindowKey = (typeof WINDOWS)[number];
+
+/** The four numbers a teacher enters. */
+export type ReadingField = 'orfWrc' | 'orfErrors' | 'mazeCorrect' | 'mazeIncorrect';
+
+export interface ReadingWindowName {
+  readonly key: WindowKey;
+  /** "Middle of Year". */
+  readonly name: string;
+  readonly isPicked: boolean;
+}
+
+/** The lowest number for each level above Intensive. */
+export interface ReadingCuts {
+  readonly above: number;
+  readonly core: number;
+  readonly strategic: number;
+}
+
+export interface Readings {
+  readonly windows: readonly ReadingWindowName[];
+  /** As they were entered, '' for none. */
+  readonly numbers: Readonly<Record<ReadingField, string>>;
+  /** "97%", and the Maze's half marks off. '' until there is something to work out. */
+  readonly accuracy: string;
+  readonly adjusted: string;
+  /** Null until it has been read. */
+  readonly fluency: ReadingLevel | null;
+  readonly maze: ReadingLevel | null;
+  readonly fluencyCuts: ReadingCuts;
+  readonly mazeCuts: ReadingCuts;
+}
 
 /** The three times of year, from September. */
 const WINDOWS = ['boy', 'moy', 'eoy'] as const;
+
 const PERIODS: Readonly<Record<WindowKey, Period>> = { boy: 'start', moy: 'middle', eoy: 'end' };
+
 /** As they are kept: in this order. */
 const FIELDS = ['orfWrc', 'orfErrors', 'mazeCorrect', 'mazeIncorrect'] as const;
+
 type Numbers = Readonly<Record<ReadingField, number | null>>;
 
 const picked = new Map<AssessmentId, WindowKey>(); // until the page is loaded again

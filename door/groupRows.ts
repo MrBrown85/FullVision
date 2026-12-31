@@ -1,9 +1,8 @@
 // One student of a pair or group on their own: graded separately on the whole piece, or apart on one row of it; and the
 // rows graded for each of them. What is copied to whom is layer/group.ts's.
-import type { GroupOf } from '../data-api/groupRows.ts';
 import { asGroups, isAlone } from '../layer/alone.ts';
-import { isAlike, partKey } from '../layer/change.ts';
 import type { Held } from '../layer/change.ts';
+import { isAlike, partKey } from '../layer/change.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
@@ -18,7 +17,15 @@ import { rubricOf } from './rubricOf.ts';
 import { isSeparate, markOn, rowsSeparate, saidOn } from './separate.ts';
 import { everyone } from './students.ts';
 
-export type { GroupOf } from '../data-api/groupRows.ts';
+/** A pair or group, everyone in it. */
+export interface GroupOf {
+  /** "Group 1". */
+  readonly name: string;
+  readonly isPair: boolean;
+  readonly members: readonly StudentId[];
+  /** Those graded separately on the whole piece. */
+  readonly separate: readonly StudentId[];
+}
 
 const groupWith = ({ classId, studentId, assessmentId }: Cell) =>
   groupsAmong(
@@ -39,6 +46,7 @@ export const readGroupOf = kept(
 );
 
 const GRADE = new Set(['score', 'level', 'line', 'beyond', 'tick', 'comment']);
+
 /** What a student has of a grade that could be the group's: a line for them alone is no part of it. */
 const gradeOf = (cell: Cell): readonly Held[] =>
   Object.values(asGroups(saidOn(cell)).parts).filter(({ part }) => GRADE.has(part));

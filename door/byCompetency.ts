@@ -1,6 +1,5 @@
 // Grading rubric work by its competencies in place of its rubric (the Assignments page's Grade by Competencies). A
 // competency that criteria feed shows their level, and a level set on it goes to each of them.
-import type { CompetencyMark, CompetencyRow } from '../data-api/byCompetency.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { competencyLevel } from '../layer/grades/piece.ts';
 import { cssColor } from '../shared/data-utilities.ts';
@@ -17,7 +16,22 @@ import { layer } from './parts.ts';
 import { rubricOf } from './rubricOf.ts';
 import { undoably } from './typed.ts';
 
-export type { CompetencyMark, CompetencyRow } from '../data-api/byCompetency.ts';
+export interface CompetencyRow {
+  readonly id: RowId;
+  readonly name: string;
+  /** Its words, where they say more than its name. */
+  readonly words: string;
+  /** Its section's. '' for a criterion, or a competency that has none. */
+  readonly colour: string;
+}
+
+export interface CompetencyMark {
+  /** 0 for none. */
+  readonly level: number;
+  readonly plusMinus: -1 | 0 | 1;
+  /** Its criteria disagree, so this is the lowest, and takes no + or −. */
+  readonly isMixed: boolean;
+}
 
 function rowOf(classId: ClassId, id: CompetencyId): readonly CompetencyRow[] {
   const competency = layer().things.read(classId, 'competency', id);

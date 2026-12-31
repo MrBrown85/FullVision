@@ -1,9 +1,8 @@
 // The columns of the Gradebook's Competencies view: under each assessment, one for each thing it is marked on.
-import type { Column } from '../data-api/columns.ts';
 import type { Fields } from '../layer/fields.ts';
 import { cssColor } from '../shared/data-utilities.ts';
-import { readAssessment } from './assessments.ts';
 import type { Assessment } from './assessments.ts';
+import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { WHOLE } from './classGrades.ts';
 import type { RubricColumns } from './gradebook.ts';
@@ -12,18 +11,35 @@ import type { AssessmentId, ClassId, CompetencyId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { Column } from '../data-api/columns.ts';
+export interface Column {
+  readonly rowId: RowId;
+  /** What a score typed here goes to: the whole piece, this one row, or nothing, since the rubric's criteria decide it. */
+  readonly takes: 'piece' | 'row' | 'nothing';
+  /** "QAP1", a criterion's name, or "No Competency". */
+  readonly name: string;
+  /** The name is a competency's code, or a few of them. */
+  readonly isCode: boolean;
+  readonly colour: string;
+  /** The competency in full, or the criterion with the competencies it feeds. */
+  readonly about: string;
+  readonly folder: string;
+  /** A competency's I Can statements. */
+  readonly iCan: readonly string[];
+}
 
 type Competency = Fields<'competency'> & { readonly id: CompetencyId };
 
 const competencyOf = (classId: ClassId, id: CompetencyId): Competency | null =>
   layer().things.read(classId, 'competency', id);
+
 const competenciesOf = (classId: ClassId, ids: readonly CompetencyId[]): readonly Competency[] =>
   [...new Set(ids)].flatMap(id => competencyOf(classId, id) ?? []);
 
 /** The short code teachers know a competency by, or its heading when it has none. */
 const codeOf = (competency: Competency): string => competency.code || shortHeadingOf(competency);
+
 const codesOf = (feeds: readonly Competency[]): readonly string[] => [...new Set(feeds.map(codeOf))];
+
 const colourOf = (feeds: readonly Competency[]): string => cssColor(feeds[0]?.colour);
 
 interface Criterion {

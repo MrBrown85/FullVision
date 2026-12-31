@@ -1,18 +1,35 @@
 // Which students' rubrics have been printed, and which have changed since. A print keeps a fingerprint of what the sheet
 // showed. It is made exactly as today's app makes it (data-api/rubricPrints.ts), so one printed there still reads as printed.
-import type { DraftsLeftOut, PrintedStudent } from '../data-api/rubricPrints.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId, StudentId } from './ids.ts';
 import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 import { keepPress } from './pressed.ts';
+import type { SheetStudent } from './printable.ts';
 import { readSheetStudents } from './printable.ts';
 import { hasDraft, readToReturn, returnGrades } from './returns.ts';
 import { workedOn } from './sheetMarks.ts';
 import { holdsGrades } from './standing.ts';
 
-export type { DraftsLeftOut, PrintedStudent, PrintStands } from '../data-api/rubricPrints.ts';
+/** unscored: nothing to print. changed: the sheet would show something else now. */
+export type PrintStands = 'unscored' | 'unprinted' | 'printed' | 'changed';
+
+export interface PrintedStudent extends SheetStudent {
+  readonly stands: PrintStands;
+  /** "Oct 30", when it was last printed. '' for never. */
+  readonly day: string;
+  /** The moment, to put them in order. */
+  readonly printedAt: string;
+}
+
+/** Drafts a print would leave out. */
+export interface DraftsLeftOut {
+  readonly count: number;
+  /** "3 drafts: Avery, Mia and Sam can’t see them yet." */
+  readonly who: string;
+  readonly students: readonly StudentId[];
+}
 
 /** cyrb53, as 14 hex digits: it only tells one sheet's words from another's. */
 function hashOf(text: string): string {

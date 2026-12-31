@@ -1,6 +1,5 @@
 // How far marking a piece of points or Complete/Incomplete work has come, over the students it was given to, and for points
 // how the scores stand. Missing counts as 0, and Excused is left out.
-import type { Ledger } from '../data-api/ledger.ts';
 import { mean, median } from '../layer/grades/numbers.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
 import { percentText, pointsText } from '../layer/grades/words.ts';
@@ -11,7 +10,23 @@ import { fullMarks } from './fills.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { readMark } from './marks.ts';
 
-export type { Ledger } from '../data-api/ledger.ts';
+/** "7.5 / 10" each, but the average, a percent. */
+interface LedgerFigures {
+  readonly average: string;
+  readonly median: string;
+  readonly lowest: string;
+  readonly highest: string;
+}
+
+/** Missing and Excused students are in none of the counts. */
+export interface Ledger {
+  readonly marked: number;
+  readonly complete: number;
+  readonly incomplete: number;
+  readonly unmarked: number;
+  /** Null until someone counts, and on Complete/Incomplete work. */
+  readonly figures: LedgerFigures | null;
+}
 
 function figuresOf(points: readonly number[], total: number): Ledger['figures'] {
   const [average, middle] = [mean(points), median(points)];

@@ -1,7 +1,7 @@
 // Making a class: New Class's and Duplicate Class's. It is one change, so a class is never made without what fills it.
-import type { NewClassAnswer, NewClassProblem } from '../data-api/makeClass.ts';
 import type { Fields } from '../layer/fields.ts';
 import type { Making } from '../layer/things.ts';
+import type { ClassId } from './ids.ts';
 import { toCategoryId, toClassId } from './ids.ts';
 import type { MapRows } from './mapRows.ts';
 import { makingsOf } from './mapRows.ts';
@@ -10,7 +10,16 @@ import { layer } from './parts.ts';
 import { isOffline, keepUnsaved } from './saving.ts';
 import { sendNow } from './sending.ts';
 
-export type * from '../data-api/makeClass.ts';
+/** 'competencies not saved': the class is made. The others: none is. */
+export type NewClassProblem =
+  'needs connection' | 'not allowed' | 'not loaded' | 'blank name' | 'terms' | 'not made' | 'competencies not saved';
+
+/** How it went. With a `classId` the class exists: open it whatever `why` says, and `finishClass` sends what is owed. */
+export interface NewClassAnswer {
+  readonly classId: ClassId | null;
+  /** Null: all of it is saved, or is on its way as the sync dot says. */
+  readonly why: NewClassProblem | null;
+}
 
 export const refusedClass = (why: NewClassProblem): NewClassAnswer => ({ classId: null, why });
 
@@ -18,6 +27,7 @@ export const refusedClass = (why: NewClassProblem): NewClassAnswer => ({ classId
 export const needsConnection = (): boolean => !isDemo() && isOffline();
 
 type Category = Omit<Fields<'category'>, 'position'>;
+
 interface NewRows {
   readonly own: Partial<Fields<'class'>>;
   readonly categories: readonly Category[];

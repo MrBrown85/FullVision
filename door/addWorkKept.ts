@@ -1,10 +1,44 @@
 // What Add Work keeps on this device: Column or Grid, and how the last scan was split.
-import type { SplitSetup } from '../data-api/addWorkKept.ts';
-import { lastSetup } from '../data-api/addWorkKept.ts';
 import { layer } from './parts.ts';
+import { MOST_PAGES } from './addWork.ts';
+import { fieldsOf, numberOf, textOf } from '../data-api/check.ts';
+import { toAssessmentId, toClassId } from './ids.ts';
+import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
+import { getViewPref } from '../shared/data-term-ratings.ts';
+import type { WorkPlace } from './sameAssessment.ts';
 
-export { keepLayout, keepSetup, readLayout } from '../data-api/addWorkKept.ts';
-export type { Layout, SplitSetup } from '../data-api/addWorkKept.ts';
+export type Layout = 'column' | 'grid';
+
+const LAYOUT = 'fv-add-work-class-layout';
+
+const SETUP = 'fv-add-work-split-setup';
+
+export const readLayout = (): Layout => (getViewPref(LAYOUT) === 'grid' ? 'grid' : 'column');
+
+export const keepLayout = (layout: Layout): void => void _safeLSSet(LAYOUT, layout);
+
+/** How a scan was split. */
+export interface SplitSetup {
+  readonly perStudent: number;
+  readonly leavesBlanksOut: boolean;
+}
+
+/** The last one, and where it was. Null when none is kept. */
+function lastSetup(): (SplitSetup & WorkPlace) | null {
+  const { cid, aid, per, leaveOut } = fieldsOf(_safeParseLS(SETUP, null));
+  const perStudent = Math.round(numberOf(per) ?? 0);
+  if (perStudent < 1 || perStudent > MOST_PAGES || typeof leaveOut !== 'boolean') return null;
+  return {
+    perStudent,
+    leavesBlanksOut: leaveOut,
+    classId: toClassId(textOf(cid)),
+    assessmentId: toAssessmentId(textOf(aid)),
+  };
+}
+
+export function keepSetup({ classId, assessmentId }: WorkPlace, { perStudent, leavesBlanksOut }: SplitSetup): void {
+  _safeLSSet(SETUP, JSON.stringify({ cid: classId, aid: assessmentId, per: perStudent, leaveOut: leavesBlanksOut }));
+}
 
 /** The last one, and the assessment it was for, '' when that is gone. Null when none is kept. */
 export function readLastSetup(): (SplitSetup & { readonly title: string }) | null {

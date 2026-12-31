@@ -13,8 +13,6 @@ import { readPicker } from './classes.ts';
 import { classSetupIn, withSetup } from './reportKept.ts';
 import type { Named } from './reportKept.ts';
 
-export { classSetupIn, withSetup } from './reportKept.ts';
-
 export type OptionValue = string | number | boolean;
 
 /** The rows a teacher took off, by part. Today's app keeps competencies and habits by the name they print, and pieces of

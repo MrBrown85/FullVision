@@ -1,6 +1,5 @@
 // A class's bulletins, who can read them, and asking the server who has. Only reads: nothing here reaches a student.
 // Writing them is in bulletinPosts.ts.
-import type { Bulletin, BulletinsState, Readers } from '../data-api/bulletins.ts';
 import { reactionWord } from '../shared/bulletin-reactions.ts';
 import {
   BULLETIN_REFRESH_MS,
@@ -12,13 +11,85 @@ import { getTodayStr } from '../shared/data-utilities.ts';
 import type { Audience } from './bulletinReaders.ts';
 import { askReaders, isNewToReaders, readAudience, seenBy } from './bulletinReaders.ts';
 import { kept, onChange } from './changes.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, AssessmentId, BulletinFileId, BulletinId } from './ids.ts';
 import { toBulletinFileId } from './ids.ts';
 import { couldNotOpen, isHere } from './open.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export type * from '../data-api/bulletins.ts';
+interface BulletinFile {
+  readonly id: BulletinFileId;
+  readonly kind: 'pdf' | 'photo';
+  /** '' when it was given none. */
+  readonly name: string;
+  readonly pages: number;
+  /** Its pages can be shown (`bulletinPicture`). */
+  readonly hasPictures: boolean;
+}
+
+interface BulletinLink {
+  readonly href: string;
+  readonly site: string;
+  readonly name: string;
+}
+
+interface BulletinSeen {
+  /** "Seen by 18 of 26" */
+  readonly words: string;
+  /** "8 Not Seen", or '' for none. */
+  readonly notSeen: string;
+  /** The share who have, of 100. */
+  readonly percent: number;
+}
+
+interface BulletinWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+}
+
+export interface Bulletin {
+  readonly id: BulletinId;
+  /** The same before it is sent and after, when its id is not. */
+  readonly key: string;
+  readonly kind: 'announcement' | 'reminder';
+  readonly words: string;
+  /** Where the link really goes, with any user name in it dropped. Null for none, and for one that isn't safe to open. */
+  readonly link: BulletinLink | null;
+  readonly files: readonly BulletinFile[];
+  readonly isPinned: boolean;
+  /** "2026-11-19", or '' for no last day. */
+  readonly pinnedUntil: string;
+  /** When it was posted, to the millisecond. */
+  readonly posted: string;
+  /** Its words or its link were changed since. */
+  readonly isEdited: boolean;
+  /** waiting: not sent yet. stalled: its file never finished, so no student has it. */
+  readonly state: 'posted' | 'waiting' | 'stalled';
+  /** One not sent yet that can still be taken back (`takeBack`), or ''. */
+  readonly takeBackKey: string;
+  readonly reactionsOn: boolean;
+  /** Of the students who can open their page. Null, with no reactions or work, for one no student has. */
+  readonly seen: BulletinSeen | null;
+  /** "❤️ 4 · 👍 2". '' for none, and with reactions off. */
+  readonly reactions: string;
+  readonly work: BulletinWork | null;
+}
+
+/** Who can read a class's bulletins. */
+export interface Readers {
+  /** Whether the class's Student Page is on, as the last answer about its bulletins said. */
+  readonly isPageOn: boolean;
+  /** By the class's own setting, and only with a student to view it as. It can differ from `isPageOn` for a while, after
+   * the page is turned off with no internet or on another device: today's page has the same two sources. */
+  readonly mayViewAsStudent: boolean;
+  readonly withoutCard: number;
+  readonly paused: number;
+  readonly pausedNames: readonly string[];
+}
+
+/** here: read. coming: not answered yet, or a class the server doesn't have yet. failed: they could not be read.
+ * missing: this server has no bulletins. */
+export type BulletinsState = 'here' | 'coming' | 'failed' | 'missing';
 
 type Kept = ReturnType<ReturnType<typeof layer>['bulletins']['list']>[number];
 
@@ -118,6 +189,7 @@ export function refreshBulletins(classId: ClassId): void {
 }
 
 let leave = (): void => {};
+
 let following = 0;
 
 /** Keeps who has seen one class's fresh while they are on screen: asks at once, every 15 seconds or as often as the page

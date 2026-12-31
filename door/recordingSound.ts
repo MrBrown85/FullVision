@@ -1,7 +1,7 @@
 // What an app's own player needs of a recording: which stretches of each part's file play, which of them are quiet, and the
 // file's bytes. The web's is recordingPlayer.ts.
 import '../data-api/layer.ts';
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type { RawPart } from '../data-api/soundParts.ts';
 import { silencesOf } from '../data-api/soundParts.ts';
 import { RecordingModel } from '../shared/recording-model.ts';

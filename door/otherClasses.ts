@@ -1,5 +1,4 @@
 // The teacher's other classes beside this one: its sections, where its work can be copied, and the copies already there.
-import type { CopyThere, OtherClass } from '../data-api/otherClasses.ts';
 import { isSameName, sectionName } from '../data-api/sectionName.ts';
 import { kept, noteChoice } from './changes.ts';
 import { readClass } from './classes.ts';
@@ -7,7 +6,22 @@ import { keepHere, readHere } from './device.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { CopyThere, OtherClass } from '../data-api/otherClasses.ts';
+export interface OtherClass {
+  readonly id: ClassId;
+  /** "Block A · English 9" */
+  readonly name: string;
+  /** "Block A" */
+  readonly shortName: string;
+  readonly isSameCourse: boolean;
+}
+
+/** The same work in another class. */
+export interface CopyThere {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  readonly name: string;
+  readonly shortName: string;
+}
 
 const listed = () => layer().classes.read();
 
@@ -41,6 +55,7 @@ export const readSections = kept((classId: ClassId): readonly Omit<OtherClass, '
 });
 
 const looked = new Set<ClassId>();
+
 /** What this device has of another class is read from it once, behind what is on screen. The server isn't asked. */
 function lookHere(id: ClassId): void {
   const { changes } = layer();

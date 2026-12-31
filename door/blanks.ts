@@ -1,11 +1,11 @@
 // Marking a piece of work's blank cells Missing or Excused all at once, and taking that back.
-import type { BlankStatus } from '../data-api/blanks.ts';
 import { readGivenTo } from './blocks.ts';
 import { kept } from './changes.ts';
 import { fill, isFilled, kindOf, takesStatus, unfill } from './fill.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 
-export type { BlankStatus } from '../data-api/blanks.ts';
+/** What a blank cell can be marked. */
+export type BlankStatus = 'missing' | 'excused';
 
 const keyOf = (classId: ClassId, assessmentId: AssessmentId): string => `blanks ${classId} ${assessmentId}`;
 

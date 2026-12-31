@@ -1,6 +1,5 @@
 // What a student's card on the Dashboard is made of, beside their competencies: which way their marks are going, what is
 // Missing or not assessed, and what was last noticed about them.
-import type { CardFigures, Noticed, Trend } from '../data-api/cardFigures.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { mean } from '../layer/grades/numbers.ts';
 import { classWord } from '../layer/grades/words.ts';
@@ -9,11 +8,32 @@ import { dayOfMoment } from './classClock.ts';
 import { classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
+import type { ObservationType } from './observations.ts';
 
-export type * from '../data-api/cardFigures.ts';
+export type Trend = 'rising' | 'falling' | 'steady';
+
+export interface CardFigures {
+  /** "Proficient", '' in a Letter class and with no grade. */
+  readonly word: string;
+  readonly trend: Trend;
+  /** Work marked Missing, whatever its due day. */
+  readonly missing: number;
+  /** Competencies with no scored work. */
+  readonly notAssessed: number;
+}
+
+/** What was last noticed about a student. */
+export interface Noticed {
+  /** The three newest, null for one with no type. */
+  readonly types: readonly (ObservationType | null)[];
+  /** Since the last. Null when there is none. */
+  readonly days: number | null;
+  readonly count: number;
+}
 
 /** Under this many marks there is no telling. */
 const FEWEST = 4;
+
 /** Of a level. */
 const ENOUGH = 0.2;
 

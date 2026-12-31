@@ -1,6 +1,5 @@
 // Saving a whole rubric, and copying one. Marks are kept under the first rubric's rows, which a copy's lead back to, so
 // work put on the copy has them already.
-import type { RubricCopy } from '../data-api/rubricSave.ts';
 import { may } from './access.ts';
 import type { AssessmentId, ChangeId, ClassId, RowId, RubricId } from './ids.ts';
 import { anotherId, toCompetencyId, toCriterionId } from './ids.ts';
@@ -10,7 +9,16 @@ import { keepPress } from './pressed.ts';
 import type { WholeRubric } from './wholeRubric.ts';
 import { newRubricId, readRowsScored, readWholeRubric } from './wholeRubric.ts';
 
-export type { CopiedFrom, RubricCopy } from '../data-api/rubricSave.ts';
+/** Which part of the first each part of a copy came from, by the copy's own ids. */
+export interface CopiedFrom {
+  readonly rows: Readonly<Record<string, string>>;
+  readonly boxes: Readonly<Record<string, string>>;
+}
+
+export interface RubricCopy {
+  readonly rubric: WholeRubric;
+  readonly from: CopiedFrom;
+}
 
 /** A copy for the same class, linked to nothing. Its rows and boxes go by the first's. */
 export function copyRubric(rubric: WholeRubric, name: string): RubricCopy {
@@ -25,7 +33,9 @@ export function copyRubric(rubric: WholeRubric, name: string): RubricCopy {
 }
 
 type Kept = NonNullable<Parameters<ReturnType<typeof layer>['rubrics']['save']>[1]>;
+
 type KeptRow = Kept['rows'][number];
+
 type Row = WholeRubric['rows'][number];
 
 /** The id of a row or a box: the one it has in this rubric, else its own, unless another rubric's has that. */

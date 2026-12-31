@@ -3,13 +3,12 @@
 // (data-api/quizzes.ts and those beside it) serves both layers.
 import type { Fields } from '../data-api/check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from '../data-api/check.ts';
-import type { Moved } from '../data-api/quizModel.ts';
-import { isSame, markKey, partKey } from '../layer/change.ts';
 import type { Held, Json, MarkState } from '../layer/change.ts';
+import { isSame, markKey, partKey } from '../layer/change.ts';
 import { quizFor } from '../layer/grades/for-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
-import { markTry } from '../layer/grades/quiz.ts';
 import type { Quiz, Try, TryMark } from '../layer/grades/quiz.ts';
+import { markTry } from '../layer/grades/quiz.ts';
 import { scoreIn } from '../layer/grades/marked.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
@@ -31,10 +30,15 @@ import { markOn } from './separate.ts';
 import { standOf } from './standing.ts';
 import { rowsByName } from './students.ts';
 
-export type { Moved, QuizScoring } from '../data-api/quizModel.ts';
+export type QuizScoring = 'levels' | 'points' | 'complete';
+
+/** A level the teacher moved before confirming, by "student|competency". */
+export type Moved = Readonly<Record<string, { readonly level: number; readonly mod: number }>>;
 
 type Student = ReturnType<typeof rowsByName>[number];
+
 type Asked = ReturnType<ReturnType<typeof layer>['work']['questions']>['questions'][number];
+
 type Sent = ReturnType<ReturnType<typeof layer>['tries']['of']>[number];
 
 /* ── A question and a try, as the screens read them ───────────── */
@@ -51,6 +55,7 @@ export const questionOf = ({ id, competency, passage, isMultiple, answer, forEve
 
 const ofTry = ({ parts }: Pick<MarkState, 'parts'>, id: TryId): readonly Held[] =>
   Object.values(parts).filter(held => held.try === id);
+
 const putOn = (held: readonly Held[], part: Held['part'], question: string): Json | undefined =>
   held.find(each => each.part === part && each.question === question)?.put;
 
@@ -102,6 +107,7 @@ const markedOf = (marked: TryMark, all: readonly Sent[]) => ({
 /* ── What the tries suggest ───────────────────────────────────── */
 
 type Suggestion = ReturnType<typeof suggest>;
+
 const STATES = { not_sent: 'not_sent', waiting: 'waiting', none: 'none', too_few: 'too_few', scored: 'level' } as const;
 
 const competencyRow = ({ competency, state, level, points, levels }: Suggestion['competencies'][number]) => ({
@@ -141,6 +147,7 @@ function levelHeld({ parts }: MarkState, competency: string) {
   const level = amount(fieldIn(put, 'level'));
   return level ? { level, mod: amount(fieldIn(put, 'sign')) ?? 0 } : null;
 }
+
 function scoreHeld({ parts }: MarkState, { piece }: Quiz) {
   const { score: value, ownOutOf: outOf } = scoreIn(piece, Object.values(parts));
   return value === null ? null : { value, outOf };
@@ -194,6 +201,7 @@ export const settingsOf = (
   corrections: corrections === 'nothing' ? 'none' : corrections,
   fixes_closed_at: fixesClosed,
 });
+
 const settingsIn = (classId: ClassId, id: AssessmentId) => layer().work.read(classId, id)?.quiz;
 
 function quizOn(classId: ClassId, id: AssessmentId): { readonly grades: Grades; readonly quiz: Quiz } | null {
@@ -326,14 +334,17 @@ export const standsAt = (cell: Cell): 'draft' | 'returned' | null => standOf(cel
 /* ── A day of their own to write it ───────────────────────────── */
 
 export const takesLater = (_classId: ClassId): boolean => true;
+
 /** '' for none, and for one marked Missing or Excused. */
 export function laterDayOf(cell: Cell): string {
   const mark = markOn(cell);
   return isWithheld(mark) ? '' : text(mark.parts['writeOn/']?.put);
 }
+
 /** "Writes Dec 9" */
 export const laterWord = (classId: ClassId, day: string): string =>
   `Writes ${formatShortDate(day, readToday(classId))}`;
+
 /** Who the right answers wait for. */
 export const waitsForIn = (classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] =>
   answersWaitFor(classId, assessmentId);

@@ -3,7 +3,6 @@
 import { fieldsOf, textOf } from '../data-api/check.ts';
 import type { PickedFile } from '../data-api/pickedFiles.ts';
 import { fileFrom } from '../data-api/pickedFiles.ts';
-import type { ChosenPicture } from '../data-api/quizPictures.ts';
 import type { FileId } from '../layer/ids.ts';
 import { QuizPictureShrink } from '../shared/quiz-picture-shrink.ts';
 import type { AssessmentId, ClassId, PictureId } from './ids.ts';
@@ -11,15 +10,34 @@ import { toPictureId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keepUnsaved } from './saving.ts';
 
-export { PICTURE_FILES, PICTURE_LIMITS, pictureRefused } from '../data-api/quizPictures.ts';
-export type { ChosenPicture } from '../data-api/quizPictures.ts';
+/** What the picker offers. */
+export const PICTURE_FILES = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
+
+export interface ChosenPicture {
+  /** Null when it was refused. */
+  readonly id: PictureId | null;
+  /** Why, in words for the teacher. */
+  readonly refused: string;
+}
+
+/** The longest side in pixels, the most bytes, and the qualities to try in turn. */
+export const PICTURE_LIMITS = {
+  side: QuizPictureShrink.LONG_SIDE,
+  bytes: QuizPictureShrink.MAX_BYTES,
+  qualities: QuizPictureShrink.QUALITY,
+};
+
+/** Why the Mac app couldn't take a picture, in words for the teacher. */
+export const pictureRefused = (why: string): string => QuizPictureShrink.WORDS[why] ?? '';
 
 /** The most a Description holds. */
 const LONGEST = 300;
 
 const held = new Map<PictureId, Blob>();
+
 /** Descriptions typed since each was last saved. */
 const typed = new Map<PictureId, string>();
+
 const addresses = new Map<PictureId, string>();
 
 function hold(blob: Blob): PictureId {
@@ -40,6 +58,7 @@ export const keepPicture = (file: PickedFile): PictureId => hold(new Blob([fileF
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a picture is kept as a file of the same id
 const toFileId = (id: PictureId): FileId => String(id) as FileId;
+
 const fileOf = (classId: ClassId, id: PictureId) => layer().things.read(classId, 'file', toFileId(id));
 
 export async function pictureAddress(

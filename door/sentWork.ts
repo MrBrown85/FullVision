@@ -1,5 +1,5 @@
 // What is in of one student's work: every hand-in they are graded on now, and which of two tries it is.
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type { Revision } from '../layer/revision.ts';
 import { revisionIn } from '../layer/revision.ts';
 import type { StudentId } from './ids.ts';

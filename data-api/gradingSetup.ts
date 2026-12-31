@@ -22,8 +22,6 @@ import { getSubjects } from '../shared/data-learning-map.ts';
 import { COURSES } from '../shared/data.ts';
 import { styleFor } from './gradeStyle.ts';
 
-export { styleFor } from './gradeStyle.ts';
-
 const METHODS = ['mostRecent', 'highest', 'decayingAvg', 'average', 'median', 'mode'] as const;
 export type Method = 'mostRecent' | 'highest' | 'decayingAvg' | 'average' | 'median' | 'mode';
 /** first: Emerging First. last: Extending First. */

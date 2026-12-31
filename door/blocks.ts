@@ -1,7 +1,6 @@
 // Who an open card on the Assignments page grades: a block for each pair or group still graded together, one for each
 // member graded separately, and one for each student in none. On work whose rows split between the group and each student,
 // whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
-import type { Block, RowLines } from '../data-api/blocks.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
 import { may } from './access.ts';
@@ -13,7 +12,34 @@ import { isLocked, separate } from './pressed.ts';
 import { rowsSeparate } from './separate.ts';
 import { everyone } from './students.ts';
 
-export type { Block, RowLines } from '../data-api/blocks.ts';
+interface BlockMember {
+  readonly studentId: StudentId;
+  /** Graded on their own, in a block below. */
+  readonly isSeparate: boolean;
+}
+
+export interface Block {
+  /** Whose mark it shows. A group's is the first member's who isn't Missing or Excused, and saving it saves them all. */
+  readonly studentId: StudentId;
+  /** "Group 1". '' for one student. */
+  readonly group: string;
+  /** Everyone in the group. None for one student. */
+  readonly members: readonly BlockMember[];
+  /** Those a save reaches: the members graded together, or the one. */
+  readonly graded: readonly StudentId[];
+  /** "Group 1", for a member graded on their own. */
+  readonly separateFrom: string;
+}
+
+/** Whose lines a group's row has. */
+export interface RowLines {
+  /** Graded for each student: every member has a line, and the group has none. */
+  readonly isForEach: boolean;
+  /** Whose mark the group's line shows and saves. Null when nobody is left to grade as the group. */
+  readonly group: StudentId | null;
+  /** The members with a line of their own. */
+  readonly own: readonly StudentId[];
+}
 
 /** The students the work was given to: all but those left out by Choose Students. A left-out student has no row and can't
  * be marked (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 3). */

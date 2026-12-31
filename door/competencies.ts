@@ -1,13 +1,35 @@
 // What a class's work can be sorted by: its competencies, in their folders, and its modules.
-import type { ClassCompetencies, Module } from '../data-api/competencies.ts';
 import { cssColor } from '../shared/data-utilities.ts';
 import type { Fields } from '../layer/fields.ts';
 import { kept } from './changes.ts';
 import { shortHeadingOf } from './competencyNames.ts';
-import type { ClassId, CompetencyId } from './ids.ts';
+import type { ClassId, CompetencyId, FolderId, ModuleId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { ClassCompetencies, Module } from '../data-api/competencies.ts';
+interface Competency {
+  readonly id: CompetencyId;
+  /** Its short name where it has one. */
+  readonly name: string;
+}
+
+interface Folder {
+  readonly id: FolderId;
+  readonly name: string;
+  readonly competencies: readonly Competency[];
+}
+
+export interface ClassCompetencies {
+  /** Only folders with something in them. */
+  readonly folders: readonly Folder[];
+  /** The competencies in no folder. */
+  readonly loose: readonly Competency[];
+}
+
+export interface Module {
+  readonly id: ModuleId;
+  readonly name: string;
+  readonly colour: string;
+}
 
 const asShown = (competency: Fields<'competency'> & { readonly id: CompetencyId }) => ({
   id: competency.id,

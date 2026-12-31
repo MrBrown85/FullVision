@@ -1,19 +1,71 @@
 // A reading benchmark's results (DIBELS): each window's reading levels, and who has moved since the window before.
-import type { Benchmark, ReadingLevel, ReadingWindow } from '../data-api/benchmark.ts';
 import { classReadings } from '../layer/grades/reading.ts';
 import { pointsText } from '../layer/grades/words.ts';
 import { DIBELS_LEVELS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
 import { onPiece } from './classGrades.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { idsIn } from './overall.ts';
 import { levelsInOrder } from './results.ts';
 
-export type { Benchmark, ReadingCount, ReadingLevel, ReadingMove, ReadingWindow } from '../data-api/benchmark.ts';
+export interface ReadingLevel {
+  readonly level: number;
+  /** "Strategic". */
+  readonly name: string;
+}
+
+interface Reader {
+  readonly studentId: StudentId;
+  /** "98 words · 97%". */
+  readonly words: string;
+  /** Words read correctly, for putting readers in order. */
+  readonly correct: number;
+}
+
+export interface ReadingCount extends ReadingLevel {
+  readonly readers: readonly Reader[];
+}
+
+/** One time of year the class is tested. */
+export interface ReadingWindow {
+  /** "Middle of Year". */
+  readonly name: string;
+  readonly tested: number;
+  /** The median words read correctly. */
+  readonly words: string;
+  /** The median accuracy, "97%". '' when no errors were entered. */
+  readonly accuracy: string;
+  /** In the class's order. */
+  readonly levels: readonly ReadingCount[];
+}
+
+export interface ReadingMove {
+  readonly studentId: StudentId;
+  readonly from: ReadingLevel;
+  readonly to: ReadingLevel;
+}
+
+/** Since the window before. */
+interface ReadingMoves {
+  readonly up: number;
+  readonly same: number;
+  readonly down: readonly ReadingMove[];
+}
+
+export interface Benchmark {
+  readonly total: number;
+  readonly windows: readonly ReadingWindow[];
+  /** The last one anyone was tested in. */
+  readonly latest: ReadingWindow | null;
+  /** Null until two windows are tested. */
+  readonly moves: ReadingMoves | null;
+}
 
 /** From the lowest. Each takes the colour of the level at its place: 1 to 4. */
 const LEVELS = ['intensive', 'strategic', 'core', 'above'] as const;
+
 type Key = (typeof LEVELS)[number];
+
 const WINDOWS = { start: 'Beginning of Year', middle: 'Middle of Year', end: 'End of Year' } as const;
 
 export function readingLevel(key: string): ReadingLevel {

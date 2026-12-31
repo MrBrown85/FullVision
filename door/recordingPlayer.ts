@@ -1,6 +1,6 @@
 // Plays the recording a student is graded on, from the files kept with their hand-in.
 import '../data-api/layer.ts';
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import type { RawPart } from '../data-api/soundParts.ts';
 import type { Heard, Opened, RecordingPlayer } from '../data-api/soundPlayer.ts';
 import { playerOf } from '../data-api/soundPlayer.ts';

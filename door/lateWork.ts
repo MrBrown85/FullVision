@@ -1,6 +1,5 @@
 // Late Work, as a list of assessments shows and changes it: what each piece's setting reads as, what it can be set to,
 // and whether students can send to it now.
-import type { LateShown } from '../data-api/lateWork.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
@@ -9,7 +8,25 @@ import { classTakesWork } from './showLists.ts';
 import type { LateWork, WorkDates } from './workDates.ts';
 import { moveDates, storedDates } from './workDates.ts';
 
-export type { LateShown } from '../data-api/lateWork.ts';
+interface LateChoice {
+  readonly id: LateWork;
+  /** "Until End of Term" */
+  readonly name: string;
+}
+
+export interface LateShown {
+  /** Null where the setting means nothing: no work is taken, or there is no due date. */
+  readonly late: LateWork | null;
+  /** "Until Feb 7". */
+  readonly words: string;
+  /** With the last day of a term spelled out, for a tip and a screen reader. */
+  readonly fullWords: string;
+  /** The last day, for a day of its own. '' for none. */
+  readonly until: string;
+  readonly choices: readonly LateChoice[];
+  /** It takes work, and students can't send now. */
+  readonly isClosed: boolean;
+}
 
 const CHOICES = [
   { id: 'keep', name: 'Yes, Marked Late' },

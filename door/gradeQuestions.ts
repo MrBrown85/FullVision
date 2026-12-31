@@ -1,23 +1,32 @@
 // A change to an assessment that moves students' grades asks first (Colin, Nov 16 2026): a Factor always; a Category in a
 // Letter or Both class, or into or out of one worth 0%; a Date Assigned that crosses the end of a term. A reading
 // benchmark counts toward no grade and never asks.
-import type { GradeField, GradeQuestion } from '../data-api/gradeQuestions.ts';
 import { formatFactor } from '../shared/constants.ts';
 import { classGrades } from './classGrades.ts';
 import type { AssessmentId, CategoryId, ClassId } from './ids.ts';
 import { countsIn, gradedPiece, shareText, termCrossed } from './movesGrade.ts';
 import { layer } from './parts.ts';
 
-export type { GradeField, GradeQuestion } from '../data-api/gradeQuestions.ts';
+/** What to ask before a change. */
+export interface GradeQuestion {
+  readonly title: string;
+  readonly message: string;
+  readonly yes: string;
+}
+
+/** The changes that can move a grade. */
+export type GradeField = 'factor' | 'category' | 'assigned';
 
 type Work = NonNullable<ReturnType<ReturnType<typeof layer>['work']['read']>>;
 
 const TAIL = ' This changes students’ grades. You can undo it.';
+
 const TITLES = {
   factor: 'Change the Factor?',
   category: 'Change the Category?',
   assigned: 'Change the Date Assigned?',
 } as const;
+
 const NAMES = { factor: 'Factor', category: 'Category', assigned: 'Date Assigned' } as const;
 
 const quoted = ({ title }: Work): string => `“${title || 'Untitled'}”`;

@@ -1,6 +1,5 @@
 // A class's assessments as the Assignments page lists them: Drafts too, in the teacher's own order, with what each card
 // counts. The Gradebook's are in assessments.ts, which leaves Drafts out.
-import type { Assignment } from '../data-api/classAssignments.ts';
 import { keysOf } from '../layer/grades/graded-class.ts';
 import { isMissing, isWithheld } from '../layer/limits.ts';
 import {
@@ -13,10 +12,11 @@ import {
   tintText,
 } from '../shared/constants.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
+import type { Scoring, Together } from './assessments.ts';
 import { scoringIn } from './assessments.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId, CategoryId, ModuleId } from './ids.ts';
 import { gradedPiece } from './movesGrade.ts';
 import { isLocked } from './open.ts';
 import { layer } from './parts.ts';
@@ -26,7 +26,65 @@ import { standOf } from './standing.ts';
 import { everyone } from './students.ts';
 import { draftsAmong, holdsGrades, takesWork, thoseAt, unitsOf } from './waiting.ts';
 
-export type { Assignment } from '../data-api/classAssignments.ts';
+/** The pill of its category. `weight` is its share of the grade, null when it has none or the one it had is gone. */
+interface CategoryPill {
+  readonly name: string;
+  readonly fill: string;
+  readonly words: string;
+  readonly weight: number | null;
+  readonly isGone: boolean;
+}
+
+interface CoreCompetency {
+  readonly code: string;
+  readonly name: string;
+  readonly colour: string;
+  readonly words: string;
+}
+
+/** How many students, of the whole class. */
+interface CardCounts {
+  /** Labelled Missing, whatever the due date. */
+  readonly missing: number;
+  /** Work in and not graded. A pair or group graded together counts once. */
+  readonly toGrade: number;
+  /** Graded, and not returned. Only in a class that holds grades, as `returned` is. */
+  readonly toReturn: number;
+  readonly returned: number;
+}
+
+export interface Assignment {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly description: string;
+  /** Only the teacher sees it until it is assigned. */
+  readonly isDraft: boolean;
+  readonly moduleId: ModuleId | null;
+  /** The day it was assigned, as YYYY-MM-DD. '' when not set. */
+  readonly assigned: string;
+  /** The day it is due, the same way. */
+  readonly due: string;
+  /** Null when the class has categories and this needs one. */
+  readonly category: CategoryPill | null;
+  readonly scoring: Scoring;
+  /** What points work is out of: "20". */
+  readonly points: string;
+  /** Its rubric's name. Null with none. */
+  readonly rubric: string | null;
+  /** "2×" and "2", when it counts more or less than once. '' when it counts once, and on a reading benchmark. */
+  readonly factor: string;
+  readonly factorTimes: string;
+  readonly coreCompetencies: readonly CoreCompetency[];
+  /** As it is set, before any pairs or groups are made too. */
+  readonly together: Together | null;
+  readonly counts: CardCounts;
+  /** Null where it has none, though it may need one. */
+  readonly categoryId: CategoryId | null;
+  /** What Search looks in: the title, the description, the competencies and the module, in small letters. */
+  readonly seek: string;
+  /** Someone it was given to has something on it not scored: on a rubric, even one row. */
+  readonly isUngraded: boolean;
+}
 
 type Work = ReturnType<ReturnType<typeof layer>['work']['list']>[number];
 

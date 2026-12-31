@@ -1,8 +1,7 @@
 // What work marked with levels is marked on, in full: its rubric, or its competencies. And the box ticked under a level.
-import type { Boxes, Marked, Marking, MarkingLevel, MarkingRow, RowComment, RowComments } from '../data-api/marking.ts';
 import { asGroups, wordsOn } from '../layer/alone.ts';
-import { partKey } from '../layer/change.ts';
 import type { Held, MarkState } from '../layer/change.ts';
+import { partKey } from '../layer/change.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { text } from '../layer/reads.ts';
 import { PROF_CODES } from '../shared/constants.ts';
@@ -17,14 +16,94 @@ import { toCheckId, toRowId, toRubricId } from './ids.ts';
 import type { Cell, Level, LevelNumber, Saved } from './marks.ts';
 import { giveTo, readMark, refusal, rowAt, setLevel } from './marks.ts';
 import { layer } from './parts.ts';
-import { rubricOf } from './rubricOf.ts';
 import type { WorkRubric } from './rubricOf.ts';
+import { rubricOf } from './rubricOf.ts';
 import { levelsInOrder } from './results.ts';
 import { isOwnRow } from './rowsApart.ts';
 import { markOn, saidOn } from './separate.ts';
 import { typeRowComment, undoably } from './typed.ts';
 
-export type { Boxes, Marked, Marking, MarkingLevel, MarkingRow, RowComment, RowComments } from '../data-api/marking.ts';
+/** competencies: no rubric, or one that can't be found. */
+type MarkingKind = 'standard' | 'advanced' | 'singlePoint' | 'competencies';
+
+/** A level a row can be given: one of the four, or one of a rubric's own two to six. */
+export interface MarkingLevel extends Level {
+  /** What a key on the keyboard picks it by, and its number on a rubric with its own. */
+  readonly key: number;
+  readonly name: string;
+  /** "PRF", for one of the four. */
+  readonly short: string;
+  /** "Proficient +". */
+  readonly countsAs: string;
+  /** Whether it can be made finer. Emerging takes no −, Extending no +, and a rubric's own levels neither. */
+  readonly takesMinus: boolean;
+  readonly takesPlus: boolean;
+}
+
+interface Check {
+  readonly id: CheckId;
+  readonly words: string;
+}
+
+/** What a row says at one level. */
+interface LevelWords {
+  readonly key: number;
+  readonly words: string;
+  readonly checks: readonly Check[];
+}
+
+export interface MarkingRow {
+  readonly id: RowId;
+  readonly name: string;
+  readonly codes: readonly string[];
+  /** A competency's words, where they say more than its name. */
+  readonly words: string;
+  /** In the class's order. */
+  readonly levels: readonly LevelWords[];
+}
+
+export interface Marking {
+  readonly kind: MarkingKind;
+  /** The rubric's, '' for none. */
+  readonly name: string;
+  /** Its levels are the rubric's own. */
+  readonly hasOwnLevels: boolean;
+  /** In the class's order. */
+  readonly levels: readonly MarkingLevel[];
+  readonly rows: readonly MarkingRow[];
+  /** Work with no competency has only the Overall Comment, and so has work whose rubric can't be found. */
+  readonly takesComments: boolean;
+}
+
+/** What is said on a row. '' for nothing. */
+export interface RowComments {
+  /** Work On, on a single-point rubric. */
+  readonly comment: string;
+  readonly wentBeyond: string;
+  /** For this student alone, of a group. */
+  readonly own: string;
+}
+
+/** Where a student is on it. */
+export interface Marked {
+  /** The key of each row's level. A row with none isn't in it. */
+  readonly keys: Readonly<Record<RowId, number>>;
+  readonly ticked: readonly CheckId[];
+  readonly comments: Readonly<Record<RowId, RowComments>>;
+}
+
+/** What the boxes for comments hold. A pair's or group's are filled from one member's mark, and hold only what is the
+    group's: what was written for that student alone is never in them. */
+export interface Boxes {
+  /** The Overall Comment's. */
+  readonly comment: string;
+  /** Beside it, the line for this student alone. Null for one who has none to write: not graded with a group. */
+  readonly own: string | null;
+  readonly rows: Marked['comments'];
+}
+
+/** Which of a row's comments. */
+export type RowComment = 'comment' | 'wentBeyond' | 'own';
 
 /** The work's rubric, '' for none. */
 export const readRubricId = kept((classId: ClassId, assessmentId: AssessmentId): RubricId =>
@@ -216,4 +295,5 @@ export function typeTick(cell: Cell, rowId: RowId, checkId: CheckId, isOn: boole
   const level = next === now ? [] : [{ part: 'level' as const, ...rowAt(cell, rowId), put: to && toPut(to) }];
   return undoably(cell, () => giveTo(cell, why, [{ part: 'tick', checkbox: checkId, put: isOn }, ...level]), rowId);
 }
+
 const toPut = ({ level, mod }: { readonly level: number; readonly mod: number }) => ({ level, sign: mod });

@@ -27,8 +27,6 @@ import { WORK_HABIT_NAMES } from '../shared/work-habits.ts';
 import { studentWords } from './studentWords.ts';
 import type { StudentWords } from './studentWords.ts';
 
-export { studentWords } from './studentWords.ts';
-
 /** This term's are null, with isTermKnown false, when an earlier report's number was left blank. */
 interface Attendance {
   readonly absent: number | null;

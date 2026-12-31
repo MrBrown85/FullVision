@@ -1,9 +1,8 @@
 // Where one student stands in each competency: the level now, how it has moved, and what it rests on. Every level is
 // layer/grades'. Observations are counted only: no words of one leave here.
-import type { CompetencyLevel, CompetencyStanding, CompetencyStandings } from '../data-api/competencyLevels.ts';
 import type { Evidence } from '../layer/grades/evidence.ts';
-import { hasPoints } from '../layer/grades/graded-class.ts';
 import type { GradedClass } from '../layer/grades/graded-class.ts';
+import { hasPoints } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { startAndNow } from '../layer/grades/over-time.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
@@ -16,7 +15,64 @@ import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { ClassId, CompetencyId, FolderId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/competencyLevels.ts';
+/** A level as the class shows it. */
+export interface CompetencyLevel {
+  /** To place it on a scale and put it in order, never to show. 0 for none. */
+  readonly value: number;
+  /** The level it rounds to, 0 to 4. */
+  readonly level: number;
+  /** "2.8", "2.8 · 70%" or "70%"; "—" for none. */
+  readonly text: string;
+  /** "Proficient". '' in a Letter class, and for none. */
+  readonly word: string;
+}
+
+interface LatestScore {
+  /** "3−" or "8/10". */
+  readonly score: string;
+  /** '' when the work is gone. */
+  readonly title: string;
+  /** "Oct 1", '' when undated. */
+  readonly day: string;
+}
+
+export interface CompetencyStanding {
+  readonly id: CompetencyId;
+  readonly name: string;
+  /** Where there is little room. */
+  readonly shortName: string;
+  /** What it asks for, in its own words. '' when that only repeats the name. */
+  readonly wording: string;
+  /** Whether it has any wording. One with none can't be scored, so there is nothing to open. */
+  readonly hasWording: boolean;
+  readonly now: CompetencyLevel;
+  /** The first four weeks' average, and the last four's. Null with fewer than two scores two weeks apart. */
+  readonly moved: { readonly from: CompetencyLevel; readonly to: CompetencyLevel } | null;
+  readonly scores: number;
+  readonly observations: number;
+  readonly latest: LatestScore | null;
+  /** The teacher set the level by hand. */
+  readonly isOverridden: boolean;
+}
+
+interface FolderStanding {
+  readonly name: string;
+  readonly now: CompetencyLevel;
+  /** "Each competency counts on its own.", or '' where the folder counts as one. */
+  readonly note: string;
+  readonly competencies: readonly CompetencyId[];
+}
+
+export interface CompetencyStandings {
+  /** "Average of all scores": how the class works a level out. */
+  readonly method: string;
+  /** In the learning map's order. */
+  readonly competencies: readonly CompetencyStanding[];
+  /** Only folders with something in them. */
+  readonly folders: readonly FolderStanding[];
+  /** The competencies in no folder. */
+  readonly loose: readonly CompetencyId[];
+}
 
 export const levelIn = (of: GradedClass, value: number): CompetencyLevel => ({
   value,
@@ -36,6 +92,7 @@ export const folderNote = ({ foldersAsOne }: GradedClass, isOne: boolean): strin
   foldersAsOne && isOne ? '' : 'Each competency counts on its own.';
 
 const DAY = 86_400_000;
+
 /** Where a run of scores began, and where it is now. One with no day has no place in time. */
 export function movedIn(
   of: GradedClass,

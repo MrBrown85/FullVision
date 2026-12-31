@@ -1,6 +1,5 @@
 // What one student's level in a competency rests on: the scores behind it, what each level means, and how it compares
 // from one kind of work to another.
-import type { CompetencyScores, EvidenceScore } from '../data-api/competencyScores.ts';
 import type { Evidence } from '../layer/grades/evidence.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { mean } from '../layer/grades/numbers.ts';
@@ -12,16 +11,77 @@ import { assessmentTypeLabel, assessmentTypeOf } from '../shared/constants.ts';
 import { formatDate } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
+import type { CompetencyLevel } from './competencyLevels.ts';
 import { levelIn } from './competencyLevels.ts';
-import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId, RowId } from './ids.ts';
 import { toLinkedTagId, toRowId } from './ids.ts';
 import { loadWording, tagOf } from './levelWording.ts';
 import { readLevelWords } from './levelWords.ts';
 import { layer } from './parts.ts';
 import { rubricOf } from './rubricOf.ts';
 
-export type * from '../data-api/competencyScores.ts';
 export { readLevelMeaning } from './levelWording.ts';
+
+export interface EvidenceScore {
+  /** Null when its assessment is gone. */
+  readonly assessmentId: AssessmentId | null;
+  readonly title: string;
+  /** The rubric's criterion it was given on, '' for none. */
+  readonly criterion: string;
+  /** "3−". */
+  readonly score: string;
+  /** The score itself, to place it on a chart, never to show. */
+  readonly value: number;
+  readonly level: number;
+  /** "2026-10-16", and "Oct 16, 2026". '' when undated. */
+  readonly date: string;
+  readonly day: string;
+}
+
+interface TypeAverage {
+  readonly name: string;
+  readonly count: number;
+  readonly average: CompetencyLevel;
+  /** How full its bar is, in percent. */
+  readonly fill: number;
+}
+
+/** The levels from the first to the last of the scores that count toward the grade, as whole levels, 1 to 4. */
+interface LevelRun {
+  readonly first: number;
+  readonly last: number;
+  /** Every one between is the same level too. */
+  readonly isSame: boolean;
+  readonly count: number;
+}
+
+export interface CompetencyScores {
+  /** The line of the learning map an observation on it is linked to. Null with no wording. */
+  readonly mapLineId: RowId | null;
+  /** "Average of all scores". */
+  readonly method: string;
+  /** What the student can do at their level, and what the next asks for. '' for none. */
+  readonly canDo: string;
+  readonly next: string;
+  /** Better words for these, and for the four levels, haven't come: `askForWording`. */
+  readonly awaitsWording: boolean;
+  /** The newest first; on one day, the piece made later first. */
+  readonly scores: readonly EvidenceScore[];
+  /** Null with fewer than two. */
+  readonly run: LevelRun | null;
+  /** The average on each kind of work, highest first. */
+  readonly byType: readonly TypeAverage[];
+}
+
+/** What one level means in a competency, read at once. */
+export interface LevelMeaning {
+  readonly title: string;
+  readonly words: string;
+  readonly means: readonly string[];
+  readonly next: string;
+  /** None of the bank's words are still to come. */
+  readonly isAll: boolean;
+}
 
 function scoreOf(classId: ClassId, { piece, row, value }: Evidence): EvidenceScore {
   const rows = row ? rubricOf(classId, piece.id)?.rows : [];

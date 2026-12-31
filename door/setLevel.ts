@@ -1,10 +1,10 @@
 // A competency's level set by hand, over the one worked out from scores, and the reason for it. The reason is the
 // teacher's own note: it goes on nothing a student or a family reads.
-import type { LevelByHand, SetByHand } from '../data-api/setLevel.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { PROF_LABELS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
+import type { CompetencyLevel } from './competencyLevels.ts';
 import { levelOf } from './competencyLevels.ts';
 import { meaningsOf } from './competencyScores.ts';
 import { isPlace } from './goals.ts';
@@ -13,7 +13,28 @@ import { levelOrder } from './levelOrder.ts';
 import type { LevelNumber } from './marks.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/setLevel.ts';
+/** What the teacher set. */
+export interface SetByHand {
+  readonly level: LevelNumber;
+  readonly reason: string;
+}
+
+interface LevelChoice {
+  readonly level: LevelNumber;
+  readonly name: string;
+  /** What it means in this competency. */
+  readonly meaning: string;
+  /** The one the scores give. */
+  readonly isWorkedOut: boolean;
+}
+
+export interface LevelByHand {
+  readonly set: SetByHand | null;
+  /** What the scores give, whatever is set. */
+  readonly workedOut: CompetencyLevel;
+  /** The four, in the class's order. */
+  readonly choices: readonly LevelChoice[];
+}
 
 const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
 

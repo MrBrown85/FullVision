@@ -1,13 +1,6 @@
 // Course Percentage, and Points and Proficiency: the categories and their weights, how the % is shown, and what each score
 // counts as. They are changed together and saved as one change.
-import type {
-  CategorizedWork,
-  CategoryNotice,
-  PercentChange,
-  PercentSetup,
-  Scale,
-  WeightedCategory,
-} from '../data-api/percentSetup.ts';
+import type { Scale } from '../data-api/percentScale.ts';
 import { stored, toScale } from '../data-api/percentScale.ts';
 import { editsOf } from '../layer/things.ts';
 import { editsTo } from '../layer/whole.ts';
@@ -18,12 +11,55 @@ import { classGrades } from './classGrades.ts';
 import { readTerms } from './classes.ts';
 import type { GradeMove } from './classMoves.ts';
 import { gradeMoves } from './classMoves.ts';
-import type { CategoryId, ClassId } from './ids.ts';
+import type { CategoryId, ClassId, AssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isSame } from '../data-api/same.ts';
 
 export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from '../data-api/percentScale.ts';
-export type * from '../data-api/percentSetup.ts';
+export type { Scale } from '../data-api/percentScale.ts';
+
+/** points: adds up every assessment's points. percent: each assessment counts the same. */
+export type CategoryMode = 'points' | 'percent';
+
+export interface WeightedCategory {
+  readonly id: CategoryId;
+  readonly name: string;
+  readonly weight: number;
+  readonly mode: CategoryMode;
+}
+
+export interface PercentSetup {
+  readonly categories: readonly WeightedCategory[];
+  /** Shown as 86%, not 85.9%. */
+  readonly isWhole: boolean;
+  readonly scale: Scale;
+}
+
+export interface CategorizedWork {
+  readonly id: AssessmentId;
+  /** Null for none, or one that is gone. */
+  readonly categoryId: CategoryId | null;
+}
+
+/** What Save changes. Null for a part left as it is. */
+export interface PercentChange {
+  readonly categories: readonly WeightedCategory[] | null;
+  /** Work given another category. */
+  readonly moves: readonly CategorizedWork[];
+  readonly isWhole: boolean | null;
+  readonly scale: Scale | null;
+}
+
+/** Why the categories on screen are not the ones last typed or copied here.
+ * changed: another device's list came first. copied: Copy Grading Setup's was not sent. kept: an older FullVision kept them. */
+export interface CategoryNotice {
+  readonly kind: 'changed' | 'copied' | 'offline' | 'kept';
+  /** The class they were being copied from. */
+  readonly from: string;
+  /** The rest of that copy was made. */
+  readonly isRestCopied: boolean;
+  readonly typed: readonly WeightedCategory[];
+}
 
 export const readPercentSetup = kept((classId: ClassId): PercentSetup => ({
   categories: layer()
@@ -98,4 +134,5 @@ export const readEndedTerm = kept((classId: ClassId): string | null => {
 
 /** None here: a change to one category never takes the place of another device's change to the rest. */
 export const readCategoryNotice = (_classId: ClassId): CategoryNotice | null => null;
+
 export const dismissCategoryNotice = (_classId: ClassId): void => undefined;

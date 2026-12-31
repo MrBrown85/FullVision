@@ -1,7 +1,7 @@
 // Check With a Student: one student's grade laid out, as the class is or as it would be under a scale not saved. It is the
 // year so far, whatever term is on screen.
-import type { CheckedCompetency, CheckedStudent, LetterChange } from '../data-api/checkStudent.ts';
-import { stored } from './percentSetup.ts';
+import type { Scale } from './percentSetup.ts';
+import { stored, readPercentSetup } from './percentSetup.ts';
 import type { Json } from '../layer/change.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { overallShown } from '../layer/grades/overall.ts';
@@ -12,11 +12,39 @@ import { classGrades } from './classGrades.ts';
 import { shortHeadingOf } from './competencyNames.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
-import type { Scale } from './percentSetup.ts';
-import { readPercentSetup } from './percentSetup.ts';
 import { readStudents } from './students.ts';
 
-export type * from '../data-api/checkStudent.ts';
+export interface CheckedCompetency {
+  readonly key: string;
+  readonly code: string;
+  /** Each that counts, the oldest first: "3+". */
+  readonly scores: readonly string[];
+  readonly level: string;
+}
+
+interface CheckedCategory {
+  readonly key: string;
+  readonly name: string;
+  /** '' with nothing marked in it. */
+  readonly earned: string;
+  readonly weight: number;
+}
+
+export interface CheckedStudent {
+  /** "B 82%". '' for none. */
+  readonly overall: string;
+  readonly competencies: readonly CheckedCompetency[];
+  readonly categories: readonly CheckedCategory[];
+  /** "B 82%", or '' for none. */
+  readonly course: string;
+}
+
+export interface LetterChange {
+  readonly id: StudentId;
+  readonly name: string;
+  readonly from: string;
+  readonly to: string;
+}
 
 /** With the scale in place of the class's own. Null for the class as it is. */
 function gradesUnder(classId: ClassId, scale: Scale | null): Grades | null {

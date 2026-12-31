@@ -1,6 +1,5 @@
 // Each student on Class Settings' Student Page: whether they see their overall grade, whether their page is paused, and
 // what they have done on it.
-import type { PageStudent, SeenChange, WaitingQuestion } from '../data-api/pageStudents.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
@@ -8,7 +7,41 @@ import { layer } from './parts.ts';
 import { statusOf } from './reflectionForms.ts';
 import { rowsByName } from './students.ts';
 
-export type * from '../data-api/pageStudents.ts';
+/** A student's own overall grade setting, over the class's. */
+export type OwnGrade = 'class' | 'show' | 'hide';
+
+export interface WaitingQuestion {
+  readonly words: string;
+  /** The piece it is about, or ''. */
+  readonly piece: string;
+  /** The moment it was sent. */
+  readonly sent: string;
+}
+
+interface AnsweredCount {
+  readonly answered: number;
+  readonly of: number;
+}
+
+export interface PageStudent {
+  readonly id: StudentId;
+  readonly firstName: string;
+  /** "Rowan Fairweather" */
+  readonly name: string;
+  readonly lastName: string;
+  readonly grade: OwnGrade;
+  /** Whether they see it, all told. */
+  readonly seesGrade: boolean;
+  readonly isPaused: boolean;
+  /** Pieces sent, a revision counted once, and how many of them late. */
+  readonly sent: number;
+  readonly late: number;
+  readonly questions: readonly WaitingQuestion[];
+  /** Of the reflections students see now. Null until they have been read. */
+  readonly reflections: AnsweredCount | null;
+}
+
+export type SeenChange = { readonly grade: OwnGrade } | { readonly isPaused: boolean };
 
 /** The newest version of each piece they sent. */
 function newestSent(classId: ClassId, student: StudentId) {

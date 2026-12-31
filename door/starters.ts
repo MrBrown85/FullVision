@@ -1,16 +1,25 @@
 // The teacher's own list of sentence starters, the same in every class: what My Sentence Starters shows and changes.
-import type { MyStarter } from '../data-api/starters.ts';
 import { oneOf } from '../data-api/check.ts';
 import { OBS_STARTER_SUGGESTIONS } from '../shared/constants.ts';
 import { kept, rowKeyOf } from './changes.ts';
 import type { StarterId } from './ids.ts';
-import type { NewStarter } from './observations.ts';
+import type { NewStarter, Starter } from './observations.ts';
 import { keptStarter, shownStarter, TYPES } from './observations.ts';
 import { layer } from './parts.ts';
 import { usesOf } from './starterUse.ts';
+import { toStarter } from '../data-api/observationKinds.ts';
 
-export { readSuggestedStarters } from '../data-api/starters.ts';
-export type { MyStarter } from '../data-api/starters.ts';
+export interface MyStarter extends Starter {
+  /** The row's own name, which stays when the server names a new starter (rowKeyOf). */
+  readonly key: string;
+  /** How many observations were written from it, in every class. */
+  readonly uses: number;
+}
+
+/** The six a teacher with none can begin with. They are nobody's yet, so each goes by its words. */
+export const readSuggestedStarters = kept((): readonly Starter[] =>
+  OBS_STARTER_SUGGESTIONS.map(row => toStarter({ ...row, id: row.text })),
+);
 
 /** In the teacher's own order. */
 export const readMyStarters = kept((): readonly MyStarter[] =>

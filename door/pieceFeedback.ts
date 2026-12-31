@@ -1,6 +1,5 @@
 // What the teacher gave and wrote on one student's piece of work, as the student reads it in Your Feedback: the Overall
 // Comment, then each criterion of its rubric, or each competency, with its level and the comment on it.
-import type { PieceFeedback } from '../data-api/pieceFeedback.ts';
 import type { Held } from '../layer/change.ts';
 import { levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
@@ -20,7 +19,22 @@ import { rubricOf } from './rubricOf.ts';
 import { markOn } from './separate.ts';
 import { commentsOn } from './sheetMarks.ts';
 
-export type { PieceFeedback } from '../data-api/pieceFeedback.ts';
+interface FeedbackRow {
+  readonly name: string;
+  /** "Proficient +", and before it the score on a rubric with its own levels: "5 · Proficient +". '' for none. */
+  readonly score: string;
+  readonly level: number;
+  /** On a Single-Point Rubric this is what to work on. */
+  readonly comment: string;
+  /** What went beyond, on a Single-Point Rubric. */
+  readonly beyond: string;
+}
+
+export interface PieceFeedback {
+  readonly comment: string;
+  readonly isSinglePoint: boolean;
+  readonly rows: readonly FeedbackRow[];
+}
 
 interface Mark {
   readonly grades: Grades;

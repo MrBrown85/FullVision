@@ -2,12 +2,11 @@
 // taken off, if it is still where the day put it. A date assigned never moves, so no grade does. A day and what it moves
 // are one change.
 import { dayOf, dayWords, isoOf, weekday } from '../data-api/dayNumbers.ts';
-import type { NoSchoolElsewhere, NoSchoolTold } from '../data-api/noSchool.ts';
 import type { DayDates, DayMove } from '../layer/fields.ts';
 import type { Edit } from '../layer/change.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import type { ClassId } from './ids.ts';
+import type { ClassId, ChangeId } from './ids.ts';
 import { bring } from './open.ts';
 import { readOtherClasses } from './otherClasses.ts';
 import { layer } from './parts.ts';
@@ -17,7 +16,19 @@ import { sendsOn } from './workChanges.ts';
 import type { WorkDates } from './workDates.ts';
 import { dateEdits, settled, storedDates } from './workDates.ts';
 
-export type { NoSchoolElsewhere, NoSchoolTold } from '../data-api/noSchool.ts';
+/** Another class the same day can be marked for. */
+export interface NoSchoolElsewhere {
+  readonly classId: ClassId;
+  readonly name: string;
+  /** How many due dates and last days would move. */
+  readonly count: number;
+}
+
+/** What a day did, in words, with the way back. */
+export interface NoSchoolTold {
+  readonly words: string;
+  readonly change: ChangeId;
+}
 
 type Days = ReadonlyMap<string, readonly DayMove[]>;
 
@@ -42,6 +53,7 @@ function nextSchoolDay(days: Days, after: number): number {
 
 /** Only its due date and Late Work move. */
 const movable = ({ due, late, until }: WorkDates): DayDates => ({ due, late, until });
+
 const isSamePlace = (one: DayDates, other: DayDates): boolean =>
   one.due === other.due && one.late === other.late && one.until === other.until;
 

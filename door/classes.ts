@@ -1,6 +1,5 @@
 // The teacher's classes and their reporting terms.
 import '../data-api/layer.ts';
-import type { ClassState, SchoolClass, Term } from '../data-api/classes.ts';
 import { coursePickerName, courseDisplayName, sortCoursesByBlock } from '../shared/data-courses-terms.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
@@ -11,7 +10,36 @@ import { isOffline } from './saving.ts';
 import { readLine } from './sending.ts';
 
 export { BEST } from '../data-api/classStates.ts';
-export type { ClassState, GradingStyle, SchoolClass, Term } from '../data-api/classes.ts';
+
+/** How the class shows a grade. */
+export type GradingStyle = 'proficiency' | 'letter' | 'both';
+
+export interface SchoolClass {
+  readonly id: ClassId;
+  /** "Block A · Philosophy 12" */
+  readonly name: string;
+  readonly gradingStyle: GradingStyle;
+  readonly archived: boolean;
+}
+
+export interface Term {
+  readonly number: number;
+  readonly name: string;
+  /** Days as YYYY-MM-DD, '' when not set. */
+  readonly starts: string;
+  readonly ends: string;
+}
+
+/** What is known of a class. A page shows what it has in every one of these, and only `here` and
+ * `offline` may say there is none.
+ * coming: on its way, or its saved copy is being checked and the page is locked (3 seconds at most).
+ * here: the server has said so, or there is no server to ask.
+ * unchecked: the copy saved on this device, and a check is running that the server is slow to answer.
+ * offline: that copy, with no internet to check it. As today, the page shows it as it is, none included: the offline bar
+ *   and the sync dot say the rest.
+ * failed: the last load failed, or its check ended with no answer. `hasSavedCopy` says if there is anything to show.
+ *   `readClassAgain` asks again. */
+export type ClassState = 'coming' | 'here' | 'unchecked' | 'offline' | 'failed';
 
 /** One that is open here is read as it is here: a change to it shows at once. */
 const listed = () => layer().classes.read();
@@ -28,12 +56,14 @@ export const readClassProblem = (classId: ClassId): NotRead | null =>
 
 /** An id never changes here. */
 export const firstIdOf = (classId: ClassId): string => classId;
+
 export const classIdNow = (classId: ClassId): ClassId => classId;
 
 /** Whether it has been read, from this device or the server. */
 export const isClassRead = (classId: ClassId): boolean => isHere(classId);
 
 const toldOf = new Map<ClassId, ClassState>();
+
 export const tellClassState = (classId: ClassId, state: ClassState): void => void toldOf.set(classId, state);
 
 /** What is on this device can be marked while the server is asked, so a copy that nothing is wrong with is `here`. */

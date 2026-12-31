@@ -1,20 +1,53 @@
 // Making an assessment: what the form offers and starts with, and creating it.
-import type { AlsoNew, Created, FormStart, Rubric } from '../data-api/newAssessment.ts';
 import { addedAssessmentTypes, courseOffersDibels } from '../shared/constants.ts';
 import { may } from './access.ts';
-import { formScoring, pieceFrom, storedFrom } from './assessmentFields.ts';
 import type { NewAssessment, NewScoring } from './assessmentFields.ts';
+import { formScoring, pieceFrom, storedFrom } from './assessmentFields.ts';
 import { readCategories } from './assessments.ts';
 import { kept } from './changes.ts';
 import { readChoosable } from './choosable.ts';
 import { readModules } from './competencies.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId, RubricId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { newestFirst } from '../layer/when.ts';
 
 export { cleanKind, CORE, KIND_LENGTH, kindName, KINDS, OLD_KINDS } from '../data-api/taskKinds.ts';
-export type { AlsoNew, CoreChoice, Created, FormStart, Rubric } from '../data-api/newAssessment.ts';
+
+/** What a new assessment starts with, from the class's last ones. */
+export interface FormStart {
+  /** Null with no work yet, or when the last was scored in a way the form doesn't offer. */
+  readonly scoring: NewScoring | null;
+  readonly lastRubricId: RubricId | null;
+  /** The class's Student Page is on, so students read the title, the description and the dates. */
+  readonly studentsSee: boolean;
+  /** The kinds of task the teacher has added in this class. */
+  readonly ownKinds: readonly string[];
+}
+
+export interface Rubric {
+  readonly id: RubricId;
+  readonly name: string;
+  readonly criteria: number;
+  /** The competencies it scores, which the assessment then has. Null when it scores none. */
+  readonly competencyIds: readonly CompetencyId[] | null;
+}
+
+export interface CoreChoice {
+  readonly code: string;
+  readonly name: string;
+  readonly colour: string;
+}
+
+/** 'not found': it names something no longer in the class. A category lost on the way would change what it counts for. */
+export type Created = 'created' | 'not allowed' | 'not found';
+
+export interface AlsoNew {
+  /** Only the teacher sees it, and it counts toward nothing, until it is assigned. */
+  readonly isDraft?: boolean;
+  /** What links it to its copies in other classes. */
+  readonly copyGroup?: string;
+}
 
 export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>
   layer()

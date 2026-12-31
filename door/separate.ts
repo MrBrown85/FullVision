@@ -1,9 +1,9 @@
 // What a student's own mark says of being graded apart from their group.
 import { toldApart } from '../layer/alone.ts';
-import { markKey } from '../layer/change.ts';
 import type { Held, MarkState } from '../layer/change.ts';
+import { markKey } from '../layer/change.ts';
 import type { Work } from '../layer/work.ts';
-import type { Cell } from '../data-api/marks.ts';
+import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 
 export const markOn = ({ classId, studentId, assessmentId }: Cell): MarkState =>

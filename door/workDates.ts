@@ -1,5 +1,4 @@
 // An assessment's dates and its Late Work: read, moved, and put back exactly.
-import type { DatesTo, WorkDates } from '../data-api/workDates.ts';
 import { settled } from '../data-api/workRules.ts';
 import type { Edit } from '../layer/change.ts';
 import { editsOf } from '../layer/things.ts';
@@ -9,7 +8,22 @@ import { layer } from './parts.ts';
 import { keepPress } from './pressed.ts';
 
 export { dayMoved, settled } from '../data-api/workRules.ts';
-export type { DatesTo, LateWork, WorkDates } from '../data-api/workDates.ts';
+
+/** What students may send after the due date. keep: yes, marked late. term: until the end of the term that holds the due
+ * date. until: until a day. stop: no. */
+export type LateWork = 'keep' | 'term' | 'until' | 'stop';
+
+/** Days as YYYY-MM-DD, '' for none. */
+export interface WorkDates {
+  readonly assigned: string;
+  readonly due: string;
+  readonly late: LateWork;
+  /** The last day, for `until`. */
+  readonly until: string;
+}
+
+/** Where each piece goes. */
+export type DatesTo = Readonly<Record<AssessmentId, WorkDates>>;
 
 /** As stored. A last day before the due date is none, as the server has it. */
 export function storedDates(classId: ClassId, id: AssessmentId): WorkDates | null {

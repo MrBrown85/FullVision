@@ -1,13 +1,21 @@
 // The parts of a class's printed report, for the sheet that says where each comes from.
 import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
-import type { ReportParts } from '../data-api/reportParts.ts';
 import { kept } from './changes.ts';
 import { engine } from './commentEngine.ts';
 import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { keptSetup } from './reportSetup.ts';
 
-export type { ReportParts } from '../data-api/reportParts.ts';
+interface ReportPart {
+  readonly key: string;
+  /** As it prints: the teacher's own name for it, when they gave one. */
+  readonly name: string;
+}
+
+export interface ReportParts {
+  readonly on: readonly ReportPart[];
+  readonly off: readonly ReportPart[];
+}
 
 const partsOf = (rows: unknown): ReportParts['on'] =>
   listOf(rows)

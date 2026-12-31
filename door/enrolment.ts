@@ -1,5 +1,4 @@
 // Who is in a class: adding a student, withdrawing one and putting one back.
-import type { NewStudent, Withdrawn } from '../data-api/enrolment.ts';
 import { fullName } from '../shared/data-utilities.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
@@ -7,7 +6,27 @@ import type { StudentRefusal } from './classStudents.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { NewStudent, Withdrawn } from '../data-api/enrolment.ts';
+/** What Add Student asks. Only the first name is needed. */
+export interface NewStudent {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly preferred: string;
+  readonly pronouns: string;
+  readonly number: string;
+  /** As 2012-03-04, or ''. */
+  readonly born: string;
+  /** The Ministry's codes, and ELL. */
+  readonly codes: readonly string[];
+}
+
+export interface Withdrawn {
+  readonly id: StudentId;
+  /** "Rowan Fairweather" */
+  readonly name: string;
+  readonly number: string;
+  /** When, as the server or this device wrote it. '' when not known. */
+  readonly when: string;
+}
 
 /** What Add Student asks, as the layer keeps it. */
 export const newRow = ({ firstName, lastName, preferred, pronouns, number, born, codes }: NewStudent) => ({

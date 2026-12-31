@@ -1,5 +1,5 @@
 // What Unsubmit asks first: what goes, who can send it again, and what stays.
-import type { UnsubmitAsk } from '../data-api/handIn.ts';
+import type { UnsubmitAsk } from './handIn.ts';
 import type { Handin } from './sentWork.ts';
 import { originalOf, pagesIn } from './whatCame.ts';
 

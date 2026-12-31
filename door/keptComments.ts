@@ -1,6 +1,5 @@
 // The Comment Bank: the comments a teacher keeps on a rubric, for each criterion and for the Overall Comment. A kept
 // comment can hold a blank where the student's first name goes.
-import type { keepComment as keepToday, KeptComment, LastComment } from '../data-api/keptComments.ts';
 import { displayNameFirst } from '../shared/data-utilities.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
 import { may } from './access.ts';
@@ -8,11 +7,27 @@ import { kept, keptForStudent } from './changes.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
 import { toRowId } from './ids.ts';
 import { readMarked } from './marking.ts';
+import type { Saved } from './marks.ts';
 import { readMark } from './marks.ts';
 import { layer } from './parts.ts';
 import { rubricOf } from './rubricOf.ts';
 
-export type { KeptComment, LastComment } from '../data-api/keptComments.ts';
+export interface KeptComment {
+  /** The key of the level it was kept at, on the rubric's own levels. 0 on an overall comment. */
+  readonly level: number;
+  readonly words: string;
+  /** How many students in the class have it, on any work with this rubric. */
+  readonly count: number;
+}
+
+export interface LastComment {
+  /** The work it was on. */
+  readonly title: string;
+  readonly words: string;
+}
+
+/** full: 40 are kept there. */
+type Kept = Saved | { readonly saved: false; readonly why: 'full' };
 
 /** How long a kept comment can be. */
 export const LONGEST_KEPT = RubricComments.MAX_TEXT;
@@ -90,7 +105,7 @@ export function keepComment(
   rowId: RowId | null,
   level: number,
   words: string,
-): ReturnType<typeof keepToday> {
+): Kept {
   if (!may(classId, 'edit')) return { saved: false, why: 'not allowed' };
   const { things, rubrics } = layer();
   const id = rubricOf(classId, assessmentId)?.id;

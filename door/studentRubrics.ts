@@ -1,5 +1,4 @@
 // How one student did on each criterion of a rubric, over every assessment that used it, the oldest first.
-import type { RubricLevels } from '../data-api/studentRubrics.ts';
 import { averageOnRow, levelOnRow } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
@@ -7,14 +6,34 @@ import { stepNearest } from '../layer/grades/scale.ts';
 import { levelText, stepText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
+import type { CompetencyLevel, CompetencyStanding } from './competencyLevels.ts';
 import { levelIn, movedIn } from './competencyLevels.ts';
-import type { ClassId, StudentId } from './ids.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { readPieceGroups } from './pieceGroups.ts';
 import type { WorkRubric } from './rubricOf.ts';
 import { rubricOf } from './rubricOf.ts';
+import type { Shown } from './grades.ts';
 
-export type * from '../data-api/studentRubrics.ts';
+interface RubricCell extends Shown {
+  /** The level as the class shows it: "3.3 · 82%". '' when it wasn't scored. */
+  readonly full: string;
+}
+
+interface CriterionRow {
+  readonly name: string;
+  /** In the order of `pieces`. */
+  readonly cells: readonly RubricCell[];
+  readonly moved: CompetencyStanding['moved'];
+  readonly average: CompetencyLevel;
+}
+
+export interface RubricLevels {
+  readonly id: string;
+  readonly name: string;
+  readonly pieces: readonly { readonly id: AssessmentId; readonly title: string; readonly date: string }[];
+  readonly criteria: readonly CriterionRow[];
+}
 
 function criterionOf(
   grades: Grades,

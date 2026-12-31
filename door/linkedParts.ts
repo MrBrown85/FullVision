@@ -1,12 +1,11 @@
 // What a change to linked work is made of: each thing the form fills in, as words that mean the same in any class and as
 // the other class keeps it; and where the copies are.
 import type { Fields as Opaque } from '../data-api/check.ts';
-import type { Part } from '../data-api/linkedParts.ts';
 import type { Fields } from '../layer/fields.ts';
 import { formatFactor } from '../shared/constants.ts';
 import { formatShortDate } from '../shared/data-utilities.ts';
-import { formScoring, pieceFrom } from './assessmentFields.ts';
 import type { NewScoring } from './assessmentFields.ts';
+import { formScoring, pieceFrom } from './assessmentFields.ts';
 import { readCategories } from './assessments.ts';
 import { readModules } from './competencies.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
@@ -17,7 +16,17 @@ import { readOtherClasses } from './otherClasses.ts';
 import { layer } from './parts.ts';
 import { lookInClass } from './rubricElsewhere.ts';
 
-export type { Part } from '../data-api/linkedParts.ts';
+/** One thing the form fills in, as words that mean the same in any class, and as the other class would store it. */
+export interface Part {
+  /** What a copy that changed it for itself keeps: "Its own due date stays as it is." */
+  readonly name: string;
+  /** `after`: the first class's work as the change leaves it, which can decide what of a piece is compared. */
+  readonly inWords: (classId: ClassId, piece: Opaque, after: Opaque) => string;
+  /** Null when the other class can't take it. */
+  readonly there: (from: ClassId, after: Opaque, to: ClassId) => Opaque | null;
+  /** What the change is, in the other class's words. */
+  readonly says: (to: ClassId, after: Opaque) => string;
+}
 
 type Piece = Fields<'assessment'>;
 
@@ -52,10 +61,13 @@ const part = ({ name, inWords, there, says }: Told): Part => ({
 });
 
 const day = (value: string | null): string => (value ? formatShortDate(value) : 'none');
+
 const nameIn = (list: readonly { readonly id: string; readonly name: string }[], id: string | null): string =>
   list.find(each => each.id === id)?.name ?? '';
+
 const named = (classId: ClassId, { competencies }: Piece): readonly string[] =>
   tagsOf(classId).flatMap(({ id, label }) => (competencies.some(own => own === id) ? label : []));
+
 const pointsOf = ({ scoring, outOf }: Piece): string => (scoring === 'points' ? String(outOf) : '');
 
 const SCORING: Readonly<Record<NewScoring, string>> = {

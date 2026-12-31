@@ -1,5 +1,5 @@
 // What is in a hand-in: its pages, its writing, and the document it was handed in as.
-import type { KeptWorkFile, WorkLink } from '../data-api/workFiles.ts';
+import type { KeptWorkFile, WorkLink } from './workFiles.ts';
 import { KeptFile } from '../shared/kept-file.ts';
 import type { Handin } from './sentWork.ts';
 

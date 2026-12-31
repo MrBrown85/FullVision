@@ -1,20 +1,54 @@
 // Copy Grading Setup: what a class's setup is, whose grades it would change in another class, and copying it there. The
 // classes are not linked afterwards, and no score changes.
-import type { ClassToCopy, SetupCopy, SetupPart, SetupToCopy } from '../data-api/copySetup.ts';
 import type { Fields } from '../layer/fields.ts';
 import type { Edits } from './asIf.ts';
 import { classEdits, saveEdits } from './asIf.ts';
 import { kept } from './changes.ts';
+import type { Term } from './classes.ts';
 import { readOtherClasses, readTerms } from './classes.ts';
 import type { GradeMove } from './classMoves.ts';
 import { gradeMoves } from './classMoves.ts';
+import type { GradingSetup } from './gradingSetup.ts';
 import { readGradingSetup } from './gradingSetup.ts';
 import type { ClassId } from './ids.ts';
 import { bring, isHere } from './open.ts';
 import { layer } from './parts.ts';
+import type { CategorizedWork, PercentSetup, WeightedCategory } from './percentSetup.ts';
 import { categoryEdits, readPercentSetup } from './percentSetup.ts';
 
-export type * from '../data-api/copySetup.ts';
+export type SetupPart =
+  | 'gradingSystem'
+  | 'categories'
+  | 'calcMethod'
+  | 'gradingScale'
+  | 'roundPercent'
+  | 'levelOrder'
+  | 'lateWorkPolicy'
+  | 'reportingTerms';
+
+/** All of a class's grading setup that can be copied. */
+export interface SetupToCopy extends GradingSetup, PercentSetup {
+  readonly areFoldersOne: boolean;
+  readonly lateWork: string;
+  readonly terms: readonly Term[];
+}
+
+/** What is copied into one class. */
+export interface SetupCopy {
+  readonly from: ClassId;
+  readonly to: ClassId;
+  readonly parts: readonly SetupPart[];
+  /** Its new list, when that is copied: a category it has already keeps its id, so its work stays in it. */
+  readonly categories: readonly WeightedCategory[];
+  /** Categories that go once their work has moved. */
+  readonly removed: readonly WeightedCategory[];
+  readonly moves: readonly CategorizedWork[];
+}
+
+export interface ClassToCopy {
+  readonly id: ClassId;
+  readonly name: string;
+}
 
 const rowOf = (classId: ClassId) => layer().things.read(classId, 'class', classId);
 

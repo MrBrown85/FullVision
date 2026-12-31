@@ -1,13 +1,36 @@
 // What a student handed in besides pages and writing: a file read in its own app, the Word file a writing came from, and
 // a link. A file is only ever saved to the device, never shown.
-import type { Cell } from '../data-api/marks.ts';
-import type { FileToSave } from '../data-api/workFiles.ts';
+import type { Cell } from './marks.ts';
 import { readAssessment } from './assessments.ts';
 import type { ClassId, HandInId } from './ids.ts';
 import { layer } from './parts.ts';
 import { kindOf, originalIn } from './whatCame.ts';
 
-export type { FileToSave, KeptWorkFile, WorkLink } from '../data-api/workFiles.ts';
+/** A Pages, Keynote, Numbers, Excel, PowerPoint or old Word file. */
+export interface KeptWorkFile {
+  readonly id: HandInId;
+  /** "Pages File". */
+  readonly what: string;
+  /** The app it is read in: "Pages". */
+  readonly app: string;
+  /** "Download the Pages File". */
+  readonly button: string;
+}
+
+export interface WorkLink {
+  readonly name: string;
+  readonly address: string;
+  /** "docs.google.com". */
+  readonly site: string;
+}
+
+/** Where a file can be saved from, for a minute, and what to call it. */
+export interface FileToSave {
+  readonly address: string;
+  readonly name: string;
+  /** It is held in this page: let it go once it is saved. */
+  readonly isHere: boolean;
+}
 
 const sentIn = (classId: ClassId, id: HandInId) => {
   const { things } = layer();

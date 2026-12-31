@@ -1,7 +1,7 @@
 // Download Records: a withdrawn student's scores and observations as a CSV, from what the class keeps of them.
-import type { BackupFile } from '../data-api/backup.ts';
-import { markKey } from '../layer/change.ts';
+import type { BackupFile } from './backup.ts';
 import type { Held } from '../layer/change.ts';
+import { markKey } from '../layer/change.ts';
 import { given, scoreIn } from '../layer/grades/marked.ts';
 import { pointsText, stepText } from '../layer/grades/words.ts';
 import { amount, isOn, number, text } from '../layer/reads.ts';

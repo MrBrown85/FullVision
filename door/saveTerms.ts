@@ -1,5 +1,4 @@
 // Saving reporting terms, to one class or to several, and what a new set of them would change.
-import type { SavedReports, TermsAnswer, TermsPlan, TermsRefusal } from '../data-api/saveTerms.ts';
 import { isSame } from '../data-api/same.ts';
 import { may } from './access.ts';
 import type { Edits } from './asIf.ts';
@@ -12,7 +11,41 @@ import { layer } from './parts.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms, termsError } from './termDates.ts';
 
-export type * from '../data-api/saveTerms.ts';
+/** What was asked of the teacher before a save: whose grades each class said the terms would change. */
+export interface TermsPlan {
+  readonly terms: readonly TermDates[];
+  /** The class itself, then each in Also Use In. */
+  readonly classes: readonly PlannedClass[];
+}
+
+interface PlannedClass {
+  readonly classId: ClassId;
+  /** Null when it couldn't be loaded, so nothing can be said of its grades. It isn't saved. */
+  readonly moves: readonly GradeMove[] | null;
+}
+
+/** not allowed: it isn't theirs to change. not loaded: it couldn't be read. not taken: the terms have a problem (`termsError`). not tried: the class itself wasn't saved. */
+export type TermsRefusal = 'not allowed' | 'not loaded' | 'not taken' | 'not tried';
+
+interface NotSaved {
+  readonly classId: ClassId;
+  readonly why: TermsRefusal;
+  /** What is wrong with the terms, when they were not taken: "Term 1 and Term 2 overlap." */
+  readonly problem?: string;
+}
+
+export interface TermsAnswer {
+  readonly saved: readonly ClassId[];
+  readonly notSaved: readonly NotSaved[];
+  /** Nothing was saved: grades changed since the question. Ask again with this. */
+  readonly askAgain: TermsPlan | null;
+}
+
+/** How many of a report's questionnaires are saved. They stay with its number, whatever its dates. */
+export interface SavedReports {
+  readonly report: number;
+  readonly count: number;
+}
 
 const editsFor = (classId: ClassId, terms: readonly TermDates[]): Edits =>
   classEdits(classId, { terms: numberTerms(terms) });

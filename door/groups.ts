@@ -1,6 +1,5 @@
 // Work done in pairs or groups: whose grade is given together.
-import type { Cell } from '../data-api/marks.ts';
-import type { GradeUnit } from '../data-api/groups.ts';
+import type { Cell } from './marks.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
@@ -8,7 +7,15 @@ import { layer } from './parts.ts';
 import { isSeparate, markOn, rowsSeparate } from './separate.ts';
 import { everyone } from './students.ts';
 
-export type { GradeUnit } from '../data-api/groups.ts';
+/** One grade to give: a group's, or a student's own. */
+export interface GradeUnit {
+  /** Whose mark shows it. A group's is the first member's who isn't Missing or Excused, and saving it saves them all. */
+  readonly studentId: StudentId;
+  /** "Group 1", '' for a student on their own. */
+  readonly group: string;
+  /** Everyone the grade goes to. */
+  readonly members: readonly StudentId[];
+}
 
 interface Group {
   /** "Group 1". */

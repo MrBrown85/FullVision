@@ -1,7 +1,7 @@
 // Work the teacher puts in for a student, or takes back out: files, paper, and Unsubmit.
-import type { PaperLevel, UnsubmitAsk } from '../data-api/handIn.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
-import type { Cell, LevelNumber, Saved } from '../data-api/marks.ts';
+import type { Cell, LevelNumber, Saved } from './marks.ts';
+import { giveTo, readMark, refusal, rowAt } from './marks.ts';
 import { hashOf } from '../layer/hash.ts';
 import { signOn } from '../layer/grades/scale.ts';
 import { displayNameFirst } from '../shared/data-utilities.ts';
@@ -10,7 +10,6 @@ import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { readMarking } from './marking.ts';
-import { giveTo, readMark, refusal, rowAt } from './marks.ts';
 import { layer } from './parts.ts';
 import { levelsInOrder } from './results.ts';
 import type { Handin } from './sentWork.ts';
@@ -19,19 +18,35 @@ import { undoably } from './typed.ts';
 import { askFor } from './unsubmitWords.ts';
 import { pagesIn } from './whatCame.ts';
 
-export type { PaperLevel, UnsubmitAsk } from '../data-api/handIn.ts';
+/** A level Set To offers. */
+export interface PaperLevel {
+  readonly level: LevelNumber;
+  readonly name: string;
+}
+
+/** What Unsubmit asks first. */
+export interface UnsubmitAsk {
+  readonly title: string;
+  readonly message: string;
+  /** Photos, links or a file would be gone for good. */
+  readonly isDanger: boolean;
+}
 
 const FAILED = "The photos couldn't be kept. Try again.";
+
 const WHY = {
   'already in': 'already_sent',
   'nothing in': 'nothing_sent',
   'on paper': 'on_paper',
   'too many pages': 'too_many_pages',
 } as const;
+
 const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
 type Handins = ReturnType<typeof layer>['handins'];
+
 type NewFile = Parameters<Handins['add']>[2][number];
+
 type How = Parameters<Handins['add']>[3];
 
 function pageOf(made: unknown): readonly NewFile[] {

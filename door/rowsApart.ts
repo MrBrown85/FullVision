@@ -1,5 +1,4 @@
 // Which rows of a pair's or group's work are each student's own (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
-import type { RowsApart } from '../data-api/rowsApart.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import { keyOf } from './classGrades.ts';
@@ -8,7 +7,15 @@ import type { Cell } from './marks.ts';
 import { layer } from './parts.ts';
 import { rowsSeparate } from './separate.ts';
 
-export type { RowsApart } from '../data-api/rowsApart.ts';
+/** Whose own some rows are. */
+export interface RowsApart {
+  /** The rows can't be told apart: the rubric hasn't come. Nothing may be graded until they can. */
+  readonly isUnknown: boolean;
+  /** Graded for each student. */
+  readonly each: readonly RowId[];
+  /** The rows of the group's each student is apart on. */
+  readonly apart: Readonly<Record<StudentId, readonly RowId[]>>;
+}
 
 /** Null when every row is the whole group's. */
 export const readRowsApart = kept((classId: ClassId, assessmentId: AssessmentId): RowsApart | null => {

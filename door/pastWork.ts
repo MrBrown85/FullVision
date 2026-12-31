@@ -1,16 +1,31 @@
 // The teacher's own work in every class, to start a new assessment from. Choosing one saves nothing.
-import type { PastStart, PastWork } from '../data-api/pastWork.ts';
+import type { NewAssessment, NewScoring } from './assessmentFields.ts';
 import { formScoring, readWork } from './assessmentFields.ts';
 import { kept } from './changes.ts';
 import { readChoosable } from './choosable.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
+import type { AssessmentId, ClassId, CompetencyId } from './ids.ts';
 import { toLinkedTagId } from './ids.ts';
 import { matchTags } from './matching.ts';
 import { layer } from './parts.ts';
 import { clonedTo } from './rubricElsewhere.ts';
+import type { WholeRubric } from './wholeRubric.ts';
 import { freeName, readWholeRubric } from './wholeRubric.ts';
 
-export type { PastStart, PastWork } from '../data-api/pastWork.ts';
+export interface PastWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+  /** YYYY-MM-DD, or ''. */
+  readonly assigned: string;
+  readonly scoring: NewScoring;
+  readonly outOf: number;
+}
+
+export interface PastStart {
+  readonly work: NewAssessment;
+  readonly competencyIds: readonly CompetencyId[];
+  /** A copy of its rubric, from another class. */
+  readonly rubric: WholeRubric | null;
+}
 
 const USUAL_TOTAL = 100;
 

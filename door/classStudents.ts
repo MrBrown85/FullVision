@@ -1,11 +1,4 @@
 // Class Settings' Students tab: each student as the table shows them, and what is typed there.
-import type {
-  StudentDetail,
-  StudentDetails,
-  StudentRefusal,
-  StudentRow,
-  StudentSort,
-} from '../data-api/classStudents.ts';
 import type { Fields } from '../layer/fields.ts';
 import { isSame } from '../layer/change.ts';
 import { fullName } from '../shared/data-utilities.ts';
@@ -13,14 +6,70 @@ import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
+import type { Designation } from './students.ts';
 import { rowsByName, toDesignations } from './students.ts';
+import { fieldsOf, textOf } from '../data-api/check.ts';
+import { BC_DESIGNATIONS, PRONOUNS_OPTIONS, SUPPORT_FLAGS } from '../shared/constants.ts';
 
-export { readCodes, readDesignations, readPronouns } from '../data-api/classStudents.ts';
-export type * from '../data-api/classStudents.ts';
+export type StudentDetail = 'lastName' | 'firstName' | 'preferred' | 'pronouns' | 'number' | 'born';
+
+export type StudentSort = 'lastName' | 'firstName';
+
+/** 'not saved': the student is not in the class, or its list can't be read whole. */
+export type StudentRefusal = 'not allowed' | 'blank first name' | 'not saved';
+
+export interface StudentRow {
+  readonly id: StudentId;
+  /** The row's own name, which stays when the server names a new student (rowKeyOf). */
+  readonly key: string;
+  /** "Rowan Fairweather": the first name, then the last. */
+  readonly fullName: string;
+  readonly lastName: string;
+  readonly firstName: string;
+  readonly preferred: string;
+  readonly pronouns: string;
+  readonly number: string;
+  /** The day they were born, as 2012-03-04. '' when not set. */
+  readonly born: string;
+  /** The Ministry's, in the order they were given. */
+  readonly designations: readonly Designation[];
+  readonly ell: boolean;
+}
+
+/** The Ministry's. */
+export const readDesignations = kept((): readonly Designation[] => toDesignations(Object.keys(BC_DESIGNATIONS)));
+
+/** The listed ones. Any other words can be typed. */
+export const readPronouns = (): readonly string[] => PRONOUNS_OPTIONS;
+
+/** All of a student's details at once, as Edit Student has them. `codes`: their designations and language supports. */
+export interface StudentDetails extends Readonly<Record<StudentDetail, string>> {
+  readonly codes: readonly string[];
+}
+
+/** A support flag or a designation there is to give, with what it means. */
+export interface GivenCode {
+  readonly code: string;
+  readonly name: string;
+  readonly about: string;
+}
+
+const codesIn = (all: Readonly<Record<string, unknown>>): readonly GivenCode[] =>
+  Object.entries(all).map(([code, value]) => {
+    const { name, desc } = fieldsOf(value);
+    return { code, name: textOf(name), about: textOf(desc) };
+  });
+
+/** The language supports, and the Ministry's designations. */
+export const readCodes = kept(() => ({
+  supports: codesIn(SUPPORT_FLAGS),
+  designations: codesIn(BC_DESIGNATIONS),
+}));
 
 const ELL = 'ELL';
 
 type Row = ReturnType<typeof rowsByName>[number];
+
 type Kept = Partial<Fields<'person'> & Pick<Fields<'student'>, 'designations'>>;
 
 /** What is typed about a student, and where the layer keeps each. */

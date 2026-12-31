@@ -1,6 +1,5 @@
 // One student's work over the year so far, a line for each assessment: its score as they read it, its status, and where
 // the missing work leaves their grade. Grades not returned yet are among them: this is the teacher's page.
-import type { CourseLetter, StudentOutlook, StudentPiece } from '../data-api/studentPieces.ts';
 import { cellOf } from '../layer/grades/cell.ts';
 import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
@@ -8,6 +7,7 @@ import { pointsPercent } from '../layer/grades/scale.ts';
 import { NONE as NO_LEVEL, percentText, pointsText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
+import type { CompetencyLevel } from './competencyLevels.ts';
 import { levelOf } from './competencyLevels.ts';
 import { readCellShown } from './grades.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
@@ -15,7 +15,58 @@ import { outlookOf } from './outlook.ts';
 import { layer } from './parts.ts';
 import { workStateOf } from './waiting.ts';
 
-export type * from '../data-api/studentPieces.ts';
+export type PieceStatus = 'missing' | 'excused' | 'late';
+
+export interface StudentPiece {
+  readonly id: AssessmentId;
+  readonly title: string;
+  readonly description: string;
+  /** Days as "2026-10-16", '' when not set. `wasDue` is the due day, or with none the day of the work. */
+  readonly date: string;
+  readonly due: string;
+  readonly wasDue: string;
+  readonly status: PieceStatus | null;
+  /** It has a score, whatever its status. */
+  readonly isScored: boolean;
+  /** "81%", "3+", "✓". '' with no score. */
+  readonly score: string;
+  /** "65 / 80", for points. */
+  readonly points: string;
+  readonly level: number;
+  /** It counts toward the grade: not work whose category is worth nothing. */
+  readonly counts: boolean;
+  /** The percent handing it in adds, once it is missing. 0 when that can't be told. */
+  readonly gain: number;
+  /** '' in a class with no categories. */
+  readonly category: string;
+  /** The competencies it gave a score on. */
+  readonly competencyIds: readonly CompetencyId[];
+}
+
+/** "B" and "78%". */
+export interface CourseLetter {
+  readonly letter: string;
+  readonly percent: string;
+  /** The percent itself, to place it on a chart. */
+  readonly value: number;
+}
+
+export interface StudentOutlook {
+  /** Null in a Proficiency class, and with nothing to give one. */
+  readonly now: CourseLetter | null;
+  readonly level: CompetencyLevel;
+  /** A Letter class shows no level. */
+  readonly showsLevel: boolean;
+  /** The grade with all the missing work in, when that would raise it, and how much less it is now, in percent. */
+  readonly withAll: (CourseLetter & { readonly cost: number }) | null;
+  /** Work is missing, and too little is assessed to say where the grade is headed. */
+  readonly isThin: boolean;
+  readonly assigned: number;
+  readonly assessed: number;
+  readonly missing: number;
+  /** Those assigned, less the missing and any it is known that nothing has come in for. */
+  readonly handedIn: number;
+}
 
 const outlookIn = kept((classId: ClassId, studentId: StudentId) => {
   const grades = classGrades(classId);

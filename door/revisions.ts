@@ -1,8 +1,9 @@
 // Another try at a piece of work: asking for it, taking that back, and what the first one was given. The student keeps the
 // first grade until the new one is returned.
-import type { Cell } from '../data-api/marks.ts';
-import type { Marking } from '../data-api/marking.ts';
-import type { Revision, RevisionAsk, RevisionResult, RevisionRow } from '../data-api/revisions.ts';
+import type { Cell } from './marks.ts';
+import { readMark } from './marks.ts';
+import type { Marking } from './marking.ts';
+import { readMarking } from './marking.ts';
 import type { Held } from '../layer/change.ts';
 import { givenOn } from '../layer/grades/cell.ts';
 import type { Marked } from '../layer/grades/marked.ts';
@@ -18,18 +19,63 @@ import { kept } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';
 import { keyOf, onPiece } from './classGrades.ts';
 import { gradedWith } from './groups.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { readMarking } from './marking.ts';
-import { readMark } from './marks.ts';
+import type { AssessmentId, ClassId, StudentId, RowId } from './ids.ts';
 import { isTakingBack, keepReturned, readReturnState, takeBackNow } from './returns.ts';
-import { againOf } from './sentWork.ts';
 import type { Again } from './sentWork.ts';
+import { againOf } from './sentWork.ts';
 import { isDraft, returning, revisionState, takesRevisions } from './standing.ts';
 import { shortDay } from './waiting.ts';
 
-export type { Revision, RevisionAsk, RevisionResult, RevisionRow } from '../data-api/revisions.ts';
+/** open: asked for, and nothing in. in: in, and not graded yet. grading: its grade is a draft. returned: done. */
+type RevisionStands = 'open' | 'in' | 'grading' | 'returned';
+
+/** One criterion's or competency's level on each try, in words. '' for none. */
+export interface RevisionRow {
+  readonly rowId: RowId;
+  readonly name: string;
+  readonly before: string;
+  /** The level's own key (Marking.levels). Null for none. */
+  readonly beforeKey: number | null;
+  readonly after: string;
+  /** Asked about, and not graded again yet. */
+  readonly isToPick: boolean;
+}
+
+export interface Revision {
+  readonly stands: RevisionStands;
+  /** "Tue, Nov 10". '' for no day. */
+  readonly reviseBy: string;
+  readonly asked: string;
+  readonly note: string;
+  /** "Nov 9". '' until it is in. */
+  readonly day: string;
+  /** Days it came before Revise By, or after it when below 0. Null with no day to hold it to. */
+  readonly daysEarly: number | null;
+  /** "Oct 30": the first try's. '' when it isn't known. */
+  readonly firstDay: string;
+  readonly rows: readonly RevisionRow[];
+  /** The whole grade on each, once the new one is graded. */
+  readonly result: RevisionResult | null;
+}
+
+export interface RevisionResult {
+  readonly before: string;
+  readonly after: string;
+  /** The student can't see the new one yet. */
+  readonly isDraft: boolean;
+}
+
+/** What is asked for. */
+export interface RevisionAsk {
+  readonly whatToFix: string;
+  /** "2026-11-10", or ''. */
+  readonly reviseBy: string;
+  /** Only this row, or null for the whole piece. */
+  readonly rowId: RowId | null;
+}
 
 const LONGEST = 2000;
+
 const at = ({ studentId, assessmentId }: Cell) => ({ student: studentId, work: assessmentId });
 
 /** "Tue, Nov 10". '' for no day. */
@@ -90,6 +136,7 @@ const resultOf = (cell: Cell, { asked }: Again): RevisionResult | null =>
   }));
 
 const STANDS = { open: 'open', sent: 'in', grading: 'grading', returned: 'returned' } as const;
+
 const DAY = 86_400_000;
 
 /** Null where nothing was asked for, or where Missing or Excused shows in its place. */

@@ -1,15 +1,31 @@
 // Import Roster: saving what a teacher ticked in a class list, and taking back the students it added.
-import type { RosterChange, RosterImport } from '../data-api/importRoster.ts';
 import { withFirstName } from '../layer/students.ts';
 import { isHere } from '../layer/things.ts';
 import { may } from './access.ts';
 import { readCards } from './cards.ts';
 import { readStudentDetails, saveStudentDetails } from './classStudents.ts';
+import type { NewStudent } from './enrolment.ts';
 import { newRow } from './enrolment.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type * from '../data-api/importRoster.ts';
+/** What the file changes about a student already in the class. A detail it doesn't have is not here. */
+export interface RosterChange {
+  readonly id: StudentId;
+  readonly details: Readonly<
+    Partial<Record<'firstName' | 'lastName' | 'preferred' | 'pronouns' | 'number' | 'born', string>>
+  >;
+  /** Added to those they have. */
+  readonly codes: readonly string[];
+}
+
+export interface RosterImport {
+  readonly added: readonly NewStudent[];
+  readonly changed: readonly RosterChange[];
+  /** Withdrawn ones who come back, with every score. */
+  readonly returned: readonly StudentId[];
+  readonly withdrawn: readonly StudentId[];
+}
 
 function saveChange(classId: ClassId, { id, details, codes }: RosterChange): void {
   const was = readStudentDetails(classId, id);

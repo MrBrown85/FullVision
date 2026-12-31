@@ -1,17 +1,28 @@
 // Deleting an assessment into the class's Recently Deleted, and putting it back with every score, comment, hand-in and
 // linked observation it had (docs/decisions/2026-12-17-recently-deleted.md).
-import type { DeletedWork } from '../data-api/recentlyDeleted.ts';
 import { remember } from '../data-api/undo.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export type { DeletedWork } from '../data-api/recentlyDeleted.ts';
+export interface DeletedWork {
+  readonly id: AssessmentId;
+  readonly title: string;
+  /** The moment, by which Delete Forever takes only the one listed. */
+  readonly deletedAt: string;
+  readonly goneAfter: string;
+  /** "Dec 16" */
+  readonly day: string;
+  /** "27 days left" */
+  readonly left: string;
+}
 
 const DAY = 86_400_000;
+
 /** How long one stays there. */
 const KEPT = 30 * DAY;
+
 const SHORT = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 
 /** "Dec 16" */

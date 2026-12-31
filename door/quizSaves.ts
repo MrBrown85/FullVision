@@ -2,18 +2,17 @@
 // quizQuestions.ts, quizConfirm.ts in data-api/, which serve both layers); this only keeps.
 import type { Fields } from '../data-api/check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from '../data-api/check.ts';
-import type { AnswerAt, QuestionAt, Reason } from '../data-api/quizSaves.ts';
 import type { AnswerNote } from '../data-api/quizMarks.ts';
-import { isSame, markKey, partKey } from '../layer/change.ts';
 import type { Json } from '../layer/change.ts';
+import { isSame, markKey, partKey } from '../layer/change.ts';
 import type { TryId } from '../layer/ids.ts';
 import { isWithheld } from '../layer/limits.ts';
-import { confirmOf } from '../layer/tries.ts';
 import type { Confirmed } from '../layer/tries.ts';
+import { confirmOf } from '../layer/tries.ts';
 import { fieldIn } from '../layer/view.ts';
 import { quizAsk } from '../shared/quiz-ask.ts';
 import { noteChoice } from './changes.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import type { AssessmentId, ClassId, StudentId, AttemptId, QuestionId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
 import type { Cell, LevelNumber } from './marks.ts';
 import { layer } from './parts.ts';
@@ -21,13 +20,30 @@ import { turnBack } from './pressed.ts';
 import { readToReturn } from './returns.ts';
 import { holdsGrades } from './standing.ts';
 
-export type * from '../data-api/quizSaves.ts';
+/** One answer: whose try, and which question. */
+export interface AnswerAt {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  readonly attemptId: AttemptId;
+  readonly questionId: QuestionId;
+}
+
+export interface QuestionAt {
+  readonly classId: ClassId;
+  readonly assessmentId: AssessmentId;
+  readonly questionId: QuestionId;
+}
+
+/** changed: points of this student's own. answer: points for the answer, whoever gave it. out: it doesn't count for them. */
+export type Reason = 'changed' | 'answer' | 'out';
 
 type Tries = ReturnType<typeof layer>['tries'];
+
 type Answer = Parameters<Tries['assess']>[1];
 
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the id door/quizModel.ts gave the page
 const toTryId = (id: unknown): TryId => textOf(id) as TryId;
+
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it came from the layer, as plain data
 const toJson = (put: unknown): Json => put as Json;
 
@@ -37,6 +53,7 @@ function answerOf({ classId, attemptId, questionId }: AnswerAt): Answer | null {
   const student = layer().things.read(classId, 'try', id)?.student;
   return student ? { student, try: id, question: questionId } : null;
 }
+
 const onAnswer = (at: AnswerAt, keep: (tries: Tries, answer: Answer) => unknown): unknown => {
   const answer = answerOf(at);
   return answer && keep(layer().tries, answer);
@@ -45,6 +62,7 @@ const onAnswer = (at: AnswerAt, keep: (tries: Tries, answer: Answer) => unknown)
 /** Points for an answer the key can't mark, or null. */
 export const keepPoints = (at: AnswerAt, points: number | null): unknown =>
   onAnswer(at, (tries, answer) => tries.assess(at.classId, answer, points === null ? null : { points }));
+
 export const keepLevel = (at: AnswerAt, level: LevelNumber | null): unknown =>
   onAnswer(at, (tries, answer) => tries.assess(at.classId, answer, level === null ? null : { level }));
 
@@ -52,14 +70,18 @@ export function keepReview(at: AnswerAt, reason: Reason | null, points: number |
   const put = reason === 'changed' || reason === 'answer' ? { reason, points: points ?? 0 } : reason && { reason };
   return onAnswer(at, (tries, answer) => tries.review(at.classId, answer, put));
 }
+
 export const keepNote = (at: AnswerAt, { text, onlyMe }: AnswerNote): unknown =>
   onAnswer(at, (tries, answer) => tries.remark(at.classId, answer, { text: text.trim(), onlyMe }));
 
 const placeOf = ({ studentId, assessmentId }: Cell) => ({ student: studentId, work: assessmentId });
+
 export const keepReopened = (cell: Cell): unknown => layer().tries.reopen(cell.classId, placeOf(cell));
+
 /** Nobody can send fixes after this. */
 export const keepShown = (classId: ClassId, assessmentId: AssessmentId): unknown =>
   layer().work.set(classId, assessmentId, { fixesClosed: layer().today(classId) });
+
 export const keepDay = (cell: Cell, day: string | null): unknown =>
   layer().tries.writeOn(cell.classId, placeOf(cell), day);
 

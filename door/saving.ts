@@ -1,6 +1,5 @@
 // Where the saves are: what the sync dot shows, in today's words. Problems show there and nowhere else (CLAUDE.md, rule 5).
 import { note } from '../data-api/news.ts';
-import type { Saving } from '../data-api/saving.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
 import { layer } from './parts.ts';
@@ -9,11 +8,21 @@ import { readLastAnswer, readLine, sendNow } from './sending.ts';
 import { readBefore, sendBeforeAgain } from './todaysWaiting.ts';
 
 export { hasUnsaved, keepUnsaved } from '../data-api/unsaved.ts';
+
+interface Saving {
+  /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */
+  readonly state: 'saved' | 'saving' | 'problem';
+  readonly words: string;
+}
+
 export type { Saving };
 
 const SAVED: Saving = { state: 'saved', words: 'All changes saved' };
+
 const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
+
 const NOT_SAVED = "Some changes couldn't be saved";
+
 const NOT_LOADED = "Couldn't load this class.";
 
 function problem(): string {
@@ -36,6 +45,7 @@ export const countWaiting = (): number => layer().changes.saving().waiting + lay
     was updated. Those two go by today's queue, which signing out counts for itself. */
 const isWaiting = (): boolean =>
   countWaiting() + v2Queue.queued('submit_support_report').length > 0 || readBefore() !== null;
+
 v2Queue.subscribe(() => note({ saving: true }));
 
 let last: Saving = SAVED;

@@ -1,12 +1,22 @@
 // The rubrics in the class's Recently Deleted, with the scores given on them (docs/decisions/2026-12-23-how-the-other-pages-work.md,
 // Assignments 10). Restoring an assessment there brings its rubric back too (layer/assessments.ts).
-import type { DeletedRubric } from '../data-api/deletedRubrics.ts';
 import { may } from './access.ts';
 import type { ClassId, RubricId } from './ids.ts';
 import { layer } from './parts.ts';
 import { dayDeleted, daysLeft, wentAt } from './recentlyDeleted.ts';
 
-export type { DeletedRubric } from '../data-api/deletedRubrics.ts';
+export interface DeletedRubric {
+  readonly id: RubricId;
+  readonly title: string;
+  /** The moment, by which Delete Forever takes only the one listed. */
+  readonly deletedAt: string;
+  /** "Dec 16" */
+  readonly day: string;
+  /** "27 days left" */
+  readonly left: string;
+  /** An assessment in Recently Deleted is on it, so it can't be deleted for good yet. */
+  readonly isNeeded: boolean;
+}
 
 /** Newest first. */
 export async function readDeletedRubrics(classId: ClassId): Promise<readonly DeletedRubric[]> {

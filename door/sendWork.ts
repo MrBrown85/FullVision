@@ -2,8 +2,7 @@
 // themselves. Until the server has answered nobody is told that they are in. Replace Them names the work the teacher saw,
 // so whenever it lands it can take the place of nothing else (Colin, Dec 23 2026, docs/plans/add-work-parity.md, "Faults in
 // Today's Add Work").
-import type { Cell } from '../data-api/marks.ts';
-import type { HowAdded, Sent, WhyNotAdded } from '../data-api/sendWork.ts';
+import type { Cell } from './marks.ts';
 import type { WorkPage } from '../data-api/workPages.ts';
 import { may } from './access.ts';
 import { MOST_PAGES, readWorkIn } from './addWork.ts';
@@ -12,10 +11,38 @@ import { layer } from './parts.ts';
 import { isOffline, isSignedOut } from './saving.ts';
 import { filesSent, isInStep } from './sending.ts';
 
-export type { HowAdded, Sent, WhyNotAdded } from '../data-api/sendWork.ts';
+/** new: nothing is in. add: more pages on what is in. replace: what is in is deleted. */
+export type HowAdded = 'new' | 'add' | 'replace';
+
+const REASONS = [
+  'already_sent',
+  'on_paper',
+  'too_many_pages',
+  'uploading',
+  'nothing_sent',
+  'not_found',
+  'class_full',
+  'storage_full',
+  'not_saved',
+] as const;
+
+/** Why pages were not added. not_saved: no plain reason. */
+export type WhyNotAdded = (typeof REASONS)[number];
+
+/** in: the server has taken them. going: it hasn't answered yet; `upload` asks again (`readUpload`). */
+export interface Sent {
+  readonly state: 'in' | 'going' | 'refused';
+  readonly why: WhyNotAdded | null;
+  /** For too_many_pages: how many more would fit. */
+  readonly room: number;
+  /** '' unless it is going, or is kept here to go again by itself. */
+  readonly upload: string;
+}
 
 const IN: Sent = { state: 'in', why: null, room: 0, upload: '' };
+
 const going = (upload: string): Sent => ({ state: 'going', why: null, room: 0, upload });
+
 const refused = (why: WhyNotAdded, room = 0, upload = ''): Sent => ({ state: 'refused', why, room, upload });
 
 const workIn = ({ classId, studentId, assessmentId }: Cell) => readWorkIn(classId, studentId, assessmentId);

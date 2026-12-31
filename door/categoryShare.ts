@@ -1,5 +1,4 @@
 // What an assessment being filled in would be worth: its share of its category, as the course percent counts it.
-import type { CategoryShare } from '../data-api/categoryShare.ts';
 import { pieceOf } from '../layer/grades/for-class.ts';
 import { sharesOfCategory, worthOf } from '../layer/grades/worth.ts';
 import { shareText } from '../layer/grades/words.ts';
@@ -12,7 +11,24 @@ import { toCompetencyId, toCriterionId } from './ids.ts';
 import { layer } from './parts.ts';
 import type { WholeRubric } from './wholeRubric.ts';
 
-export type { CategoryShare } from '../data-api/categoryShare.ts';
+interface SharePart {
+  /** '' for this one, before it has a title. */
+  readonly title: string;
+  readonly isThis: boolean;
+  /** From 0 to 1, for how wide to draw it. */
+  readonly size: number;
+  /** "25%" */
+  readonly words: string;
+}
+
+export type CategoryShare =
+  /** No percent is shown, or it counts toward no grade. */
+  | { readonly kind: 'none' }
+  /** The class has categories, and it has none. */
+  | { readonly kind: 'uncategorized' }
+  | { readonly kind: 'zero'; readonly category: string }
+  /** `category` is '' in a class with none: the share is then of the course percent. */
+  | { readonly kind: 'share'; readonly words: string; readonly category: string; readonly parts: readonly SharePart[] };
 
 /** "2×" */
 export const factorName = (factor: number): string => formatFactor(factor);

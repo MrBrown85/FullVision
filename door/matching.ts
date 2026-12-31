@@ -1,13 +1,20 @@
 // What one class calls the same thing as another: competencies by their words, and categories, modules and rubrics by
 // name.
-import { plain } from '../data-api/matching.ts';
-import type { Matched } from '../data-api/matching.ts';
 import type { ClassId, LinkedTagId } from './ids.ts';
 import { toLinkedTagId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export { plain, sameNamed } from '../data-api/matching.ts';
-export type { Matched } from '../data-api/matching.ts';
+export const plain = (name: string): string => name.toLowerCase().replaceAll(/\s+/g, ' ').trim();
+
+export interface Matched {
+  readonly ids: readonly LinkedTagId[];
+  /** The names of those the other class doesn't have. */
+  readonly dropped: readonly string[];
+}
+
+/** The one of these with this name. Null when there is none, or the name is ''. */
+export const sameNamed = <T extends { readonly name: string }>(list: readonly T[], name: string): T | null =>
+  (plain(name) && list.find(each => plain(each.name) === plain(name))) || null;
 
 interface Tag {
   readonly id: string;
