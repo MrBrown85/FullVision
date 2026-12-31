@@ -87,11 +87,13 @@ const readQuestions = kept((classId: ClassId): readonly Question[] | null => {
     });
 });
 
+/** What came in on a student's work, their group's too, the latest first. */
+const allIn = ({ classId, studentId, assessmentId }: Cell) =>
+  layer().handins.of(classId, { student: studentId, work: assessmentId });
+
 /** What the student handed in themselves, the latest. */
-function ownWork({ classId, studentId, assessmentId }: Cell): CameIn | null {
-  const sent = layer()
-    .handins.of(classId, { student: studentId, work: assessmentId })
-    .find(({ student }) => student === studentId);
+function ownWork({ classId, studentId }: Cell, all: ReturnType<typeof allIn>): CameIn | null {
+  const sent = all.find(({ student }) => student === studentId);
   if (!sent) return null;
   const by = sent.isByStudent ? 'student' : 'teacher';
   const photos = sent.files.filter(({ kind }) => kind === 'page').length;
@@ -110,6 +112,7 @@ function stateOf(
   cell: Cell,
   revision: ReturnType<typeof revisionState>,
   stands: ReturnType<typeof standOf>,
+  all: ReturnType<typeof allIn>,
 ): WorkState {
   const { classId, studentId, assessmentId } = cell;
   // Sent back, it is with the student, and its grade is kept.
@@ -117,7 +120,6 @@ function stateOf(
   if (quizWaiting(classId, assessmentId, studentId)) return 'toGrade';
   if (stands) return stands === 'draft' ? 'toReturn' : 'returned';
   if (!takesWork(classId, assessmentId) || layer().work.read(classId, assessmentId)?.quiz) return null;
-  const all = layer().handins.of(classId, { student: studentId, work: assessmentId });
   const hasBegun = givenNow(cell).length > 0;
   if (all.some(({ student }) => student === studentId)) return hasBegun ? null : 'toGrade';
   // A group-mate's work is the group's. Group grading leaves out a member marked Missing or Excused.
@@ -138,8 +140,9 @@ const readOwn = keptForStudent((classId: ClassId, studentId: StudentId): Readonl
     const at = { classId, studentId, assessmentId };
     const revision = revisionState(at);
     const stands = standOf(at);
-    const state = stateOf(at, revision, stands);
-    const cameIn = takesWork(classId, assessmentId) ? ownWork(at) : null;
+    const all = allIn(at);
+    const state = stateOf(at, revision, stands, all);
+    const cameIn = takesWork(classId, assessmentId) ? ownWork(at, all) : null;
     const cell = {
       draft: holds && isReturnable(at, revision, stands),
       toGrade: cameIn !== null && state === 'toGrade',

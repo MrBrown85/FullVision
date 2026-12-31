@@ -16,15 +16,15 @@ const OPENED_LATER = /\bimport\('(\.[^']+)'\)/g;
 const all = (/** @type {RegExp} */ words, /** @type {string} */ code) =>
   [...code.matchAll(words)].map(found => found[1]);
 
-/** Every style sheet the entry comes to, each once. @param {string} root @returns {string[]} */
-export function stylesOf(root) {
+/** Every file the entry comes to, in the order they are asked for. @param {string} root @returns {string[]} */
+function filesOf(root) {
   const seen = new Set();
   /** @type {string[]} */
-  const styles = [];
+  const files = [];
   const visit = (/** @type {string} */ file) => {
     if (seen.has(file) || !existsSync(file)) return;
     seen.add(file);
-    if (file.endsWith('.css')) return void styles.push(file);
+    files.push(file);
     if (!/\.[jt]sx?$/.test(file)) return;
     const code = readFileSync(file, 'utf8');
     let imports = all(IMPORTED, code);
@@ -35,7 +35,16 @@ export function stylesOf(root) {
     for (const path of imports) visit(resolve(file, '..', path));
   };
   visit(resolve(root, ENTRY));
-  return styles;
+  return files;
+}
+
+/** @param {string} root */
+export const stylesOf = root => filesOf(root).filter(file => file.endsWith('.css'));
+
+/** What the pages share, which comes in one file with the first of them. @param {string} root */
+export function isPagesOwn(root) {
+  const files = new Set(filesOf(root));
+  return (/** @type {string} */ id) => files.has(id.split('?')[0]) || id.includes('/node_modules/');
 }
 
 /** @param {string} root @returns {import('vite').Plugin[]} */
