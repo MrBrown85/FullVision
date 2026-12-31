@@ -83,6 +83,13 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   const teacher = savedTeacher();
   if (!teacher) throw new Error('Nobody is signed in.');
   await openLayer(teacher.id, checked);
+  // What this device has of the class on screen is read before anything is asked of the server, so no answer comes between
+  // the teacher and their class. A class that can't be read is brought below, and says so.
+  const last = openClassId();
+  if (last && !isHere(last))
+    await layer()
+      .changes.open(last)
+      .catch(() => undefined);
   const begun = Promise.resolve(checked).then(startSending);
   begun.then(() => sendReports(true)).catch(reportError);
   begun.then(sendFromBefore).catch(reportError);
@@ -130,7 +137,7 @@ export async function bring(classId: ClassId): Promise<void> {
   const wasHere = isHere(classId);
   coming.add(classId);
   try {
-    await layer().changes.open(classId);
+    if (!wasHere) await layer().changes.open(classId);
     if (isHere(classId)) {
       broken.delete(classId);
       return sendSoon(classId);
