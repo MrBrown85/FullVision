@@ -214,6 +214,9 @@ describe('a student has the grades their teacher has', () => {
       for (const { student, parts, reply } of await classOf(kind, run)) {
         const teacher = near(teacherSays(parts, student, reply));
         expect(apart(teacher, near(pageSays(reply))), `${kind}, run ${run}, ${student}`).toEqual([]);
+        // A page that is sent a grade calls the work graded, so it is sent none its teacher's screens don't show.
+        const graded = reply.assessments.filter(({ grade }) => grade?.value != null).map(({ id }) => id);
+        expect(graded.filter(id => teacher.work[id]?.kind === 'none')).toEqual([]);
         compared += counted(teacher);
       }
     }

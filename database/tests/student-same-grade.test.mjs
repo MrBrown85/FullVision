@@ -68,6 +68,14 @@ async function open(settings = {}) {
   };
   return { mine, press, add, mark, giveBack, read };
 }
+/** The two facts as the database itself writes them, before the page's server takes anything out. */
+async function factsWritten(student, work) {
+  const said =
+    await ask(`select fv.page_work('${student}', a, c) from fv.assessment a join fv.class c on c.id = a.class_id
+                           where a.id = '${work}'`);
+  const wrote = JSON.parse(said);
+  return Object.fromEntries(FACTS.flatMap(name => (name in wrote ? [[name, wrote[name]]] : [])));
+}
 const on = (level, about = {}) => ({ part: 'level', ...about, put: { level, sign: 0 } });
 const piece = (page, id) => page.assessments.find(each => each.id === id);
 const FACTS = ['first_graded_on', 'missing_out_of'];
@@ -155,12 +163,24 @@ test('a grade not returned says nothing of itself, not even that there is one', 
   const back = await read();
   assert.deepEqual([factsOn(back, work), factsOn(back, quiz)], [['first_graded_on'], ['missing_out_of']]);
   assert.equal(piece(back, work).first_graded_on, today());
+  assert.deepEqual(await factsWritten(mine.ada, work), { first_graded_on: today() });
+  assert.deepEqual(await factsWritten(mine.ada, quiz), { missing_out_of: 10 });
+  // Marked Missing since, the work's grade is hidden, and so is its day.
+  await mark(work, { part: 'status', put: 'missing' });
+  assert.deepEqual(await factsWritten(mine.ada, work), {});
+  await mark(work, { part: 'status', put: null });
   // Without My Learning nothing is worked out from them, so neither is sent.
   await press(fields('class', mine.id, { showOverall: false }));
   const off = await read();
   assert.deepEqual([factsOn(off, work), factsOn(off, quiz), off.learning], [[], [], undefined]);
+  assert.deepEqual([await factsWritten(mine.ada, work), await factsWritten(mine.ada, quiz)], [{}, {}]);
   await press(fields('class', mine.id, { showOverall: true }));
-  // Another student's grade is not on Ben's page.
+  // Another student's grade is not on Ben's page, nor does hers being back tell him of his own Draft.
+  await press(
+    [{ student: mine.ben, work, part: 'level', competency: mine.competency, put: { level: 2, sign: 0 } }],
+    [{ student: mine.ben, work: quiz, part: 'status', put: 'missing' }],
+  );
+  assert.deepEqual([await factsWritten(mine.ben, work), await factsWritten(mine.ben, quiz)], [{}, {}]);
   const ben = await (await openPage(mine, mine.ben, BORN))('page');
   assert.deepEqual([factsOn(ben, work), factsOn(ben, quiz)], [[], []]);
   await press(...[work, quiz].map(each => [{ student: mine.ada, work: each, part: 'return', put: false }]));
@@ -200,7 +220,21 @@ test('a level for the whole work shows beside a comment left from before, and st
   // Beside a comment on what it is about now, the teacher's screens don't count it.
   await press(fields('assessment', work, { competencies: [competency] }));
   assert.equal(await wholeOn(work), null, 'about it again');
+  // About another one, they count no grade for the whole of it either: the page must not call it graded.
   await press(fields('assessment', work, { competencies: [other] }));
+  assert.equal(await wholeOn(work), null, 'about another');
+  const teacher = gradesOf(await deviceOn(mine), mine.id);
+  assert.equal(
+    givenOn(
+      teacher,
+      mine.ada,
+      teacher.of.work.find(({ id }) => id === work),
+    ).kind,
+    'none',
+  );
+  await press(fields('competency', other, { here: false }));
+  assert.equal(await wholeOn(work), 3, 'about none the class still has');
+  await press(fields('competency', other, { here: true }));
   await press([{ student: mine.ada, work, part: 'return', put: false }]);
   assert.equal(await wholeOn(work), null, 'taken back');
   // A level left on a competency from before still hides it, as the teacher's screens have no grade for it either.

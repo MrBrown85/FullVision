@@ -71,9 +71,10 @@ export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly 
   const boxes = (rubric?.rows ?? []).flatMap(row => row.boxes).filter(({ origin }) => ticked.includes(origin));
   const comment = putIn(given, 'comment') ?? null;
   const [byTag, byRow] = [entriesOf(tags), entriesOf(rows)];
-  // One level for the whole work, only while no row or competency has a level of its own, nor one it is about now a comment.
-  const hasOwn = Object.keys(byTag).length > 0 || given.some(each => each.part === 'level' && isOnRow(each));
-  const isOnRows = !isByCompetency || hasOwn;
+  // One level for the whole work counts only while it is about no competency (keysOf, ../grades/graded-class.ts), and no row
+  // or competency from before has a level.
+  const isOnRows =
+    !isByCompetency || work.competencies.length > 0 || given.some(each => each.part === 'level' && isOnRow(each));
   const value = valueOf(work, given, isOnRows);
   const checks = boxes.map(({ id }) => text(id)).sort();
   const isBare = value === null && comment === null && !checks.length;

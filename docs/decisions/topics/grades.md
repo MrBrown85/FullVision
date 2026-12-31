@@ -84,8 +84,8 @@ Both read the same grade. Colin, December 30 2026: "For grade math, go with what
 1. **Work with no date counts from the day it was first graded,** on the student's page too. Their page is told that day only once a score or level on the work is returned.
 2. **A competency in no course,** with Each Course Counts Equally on, is left out of the overall when the class has competencies in two or more courses, and averaged in with one. Two courses at 4 and a loose competency at 1 is a 4.
 3. **A competency whose course was deleted** counts as one in no course. It shows in the student's My Learning, under the class's name when headings show. Its name was already on their page, beside the work, so nothing new is told.
-4. **Missing over a score with the student's own total** is 0 of that total, 0 of 9 and not 0 of 10. The student's page is told the total and never the score.
-5. **A comment on something the work is no longer about doesn't hide a grade given for the whole work.** The student sees the grade once it is returned, and not the old comment. A level left there still hides it, and so does a comment on a competency the work is about now, because the teacher's screens count no grade for the whole work then.
+4. **Missing over a score with the student's own total** is 0 of that total, 0 of 9 and not 0 of 10, once that score has been returned. The student's page is told the total and never the score. A total on a score never returned stays the teacher's, so there the two can still differ, rightly.
+5. **A comment on something the work is no longer about doesn't hide a grade given for the whole work.** The student sees the grade once it is returned, and not the old comment. That grade counts only while the work is about no competency and has no level left on one from before, as on the teacher's screens. Otherwise the page isn't sent it, and doesn't call the work graded for it.
 6. **A rubric with no rows is no rubric.** The work reads by its competencies, or by one level for the whole of it, and the student isn't shown the empty rubric.
 
 `tests/student-page-grades.test.js` and `database/tests/student-same-grade.test.mjs` hold these.

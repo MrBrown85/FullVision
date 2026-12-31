@@ -80,11 +80,13 @@ declare
 begin
     select t->'put' into _score from jsonb_array_elements(p_given) t where t->>'part' = 'score';
     select t->>'put' into _words from jsonb_array_elements(p_given) t where t->>'part' = 'comment';
-    -- One level for the whole work, only while no row or competency has a level of its own, nor one it is about now a comment.
+    -- One level for the whole work counts only while it is about no competency the class still has, and no row or competency
+    -- from before has a level.
     select t->'put' into _whole from jsonb_array_elements(p_given) t
      where t->>'part' = 'level' and not t ?| array['criterion', 'competency'] and _rubric is null and p.scoring = 'levels'
-       and _tags = '{}' and not exists (select 1 from jsonb_array_elements(p_given) o
-                                         where o->>'part' = 'level' and o ?| array['criterion', 'competency']);
+       and fv.competencies_of(p.class_id, p.competencies) = '[]'
+       and not exists (select 1 from jsonb_array_elements(p_given) o
+                        where o->>'part' = 'level' and o ?| array['criterion', 'competency']);
     _value := case p.scoring when 'points' then (_score->>'points')::numeric
                              -- Given in points before the work was changed: above 0 is Complete.
                              when 'complete' then coalesce((_score->>'complete')::boolean, (_score->>'points')::numeric > 0)::integer
