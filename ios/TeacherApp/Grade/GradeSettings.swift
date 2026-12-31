@@ -48,6 +48,9 @@ struct GradeSettings: View {
     }
   }
 
+  /// How much waits for a teacher who has gone is nobody else's to see.
+  static func clear() async { try? await UNUserNotificationCenter.current().setBadgeCount(0) }
+
   static func refreshed(_ teacher: Teacher) async {
     guard UserDefaults.standard.bool(forKey: key), teacher.phase == .open else { return }
     await teacher.refresh()
