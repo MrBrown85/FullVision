@@ -50,9 +50,9 @@ export function toggle(button: Element): void {
   redrawFollowUps(toClassId(cid), note.id);
 }
 
-// In the capture phase, so a tap on Show never also opens the card under it.
-if (typeof document !== 'undefined')
-  document.addEventListener(
+/** Every tap on Show or Hide. In the capture phase, so it never also opens the card under it. */
+export function watchShow(page: Document): void {
+  page.addEventListener(
     'click',
     event => {
       const button = event.target instanceof Element && event.target.closest('[data-pw-toggle]');
@@ -63,3 +63,4 @@ if (typeof document !== 'undefined')
     },
     true,
   );
+}
