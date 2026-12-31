@@ -7,7 +7,7 @@
 // host.mjs is what the app gives it (the network, the session, the connection, the curriculum bank), and start.mjs is what
 // the app asks of it beside the door.
 //
-// Built, never committed, like scripts/build-student-math.mjs's: pull requests that touch calc.ts would all collide on
+// Built, never committed, like scripts/build-student-math.mjs's: pull requests that touch layer/grades/ would all collide on
 // it. ios/test.sh builds it before the app.
 //
 //   node scripts/build-teacher-pack.mjs [--out DIR]     writes teacher-pack.js and the curriculum bank

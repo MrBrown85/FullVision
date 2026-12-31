@@ -7,7 +7,6 @@
 
 import '../shared/html.ts';
 import '../shared/seg-glide.ts';
-// The outbox opens IndexedDB as early as it can (shared/outbox-store.js): offline-queue.js loads late.
 import '../shared/loading-screen.ts';
 import '../shared/app-level.ts';
 import '../shared/supabase.ts';

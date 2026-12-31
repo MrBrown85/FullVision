@@ -26,7 +26,7 @@ const LIVE = [
     'teacher-mobile',
     'ui',
   ],
-  ...['scripts/teacher-pack', 'scripts/new-door.mjs', 'vite.app.config.mjs'],
+  ...['scripts/teacher-pack', 'scripts/layer-in-app.mjs', 'vite.app.config.mjs'],
   ...['scripts/build-*.mjs', 'scripts/build-new-*.sh', 'scripts/new-app-*.mjs', '*.html', '*.js', '*.css'].map(
     each => `:(glob)${each}`,
   ),

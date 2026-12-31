@@ -1,6 +1,6 @@
 /**
  * The iPhone teacher app's engine (docs/plans/swift-teacher-app-plan.md, Stage 1; docs/decisions/
- * 2026-12-19-teacher-app-web-data-layer.md): the phone page's data layer and shared/calc.ts, packed by
+ * 2026-12-19-teacher-app-web-data-layer.md): the data layer and the page rules, packed by
  * scripts/build-teacher-pack.mjs and run with only what the app gives Apple's JavaScript engine.
  * - Its grades are the golden grades (tests/fixtures/golden-grades.json), for Demo Mode's class made by the web's own
  *   Demo Mode and for a class loaded from the server as the web page loads it.

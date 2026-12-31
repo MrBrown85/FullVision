@@ -130,10 +130,9 @@ jobs:
           npx eslint . | tee eslint.txt
           { echo '## Lint'; echo; tail -n 2 eslint.txt; } >> "$GITHUB_STEP_SUMMARY"
 
-      # Fails when the client calls an RPC the live database doesn't have, or
-      # a file in migrations/ was never applied. Skipped until the read-only
-      # role's connection string is saved as a secret (see
-      # migrations/20261012_ci_schema_reader_role.sql).
+      # Fails when the client calls an RPC the live database doesn't have.
+      # Skipped until the read-only role's connection string is saved as a
+      # secret (database/old/README.md).
       - name: Check the live database matches the repo
         env:
           DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
@@ -158,8 +157,8 @@ jobs:
         run: |
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" ]]; then
             if ! git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" \
-              | grep -Eq '^(migrations/|docs/schema\.generated\.sql$|schema\.sql$|scripts/schema-snapshot\.mjs$|scripts/db-baseline\.sql$)'; then
-              echo "::notice::Schema snapshot check skipped: this pull request changes no migration, schema or snapshot file. Main checks it after every merge."
+              | grep -Eq '^(database/old/|docs/schema\.generated\.sql$|schema\.sql$|scripts/schema-snapshot\.mjs$|scripts/db-baseline\.sql$)'; then
+              echo "::notice::Schema snapshot check skipped: this pull request changes no schema or snapshot file. Main checks it after every merge."
               exit 0
             fi
           fi
@@ -229,7 +228,7 @@ jobs:
         shell: bash
         run: xargs -0 npx prettier --check < /tmp/prettier-files.txt
 
-  # The security rule tests (tests/db/run.mjs, docs/database-rebuild.md).
+  # The security rule tests (tests/db/run.mjs, database/old/README.md).
   # Rebuilds the database's structure from the repo in a throwaway
   # PostgreSQL 17, proves it equals live (db-rebuild.mjs --check), then
   # proves one teacher can neither read nor change another's rows and a
@@ -271,7 +270,7 @@ jobs:
           npm run test:db
 
   # The new database and data layer (database/README.md, layer/README.md): marks land once, the newest stands, and nobody
-  # reads another class's. It makes its own PostgreSQL 17 from database/ and is given no database address and no secrets.
+  # reads another class's. It makes its own PostgreSQL 17 from database/. Only its last step is told where the live one is.
   # The same tests then run on Demo Mode's server, which needs no database: 4 seconds, so on one machine.
   # Two machines since Dec 30, 2026: one took 10 minutes or more of its 15, and a slow one ran out with every test passed.
   # Node deals out whole files by turns, so each is on exactly one (SHARD, in package.json).
@@ -327,6 +326,20 @@ jobs:
         if: matrix.shard == 2
         run: npm run test:demo-server
 
+      # Fails when a table, function, right or rule on the live database is not what database/ says (scripts/fv-drift.mjs). After a
+      # merge only: no pull request changes live. A change not run there yet is a warning. It reads the catalogs, as the checks job does.
+      - name: Check the live database is what database/ says
+        if: matrix.shard == 1 && github.event_name != 'pull_request'
+        env:
+          PG_BIN: /usr/lib/postgresql/17/bin
+          DATABASE_URL: ${{ secrets.FV_SCHEMA_READER_URL }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::Skipped: the FV_SCHEMA_READER_URL secret is not set."
+            exit 0
+          fi
+          node scripts/fv-drift.mjs
+
   # The required check. Branch protection asks for a job of this name, so it
   # stays: it passes only when every unit shard, the other checks, the
   # security rule tests and both of the new database's shards passed.
@@ -343,8 +356,7 @@ jobs:
 
   # Whether a pull request can change what a browser test sees. A pull request
   # skips the browser shards when either holds:
-  #   - every changed file is docs/, a top-level .md file, migrations/local-test/
-  #     (SQL test harnesses, run by db-rules) or .claude/ (agent notes). help/
+  #   - every changed file is docs/, a top-level .md file or .claude/ (agent notes). help/
   #     is NOT here: it is built into the site and has browser specs.
   #   - the same-program proof passes on it (scripts/split/same-program.mjs):
   #     a types-only change, comments and declarations, that runs exactly the
@@ -378,7 +390,7 @@ jobs:
             git diff --name-only HEAD^1 HEAD > changed.txt
             cat changed.txt
             # In one grep: piped into a second, a list of 2,000 files broke the pipe, which read as docs only.
-            if [ -s changed.txt ] && ! grep -qvE '^(docs/|migrations/local-test/|\.claude/|[^/]+\.md$)' changed.txt; then
+            if [ -s changed.txt ] && ! grep -qvE '^(docs/|\.claude/|[^/]+\.md$)' changed.txt; then
               browser=false
             elif [ -s changed.txt ] && ! grep -q -E '^(scripts/split/same-program\.mjs|scripts/size-limits\.mjs|scripts/typecheck-ratchet\.mjs|package\.json|package-lock\.json|\.github/)' changed.txt; then
               prove=true

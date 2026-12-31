@@ -100,11 +100,6 @@ g.TextEncoder =
       return Uint8Array.from(bytes);
     }
   };
-// The app runs one copy of the data layer, never a second tab. The outbox's lease on sending (shared/offline-queue.ts,
-// fv-sync-owner-v1) that the last run held when the app was closed is let go, so this run sends at once rather than
-// waiting for it to run out.
-if (g.localStorage) g.localStorage.removeItem('fv-sync-owner-v1');
-
 // Base64, as the browser's btoa and atob make it: how bytes pass between JavaScript and the app (files.mjs).
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 g.btoa =

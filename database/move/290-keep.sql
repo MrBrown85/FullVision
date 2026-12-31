@@ -155,3 +155,6 @@ begin
     end loop;
 end;
 $$;
+
+-- When the clock was stopped for good: one row, on the live database only.
+create table if not exists fv_move.stopped (at timestamptz not null);

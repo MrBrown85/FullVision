@@ -8,7 +8,7 @@
 // hold the code to them.
 //
 // The baseline is one small file per source file, in tests/size-baseline/ at
-// the source's own path plus .json (tests/size-baseline/shared/calc.ts.json):
+// the source's own path plus .json (tests/size-baseline/layer/changes.ts.json):
 // { "lines": the file's limit, "functions": { name: limit } }, either part
 // left out when it has none. Two pull requests that change limits in two
 // different source files never touch the same file here

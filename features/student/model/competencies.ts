@@ -1,5 +1,5 @@
 // The Competencies tab: how many are assessed, the strongest and the next to work on, and a row for each competency. The
-// levels and the class's method are shared/calc.ts's; this puts them in order and in words.
+// levels and the class's method are layer/grades/'s; this puts them in order and in words.
 import { kept } from '../../../data-api/changes.ts';
 import type { CompetencyLevel, CompetencyStanding } from '../../../data-api/competencyLevels.ts';
 import { readCompetencyStandings } from '../../../data-api/competencyLevels.ts';

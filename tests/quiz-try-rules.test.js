@@ -3,7 +3,7 @@
  * 2026120702; docs/decisions/2026-12-07-quiz-added-items-and-trim.md): one trim for every typed answer, the same on
  * the student's page, in Demo Mode's Count As Right and on the server; and the fair place an item added during a try
  * takes in a matching or ordering question, drawn with md5 as the server draws it. The server’s side:
- * migrations/local-test/quiz_added_items.py.
+ * database/old/30-functions.sql.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -22,11 +22,10 @@ const trimmedByJs = () =>
   Array.from({ length: 0x3001 }, (_, c) => c).filter(c => R.answerText(String.fromCharCode(c) + 'x') === 'x');
 
 describe('one trim for every typed answer', () => {
-  it('is the server’s: the Text answer’s trim in 2026120702 and quiz_answer_of’s in 2026120506 name the same characters', () => {
-    const text = readFileSync('migrations/2026120702_quiz_added_items.sql', 'utf8');
-    const save = text.slice(text.indexOf('_to   constant text'), text.indexOf('_def  text'));
-    const types = readFileSync('migrations/2026120506_quiz_types.sql', 'utf8');
-    const edges = types.slice(types.indexOf('from (select chr(9)'), types.indexOf('as edges) w;'));
+  it('is the server’s: the Text answer’s trim and quiz_answer_of’s name the same characters', () => {
+    const sql = readFileSync('database/old/30-functions.sql', 'utf8');
+    const save = /_edges constant text := [^;]*;/.exec(sql)[0];
+    const edges = /from \(select chr\(9\)[^]*?as edges\) w;/.exec(sql)[0];
     expect(chrsOf(save)).toEqual([9, 10, 11, 12, 13, 32, 160, 8239]);
     expect(chrsOf(edges)).toEqual(chrsOf(save));
     expect(trimmedByJs()).toEqual(chrsOf(save));

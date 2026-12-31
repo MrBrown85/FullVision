@@ -1,9 +1,11 @@
 # The New Database
 
-The live database since December 29 2026 (`docs/decisions/topics/data-and-saving.md`). It is inside the Supabase project `gradebook-prod`, beside the old tables, which this page calls today's. The files here make an empty one, on a throwaway PostgreSQL on this computer and on GitHub, and that is the only place the tests run. Changing a file here changes nothing live: how a change gets there is in `docs/migrations.md`.
+The live database since December 29 2026 (`docs/decisions/topics/data-and-saving.md`). It is inside the Supabase project `gradebook-prod`, beside the old tables, which this page calls today's. The files here make an empty one, on a throwaway PostgreSQL on this computer and on GitHub, and that is the only place the tests run. Changing a file here changes nothing live: how a change gets there is in `docs/migrations.md`. On Dec 31 2026 live was the same as these files, but for `stays/`, which is not on live yet.
 
 - `tables/`: one file per table, loaded in the order of their numbers. Each carries its own rules.
 - `functions/`: one file per function.
+- `jobs.sql`: what the live database runs by itself, on its schedule.
+- `changes/`: every change made to the live one since December 30 2026, numbered, each with its undo. `shape.sql` is how live is compared with these files, after each merge.
 - `tests/`: run with `npm run test:database`, and on Demo Mode's stand-in with `npm run test:demo-server`. They make a database from these files, use it as a signed-in person would, and throw it away. Its owner is no superuser, as on Supabase (`throwaway.mjs`), so what live would refuse is refused here.
 
 ## Rules

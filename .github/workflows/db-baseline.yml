@@ -4,7 +4,7 @@ name: Database baseline
 # and uploads it as the "db-baseline" artifact. It reads the system catalogs
 # only, as the read-only fv_schema_reader role, never a row of an app table.
 # Commit the artifact with node scripts/db-rebuild.mjs --import
-# (docs/database-rebuild.md).
+# (database/old/README.md).
 on:
   # Run by hand (Actions > Database baseline > Run workflow) after a
   # migration is applied.

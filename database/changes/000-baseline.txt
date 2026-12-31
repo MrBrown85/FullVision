@@ -1,0 +1,102 @@
+columns fv: ask=e9417d54 assessment=3a9f9149 bulletin=319f27a7 bulletin_reader=36fd7856 card=b755dd7a card_guess=e89fd90a card_key=d7561e75 card_use=d28a1438
+columns fv: category=b8907c68 change=14883337 checkbox=e8dbfc03 class=ffab260a class_adult=516d7102 class_log=726ff778 competency=6595ef67 course=4e51c7b3
+columns fv: criterion=7435ad96 device=6f3318cd device_class=35472913 draft=6942350c feedback=0b878065 field=fee9c312 field_line=ce575ef8 file=ff3645fa
+columns fv: file_to_remove=c864cb8e folder=9195e8f1 followup=a799039a form=b9c3de71 grouped=85aa31cf handin=4f9cddd9 mark_line=d66078b9 mark_part=d66078b9
+columns fv: mark_return=6b07eafd markup=46837bf6 noschool=4308bb38 observation=119ead9e original_upload=159da404 passage=95136985 person=793550d8 preference=7a6e0a51
+columns fv: printed=c172fd20 progress=f09d9851 question=71d6bc0d recording_part=e136e202 reminder=9dfbe9e5 reply=56dc112b report=b89714ed rubric=920aebd4
+columns fv: selfassessment=aeaff551 sending=6e1c3de1 sending_file=287cf919 sentence=51aedd7c sound_call=a99e92cb sound_spot=7e49ea67 start=26a4a952 starter=3fc0c522
+columns fv: sticker=61bd63f0 student=7f97e56b student_session=4f5f5759 student_session_place=4ae63008 take=8db0ce3a teacher=7d2e7cae team=6c4584fb team_call=67744006
+columns fv: try=e562e0a4 unit=4e51c7b3 visit=02e6faae window=4bee0f3f wording=e3661051
+columns fv_move: agreed=d962e695 forgotten=7d2a0caf left_behind=19393a47 source=a07f6997 stopped=a4f885c7 stored=3b93e228 to_send=c5cdc6b4 watch=0262eee7
+constraints fv: ask=bfed230f assessment=71a2a447 bulletin=0b74287c bulletin_reader=9492759f card=76acb713 card_key=b92fb1c4 card_use=8fa6c0db category=2104c760
+constraints fv: change=3c8bc8ff checkbox=373bf5ed class=1f2bdd3f class_adult=9b11944e class_log=50255509 competency=4d72ded3 course=2f9452f6 criterion=b3f1b736
+constraints fv: device=a0336e24 device_class=80cd6500 draft=4e3928d0 feedback=c20f483e field=e4fa448d field_line=1b45eb1b file=071df5f6 file_to_remove=757c020b
+constraints fv: folder=b4f29918 followup=1faf93e2 form=fb77a44d handin=71398036 mark_line=011b717f mark_part=1e22de16 mark_return=938d102e markup=3d699943
+constraints fv: noschool=8f6b481b observation=96b2bc44 original_upload=bae51b85 passage=3cea1b51 person=20f4e05e preference=ce4bdb25 printed=e411352a progress=a085901f
+constraints fv: question=4adde7db recording_part=dfffb5cf reminder=ab73e7c0 reply=7dd0ef28 report=57810ac2 rubric=c70726de selfassessment=d9619284 sending=fd6202da
+constraints fv: sending_file=11252054 sentence=e58ba57e starter=7c398927 sticker=658fe9d7 student=9aa0e2a9 student_session=daa19837 student_session_place=47915808 take=9b7b396b
+constraints fv: teacher=61ffe7e5 team=99670ddc try=d49122a6 unit=dc6b5eac wording=49dff315
+constraints fv_move: agreed=f5a438a5 forgotten=d0c2533a left_behind=67e52fbf source=5cb2dd8b stored=5f4407b1 to_send=48471758 watch=c07cc163
+functions fv: account_is_over=c71efb0b answer_clean=0f264bae answer_told=e821908a answers_by_form=4b3e5adc are_papers=4f22586d are_ranges=cfc56333 are_terms=fbd0ef07 asked_again=e66fbcce
+functions fv: asked_again_at=97fee44f block_lines=e4024ba6 bulletins_seen=d463517c called=d5511a8f can_sound_unsend=523ef8e5 card_asks=ac5dfc10 card_error=85d68326 card_found=bea6449a
+functions fv: card_may=33fbb779 card_opens=0196a1e6 card_why=9423038c card_wrong=7dce02cb cards_make=fcc51282 class_begin=9e3dc124 class_clear=2c78a33d class_forget=3c26a776
+functions fv: class_holds=4f6a0fc2 class_is_over=1a537b4e class_keeps=c29b5abe class_lock=dba070e2 class_owner=edce49e7 class_turn=7513ad7c clear_out=c37fa44f competencies_of=0ec2dd11
+functions fv: core_named=eb57323b cores_said=678c8c2b course_ends=edbe0456 document_ending=52922ca2 document_room=f9cb8fb2 document_type=0d4b1fec draft_saved=af2bbd92 draft_seen=257382a5
+functions fv: field_base=6e7d3624 field_put=f6e49385 file_is_stored=e4290e13 file_is_used=8b0d1fd4 file_named=037c0d6d files_checked=1edf636f files_fit=ea9e6e86 files_stored=95df53ed
+functions fv: finish_refused=4d2db7b1 form_closed=1bfcb392 form_part=7689d9e3 form_parts=3945918f gone_tell=11d0b194 grade_entry=e3741acc grade_given=ef5baa9d grade_rows=80e27a3d
+functions fv: grade_shown=6588e9a6 grade_tags=4de7049b grade_ticks=3b4b3133 groups_on=a8472fcc hand_in=95acdd33 handed_in=be35f0e0 handout_for=17904a77 handout_kind=502ec1ee
+functions fv: handout_pages=92c01b6d handouts=4e0e86f7 history_clear=4dc1030c is_begun=14acf4e2 is_class_full=4e65241d is_for_nobody=c8af2715 is_grouped=f50889d6 is_kind_off=afa6c6db
+functions fv: is_listed=23b5cd3b is_marked_since=5e86687b is_markup=cb4c3dbc is_open_here=a815be8b is_quiz=4d8e43a9 is_revising=55ff96cc is_run=2696aaee is_sent_back=996e89d5
+functions fv: is_sound_begun=545baf01 is_sound_held=c39fa411 is_still_written=02308ff7 is_taken_back=49c82527 is_transcript=9d9e2a7f is_withheld=60905377 is_work_mark=7ffb044a just_written=fc1369ee
+functions fv: kept_ms=f06eeda1 land_change=d36d88c5 last_try=25f04dc0 lets_group=511241ad line_words=b0702aed lines_forget=dccd8ec2 listed=2655ac21 mark_about=424c761d
+functions fv: mark_clears=4514cfa8 mark_copy=7c996f1a mark_first_day=583c911a mark_from=4d3c7bb9 mark_give=fa8741ca mark_is_given=bc5e607c mark_is_here=ae2aefca mark_land=457d8d54
+functions fv: mark_named=cb43f002 mark_put=88bb1c4e mark_restand=64d74dca mark_return_all=e40861d2 mark_return_note=1dc21684 mark_return_on_save=f3fd8f22 mark_return_press=6795af57 mark_return_write=e023b719
+functions fv: mark_stand=619646cd mark_undo=474ffd07 marks_counted=ff0c7f22 marks_seen=88f0e942 marks_since=dc4ea6b5 marks_were_removed=14d9b5f7 markup_give=df734d96 mates=9c8e9bae
+functions fv: may=e5834e88 member_seen=1eea3313 members_seen=68cd4b6a mixed=681bed1f next_version=49cd38f4 no=4085577a open_try=70ed52b7 page_competencies=529321b4
+functions fv: page_files=162a33d5 page_handouts=4b96e5d8 page_learning=c7bf0f31 page_name=1e781e33 page_reflection=a94e38f8 page_revision=31f71bdb page_rubric=936e4512 page_work=da2f585c
+functions fv: pages_checked=3042a5c1 papers_seen=e1bfc4a4 part_ask=48bf636b part_place=71ee54f0 part_room=48fecf24 part_split=05b71b63 part_started=05fad03b parts_order=31b0f17f
+functions fv: person_check=b64859cb person_tell=9eb8d94b photos_clear=5a00b9f9 plain_number=3f990341 put_edit=5046b4a1 question_body=f05140d7 question_changed=c12d4305 question_seen=b14142da
+functions fv: question_shape=caa6c36b quiz_answer=2e973c4d quiz_back=24259ea1 quiz_choices=91b607ec quiz_fixable=ba750be4 quiz_order=d2baaac3 quiz_questions=c8378297 quiz_window=451ecc70
+functions fv: removal_call=a6e0212b returns_since=1196fe75 revision_cancel=f48849aa revision_of=dab84118 row_here=c17fd068 rows_alone=2a2ae016 rubric_is_needed=e78efcd6 rubric_of=a4a44f09
+functions fv: rubrics_forget=43cee2c2 seen_mates=b2f72656 sees_marks=cca76513 send_finish=bec22928 send_start=07ed9843 sending_seen=3026ce19 sends_expired=610b998b sense_word=d8cd0517
+functions fv: sent_answered=8d0b5068 session_classes=0cada2e6 slot_id=7bb0aad0 some_words=082f6063 sound_again=87b8391a sound_ask=92ba2160 sound_forget=c49e9132 sound_handin=21495c76
+functions fv: sound_in=f369e7c4 sound_part_seen=52179ff2 sound_parts=f24f0ab7 sound_place=a1749ed5 sound_refused=1464aea1 sound_sent=3a2a3993 sound_settings=1bbd7bab sound_stands=2549c544
+functions fv: start_answered=d8c3df93 start_made=bc380bd0 start_refused=26f5caf6 status_of=28d62722 status_word=669bcb59 stored_as=8db579be stored_file=680ed084 stored_to_remove=746ed62c
+functions fv: student_bulletins=f39769fa student_change=b9eb57d6 student_forget=b4308908 student_forms=ba4fce6e student_has=04f8abfc student_reads=17943759 take_dropped=1c0d60bc take_folder=50b0be88
+functions fv: take_hour=e5c36613 take_out=497ab343 take_pieces=0e3d9c82 take_seen=f15d1e2b takes_of=091c73b2 takes_words=0bbce74b teachers_pages=6a3e20b8 team_ask=6b61bc88
+functions fv: team_forget=89982757 team_out=0b029471 team_places=a6a58f6e team_refused=6994d4e8 team_seen=5ccf96f4 team_state=2570c77e teams_standing=d015713e term_ends=3f4b9f2e
+functions fv: thing_forget=e76aea8f thing_out=e0d64b2e thing_row=341f3203 thing_settle=c50e8639 things_land=77201adb things_resettle=52285205 things_since=e07c0812 today_in=7d27b60b
+functions fv: tries_left=3b33959f try_begun=b3fe5fe6 try_changed=d58ea615 try_to_write=03be1705 upload_dropped=01a5d6b4 visit_of=5b0d9874 window_of=ebc0e1f0 work_forget=6c52cfa1
+functions fv: work_in=dae7d2bd work_window=18207aac writing_back=01407c5d writing_words=858ba118 zone=3e1c4969
+functions fv_move: agree=2e1022d3 back=71f6abf4 back_bulletins=0fe9c452 back_class=8bcb1006 back_forms=6c328017 back_gone=53cf7af6 back_groups=41b3c22e back_handins=3c8f2a94
+functions fv_move: back_handouts=f939a1a6 back_map=88497de5 back_marks=f91734e6 back_markups=3fc98ae2 back_notes=89f019ab back_own=2c130a5b back_quizzes=3dac6038 back_reports=b7d3f352
+functions fv_move: back_returns=49f2b801 back_students=5164b402 back_terms=331dfe2d back_under_way=871af6cd back_work=47e0e76e bulletins=9ac3399d cards=25f84edc change_of=17e0f53d
+functions fv_move: choices=202b043c chosen=a8f5e9e2 class=99f4ad9b competency_of=d52749ec copy=e3f6c681 copy_back=e7f245e8 dates_day=17073bfa day_dates=7c192a24
+functions fv_move: ending_of=1cb1186c fields_in=b54373cd file_of=485a1c4d files=a0048944 forget=9d9b6421 forget_all=ce84301d forget_files=23f4b717 forget_here=61e407df
+functions fv_move: forget_shared=8b9c6c09 forms=b9cebbe0 handins=131509cd held=03afa101 hold_today=4a008b78 ids=f1ba4223 in_team=d65ebbc5 is_over=2e038869
+functions fv_move: is_standing=13618536 keep_all=e47539d7 keep_one=06af58a3 kept_in=45ff92d9 late=72e5059b late_marks=43f4c96a late_own=633173c9 level=755a75c5
+functions fv_move: levels=85dacc68 map=b73fb0d2 marks=03e5815c marks_emptied=141d9436 marks_now=7faaef64 markup_here=d20940f0 markups=2bdc344b missing=4cc31e48
+functions fv_move: move=df5f62fc nameless=4f30b883 new_values=a963e2a7 note_forgotten=30be4b3f notes=29061265 observed=5f70b8f6 or_was=f57be204 own=9aaec24a
+functions fv_move: owner=20c7671e part=7b03dea2 print=1be0a713 put_back=ec5d208f quiz=2961f90d quizzes=9db19e09 report_id=16c57635 reports=dae40e3b
+functions fv_move: returns=e1553813 rubrics=01d7c4e0 said=92d81770 saved_at=5b358b32 score=dec911b7 section_of=f533c3f7 sends=797bd74a settle=b1abf2e9
+functions fv_move: slot=ea08b394 standing_teams=5ad4b181 stops=b57c8235 students=cc3a95f6 take=15d77e28 take_out=3225db1f takes=d4b00974 teacher=3529504a
+functions fv_move: teachers_groups=5d1a5e1a terms=958f6ff8 things_of=8a14d6eb to_copy=28fda28f today_at=f645bf58 turn=dc650090 turned=9672641c type_of=555bcb45
+functions fv_move: under_way=4d8291c9 values_in=60eceaf0 waiting=746fe9d0 whole_level=ea9623d0 work=03aa616c written=66d383b4
+functions public: bootstrap_teacher=7631f0de bulletin_readers=3b0a816e cards_were_printed=e629e2e0 class_cards=0928e830 exchange=3784aecc files_arrived=7a09322b fv_owner_health=fb38ba5a fv_retention_cleanup=7fd3c7c5
+functions public: may_put_file=b3071424 may_read_file=00e1f66f me=d84dc2bf move_files_back=56b285ba move_files_came=a8c8f0d1 move_files_left=357fe929 move_read=1e9790b1 my_classes=e7da92d8
+functions public: photo_lifecycle_nightly=b8cf5b7d photo_removal_call=f6ee4120 photos_going=030b27ce printed_pages=f3cb9a57 restore_teacher=d724daab soft_delete_teacher=6f3321dd starter_uses=403833c3 unlock_cards=1463e049
+functions student_new: answer=234e1586 answer_seen=7c540625 bulletin_file_links=6b50abb4 bulletin_react=67ef1f91 bulletin_seen=347bafbb bulletins=07e9b61c card=a84337c5 done=9e2cfa41
+functions student_new: feedback=b9601a1d file_finish=564a07ca file_links=abb89592 file_start=ebdeb967 file_where=f27f0356 form=aaba51d4 forms=ab563e9c group_file_links=7cf0ac9a
+functions student_new: group_work=86425d11 handout_file=5cf5b166 handout_links=936738f7 handout_original=b67cf6e8 issue_cards=79b26180 markup=153ce134 original_finish=0f9db652 original_start=1fade3a1
+functions student_new: original_where=b265a6b9 page=b56a604f quiz=1ce20810 quiz_fix=d5f7dca6 quiz_list=81549456 quiz_picture=d615f70b quiz_result=972b8b5b quiz_save=e73fead3
+functions student_new: quiz_send=dcabe7b9 rec=30954d6d rec_feedback=d103618a rec_link=1d92c331 rec_links=12076349 rec_list=9aa0259b rec_part_delete=52ec87cc rec_part_finish=71c745b1
+functions student_new: rec_part_move=c6d0067f rec_part_split=050670e7 rec_part_start=8d28c6d6 rec_part_update=0bf2c0f5 rec_part_where=00a59960 rec_send=f4d62ad3 rec_take_drop=71f823ff rec_take_links=b38ea81b
+functions student_new: rec_take_list=d8b2e96d rec_take_read=6423355f rec_take_start=084b4fff rec_unsend=9f5e1790 reflect=eb54cc80 removal_batch=60d7874a removal_done=ae770815 replace=38f11224
+functions student_new: reply=d82f374c revision_finish=66f16db5 revision_start=e76058fd revision_unsend=694bc506 seen=4b5759c6 send_finish=b383adb8 send_paths=c4b55b28 send_start=f2388e67
+functions student_new: stored_as=130ab15f team=5c3ffb29 team_join=6ac5ca76 team_leave=7a45ec89 team_remove=0a64d263 team_start=2c0a1371 unsend=e14795e0 verify_card=11de03f0
+functions student_new: work=281b0e82 writing=e4e64194 writing_save=3b3da17d writing_start=244e3762
+indexes fv: ask=f8804ba4 assessment=11b45504 bulletin=336e63b4 bulletin_reader=2ed4ee19 card=f2b5fc97 card_guess=fc9cf08b card_key=73a3b7d6 card_use=d2c4f65e
+indexes fv: category=cfeb8501 change=27d63fbc checkbox=ed43533d class=7d740f11 class_adult=0da6f410 class_log=dcc1acc1 competency=4a995762 course=2fb0dfdd
+indexes fv: criterion=d58c878c device=cb427367 device_class=a3c111e4 draft=97ccf63a feedback=cdb3eb02 field=91987391 field_line=bd8722ef file=152454d0
+indexes fv: file_to_remove=7810868e folder=663e0663 followup=77bdf3f9 form=31ceeb4c handin=cd01c3eb mark_line=b904d162 mark_part=f3442959 mark_return=420ee817
+indexes fv: markup=c1f1b276 noschool=cfd8efbc observation=378b5b65 original_upload=d3d59c9d passage=1e74ab8b person=54c2cc3b preference=27612aed printed=a8f497b2
+indexes fv: progress=e729a43e question=08344072 recording_part=528737f6 reminder=9e9abfbf reply=3bf1328f report=71f9eb41 rubric=675b676b selfassessment=e1df4aa0
+indexes fv: sending=be4bb4b9 sending_file=078f9f39 sentence=80ee3b73 starter=703c86b5 sticker=c4556b5d student=60f1b83b student_session=60cc557a student_session_place=1998ac57
+indexes fv: take=7a95b579 teacher=314d124d team=0adde92f try=6c74d538 unit=05800d36 wording=88528ee6
+indexes fv_move: agreed=2dc80d72 forgotten=e7b293c2 left_behind=5aaad1f9 source=8696bfe4 stored=e1925d9b to_send=76b905de watch=53bda3cb
+jobs: fv-clear-out=3f536f36 fv-forget=a597a5a3 fv-move-keep=5633101e fv-removal=37381aea fv_badge_push=718d2fbc fv_badge_push_check=285fb549 fv_grade_return_repair_daily=f96e0ee2 fv_idempotency_cleanup=2858a0a5
+jobs: fv_photo_lifecycle_daily=139ff94f fv_photo_removal=0874bb2a fv_retention_cleanup_daily=439cd22a
+policies storage: objects=1232312b
+schema: fv=b4209773 fv_move=b4209773 student_new=61d26dc9
+table fv: ask=0a66cc1b assessment=0a66cc1b bulletin=0a66cc1b bulletin_reader=0a66cc1b card=0a66cc1b card_guess=0a66cc1b card_key=0a66cc1b card_use=0a66cc1b
+table fv: category=0a66cc1b change=0a66cc1b checkbox=0a66cc1b class=0a66cc1b class_adult=0a66cc1b class_log=0a66cc1b competency=0a66cc1b course=0a66cc1b
+table fv: criterion=0a66cc1b device=0a66cc1b device_class=0a66cc1b draft=0a66cc1b feedback=0a66cc1b field=0a66cc1b field_line=0a66cc1b file=0a66cc1b
+table fv: file_to_remove=0a66cc1b file_to_remove_number_seq=b049ddce folder=0a66cc1b followup=0a66cc1b form=0a66cc1b handin=0a66cc1b mark_line=0a66cc1b mark_part=0a66cc1b
+table fv: mark_return=0a66cc1b markup=0a66cc1b noschool=0a66cc1b observation=0a66cc1b original_upload=0a66cc1b passage=0a66cc1b person=0a66cc1b preference=0a66cc1b
+table fv: printed=0a66cc1b progress=0a66cc1b question=0a66cc1b recording_part=0a66cc1b reminder=0a66cc1b reply=0a66cc1b report=0a66cc1b rubric=0a66cc1b
+table fv: selfassessment=0a66cc1b sending=0a66cc1b sending_file=0a66cc1b sentence=0a66cc1b starter=0a66cc1b sticker=0a66cc1b student=0a66cc1b student_session=0a66cc1b
+table fv: student_session_place=0a66cc1b take=0a66cc1b teacher=0a66cc1b team=0a66cc1b try=0a66cc1b unit=0a66cc1b wording=0a66cc1b
+table fv_move: agreed=0a66cc1b forgotten=0a66cc1b left_behind=0a66cc1b source=0a66cc1b stopped=0a66cc1b stored=0a66cc1b to_send=0a66cc1b watch=0a66cc1b
+triggers fv: assessment=562c281d bulletin=571b220a class=7a3d1dfe file=b90e82f8 followup=9b9c2c0b form=0bd5994b handin=2d9b0d30 mark_part=aa9364b6
+triggers fv: observation=d6672c7e original_upload=24931165 person=c265653a question=9575f75f recording_part=a9bc11c5 rubric=924d4a5d sending_file=92a81d73 student=48389951
+triggers fv: take=0a8cff65 team=8f228c95

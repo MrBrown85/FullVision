@@ -14,7 +14,7 @@ const listeners = new Set<(news: News) => void>();
 let version = 0;
 let classAt = 0; // the latest version that can have changed anyone's marks
 const studentAt = new Map<string, number>(); // student → the version of their own latest change since then
-let quarterHour = 0; // a day can end on one, and IE turns to F: the first mark in a new one counts for everyone (calc.ts)
+let quarterHour = 0; // a day can end on one, and IE turns to F: the first mark in a new one counts for everyone
 let waiting: { data: boolean; saving: boolean } | null = null;
 
 /** Hears of every change until the function it answers with is called. Changes made together are told once. */

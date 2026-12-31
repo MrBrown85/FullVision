@@ -1,6 +1,6 @@
 name: Nightly load test
 
-# The load test (scripts/local-db.mjs; docs/database-rebuild.md, "The load test") on a small made-up copy of the
+# The load test (scripts/local-db.mjs; database/old/README.md, "The Local Copy") on a small made-up copy of the
 # database, built on the runner from the repo alone. The script makes and starts its own PostgreSQL 17 on
 # 127.0.0.1, so this only installs PostgreSQL's programs. It is given no database address and no secrets.
 #

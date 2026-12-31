@@ -1,7 +1,7 @@
 /**
  * A row of tests/bc-rules/cases.md as a teacher's screen answers it on the live site: the class as the server holds it, open
  * on this device, and the Gradebook's own Overall (data-api/overall.ts), which layer/grades/ works out. The class comes in as
- * tests/bc-rules.test.js reads the table for shared/calc.ts, so both are asked of the same class.
+ * tests/bc-rules.test.js reads the table for it.
  */
 import { noteChoice } from '../../data-api/changes.ts';
 import { classGrades } from '../../data-api/classGrades.ts';

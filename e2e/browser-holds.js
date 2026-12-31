@@ -31,33 +31,3 @@ export const readBrowser = async () => {
   }
   return { localStorage: { ...localStorage }, databases };
 };
-
-export const fillBrowser = async ({ localStorage: kept, databases }) => {
-  const done = ask => new Promise((yes, no) => Object.assign(ask, { onsuccess: () => yes(ask.result), onerror: no }));
-  const real = value => {
-    if (!value || typeof value !== 'object') return value;
-    if ('$bytes' in value) return Uint8Array.from(atob(value.$bytes), c => c.charCodeAt(0)).buffer;
-    if (Array.isArray(value)) return value.map(real);
-    return Object.fromEntries(Object.entries(value).map(([name, each]) => [name, real(each)]));
-  };
-  for (const [name, text] of Object.entries(kept)) localStorage.setItem(name, text);
-  for (const [name, { version, stores }] of Object.entries(databases)) {
-    const ask = indexedDB.open(name, version);
-    ask.onupgradeneeded = () => {
-      for (const [each, { keyPath, autoIncrement, indexes }] of Object.entries(stores)) {
-        const store = ask.result.createObjectStore(each, { ...(keyPath && { keyPath }), autoIncrement });
-        for (const { name, keyPath, ...how } of indexes) store.createIndex(name, keyPath, how);
-      }
-    };
-    const database = await done(ask);
-    for (const [each, { rows }] of Object.entries(stores))
-      for (const row of rows)
-        await done(
-          database
-            .transaction(each, 'readwrite')
-            .objectStore(each)
-            .put(...row.map(real)),
-        );
-    database.close();
-  }
-};

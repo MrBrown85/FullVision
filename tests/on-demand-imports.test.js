@@ -39,7 +39,6 @@ afterEach(() => {
   for (const path of [
     '../shared/bank-proficiency.js',
     '../shared/bank-comment.js',
-    '../shared/seed-data.js',
     '../shared/writing-paste-lines.ts',
     '../shared/writing-paste.ts',
     '../shared/word-writing.ts',

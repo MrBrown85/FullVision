@@ -19,15 +19,10 @@ import { fileURLToPath } from 'node:url';
 import { isCodeFile } from './source-code.mjs';
 
 export const DIRS = ['shared', 'teacher-mobile', 's'];
-export const EXEMPT = [
-  /^shared\/bank-[^/]*\.js$/,
-  /^shared\/comment-bank\.js$/,
-  /^shared\/seed-data\.js$/,
-  /\.min\.js$/,
-];
+export const EXEMPT = [/^shared\/bank-[^/]*\.js$/, /^shared\/comment-bank\.js$/, /\.min\.js$/];
 // tsconfig.json's "include" and "exclude", the same folders and exempt files as above.
 export const TSCONFIG_INCLUDE = ['types/**/*.d.ts', ...DIRS.map(d => d + '/**/*.js'), ...DIRS.map(d => d + '/**/*.ts')];
-export const TSCONFIG_EXCLUDE = ['shared/bank-*.js', 'shared/comment-bank.js', 'shared/seed-data.js', '**/*.min.js'];
+export const TSCONFIG_EXCLUDE = ['shared/bank-*.js', 'shared/comment-bank.js', '**/*.min.js'];
 
 const hasTsCheck = firstLine => firstLine.replace(/^﻿/, '').trim() === '// @ts-check';
 

@@ -260,7 +260,7 @@ export async function testStudentRoutes(url, { fail, say }) {
   };
 
   // 1. The logins, with what the migrations gave them, and no more than each needs.
-  const grants = lastJson(psql(url, loginGrantsSql(join(root, 'migrations'))));
+  const grants = lastJson(psql(url, loginGrantsSql()));
   say(
     `Student routes: made fv_student_submit and fv_teacher_cards with the grants the migrations give them ` +
       `(${grants.granted.fv_student_submit} and ${grants.granted.fv_teacher_cards} functions; ` +

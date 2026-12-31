@@ -1,5 +1,5 @@
--- The database's baseline as loadable SQL, for migrations/baseline/
--- (docs/database-rebuild.md). Run by .github/workflows/db-baseline.yml as
+-- The database's baseline as loadable SQL, for database/old/
+-- (database/old/README.md). Run by .github/workflows/db-baseline.yml as
 -- the read-only fv_schema_reader role:
 --
 --   psql "$DATABASE_URL" -X -q -A -t -v ON_ERROR_STOP=1 -f scripts/db-baseline.sql -o db-baseline.out
@@ -16,7 +16,7 @@
 -- fv_backup (copies of rows) are left out.
 --
 -- Each part starts with a line "-- @file NAME". node scripts/db-rebuild.mjs
--- --import db-baseline.out writes each part to migrations/baseline/NAME.
+-- --import db-baseline.out writes each part to database/old/NAME.
 -- Every part is in a fixed order, so the same database prints the same text.
 --
 -- The search path is pg_catalog alone, so every name prints with its schema

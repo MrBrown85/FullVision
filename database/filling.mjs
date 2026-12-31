@@ -10,6 +10,10 @@ const inOrder = here =>
       .map(name => join(here, folder, name)),
   );
 
+/** Who may run a new function, as on live: nobody until it is granted, but in public the signed-in and the service role. */
+export const NEW_FUNCTIONS = `alter default privileges for role postgres revoke execute on functions from public;
+  alter default privileges for role postgres in schema public grant execute on functions to authenticated, service_role`;
+
 /** It all as one piece of SQL, to go in beside today's database and touch nothing there. The student page's functions have
     today's names, so they wait in a schema of their own until the switch. @param {string} here Where this folder is. */
 export const besideToday = here =>
@@ -26,5 +30,5 @@ export function filling(here) {
   const files = inOrder(here).flatMap(file => ['-f', file]);
   // Supabase gives everyone signed in these rights on stored files: only the policies on them say no.
   const rights = 'grant select, insert, update, delete on storage.objects to authenticated';
-  return ['-f', join(here, '../migrations/baseline/00-supabase-stubs.sql'), '-c', rights, ...files];
+  return ['-f', join(here, 'old/00-supabase-stubs.sql'), '-c', rights, '-c', NEW_FUNCTIONS, ...files];
 }

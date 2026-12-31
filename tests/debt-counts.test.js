@@ -159,7 +159,7 @@ describe('debt counts', () => {
       put('shared/a.js', 'var a;');
       put('teacher/a.css', 'x { color: red !important }');
       put('docs/not-app.js', 'var c;');
-      put('shared/seed-data.js', 'var d;');
+      put('shared/bank-sets.js', 'var d;');
       expect(appJsFiles(dir)).toEqual(['shared/a.js']);
       expect(cssFiles(dir)).toEqual(['teacher/a.css']);
       const g = args => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });

@@ -16,7 +16,7 @@ const PARTS_NOW = { 'proficiency weight': 'Factor', 'max points': 'scoring' };
 
 /**
  * Where a decision since has changed the answer, the lab's students' grades as [on the scale, in percent], worked by the old
- * app's math (shared/calc.ts) from the same scores:
+ * app's math from the same scores:
  * - Points on work with two competencies count for both of them, not the first alone (Colin, Dec 26, 2026). Percents are the
  *   same either way.
  * - Work scored another way keeps no score the new scoring can't read, and has no grade until it is scored

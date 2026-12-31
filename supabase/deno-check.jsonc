@@ -9,7 +9,7 @@
   "lock": false,
   "nodeModulesDir": "none",
   "compilerOptions": {
-    "strict": true
+    "strict": true,
   },
   "lint": {
     "include": ["functions/"],
@@ -24,8 +24,8 @@
         "no-control-regex",
         // Route runners and storage calls stay async with no await so that a check that throws becomes a
         // rejected promise the caller handles, never a throw out of a call that looks like it returns one.
-        "require-await"
-      ]
-    }
-  }
+        "require-await",
+      ],
+    },
+  },
 }

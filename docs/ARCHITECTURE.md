@@ -2,7 +2,7 @@
 
 A map of how FullVision is built now. Why it is built this way is in [`decisions/`](decisions/README.md); open work is in [`ROADMAP.md`](ROADMAP.md).
 
-On December 29 2026 fullvision.ca moved to a new computer app, a new data layer and new tables. The computer app from before is out of use ("The old computer app", at the end).
+On December 29 2026 fullvision.ca moved to a new computer app, a new data layer and new tables. The computer app and the data layer from before are deleted ("What it replaced", at the end).
 
 ## The pages
 
@@ -51,7 +51,7 @@ s/ and ios/StudentApp/   ->   student-submit   ->   student_new   ->   fv
 
 A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 
-`data-api/` is the live one. `data-api/` is the older one, over the old data layer. Screens import from `data-api/`, and a build made with `FV_LAYER=new` puts the file of the same name in `data-api/` in its place (`scripts/new-door.mjs`, which lists the few `data-api/` files that serve both). Netlify's build sets it, because `netlify.toml` has `FV_SITE = "new"`. **A build or a dev server without `FV_LAYER=new` runs on the old data layer.**
+It is `data-api/`: one folder, over the data layer, for every page and the teacher's iPhone app. The pack for the iPhone app puts `layer/app/` in place of the files that need a browser (`scripts/layer-in-app.mjs`).
 
 ## The data layer
 
@@ -72,32 +72,32 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 - **Signing out** deletes the account's database from the browser, after saying what would be lost.
 - **Demo Mode** is a server in the page (`layer/demo/`) with the database's own rules, holding `data-api/sampleClass.json`. The database's tests run on it too (`npm run test:demo-server`).
 
-What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and nothing brings it over from there (below).
+A change a device still held from before December 29 2026 is not sent any more (Colin, December 31 2026). It is left on the device as it was, and Sign Out still counts it.
 
 ## Grades
 
 - `layer/grades/` works out every grade, level, percent, letter, colour and grade word, for teachers and students. `layer/grades/for-class.ts` is where a screen starts.
 - `layer/student-page/student-grades.ts` reads a student's page into it, for the page, `student-submit` and Preview as Student.
-- `shared/calc.ts` is in no live build. It stays for the old data layer and the comparison tests (`tests/new-grades-same-as-today.test.js`, `tests/new-quiz-scores-same-as-today.test.js`), which fail when a rule differs between the two. `tests/one-grade-place.test.js` holds this (`docs/decisions/topics/grades.md`).
+- `tests/one-grade-place.test.js` holds everything else to asking it. `tests/kept-grades.test.js` and the `kept-answers` tests hold it to the grades FullVision gave before December 31 2026 (`docs/decisions/topics/grades.md`).
 - A class's grading style is Proficiency, Letter or Both. Categories drive letter and percentage; proficiency comes from the competencies.
 
 ## The database
 
 Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canada.
 
-| Schema           | What it holds                                                                                                                                        | Its source                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| `fv`             | The new tables, and the functions that keep their rules                                                                                              | `database/tables`, `functions`      |
-| `public`         | The functions the apps call, the new ones among them; and the old tables                                                                             | `database/functions`, `migrations/` |
-| `student_new`    | What `student-submit` and `teacher-cards` call. The files in `database/` say `student_submit`; `scripts/beside-today.mjs` gives it this name on live | `database/functions/student-*.sql`  |
-| `fv_move`        | What moved each class, and keeps the old and new tables alike                                                                                        | `database/move/`                    |
-| `student_submit` | What the two edge functions called before the move                                                                                                   | `migrations/`                       |
-| `fv_private`     | Internal functions, such as the badge-push queries                                                                                                   | `migrations/`                       |
+| Schema           | What it holds                                                                                                                                        | Its source                            |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| `fv`             | The new tables, and the functions that keep their rules                                                                                              | `database/tables`, `functions`        |
+| `public`         | The functions the apps call, the new ones among them; and the old tables                                                                             | `database/functions`, `database/old/` |
+| `student_new`    | What `student-submit` and `teacher-cards` call. The files in `database/` say `student_submit`; `scripts/beside-today.mjs` gives it this name on live | `database/functions/student-*.sql`    |
+| `fv_move`        | What moved each class, and keeps the old and new tables alike                                                                                        | `database/move/`                      |
+| `student_submit` | What the two edge functions called before the move                                                                                                   | `database/old/`                       |
+| `fv_private`     | Internal functions, such as the badge-push queries                                                                                                   | `database/old/`                       |
 
 - **Access.** Nobody signed in has any right on `fv`. The apps call functions in `public` that ask first who is calling and what their place in the class allows (`fv.may`). A visitor can run none of them. `database/tests/access.test.mjs` and `work-access.test.mjs` hold this.
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).
 - **Stored files.** The bucket `work` holds a class's files as `<class>/<file>`, and `student-takes` the pieces of a recording being made. The old buckets stay beside them: `student-photos`, `student-audio`, `work-originals`, `handout-files`, `bulletin-files`, `quiz-pictures`.
-- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `data-api/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
+- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `data-api/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are in `database/jobs.sql`.
 - **The old tables.** `fv-move-keep`, the job that kept the two sides the same, is off since December 29 2026. What a device or an older app still saves to the old tables stays there: it is counted, reading only, and entered again by hand (Colin: "Yes, just check"). The old tables are not locked. They are kept until after July 2027 and deleted only on Colin's word.
 - **The old tables' shape.** [`schema.generated.sql`](schema.generated.sql) is the exact live shape of `public` and `student_submit`; CI fails when it drifts. Every table there has RLS, through the `fv_owns_*` functions, and is written only through `public` RPCs. The file leaves out the new database's own functions. [`../schema.sql`](../schema.sql) is a hand-written reading guide to the old tables.
 - **Still in the old tables:** a teacher's account row, which Delete My Account and Restore Account change, and the list of phones to send the app icon count to (`push_subscription`).
@@ -127,9 +127,9 @@ A student opens `s/index.html` with the code on a printed card. Every request go
 - One drawing of a class's page: `shared/student-view.ts` builds it and `s/page-view.ts` draws it. Preview as Student uses both, so the teacher sees what the student sees.
 - Tabs and screens: `s/page-reflections.ts` and `s/questionnaire.ts` (Reflections), `s/page-work.ts` and `s/feedback.ts` (See Your Work, Show Marks), `s/writing-returned.ts`, `s/row-owner.ts` (You or Your Group on a group's row), `s/handouts.ts`, `s/reflect.ts`, `s/home-screen-card.ts`.
 - Sending work: `s/send.ts` (Check and Send), `s/send-ways.ts`, `s/send-word*.ts` (a Word file becomes writing, through `shared/word-writing.ts` and mammoth), `s/send-kept.ts`, and the editor in `s/writing*.ts`.
-- Recordings: `s/rec*.ts`. `s/rec.ts` is the entry and `s/rec-data.ts` the data (`s/rec-data-live.ts` for a real card). A take is saved as it records by `s/take-sync*.ts`. Audio is squeezed to Opus by `shared/audio-squeeze.ts` and its worker.
+- Recordings: `shared/recording-model.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
 - Quizzes: `s/quiz-model.ts`, `s/quiz-view.ts`, `s/quiz.ts`, one file per question kind (`s/quiz-blanks.ts`, `s/quiz-match.ts`, `s/quiz-order.ts`, `s/quiz-number.ts`, `s/quiz-picture.ts`, `s/quiz-passage.ts`, `s/quiz-level.ts`), `s/quiz-changed.ts`, `s/quiz-fix.ts` and `s/quiz-later.ts`. The answer key is never on the device.
-- Work Together: `s/team*.ts`.
+- Work Together: `shared/team-groups.ts`.
 - `s/student-data.ts` keeps the page's reply. `shared/student-grades.ts` gives the page its grades ("Grades"). It and `constants.ts` load only when a list that needs them opens.
 
 Send Work, feedback and the rest sit behind the per-class switch in Class Settings › Student Page (`student_page` on `fv.class`).
@@ -138,12 +138,12 @@ Send Work, feedback and the rest sit behind the per-class switch in Class Settin
 
 [`../ios/README.md`](../ios/README.md) is their guide.
 
-- **The teacher's** (`ios/TeacherApp/`) runs the door, the layer and the page rules in Apple's JavaScript engine and draws in SwiftUI. `scripts/build-teacher-pack.mjs` packs them when Xcode builds. The pack is on the new data layer, with nothing to set (`tests/phone-new-layer.test.js`). A copy installed before December 29 is on the old tables until it is replaced.
+- **The teacher's** (`ios/TeacherApp/`) runs the door, the layer and the page rules in Apple's JavaScript engine and draws in SwiftUI. `scripts/build-teacher-pack.mjs` packs them when Xcode builds. A copy installed before December 29 is on the old tables until it is replaced.
 - **The students'** (`ios/StudentApp/`) asks `student-submit`, whose calls are in [`api/student-app.json`](api/student-app.json), so it moved with the server and needed no new build.
 
 ## Edge functions
 
-All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and refuse to run anywhere else. Each reaches the database over its own login that can run only the functions it needs. For `student-submit` and `teacher-cards` the secret `FV_DATA` says which database: `new` is the new one, and it is set (`supabase/functions/_shared/which-data.ts`). Shared code is in `supabase/functions/_shared/`. They deploy separately from Netlify.
+All run in `ca-central-1` (called with `?forceFunctionRegion=ca-central-1`) and refuse to run anywhere else. Each reaches the database over its own login that can run only the functions it needs. `student-submit` and `teacher-cards` ask only the new tables; the copies on live still read the secret `FV_DATA`, which must stay `new` until both are next deployed. Shared code is in `supabase/functions/_shared/`. They deploy separately from Netlify.
 
 - **`student-submit`** (`supabase/functions/student-submit/`): every request from the student page. Deployed with `verify_jwt` off; the card's code is the credential, turned into a tag with `STUDENT_CARD_KEY` so the database never sees a code. Database login `fv_student_submit`. Routes are one file per area (`card-routes.ts`, `send-routes.ts`, `feedback-routes.ts`, `quiz-routes.ts`, `recording-routes.ts`, `take-routes.ts`, `team-routes.ts` and others). Asked with `shape: 2`, `page` and `feedback` also send the student's results, worked out here by `results.ts` with `layer/grades/`, packed by `scripts/build-student-math.mjs`; `docs/api/student-app.json` describes the calls an app makes. It reaches the storage buckets through the Storage API.
 - **`teacher-cards`** (`supabase/functions/teacher-cards/`): a signed-in teacher's browser has card codes drawn here. Deployed with `verify_jwt` on, and the handler checks the token with Supabase Auth itself. It hands the database each code's tag and returns the code once; it keeps nothing. Database login `fv_teacher_cards`.
@@ -153,11 +153,11 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 
 ## Build and deploy
 
-- **Build.** `scripts/build.sh` makes `dist/`. `scripts/build-vite.sh` (`vite.config.mjs`) builds the phone page, the student page, the health page, Help and what is copied as written. Then `scripts/build-new-site.sh` (`vite.app.config.mjs`) builds the computer app and lays it over that, taking the old computer app's page, sign-in page and service worker away. `FV_SITE = "new"` in `netlify.toml` turns the second half on; a local build without it is the site from before December 29.
+- **Build.** `scripts/build.sh` makes `dist/`. `scripts/build-vite.sh` (`vite.config.mjs`) builds the phone page, the student page, the health page, Help and what is copied as written. Then `scripts/build-new-site.sh` (`vite.app.config.mjs`) builds the computer app and lays it over that, in place of `login.html` and `sw.js`, which only `npm run dev` uses.
 - **Files.** A built file is named after its contents, in `bundle/`, and cached for a year, with source maps. Files a page loads by address (Help, the curriculum bank, `vendor/`, the classic scripts, `sw.js`) keep their names ([`decisions/topics/how-we-build.md`](decisions/topics/how-we-build.md)).
 - **Deploy.** Netlify publishes `dist/` from the `production` branch. A release is one pull request from `main` into `production`; merging to `main` deploys nothing. `live-site.yml` then checks the live site, and does so every night.
 - **Settings.** The computer app reads the Supabase address and public key from `env.js`, written as it is built (`scripts/new-app-site.mjs`). `netlify/edge-functions/inject-env.js` puts them into the other pages, and gives every page its content policy with a fresh nonce (and the handout frame a policy of its own). `netlify/edge-functions/bundle-not-found.js` stops a missing `bundle/` file's 404 from being cached for a year.
-- **Local.** `FV_LAYER=new npx vite --config vite.app.config.mjs` serves the computer app at `http://localhost:8350`. `FV_LAYER=new npm run dev` serves the phone page and the student page at `http://localhost:8347`. Neither needs keys: `/login.html?demo=1` opens Demo Mode. `npm run dev:local` adds the Supabase settings in `.env`.
+- **Local.** [`setup.md`](setup.md). `npm run dev:local` adds the Supabase settings in `.env`.
 
 ### Service worker
 
@@ -177,49 +177,34 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 
 ### Other shared modules
 
-Those named `data-*` belong to the old data layer, below.
-
-- Recordings: `shared/recording-model.ts`, `shared/data-recordings.ts` with its signed-in half `shared/data-recordings-live.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
-- Quizzes: `shared/data-quizzes.ts` and `shared/data-quiz-*.ts` (questions, passages, pictures, tries, overrides, corrections, Writes Later). The question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `layer/grades/quiz-key.ts` and `quiz.ts`.
-- Work Together: `shared/team-groups.ts`, `shared/data-teams.ts`, `shared/data-teams-demo.ts`, `shared/data-teams-live.ts`.
+- Recordings: `shared/recording-model.ts`, `shared/recording-over.ts`, and the audio engine `shared/audio-*.ts`.
+- Quizzes: the question kinds both sides read are `shared/quiz-blanks.ts`, `shared/quiz-match.ts`, `shared/quiz-order.ts` and `shared/quiz-number.ts`; marking is in `layer/grades/quiz-key.ts` and `quiz.ts`.
+- Work Together: `shared/team-groups.ts`.
 - Photos: `shared/photo-shrink.ts` (shrinks, strips GPS), `shared/photo-readers.ts` (pdf.js), `shared/photo-queue.ts` (IndexedDB until the server has them). Mark Up: `shared/markup-draw.ts`, `shared/markup-paint.ts`, `shared/markup-snap.ts` (a highlight settles onto its line of writing).
 - Handouts: `shared/handout-files.ts`, `shared/handout-viewer.ts` and the sealed frame `shared/handout-frame.html`. `shared/website-ask.ts` asks before a link leaves FullVision.
 - Writing: `shared/writing-*.ts`, `shared/word-writing.ts`, `shared/word-equations.ts`, `shared/kept-file.ts`.
 - App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.
 - Other: `shared/sign-in.ts` (what both sign-in screens share), `shared/core-self.ts`, `shared/questionnaire-templates.ts` (generated by `scripts/questionnaire_templates.py`), `shared/transcribe.ts`, `shared/bank-*.js` (curriculum bank slices; do not edit).
-- Print Reports: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-response.ts`, `shared/report-student-page.ts`, `shared/reports.css`, on the old data layer `shared/report-blocks.ts`, `shared/report-legend.ts` and `shared/grade-report.ts`, and the copies kept of what was printed (`shared/report-issues.ts`, `shared/report-issue-pages.ts`).
-- The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/pronoun-sets.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`). It asks a class of `shared/comment-source.ts`, which `data-api/commentSource.ts` answers; on the old data layer, `shared/comment-today.ts` does.
+- Print Reports: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-response.ts`, `shared/report-student-page.ts`, `shared/reports.css`, `shared/grade-report.ts`, and the copies kept of what was printed (`shared/report-issues.ts`, `shared/report-issue-pages.ts`).
+- The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/pronoun-sets.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`). It asks a class of `shared/comment-source.ts`, which `data-api/commentSource.ts` answers.
 - Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
 - Adding work on the phone: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
 - Styles: `shared/styles.css` (the phone, sign-in, Privacy and the health page); `shared/obs-capture.css`, `shared/work-wall.css` and `shared/writing-work.css` (the phone).
 
 ### Static data
 
-`curriculum_data.js` and `curriculum_by_course.json` are the BC curriculum index, built from `data/bc-curriculum-*.json` by `scripts/build-curriculum-bank.mjs`. Regenerate them; never edit by hand. Demo Mode's Science 8 class is `data-api/sampleClass.json`, and `shared/seed-data.js` for whatever runs on the old data layer. It is the only sample data: signed-in teachers start with no classes.
+`curriculum_data.js` and `curriculum_by_course.json` are the BC curriculum index, built from `data/bc-curriculum-*.json` by `scripts/build-curriculum-bank.mjs`. Regenerate them; never edit by hand. Demo Mode's Science 8 class is `data-api/sampleClass.json`. It is the only sample data: signed-in teachers start with no classes.
 
-## The old computer app
+## What it replaced
 
-The computer app from before December 29 2026 was in `teacher/`. It is deleted; git history has it (`git log --diff-filter=D -- teacher/app.html`). Its address opens the Dashboard, and a browser that still holds its saved copy moves to the new app (`e2e/old-app-saved.spec.js`, which keeps its last worker in `e2e/old-release/`). What it said of made-up classes is in `tests/fixtures/old-answers/`, for the new app's grades to be held to. `sw.js` and `login.html` at the top of the repo were its worker and sign-in page, and still serve a build without the new app, which the phone page's browser tests run on; `scripts/new-app-worker.mjs` reads from `sw.js` which files the phone page needs offline.
+The computer app from before December 29 2026 was in `teacher/`. It is deleted; git history has it (`git log --diff-filter=D -- teacher/app.html`). Its address opens the Dashboard, and a browser that still holds its saved copy moves to the new app (`e2e/old-app-saved.spec.js`, which keeps its last worker in `e2e/old-release/`). What it said of made-up classes is in `tests/fixtures/old-answers/`, for the new app's grades to be held to. `sw.js` and `login.html` at the top of the repo were its worker and sign-in page. No built site has them; `npm run dev` does, and `scripts/new-app-worker.mjs` reads from `sw.js` which files the phone page needs offline.
 
-## The old data layer
-
-The `shared/data*.ts` files, `shared/offline-queue.ts` and `shared/grader.ts`, over the old tables. No screen on the live site reads or saves a class through it. It is kept for sending what a device held from before the move, for sign-in and Demo Mode's switches, and for some rules the door still calls. Each file's first comment says what it holds, and `teacher-mobile/entry.js` lists them in the order the phone runs them.
-
-### Reads
-
-`initAllCourses()` and `initData()` load a teacher and a class: `bootstrap_teacher`, `list_teacher_courses`, then `get_class_bundle(courseId)`, which fills `_cache` in one call (`get_gradebook` is the fallback). Each class's saved copy (`gb-<field>-<cid>`) is read and written only through `shared/class-copies.ts`, and every localStorage key is listed in `shared/storage-kinds.ts`.
-
-### Writes
-
-A save changes the cache and the saved copy, then sends only what differs from what the server last sent, through `_writeRpc` into the outbox (`shared/offline-queue.ts`, `window.v2Queue`; its header has the rules). Every write RPC takes `p_idempotency_key`, except the old one-cell score writes (`upsert_score`, `upsert_tag_score`, `upsert_rubric_score`, `save_score_comment`, `set_score_status`, `clear_score`, `set_rubric_check`), which overwrite by student and assessment. A create returns a local id, and `_onCreateLanded` re-keys it when the server's arrives.
-
-### Other tabs and other devices
-
-The open class subscribes to its `course_sync_cursor` row and is read again when another device moves it. Tabs share the saved copy and the outbox, and tell each other on the BroadcastChannel `td-data-sync`.
+The data layer from before was `shared/data*.ts`, `shared/offline-queue.ts` and `shared/calc.ts`, over the old tables. It is deleted too (December 31 2026), with the switches that chose it (`FV_LAYER`, `FV_SITE`). What it kept on a device is left there: nothing clears it but Sign Out, as before.
 
 ## Other docs
 
 - [`../README.md`](../README.md): getting started.
+- [`setup.md`](setup.md): a fresh clone to a running app and tests. [`restore.md`](restore.md): what is backed up, and bringing it back.
 - [`../CLAUDE.md`](../CLAUDE.md): the working rules.
 - [`new-code.md`](new-code.md): the rules for `app/`, `features/`, `ui/`, `data-api/`, `data-api/` and `layer/`.
 - [`data-api.md`](data-api.md), [`../layer/README.md`](../layer/README.md) and [`../database/README.md`](../database/README.md): the door, the data layer and the new tables.

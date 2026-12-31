@@ -21,8 +21,7 @@ export function entryFiles(entryRel) {
 export const PHONE_ENTRY = 'teacher-mobile/entry.js';
 export const phoneFiles = () => entryFiles(PHONE_ENTRY);
 /** What tests/setup-mobile.js loads: the phone's own files (teacher-mobile/) in the entry's order, but shell.js,
-    which boots the app. The shared files the phone runs are tests/setup.js's to load (it leaves some out on purpose,
-    such as shared/offline-queue.ts, which tests load themselves). */
+    which boots the app. The shared files the phone runs are tests/setup.js's to load. */
 export const phoneTestFiles = () =>
   phoneFiles().filter(f => f.startsWith('teacher-mobile/') && f !== 'teacher-mobile/shell.ts');
 

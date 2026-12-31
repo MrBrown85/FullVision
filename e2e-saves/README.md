@@ -7,7 +7,7 @@ They exist because a stand-in server says yes to anything. Twice it passed while
 ```bash
 npm run test:saves                      # all of them
 npm run test:saves -- -g "typed score"  # one
-FV_CPU=4 npm run test:saves:new -- phone-markup --repeat-each=15  # over and over, the browser four times slower
+FV_CPU=4 npm run test:saves -- phone-markup --repeat-each=15  # over and over, the browser four times slower
 ```
 
 ## Where It Saves
@@ -16,19 +16,17 @@ A throwaway PostgreSQL 17 on this computer, rebuilt from the repo and gone after
 
 The database is the real structure, with every function, rule and grant, so what it refuses is refused here. Only the web server in front of it is made up (`local-api.js`: sign-in, and calls to functions and tables). A request it doesn't know fails the test.
 
-The class is made up too (`seed.sql`): one teacher, four students, three assessments.
+The class is made up too (`new/seed.js`, made through the app's own data layer): one teacher, four students, three assessments.
 
 `student.js` opens a student's phone beside the teacher: the real student page (`s/`), signed in with a card, answered by its real server function on the same database. `quiz.spec.js` uses it to take a quiz from the teacher making it to the printed scores, `reflect.spec.js` a reflection from its questions to its answers, and `groups.spec.js` work done in groups the students make with a code, a recorded podcast included. `files.js` stands in for the file storage. It keeps a teacher's own upload (`add-work.spec.js`) only where the database's own rule lets them put it.
 
 `offline.spec.js` makes marks with no internet, closes the app and opens it again, makes an assignment and marks it the same way, and settles one mark between two devices. `students.spec.js` withdraws a student, re-enrols them, and deletes one for good.
 
-## On the New Data Layer
-
-`npm run test:saves:new` runs the same tests, their steps and answers unchanged, on the app built on `layer/`, saving to the new database (`database/`). `new/` holds what differs: the class made on the new layer (`seed.js`), the new database's marks under today's table names (`todays-names.sql`), and what a test does to the database itself (`as-today.js`). On the new layer a class opens as the device last had it and hears of other devices a moment later, so `page.goto` to a class waits for that news (`waitForNews` in `saves.js`): the steps were written for today's app, which waits for the server. What a teacher does before the news is not covered by these tests. Each layer builds into a folder of its own and has its own port, so both runs can go at once.
+`new/` also holds the database's marks under the old tables' names (`todays-names.sql`), and what a test does to the database itself (`as-today.js`). A class opens as the device last had it and hears of other devices a moment later, so `page.goto` to a class waits for that news (`waitForNews` in `saves.js`). What a teacher does before the news is covered only by `opening.spec.js`.
 
 ## In GitHub
 
-`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. It has two halves, side by side, each with its own machine and database, and is green only when both are: `live-app` is `test:saves:new`, the app fullvision.ca serves, and `old-app` is `test:saves`, the one it replaced. Each half runs to its end whatever the other does. A failure opens or updates that half's own issue, naming the tests: `real-saves-failing` for the live app, `real-saves-old-app-failing` for the old one.
+`.github/workflows/real-saves.yml` runs after a merge to main, nightly and by hand, never on a pull request, and is not a required check. It needs no keys. A failure opens or updates one issue, `real-saves-failing`, naming the tests.
 
 ## Adding a Test
 
@@ -36,9 +34,7 @@ Only for a save where a grade, a comment or a student's work could be lost. Give
 
 No test marks Dev Elm's work in the shared class: `reports.spec.js` prints his report, and a grade not returned makes Print ask first. Type on Ada, Ben or Cleo, or on work of the test's own.
 
-A test that changes a class's settings, students or levels makes a class of its own (`own-class.js`, new layer only), with students no other file names, and `leavesNothing(test)` takes it away after the file. `heard(page, class)` waits until a page has sent all it had in a class and taken in what is new.
-
-A proof (`npm run prove`) whose fault is in `data-api/` or `layer/` is made, and replayed, with `FV_LAYER=new` before the command: the other layer never runs that code.
+A test that changes a class's settings, students or levels makes a class of its own (`own-class.js`), with students no other file names, and `leavesNothing(test)` takes it away after the file. `heard(page, class)` waits until a page has sent all it had in a class and taken in what is new.
 
 ## Checks of the Live Site
 

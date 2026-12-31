@@ -22,22 +22,6 @@ export const askedIn = (told, work) =>
     .questions.map(({ id }) => id)
     .reverse();
 
-/** A try as the student sent it, with what the teacher has done to its answers. */
-export function tryOf({ id, number, answers, reviews = {}, fixes = {} }, asked) {
-  const at = `2026-11-1${number}T18:00:00.000Z`;
-  return {
-    ...{ attempt_id: id, try: number, started_at: at, sent_at: at, reopened_at: null, marked: null, marked_at: null },
-    question_order: { questions: asked, choices: {} },
-    answers: Object.entries(answers).map(([question, [answer, points = null, level = null, note = null]]) => ({
-      ...{ question_id: question, answer, given_points: points, given_level: level, note },
-    })),
-    reviews: Object.entries(reviews).map(([question, [reason, points = null]]) => ({
-      ...{ question_id: question, reason, points, note: null, note_only_me: false },
-    })),
-    fixes: Object.entries(fixes).map(([question, [answer, why = null]]) => ({ question_id: question, answer, why })),
-  };
-}
-
 /* ── What the class comes to ── */
 
 export const paper = value => (typeof value === 'number' ? Number(value.toPrecision(11)) : (value ?? null));

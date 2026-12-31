@@ -62,13 +62,6 @@ const layers = {
   },
 };
 
-const isShared = spec => /^\.\.\/shared\//.test(spec);
-/** `import type`, and `import { type A }` with nothing else in it, load nothing. */
-const isTypes = n =>
-  n.importKind === 'type' ||
-  n.exportKind === 'type' ||
-  (n.specifiers?.length > 0 && n.specifiers.every(s => (s.importKind ?? s.exportKind) === 'type'));
-
 const GLOBAL_NAMES = new Set(['window', 'globalThis', 'self']);
 const isGlobal = n => n && n.type === 'Identifier' && GLOBAL_NAMES.has(n.name);
 /** The bare object at the start of window.a.b, through casts: (window as X).a is still window. */

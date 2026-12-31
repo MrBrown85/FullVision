@@ -524,7 +524,7 @@ export const DEFAULT_GRADING_SCALE = {
 /* The BC letter grades and the course % each starts at (DECISIONS: fixed
    cutoffs). Under 50 is F once the course has ended, IE before
    (percentageToLetter). `level` is the colour a % in that band takes:
-   A 4, B 3, C+ and C 2, C- and F 1. calc.ts reads every letter cutoff from
+   A 4, B 3, C+ and C 2, C- and F 1. layer/grades/ reads every letter cutoff from
    here. DEFAULT_GRADING_SCALE is a different thing: the teacher-editable
    points → proficiency scale, where 50–59% is Developing. */
 export const BC_LETTER_BANDS = LETTERS.map(({ letter, min, level }) => ({

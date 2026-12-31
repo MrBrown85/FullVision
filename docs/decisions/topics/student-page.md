@@ -204,6 +204,7 @@ Colin: "like it's a real app that they already know how to use".
 3. **Maximum Length warns and never stops a recording** ("Yes, warn only"). At the limit the timer turns orange: "You can keep going." In All counts the group's parts; Each Student counts that student's. The teacher sees "6:40 (1:40 over)".
 4. A transcript is made on the student's device. It keeps going when the student leaves its screen, and says Transcript Ready. Signing out or another student stops it and keeps nothing. It is never stored or sent unless the student turns on Include With Recording.
 5. A recording made on the page is MP4 with AAC sound, mono, 32 kbps. Where the browser can't, it is WebM or Ogg with Opus. It goes up exactly as recorded. A chosen file that has to be made smaller is Opus in WebM. iOS can't open WebM, and Colin asked only that recordings take little space.
+6. Also Colin's, from the Audio Submissions board: never the word "podcast" on a screen. Audio only, so a video keeps only its sound. Parts are start and end times, and the sound is never re-encoded. Anyone in a group can move, rename or Unsend; only who recorded a part edits or deletes it; Unsend stops when grading starts. No limit on group size. Transcripts are made on the device: audio and text never go to an outside service.
 
 ## Work Together
 

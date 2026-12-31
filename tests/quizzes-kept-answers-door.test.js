@@ -10,8 +10,6 @@ import { holdToOldAnswers } from './helpers/kept-quiz-checks.js';
 import { acceptedOnServer, gradesOnDoor, marksOnServer, openDoor, sendTry } from './helpers/kept-quiz-door.js';
 import { setLevel, setPoints } from '../data-api/marks.ts';
 
-// As scripts/new-door.mjs has them in the live site's build.
-
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-18T12:00:00-07:00'));

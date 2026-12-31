@@ -10,8 +10,6 @@ import { keptAnswers } from './helpers/kept-quiz-checks.js';
 import { confirmQuiz } from '../data-api/quizConfirm.ts';
 import { makeFile } from '../data-api/allMyDataFile.ts';
 
-// As scripts/new-door.mjs has them in the live site's build.
-
 const { classes, file: old } = keptAnswers('all-my-data');
 const wasDemo = window.isDemoMode;
 let file;

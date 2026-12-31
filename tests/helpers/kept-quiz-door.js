@@ -1,7 +1,5 @@
 /**
- * The same made-up class put in the new data layer (data-api/), which the live site runs on, with the server Demo Mode has in
- * the database's place. A test that uses this has vi.mock put data-api/'s files where data-api/'s are, as
- * scripts/new-door.mjs does in the live site's build.
+ * The same made-up class put in the data layer (data-api/), with the server Demo Mode has in the database's place.
  */
 import { askedIn, CID, levelFrom, levelText, paper, withMarking } from './kept-quiz-class.js';
 import { classGrades } from '../../data-api/classGrades.ts';

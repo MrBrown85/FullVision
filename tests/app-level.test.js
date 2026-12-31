@@ -78,13 +78,9 @@ afterEach(() => {
 });
 
 describe('the number', () => {
-  it('no migration asks for more than this app has', () => {
-    const asks = readdirSync(resolve(root, 'migrations'))
-      .filter(f => f.endsWith('.sql'))
-      .flatMap(f => [
-        ...readFileSync(resolve(root, 'migrations', f), 'utf-8').matchAll(/fv_(?:require_app|app_too_old)\((\d+)\)/g),
-      ])
-      .map(m => Number(m[1]));
+  it('no function on the old tables asks for more than this app has', () => {
+    const sql = readFileSync(resolve(root, 'database/old/30-functions.sql'), 'utf-8');
+    const asks = [...sql.matchAll(/fv_(?:require_app|app_too_old)\((\d+)\)/g)].map(m => Number(m[1]));
     expect(Math.max(0, ...asks)).toBeLessThanOrEqual(LEVEL);
   });
 

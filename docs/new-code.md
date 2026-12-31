@@ -11,17 +11,16 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 
 ## Where Code Goes
 
-| Folder                   | Holds                                                                                                                        | May import                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| `data-api/`              | The door over the old data layer, and the names and types screens import (`docs/data-api.md`)                                | `shared/`, `layer/`                  |
-| `data-api/`              | The live door, over the new data layer: a file here stands in for its namesake in `data-api/` when built with `FV_LAYER=new` | `data-api/`, `layer/`, `shared/`     |
-| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                                                             | `data-api/`                          |
-| `features/<page>/web/`   | The page's React screens                                                                                                     | its own `model/`, `data-api/`, `ui/` |
-| `features/<page>/mac/`   | What the iPhone app asks by name (`docs/data-api.md`): lists, no code                                                        | its own page, `data-api/`            |
-| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                                                              | its own page, `data-api/`, `ui/`     |
-| `layer/`                 | The data layer and every grade (`layer/README.md`)                                                                           | nothing else                         |
-| `ui/`                    | Shared React parts                                                                                                           | nothing else                         |
-| `app/`                   | The frame that puts the pages together (`main.tsx`)                                                                          | `features/`, `data-api/`, `ui/`      |
+| Folder                   | Holds                                                                                 | May import                           |
+| ------------------------ | ------------------------------------------------------------------------------------- | ------------------------------------ |
+| `data-api/`              | The door: all that a screen reads and saves, over the data layer (`docs/data-api.md`) | `layer/`, `shared/`                  |
+| `features/<page>/model/` | Page rules. No screen code, no React, no browser                                      | `data-api/`                          |
+| `features/<page>/web/`   | The page's React screens                                                              | its own `model/`, `data-api/`, `ui/` |
+| `features/<page>/mac/`   | What the iPhone app asks by name (`docs/data-api.md`): lists, no code                 | its own page, `data-api/`            |
+| `features/<page>/tests/` | Tests of the page's rules: a grade, a save, or who can see what                       | its own page, `data-api/`, `ui/`     |
+| `layer/`                 | The data layer and every grade (`layer/README.md`)                                    | nothing else                         |
+| `ui/`                    | Shared React parts                                                                    | nothing else                         |
+| `app/`                   | The frame that puts the pages together (`main.tsx`)                                   | `features/`, `data-api/`, `ui/`      |
 
 ## Lists Every Page Adds To
 

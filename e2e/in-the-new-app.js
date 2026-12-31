@@ -12,24 +12,6 @@ export async function demoOnAComputer(page) {
   await openDemo(page);
 }
 
-/** The new app on a computer of its own, at `path`, with everything `page` has saved in Demo Mode. The tests serve the two
-    from two addresses, so the browser keeps their storage apart; on the live site it is one. Close its context after. */
-export async function sameClassOnAComputer(page, path) {
-  const saved = await page.evaluate(() => ({ ...localStorage }));
-  const context = await page
-    .context()
-    .browser()
-    .newContext({ viewport: { width: 1400, height: 900 }, serviceWorkers: 'block' });
-  const computer = await context.newPage();
-  await computer.goto(NEW_APP + '/login.html');
-  await computer.evaluate(all => {
-    localStorage.clear();
-    for (const [key, value] of Object.entries(all)) localStorage.setItem(key, value);
-  }, saved);
-  await computer.goto(NEW_APP + path);
-  return computer;
-}
-
 /** Opens Preview as Student from Class Settings › Student Page, as that student, or as the one first in the list. */
 export async function openPreview(page, studentId = null) {
   await page.goto(NEW_APP + '/class-settings?manage=student-page');
@@ -49,20 +31,16 @@ async function fromItsMenu(page, title, line) {
   await page.getByRole('menuitem', { name: line, exact: true }).click();
 }
 
-/** Opens a piece of work's View as Student. Gives back the preview. */
-export async function viewAsStudent(page, title) {
-  await fromItsMenu(page, title, 'View as Student');
-  return page.locator('#preview-student');
-}
-
 /** Opens a piece of work's form. */
 export async function editWork(page, title) {
   await fromItsMenu(page, title, 'Edit Assessment');
   await expect(page.getByLabel('Assignment Title')).toHaveValue(title);
 }
 
-/** Saves the form that is open, and waits until it has gone. */
+/** Saves the form that is open, and waits until it has gone and leaving would lose nothing: each file is kept by then. */
 export async function saveWork(page) {
   await page.getByRole('button', { name: 'Save Changes', exact: true }).click();
   await expect(page.getByLabel('Assignment Title')).toHaveCount(0);
+  const mayLeave = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  await expect.poll(() => page.evaluate(mayLeave)).toBe(true);
 }

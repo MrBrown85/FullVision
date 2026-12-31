@@ -569,7 +569,7 @@ export var StudentData = (function () {
      student, kept on this device by the teacher's Demo Mode
      (shared/data-reflect.js, gb-student-page-options-<class>). The sample
      card is Cece's, st1 in the teacher's sample class sci8
-     (shared/seed-data.js). s/app.js hands over the device's store (this
+     (data-api/sampleClass.json). s/app.js hands over the device's store (this
      file touches no storage itself) and honours them as student_submit
      does: Hide, no overall grade; Paused, the card and the page are refused
      as closed. { grade: 'class'|'show'|'hide', paused }. */
