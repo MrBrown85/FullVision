@@ -9,8 +9,6 @@ describe('report-issues', () => {
    * issuing still records the index when IndexedDB is not there.
    */
 
-  const CID = 'course-issues';
-
   beforeEach(() => localStorage.clear());
   afterEach(() => vi.useRealTimers());
 

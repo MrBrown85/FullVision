@@ -50,12 +50,23 @@ const MIME = {
   '.woff2': 'font/woff2',
 };
 
-// netlify.toml's rewrites the tests use.
-const REWRITES = { '/': '/login.html', '/health': '/health.html' };
+// netlify.toml's rewrites the tests use, and the build's own (_redirects, scripts/new-app-site.mjs): [to, status] by address.
+const REWRITES = new Map([
+  ['/', ['/login.html', '200']],
+  ['/health', ['/health.html', '200']],
+]);
+for (const line of (await readFile(join(DIST, '_redirects'), 'utf-8')).split('\n')) {
+  const [from, to, status] = line.trim().split(/\s+/);
+  if (from) REWRITES.set(from, [to, status]);
+}
 
 async function staticResponse(urlPath) {
   const bare = urlPath.length > 1 ? urlPath.replace(/\/$/, '') : urlPath;
-  let path = REWRITES[bare] || urlPath;
+  let path = urlPath;
+  for (let rule = REWRITES.get(bare); rule; rule = REWRITES.get(path)) {
+    path = rule[0];
+    if (rule[1] === '302') return new Response(null, { status: 302, headers: { Location: path } });
+  }
   if (path.endsWith('/')) path += 'index.html';
   const file = join(DIST, path);
   if (!file.startsWith(DIST)) return new Response('Forbidden', { status: 403 });

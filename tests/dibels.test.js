@@ -14,10 +14,6 @@ describe('dibels-benchmark', () => {
    * no grade, whatever its status.
    */
 
-  const CID = 'course-dibels';
-  const SID = 'stu-1';
-  const DIBELS = { id: 'a-dibels', title: 'DIBELS', date: '2026-10-03', scoreMode: 'dibels', tagIds: [] };
-
   describe('DIBELS figures', () => {
     it('picks the window from the date', () => {
       expect(dibelsPeriodFor('2026-09-15')).toBe('boy');

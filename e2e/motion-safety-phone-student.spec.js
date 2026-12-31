@@ -113,8 +113,7 @@ const surfaces = {
     use: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
     async start(page) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.goto('/login.html');
-      await page.locator('#demo-mode-btn').click();
+      await page.goto('/login.html?demo=1');
       await page.waitForURL(/teacher-mobile\//);
       await expect(page.locator('#m-tab-bar')).toBeVisible();
     },

@@ -22,15 +22,6 @@ function demoHost() {
 describe('the teacher app engine', () => {
   // Two pages as the app hands them over: the pictures are its own files, and JavaScript has only their names.
   const PAGES = [1, 2].map(n => ({ hash: String(n).repeat(64), width: 1200, height: 1600, n }));
-  const pagesOf = (ctx, host) =>
-    PAGES.map(({ n, ...page }) => {
-      const [blob, thumb] = ['page ' + n, 'small ' + n].map(words => {
-        const name = host.files.put(Buffer.from(words).toString('base64'), 'image/jpeg');
-        return ctx.FullVisionTeacher.file(name, words.length, 'image/jpeg');
-      });
-      return { ...page, blob, thumb };
-    });
-  const uploads = host => host.requests.filter(r => r.path.startsWith('/storage/v1/object/student-photos/'));
 
   describe('reads an address as a browser does', () => {
     const PARTS = 'href origin protocol username password host hostname port pathname search hash'.split(' ');

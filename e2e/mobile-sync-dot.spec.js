@@ -7,8 +7,7 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
 
 test('a tap on the sync dot says its words; a red one also tries again', async ({ page }) => {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   const btn = page.locator('#m-nav-bar-students-list .m-sync').first();
   await expect(btn).toBeVisible();

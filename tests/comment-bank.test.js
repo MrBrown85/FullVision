@@ -450,7 +450,6 @@ describe('fits', () => {
   });
 
   it('filters by habit level with `when`', () => {
-    const byId = id => COMMENT_BANK.sentences.find(s => s.id === id);
     const at = (when, id) => ({ id, part: 'how', group: 'At Home', text: 'Help {name}.', when, claims: ['habits'] });
     const sometimes = at({ completes: 2 }, 'x1');
     const rarely = at({ completes: 1 }, 'x2');

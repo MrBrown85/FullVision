@@ -4,33 +4,27 @@ import { randomUUID } from 'node:crypto';
 import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
 import { answerPage, signOut } from './saves.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
-/** What asks the server to keep a new observation, in either database's words. */
-const ADDS = ['create_observation', 'observation here'];
+/** What asks the server to keep a new observation. */
+const ADDS = ['observation here'];
 
 /** Every observation with these words, one line for each student it is about: [student, type, tags]. */
 async function stored(words) {
-  const today = `select s.first_name as who, o.sentiment as type, o.dims as tags
-    from public.observation o join public.observation_student about on about.observation_id = o.id
-    join public.enrollment e on e.id = about.enrollment_id join public.student s on s.id = e.student_id
-    where o.body = ${quoted(words)}`;
-  const fresh = `select p.first_name as who, o.type, o.tags
+  const found = `select p.first_name as who, o.type, o.tags
     from fv.observation o join fv.student s on s.id = o.student_id join fv.person p on p.id = s.person_id
     where o.gone_at is null and o.words = ${quoted(words)}`;
   const said = `select coalesce(json_agg(json_build_array(who, type, tags) order by who), '[]')`;
-  return JSON.parse(await ask(`${said} from (${IS_NEW ? fresh : today}) found`));
+  return JSON.parse(await ask(`${said} from (${found}) found`));
 }
 
 /** How many follow-ups with these words are kept. */
 const followUps = words =>
   ask(
-    IS_NEW
-      ? `select count(*) from fv.followup f join fv.observation o on o.id = f.observation_id
-          where f.gone_at is null and o.gone_at is null and f.words = ${quoted(words)}`
-      : `select count(*) from public.observation where follow_up_of is not null and body = ${quoted(words)}`,
+    `select count(*) from fv.followup f join fv.observation o on o.id = f.observation_id
+          where f.gone_at is null and o.gone_at is null and f.words = ${quoted(words)}`,
   );
 
 const test = base.extend({

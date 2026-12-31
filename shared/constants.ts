@@ -1,6 +1,6 @@
 // @ts-check
 import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
-import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, THIRD, USUAL, valueOf } from '../layer/grades/scale.ts';
+import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, USUAL, valueOf } from '../layer/grades/scale.ts';
 import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
 
 export interface Course {

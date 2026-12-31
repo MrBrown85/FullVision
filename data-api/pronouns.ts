@@ -17,7 +17,7 @@ const THEY = ['they', 'them', 'their', 'themselves'];
 
 /** The four words a sentence uses for a student with these on file ("she/they" is she, her, her, herself). They, when
     none are on file or they are no set of pronouns ("not set"). As getPronouns (shared/report-blocks.ts). */
-export function pronounWords(onFile: string): readonly string[] {
+function pronounWords(onFile: string): readonly string[] {
   const parts = onFile
     .trim()
     .toLowerCase()

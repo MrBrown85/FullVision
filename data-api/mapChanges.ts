@@ -260,7 +260,7 @@ export function saveMap(classId: ClassId, changes: readonly MapChange[]): boolea
 export const askForRemoved = (_classId: ClassId): Promise<boolean> => Promise.resolve(true);
 
 /** Whether nothing is under a course, a competency removed earlier included: it is kept for their scores. */
-export function isSubjectEmpty(classId: ClassId, subject: SubjectId): boolean {
+function isSubjectEmpty(classId: ClassId, subject: SubjectId): boolean {
   const { things } = layer();
   const all = [...things.list(classId, 'competency'), ...things.deleted(classId, 'competency')];
   return !all.some(({ course }) => course === subject);

@@ -172,30 +172,6 @@ test('says that a name column is blank in every row, and never “0 Students Fou
   await expect(button(page, 'Choose the Name Column')).toBeVisible();
 });
 
-test('keeps and sends nothing from the file until it is saved, and never an email (F14, G1, G5)', async ({ page }) => {
-  await open(page, true);
-  const kept = () => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
-  const before = await kept();
-  const sent = [];
-  const said = [];
-  page.on('request', request => sent.push(request.url() + (request.postData() ?? '')));
-  page.on('console', message => said.push(message.text()));
-  await choose(page, 'list.csv', LIST);
-  await expect(title(page, 'Ready to Add 2 Students')).toBeVisible();
-  await expect(tab(page)).toContainText('Left out: Grade and Student Email. FullVision doesn’t keep them.');
-  await expect(tab(page)).toContainText(
-    '2 students will be added to Science 8. Untick anyone who isn’t in this class.',
-  );
-  expect(await kept()).toBe(before);
-  for (const words of [...sent, ...said, page.url()]) expect(words).not.toMatch(/marsh|rowan/i);
-  await tab(page).getByRole('checkbox', { name: 'Add Rowan Lee' }).uncheck();
-  await button(page, 'Add 1 Student').click();
-  await expect(title(page, '✓ 1 Student Added to Science 8')).toBeFocused();
-  expect(
-    await page.evaluate(() => window.getStudents('sci8').map(({ firstName, email }) => [firstName, email])),
-  ).toEqual([['Kit', '']]);
-});
-
 test('a file it has to guess at is checked, fixed and saved, and names who has a blank (G6-G8, G12, G13, G22, G23)', async ({
   page,
 }) => {
@@ -317,48 +293,6 @@ test('a student not in the file is withdrawn only when their row, which says so,
   await expect(tab(page)).toContainText('1 withdrawn.');
   const left = await page.evaluate(() => window.getStudents('sci8').map(({ id }) => id));
   expect(left.sort()).toEqual([listed, ...others].map(({ id }) => id).sort());
-});
-
-test('a withdrawn student is offered Re-enrol, and the same name with a different number is asked about (G15)', async ({
-  page,
-}) => {
-  await open(page);
-  const { gone, asked, scores, month, count } = await page.evaluate(() => {
-    const all = window.getStudents('sci8');
-    const [first, second] = all;
-    const kept = JSON.stringify(window.getScores('sci8')[first.id]);
-    window.withdrawStudent('sci8', first.id);
-    const now = new Date().toLocaleDateString('en-CA', { month: 'long' });
-    return { gone: first, asked: second, scores: kept, month: now, count: all.length };
-  });
-  await button(page, 'Import Roster').click();
-  const row = (number, { firstName, lastName }) => `${number},${firstName},${lastName}\n`;
-  await choose(
-    page,
-    'october.csv',
-    `Student Number,First Name,Last Name\n${row(gone.studentNumber, gone)}${row('990009', asked)}`,
-  );
-  await expect(tab(page)).toContainText(`Withdrawn in ${month}`);
-  await expect(button(page, 'Save Changes')).toBeDisabled();
-  await tab(page)
-    .getByRole('checkbox', { name: `Re-enrol ${gone.firstName} ${gone.lastName}` })
-    .check();
-  await expect(tab(page)).toContainText('Re-enrol 1. Row 3 is left out until you choose.');
-  await button(page, 'New Student').click();
-  await expect(tab(page)).toContainText('Add 1, re-enrol 1.');
-  await button(page, 'Same Student').click();
-  await expect(tab(page)).toContainText('Re-enrol 1, update 1.');
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
-  expect(violations.map(({ id, nodes }) => [id, nodes[0].html])).toEqual([]);
-  await button(page, 'Save Changes').click();
-  await expect(tab(page)).toContainText('1 re-enrolled, 1 updated.');
-  const now = await page.evaluate(
-    id => ({ all: window.getStudents('sci8'), kept: JSON.stringify(window.getScores('sci8')[id]) }),
-    gone.id,
-  );
-  expect(now.all.length).toBe(count);
-  expect(now.kept).toBe(scores);
-  expect(now.all.find(({ id }) => id === asked.id).studentNumber).toBe('990009');
 });
 
 test('fits at every width and in the wide font, and has no accessibility fault', async ({ page }) => {

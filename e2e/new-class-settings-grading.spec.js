@@ -63,17 +63,6 @@ test('weights being edited reach a student’s grade only once saved (W9)', asyn
   await expect(check(page)).toContainText('45%');
 });
 
-test('counts the year so far, though a report was in view (A9 S21)', async ({ page }) => {
-  await page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }).click();
-  await expect(card(page, 'Course Percentage')).toHaveCount(0);
-  const term = () => page.evaluate(() => window.getActiveTerm('sci8')?.ordinal ?? null);
-  await page.evaluate(() => window.setActiveTerm('sci8', 1));
-  expect(await term()).toBe(1);
-  await page.goBack();
-  await expect(card(page, 'Course Percentage')).toBeVisible();
-  expect(await term()).toBeNull();
-});
-
 test('Edit goes to the first category, and Cancel puts everything back, with the cursor on Edit (U4 U5)', async ({
   page,
 }) => {

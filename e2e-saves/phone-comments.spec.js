@@ -4,16 +4,13 @@
 import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test as base } from './saves.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
-const TODAYS_SAVES = ['save_writing_comments', 'save_recording_comments'];
-const isComment = ({ name }) => (IS_NEW ? name.startsWith('markup ') : TODAYS_SAVES.includes(name));
+const isComment = ({ name }) => name.startsWith('markup ');
 /** The comments pinned to one writing: a row for each, or all of them in one. */
-const PINNED = IS_NEW
-  ? `select coalesce(jsonb_agg(text), '[]') from writing_comments`
-  : `select coalesce(jsonb_agg(c->>'text'), '[]') from writing_comments, jsonb_array_elements(working->'comments') c`;
+const PINNED = `select coalesce(jsonb_agg(text), '[]') from writing_comments`;
 const HEARD = `select coalesce(jsonb_agg(c->>'text'), '[]') from recording_comments, jsonb_array_elements(comments) c`;
 
 const fresh = words => `${words} ${Date.now().toString(36)}`;
@@ -34,11 +31,8 @@ async function makeTalk(database) {
     ids.push((await database.call('create_student_and_enroll', named)).enrollment_id);
   }
   await ask(
-    IS_NEW
-      ? `update fv.class set student_page = true, send_work = true where id = ${quoted(course)};
-         update fv.assessment set takes = array['writing', 'recording'] where id = ${quoted(work)}`
-      : `update course set student_page_enabled = true, send_work = true where id = ${quoted(course)};
-         update assessment set students_send = 'photos', takes_recording = true where id = ${quoted(work)}`,
+    `update fv.class set student_page = true, send_work = true where id = ${quoted(course)};
+         update fv.assessment set takes = array['writing', 'recording'] where id = ${quoted(work)}`,
   );
   const body = JSON.stringify({ v: 1, blocks: [{ t: 'p', c: [{ x: 'We saw it bend. Then it broke.' }] }] });
   const sent = JSON.parse(
@@ -160,17 +154,16 @@ test('a comment on writing and one on a recording, sent twice when the answer is
   const words = said();
   const lost = new Set();
   let again = 0;
-  saves.onSave = async ({ name, body, route, land }) => {
+  saves.onSave = async ({ name, route, land }) => {
     const tell = await land();
     if (!isComment({ name })) return tell();
-    const what = IS_NEW ? name : body.p_idempotency_key;
-    if (lost.has(what)) again += 1;
-    if (lost.has(what)) return tell();
-    lost.add(what);
+    if (lost.has(name)) again += 1;
+    if (lost.has(name)) return tell();
+    lost.add(name);
     return route.abort('connectionreset');
   };
   await commentOnBoth(phone, talk, words);
-  await expect.poll(() => again, { timeout: 40_000 }).toBeGreaterThan(IS_NEW ? 0 : 1);
+  await expect.poll(() => again, { timeout: 40_000 }).toBeGreaterThan(0);
   await expect.poll(talk.onIvo).toEqual(inBoth(words));
   expect(await talk.onGreta()).toEqual([[], []]);
 
@@ -212,7 +205,7 @@ test('both refused by the server are kept on the phone, and are each there once 
     await route.fulfill({ status: 400, headers, json: { code: 'P0001', message: 'Refused by the test' } });
   };
   await commentOnBoth(phone, talk, words);
-  await expect.poll(() => refused).toBeGreaterThan(IS_NEW ? 0 : 1);
+  await expect.poll(() => refused).toBeGreaterThan(0);
   expect(await talk.onIvo()).toEqual([[], []]);
   saves.onSave = null;
   await phone.goto('about:blank');

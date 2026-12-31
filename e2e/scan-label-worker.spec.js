@@ -19,7 +19,7 @@
 import { test, expect } from '@playwright/test';
 import { resolve } from 'path';
 import { installStickerPages } from './sticker-pages.js';
-import { appSource } from '../tests/helpers/app-source.js';
+import { appSource } from '../tests/helpers/app-text.js';
 
 const root = resolve(__dirname, '..');
 const ALL = process.env.STICKER_COMPARE === 'all';

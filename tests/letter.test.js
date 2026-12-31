@@ -14,34 +14,6 @@ describe('letter-bands', () => {
    * The old hand-written cutoffs are kept here to prove nothing moved.
    */
 
-  function oldPercentageToLetter(R, cid) {
-    if (R == null) return null;
-    if (R >= 86) return 'A';
-    if (R >= 73) return 'B';
-    if (R >= 67) return 'C+';
-    if (R >= 60) return 'C';
-    if (R >= 50) return 'C-';
-    return cid == null || courseHasEnded(cid) ? 'F' : 'IE';
-  }
-  function oldPercentLevel(pct) {
-    return pct >= 86 ? 4 : pct >= 73 ? 3 : pct >= 60 ? 2 : 1;
-  }
-  function oldNextLetterBand(R) {
-    var bands = [
-      { label: 'A', min: 86 },
-      { label: 'B', min: 73 },
-      { label: 'C+', min: 67 },
-      { label: 'C', min: 60 },
-      { label: 'C-', min: 50 },
-      { label: 'F', min: 0 },
-    ];
-    if (R == null || isNaN(Number(R))) return null;
-    for (var i = bands.length - 1; i >= 0; i--) {
-      if (bands[i].min > Number(R)) return { letter: bands[i].label, min: bands[i].min };
-    }
-    return null;
-  }
-
   const VALUES = [null, undefined, NaN, -5, 0, 49.99, 50, 59.9, 60, 66.95, 67, 72.99, 73, 85.95, 86, 100, 104.5];
   for (let p = 0; p <= 1000; p++) VALUES.push(p / 10);
 

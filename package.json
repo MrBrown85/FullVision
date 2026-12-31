@@ -57,7 +57,6 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "10.15.0",
     "eslint-scope": "^9.1.2",
-    "fast-check": "5.0.1",
     "globals": "17.14.0",
     "knip": "6.57.0",
     "linkedom": "^0.18.15",

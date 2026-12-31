@@ -6,7 +6,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach, describe, expect, it } from 'vitest';

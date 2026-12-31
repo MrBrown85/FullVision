@@ -20,7 +20,6 @@ import {
   OMAR,
   RUBRIC,
   TAGS,
-  WORK,
   fakeStudentSubmit,
   id,
   sampleCard,

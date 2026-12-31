@@ -39,28 +39,6 @@ describe('S4-M1: the Core Competency names the page is sent', () => {
 });
 
 describe('S4-M1: category_percent says what calc.js does', () => {
-  const CID = 'page-fields';
-  const SID = 'stu-1';
-  const TEST = { id: 'a-test', title: 'Unit Test', scoreMode: 'points', maxPoints: 50, categoryId: 'k-tests' };
-  const PROJECT = { id: 'a-proj', title: 'Project', scoreMode: 'points', maxPoints: 20, categoryId: 'k-proj' };
-  const PRACTICE = { id: 'a-prac', title: 'Practice', scoreMode: 'points', maxPoints: 10, categoryId: 'k-prac' };
-  const LOOSE = { id: 'a-loose', title: 'No Category', scoreMode: 'points', maxPoints: 10 };
-  const BENCH = { id: 'a-bench', title: 'Fall Benchmark', scoreMode: 'dibels', categoryId: 'k-tests' };
-  const points = (a, score) => ({ assessmentId: a.id, tagId: a.id, score, date: '2026-10-01' });
-
-  function seed(gradingSystem, scores) {
-    COURSES[CID] = { id: CID, name: 'Science 8', gradingSystem };
-    _cache.courseConfigs[CID] = { roundPercent: false };
-    _cache.categories[CID] = [
-      { id: 'k-tests', name: 'Tests', weight: 40, displayOrder: 0 },
-      { id: 'k-proj', name: 'Projects', weight: 60, displayOrder: 1 },
-      { id: 'k-prac', name: 'Practice', weight: 0, displayOrder: 2 },
-    ];
-    _cache.rubrics[CID] = [];
-    _cache.assessments[CID] = [TEST, PROJECT, PRACTICE, LOOSE, BENCH];
-    _cache.scores[CID] = { [SID]: scores || [] };
-    _cache.statuses[CID] = {};
-  }
   beforeEach(() => localStorage.clear());
 
   it('the SQL holds the same four branches, in this order', () => {

@@ -6,7 +6,7 @@ import { stored } from './files.js';
 import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test as base } from './saves.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const APP = `${STUDENT_PAGE}/teacher-mobile/index.html`;
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };
@@ -30,11 +30,8 @@ const test = base.extend({
       ids[p_first_name] = (await database.call('create_student_and_enroll', named)).enrollment_id;
     }
     await ask(
-      IS_NEW
-        ? `update fv.class set student_page = true, send_work = true where id = ${quoted(course)};
-           update fv.assessment set takes = array['photos'] where id = ${quoted(lab)}`
-        : `update course set student_page_enabled = true, send_work = true where id = ${quoted(course)};
-           update assessment set students_send = 'photos' where id = ${quoted(lab)}`,
+      `update fv.class set student_page = true, send_work = true where id = ${quoted(course)};
+           update fv.assessment set takes = array['photos'] where id = ${quoted(lab)}`,
     );
     await use({ name, course, lab, ids });
     await openUsualNext(database);
@@ -171,7 +168,7 @@ test('photos taken for one student after another are in once each, in order, tho
   await expect
     .poll(() => everyone(phone, place), SLOW)
     .toEqual({ ...NOBODY, Nora: added(310, 320, 330), Owen: added(340) });
-  expect(lost.size).toBe(IS_NEW ? 1 : 2);
+  expect(lost.size).toBe(1);
 });
 
 test('photos taken with no internet go up when the app is next open, each to its student', async ({ phone, place }) => {
@@ -197,7 +194,7 @@ test('photos the server refuses stay on the screen, and are in once when they ar
   phone,
   place,
 }) => {
-  const [table, student] = IS_NEW ? ['fv.handin', 'student_id'] : ['public.submission', 'enrollment_id'];
+  const [table, student] = ['fv.handin', 'student_id'];
   const refuse = `alter table ${table} drop constraint if exists refused_by_the_test`;
   await ask(
     `alter table ${table} add constraint refused_by_the_test check (${student} <> ${quoted(place.ids.Nora)}) not valid`,
@@ -293,7 +290,6 @@ test('photos turned down after the teacher has gone on are on their student’s 
   place,
   saves,
 }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   await turnedDown(phone, place, saves, [610, 620], () => handIn(place, 'Nora'));
   const sheet = camera(phone).locator('.m-addwork-conflict');
   const isThere = async () => {
@@ -326,7 +322,6 @@ test('photos turned down take the place of what came in first, once the teacher 
   place,
   saves,
 }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   await turnedDown(phone, place, saves, [630], () => handIn(place, 'Nora'));
   await openKept(phone);
   await expect(camera(phone).locator('.m-addwork-taken')).toHaveCount(1, SLOW);
@@ -342,7 +337,6 @@ test('photos turned down with nothing in are back in the camera, and in once whe
   place,
   saves,
 }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   const drop = 'alter table fv.handin drop constraint if exists refused_by_the_test';
   try {
     await turnedDown(phone, place, saves, [640, 650], () =>
@@ -374,7 +368,6 @@ for (const how of ['before they reach the server', 'before the answer comes'])
     place,
     saves,
   }) => {
-    test.skip(!IS_NEW, 'The new layer only');
     await turnedDown(phone, place, saves, [610, 620], () => handIn(place, 'Nora'));
     await openKept(phone);
     await expect(camera(phone).locator('.m-addwork-taken')).toHaveCount(2, SLOW);
@@ -401,7 +394,6 @@ test('photos turned down a second time, at once, are still on the phone and are 
   place,
   saves,
 }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   const drop = 'alter table fv.handin drop constraint if exists refused_by_the_test';
   const taken = camera(phone).locator('.m-addwork-taken');
   try {
@@ -430,7 +422,6 @@ test('photos turned down a second time, at once, are still on the phone and are 
 });
 
 test('more pages for work that is turned down come back with it, and are in once', async ({ phone, place, saves }) => {
-  test.skip(!IS_NEW, 'The new layer only');
   let isCut = true;
   saves.onSave = async ({ route, land }) => (isCut ? route.abort('connectionreset').catch(() => {}) : (await land())());
   await openAddWork(phone, place);
@@ -513,39 +504,4 @@ test('each student’s pages of a class scan are in once, in order, after a wron
       Sami: [],
     });
   await expect.poll(() => finishes, SLOW).toBeGreaterThan(3); // the one whose answer was lost, asked again
-});
-
-test('photos still waiting to go up stay, when a scan is split for the same student', async ({
-  phone,
-  place,
-  saves,
-}) => {
-  test.skip(IS_NEW, 'Today’s server alone answers so late that a class is full');
-  // The answer comes once the teacher has gone on: the class has no room. It stays full until later.
-  let isFull = true;
-  saves.onSave = async ({ name: save, route, land }) => {
-    if (save !== 'start_work_upload' || !isFull) return (await land())();
-    await new Promise(later => setTimeout(later, 9000));
-    const headers = { 'access-control-allow-origin': '*' };
-    return route.fulfill({ status: 200, headers, contentType: 'application/json', body: '{"result":"class_full"}' });
-  };
-  await openAddWork(phone, place);
-  await take(phone, 440);
-  await press(phone, 'save');
-  await expect(name(phone)).toHaveText('Owen Quinn', SLOW);
-  await press(phone, 'close');
-  await expect.poll(() => saves.sent.filter(({ name: save }) => save === 'start_work_upload').length).toBe(1);
-  await phone.waitForTimeout(2500); // the late answer
-  await phone.locator('.m-nav-bar-back').click();
-  await openScan(phone, place, 1, 1);
-  await nameThe(phone, 0, 'Nora Pike');
-  await splitter(phone).getByRole('button', { name: 'Check the 1 Piece' }).click();
-  isFull = false;
-  await splitter(phone).getByRole('button', { name: 'Add Work for 1 Student' }).click();
-  await expect(splitter(phone).locator('.m-ss-row-note')).toBeVisible(SLOW);
-  // A tap on the red dot tries again.
-  await splitter(phone).locator('.m-ss-cancel').click();
-  await splitter(phone).getByRole('button', { name: 'Leave', exact: true }).click();
-  await phone.locator('[data-action="m-sync-dot"]').click();
-  await expect.poll(() => everyone(phone, place), SLOW).toEqual({ ...NOBODY, Nora: added(440) });
 });

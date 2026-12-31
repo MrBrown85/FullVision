@@ -9,8 +9,7 @@ import { appBooted } from './app-booted.js';
 const SEEDED = 'qo_seed_st6_0';
 
 async function enterDemo(page) {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await appBooted(page);
 }

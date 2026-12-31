@@ -8,9 +8,7 @@ import { askAs, teacherId } from './new/database.js';
 import { daysAgo } from './new/device.js';
 import { leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
 
-test.skip(!IS_NEW, 'The new layer only');
 leavesNothing(test);
 
 const SETTINGS = {

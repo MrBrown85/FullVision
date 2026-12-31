@@ -40,8 +40,7 @@ function topEdge(page) {
 
 test('every tab has a fixed, full-width, solid strip at the top for iOS to take its colour from', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await booted(page);
   await expect(page.locator('.m-nav-bar:visible').first()).toBeVisible();
@@ -63,8 +62,7 @@ test('every tab has a fixed, full-width, solid strip at the top for iOS to take 
 });
 
 test('the strip hides none of the top bar: its words and buttons start below it', async ({ page }) => {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await booted(page);
   await expect(page.locator('.m-nav-bar:visible').first()).toBeVisible();
@@ -97,8 +95,7 @@ test('the strip hides none of the top bar: its words and buttons start below it'
 });
 
 test('a sheet lies over the strip, so iOS takes the dimmed colour while it is open', async ({ page }) => {
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await booted(page);
   await page.evaluate(() => MComponents.presentSheet('<p>Sheet</p>'));

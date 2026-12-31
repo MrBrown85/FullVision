@@ -124,31 +124,6 @@ describe('strengths are skills from the table, never a bare competency label', (
 });
 
 describe('the draft is the plan’s eight parts only', () => {
-  const PLAN = [
-    'grade',
-    'spread',
-    'growth',
-    'example',
-    'overall',
-    'habits',
-    'habitsMore',
-    'habitsBuild',
-    'attendance',
-    'notHandedIn',
-    'lateWork',
-    // Before the Next Step: never between it and its family line (#632).
-    'languageGoals',
-    'nextStep',
-    'support',
-    'home',
-    'closer',
-    'ieProblem',
-    'strongHabits',
-    'iePlan',
-    'ieDeadline',
-    'ieMeeting',
-  ];
-
   it('drafts Tomas in the angle’s order with nothing else: grade, best piece, strengths, habits, not handed in, late work, next step, support, closing', () => {
     const d = draftOf(tomas());
     // Strong handed-in work behind two pieces labelled Missing. Every part

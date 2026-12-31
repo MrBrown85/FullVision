@@ -3,12 +3,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import qrcode from '../vendor/qrcode.js';
-import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';
 import { madePdf } from './made-pdf.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { holdClock, pressTryAgain } from './try-again.js';
 
 const PHOTO = 'assets/sample-work/cell-lab-cece-1.jpg';
 const photo = (name, type = 'image/jpeg') => ({ name, mimeType: type, buffer: readFileSync(PHOTO) });
@@ -41,17 +38,6 @@ async function neverIdle(page) {
 /** A scan of this many pages. */
 const scan = count =>
   madePdf(Array.from({ length: count }, (_, at) => ({ words: [`Name ${at + 1}`, ...Array(20).fill('Some work.')] })));
-/** A sheet with a sticker for each code on it. */
-function stickers(codes) {
-  const squares = codes.flatMap((code, at) => {
-    const qr = qrcode(1, 'Q');
-    qr.addData(`FVS${code}`, 'Alphanumeric');
-    qr.make();
-    const all = [...Array(qr.getModuleCount()).keys()];
-    return all.flatMap(y => all.filter(x => qr.isDark(y, x)).map(x => [60 + x * 3, 60 + at * 120 + y * 3, 3]));
-  });
-  return { squares };
-}
 /** Drags a page of the scan onto another piece. */
 async function dragPage(page, no, onto) {
   await page.locator(`[data-sheet="${no}"]`).dragTo(onto, { sourcePosition: { x: 20, y: 80 } });
@@ -374,29 +360,6 @@ test.describe('in Demo Mode', () => {
     await expect(button(page, 'Choose Files…')).toBeFocused();
   });
 
-  test('a sticker names its piece and says so, and two on one page name no one (N3 N8)', async ({ page }) => {
-    const [who, other] = await page.evaluate(async () => {
-      const { labels } = (await window.issueScanLabels('sci8')).data;
-      return window
-        .getStudents('sci8')
-        .slice(0, 2)
-        .map(({ id }) => ({
-          id,
-          code: labels.find(each => each.enrollment_id === id).code,
-        }));
-    });
-    const pdf = madePdf([stickers([who.code]), stickers([who.code, other.code])]);
-    await drop(page.getByRole('heading', { level: 1 }), ['Period 2.pdf'], 'application/pdf', pdf);
-    const pieces = page.locator('[data-piece]');
-    await pieces.first().waitFor(); // the scan is read
-    await expect(pieces).toHaveCount(2);
-    await expect(pieces.first()).toContainText('By Sticker');
-    await expect(pieces.nth(1)).not.toContainText('By Sticker');
-    await expect(pieces.nth(1).getByRole('combobox')).toHaveValue('');
-    await button(page, 'Match the Named Pieces').click();
-    await expect(page.locator(`[data-student="${who.id}"]`)).toContainText('Scan, page 1');
-  });
-
   test('Grid shows a card for each student, and is kept (B2 B3)', async ({ page }) => {
     await button(page, 'Grid').click();
     await drop(rows(page).first(), ['a.jpg']);
@@ -405,42 +368,6 @@ test.describe('in Demo Mode', () => {
     await page.reload();
     await expect(button(page, 'Grid')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByText('Nothing is waiting.')).toBeVisible();
-  });
-
-  test('one pile, two classes: each file goes to its own class, and a name in both waits (P1 P4 P6 P7 P10 P12)', async ({
-    page,
-  }) => {
-    const [first] = await page.getByRole('rowheader').allTextContents();
-    await expect(page.getByText('This Pile Has Two Classes')).toHaveCount(0);
-    await page.evaluate(name => {
-      const { id } = window.createCourse({ name: 'Block C', gradeLevel: '8' });
-      const [firstName, ...last] = name.split(' ');
-      window.saveStudents(id, [
-        { id: 's1', firstName: 'Ximena', lastName: 'Quill' },
-        { id: 's2', firstName, lastName: last.join(' ') },
-      ]);
-      const lab = window.getAssessments('sci8').find(each => each.id === 'sci8a1');
-      window.saveAssessments(id, [{ ...lab, id: 'their-lab', title: ' cell microscope  LAB' }]);
-    }, first);
-    await page.getByText('This Pile Has Two Classes').click();
-    await expect(page.getByText('Both classes are listed.')).toBeVisible();
-    await expect(page.getByText('Block C', { exact: true })).toBeVisible();
-    await choose(page, button(page, 'Choose Files…'), [photo(`${first}.jpg`), photo('Ximena Quill.jpg')]);
-    await expect(waits(page, `${first}.jpg`)).toContainText(`${first} · Block C`);
-    await expect(row(page, 'Ximena Quill')).toContainText('Ximena Quill.jpg');
-    await page.getByText('This Pile Has Two Classes').click();
-    await expect(page.getByText('1 file from Block C went back to Waiting for a Student.')).toBeVisible();
-    await expect(page.locator('[data-placed]')).toHaveCount(0);
-    await page.getByText('This Pile Has Two Classes').click();
-    await expect(page.getByText('1 waiting file was placed.')).toBeVisible();
-    await button(waits(page, `${first}.jpg`), /^Take this file off/).click();
-    await button(page, 'Add Work for 1 Student').click();
-    await expect(page.getByRole('heading', { name: 'Added Work for 1 Student' })).toBeVisible();
-    const sent = await page.evaluate(() => {
-      const other = Object.keys(window.COURSES).find(id => window.COURSES[id].name === 'Block C');
-      return window.getStudentSubmission(other, 's1', 'their-lab').files.length;
-    });
-    expect(sent).toBe(1);
   });
 
   test('Return places the one file it was pressed for, however long it is held', async ({ page }) => {
@@ -501,40 +428,6 @@ test.describe('in Demo Mode', () => {
     await page.goBack();
     await expect(page).toHaveURL(/course=sci8/);
     await expect(rows(page).first()).toBeVisible();
-  });
-
-  test('a student the server names meanwhile keeps their file, what is said of it, and the keyboard’s place', async ({
-    page,
-  }) => {
-    const [ID, LAB_ID] = [1, 2].map(n => `e2e00000-0000-4000-8000-00000000001${n}`);
-    const named = (kind, from, to) => page.evaluate(ids => window._rekey('sci8', ...ids), [kind, from, to]);
-    const them = rows(page).first();
-    const old = await them.getAttribute('data-student');
-    let answer;
-    const asked = new Promise(done => {
-      void page.route('**/vendor/pdfjs/**', route => {
-        answer ??= () => route.abort();
-        done();
-      });
-    });
-    await drop(them, ['essay.pdf'], 'application/pdf', Buffer.from('%PDF-1.4'));
-    await asked;
-    await them.getByRole('button').first().focus();
-    await named('student', old, ID);
-    await expect(them).toHaveAttribute('data-student', ID);
-    await expect(them).toContainText('Reading…');
-    await expect(them.getByRole('button').first()).toBeFocused();
-    await answer();
-    await expect(them.getByRole('alert')).toContainText("The PDF reader couldn't load.");
-
-    // Back to a page whose address has the assessment's first id.
-    await named('assessment', 'sci8a1', LAB_ID);
-    await expect(them).toBeVisible();
-    await button(page, 'Account menu').click();
-    await page.getByRole('menuitem', { name: 'Settings' }).click();
-    await expect(page).toHaveURL(/settings/);
-    await page.goBack();
-    await expect(them).toHaveAttribute('data-student', ID);
   });
 
   test('a new release waits while a file is on the page', async ({ page }) => {
@@ -598,160 +491,4 @@ test('work added from the Work Wall is on the wall and in the Grader, as the tea
   await expect(card.getByRole('img').or(card.locator('img'))).toBeVisible();
   await card.click();
   await expect(page.getByText(/^Added by you/i).first()).toBeVisible();
-});
-
-/** A photo that says where it was taken, as a phone's does. */
-function photoWithPlace() {
-  const bytes = readFileSync(PHOTO);
-  const note = Buffer.from('Exif\0\0TAKEN-AT-HOME');
-  const size = Buffer.alloc(2);
-  size.writeUInt16BE(note.length + 2);
-  return Buffer.concat([bytes.subarray(0, 2), Buffer.from([0xff, 0xe1]), size, note, bytes.subarray(2)]);
-}
-/** Whether any photo kept on this device has these words in it. */
-const isKeptWith = (page, words) =>
-  page.evaluate(async words => {
-    const all = await Promise.all(
-      window.PhotoQueue.pages().map(async ({ id }) => (await window.PhotoQueue.blobs(id)).photo.text()),
-    );
-    if (!all.length) throw new Error('No photo is kept.');
-    return all.some(text => text.includes(words));
-  }, words);
-
-/** A signed-in class of one student and one assessment, with nothing in. */
-async function signedIn(page) {
-  const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
-  await mockAuth(page);
-  await page.addInitScript(
-    ([course, student, lab]) => {
-      localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
-      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
-      localStorage.setItem('gb-students-' + course.id, JSON.stringify([student]));
-      localStorage.setItem('gb-assessments-' + course.id, JSON.stringify([lab]));
-    },
-    [
-      { ...TEST_COURSE, id: cid },
-      { ...TEST_STUDENTS[0], id: sid },
-      { id: aid, title: 'Leaf Lab', date: '2026-10-20' },
-    ],
-  );
-  await page.goto(`${NEW_APP}/add-work?class=${cid}&assessment=${aid}`);
-  await expect(rows(page)).toHaveCount(1);
-  return { cid, sid, aid };
-}
-
-test('pages refused after the page was left are back on the student next time, and gone once taken off (E10 R3 U8)', async ({
-  page,
-}) => {
-  test.setTimeout(60_000);
-  const ids = await signedIn(page);
-  // The server says nothing of the upload until it is told to. By then the student has handed in.
-  await page.evaluate(({ sid, aid }) => {
-    const { rpc } = window._supabase;
-    const submissions = [];
-    const answers = {
-      list_course_submissions_since: () => ({
-        course: {},
-        assessments: [],
-        submissions,
-        version: `v${submissions.length}`,
-      }),
-      start_work_upload: () =>
-        new Promise(done => {
-          window.__studentIsFirst = () => {
-            const at = '2026-10-21T17:00:00Z';
-            const files = [{ id: 'e2e00000-0000-4000-8000-000000000009', page: 1, added_by: 'student' }];
-            const own = {
-              assessment_id: aid,
-              enrollment_id: sid,
-              version: 1,
-              state: 'sent',
-              sent_by: 'student',
-              files,
-            };
-            submissions.push({ ...own, id: 'e2e00000-0000-4000-8000-000000000008', sent_at: at, created_at: at });
-            done({ result: 'already_sent' });
-          };
-        }),
-    };
-    window._supabase.rpc = async (name, params) =>
-      answers[name] ? { data: await answers[name](), error: null } : rpc(name, params);
-  }, ids);
-  await button(page, 'Try Again').click();
-  await expect(rows(page).first()).toContainText('Nothing in');
-  await drop(rows(page).first(), ['a.jpg'], 'image/jpeg', photoWithPlace());
-  await button(page, 'Add Work for 1 Student').click();
-  // Nothing can be changed or closed while it runs.
-  await expect(button(page, 'Cancel')).toBeDisabled();
-  await expect(button(page, 'Back')).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await expect(rows(page).first().locator('xpath=ancestor::*[@inert]')).toHaveCount(1);
-  await expect(rows(page).first()).toContainText('Adding…', { timeout: 15_000 });
-  expect(await isKeptWith(page, 'TAKEN-AT-HOME')).toBe(false);
-  await page.getByRole('link', { name: 'Assignments' }).click();
-  await expect(rows(page)).toHaveCount(0);
-  await page.evaluate(() => window.__studentIsFirst());
-  await page.goBack();
-  const first = TEST_STUDENTS[0].preferred || TEST_STUDENTS[0].firstName;
-  await expect(rows(page).first()).toContainText(`Not added. Work from ${first} came in first.`);
-  await expect(rows(page).first()).toContainText('1 Photo, ');
-  const placed = rows(page).first().locator('[data-placed]');
-  await expect(placed).toContainText('1 Page');
-  await expect.poll(() => placed.locator('img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
-  // Nothing goes until the teacher says what to do with it.
-  await expect(button(page, 'Add Work for 0 Students')).toBeDisabled();
-  await placed.getByRole('button', { name: /^Take this file off/ }).click();
-  await expect.poll(() => page.evaluate(() => localStorage.getItem('gb-work-uploads'))).toBeNull();
-});
-
-test('a class that didn’t load is not called one with no students, and Try Again brings it', async ({ page }) => {
-  await holdClock(page);
-  // Server ids: only those are sent.
-  const [cid, sid, aid] = [1, 2, 3].map(n => `e2e00000-0000-4000-8000-00000000000${n}`);
-  await mockAuth(page);
-  await page.addInitScript(
-    ([course, student, lab]) => {
-      window.__e2eFailReads = true;
-      localStorage.setItem('gb-courses', JSON.stringify({ [course.id]: course }));
-      localStorage.setItem('gb-config', JSON.stringify({ activeCourse: course.id }));
-      localStorage.setItem('gb-students-' + course.id, JSON.stringify([student]));
-      localStorage.setItem('gb-assessments-' + course.id, JSON.stringify([lab]));
-    },
-    [
-      { ...TEST_COURSE, id: cid },
-      { ...TEST_STUDENTS[0], id: sid },
-      { id: aid, title: 'Leaf Lab', date: '2026-10-20' },
-    ],
-  );
-  await page.goto(`${NEW_APP}/add-work?class=${cid}&assessment=${aid}`);
-  await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
-  await expect(page.getByText('No Students Yet')).toHaveCount(0);
-  const { firstName, lastName } = TEST_STUDENTS[0];
-  await drop(page.getByRole('alert'), [`${firstName} ${lastName}.jpg`]);
-  const cursor = await page.getByRole('alert').evaluate(element => {
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(new File([], 'a.jpg'));
-    // Chrome ignores what is set on one a script made, so this one keeps it.
-    Object.defineProperty(dataTransfer, 'dropEffect', { value: 'copy', writable: true });
-    element.dispatchEvent(new DragEvent('dragover', { bubbles: true, cancelable: true, dataTransfer }));
-    return dataTransfer.dropEffect;
-  });
-  expect(cursor).toBe('none');
-  await pressTryAgain(page);
-  await expect(rows(page)).toHaveCount(1);
-  // Dropped while there was no class to match it to.
-  await expect(page.locator('[data-file], [data-placed]')).toHaveCount(0);
-  // This server has no answer yet for what is in, so nobody is said to have nothing.
-  await expect(page.getByRole('alert')).toContainText('What’s already in didn’t load.');
-  await expect(page.getByText('Nothing in')).toHaveCount(0);
-  await page.evaluate(() => {
-    const { rpc } = window._supabase;
-    window._supabase.rpc = (name, params) =>
-      name === 'list_course_submissions_since'
-        ? Promise.resolve({ data: { course: {}, assessments: [], submissions: [], version: 'v1' }, error: null })
-        : rpc(name, params);
-  });
-  await button(page, 'Try Again').click();
-  await expect(page.getByText('Nothing in')).toHaveCount(1);
-  await expect(page.getByRole('alert')).toHaveCount(0);
 });

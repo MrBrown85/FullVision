@@ -1,7 +1,6 @@
-name: Saves to a real database, one half
+name: Saves to a real database, one run
 
-# One half of real-saves.yml, which calls this once for each app. Each has a machine and a PostgreSQL 17 of its own, so one
-# half failing never stops the other or touches what it saves to.
+# What real-saves.yml runs: a machine with a PostgreSQL 17 of its own.
 on:
   workflow_call:
     inputs:

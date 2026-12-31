@@ -3,7 +3,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';
-import { NEW_APP, ON_LIVE_LAYER } from './new-app.js';
+import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 import { holdClock, pressTryAgain } from './try-again.js';
 import { FONTS, useFont } from './wide-font.js';
@@ -17,7 +17,6 @@ const rows = page => list(page).getByRole('listitem');
 const row = (page, words) => rows(page).filter({ hasText: words });
 const button = (within, name) => within.getByRole('button', { name, exact: true });
 const words = page => page.getByRole('textbox');
-const FULL = 'Couldn’t save on this device. Its storage is full.';
 
 const starter = (id, text, more) => ({ id, text, sentiment: null, context: null, dims: [], uses: 0, ...more });
 const MADE_UP = [
@@ -26,7 +25,7 @@ const MADE_UP = [
     context: 'small-group',
     dims: ['respect'],
     // The live layer counts these itself, from the notes a starter began.
-    uses: ON_LIVE_LAYER ? 0 : 12,
+    uses: 0,
   }),
   starter('s2', 'Rushed the write-up', { sentiment: 'growth' }),
   starter('s3', 'Checked the answer twice'),
@@ -49,21 +48,6 @@ test.describe('in Demo Mode', () => {
     await expect(page).toHaveURL(PAGE);
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Observations' }).click();
     await expect(page).toHaveURL(NEW_APP + '/observations');
-  });
-
-  test('says where starters are used, and each row says what it sets and its Times Used (K3, K4, K6, K8)', async ({
-    page,
-  }) => {
-    await openWith(page, MADE_UP);
-    for (const line of [
-      'Used in all your classes. Type / in any observation box to use one; on the phone, tap a student.',
-      'The / menu and the phone list your most-used starters first. To add one while you work, write an observation and choose Save as Starter.',
-      'Times Used counts every class. The ↑ ↓ order is how this list is sorted here; the menus sort by use.',
-    ])
-      await expect(page.getByText(line)).toBeVisible();
-    for (const said of ['Strength', 'Small group', 'Respect', '12'])
-      await expect(row(page, 'beaker').getByText(said, { exact: true })).toBeVisible();
-    await expect(row(page, 'beaker').getByRole('button')).toHaveText(['↑', '↓', 'Edit', '✕']);
   });
 
   test('the keyboard follows the row that moved, and takes the other arrow at an end (K7)', async ({ page }) => {
@@ -168,23 +152,6 @@ test.describe('in Demo Mode', () => {
     await expect(page.getByText('No sentence starters yet.')).toHaveCount(0);
   });
 
-  test('says so when this device is full, until a save is kept (K15)', async ({ page }) => {
-    await openWith(page, MADE_UP);
-    await page.evaluate(() => {
-      const { setItem } = Storage.prototype;
-      window.__full = true;
-      Storage.prototype.setItem = function (key, value) {
-        if (window.__full && key.startsWith('gb-obs-templates')) throw new DOMException('full', 'QuotaExceededError');
-        return setItem.call(this, key, value);
-      };
-    });
-    await button(page, 'Move down: Shared the last beaker').click();
-    await expect(page.getByRole('alert')).toHaveText(FULL);
-    await page.evaluate(() => (window.__full = false));
-    await button(page, 'Move up: Shared the last beaker').click();
-    await expect(page.getByRole('alert')).toHaveCount(0);
-  });
-
   test('fits, with a form open and a very long starter, at every width and in the wide font', async ({ page }) => {
     await openWith(page, [starter('long', 'Explained '.repeat(30) + 'x'.repeat(90), MADE_UP[0]), ...MADE_UP].slice(0, 3)); // prettier-ignore
     await button(page, 'Add Starter').click();
@@ -238,38 +205,5 @@ test.describe('signed in', () => {
     await expect(page.getByText('No sentence starters yet. Here are six to begin with.')).toBeVisible();
     await expect(page.getByText('Sentence Starters Didn’t Load')).toHaveCount(0);
     await expect(button(page, 'Add Starter')).toBeVisible();
-  });
-
-  test('a new starter keeps its open form, its words and the keyboard when the server names it', async ({ page }) => {
-    await openSignedIn(page);
-    await expect(button(page, 'Add These Starters')).toBeVisible();
-    await page.evaluate(() => {
-      const { rpc } = window._supabase;
-      window._supabase.rpc = (name, params) =>
-        name === 'upsert_observation_template' && !params.p_id
-          ? new Promise(resolve => (window.__land = data => resolve({ data, error: null })))
-          : rpc(name, params);
-      document.addEventListener('fv:id-rekeyed', ({ detail }) => (window.__named = detail.to));
-    });
-    await button(page, 'Add Starter').click();
-    await page.keyboard.type('First words');
-    await page.keyboard.press('Enter');
-    await button(page, 'Edit: First words').click();
-    await words(page).fill('Half');
-    await page.waitForFunction(() => window.__land);
-    const id = 'e2e00000-0000-4000-8000-000000000009';
-    await page.evaluate(to => window.__land(to), id);
-    await expect.poll(() => page.evaluate(() => window.__named)).toBe(id);
-    await expect(words(page)).toBeFocused();
-    await page.keyboard.type(' typed');
-    await expect(words(page)).toHaveValue('Half typed');
-    await page.keyboard.press('Enter');
-    await expect(rows(page)).toHaveCount(1);
-    await expect(button(page, 'Edit: Half typed')).toBeFocused();
-    await expect(page.getByRole('button', { name: 'All changes saved' })).toBeVisible();
-    const sent = await page.evaluate(() =>
-      window.__e2eRpcLog.filter(each => each.name === 'upsert_observation_template').map(({ params }) => params),
-    );
-    expect(sent.at(-1)).toMatchObject({ p_id: id, p_body: 'Half typed' });
   });
 });

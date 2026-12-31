@@ -10,8 +10,7 @@ test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true
 test('Settings opens after a sync and says when it last synced', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await expect(page.locator('#m-loading')).toBeHidden();
 

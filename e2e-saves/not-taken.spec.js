@@ -3,9 +3,6 @@
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { newScores } from './new-scores.js';
 import { CORS, expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
 
 const dot = (page, words) => page.getByRole('button', { name: words });
 const PROBLEM = "Some changes couldn't be saved";

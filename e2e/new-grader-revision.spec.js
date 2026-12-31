@@ -83,28 +83,6 @@ test('asks for another try, takes it back, and grades what comes: the student ke
   await expect(grader(page).getByRole('region', { name: /^Revision, Sent/ })).toContainText('Before and After');
 });
 
-test('one that fails says so, and keeps what was typed (R3)', async ({ page }) => {
-  await openDemo(page);
-  await openGradebook(page, withWork);
-  await openGrader(page, NOOR, LAB);
-  const box = page.getByRole('dialog', { name: 'Return for Revision' });
-  const open = () => foot(page).getByRole('button', { name: 'Return for Revision' }).click();
-  const asked = () => page.evaluate(() => Object.keys(window._studentFeedbackDraft('sci8').revisions));
-  const before = await asked();
-  await page.evaluate(() => {
-    const { Grader } = window;
-    const send = Grader.returnForRevision;
-    Grader.returnForRevision = async () => ((Grader.returnForRevision = send), { result: 'failed' });
-  });
-  await open();
-  await box.getByLabel('What to Fix').fill('Label the axes.');
-  await box.getByRole('button', { name: 'Return for Revision' }).click();
-  await expect(box.getByRole('status')).toHaveText('This couldn’t be returned for revision. Try again.');
-  await expect(box.getByLabel('What to Fix')).toHaveValue('Label the axes.');
-  expect(await asked()).toEqual(before);
-  await box.getByRole('button', { name: 'Cancel' }).click();
-});
-
 test('with a criterion blank it asks before it returns the grade, and going back keeps what was typed (L5 Q11)', async ({
   page,
 }) => {

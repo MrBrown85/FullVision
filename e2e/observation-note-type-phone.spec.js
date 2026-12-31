@@ -10,8 +10,7 @@ const DARK_TEXT = 'rgb(29, 29, 31)';
 
 async function enterDemo(page) {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await appBooted(page);
 }

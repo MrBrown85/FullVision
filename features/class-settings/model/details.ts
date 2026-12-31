@@ -1,12 +1,9 @@
 // The Details tab: its boxes, what each says, and what a new grade level asks.
-import { may } from '../../../data-api/access.ts';
-import { kept } from '../../../data-api/changes.ts';
 import type { ClassDetails, DetailRefusal, TypedDetail } from '../../../data-api/classDetails.ts';
 import { movesOfGradeLevel, readClassDetails } from '../../../data-api/classDetails.ts';
 import { readClassState } from '../../../data-api/classes.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
-import type { BlockChoice } from './blocks.ts';
-import { blockChoices, longestBlock, otherBlock } from './blocks.ts';
+import { longestBlock, otherBlock } from './blocks.ts';
 import { LABELS } from './labels.ts';
 import type { SettingsQuestion } from './moves.ts';
 import { isCountable, moveQuestion } from './moves.ts';
@@ -23,21 +20,6 @@ export interface DetailBox {
   /** The most it takes, or 0 for no limit. */
   readonly longest: number;
 }
-
-export interface DetailsTab {
-  readonly canChange: boolean;
-  readonly boxes: readonly DetailBox[];
-  /** The block as saved. `blockChosen` says which choice is on while one is typed beside them. */
-  readonly block: string;
-  readonly blocks: readonly BlockChoice[];
-}
-
-/** The class's own row has all of this, so the tab shows before its students have loaded. Null when
-    it isn't one of the teacher's classes. */
-export const readDetailsTab = kept((classId: ClassId): DetailsTab | null => {
-  const of = readClassDetails(classId);
-  return of && { canChange: may(classId, 'manage'), boxes: detailBoxes(of), block: of.block, blocks: blockChoices() };
-});
 
 const PLAIN = { example: '', hint: '', isOptional: true, lines: 1, longest: 0 };
 

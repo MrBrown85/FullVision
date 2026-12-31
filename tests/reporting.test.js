@@ -15,7 +15,6 @@ describe('reporting-term-presets', () => {
    * Settings editor fills rows from any listed school.
    */
 
-  const tick = (ms = 20) => new Promise(r => setTimeout(r, ms));
   const IN_YEAR = '2026-10-17';
 
   describe('report names for the Term Questionnaire picker', () => {
@@ -156,28 +155,10 @@ describe('reporting-terms-config', () => {
    * the rules the server's check constraint enforces are checked here first.
    */
 
-  const CID = 'e0000000-0000-4000-8000-00000000007e';
-
   const QUARTERS = [
     { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-11-15' },
     { ordinal: 2, label: 'Term 2', starts_on: '2026-11-16', ends_on: '2027-01-31' },
   ];
-
-  function fakeServer() {
-    var server = { patches: [] };
-    server.client = function () {
-      return {
-        rpc(name, payload) {
-          if (name === 'update_course') {
-            server.patches.push(payload.p_patch);
-            return Promise.resolve({ data: null, error: null });
-          }
-          return Promise.resolve({ data: null, error: null });
-        },
-      };
-    };
-    return server;
-  }
 
   describe('reportingTermsError', () => {
     it('accepts an empty list and a valid list', () => {

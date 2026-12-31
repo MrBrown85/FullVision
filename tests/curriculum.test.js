@@ -82,7 +82,6 @@ describe('curriculum-crosswalk', () => {
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
   const CROSSWALK = JSON.parse(readFileSync(resolve(root, 'curriculum_crosswalk.json'), 'utf-8'));
   const SOURCE = JSON.parse(readFileSync(resolve(root, 'data/bc-curriculum-source.json'), 'utf-8'));
-  const CID = 'e0000000-0000-4000-8000-0000000c2055';
 
   describe('the crosswalk file', () => {
     var ids = {};

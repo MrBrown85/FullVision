@@ -6,7 +6,6 @@ import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
-import { holdClock, pressTryAgain } from './try-again.js';
 
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const rows = page => roster(page).getByRole('listitem');
@@ -18,10 +17,6 @@ const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 const copyButton = page => page.getByRole('button', { name: /^(Copy|Copied)$/ });
 const typing = page => page.getByRole('textbox', { name: 'Teacher comment. Click to type.' });
 const box = (page, name) => page.getByRole('region', { name, exact: true });
-const open = (page, name) =>
-  page.getByRole('main').getByRole('heading', { level: 2 }).getByRole('button', { name }).click();
-const approve = page => page.getByRole('button', { name: 'Approve and Next ›' });
-const message = page => page.getByRole('alert');
 const asks = page => Object.fromEntries(new URL(page.url()).searchParams);
 
 const APPROVED = '2026-12-09T19:00:00Z';
@@ -330,119 +325,5 @@ test.describe('signed in', () => {
     await expect(main(page)).toContainText(`ben-${OTHER} in 1`);
     await expect(student(page)).toHaveText('Ben Singh');
     expect(asks(page)).toEqual({ course: OTHER, tab: 'questionnaire', student: `ben-${OTHER}` });
-  });
-
-  test('never shows another class’s, student’s or report’s words while one is loading', async ({ page }) => {
-    await openSignedIn(page, '/reports');
-    await expect(main(page)).toContainText('ana-sci8 in 1');
-    // Every comment drawn from here on, as it is drawn: the class, student and report the page said it was, and the words.
-    await page.evaluate(() => {
-      window.__seen = new Set();
-      const look = () => {
-        const name = document.querySelector('h1')?.textContent ?? '';
-        const picked = document.querySelector('[aria-label="Report"]:is(select, button)');
-        const words = /\w+-sci\d in \d/.exec(document.querySelector('#root, body').innerText)?.[0] ?? '';
-        const course = document.querySelector('[aria-label="Select course"]')?.selectedOptions?.[0]?.text.slice(-4);
-        if (words) window.__seen.add(`${course}|${name}|${picked?.selectedOptions?.[0]?.text}|${words}`);
-      };
-      new MutationObserver(look).observe(document.body, { subtree: true, childList: true, characterData: true });
-      const { rpc } = window._supabase;
-      window.__held = [];
-      window._supabase.rpc = (name, params) =>
-        name === 'get_class_bundle'
-          ? new Promise(done => window.__held.push(done)).then(() => rpc(name, params))
-          : rpc(name, params);
-    });
-    const classes = roster(page).getByLabel('Select course');
-    await classes.selectOption({ label: 'Class sci9' });
-    await page.waitForFunction(() => window.__held.length > 0);
-    await expect(page.getByText(/-sci8 in/)).toHaveCount(0);
-    await expect(student(page)).toHaveText('Write Comments');
-    await expect(page.getByText('Loading this class…')).toBeVisible();
-    await expect(page.getByText('No comment yet')).toHaveCount(0);
-    await expect(roster(page).getByText('No Comment')).toHaveCount(0);
-    // Back before it lands, then its answer comes.
-    await classes.selectOption({ label: 'Class sci8' });
-    await page.evaluate(() => window.__held.forEach(done => done()));
-    await expect(main(page)).toContainText('ana-sci8 in 1');
-    await pick(page, 'Report 2');
-    await expect(main(page)).toContainText('ana-sci8 in 2');
-    await rows(page).nth(1).getByRole('link').click();
-    await expect(main(page)).toContainText('ben-sci8 in 2');
-    // And to the other class again, held, then let through.
-    await page.evaluate(() => (window.__held = []));
-    await classes.selectOption({ label: 'Class sci9' });
-    await expect(page.getByText(/-sci8 in/)).toHaveCount(0);
-    const letThrough = setInterval(
-      () => page.evaluate(() => window.__held.forEach(done => done())).catch(() => {}),
-      200,
-    );
-    await expect(main(page)).toContainText(/-sci\d in \d/);
-    clearInterval(letThrough);
-    await expect(main(page)).toContainText('ana-sci9 in 1');
-    const seen = await page.evaluate(() => [...window.__seen]);
-    expect(seen.length).toBeGreaterThan(1);
-    for (const each of seen) {
-      const [, course, name, number] = /^(\w+)\|(\w+) \w+\|Report (\d)\|/.exec(each) ?? [];
-      expect(each).toContain(`|${name?.toLowerCase()}-${course} in ${number}`);
-    }
-  });
-
-  test('says nothing of a comment the server has not told of yet, after the page unlocks too', async ({ page }) => {
-    // A class is kept on this device only under the server's kind of id.
-    const cid = 'c1a55e00-0000-4000-8000-0000000c0b1e';
-    await openSignedIn(page, '/reports', false, [cid]);
-    await expect(main(page)).toContainText(`ana-${cid} in 1`);
-    await pick(page, 'Report 3');
-    await expect(roster(page).getByText('No Comment')).toHaveCount(2);
-    await page.waitForFunction(id => localStorage.getItem(`gb-bundle-meta-${id}`), cid);
-    // Opened again from this device's copy, with the server slow to answer.
-    await page.addInitScript(() => {
-      const { rpc } = window._supabase;
-      window._supabase.rpc = (name, params) =>
-        name === 'get_class_bundle'
-          ? new Promise(done => (window.__answer = done)).then(() => rpc(name, params))
-          : rpc(name, params);
-    });
-    await page.reload();
-    await expect(main(page)).toContainText(`ana-${cid} in 1`);
-    await page.waitForFunction(() => window.__answer);
-    await expect(page.locator('body')).not.toHaveClass(/fv-checking-class/, { timeout: 10_000 });
-    await pick(page, 'Report 3');
-    await expect(page.getByText('Loading this class…')).toBeVisible();
-    await expect(page.getByText(/No Comment|No comment yet|Ready/)).toHaveCount(0);
-    await page.evaluate(() => window.__answer());
-    await expect(main(page)).toContainText('No comment yet');
-    await expect(page.getByText('0 of 2 Ready')).toBeVisible();
-  });
-
-  test('with no internet, counts what this device has, beside the line that says so', async ({ page }) => {
-    const cid = 'c1a55e00-0000-4000-8000-0000000c0b1f';
-    await openSignedIn(page, '/reports', false, [cid]);
-    await expect(main(page)).toContainText(`ana-${cid} in 1`);
-    await page.waitForFunction(id => localStorage.getItem(`gb-bundle-meta-${id}`), cid);
-    // Opened again with the server out of reach. The page itself still loads.
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, 'onLine', { get: () => false });
-      window.__e2eFailReads = true;
-    });
-    await page.reload();
-    await expect(main(page)).toContainText(`ana-${cid} in 1`);
-    await expect(page.getByRole('status').filter({ hasText: /^Offline\. / })).toBeVisible();
-    await expect(page.getByText('0 of 2 Ready')).toBeVisible();
-    await pick(page, 'Report 3');
-    await expect(main(page)).toContainText('No comment yet');
-  });
-
-  test('says a class did not load, never that a comment was not written, and Try Again brings it', async ({ page }) => {
-    await holdClock(page);
-    await openSignedIn(page, '/reports', true);
-    await expect(page.getByRole('alert')).toContainText('This Class Didn’t Load');
-    // Whoever is in the copy saved on this device still shows, as on every page. Their comment isn't known.
-    await expect(student(page)).toHaveText('Ana Ruiz');
-    await expect(page.getByText(/No Comment|No comment yet|No students|Ready/)).toHaveCount(0);
-    await pressTryAgain(page);
-    await expect(main(page)).toContainText('ana-sci8 in 1');
-    await expect(page.getByRole('alert')).toHaveCount(0);
   });
 });

@@ -8,8 +8,7 @@ test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   test('each tab shows the pill, and it opens the Demo Mode sheet', async ({ page }) => {
-    await page.goto('/login.html');
-    await page.locator('#demo-mode-btn').click();
+    await page.goto('/login.html?demo=1');
     await page.waitForURL(/teacher-mobile\//);
     await expect(page.locator('#m-loading')).toBeHidden();
     const pill = page.locator('.m-screen .m-tabbar-demo');

@@ -13,7 +13,7 @@ const CODES = ['IE', 'EMG', 'DEV', 'PRF', 'EXT'] as const;
 export const nameOf = (level: Level): string => NAMES[level];
 export const codeOf = (level: Level): string => CODES[level];
 
-/** "+", "−" or nothing. */
+/** "+", "−" or nothing. shared/constants.ts reads it. @public */
 export const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
 /** "+0.2", "−5%", "0%". */
 const signed = (change: number, amount: string): string => signText(change) + amount;

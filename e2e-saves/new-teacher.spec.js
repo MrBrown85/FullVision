@@ -4,12 +4,9 @@ import { randomUUID } from 'node:crypto';
 import { expect, test as base } from '@playwright/test';
 import { ask, quoted } from './local-database.js';
 import { signInAs, signOut } from './saves.js';
-import { IS_NEW } from './where.js';
 
 const test = base.extend({ page: async ({ page }, use, info) => (await use(page), await signOut(page, info)) });
 const button = (page, name) => page.getByRole('button', { name, exact: true });
-
-test.skip(!IS_NEW, 'The new layer only');
 
 async function newAccount() {
   const [teacher, id] = [`new.${randomUUID()}@example.com`, randomUUID()];

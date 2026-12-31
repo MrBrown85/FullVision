@@ -5,7 +5,7 @@
  * that results are kept as they go, a stopped run carries on, and shards split the mutants and merge back as one.
  */
 import { describe, it, expect, afterEach } from 'vitest';
-import fs, { readFileSync } from 'node:fs';
+import fs from 'node:fs';
 import { appSource } from './helpers/app-source.js';
 import { execFileSync } from 'node:child_process';
 import os from 'node:os';

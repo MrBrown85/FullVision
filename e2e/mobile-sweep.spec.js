@@ -6,8 +6,7 @@ import { test, expect } from '@playwright/test';
 
 async function enterDemoOnPhone(page, viewport) {
   await page.setViewportSize(viewport);
-  await page.goto('/login.html');
-  await page.locator('#demo-mode-btn').click();
+  await page.goto('/login.html?demo=1');
   await page.waitForURL(/teacher-mobile\//);
   await page.locator('.m-tab-item[data-tab="observe"]').click();
   await page.getByRole('button', { name: 'Sweep' }).click();

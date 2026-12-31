@@ -5,9 +5,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { parseHTML } from 'linkedom';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { damagedPdf, lockedPdf, pagesPdf } from './fixtures/pdf-fixtures.mjs';

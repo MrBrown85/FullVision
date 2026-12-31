@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
     command: `npx vite build --config vite.app.config.mjs && npx vite preview --config vite.app.config.mjs --outDir ${OUT} --port ${PORT} --strictPort`,
-    env: { ...process.env, FV_LAYER: 'new', FV_APP_OUT: OUT, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' }, // prettier-ignore
+    env: { ...process.env, FV_APP_OUT: OUT, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'e2e-test-anon-key' }, // prettier-ignore
     port: PORT,
     reuseExistingServer: false,
     timeout: 180_000,

@@ -12,8 +12,6 @@ import { describe, expect, it } from 'vitest';
 const CB = CommentBank;
 
 describe('habitPlan with the teacher’s choice', () => {
-  const ratings = { completes: 4, ready: 4, others: 4, part: 4, feedback: 3, devices: 3 };
-
   it('adds and removes habits in the grid’s order, in at most three per sentence', () => {
     const r = { completes: 4, ready: 4, others: 4, part: 4 };
     const two = [{ slot: 'habitsStrong', keys: ['completes', 'others'] }];

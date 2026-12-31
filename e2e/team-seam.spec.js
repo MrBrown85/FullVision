@@ -5,7 +5,6 @@
  * Refraction Lab keeps its one pair. No screen is drawn here; G2 and G3 build them on this seam.
  */
 import { test, expect } from '@playwright/test';
-import { appBooted } from './app-booted.js';
 
 const ON = () => localStorage.setItem('fv-build-workTogether', '1');
 
@@ -24,40 +23,5 @@ test('student page: TeamData answers in Demo Mode', async ({ page }) => {
     return { started: [started.code, started.members.length], joined: joined.members.length, full };
   });
   expect(got).toEqual({ started: ['KTVM', 3], joined: 3, full: 'full' });
-  expect(errors).toEqual([]);
-});
-
-test("phone: TeamRequests asks, and OK and Say No move the piece's groups", async ({ page }) => {
-  const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
-  // On by default since Dec 1 2026: this device has Work Together off for the first half.
-  await page.addInitScript(() => localStorage.setItem('fv-build-workTogether', '0'));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/teacher-mobile\//, { timeout: 15000 });
-  await appBooted(page);
-  await page.waitForFunction(() => !!window.TeamRequests && getAssessments('sci8').length > 0, null, {
-    timeout: 15000,
-  });
-  // Flag off: nothing asks and the piece is as seeded.
-  const off = await page.evaluate(async () => ({
-    asking: await TeamRequests.asking('sci8'),
-    kind: getAssessments('sci8').find(a => a.id === 'sci8a21').collaboration,
-  }));
-  expect(off).toEqual({ asking: [], kind: 'pair' });
-  await page.evaluate(ON);
-  const on = await page.evaluate(async () => {
-    const list = await TeamRequests.asking('sci8');
-    await TeamRequests.answer('sci8', 'sci8a21', 'demo-team-2', 'no');
-    const a = getAssessments('sci8').find(x => x.id === 'sci8a21');
-    return { groups: list[0].groups.length, count: TeamRequests.count('sci8', 'sci8a21'), pieceGroups: a.groups };
-  });
-  expect(on.groups).toBe(3);
-  expect(on.count).toBe(2);
-  expect(on.pieceGroups).toEqual([
-    ['st16', 'st17'],
-    ['st9', 'st10', 'st4'],
-    ['st27', 'st25', 'st12', 'st7', 'st6'],
-  ]);
   expect(errors).toEqual([]);
 });

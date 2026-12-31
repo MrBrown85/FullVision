@@ -2,9 +2,6 @@
 // only once it is: whether the student's page opens is asked of the database (fv.card_why), as the page itself asks.
 import { ask, quoted } from './local-database.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
-
-test.skip(!IS_NEW, 'today’s cards are the old database’s, and nothing here makes one there');
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 const list = page => page.getByRole('region', { name: 'Students', exact: true });

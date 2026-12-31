@@ -6,7 +6,6 @@
  * yet. `quiz-list` names the pieces that are quizzes. No test waits
  * on real time.
  */
-import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';

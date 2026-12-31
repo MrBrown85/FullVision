@@ -3,8 +3,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 import './e2e/firefox-labels.js';
 import './e2e/translate/on.js';
-import { NEW_APP_PORT, ON_LIVE_LAYER } from './e2e/new-app.js';
-import { runningTests, waitingTests } from './e2e/waiting.js';
+import { NEW_APP_PORT } from './e2e/new-app.js';
 import { runsNewAppAlone } from './scripts/new-app-only.mjs';
 
 // Set PORT to run a second worktree's browser tests at the same time, e.g. PORT=8348 npx playwright test
@@ -38,15 +37,12 @@ function webkitSpecs(project) {
   return new RegExp('(' + names.join('|') + ')\\.spec\\.js$');
 }
 
-const isWaiting = ON_LIVE_LAYER && !!process.env.FV_WAITING;
-const specsWith = pattern =>
-  readdirSync(resolve('e2e')).filter(
-    f => f.endsWith('.spec.js') && pattern.test(readFileSync(resolve('e2e', f), 'utf8')),
-  );
-const liveSpecs = specsWith(/from '\.\/(?:new-app|dashboard-quizzes)/);
-const newAppSpecs = ON_LIVE_LAYER ? liveSpecs : specsWith(/from '\.\/new-app/);
+const newAppSpecs = readdirSync(resolve('e2e')).filter(
+  f =>
+    f.endsWith('.spec.js') && /from '\.\/(?:new-app|dashboard-quizzes)/.test(readFileSync(resolve('e2e', f), 'utf8')),
+);
 
-const newAppConfig = ON_LIVE_LAYER ? 'vite.e2e.config.mjs' : 'vite.app.config.mjs';
+const newAppConfig = 'vite.e2e.config.mjs';
 
 export default defineConfig({
   testDir: './e2e',
@@ -64,15 +60,8 @@ export default defineConfig({
   // A test that fails at random is set aside, not chased through the queue: "@flaky" in its title keeps it out
   // of the run that gates a merge, and CI's e2e-flaky job runs those alone, never blocking (Colin, Nov 25,
   // 2026). FV_FLAKY=1 runs only them here too. Each one set aside has an open issue labelled flaky-test.
-  // FV_LAYER=new runs the new app's specs alone, on the live site's data layer, but for those e2e/waiting.js names. With
-  // FV_WAITING=1 too it runs only those. FV_NOT_LIVE=1 leaves out what FV_LAYER=new runs: a pull request runs each test on
-  // one layer (tests/e2e-every-test-runs.test.js).
-  grep: process.env.FV_FLAKY ? /@flaky/ : isWaiting ? waitingTests : undefined,
-  grepInvert: [
-    ...(process.env.FV_FLAKY ? [] : [/@flaky/]),
-    ...(ON_LIVE_LAYER && !isWaiting ? waitingTests : []),
-    ...(!ON_LIVE_LAYER && process.env.FV_NOT_LIVE ? liveSpecs.map(runningTests) : []),
-  ],
+  grep: process.env.FV_FLAKY ? /@flaky/ : undefined,
+  grepInvert: process.env.FV_FLAKY ? undefined : /@flaky/,
   // A GitHub runner has 4 cores; Playwright's default (half the cores) ran
   // only 2 tests at a time there. Locally the default already uses half
   // the Mac's cores.
@@ -87,7 +76,7 @@ export default defineConfig({
   },
   projects: [
     // Everything but the WebKit-only run below.
-    { name: 'chromium', ...(ON_LIVE_LAYER && { testMatch: newAppSpecs }), use: { browserName: 'chromium' } },
+    { name: 'chromium', use: { browserName: 'chromium' } },
     /* The student page in WebKit (Safari's engine), shaped like an iPhone:
        most students open it on an iPhone. Only with FV_WEBKIT=1, because CI
        installs Chromium alone (`npx playwright install webkit` first).
@@ -146,7 +135,7 @@ export default defineConfig({
       // blocked here too. Supabase itself is faked by helpers.js `mockAuth`.
       command: 'npm run build:e2e && node scripts/e2e-server.mjs',
       port: PORT,
-      env: { ...process.env, PORT: String(PORT), FV_LAYER: '' },
+      env: { ...process.env, PORT: String(PORT) },
       // An explicit PORT always starts its own server, so a second worktree
       // never tests another worktree's dist/.
       reuseExistingServer: !process.env.CI && !process.env.PORT,

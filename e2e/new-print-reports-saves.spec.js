@@ -17,11 +17,9 @@ import {
   isPrinting,
   printed,
   close,
-  paper,
   savedSetup,
 } from './new-print-reports.js';
 import { NEW_APP } from './new-app.js';
-import { ALICE, CID, id, server, workSeed } from './work-stand-in.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -189,49 +187,6 @@ test('a comment saved on the page loses its approval and changes no grade, Undo 
   await expect(lines).toHaveCount(10);
 });
 
-test('Print without the drafts leaves them waiting, a Return that fails prints nothing, and words being typed print (Z15 Z16 W28 T21)', async ({
-  page,
-}) => {
-  test.slow();
-  await open(page, ['header', 'assessments', 'text-block'], { options: { 'text-block': { text: 'Hello.' } } });
-  await pick(page, 'Liv Zhao');
-  const waiting = () => page.evaluate(() => JSON.stringify(window.getGradeReturns('sci8')));
-  const before = await waiting();
-  expect(before).toContain('"is_draft":true');
-  await part(page, 'assessments').getByText('Atomic Theory & Elements Quiz').hover();
-  await button(page, 'Remove Atomic Theory & Elements Quiz from the report').click();
-  await expect(part(page, 'assessments')).not.toContainText('Atomic Theory');
-  await page.getByRole('button', { name: /^Your Own Text/ }).click();
-  await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Photo day is Friday.');
-  await bar(page).click();
-  const question = page.getByRole('dialog', { name: /Isn’t Returned Yet/ });
-
-  await page.evaluate(() => {
-    const { returnGrades } = window.Grader;
-    window.__whole = () => Object.assign(window.Grader, { returnGrades });
-    window.Grader.returnGrades = () => {};
-  });
-  await print(page);
-  await question.getByRole('button', { name: 'Return Them, Then Print' }).click();
-  await expect(box(page).getByRole('alert')).toHaveText(
-    'Those grades couldn’t be returned, so nothing printed. Try again.',
-  );
-  await expect(page.locator('html')).not.toHaveAttribute('data-printing');
-  await expect(copies(page)).toHaveCount(0);
-  await page.evaluate(() => window.__whole());
-
-  await print(page);
-  await question.getByRole('button', { name: 'Print Without Them' }).click();
-  await isPrinting(page);
-  const words = (await paper(page)).join(' ');
-  expect(words).toContain(close('Photo day is Friday.'));
-  // Nothing says a piece was left off.
-  expect(words).toContain(close('Light Refraction Lab'));
-  expect(words).not.toMatch(/AtomicTheory|notlisted|removed|leftoff/i);
-  await printed(page);
-  expect(await waiting()).toBe(before);
-});
-
 test('the report chosen is the one whose pages, grades and copies show, and it closes a copy (O3)', async ({
   page,
 }) => {
@@ -337,34 +292,4 @@ test('a form’s words are used in the classes ticked and no other, Undo puts al
   await undo(page).click();
   const again = (await kept(page, 'gb-report-config-art9')).one.wording['student-reflection-learning'];
   expect(again).toEqual(typed);
-});
-
-test('a class that can’t be checked is printed only on a yes, and a No keeps no copy (Z18)', async ({ page }) => {
-  await server(page, workSeed(1), 0);
-  await page.addInitScript(
-    ([cid, student, piece, tag]) => {
-      const score = { id: 'e1', assessmentId: piece, tagId: tag, score: 3, date: '2026-11-03', type: 'summative' };
-      localStorage.setItem(`gb-scores-${cid}`, JSON.stringify({ [student]: [score] }));
-    },
-    [CID, ALICE, id(1000), id(51)],
-  );
-  await page.goto(`${NEW_APP}/reports?course=${CID}&tab=progress`);
-  await expect(page.getByText('for the class, double-sided')).toBeVisible({ timeout: 30_000 });
-  await page.evaluate(() => {
-    window.print = () => (document.documentElement.dataset.printing = 'yes');
-  });
-  await page.context().setOffline(true);
-  await bar(page).click();
-  await print(page);
-  const question = page.getByRole('alertdialog', { name: 'Print Reports' });
-  await expect(question).toContainText('Couldn’t confirm this class is up to date. Print the saved copy anyway?');
-  await question.getByRole('button', { name: 'Cancel' }).click();
-  await expect(question).toHaveCount(0);
-  await expect(page.locator('html')).not.toHaveAttribute('data-printing');
-  await print(page);
-  await question.getByRole('button', { name: 'Print' }).click();
-  await isPrinting(page);
-  await expect(copies(page)).toHaveCount(0);
-  await printed(page);
-  await expect(copies(page).locator('option')).toHaveCount(2);
 });

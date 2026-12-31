@@ -3,9 +3,7 @@
 import { ask, quoted } from './local-database.js';
 import { answerPage, expect, signOut, test } from './saves.js';
 import { openUsualNext } from './usual-class.js';
-import { IS_NEW, SERVER, STUDENT_PAGE, TEACHER } from './where.js';
-
-test.skip(!IS_NEW, 'The new layer only');
+import { SERVER, STUDENT_PAGE, TEACHER } from './where.js';
 
 const LOSES = '1 change hasn’t reached the server yet. If you sign out now, it will be lost.';
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' };

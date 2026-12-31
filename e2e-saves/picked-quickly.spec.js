@@ -3,9 +3,7 @@
 import { ask, quoted } from './local-database.js';
 import { heard, hearOf, leavesNothing, ownClass } from './own-class.js';
 import { expect, test } from './saves.js';
-import { IS_NEW } from './where.js';
 
-test.skip(!IS_NEW, 'The new layer only');
 leavesNothing(test);
 
 /** A class with one student, whose comment says whose it is. */

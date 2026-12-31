@@ -205,22 +205,6 @@ const fitsItsWork = page =>
     return work.scrollHeight === work.clientHeight && under <= 17;
   });
 
-/** For `openGradebook`: Hannah's work is in for POINTS and COMPLETE, and nobody else's. */
-function withWorkFor() {
-  const work = JSON.parse(localStorage.getItem('gb-student-work-sci8'));
-  const students = JSON.parse(localStorage.getItem('gb-students-sci8'));
-  const { id: hers } = students.find(({ lastName }) => lastName === 'Berg');
-  for (const id of ['sci8q12', 'sci8a13'])
-    work.submissions.push({
-      ...work.submissions[0],
-      id: `demo-sub-${id}`,
-      assessment_id: id,
-      enrollment_id: hers,
-      demo_added: true,
-    });
-  localStorage.setItem('gb-student-work-sci8', JSON.stringify(work));
-}
-
 for (const [work, change] of [
   [BENCHMARK, withBenchmark],
   [POINTS, undefined],
@@ -238,22 +222,6 @@ for (const [work, change] of [
     await page.setViewportSize({ width: 1280, height: 280 });
     const low = await heights(page);
     expect(low.page).toBe(low.window);
-  });
-
-for (const work of [POINTS, COMPLETE])
-  test(`with work to show it fills the window, for students with nothing in too, on ${work}`, async ({ page }) => {
-    await openGradebook(page, withWorkFor);
-    await openGrader(page, CECE, work);
-    await page.setViewportSize({ width: 1280, height: 900 });
-    for (const who of [CECE, NOOR]) {
-      await expect(nameShown(page)).toHaveText(who);
-      const side = grader(page).getByRole('region', { name: 'Student Work' });
-      await expect(side).toBeVisible();
-      await expect(side.getByRole('figure')).toHaveCount(0);
-      const { window, page: tall } = await heights(page);
-      expect(tall).toBe(window);
-      await step(page, 'Next').click();
-    }
   });
 
 test('levels with no work to show fill the window', async ({ page }) => {

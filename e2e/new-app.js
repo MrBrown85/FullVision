@@ -1,8 +1,6 @@
-// Where the browser tests find the new web app (app/): the port after today's app's, served by playwright.config.js.
+// Where the browser tests find the new web app (app/): the port after the phone page's, served by playwright.config.js.
 export const NEW_APP_PORT = Number(process.env.PORT || 8347) + 1000;
 export const NEW_APP = `http://localhost:${NEW_APP_PORT}`;
-/** Whether this run is of the new app on the live site's data layer (FV_LAYER=new, docs/testing.md), not on the one it replaced. */
-export const ON_LIVE_LAYER = process.env.FV_LAYER === 'new';
 
 /** The key that goes to the next button or link. Safari's Tab stops at those only with Option held, unless the teacher has
     set it otherwise. */

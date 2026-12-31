@@ -2,7 +2,6 @@
 // reads that before it opens a browser. The old app's tests are left alone.
 import { readFileSync } from 'node:fs';
 import { chromium, expect, firefox, test, webkit } from '@playwright/test';
-import { ON_LIVE_LAYER } from '../new-app.js';
 
 const OLD_APP = String(Number(process.env.PORT) || 8347);
 const isOurs = page => page.url().startsWith('http') && new URL(page.url()).port !== OLD_APP;
@@ -46,7 +45,7 @@ async function between(context) {
   return context;
 }
 
-for (const engine of ON_LIVE_LAYER ? [chromium, webkit, firefox] : []) {
+for (const engine of [chromium, webkit, firefox]) {
   const launch = engine.launch.bind(engine);
   engine.launch = async options => {
     const browser = await launch(options);

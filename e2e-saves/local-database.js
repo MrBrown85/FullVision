@@ -1,13 +1,11 @@
-// A throwaway PostgreSQL 17 on this computer, with the live structure rebuilt from the repo (scripts/db-rebuild.mjs) and
-// the save tests' class (seed.sql). Made fresh for a run, and gone after it. It needs PostgreSQL 17's programs: from
+// A throwaway PostgreSQL 17 on this computer, with the live tables and functions made from database/. Made fresh for a run, and gone after it. It needs PostgreSQL 17's programs: from
 // Postgres.app, or the folder PG_BIN names. Run from the repo's root, as npm does.
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 import { filling } from '../database/filling.mjs';
-import { loginGrantsSql } from '../tests/db/login-grants.mjs';
-import { IS_NEW, PORT, TEACHER } from './where.js';
+import { PORT, TEACHER } from './where.js';
 
 const APP = 'Applications/Postgres.app/Contents/Versions/17/bin';
 /** Moves with the site's own, so two runs can go at once. */
@@ -26,25 +24,10 @@ const ACCOUNT = `insert into auth.users (id, email) values (gen_random_uuid(), '
 const sql = (...args) =>
   run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
 
-function fillTodays() {
-  execFileSync(process.execPath, ['scripts/db-rebuild.mjs'], {
-    env: { ...process.env, DATABASE_URL: url('saves'), PATH: bin() + delimiter + process.env.PATH },
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  // Migrations not applied to the live database yet, in order, as tests/db/run.mjs takes them.
-  for (const file of (process.env.FV_DB_TEST_APPLY || '').split(',').filter(Boolean)) sql('-f', file);
-  // The student page's function has a login of its own, with only the rights the migrations gave it (student.js).
-  run('psql', [url('saves'), '-Xq', '-v', 'ON_ERROR_STOP=1', '-f', '-'], {
-    input: loginGrantsSql('migrations'),
-    stdio: ['pipe', 'ignore', 'inherit'],
-  });
-  sql('-c', ACCOUNT, '-f', 'e2e-saves/seed.sql');
-}
-
-/** Today's names for what the new database holds. */
+/** The old tables' names for what it holds, which some tests ask by. */
 const NAMES = ['todays-names.sql', 'sent-work.sql'];
 
-/** The new database (database/). Its class is made on the new layer (new/seed.js). */
+/** Its class is made through the app's own data layer (new/seed.js). */
 const fillNew = () =>
   sql(...filling('database'), ...NAMES.flatMap(file => ['-f', `e2e-saves/new/${file}`]), '-c', ACCOUNT);
 
@@ -65,8 +48,7 @@ export function makeDatabase() {
     // Sorted as the live database sorts (docs/migrations.md).
     const sorted = `locale_provider icu icu_locale 'en-US' lc_collate 'C' lc_ctype 'C'`;
     run('psql', [url('postgres'), '-Xqc', `create database saves template template0 ${sorted}`]);
-    if (IS_NEW) fillNew();
-    else fillTodays();
+    fillNew();
   } catch (error) {
     stop();
     throw error;

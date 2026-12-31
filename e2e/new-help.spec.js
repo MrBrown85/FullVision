@@ -1,7 +1,6 @@
 // Help in the rebuilt app (features/help/, app/useHelp.tsx), in Demo Mode, on the articles themselves. Each test names
 // the lines of docs/plans/settings-parity.md it holds; "Class Results" lines are in class-results-parity.md.
 import { expect, test } from '@playwright/test';
-import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';
 
 const TODAY = 'https://fullvision.ca';
