@@ -495,9 +495,8 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
 }
 
 /* The % beside a points input, marked "bonus" above the maximum. `digits`
-   1 prints one decimal (85.9%), anything else a whole % (86%), each as
-   every % is printed: on paper, a half rounding up (57.5% is 58%). Returns
-   HTML; empty when there is no score. */
+   1 prints one decimal (85.9%), anything else a whole % (86%), a half
+   rounding up (57.5% is 58%). Returns HTML; empty when there is no score. */
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
   var pct = pointsPercent(v, max);
