@@ -48,6 +48,7 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 - On a merge conflict in a page or its entry, take theirs whole, run `node scripts/modules/entry.mjs <the page>`, and put back your branch's imports.
 - Only a file no page loads by tag or import (on demand, a picture, a font) goes in `sw.js`'s list; the build precaches the rest.
 - Only `layer/grades/` works out a grade (`tests/one-grade-place.test.js`). After taking an old one away: `node scripts/one-grade-place/place.mjs --update`.
+- Each top-level folder has a limit on its lines of code (`tests/repo-size.test.js`). To raise one, change its number there and say why in the pull request.
 - What a build does by loading a file, with nobody asking, is in `tests/live-acts.json`, and `tests/live-acts.test.js` fails when a live build loses one. Ask for the act by name from the entry that needs it. After taking one away on purpose: `node scripts/live-acts.mjs --update`.
 - Size limits and page download budgets (`tests/bundle-budget/`) only shrink; at a limit, new code goes in a new file. `npm run size -- --update` and `node scripts/bundle-budget.mjs --update` lower them. Raising one is a hand edit with a reason in the pull request.
 
