@@ -11,6 +11,7 @@ import { AssignmentsPage } from './AssignmentsPage.tsx';
 import { BulletinsPage } from './BulletinsPage.tsx';
 import { ClassSettingsPage } from './ClassSettingsPage.tsx';
 import { DashboardPage } from './DashboardPage.tsx';
+import { hasUnsaved } from '../data-api/unsaved.ts';
 import { DeletedNote } from './DeletedNote.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
@@ -50,6 +51,13 @@ import { SignIn } from './sign-in/SignIn.tsx';
 import { StartersPage } from './StartersPage.tsx';
 import { StudentPage } from './StudentPage.tsx';
 import { HelpKeeper } from './useHelp.tsx';
+
+/** Where a page's own file doesn't come, the router reloads the app. Not over words typed and not saved: it knows the browser's
+    own error by its words, and shows This Page Didn’t Open for any other. */
+const orSaySo = async <File,>(file: Promise<File>): Promise<File> =>
+  file.catch((cause: unknown) => {
+    throw hasUnsaved() ? new Error('A page’s file didn’t come', { cause }) : cause;
+  });
 
 const root = createRootRoute({
   component: () => (
@@ -98,8 +106,8 @@ const addWork = createRoute({
   getParentRoute: () => root,
   path: ADD_WORK_PAGE,
   validateSearch: addWorkLink,
-  // Few visits need its scan and photo code.
-  component: lazyRouteComponent(() => import('./AddWorkPage.tsx'), 'AddWorkPage'),
+  // Few visits need its scan and photo code. It comes after the first drawing (pageCode.ts).
+  component: lazyRouteComponent(() => orSaySo(import('./AddWorkPage.tsx')), 'AddWorkPage'),
 });
 
 /** Today's links to Class Settings are the Dashboard's, with `manage`. One goes elsewhere. */
@@ -165,8 +173,8 @@ const reports = createRoute({
   getParentRoute: () => frame,
   path: '/reports',
   validateSearch: reportsLink,
-  // The largest page: its files wait until it is first opened.
-  component: lazyRouteComponent(() => import('./ReportingPage.tsx'), 'ReportingPage'),
+  // The largest page. It comes after the first drawing (pageCode.ts).
+  component: lazyRouteComponent(() => orSaySo(import('./ReportingPage.tsx')), 'ReportingPage'),
 });
 const newAssessment = createRoute({
   getParentRoute: () => frame,

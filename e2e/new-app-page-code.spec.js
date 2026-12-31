@@ -1,5 +1,5 @@
-// A press opens its page, or leaves the teacher where they are, whatever has become of the site or the internet since the app
-// opened, and never costs them what they were writing. Reporting's code comes after the first drawing (app/pageCode.ts).
+// A press opens its page whatever has become of the site or the internet since the app opened, and never costs the teacher
+// what they were writing. Reporting's code comes after the first drawing (app/pageCode.ts).
 import { expect, test } from '@playwright/test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -93,42 +93,80 @@ test.describe('with no copy kept on the device', () => {
       }
     });
 
-  test('a page whose code is gone leaves a half-written observation as it is', async ({ page }) => {
+  test('a page whose code is gone says so, with a half-written observation kept', async ({ page }) => {
     await page.route(PAGE_CODE, route => route.abort());
     await opened(page);
     await leaveHalfWritten(page);
     server.release = 2;
-    const asked = page.waitForRequest(PAGE_CODE);
     await press(page, 'Reporting');
-    await asked;
+    await expect(page.getByRole('alert')).toContainText('This Page Didn’t Open');
     await page.waitForTimeout(500);
-    await expect(page).toHaveURL(/\/gradebook/);
     expect(await isNew(page)).toBe(false);
+    await press(page, 'Gradebook');
     await wordsAreKept(page);
   });
 
-  for (const how of ['fails', 'is slow'])
-    test(`a press whose page's code ${how} leaves the Gradebook at its own address, and a later one opens it`, async ({
-      page,
-    }) => {
+  for (const [when, event] of [
+    ['the internet is back', () => dispatchEvent(new Event('online'))],
+    ['the tab is shown again', () => document.dispatchEvent(new Event('visibilitychange'))],
+  ])
+    test(`code that failed is asked for again once ${when}`, async ({ page }) => {
       let isBack = false;
-      let letGo = () => {};
-      const back = new Promise(done => (letGo = done));
-      await page.route(PAGE_CODE, async route => {
-        if (isBack) return route.fallback();
-        if (how === 'fails') return route.abort('internetdisconnected');
-        await back;
-        return route.fallback();
-      });
+      await page.route(PAGE_CODE, route => (isBack ? route.fallback() : route.abort('internetdisconnected')));
+      const failed = page.waitForEvent('requestfailed', asked => PAGE_CODE.test(asked.url()));
       await opened(page);
-      await press(page, 'Reporting');
-      await page.waitForTimeout(500);
-      await expect(page).toHaveURL(/\/gradebook/);
-      await expect(page.getByRole('rowheader').first()).toBeVisible();
+      await failed;
+      // The browser asks twice: ahead of time, and when it is run.
+      await page.waitForLoadState('networkidle');
       isBack = true;
-      letGo();
+      const came = page.waitForEvent('requestfinished', asked => PAGE_CODE.test(asked.url()));
+      await page.evaluate(event);
+      await came;
+      await page.waitForLoadState('networkidle');
+      server.is = 'down';
       await press(page, 'Reporting');
-      await expect(page).toHaveURL(/\/reports/);
       await expect(mark(page, 'Reporting')).toBeVisible();
     });
+
+  test.describe('Back to Reporting before its code has come', () => {
+    let letGo;
+    test.beforeEach(async ({ page }) => {
+      await page.goto(server.site + '/login.html?demo=1');
+      await expect(roster(page)).toHaveCount(27);
+      await press(page, 'Reporting');
+      await expect(mark(page, 'Reporting')).toBeVisible();
+      // Reporting puts the student in its address.
+      await expect(page).toHaveURL(/student=/);
+      await press(page, 'Gradebook');
+      await expect(page.getByRole('rowheader').first()).toBeVisible();
+      const come = new Promise(done => (letGo = done));
+      await page.route(PAGE_CODE, async route => {
+        await come;
+        await route.fallback();
+      });
+      await page.reload();
+      await expect(page.getByRole('rowheader').first()).toBeVisible();
+      await page.evaluate(() => history.back());
+      await page.waitForTimeout(300);
+    });
+
+    test('Back again opens the Dashboard at its own address', async ({ page }) => {
+      await page.evaluate(() => history.back());
+      await expect(mark(page, 'Dashboard')).toBeVisible();
+      letGo();
+      await page.waitForTimeout(500);
+      await expect(page).toHaveURL(/\/dashboard/);
+      await expect(mark(page, 'Dashboard')).toBeVisible();
+    });
+
+    test('Assignments, then Back, opens Reporting at its own address', async ({ page }) => {
+      await press(page, 'Assignments');
+      await expect(mark(page, 'Assignments')).toBeVisible();
+      await expect(page).toHaveURL(/\/assignments/);
+      await page.evaluate(() => history.back());
+      letGo();
+      await expect(mark(page, 'Reporting')).toBeVisible();
+      await expect(page).toHaveURL(/\/reports/);
+    });
+  });
 });
