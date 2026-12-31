@@ -3679,6 +3679,14 @@
             "type": ["string", "null"],
             "format": "uuid"
           },
+          "first_graded_on": {
+            "type": ["string", "null"],
+            "description": "Returned work with no date, with My Learning on: the day it was first graded, which it counts from. results already uses it."
+          },
+          "missing_out_of": {
+            "type": ["number", "null"],
+            "description": "Missing work with My Learning on, its score returned before: the student's own total, which it is 0 of. Never the score. results already uses it."
+          },
           "description": {
             "type": ["string", "null"]
           },

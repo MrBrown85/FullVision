@@ -128,6 +128,18 @@ describe('what student-submit answers is what the contract says', () => {
     });
   }
 
+  it('page: what a returned grade counts by, the day undated work was first graded and their own total under Missing', async () => {
+    const sample = page('both');
+    const returned = sample.assessments.find(({ grade, status }) => grade && !status);
+    Object.assign(returned, { date: null, first_graded_on: '2026-11-02' });
+    const missing = { ...returned, id: id(2), status: 'NS', grade: null, previous: null, missing_out_of: 9 };
+    sample.assessments.push(missing);
+    const { body } = await ask('/page', { session: SESSION, enrollment_id: id(1), shape: 2 }, sample);
+    const sent = Object.fromEntries(body.assessments.map(each => [each.id, each]));
+    expect([sent[returned.id].first_graded_on, sent[missing.id].missing_out_of]).toEqual(['2026-11-02', 9]);
+    check('PageReply', body);
+  });
+
   it('seen and version', async () => {
     const sent = { session: SESSION, enrollment_id: id(1), assessment_ids: [id(2)] };
     check('SeenReply', (await ask('/seen', sent, { ok: true, seen: 1 })).body);
