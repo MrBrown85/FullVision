@@ -251,14 +251,24 @@ it('Name This One says the piece in place of a reworded sentence, and Undo bring
   expect(stored(place).narrative).toContain('Her poster was a joy to read.');
 });
 
-it('says how many earlier sentences Generate took out (K15)', () => {
+it('says how many of the teacher’s sentences Generate kept, and Undo brings back one nobody recorded (K15)', () => {
   const place = at(LETTER, 'Noor', 1);
+  // Colin, Dec 30 2026: "Replaced with a new version." only when nothing was kept.
   upsertTermRating(LETTER, place.studentId, 'term-1', { narrative: 'She was a joy to teach. She draws maps.' });
   noteChoice();
   const told = generate(readDesk(place));
-  expect(told.words).toBe('Replaced, with 2 sentences from the earlier comment.');
+  expect(told.words).toBe('Replaced with a new version.');
+  expect(stored(place).narrative).not.toContain('She draws maps.');
   told.undo();
   expect(stored(place).narrative).toBe('She was a joy to teach. She draws maps.');
+  const mine = 'She sang for us. She paints maps.';
+  upsertTermRating(LETTER, place.studentId, 'term-1', {
+    narrative: mine,
+    draftMeta: { v: 1, sentences: [], teacher_text: [mine] },
+  });
+  noteChoice();
+  expect(generate(readDesk(place)).words).toBe('Replaced, with 2 sentences from the earlier comment.');
+  for (const own of ['She sang for us.', 'She paints maps.']) expect(stored(place).narrative).toContain(own);
 });
 
 it('the class’s lines: the one that fits is used, one of the teacher’s own only when picked (J9 J10 J11 J32)', () => {
