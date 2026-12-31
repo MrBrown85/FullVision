@@ -185,7 +185,36 @@ const backend = {
   ready: (cid: string) => (cachedClass(cid) ? ensure(cid) : Promise.resolve()),
 };
 
+/** A copy straight from the database, for a page that never turned the cache on: null when there is none, or in 4 s. */
+function fromDatabase(part: string, cid: string): Promise<string | null> {
+  return new Promise(resolve => {
+    setTimeout(resolve, 4000, null);
+    try {
+      const ask = globalThis.indexedDB.open(DB);
+      ask.onupgradeneeded = () => ask.transaction!.abort(); // it isn't there, and isn't made
+      ask.onerror = () => resolve(null);
+      ask.onsuccess = () => {
+        const database = ask.result;
+        const get = database.transaction('part').objectStore('part').get([cid, part]);
+        get.onsuccess = () => resolve(typeof get.result === 'string' ? get.result : null);
+        get.onerror = () => resolve(null);
+        database.close(); // once the read is done
+      };
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+/** The copy as this device kept it, whether or not the page has read the class. */
+async function kept(part: string, cid: string): Promise<string | null> {
+  if (cacheOn) await backend.ready(cid);
+  else if (CACHED.has(part) && namesStore(cid)) return (await fromDatabase(part, cid)) ?? inLocalStorage.get(part, cid);
+  return backend.get(part, cid);
+}
+
 export const ClassCopies = {
+  kept,
   key,
   partOf,
   get: backend.get,
