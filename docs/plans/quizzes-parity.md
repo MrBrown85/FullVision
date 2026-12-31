@@ -24,7 +24,7 @@ A quiz is a way to do an assessment. It has no page of its own today: it is made
 - The Score on a points quiz can be typed in the card, and Confirm and Update then leave it alone (N11).
 - Excused and Late are on every quiz that was sent (N14).
 
-Colin's calls are in `docs/DECISIONS.md`, "Quizzes", and in the `docs/decisions/2026-12-*-quiz-*.md` files. What counts is in `docs/plans/quizzes-plan.md` and section W.
+Colin's calls are in `docs/decisions/topics/quizzes.md`. What counts is in `docs/plans/quizzes-plan.md` and section W.
 
 ## Starting a Quiz
 

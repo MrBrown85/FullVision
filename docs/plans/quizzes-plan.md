@@ -1,8 +1,8 @@
 # Quizzes Build Plan
 
-A quiz is a way students do an assessment, not a new kind of grade. The teacher writes questions on the assessment form ("They Answer a Quiz"), tags each to a competency, and students answer on their own page. A suggested level counts nowhere until the teacher confirms it; Confirm writes ordinary scores through `shared/grader.js`. Colin's decisions are in DECISIONS.md, "Quizzes". The board: "Quizzes Artboard" (https://claude.ai/artifact/55nAacfpnbwSgrEhEGktS3).
+A quiz is a way students do an assessment, not a new kind of grade. The teacher writes questions on the assessment form ("They Answer a Quiz"), tags each to a competency, and students answer on their own page. A suggested level counts nowhere until the teacher confirms it; Confirm writes ordinary scores through `shared/grader.js`. Colin's decisions are in `docs/decisions/topics/quizzes.md`. The board: "Quizzes Artboard" (https://claude.ai/artifact/55nAacfpnbwSgrEhEGktS3).
 
-Q1–Q7 built and released in #1690 (Nov 24): the contract and database, the Quiz card, the student's quiz screen and routes, Results and Confirm, the returned view, the switch on, and a quiz that goes with its copy. The Quiz Answers Board (https://claude.ai/artifact/8oKeRDFRQpzNBCXm2Bgvth) followed, all of it released: Stage 1, Grade in the Card (G1–G9); Stage 2, the Quiz Creator redrawn (C1, C2); Stage 3, late writers and corrections (H2–H4); Stage 4, eight more question types with pictures (T0–T8). Its decisions are the `docs/decisions/2026-12-*-quiz-*.md` files; its build switches (`quizCard`, `quizCreator2`, `quizTypes`, `quizBlocks`) are in `shared/build-flags.ts`, all on.
+Q1–Q7 built and released in #1690 (Nov 24): the contract and database, the Quiz card, the student's quiz screen and routes, Results and Confirm, the returned view, the switch on, and a quiz that goes with its copy. The Quiz Answers Board (https://claude.ai/artifact/8oKeRDFRQpzNBCXm2Bgvth) followed, all of it released: Stage 1, Grade in the Card (G1–G9); Stage 2, the Quiz Creator redrawn (C1, C2); Stage 3, late writers and corrections (H2–H4); Stage 4, eight more question types with pictures (T0–T8). Its build switches (`quizCard`, `quizCreator2`, `quizTypes`, `quizBlocks`) are in `shared/build-flags.ts`, all on.
 
 ## Left to Build
 
@@ -14,7 +14,6 @@ Also not built:
 - A word on the Quiz Creator's Undo bar when a changed question has answers in open tries.
 - The paper copy (Print Paper Copy, the printed sheet, Enter Paper Answers) and scanning.
 - Quizzes on the teacher's phone (it lists a waiting quiz and says to grade it on a computer).
-- Retiring the old results screen (`teacher/quiz-results.ts`), when Colin says.
 - Later, if wanted: a pass mark, practice mode, timed open and return, a quiz bank. A picture on each choice is not planned.
 
 ## Rules Every Slice Keeps
@@ -26,6 +25,6 @@ Also not built:
 
 ## Still Colin's
 
-The three grade-math calls in `docs/decisions/2026-12-08-quiz-text-by-level.md`: the mixed average or by hand, a blank answer as no evidence or Emerging, and By Level in a Letter class.
+The three grade-math calls in `docs/decisions/topics/quizzes.md`, "Text Assessed by Level": the mixed average or by hand, a blank answer as no evidence or Emerging, and By Level in a Letter class.
 
 The district privacy officer's view of quizzes.

@@ -197,7 +197,7 @@ jobs:
 
       # A pull request whose title starts with "Split:" moves top-level statements between app files and changes none:
       # every statement, bridged name and getter-and-setter the changed files held on main is in them now, node for
-      # node (scripts/split/cut-module.mjs, docs/plans/data-split-map.md).
+      # node (scripts/split/cut-module.mjs, docs/status/removing-old-code.md).
       - name: Prove a "Split:" pull request
         if: startsWith(github.event.pull_request.title, 'Split:')
         run: node scripts/split/cut-module.mjs --prove origin/${{ github.base_ref }}
@@ -445,7 +445,7 @@ jobs:
   # Browser tests against dist/ served with the production CSP
   # (scripts/e2e-server.mjs) and a fake Supabase (e2e/helpers.js). dist/ is
   # the build Netlify deploys, made by the same scripts/build.sh: the Vite
-  # build (docs/plans/vite-plan.md). They run
+  # build (docs/ARCHITECTURE.md). They run
   # on every pull request and must pass before it merges (browser-tests,
   # below), so a red test is found before it lands, not on main after
   # (Colin, Nov 25, 2026). From Nov 11 they ran on main only, to spare PRs
