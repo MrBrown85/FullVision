@@ -1,40 +1,16 @@
 // Work a teacher added that the server refused once they had gone on, or had left Add Work. Its pages stay on this device,
 // for the student they were for, until the teacher adds them again or takes them off (Colin, Dec 23 2026: "Keep them on this
-// computer"). open.ts reads this file, so a refusal is heard on whichever page is open.
-import { noteChoice } from './changes.ts';
+// computer"): keptRefused.ts keeps them.
 import { fieldsOf } from './check.ts';
 import type { StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
+import './keptRefused.ts';
 import './layer.ts';
-import { _workUploadAbandon, _workUploads, _workUploadsSave, _workWriteLanded } from '../shared/data-student-work.ts';
+import { _workUploadAbandon, _workUploads, _workUploadsSave } from '../shared/data-student-work.ts';
 import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
 import { PhotoQueue } from '../shared/photo-queue.ts';
-import type { WorkAnswer } from '../shared/work-refused-keep.ts';
-import { keptWork } from '../shared/work-refused-keep.ts';
 import type { WorkPlace } from './sameAssessment.ts';
 import type { WorkPage } from './workPages.ts';
-
-/** The data layer has its own way with these: a full class, or no answer, is tried again by itself, and work whose place has
- * gone goes in as new. */
-const GOES_AGAIN: readonly (string | undefined)[] = ['class_full', 'nothing_sent', undefined];
-
-const keep = (key: string, answer: WorkAnswer): boolean => {
-  const all = _workUploads();
-  const upload = all[key];
-  // Whatever is in by the time a Replace Them could go again may be work nobody has seen, so it never does.
-  if (!upload || (upload.mode !== 'replace' && GOES_AGAIN.includes(answer?.result))) return false;
-  delete upload.restarting;
-  delete upload.server;
-  const { result = '', room } = answer ?? {};
-  Object.assign(upload, { kept: true, held: result === 'ready' || !result ? 'store_failed' : result, room });
-  _workUploadsSave(all);
-  _workWriteLanded(upload.cid);
-  _updateSyncIndicator();
-  noteChoice();
-  return true;
-};
-// The phone app shows no kept work yet, so there a refusal still lets its pages go and says so on the sync dot.
-if (!fieldsOf(window)['__MOBILE']) keptWork.keep = keep;
 
 export interface KeptWork {
   /** What `readUpload` asks about it by. */

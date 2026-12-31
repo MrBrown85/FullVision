@@ -12,6 +12,7 @@ import { codeOf } from '../scripts/source-code.mjs';
 /** Each file that has moved, and what it still asks today's layer for: the ticket that takes it away, or why it stays. */
 const CROSSED = {
   'teacher-mobile/redraw.ts': [],
+  'teacher-mobile/old-grades.ts': [],
   'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
   'teacher-mobile/settings-sheet.ts': [],
   'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names

@@ -68,9 +68,9 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
   });
   _forgetServerState(localId);
   _forgetServerState(canonicalId);
-  // 3. Replay each entity that had user edits. Each save function diffs
-  //    prev=empty (LS cleared above, cache cleared) vs. next=user-edits and
-  //    dispatches a full insert through the canonical persist path.
+  // 3. Replay each entity that had user edits. Each save function diffs prev=empty (LS cleared above, cache cleared) vs.
+  //    next=user-edits and dispatches a full insert through the canonical persist path. Scores go after the rubrics and
+  //    the map: one on a row or a standard nothing has asked the server to make yet is not sent.
   if (userEdits.students) {
     try {
       saveStudents(canonicalId, userEdits.students);
@@ -120,7 +120,6 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       console.warn('Pending-cid replay saveLearningMap failed', e);
     }
   }
-  // After the rubrics and the map: a mark on a row or a standard nothing has asked the server to make yet is not sent.
   if (userEdits.scores) {
     try {
       saveScores(canonicalId, userEdits.scores);
