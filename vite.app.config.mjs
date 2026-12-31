@@ -18,6 +18,7 @@ import {
   settingsFile,
   siteFrom,
 } from './scripts/new-app-site.mjs';
+import { stylesFirst } from './scripts/new-app-styles.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 
 const ROOT = import.meta.dirname;
@@ -143,6 +144,7 @@ export default defineConfig({
     onePage,
     site,
     helpArticles,
+    ...stylesFirst(ROOT),
     react(),
     babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
     copyAsWritten,
