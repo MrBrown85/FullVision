@@ -17,7 +17,7 @@ A test already there that holds none of the three comes out. Keep any check in i
 
 A **seam** is where the test stands outside the code and watches. Use the ones the spec's What We Will Check names. With no spec, state the seam in one line before writing the test, and take the highest that exists:
 
-- **A grade:** `layer/grades/` (and `shared/calc.ts`, which the student page still asks), with the answer worked by hand.
+- **A grade:** `layer/grades/`, with the answer worked by hand.
 - **A save that could lose a grade, a comment or a student's work:** the app's own screen on a real throwaway database (`e2e-saves/`, `npm run test:saves`). A second device is `otherDevice()`.
 - **Who can see what:** that same kind of database, acting as the wrong person.
 

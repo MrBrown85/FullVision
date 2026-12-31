@@ -35,7 +35,7 @@ app/ + features/    teacher-mobile/    ios/TeacherApp/
               \            |            /
                door/     what a screen may read and save
                  |
-               layer/    the device's copy, waiting changes, every grade a teacher sees
+               layer/    the device's copy, waiting changes, every grade
                  |
                Supabase  one call for a class: changes in, news out
 
@@ -93,21 +93,21 @@ Work merges into `main`, which deploys nothing. A release is one pull request in
 
 ## Where Things Are
 
-| Folder                         | What                                                                |
-| ------------------------------ | ------------------------------------------------------------------- |
-| `app/`, `features/`, `ui/`     | The computer app: its frame, a folder a page, shared parts          |
-| `door/`, `data-api/`           | What a screen may read and save                                     |
-| `layer/`                       | The data layer and the grades a teacher sees                        |
-| `shared/`                      | Older code still in use, with the grades a student sees (`calc.ts`) |
-| `teacher-mobile/`, `s/`        | The teacher's phone page, the student page                          |
-| `ios/`                         | The iPhone, iPad and Mac apps                                       |
-| `database/`                    | The live tables and functions, one file each                        |
-| `migrations/`, `schema.sql`    | The old tables' history                                             |
-| `supabase/functions/`          | The edge functions                                                  |
-| `help/`                        | The help site's articles and pictures                               |
-| `data/`                        | The BC curriculum and the Comment Bank                              |
-| `tests/`, `e2e/`, `e2e-saves/` | Unit tests, browser tests, tests that save to a throwaway database  |
-| `docs/`                        | Architecture, plans, decisions and reference                        |
+| Folder                         | What                                                               |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `app/`, `features/`, `ui/`     | The computer app: its frame, a folder a page, shared parts         |
+| `door/`, `data-api/`           | What a screen may read and save                                    |
+| `layer/`                       | The data layer and every grade                                     |
+| `shared/`                      | Older code still in use                                            |
+| `teacher-mobile/`, `s/`        | The teacher's phone page, the student page                         |
+| `ios/`                         | The iPhone, iPad and Mac apps                                      |
+| `database/`                    | The live tables and functions, one file each                       |
+| `migrations/`, `schema.sql`    | The old tables' history                                            |
+| `supabase/functions/`          | The edge functions                                                 |
+| `help/`                        | The help site's articles and pictures                              |
+| `data/`                        | The BC curriculum and the Comment Bank                             |
+| `tests/`, `e2e/`, `e2e-saves/` | Unit tests, browser tests, tests that save to a throwaway database |
+| `docs/`                        | Architecture, plans, decisions and reference                       |
 
 ## Read Next
 

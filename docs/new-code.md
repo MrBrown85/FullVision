@@ -39,7 +39,7 @@ Two pages' pull requests never edit the same line, so a page puts its own where 
 - **React.** The hooks rules. No fetching and no browser storage. No raw HTML, except in `ui/RawHtml.tsx`, which is reviewed. The accessibility lint.
 - **Shared parts.** A page in `app/` or `features/` uses `ui/` for these, never its own: a menu (`ActionMenu`, `ChoiceMenu`, `PointMenu`), a `<dialog>` or dialog role (`Box`, `useQuestion`), a `<select>` (`Picker`), an email or password box (`Field`), a search input (`SearchBox`).
 - **Colours.** Only tokens, `var(--…)` from `shared/tokens.css`, in CSS and in code. No `!important`.
-- **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: a grade is shown through the shared formatter.
+- **Saves and grades.** Every save is awaited or its failure handled; `void` does not count. No `toFixed`: `layer/grades/words.ts` writes a grade.
 - **Tests.** No test reads source as text.
 - **Catalogue.** Every part in `ui/` has a story beside it (`ui/Box.stories.tsx`), showing each of its states. `npx storybook dev -p 6006` shows them, dark when the system is set to dark.
 - **Unused code.** No unused file, export or package.

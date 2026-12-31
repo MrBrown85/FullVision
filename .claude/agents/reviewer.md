@@ -21,7 +21,7 @@ With nothing written down to check against, say so and skip this pass.
 
 ### 2. Does it follow our rules?
 
-- **Grades and data.** Grades go only through `layer/grades/` (the student page still asks `shared/calc.ts`, so a changed rule is in both); nothing moves a grade or deletes data without flagging it for Colin (CLAUDE.md rules 2 and 3). Text reaches HTML only escaped (`` html`…` ``, or `esc` in old files).
+- **Grades and data.** Grades go only through `layer/grades/`; nothing moves a grade or deletes data without flagging it for Colin (CLAUDE.md rules 2 and 3). Text reaches HTML only escaped (`` html`…` ``, or `esc` in old files).
 - **Shared lists.** New entries follow "Where a new entry goes" in `docs/testing.md`. No release file. A raised size limit has its reason in the pull request.
 - **Words.** Names and labels match `GLOSSARY.md`.
 - **Tests.** Does each test hold a grade, a save, or who can see what (the `tdd` skill)? Were the tests for the change run (`docs/testing.md`; never a whole suite, the checks do that)? Run the changed tests and the browser spec yourself. Look for tests deleted, loosened or rewritten to pass. Layout specs pass in the wide font, date tests under `TZ=UTC`, timing tests with the CPU slowed.

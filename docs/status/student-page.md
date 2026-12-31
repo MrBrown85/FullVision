@@ -6,20 +6,19 @@ Boards: "Photo Submissions" (https://claude.ai/artifact/GhXQnhDhoxsdfbvVq8QfjF) 
 
 ## Results Worked Out on the Server
 
-**It touches what students see of their grades, so each step needs Colin's review.** The server works out results when asked, and the iPhone app asks. The web page still works out its own with `shared/calc.ts`. After this, the page shows what it is sent, and grades not yet returned still never leave the database.
+**It touches what students see of their grades, so each step needs Colin's review.** The server works out results when asked, and the iPhone app asks. The web page still works out its own, on the device, with `layer/grades/`. After this, the page shows what it is sent, and grades not yet returned still never leave the database.
 
 Asked with `shape: 2`, `student-submit` adds the results to its reply. A request without it gets today's answer, byte for byte. A failure leaves the page open with results marked as not loaded and Try Again, never a guess. The function that works out a page has no `await`, so one student's marks can't reach another's reply. No result, name or id goes in a log.
 
-| Step                        | What changes                                                                              | Done when                                                                                |
-| --------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| 3. Compare on the live site | The page asks for both, still shows its own, and reports whether they match               | Two school weeks with no unexplained difference, in Proficiency, Letter and Both classes |
-| 4. Switch                   | The page shows the server's results, and its own when a reply has none                    | Colin says yes after seeing step 3's counts                                              |
-| 5. Clean up                 | A real card stops downloading `calc.ts` and `constants.ts`, and raw marks stop being sent | A real card opens with neither file, and Demo Mode still loads both                      |
+| Step                        | What changes                                                                | Done when                                                                                |
+| --------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 3. Compare on the live site | The page asks for both, still shows its own, and reports whether they match | Two school weeks with no unexplained difference, in Proficiency, Letter and Both classes |
+| 4. Switch                   | The page shows the server's results, and its own when a reply has none      | Colin says yes after seeing step 3's counts                                              |
+| 5. Clean up                 | A real card stops working out results, and raw marks stop being sent        | A real card opens without the grade files, and Demo Mode still loads them                |
 
 - **Step 3 reports** matched or not, the grading style, which field differed and the two fingerprints of the grade files. Never a grade, name or id. Only replies with equal fingerprints are compared. It goes through a small `compare` route with the other routes' limits. Check the privacy page's wording first.
 - **The same math in both places** is the main risk: the site and `student-submit` are released apart. **To build with step 3:** a release whose fingerprint changed deploys `student-submit` from the same commit, straight before Netlify, and `live-site.yml` compares the site's fingerprint with the `version` route's.
 - **Step 5 replaces four places** that wait for those files: `gradesAreIn` in `s/assignments.ts`, the wait before the page opens in `s/app.ts`, the level name in `s/quiz-level.ts` and the points in `s/quiz-model.ts`. In step 5 `quiz-result` also sends its level's name in words. Through step 4 either side can be released first, and going back is one release. From step 5 the function goes first, and going back means releasing the earlier page; the function keeps answering both ways.
-- **The one grade math** (`docs/decisions/topics/grades.md`) moves a student's grades to `layer/grades/`. Check where that stands before starting.
 
 **For Colin:** compare for two school weeks before switching? Recommended: yes, from when classes are back.
 

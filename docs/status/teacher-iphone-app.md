@@ -116,7 +116,7 @@ This list is the iPhone's screens, and the iPad and Mac get their own (`docs/dec
 
 ## Students
 
-- [x] **The student card stack**, swiped: the level and its bars, + Observe, Profile, To Grade with Add Work on each piece, every piece with its result, All N Pieces. `teacher-mobile/card-stack.ts`, `teacher-mobile/student-card.ts`. RPCs: none (the class copy; results from `shared/calc.ts`). Reuse: `StudentApp/Screens/LearningView.swift`. Built; the Grade and Add Work buttons open the other stages' screens, which are placeholders until they land.
+- [x] **The student card stack**, swiped: the level and its bars, + Observe, Profile, To Grade with Add Work on each piece, every piece with its result, All N Pieces. `teacher-mobile/card-stack.ts`, `teacher-mobile/student-card.ts`. RPCs: none (the class copy; results from `layer/grades/`). Reuse: `StudentApp/Screens/LearningView.swift`. Built; the Grade and Add Work buttons open the other stages' screens, which are placeholders until they land.
 - [x] **To Return on a student's card**: Draft, Return. `teacher-mobile/student-card.ts`. RPCs: `return_grades`. Reuse: new.
 - [x] **All Students** (the name at the top), No Students, and how long photos are kept (Photos In…, Open Class). `teacher-mobile/students-list.ts`, `shared/photo-expiry.ts`. RPCs: `list_course_photo_expiry`. Reuse: new. Photo expiry live only. Photo expiry tried in Demo Mode only (no lines show there). No letter index down the side: the list follows the chosen sort, as the web's does.
 - [x] **Sort Students**: Name, Proficiency, Missing Work, Last Observed. `teacher-mobile/tab-students.ts`. RPCs: none. Reuse: new.
