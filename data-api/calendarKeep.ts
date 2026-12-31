@@ -3,7 +3,6 @@ import { kept, noteChoice } from './changes.ts';
 import { listOf, textOf } from './check.ts';
 import type { AssessmentId, ChangeId, ClassId, ModuleId } from './ids.ts';
 import { toAssessmentId } from './ids.ts';
-import './layer.ts';
 import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { isSame } from './same.ts';
 import { remember } from './undo.ts';

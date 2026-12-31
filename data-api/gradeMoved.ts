@@ -1,23 +1,18 @@
-// What a change to an assessment does to grades, so the teacher can be asked first. The Factor, Category and Date Assigned
-// are today's (teacher/grade-change.ts); a change of points, competencies, scoring or rubric on work that is scored is
-// asked about too (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 5).
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import { readTerms } from './classes.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
-import {
-  assessmentCategoryShare,
-  countsTowardGrades,
-  courseGradeMode,
-  formatShare,
-  getAssessmentWeight,
-} from '../shared/calc.ts';
-import { formatFactor, isDibelsScored } from '../shared/constants.ts';
-import { getCategoryById } from '../shared/data-categories.ts';
-import { hasScoreOrFeedback } from '../shared/data-scoring.ts';
+// What a change to an assessment does to grades, so the teacher can be asked first: its Factor, its category, its Date
+// Assigned across a term's end, and its points, competencies, scoring or rubric on work that is scored.
+import type { Fields as Opaque } from './check.ts';
 import { isSame } from './same.ts';
-import { everyone } from './students.ts';
+import type { Fields } from '../layer/fields.ts';
+import { pieceOf } from '../layer/grades/for-class.ts';
+import { formatFactor } from '../shared/constants.ts';
+import { scoredOn } from './assessmentEdit.ts';
+import { pieceFrom } from './assessmentFields.ts';
+import { classGrades } from './classGrades.ts';
+import type { AssessmentId, CategoryId, ClassId } from './ids.ts';
+import { toAssessmentId } from './ids.ts';
+import { countsIn, shareText, termCrossed } from './movesGrade.ts';
+import { layer } from './parts.ts';
+import { isPartOf } from './separate.ts';
 
 export type Move =
   /** `was` and `now` are its share of its category, when both can be said and differ. */
@@ -36,60 +31,56 @@ export type Move =
   /** Its points, competencies, scoring or rubric, on scored work. */
   | { readonly what: 'scoring' };
 
+type Piece = Fields<'assessment'> & { readonly id: AssessmentId };
+
 /** What each writes, for taking it back. */
 export const MOVED: Readonly<Record<Move['what'], readonly string[]>> = {
-  factor: ['weight'],
-  category: ['categoryId', 'category_id'],
-  date: ['date', 'dateAssigned'],
-  scoring: ['scoreMode', 'maxPoints', 'tagIds', 'rubricId'],
+  factor: ['factor'],
+  category: ['category'],
+  date: ['assigned'],
+  scoring: ['scoring', 'outOf', 'rubric', 'competencies'],
 };
 
-const categoryOf = (piece: Fields): string => textOf(piece['categoryId']) || textOf(piece['category_id']);
-const dateOf = (piece: Fields): string => (textOf(piece['date']) || textOf(piece['dateAssigned'])).slice(0, 10);
-
-function shareOf(classId: ClassId, piece: Fields): string {
-  const share = assessmentCategoryShare(classId, piece);
-  return share?.kind === 'share' ? formatShare(share.share, true) : '';
+function shareOf(classId: ClassId, piece: Piece): string {
+  const of = classGrades(classId)?.of;
+  return of ? shareText(of, pieceOf(layer(), classId, piece)) : '';
 }
 
-function factorMove(classId: ClassId, before: Fields, after: Fields): Move | null {
-  if (getAssessmentWeight(before) === getAssessmentWeight(after)) return null;
-  const stays = categoryOf(before) === categoryOf(after);
+function factorMove(classId: ClassId, before: Piece, after: Piece): Move | null {
+  if (before.factor === after.factor) return null;
+  const stays = before.category === after.category;
   const [was, now] = stays ? [shareOf(classId, before), shareOf(classId, after)] : ['', ''];
   const isSaid = was && now && was !== now;
-  const times = formatFactor(getAssessmentWeight(after));
-  return { what: 'factor', times, was: isSaid ? was : '', now: isSaid ? now : '' };
+  return { what: 'factor', times: formatFactor(after.factor), was: isSaid ? was : '', now: isSaid ? now : '' };
 }
 
-function categoryMove(classId: ClassId, before: Fields, after: Fields): Move | null {
-  const [from, to] = [categoryOf(before), categoryOf(after)];
-  const counts = (categoryId: string) => countsTowardGrades(classId, { categoryId, category_id: categoryId });
-  if (from === to || (courseGradeMode(classId) === 'proficiency' && counts(from) === counts(to))) return null;
-  const nameOf = (id: string) => (id ? textOf(fieldsOf(getCategoryById(classId, id))['name']) : '');
-  return { what: 'category', from: nameOf(from), to: nameOf(to), isNothing: !counts(to), isStart: !counts(from) };
+function categoryMove(classId: ClassId, { category: from }: Piece, { category: to }: Piece): Move | null {
+  const [was, now] = [countsIn(classId, from), countsIn(classId, to)];
+  if (from === to || (classGrades(classId)?.of.style === 'proficiency' && was === now)) return null;
+  const nameOf = (id: CategoryId | null): string => (id && layer().things.read(classId, 'category', id)?.name) || '';
+  return { what: 'category', from: nameOf(from), to: nameOf(to), isNothing: !now, isStart: !was };
 }
 
-/** The first term whose end lies between the two days. Work with no day counts in every term. */
-function dateMove(classId: ClassId, before: Fields, after: Fields): Move | null {
-  const [from, to] = [dateOf(before), dateOf(after)];
-  if (from === to) return null;
-  const isIn = (day: string, ends: string) => !day || day <= ends;
-  const crossed = readTerms(classId).find(({ ends }) => ends && isIn(from, ends) !== isIn(to, ends));
-  return crossed ? { what: 'date', term: crossed.name, isOut: !isIn(to, crossed.ends) } : null;
+function dateMove(classId: ClassId, before: Piece, after: Piece): Move | null {
+  const crossed = termCrossed(classId, before.assigned, after.assigned);
+  return crossed && { what: 'date', term: crossed.name, isOut: crossed.isOut };
 }
 
-function scoringMove(classId: ClassId, before: Fields, after: Fields): Move | null {
-  const id = textOf(before['id']);
-  const tags = (piece: Fields) => listOf(piece['tagIds']).map(textOf).sort();
-  const isChanged =
-    ['scoreMode', 'maxPoints', 'rubricId'].some(name => !isSame(before[name] || null, after[name] || null)) ||
-    !isSame(tags(before), tags(after));
-  const isScored = everyone(classId).some(student => hasScoreOrFeedback(classId, student.id, id));
-  return isChanged && isScored ? { what: 'scoring' } : null;
+/** Whether anyone has a mark on it as it was or as it will be. A level on a rubric's row stops counting once the rubric is
+    off, and counts again when it is back. */
+function hasScores(classId: ClassId, before: Piece, after: Piece): boolean {
+  const [was, now] = [before, after].map(piece => isPartOf(layer().work.workAs(classId, piece)));
+  return scoredOn(classId, before.id, held => Boolean(was?.(held) || now?.(held))) > 0;
+}
+
+function scoringMove(classId: ClassId, before: Piece, after: Piece): Move | null {
+  const told = ({ scoring, outOf, rubric, competencies }: Piece) => [scoring, outOf, rubric, [...competencies].sort()];
+  return isSame(told(before), told(after)) || !hasScores(classId, before, after) ? null : { what: 'scoring' };
 }
 
 /** What the change moves, in the order it is said. None for a reading benchmark, which counts toward no grade. */
-export function movesOf(classId: ClassId, before: Fields, after: Fields): readonly Move[] {
-  if (isDibelsScored(before)) return [];
-  return [factorMove, categoryMove, dateMove, scoringMove].flatMap(find => find(classId, before, after) ?? []);
+export function movesOf(classId: ClassId, before: Opaque, after: Opaque): readonly Move[] {
+  const [was, now] = [before, after].map(each => ({ ...pieceFrom(each), id: toAssessmentId(each['id']) }));
+  if (!was || !now || was.scoring === 'reading') return [];
+  return [factorMove, categoryMove, dateMove, scoringMove].flatMap(find => find(classId, was, now) ?? []);
 }

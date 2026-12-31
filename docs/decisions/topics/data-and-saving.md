@@ -2,7 +2,7 @@
 
 What holds now. It replaces 22 older entries and parts of four more; `DECISIONS.md` lists them. No point here waits on Colin's answer. Points the lead or the build decided say so, and Colin can reverse them.
 
-"Live" means the data layer and tables in use since December 29 2026 (`layer/`, `door/`, `database/`). "Old" means the ones before it (`shared/data*.ts` and the tables in `public`), which still exist. What governs only the old ones is in the last section.
+"Live" means the data layer and tables in use since December 29 2026 (`layer/`, `data-api/`, `database/`). "Old" means the ones before it (`shared/data*.ts` and the tables in `public`), which still exist. What governs only the old ones is in the last section.
 
 ## Who Can Reach What
 

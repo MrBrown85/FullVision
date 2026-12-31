@@ -1,5 +1,4 @@
 // Fill in the Blanks as the teacher writes it: one sentence, each blank's answer in [brackets].
-import './layer.ts';
 import { quizTrim } from '../shared/data-quizzes.ts';
 
 /** Words, or a blank: `blank` is its place, from 0, and `words` its answer. */

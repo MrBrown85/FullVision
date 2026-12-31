@@ -1,13 +1,13 @@
 /**
  * A save: a problem report the server hasn't taken is kept on this device, through a reload, and goes later, once. Until
- * then the sync dot may not say "All changes saved", and Sign Out counts it (door/report.ts).
+ * then the sync dot may not say "All changes saved", and Sign Out counts it (data-api/report.ts).
  */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
-import { openFullVision } from '../door/open.ts';
-import { readSaving } from '../door/saving.ts';
-import { standFor } from '../door/session.ts';
+import { openFullVision } from '../data-api/open.ts';
+import { readSaving } from '../data-api/saving.ts';
+import { standFor } from '../data-api/session.ts';
 
 const TEACHER = 'teacher';
 vi.mock('../layer/browser-store.ts', () => ({ browserStore: async () => memoryStore('computer') }));
@@ -40,7 +40,7 @@ async function opened(teacher = TEACHER) {
     },
   });
   await openFullVision();
-  const report = await import(/* @vite-ignore */ `../door/report.ts?opened=${(opens += 1)}`);
+  const report = await import(/* @vite-ignore */ `../data-api/report.ts?opened=${(opens += 1)}`);
   return { dot: () => readSaving().words, ...report };
 }
 

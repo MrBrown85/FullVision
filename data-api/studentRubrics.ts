@@ -1,16 +1,19 @@
 // How one student did on each criterion of a rubric, over every assessment that used it, the oldest first.
+import { averageOnRow, levelOnRow } from '../layer/grades/cell.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { stepNearest } from '../layer/grades/scale.ts';
+import { levelText, stepText } from '../layer/grades/words.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { CompetencyLevel, CompetencyStanding } from './competencyLevels.ts';
-import { levelOf, movedOver } from './competencyLevels.ts';
-import type { Shown } from './grades.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId } from './ids.ts';
-import './layer.ts';
-import { getAssessmentWeight, nearestScoreLevel, rubricCriterionLevel } from '../shared/calc.ts';
-import { getRubricById } from '../shared/data-rubrics.ts';
-import { pieceOf } from './piece.ts';
+import { levelIn, movedIn } from './competencyLevels.ts';
+import type { ClassId, StudentId, AssessmentId } from './ids.ts';
+import { layer } from './parts.ts';
 import { readPieceGroups } from './pieceGroups.ts';
+import type { WorkRubric } from './rubricOf.ts';
+import { rubricOf } from './rubricOf.ts';
+import type { Shown } from './grades.ts';
 
 interface RubricCell extends Shown {
   /** The level as the class shows it: "3.3 · 82%". '' when it wasn't scored. */
@@ -32,54 +35,44 @@ export interface RubricLevels {
   readonly criteria: readonly CriterionRow[];
 }
 
-/** The mean of the scored ones, each counted its Factor times, as every average of levels is. */
-function meanOf(values: readonly (number | null)[], factors: readonly number[]): number {
-  let [sum, total] = [0, 0];
-  values.forEach((value, at) => {
-    if (value === null) return;
-    const factor = factors[at] ?? 1;
-    sum += factor * value;
-    total += factor;
-  });
-  return total > 0 ? sum / total : 0;
+function criterionOf(
+  grades: Grades,
+  student: StudentId,
+  used: readonly Piece[],
+  { id, name }: WorkRubric['rows'][number],
+): RubricLevels['criteria'][number] {
+  const each = used.map(piece => ({ piece, value: levelOnRow(grades, student, piece, id) }));
+  const scores = each.flatMap(({ piece, value }) => (value === null ? [] : [{ piece, value, day: piece.date }]));
+  return {
+    name,
+    cells: each.map(({ value }) => ({
+      level: value ? stepNearest(value).level : 0,
+      text: stepText(value ?? 0),
+      full: value === null ? '' : levelText(grades.of, value),
+    })),
+    moved: movedIn(grades.of, scores),
+    average: levelIn(grades.of, averageOnRow(scores)),
+  };
 }
 
-export const readRubricLevels = kept((classId: ClassId, studentId: StudentId): readonly RubricLevels[] =>
-  readPieceGroups(classId, studentId, 'rubric')
-    .filter(({ id }) => id && fieldsOf(getRubricById(classId, id))['id'])
-    .map(({ id, name, pieces }) => {
-      const used = pieces
-        .map(piece => pieceOf(classId, piece) ?? {})
-        .sort((a, b) => textOf(a['date']).localeCompare(textOf(b['date'])));
-      const factors = used.map(piece => getAssessmentWeight(piece));
-      const criteria = listOf(fieldsOf(getRubricById(classId, id))['criteria'])
-        .filter(Boolean)
-        .map(fieldsOf);
-      return {
-        id,
-        name,
-        pieces: used.map(piece => ({
-          id: toAssessmentId(piece['id']),
-          title: textOf(piece['title']),
-          date: textOf(piece['date']).slice(0, 10),
-        })),
-        criteria: criteria.map(criterion => {
-          const values = used.map(piece => numberOf(rubricCriterionLevel(classId, studentId, piece, criterion)));
-          return {
-            name: textOf(criterion['name']) || 'Criterion',
-            cells: values.map(value => ({
-              ...nearestScoreLevel(value),
-              full: value === null ? '' : levelOf(classId, value).text,
-            })),
-            moved: movedOver(
-              classId,
-              values.flatMap((value, at) =>
-                value === null ? [] : [{ date: textOf(used[at]?.['date']), score: value }],
-              ),
-            ),
-            average: levelOf(classId, meanOf(values, factors)),
-          };
-        }),
-      };
-    }),
-);
+export const readRubricLevels = kept((classId: ClassId, studentId: StudentId): readonly RubricLevels[] => {
+  const grades = classGrades(classId);
+  if (!grades) return [];
+  return readPieceGroups(classId, studentId, 'rubric').flatMap(({ id, name, pieces }) => {
+    const used = pieces
+      .flatMap(work => grades.of.work.find(piece => piece.id === work) ?? [])
+      .sort((one, other) => one.date.localeCompare(other.date));
+    const rubric = id && used[0] ? rubricOf(classId, used[0].id) : null;
+    if (!rubric) return [];
+    return {
+      id,
+      name,
+      pieces: used.map(piece => ({
+        id: piece.id,
+        title: layer().work.read(classId, piece.id)?.title ?? '',
+        date: piece.date,
+      })),
+      criteria: rubric.rows.map(row => criterionOf(grades, studentId, used, row)),
+    };
+  });
+});

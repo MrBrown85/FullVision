@@ -3,7 +3,6 @@
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { MomentId, RowId, SoundPartId, StudentId } from './ids.ts';
 import { toPartId, toStudentId } from './ids.ts';
-import './layer.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
 
 export interface RecordingPart {

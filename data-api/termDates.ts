@@ -1,9 +1,9 @@
-// A class's reporting terms as a teacher types them: how they are numbered, which part of the year they run, and the schools
-// whose published dates they can take (shared/reporting-term-presets.ts).
+// A class's reporting terms as a teacher types them. The rules and the schools' published dates are the same for either
+// layer: only the day it is comes from the class.
+import type { ClassId } from './ids.ts';
+import { dayIn, layer } from './parts.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Term } from './classes.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
 import {
   REPORTING_TERMS_MAX,
   normalizeTermOrdinals,
@@ -12,7 +12,6 @@ import {
   termSpanOf,
   termsInSpan,
 } from '../shared/data-courses-terms.ts';
-import { courseToday } from '../shared/data.ts';
 import {
   REPORTING_TERM_PRESETS,
   reportingTermPreset,
@@ -29,6 +28,7 @@ export interface TermDates {
   readonly starts: string;
   readonly ends: string;
 }
+
 /** This Class Runs: the full year, Semester 1 or Semester 2. */
 export type YearPart = 'full' | 's1' | 's2';
 
@@ -68,15 +68,13 @@ export function partOfYear(terms: readonly TermDates[], whole: readonly Term[]):
   return part === 's1' || part === 's2' ? part : 'full';
 }
 
-/** Today where the class is, or where this device is. */
-export const todayFor = (classId: ClassId | null): string => textOf(courseToday(classId));
-
 interface School {
   readonly id: string;
   readonly name: string;
   /** Its semester turnaround isn't published, so Semester 2 is taken to start on Feb 1. */
   readonly isGuess: boolean;
 }
+
 export interface SchoolGroup {
   readonly name: string;
   readonly schools: readonly School[];
@@ -126,3 +124,7 @@ export function schoolOf(terms: readonly TermDates[]): SchoolMatch | null {
     reports: listOf(reportingTermReportNames(rows)).map(textOf),
   };
 }
+
+/** Today where the class is, or where this device is. */
+export const todayFor = (classId: ClassId | null): string =>
+  classId ? layer().today(classId) : dayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);

@@ -12,7 +12,7 @@ const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$
 /* What makes the pack (Vite reads tsconfig.json), and what the app's tests read (EngineTests.swift). */
 const TEACHER = new Set([
   'scripts/build-teacher-pack.mjs',
-  'scripts/new-door.mjs',
+  'scripts/layer-in-app.mjs',
   'scripts/door-swift.mjs',
   'package-lock.json',
   'tsconfig.json',

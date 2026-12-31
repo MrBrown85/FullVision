@@ -1,6 +1,6 @@
 # The New Data Layer
 
-What the screens read and save through, on the new database (`database/`), live since December 29 2026. They reach it only through `door/` (`docs/data-api.md`). The design's decision is `docs/decisions/topics/data-and-saving.md`.
+What the screens read and save through, on the new database (`database/`), live since December 29 2026. They reach it only through `data-api/` (`docs/data-api.md`). The design's decision is `docs/decisions/topics/data-and-saving.md`.
 
 - `change.ts`: what a change is, and what the server is sent and answers.
 - `view.ts`: the server's copy with the waiting changes laid over it.

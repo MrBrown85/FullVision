@@ -3,8 +3,8 @@
  * Sign Out deletes it, so Sign Out counts it first, with the photos of every teacher on this computer (layer/before.ts).
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { signOut } from '../door/account.ts';
-import { readSaving } from '../door/saving.ts';
+import { signOut } from '../data-api/account.ts';
+import { readSaving } from '../data-api/saving.ts';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 
 const [MINE, THEIRS] = ['aaaaaaaa-0000-4000-8000-00000000000a', 'bbbbbbbb-0000-4000-8000-00000000000b'];

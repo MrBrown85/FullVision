@@ -1,7 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
 /* comment-source.ts: what the comment engine (shared/comment-bank-engine.ts) and My Bank (shared/comment-personal.ts) ask of a
-   class. With none given they read today's data layer themselves. The new data layer gives one (door/commentSource.ts), so
+   class. With none given they read today's data layer themselves. The new data layer gives one (data-api/commentSource.ts), so
    the wording is one engine on either. */
 
 /** What the gradebook has for one student's comment, as of the report's end and in the grades a report shows. */

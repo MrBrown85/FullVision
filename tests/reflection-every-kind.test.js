@@ -20,7 +20,7 @@ beforeAll(async () => {
   app = {
     ...answers,
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/enrolment.ts')),
     ...(await import('../data-api/reflections.ts')),

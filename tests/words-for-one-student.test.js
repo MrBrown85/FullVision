@@ -31,14 +31,14 @@ beforeAll(async () => {
   marking = await import('../data-api/marking.ts');
   groupRows = await import('../data-api/groupRows.ts');
   undo = await import('../data-api/undo.ts');
-  blanks = await import('../door/fill.ts');
+  blanks = await import('../data-api/fill.ts');
   grader = await import('../features/grader/model/grader.ts');
   graderAct = await import('../features/grader/model/act.ts');
   offers = await import('../features/grader/model/offers.ts');
   block = await import('../features/assignments/model/grading.ts');
   blockAct = await import('../features/assignments/model/act.ts');
   backup = await import('../layer/backup.ts');
-  changes = await import('../door/changes.ts');
+  changes = await import('../data-api/changes.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });

@@ -54,7 +54,7 @@ What holds now. It replaces 44 older entries; `DECISIONS.md` lists them. **(wait
 ## Missing, Excused, Late and Blank
 
 1. Work is missing only when its status is Missing. A blank past its due date is just blank: no "0", no "Past Due", and not counted as missing anywhere.
-2. **Missing follows the grading style.** In a Letter class it is 0 in the percent and in every level average. In a Proficiency class it is no evidence. In a Both class it is 0 in the percent and no evidence in levels. Competency proficiency and folders leave it out in every class. There is no switch to turn its 0 off, and the mark says how it counts. **The app differs:** the printed grade sheet, showing points work as proficiency, averages Missing as level 0 in every style (`door/printGrades.ts`).
+2. **Missing follows the grading style.** In a Letter class it is 0 in the percent and in every level average. In a Proficiency class it is no evidence. In a Both class it is 0 in the percent and no evidence in levels. Competency proficiency and folders leave it out in every class. There is no switch to turn its 0 off, and the mark says how it counts. **The app differs:** the printed grade sheet, showing points work as proficiency, averages Missing as level 0 in every style (`data-api/printGrades.ts`).
 3. **Excused is left out of every grade.**
 4. Missing, Excused and Late can go on any one cell, scored or not, wherever a cell's status is set.
 5. A score already there stays. While Missing or Excused is on, the score can't change; taking the status off brings it back into the grade. Missing saves only the status, and grades read it as point 2 says.

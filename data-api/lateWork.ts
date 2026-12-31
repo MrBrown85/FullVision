@@ -1,15 +1,11 @@
 // Late Work, as a list of assessments shows and changes it: what each piece's setting reads as, what it can be set to,
-// and whether students can send to it now. The rules are shared/late-work.ts's.
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import { dueOn, piecesFor } from './gradeQuestions.ts';
+// and whether students can send to it now.
+import { formatShortDate } from '../shared/data-utilities.ts';
+import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
-import './layer.ts';
+import { layer } from './parts.ts';
 import { classTakesWork } from './showLists.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { termLastDay } from '../shared/data-work-until.ts';
-import { LateWork as Rules } from '../shared/late-work.ts';
-import type { LateWork } from './workDates.ts';
+import type { LateWork, WorkDates } from './workDates.ts';
 import { moveDates, storedDates } from './workDates.ts';
 
 interface LateChoice {
@@ -32,37 +28,76 @@ export interface LateShown {
   readonly isClosed: boolean;
 }
 
-const LATE: readonly LateWork[] = ['keep', 'term', 'until', 'stop'];
+const CHOICES = [
+  { id: 'keep', name: 'Yes, Marked Late' },
+  { id: 'term', name: 'Until End of Term' },
+  { id: 'until', name: 'Until a Day…' },
+  { id: 'stop', name: 'No' },
+] as const;
+
+/** The last day of the term that holds `day`. '' when none does. */
+export function termEndOf(classId: ClassId, day: string): string {
+  const terms = layer().things.read(classId, 'class', classId)?.terms ?? [];
+  return (day && terms.find(({ starts, ends }) => day >= starts && day <= ends)?.ends) || '';
+}
+
+/** What students get. Until the end of a term means nothing where no term holds the due date: it is taken, marked late. */
+const inForce = ({ late }: WorkDates, termEnd: string): LateWork => (late === 'term' && !termEnd ? 'keep' : late);
+
+/** The last day students can send. '' for no last day. */
+const lastDay = (dates: WorkDates, termEnd: string): string =>
+  ({ keep: '', term: termEnd, until: dates.until, stop: dates.due })[inForce(dates, termEnd)];
+
+const isOver = (last: string, today: string): boolean => last !== '' && today > last;
+
+/** Whether students can send to it now, and the last day they can: '' for none. */
+export function takingNow(classId: ClassId, id: AssessmentId): { readonly isOpen: boolean; readonly closes: string } {
+  const dates = storedDates(classId, id);
+  const closes = dates ? lastDay(dates, termEndOf(classId, dates.due)) : '';
+  return { isOpen: dates !== null && !isOver(closes, layer().today(classId)), closes };
+}
+
+function shownOf(classId: ClassId, dates: WorkDates, takes: boolean): LateShown {
+  const today = layer().today(classId);
+  const [termEnd, dayText] = [termEndOf(classId, dates.due), (day: string) => formatShortDate(day, today)];
+  const [late, last] = [inForce(dates, termEnd), lastDay(dates, termEnd)];
+  const isClosed = takes && isOver(last, today);
+  const nameOf = (id: LateWork): string => CHOICES.find(each => each.id === id)?.name ?? '';
+  const words =
+    late === 'until' && dates.until ? `Until ${dayText(dates.until)}` : nameOf(late === 'until' ? 'keep' : late);
+  const applies = (takes && dates.due !== '') || isClosed;
+  return {
+    late: applies ? late : null,
+    words: applies ? words : '',
+    fullWords: applies ? (late === 'term' ? `${words}, ${dayText(termEnd)}` : words) : '',
+    until: dates.until,
+    choices: CHOICES.filter(({ id }) => id !== 'term' || termEnd).map(({ id, name }) => ({
+      id,
+      name: id === 'until' && dates.until ? words : name,
+    })),
+    isClosed,
+  };
+}
 
 /** By assessment. Empty in a class that takes no work. */
 export const readLateWork = kept((classId: ClassId): Readonly<Record<AssessmentId, LateShown>> => {
   if (!classTakesWork(classId)) return {};
-  const shownOf = (piece: Readonly<Record<string, unknown>>): LateShown => {
-    const id = textOf(piece['id']);
-    const isClosed = Rules.closedNow(classId, piece);
-    const applies = Rules.applies(classId, piece) || isClosed;
-    const chosen = Rules.chosen(classId, piece);
-    return {
-      late: applies ? (LATE.find(each => each === chosen) ?? 'keep') : null,
-      words: applies ? Rules.words(classId, id) : '',
-      fullWords: applies ? Rules.fullWords(classId, id) : '',
-      until: textOf(Rules.untilDay(classId, id)),
-      choices: Rules.CHOICES.filter(choice => Rules.offered(classId, piece, choice)).flatMap(choice => {
-        const late = LATE.find(each => each === choice.value);
-        return late ? [{ id: late, name: Rules.choiceLabel(classId, id, choice) }] : [];
-      }),
-      isClosed,
-    };
-  };
   return Object.fromEntries(
-    listOf(getAssessments(classId))
-      .map(fieldsOf)
-      .map(piece => [textOf(piece['id']), shownOf(piece)]),
+    layer()
+      .work.list(classId)
+      .flatMap(({ id, takes }) => {
+        const dates = storedDates(classId, id);
+        return dates ? [[id, shownOf(classId, dates, takes.length > 0)]] : [];
+      }),
   );
 });
 
 /** Whether `day` can be the last day for work due on `due`: a whole date, and not before it. */
-const canBeUntil = (day: string, due: string): boolean => Rules.validUntil(day, due);
+function canBeUntil(day: string, due: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < '1900' || day < due) return false;
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day;
+}
 
 /** Sets it on each piece it can apply to, and leaves the rest. Answers with how many, and the way back. */
 export function setLateWork(
@@ -72,17 +107,11 @@ export function setLateWork(
   until = '',
 ): { readonly count: number; readonly change: ChangeId | null } {
   const shown = readLateWork(classId);
-  const to = piecesFor(classId, ids).flatMap(piece => {
-    const id = ids.find(each => each === piece['id']);
-    const [now, own] = [id && storedDates(classId, id), id && shown[id]];
-    if (!id || !now || !own?.late || !own.choices.some(choice => choice.id === late)) return [];
+  const to = ids.flatMap(id => {
+    const [now, own] = [storedDates(classId, id), shown[id]];
+    if (!now || !own?.late || !own.choices.some(choice => choice.id === late)) return [];
     const day = late === 'until' ? until || own.until : '';
-    return late === 'until' && !canBeUntil(day, dueOn(piece)) ? [] : [[id, { ...now, late, until: day }] as const];
+    return late === 'until' && !canBeUntil(day, now.due) ? [] : [[id, { ...now, late, until: day }] as const];
   });
-  const change = moveDates(classId, Object.fromEntries(to));
-  noteChoice();
-  return { count: to.length, change };
+  return { count: to.length, change: moveDates(classId, Object.fromEntries(to)) };
 }
-
-/** The last day of the term that holds `day`. '' when none does. */
-export const termEndOf = (classId: ClassId, day: string): string => textOf(termLastDay(classId, day));

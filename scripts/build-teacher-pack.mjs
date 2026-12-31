@@ -21,7 +21,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync, cpSync, readdirSy
 import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { layerInApp, newDoor } from './new-door.mjs';
+import { layerInApp } from './layer-in-app.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // The app's build (ios/TeacherApp.xcodeproj, Pack the Web's Data Layer) writes it into the app with --out.
@@ -46,19 +46,6 @@ export async function packTeacherPack() {
   return { ...packed, text: packed.text + mark, sources: [...packed.sources, BANK] };
 }
 
-/** The pack as the app has it, on the new data layer. The Mac app's is on today's (build-door-pack.mjs), and so is
- * `packTeacherPack`, for the tests that hold one layer to the other. */
-export async function packForPhone() {
-  const asked = process.env.FV_LAYER;
-  process.env.FV_LAYER = 'new';
-  try {
-    return await packTeacherPack();
-  } finally {
-    if (asked === undefined) delete process.env.FV_LAYER;
-    else process.env.FV_LAYER = asked;
-  }
-}
-
 /** `files`, run in that order, as one file's text, with the styles they use, the fingerprint and the source files behind it. */
 export async function pack(files) {
   let sources = [];
@@ -68,7 +55,6 @@ export async function pack(files) {
     logLevel: 'error',
     publicDir: false,
     plugins: [
-      newDoor,
       layerInApp,
       {
         name: 'teacher-pack',
@@ -101,7 +87,7 @@ export async function pack(files) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { text, fingerprint, sources } = await packForPhone();
+  const { text, fingerprint, sources } = await packTeacherPack();
   if (process.argv.includes('--fingerprint')) {
     console.log(fingerprint);
   } else {

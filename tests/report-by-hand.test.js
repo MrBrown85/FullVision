@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readReportCard } from '../data-api/reportCard.ts';
 import { firstReportChoices } from '../features/print-reports/model/choices.ts';
 import { readReportSaid } from '../data-api/reportSaid.ts';
-import { readReportSaid as readLiveSaid } from '../door/reportSaid.ts';
+import { readReportSaid as readLiveSaid } from '../data-api/reportSaid.ts';
 import { partsOf } from '../features/print-reports/model/parts.ts';
 import { nextSteps, progress } from '../features/print-reports/model/said.ts';
 import { choose } from '../features/print-reports/model/setup.ts';

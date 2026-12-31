@@ -17,7 +17,7 @@ beforeAll(async () => {
   app = {
     ...(await import('../data-api/rubricSheets.ts')),
     ...(await import('../data-api/returns.ts')),
-    ...(await import('../door/previewReplies.ts')),
+    ...(await import('../data-api/previewReplies.ts')),
     ...(await import('../features/print-reports/model/report.ts')),
     ...(await import('../features/print-reports/model/partList.ts')),
     ...(await import('../features/print-reports/tests/made.ts')),

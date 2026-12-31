@@ -33,7 +33,7 @@ The Mac and iPad teacher apps in `ios/` are set aside.
 ```text
 app/ + features/    teacher-mobile/    ios/TeacherApp/
               \            |            /
-               door/     what a screen may read and save
+               data-api/     what a screen may read and save
                  |
                layer/    the device's copy, waiting changes, every grade
                  |
@@ -96,7 +96,7 @@ Work merges into `main`, which deploys nothing. A release is one pull request in
 | Folder                         | What                                                               |
 | ------------------------------ | ------------------------------------------------------------------ |
 | `app/`, `features/`, `ui/`     | The computer app: its frame, a folder a page, shared parts         |
-| `door/`, `data-api/`           | What a screen may read and save                                    |
+| `data-api/`, `data-api/`       | What a screen may read and save                                    |
 | `layer/`                       | The data layer and every grade                                     |
 | `shared/`                      | Older code still in use                                            |
 | `teacher-mobile/`, `s/`        | The teacher's phone page, the student page                         |

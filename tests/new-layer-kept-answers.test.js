@@ -1,5 +1,5 @@
 /**
- * The same grades on the new data layer: with door/<name>.ts standing in for data-api/<name>.ts, as the live site has it
+ * The same grades on the new data layer: with data-api/<name>.ts standing in for data-api/<name>.ts, as the live site has it
  * (scripts/new-door.mjs), every grade on the Dashboard's Students, the card on a student's name, the top of a student's
  * page, the rubric rows' averages, the Export and the printed averages is the one the old computer app gave.
  *
@@ -30,10 +30,10 @@ beforeAll(async () => {
   for (const file of readdirSync('door')) {
     const todays = resolve('data-api', file);
     if (!file.endsWith('.ts') || !existsSync(todays)) continue;
-    // A file of door/ may build on the one it replaces, which it then gets as it is.
+    // A file of data-api/ may build on the one it replaces, which it then gets as it is.
     vi.doMock(todays, async original => ({ ...(await original()), ...(await import(resolve('door', file))) }));
   }
-  parts = await import('../door/parts.ts');
+  parts = await import('../data-api/parts.ts');
   pages = await newPages();
 });
 beforeEach(onThatDay);

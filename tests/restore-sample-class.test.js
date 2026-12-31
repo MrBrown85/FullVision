@@ -1,7 +1,7 @@
 /* A backup of Demo Mode's class, whose ids are of another kind ("sci8", "QP1"), as a class of its own: nothing in it may
    name the first class's things, or its marks go to no one (layer/usual-ids.ts). In the browser: e2e/new-demo-restore.spec.js. */
 import { expect, it } from 'vitest';
-import sample from '../door/sampleClass.json';
+import sample from '../data-api/sampleClass.json';
 import { editsFromFile } from '../layer/backup.ts';
 import { withUsualIds } from '../layer/usual-ids.ts';
 

@@ -54,7 +54,6 @@ test.beforeAll(async () => {
     stdio: 'pipe',
     env: {
       ...process.env,
-      FV_SITE: 'new',
       COMMIT_REF: 'the-new-release',
       SUPABASE_URL: 'https://e2e-test.supabase.co',
       SUPABASE_KEY: 'e2e-test-anon-key',

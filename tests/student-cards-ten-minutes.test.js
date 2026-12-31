@@ -1,6 +1,6 @@
 /**
  * Who can see what: a code just made opens its student's grades, so it leaves the teacher's screen ten minutes after it
- * was made, however often Print Again is pressed meanwhile. On the app's own screen, through door/cards.ts, which the live
+ * was made, however often Print Again is pressed meanwhile. On the app's own screen, through data-api/cards.ts, which the live
  * site uses. The rest of the rule is in tests/student-cards-held.test.js.
  */
 import './setup.js';
@@ -19,7 +19,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-11-18T12:00:00-07:00') });
   server = await cardServer(STUDENTS);
   page = await openPage({ server, students: STUDENTS });
-  await useDoor('door/cards.ts');
+  await useDoor('data-api/cards.ts');
   await page.show();
 });
 afterEach(async () => {

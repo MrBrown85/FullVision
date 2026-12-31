@@ -1,15 +1,10 @@
 // The teacher's other classes beside this one: its sections, where its work can be copied, and the copies already there.
-// The rules are today's (teacher/assessment-copy.ts), which has no home in shared/.
-import { kept } from './changes.ts';
-import { readClass } from './classes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId } from './ids.ts';
-import { toAssessmentId, toClassId } from './ids.ts';
-import './layer.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
-import { COURSES } from '../shared/data.ts';
 import { isSameName, sectionName } from './sectionName.ts';
+import { kept, noteChoice } from './changes.ts';
+import { readClass } from './classes.ts';
+import { keepHere, readHere } from './device.ts';
+import type { AssessmentId, ClassId } from './ids.ts';
+import { layer } from './parts.ts';
 
 export interface OtherClass {
   readonly id: ClassId;
@@ -28,18 +23,19 @@ export interface CopyThere {
   readonly shortName: string;
 }
 
+const listed = () => layer().classes.read();
+
 function isSameCourse(one: ClassId, other: ClassId): boolean {
-  const [a, b] = [one, other].map(id => fieldsOf(fieldsOf(COURSES)[id]));
-  const [tagsA, tagsB] = [listOf(a?.['curriculumTags']), listOf(b?.['curriculumTags'])];
-  if (tagsA.length && tagsB.length) return tagsA.some(tag => tagsB.includes(tag));
-  return isSameName(textOf(a?.['name']), textOf(b?.['name']));
+  const [a, b] = [one, other].map(id => listed().find(each => each.id === id));
+  if (!a || !b) return false;
+  if (a.courses.length && b.courses.length) return a.courses.some(code => b.courses.includes(code));
+  return isSameName(a.name, b.name);
 }
 
 /** The classes in use but this one: the same course's first, each by name. */
 export const readOtherClasses = kept((classId: ClassId): readonly OtherClass[] =>
-  Object.keys(COURSES)
-    .map(toClassId)
-    .flatMap(id => {
+  listed()
+    .flatMap(({ id }) => {
       const each = readClass(id);
       if (id === classId || !each || each.archived) return [];
       return [{ id, name: each.name, shortName: sectionName(each.name), isSameCourse: isSameCourse(classId, id) }];
@@ -58,23 +54,32 @@ export const readSections = kept((classId: ClassId): readonly Omit<OtherClass, '
   ];
 });
 
+const looked = new Set<ClassId>();
+
+/** What this device has of another class is read from it once, behind what is on screen. The server isn't asked. */
+function lookHere(id: ClassId): void {
+  const { changes } = layer();
+  if (looked.has(id) || changes.opened().includes(id)) return;
+  looked.add(id);
+  changes.open(id).then(noteChoice, reportError);
+}
+
 /** By assessment, the copies of it in the classes this device has. */
 export const readCopiesThere = kept((classId: ClassId): Readonly<Record<AssessmentId, readonly CopyThere[]>> => {
-  const copies = new Map<unknown, CopyThere[]>();
-  for (const { id: other, name, shortName } of readOtherClasses(classId))
-    for (const row of listOf(getAssessments(other)).map(fieldsOf)) {
-      const group = row['copyGroup'];
-      if (!group) continue;
-      const copy = { classId: other, assessmentId: toAssessmentId(row['id']), name, shortName };
-      copies.set(group, [...(copies.get(group) ?? []), copy]);
-    }
+  const linked = layer()
+    .work.list(classId)
+    .filter(({ copyGroup }) => copyGroup);
+  if (!linked.length) return {};
+  const copies = readOtherClasses(classId).flatMap(({ id: other, name, shortName }) => {
+    lookHere(other);
+    const there = layer().work.list(other);
+    return there.map(({ id, copyGroup }) => ({ copyGroup, classId: other, assessmentId: id, name, shortName }));
+  });
   return Object.fromEntries(
-    listOf(getAssessments(classId))
-      .map(fieldsOf)
-      .flatMap(row => {
-        const there = row['copyGroup'] ? copies.get(row['copyGroup']) : undefined;
-        return there ? [[textOf(row['id']), there]] : [];
-      }),
+    linked.flatMap(({ id, copyGroup }) => {
+      const there = copies.filter(each => each.copyGroup === copyGroup);
+      return there.length ? [[id, there.map(({ copyGroup: _group, ...copy }) => copy)]] : [];
+    }),
   );
 });
 
@@ -82,8 +87,6 @@ const lastAt = (classId: ClassId): string => `gb-add-from-${classId}`;
 
 /** The class work was last brought here from, on this device. Null for none, or one gone since. */
 export const readLastFrom = (classId: ClassId): ClassId | null =>
-  readOtherClasses(classId).find(({ id }) => id === _safeParseLS(lastAt(classId), null))?.id ?? null;
+  readOtherClasses(classId).find(({ id }) => id === readHere(lastAt(classId)))?.id ?? null;
 
-export function keepLastFrom(classId: ClassId, from: ClassId): void {
-  _safeLSSet(lastAt(classId), JSON.stringify(from));
-}
+export const keepLastFrom = (classId: ClassId, from: ClassId): void => keepHere(lastAt(classId), from);

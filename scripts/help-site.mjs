@@ -3,7 +3,7 @@
  * Serves a build of fullvision.ca as it is since the switch (the new web app laid over today's build), for the Help
  * tools: scripts/help-walk.mjs and scripts/help-video/build.mjs play each article's steps in its Demo Mode.
  *
- *   FV_SITE=new SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
+ *   SUPABASE_URL=https://e2e-test.supabase.co SUPABASE_KEY=k bash scripts/build.sh dist-help
  *   node scripts/help-site.mjs [folder] [port]      default: dist-help on 8600
  *
  * It answers the addresses in the build's own _redirects, and sends no policy: the pictures don't depend on one.

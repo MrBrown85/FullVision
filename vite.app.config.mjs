@@ -19,7 +19,6 @@ import {
   siteFrom,
 } from './scripts/new-app-site.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
-import { newDoor } from './scripts/new-door.mjs';
 
 const ROOT = import.meta.dirname;
 /** The save tests build both data layers side by side (playwright.saves.config.js). */
@@ -27,7 +26,7 @@ const OUT = resolve(ROOT, process.env.FV_APP_OUT || 'dist-app');
 
 /** Beside today's pages on one site (scripts/build-new-site.sh), its files go where that site keeps a file for a year and
     says so when one is gone (netlify.toml, /bundle/). */
-const FILES_IN = process.env.FV_SITE === 'new' ? 'bundle' : 'assets';
+const FILES_IN = process.env.FV_BESIDE ? 'bundle' : 'assets';
 
 /** The files that are asked for by address. */
 const AS_WRITTEN = [
@@ -141,7 +140,6 @@ const site = {
 export default defineConfig({
   publicDir: false,
   plugins: [
-    newDoor,
     onePage,
     site,
     helpArticles,

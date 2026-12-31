@@ -1,9 +1,9 @@
 /**
- * A class of tests/fixtures/old-answers/, told as the new layer keeps one and opened for the door (door/), with no server
+ * A class of tests/fixtures/old-answers/, told as the new layer keeps one and opened for the door (data-api/), with no server
  * and nothing kept on the device. kept-assessment-class.js opens the same class for data-api/.
  */
-import { noteChoice } from '../../door/changes.ts';
-import { layer, openFor, putTogether } from '../../door/parts.ts';
+import { noteChoice } from '../../data-api/changes.ts';
+import { layer, openFor, putTogether } from '../../data-api/parts.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { fieldsFrom } from '../../layer/things.ts';
 

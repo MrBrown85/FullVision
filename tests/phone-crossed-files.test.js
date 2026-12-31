@@ -1,6 +1,6 @@
 /**
  * The phone app's files that have moved to the new data layer (teacher-mobile/redraw.ts says how). Each reaches students,
- * marks and saves only through data-api/, whose twin door/ answers on the new database, so what one of these files asked
+ * marks and saves only through data-api/, whose twin data-api/ answers on the new database, so what one of these files asked
  * of today's layer itself would come from the wrong database. Every file of the phone app is in CROSSED.
  */
 import { describe, expect, it } from 'vitest';

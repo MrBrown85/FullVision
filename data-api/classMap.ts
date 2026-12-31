@@ -1,15 +1,12 @@
 // A class's competencies, their folders and its courses, for Class Settings. mapChanges.ts changes them.
+import type { Fields } from '../layer/fields.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
+import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { ClassId, CompetencyId, FolderId, SubjectId } from './ids.ts';
-import { toCompetencyId, toFolderId, toSubjectId } from './ids.ts';
-import './layer.ts';
-import { folderCountsAsOne, getFoldersCountAsOne } from '../shared/calc.ts';
-import { getLearningMap, getRemovedSections } from '../shared/data-learning-map.ts';
-import { getScores } from '../shared/data-shape-upgrades.ts';
-import { _isUuid, cssColor } from '../shared/data-utilities.ts';
-import { COURSES } from '../shared/data.ts';
+import { layer } from './parts.ts';
+import { newestFirst } from '../layer/when.ts';
 
 export { readMapColours } from './colours.ts';
 
@@ -31,6 +28,7 @@ export interface ClassCompetency {
   /** Its heading in an older bank. */
   readonly heading: string;
 }
+
 export interface MapFolder {
   readonly id: FolderId;
   readonly name: string;
@@ -38,6 +36,7 @@ export interface MapFolder {
   /** Its competencies are averaged first, and count as one part of the overall. */
   readonly isOne: boolean;
 }
+
 interface MapSubject {
   readonly id: SubjectId;
   readonly name: string;
@@ -45,6 +44,7 @@ interface MapSubject {
   /** Nothing is under it but competencies removed from the class: it is kept for their scores, and no list shows it. */
   readonly isGone: boolean;
 }
+
 export interface ClassMap {
   /** In the teacher's order. */
   readonly competencies: readonly ClassCompetency[];
@@ -56,81 +56,64 @@ export interface ClassMap {
   readonly courses: readonly string[];
 }
 
-/** What a competency is known by in a small space, as the Gradebook heads its column. */
-export function codeOf({ code, id, shortName }: Fields): string {
-  return textOf(code) || (_isUuid(id) ? '' : textOf(id)) || textOf(shortName);
-}
+type Its = Fields<'competency'> & { readonly id: CompetencyId };
 
-/** The first tag of a section holds what is said of a competency. */
-export const tagOf = (section: Fields): Fields => fieldsOf(listOf(section['tags'])[0]);
-
-function toClassCompetency(section: Fields): ClassCompetency {
-  const tag = tagOf(section);
-  const [words, source] = [textOf(tag['text']), textOf(tag['source_text'])];
+function toClassCompetency(its: Its): ClassCompetency {
+  const [words, source] = [its.words ?? '', its.source ?? ''];
   return {
-    id: toCompetencyId(section['id']),
-    code: codeOf(tag),
-    name: textOf(tag['label']) || textOf(section['shortName']) || textOf(section['name']),
+    id: its.id,
+    code: its.code || shortHeadingOf(its),
+    name: its.name,
     words,
     source,
     isEdited: source !== '' && words.trim() !== source.trim(),
-    iCan: listOf(tag['i_can_statements']).map(textOf),
-    folder: section['groupId'] ? toFolderId(section['groupId']) : null,
-    subject: section['subject'] ? toSubjectId(section['subject']) : null,
-    colour: textOf(cssColor(section['color'])),
-    bankId: textOf(tag['bank_id']),
-    heading: textOf(section['name']),
+    iCan: its.iCan,
+    folder: its.folder,
+    subject: its.course,
+    colour: cssColor(its.colour),
+    bankId: its.bankId ?? '',
+    heading: headingOf(its),
   };
 }
 
-/** The learning map as the data layer holds it. */
-export const mapOf = (classId: ClassId): Fields => fieldsOf(getLearningMap(classId));
-export const rowsIn = (map: Fields, name: 'sections' | 'subjects' | 'competencyGroups'): readonly Fields[] =>
-  listOf(map[name]).map(fieldsOf);
-
 export const readClassMap = kept((classId: ClassId): ClassMap => {
-  const map = mapOf(classId);
-  const folders = rowsIn(map, 'competencyGroups').map(row => ({
-    id: toFolderId(row['id']),
-    name: textOf(row['name']),
-    colour: textOf(cssColor(row['color'])),
-    isOne: Boolean(folderCountsAsOne(classId, textOf(row['id']))),
+  const { things } = layer();
+  const own = things.read(classId, 'class', classId);
+  const areFoldersOne = own?.foldersAsOne ?? true;
+  const folders = things.list(classId, 'folder').map(({ id, name, colour, isOne }) => ({
+    id,
+    name,
+    colour: cssColor(colour),
+    isOne: areFoldersOne && isOne,
   }));
-  const named = new Set<FolderId | null>(folders.map(({ id }) => id));
-  const sections = rowsIn(map, 'sections').filter(section => tagOf(section)['id']);
-  const removed = listOf(getRemovedSections(classId)).map(row => fieldsOf(fieldsOf(row)['section'])['subject']);
-  const inUse = new Set(sections.map(section => section['subject']));
+  const named = new Set<string | null>(folders.map(({ id }) => id));
+  const competencies = things.list(classId, 'competency').map(toClassCompetency);
+  const taught = new Set(competencies.map(({ subject }) => subject));
+  const removed = new Set(things.deleted(classId, 'competency').map(({ course }) => course));
   return {
-    competencies: sections
-      .map(toClassCompetency)
-      .map(each => (named.has(each.folder) ? each : { ...each, folder: null })),
+    competencies: competencies.map(each => (named.has(each.folder) ? each : { ...each, folder: null })),
     folders,
-    subjects: rowsIn(map, 'subjects').map(row => ({
-      id: toSubjectId(row['id']),
-      name: textOf(row['name']),
-      colour: textOf(cssColor(row['color'])),
-      isGone: !inUse.has(row['id']) && removed.includes(row['id']),
+    subjects: things.list(classId, 'course').map(({ id, name, colour }) => ({
+      id,
+      name,
+      colour: cssColor(colour),
+      isGone: !taught.has(id) && removed.has(id),
     })),
-    areFoldersOne: Boolean(getFoldersCountAsOne(classId)),
-    courses: listOf(fieldsOf(fieldsOf(COURSES)[classId])['curriculumTags']).map(textOf),
+    areFoldersOne,
+    courses: own?.courses ?? [],
   };
 });
 
-/** Those the teacher removed from the class, as this device knows them, the newest first. Their scores are kept. */
+/** Those the teacher removed from the class, the newest first. Their scores are kept. */
 export const readRemoved = kept((classId: ClassId): readonly ClassCompetency[] =>
-  listOf(getRemovedSections(classId))
-    .map(row => fieldsOf(fieldsOf(row)['section']))
-    .filter(section => section['id'] && tagOf(section)['id'])
+  [...layer().things.deleted(classId, 'competency')]
+    .sort((one, other) => newestFirst(one.goneAt, other.goneAt))
     .map(toClassCompetency),
 );
 
 /** How many assessments have a score on it. */
 export const readScoredOn = kept((classId: ClassId, id: CompetencyId): number => {
-  const section = rowsIn(mapOf(classId), 'sections').find(each => each['id'] === id);
-  const tag = section && tagOf(section)['id'];
-  const scores = Object.values(fieldsOf(getScores(classId)))
-    .flatMap(listOf)
-    .map(fieldsOf);
-  const on = scores.filter(({ tagId, score }) => tagId === tag && (numberOf(score) ?? 0) > 0);
-  return new Set(on.map(({ assessmentId }) => assessmentId)).size;
+  const grades = classGrades(classId, null);
+  const students = layer().students.list(classId);
+  return new Set(students.flatMap(student => grades?.evidence(student.id, id).map(({ piece }) => piece.id) ?? [])).size;
 });

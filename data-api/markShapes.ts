@@ -2,7 +2,6 @@
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { MarkId } from './ids.ts';
 import { toMarkId } from './ids.ts';
-import './layer.ts';
 import { MarkupDraw } from '../shared/markup-draw.ts';
 import { MarkupSnap } from '../shared/markup-snap.ts';
 

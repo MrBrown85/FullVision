@@ -4,7 +4,7 @@
  *
  * It makes cards with the real teacher-cards handler (fake-teacher-cards.js), which keeps a code's tag and never the code.
  * It answers today's names (list_student_cards…) and the new database's (class_cards…, database/functions/card.sql), so
- * the same press can be tried through data-api/cards.ts and door/cards.ts. Nothing here loads teacher/.
+ * the same press can be tried through data-api/cards.ts and data-api/cards.ts. Nothing here loads teacher/.
  */
 import { codeTag } from './card-key-fake.js';
 import { fakeTeacherCards } from './fake-teacher-cards.js';

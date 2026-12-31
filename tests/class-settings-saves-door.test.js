@@ -13,7 +13,7 @@ let door;
 beforeAll(async () => {
   useDoor();
   // Sent as soon as it is asked, with no sign-in to wait for.
-  vi.doMock('../door/sending.ts', () => ({
+  vi.doMock('../data-api/sending.ts', () => ({
     readLine: () => 'fine',
     sendSoon: () => undefined,
     sendNow: classId => door.layer().changes.send([classId]),
@@ -24,13 +24,13 @@ beforeAll(async () => {
         .then(() => true),
   }));
   door = {
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/classActions.ts')),
     ...(await import('../data-api/pageSwitches.ts')),
     ...(await import('../data-api/newClass.ts')),
     ...(await import('../data-api/deletes.ts')),
     ...(await import('../data-api/grades.ts')),
-    ...(await import('../door/changes.ts')),
+    ...(await import('../data-api/changes.ts')),
   };
 });
 

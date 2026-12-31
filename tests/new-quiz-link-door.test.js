@@ -33,8 +33,8 @@ beforeAll(async () => {
   app = {
     ...(await import('react')),
     ...(await import('../data-api/quizMaking.ts')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/quizzes/model/held.ts')),
     ...(await import('../app/NewAssessmentPage.tsx')),
   };

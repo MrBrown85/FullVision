@@ -28,7 +28,7 @@ const kept = (student: string, work = 'talk') => {
 const rowIn = (work: AssessmentId) => {
   const [block] = readBlocks(classId, work);
   const rows = block ? rowsOf(classId, work, block, false) : [];
-  return rows === 'waiting' ? undefined : rows[0];
+  return rows[0];
 };
 const lines = () => rowIn(talk)?.line?.alone ?? [];
 

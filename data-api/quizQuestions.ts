@@ -5,7 +5,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, AttemptId, ClassId, PictureId, QuestionId, StudentId } from './ids.ts';
 import { toAttemptId, toPictureId, toQuestionId, toRowId, toStudentId } from './ids.ts';
-import './layer.ts';
 import { isByLevel } from '../layer/grades/quiz.ts';
 import { ENOUGH } from '../layer/grades/quiz-scores.ts';
 import { addObservation } from './observations.ts';

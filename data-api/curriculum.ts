@@ -4,7 +4,6 @@ import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { NewCompetency } from './mapChanges.ts';
-import './layer.ts';
 import {
   buildLearningMapFromTags,
   curriculumCompKey,

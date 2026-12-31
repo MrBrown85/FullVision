@@ -1,0 +1,209 @@
+// Demo Mode's server: the sample class, and what a visitor has done to it since, kept in their browser (layer/demo/). It
+// answers what the database would, by the database's own rules.
+import { fieldsOf, listOf, textOf } from './check.ts';
+import { DemoCards } from '../layer/demo/cards.ts';
+import type { DemoLog, Entry } from '../layer/demo/log.ts';
+import { forgetDemoLog, openDemoLog } from '../layer/demo/log.ts';
+import type { SampleFile } from '../layer/demo/sample.ts';
+import { movedTo, sampleOf } from '../layer/demo/sample.ts';
+import { demoServer } from '../layer/demo/server.ts';
+import type { BulletinId, ClassId, FileId, PrintedId, StudentId, TeacherId } from '../layer/ids.ts';
+import { forgetAccount } from '../layer/browser-store.ts';
+import type { Answer, Server } from '../layer/change.ts';
+import { _cardRandom, _demoCardCode } from '../shared/data-student-cards.ts';
+import { readUntil } from './cards.ts';
+import type { CardWanted, StandIn } from './session.ts';
+
+type Asked = Parameters<Server['exchange']>[0];
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- nobody is signed in: the one name a visitor has
+const VISITOR = 'demo' as TeacherId;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- what is a teacher's own is under their id
+const OWN = VISITOR as string as ClassId;
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's own words, to what asks for them (session.ts)
+const as = <T>(put: unknown): T => put as T;
+
+/** The sample class, moved to when this visitor first opened it. */
+async function openSample(opened: number): Promise<SampleFile> {
+  const { default: file } = await import('./sampleClass.json');
+  return movedTo(as<SampleFile>(file), opened);
+}
+
+class DemoStandIn implements StandIn {
+  readonly teacher = VISITOR;
+  readonly #sample: SampleFile;
+  readonly #log: DemoLog;
+  readonly #server: ReturnType<typeof demoServer>;
+  readonly #cards = new Map<ClassId, DemoCards>();
+  /** The last of the log this page has done. */
+  #done = 0;
+  #moment: number;
+  /** The classes this page has taken whole: what its device kept was of a server put together before. */
+  readonly #taken = new Set<ClassId>();
+
+  constructor(sample: SampleFile, log: DemoLog) {
+    this.#sample = sample;
+    this.#log = log;
+    this.#moment = log.opened;
+    this.#server = demoServer({
+      now: () => this.#moment,
+      classIds: () => [sample.id],
+      classOf: id => (id === sample.id ? sampleOf(sample) : id === OWN ? { things: sample.own } : undefined),
+      isOwn: id => id === VISITOR,
+      shelf: log.shelf,
+    });
+    for (const [bulletin, readers] of Object.entries(sample.seen))
+      for (const [student, reaction] of Object.entries(readers))
+        this.#server.see(sample.id, { bulletin: as<BulletinId>(bulletin), student: as<StudentId>(student), reaction });
+  }
+
+  async ask(name: string, asks: object): Promise<unknown> {
+    const { p_class: classId } = as<{ p_class: ClassId }>(asks);
+    const said = fieldsOf(asks);
+    switch (name) {
+      case 'exchange':
+        return this.#exchange(classId, said);
+      case 'my_classes':
+        return this.#read(() => this.#server.classes());
+      case 'starter_uses':
+        return this.#read(async () =>
+          this.#server.starterUses((await this.#server.classes()).map(({ id }) => as<ClassId>(id))),
+        );
+      case 'printed_pages':
+        return this.#read(() => this.#server.pages(classId, as<PrintedId[]>(said['p_printed'])));
+      case 'bulletin_readers':
+        return this.#read(() => this.#server.readers(classId, as<BulletinId[]>(said['p_bulletins'])));
+      case 'class_cards':
+        return this.#read(async () => this.#cardsOf(classId).list(await this.#studentsOf(classId)));
+      case 'files_arrived':
+        return this.#do({ classId, arrived: as<FileId[]>(said['p_files']) }, () =>
+          this.#server.door.arrived(classId, as<FileId[]>(said['p_files'])),
+        );
+      case 'cards_were_printed':
+        return this.#do({ classId, cards: { printed: listOf(said['p_cards']).map(textOf) } });
+      case 'unlock_cards':
+        return this.#do({ classId, cards: { unlocked: listOf(said['p_cards']).map(textOf) } });
+      default:
+        return null; // what is asked at each sign-in: nobody signs in here
+    }
+  }
+
+  put = (name: string, data: Blob): Promise<void> => this.#read(() => this.#server.door.put(name, data));
+
+  async get(name: string): Promise<Blob> {
+    const [, file = ''] = name.split('/');
+    const isSmall = file.endsWith('-small');
+    const [whole, small = whole] = this.#sample.files[isSmall ? file.slice(0, -'-small'.length) : file] ?? [];
+    const address = isSmall ? small : whole;
+    if (!address) return this.#server.door.get(name);
+    // oxlint-disable-next-line eslint/no-restricted-globals -- a sample picture or sound, off the site itself
+    const answer = await fetch(address);
+    if (!answer.ok) throw new Error('The sample file did not come.');
+    return answer.blob();
+  }
+
+  async makeCards(classId: ClassId, asks: readonly CardWanted[]) {
+    const worksUntil = readUntil(classId).day;
+    const cards = this.#cardsOf(classId);
+    const mine = asks.map(({ enrollment_id: id, replaces }) => ({
+      student: as<StudentId>(id),
+      replaces,
+      id: crypto.randomUUID(),
+    }));
+    const wanted = mine.filter(({ student, replaces }) => (cards.of(student)?.id ?? null) === replaces);
+    await this.#do({ classId, cards: { made: wanted.map(({ id, student }) => ({ id, student, worksUntil })) } });
+    const people = await this.#peopleOf(classId);
+    return mine.map(({ id, student }) => {
+      if (cards.of(student)?.id !== id) return { enrollment_id: student, result: 'changed' };
+      const code = { card_id: id, seq: cards.of(student)?.seq, code: _demoCardCode({}) };
+      const password = people.get(student)
+        ? {}
+        : { password: Array.from({ length: 4 }, () => _cardRandom(10)).join('') };
+      return { enrollment_id: student, result: 'made', ...code, ...password };
+    });
+  }
+
+  #cardsOf(classId: ClassId): DemoCards {
+    const cards = this.#cards.get(classId) ?? new DemoCards();
+    this.#cards.set(classId, cards);
+    return cards;
+  }
+
+  /** The class's students, and whether each has something to be asked for: a birthday or a number. */
+  async #peopleOf(classId: ClassId): Promise<ReadonlyMap<StudentId, boolean>> {
+    const { things } = await this.#server.exchange({ device: '', classId, since: null, changes: [] });
+    const people = new Map(things.filter(({ thing }) => thing === 'person').map(({ id, fields }) => [id, fields]));
+    return new Map(
+      things
+        .filter(({ thing, goneAt }) => thing === 'student' && !goneAt)
+        .map(({ id, fields }) => {
+          const { born, schoolNumber } = people.get(textOf(fields.person)) ?? {};
+          return [as<StudentId>(id), Boolean(born ?? schoolNumber)] as const;
+        }),
+    );
+  }
+  #studentsOf = async (classId: ClassId): Promise<readonly StudentId[]> => [...(await this.#peopleOf(classId)).keys()];
+
+  async #exchange(classId: ClassId, said: Readonly<Record<string, unknown>>): Promise<Answer> {
+    const {
+      p_device: device,
+      p_since,
+      p_changes: changes,
+    } = as<{
+      p_device: string;
+      p_since: number | null;
+      p_changes: Asked['changes'];
+    }>(said);
+    const since = this.#taken.has(classId) ? p_since : null;
+    const sent = structuredClone({ device, changes });
+    const answer = () => this.#server.exchange({ ...sent, classId, since });
+    const told = await (changes.length ? this.#do({ classId, sent }, answer) : this.#read(answer));
+    this.#taken.add(classId);
+    return structuredClone(told);
+  }
+
+  /** What was done in another tab is done here first, so every tab's server is the same. */
+  async #catchUp(): Promise<void> {
+    for (const [number, entry] of await this.#log.after(this.#done)) {
+      await this.#play(entry);
+      this.#done = number;
+    }
+  }
+
+  async #play({ classId, at, ...entry }: Entry): Promise<unknown> {
+    this.#moment = Math.max(this.#moment, at);
+    if ('sent' in entry) return this.#server.exchange({ ...entry.sent, classId, since: null });
+    if ('arrived' in entry) return this.#server.door.arrived(classId, entry.arrived);
+    return this.#cardsOf(classId).press(entry.cards, at);
+  }
+
+  #read = <T>(answer: () => Promise<T>): Promise<T> =>
+    this.#log.alone(async () => {
+      await this.#catchUp();
+      return answer();
+    });
+
+  /** Does it, and keeps it for the next time the page is opened. */
+  #do<T>(what: DistributiveOmit<Entry, 'at'>, act?: () => Promise<T>): Promise<T> {
+    return this.#log.alone(async () => {
+      await this.#catchUp();
+      const entry: Entry = { ...what, at: Date.now() };
+      this.#moment = Math.max(this.#moment, entry.at);
+      const answer = await (act ? act() : this.#play(entry));
+      this.#done = await this.#log.add(entry);
+      return as<T>(answer);
+    });
+  }
+}
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+export async function openStandIn(): Promise<StandIn> {
+  const log = await openDemoLog(() => Date.now());
+  return new DemoStandIn(await openSample(log.opened), log);
+}
+
+/** Everything a visitor did, gone from this browser. */
+export async function forgetDemo(): Promise<void> {
+  await Promise.all([forgetDemoLog(), forgetAccount(VISITOR)]);
+}

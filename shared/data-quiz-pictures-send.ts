@@ -172,7 +172,7 @@ export const QuizPictures: typeof QuizPictureStore & {
     const r = load(cid)[pid];
     const aid = r && _resolveKnownId('assessment', r.aid);
     if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
-    // Before the page has said whose saves it sends (sendTodays, door/todaysWaiting.ts), nothing can go: it waits.
+    // Before the page has said whose saves it sends (sendTodays, data-api/todaysWaiting.ts), nothing can go: it waits.
     const q = _wireWorkQueue();
     if (!q) return;
     if (!r.description) return void lost(cid, pid);

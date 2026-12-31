@@ -1,59 +1,73 @@
-// Where the saves are: what the sync dot shows. Problems show there and nowhere else (CLAUDE.md, rule 5).
-import { fieldsOf, textOf } from './check.ts';
-import { noteChoice } from './changes.ts';
-import { askForOlder } from './classObservations.ts';
-import './layer.ts';
-import { _classFresh } from '../shared/data-class-bundle.ts';
-import { courseLoadFailed } from '../shared/data-class-loading.ts';
-import { getActiveCourse } from '../shared/data-course-list.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { GB } from '../shared/data.ts';
-import { getSyncDotState, retryFromSyncDot } from '../shared/data-sync-status.ts';
-import { _isUuid } from '../shared/data-utilities.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
-import { openClassId } from './open.ts';
+// Where the saves are: what the sync dot shows, in today's words. Problems show there and nowhere else (CLAUDE.md, rule 5).
+import { couldNotOpen, isDemo, isHere, openClassId } from './open.ts';
+import { layer } from './parts.ts';
+import { isReportWaiting, sendReports } from './report.ts';
 import { readClassAgain } from './readAgain.ts';
+import { readLastAnswer, readLine, sendNow } from './sending.ts';
 
-export { keepUnsaved, hasUnsaved } from './unsaved.ts';
+export { hasUnsaved, keepUnsaved } from './unsaved.ts';
 
-export interface Saving {
+interface Saving {
   /** saved: the server has everything. saving: some is on its way. problem: `words` says what, and it is kept here. */
   readonly state: 'saved' | 'saving' | 'problem';
   readonly words: string;
 }
 
-let last: Saving = { state: 'saved', words: '' };
+export type { Saving };
+
+const SAVED: Saving = { state: 'saved', words: 'All changes saved' };
+
+const SYNCING: Saving = { state: 'saving', words: 'Syncing...' };
+
+const NOT_SAVED = "Some changes couldn't be saved";
+
+const NOT_LOADED = "Couldn't load this class.";
+
+function problem(): string {
+  const { hasProblem, isDeviceFull } = layer().changes.saving();
+  if (isDeviceFull) return "This device's storage is full, so recent changes may not be saved";
+  // Before what was turned down: this one the teacher can put right.
+  if (isSignedOut() && isWaiting()) return 'Signed out — changes are waiting until you sign in';
+  if (hasProblem) return NOT_SAVED;
+  const open = openClassId();
+  if (open && couldNotOpen(open) && !isHere(open)) return NOT_LOADED;
+  if (!isWaiting()) return '';
+  if (isOffline() || readLine() === 'silent') return 'Offline — changes are saved on this device';
+  return readLine() === 'trouble' ? NOT_SAVED : '';
+}
+
+/** How much has yet to reach the server: changes, and files. */
+export const countWaiting = (): number => layer().changes.saving().waiting + layer().files.left();
+
+/** Whether anything has yet to go: those, or a problem report. */
+const isWaiting = (): boolean => countWaiting() > 0 || isReportWaiting();
+
+let last: Saving = SAVED;
 
 /** The same object until the answer changes, so React can compare it. */
 export function readSaving(): Saving {
-  const { status, title } = fieldsOf(getSyncDotState());
-  const state = status === 'idle' ? 'saved' : status === 'syncing' ? 'saving' : 'problem';
-  const words = textOf(title);
-  if (last.state !== state || last.words !== words) last = { state, words };
+  const words = problem();
+  const now: Saving = words ? { state: 'problem', words } : isWaiting() && !isDemo() ? SYNCING : SAVED;
+  if (last.state !== now.state || last.words !== now.words) last = now;
   return last;
 }
 
 /** When the server last had everything, as an ISO time. Null when it hasn't yet since FullVision opened. */
-export const readLastSynced = (): string | null => textOf(GB.getLastSyncedAt()) || null;
+export const readLastSynced = (): string | null => (isDemo() ? null : readLastAnswer());
 
-/** Whether there is no internet, as the dot's own words have it. */
-export const isOffline = (): boolean => fieldsOf(v2Queue.stats())['online'] === false;
+/** Whether there is no internet. */
+export const isOffline = (): boolean => navigator.onLine === false;
 
 /** Whether the sign-in has ended, so trying again can't help. */
-export const isSignedOut = (): boolean =>
-  !inDemoMode() && (fieldsOf(v2Queue.stats())['signedOut'] === true || !v2Queue.savedUser());
+export const isSignedOut = (): boolean => !isDemo() && readLine() === 'signed out';
 
 /** Whether asking the server again may bring what didn't load. */
 export const canTryAgain = (): boolean => !isOffline() && !isSignedOut();
 
-/** A click on the dot when there is a problem, or Try Again on a page. The dot asks for a class whose load failed, not for
-    one whose check ended with no answer. */
+/** A click on the dot when there is a problem, or Try Again on a page. */
 export const trySavingAgain = (): void => {
-  retryFromSyncDot();
+  sendReports().catch(reportError);
   const open = openClassId();
-  // The dot asks for the class last open that isn't archived.
-  if (!open || !_isUuid(open) || (courseLoadFailed(open) && open === getActiveCourse())) return;
-  if (!_classFresh[open] && !isOffline()) readClassAgain(open).catch(() => {}); // a load that fails is on the dot already
-  askForOlder(open);
-  noteChoice(); // the check that starts is told by nothing else
+  const again = open && !isHere(open) ? readClassAgain(open) : sendNow();
+  again.catch(() => undefined); // the dot says so
 };

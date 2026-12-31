@@ -1,7 +1,6 @@
 // Plays a recording's parts one after another as one sound, from this device: each part's file is fetched when it is
 // needed. A part this device can't play is converted here (shared/audio-player.ts).
 import { fieldsOf } from './check.ts';
-import './layer.ts';
 import '../shared/audio-timeline.ts';
 import '../shared/audio-squeeze.ts';
 import '../shared/audio-output.ts';

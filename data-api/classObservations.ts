@@ -1,25 +1,17 @@
-// Everything noticed in a class, for the page that lists it. Adding to it is in observations.ts.
-import { readAssessment } from './assessments.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
+// Everything noticed in a class, for the page that lists it. It comes whole, with the class.
+import { oneOf } from './check.ts';
+import { kept } from './changes.ts';
 import type { ClassClock } from './classClock.ts';
 import { clockOf } from './classClock.ts';
-import { isDeleted } from './deletedObservation.ts';
 import type { FollowUp } from './followUps.ts';
-import { followUpsOf } from './followUps.ts';
-import type { ClassId, ObservationId, RowId, StudentId } from './ids.ts';
-import { toAssessmentId, toObservationId, toRowId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { isReflectionObservation } from '../shared/constants.ts';
-import { getAllQuickObs, isOpenConcern } from '../shared/data-observations.ts';
-import { getTermRatings } from '../shared/data-term-ratings.ts';
-import { _localDayOf } from '../shared/data-utilities.ts';
-import { courseToday } from '../shared/data.ts';
-import { _loadOlderObservations, _olderObservationsLoading, olderOwedFrom } from '../shared/older-observations.ts';
+import { followUpsIn } from './followUps.ts';
+import type { AssessmentId, ClassId, ObservationId, RowId, StudentId } from './ids.ts';
+import { toRowId } from './ids.ts';
 import type { ObservationContext, ObservationType, Tag } from './observations.ts';
-import { CONTEXTS, toTag, TYPES } from './observations.ts';
+import { CONTEXTS, toTag } from './observations.ts';
+import { layer } from './parts.ts';
 
-export { isPrivate, coverOf } from './observationKinds.ts';
+export { coverOf, isPrivate } from './observationKinds.ts';
 
 /** A note about one student. One written for several is a note for each. */
 export interface ClassObservation {
@@ -50,99 +42,70 @@ export interface ClassObservation {
   readonly quotedIn: readonly number[] | null;
 }
 
-/** The reports that quote each note, by the student and the note. */
-function quotesIn(classId: ClassId): ReadonlyMap<string, readonly number[]> {
-  const quotes = new Map<string, readonly number[]>();
-  for (const [studentId, terms] of Object.entries(fieldsOf(getTermRatings(classId))))
-    for (const [term, rating] of Object.entries(fieldsOf(terms)))
-      for (const id of listOf(fieldsOf(rating)['mentionObs'])) {
-        const key = `${studentId}|${textOf(id)}`;
-        const number = numberOf(/\d+$/.exec(term)?.[0]);
-        const all = new Set([...(quotes.get(key) ?? []), ...(number === null ? [] : [number])]);
-        quotes.set(
-          key,
-          [...all].sort((a, b) => a - b),
-        );
-      }
+type Noted = ReturnType<ReturnType<typeof layer>['observations']['list']>[number];
+
+/** The reports that quote each note. */
+function quotesIn(classId: ClassId): ReadonlyMap<ObservationId, readonly number[]> {
+  const quotes = new Map<ObservationId, readonly number[]>();
+  for (const { quotes: ids, report } of layer().things.list(classId, 'report'))
+    for (const id of ids)
+      quotes.set(
+        id,
+        [...(quotes.get(id) ?? []), report].sort((one, other) => one - other),
+      );
   return quotes;
 }
 
-/** The day it was observed, and when it was written. A note given another day than the one it was written on (written
- * up on Friday about Tuesday) keeps the day it was given, as today's page files it. Any other takes the class's day at
- * that moment, since the data layer dates a note by this device's day. One with no time takes the day it was given, at
- * noon, and shows no time. Null with neither. */
-function whenOf(note: ReturnType<typeof fieldsOf>, clock: ClassClock) {
-  const written = textOf(note['created']);
-  const given = textOf(note['date']);
-  const at = new Date(written);
-  const noon = `${given}T12:00:00.000Z`;
-  const isGiven = !Number.isNaN(Date.parse(noon));
-  if (Number.isNaN(at.getTime())) return isGiven ? { written: noon, day: given, time: '' } : null;
-  const isObservedEarlier = isGiven && given !== _localDayOf(written);
-  return { written, day: isObservedEarlier ? given : clock.day.format(at), time: clock.time(at) };
+/** One not sent yet was written just now. The teacher may have given it another day than the one it was written on. */
+function whenOf({ written: at, day }: Noted, clock: ClassClock) {
+  const written = at ?? new Date().toISOString();
+  const moment = new Date(written);
+  return { written, day: day ?? clock.day.format(moment), time: clock.time(moment) };
 }
 
-/** The title saved with the note, or else the work's own. */
-function workOf(classId: ClassId, about: unknown): string | null {
-  if (!about) return null;
-  const { assessmentTitle, assessmentId } = fieldsOf(about);
-  if (assessmentTitle || !assessmentId) return textOf(assessmentTitle);
-  return readAssessment(classId, toAssessmentId(assessmentId))?.title ?? '';
+/** The title of the work it is about, deleted since or not. */
+function titleOf(classId: ClassId, id: AssessmentId): string {
+  const { things, work } = layer();
+  return (work.read(classId, id) ?? things.deleted(classId, 'assessment').find(each => each.id === id))?.title ?? '';
 }
 
 /** The newest day first, and in a day the last written first. */
 export const readClassObservations = kept((classId: ClassId): readonly ClassObservation[] => {
   const clock = clockOf(classId);
   const quotes = quotesIn(classId);
-  const notes = listOf(getAllQuickObs(classId)).flatMap((row): ClassObservation | readonly ClassObservation[] => {
-    const note = fieldsOf(row);
-    const { id, studentId, competencyId } = note;
-    const when = whenOf(note, clock);
-    if (!when || isDeleted(toStudentId(studentId), toObservationId(id))) return [];
-    return {
-      id: toObservationId(id),
-      studentId: toStudentId(studentId),
-      text: textOf(note['text']),
-      type: oneOf(note['sentiment'], TYPES),
-      isOpenConcern: isOpenConcern(handBack(note)),
-      isFromReflection: isReflectionObservation({ context: textOf(note['context']) }),
-      context: oneOf(note['context'], CONTEXTS),
-      tags: listOf(note['dims']).map(textOf).filter(Boolean).map(toTag),
-      work: workOf(classId, note['assignmentContext']),
-      mapLineId: competencyId ? toRowId(competencyId) : null,
-      ...when,
-      followUps: followUpsOf(note),
-      quotedIn: quotes.get(`${textOf(studentId)}|${textOf(id)}`) ?? null,
-    };
-  });
-  const later = (a: string, b: string): number => Number(a < b) - Number(a > b);
-  return notes.sort((a, b) => later(a.day, b.day) || later(a.written, b.written));
+  const inClass = new Set(
+    layer()
+      .students.list(classId)
+      .map(({ id }) => id),
+  );
+  return layer()
+    .observations.list(classId)
+    .flatMap(note => {
+      const { id, student, words, type, context, tags, work, competency, followUps } = note;
+      if (!student || !inClass.has(student)) return [];
+      return {
+        id,
+        studentId: student,
+        text: words,
+        type,
+        isOpenConcern: type === 'concern' && !followUps.some(({ kind }) => kind === 'resolved'),
+        isFromReflection: context === 'reflection',
+        context: oneOf(context, CONTEXTS),
+        tags: tags.map(toTag),
+        work: work && titleOf(classId, work),
+        mapLineId: competency && toRowId(competency),
+        ...whenOf(note, clock),
+        followUps: followUpsIn(classId, note),
+        quotedIn: quotes.get(id) ?? null,
+      };
+    });
 });
 
-const awaited = new WeakSet<Promise<void>>();
+export const readOlderComing = (_classId: ClassId): boolean => false;
 
-/** Whether older ones than these are on their way. */
-export function readOlderComing(classId: ClassId): boolean {
-  const coming = _olderObservationsLoading[classId];
-  if (coming && !awaited.has(coming)) {
-    awaited.add(coming);
-    coming.then(noteChoice, noteChoice); // nothing else says when they are in
-  }
-  return !!coming;
-}
+export const readMayHaveOlder = (_classId: ClassId): boolean => false;
 
-/** Whether there may be older ones than these: they are on their way, or they never came. */
-export const readMayHaveOlder = (classId: ClassId): boolean =>
-  readOlderComing(classId) || olderOwedFrom(classId) !== null;
+export const askForOlder = (_classId: ClassId): void => undefined;
 
-/** Asks for the older ones, if any may be owed. A page that lists them asks once each time it opens, when its class is
- * `here`, and again on Try Again. Reading never asks. */
-export function askForOlder(classId: ClassId): void {
-  const from = olderOwedFrom(classId);
-  if (from === null) return;
-  _loadOlderObservations(classId, from);
-  noteChoice(); // nothing else says that they are on their way
-}
-
-/** Today, where the class is: "2026-10-16". */
-export const readToday = (classId: ClassId): string => courseToday(classId);
+/** Today, where the class is: "2026-10-16". Never kept: it changes with no change to the class. */
+export const readToday = (classId: ClassId): string => layer().today(classId);

@@ -69,8 +69,8 @@ describe('a change runs the checks of the apps it reaches', () => {
     ['ios/TeacherApp/Observe/ObserveView.swift', true, true],
     // What the iPhone app's pack and its tests' server are made of (ios/test-mac.sh).
     ['scripts/new-door.mjs', false, true],
-    ['door/marks.ts', false, true],
-    ['door/sampleClass.json', false, true],
+    ['data-api/marks.ts', false, true],
+    ['data-api/sampleClass.json', false, true],
     ['layer/demo/server.ts', false, true],
     ['layer/app/browser-store.ts', false, true],
     // The Mac app's alone, which nothing builds or tests (docs/decisions/2026-12-29-mac-app-on-ice.md).

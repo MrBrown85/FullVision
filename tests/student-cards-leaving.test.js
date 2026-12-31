@@ -7,7 +7,7 @@
  * the press did, and an unlock the server refuses shows Locked again. It takes the place of tests/student-cards.test.js,
  * which held these on the old computer app (deleted Dec 29, 2026).
  *
- * Each runs twice: through data-api/cards.ts, and through door/cards.ts, which the live site puts in its place. The server
+ * Each runs twice: through data-api/cards.ts, and through data-api/cards.ts, which the live site puts in its place. The server
  * is a stand-in over the real teacher-cards handler (tests/helpers/student-cards-server.js).
  */
 import './setup.js';
@@ -25,7 +25,7 @@ const LEAVING = [
 ];
 const YES = 'Replace and Print';
 
-describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards through %s', door => {
+describe.each(['data-api/cards.ts', 'data-api/cards.ts'])('cards through %s', door => {
   let server, page;
 
   beforeEach(() => {

@@ -10,7 +10,7 @@
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { readReportCard as readLiveCard } from '../door/reportCard.ts';
+import { readReportCard as readLiveCard } from '../data-api/reportCard.ts';
 import { partsOf, readReportParts } from '../features/print-reports/model/parts.ts';
 import { openReported } from './helpers/reported-class.js';
 import { openOnNewLayer, studentOn } from './helpers/reported-on-new-layer.js';

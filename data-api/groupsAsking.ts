@@ -1,33 +1,11 @@
 // Groups students have made for themselves, which wait for the teacher's OK.
 import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
+import { kept } from './changes.ts';
 import { hasQuiz } from './grading.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toAssessmentId, toStudentId } from './ids.ts';
-import './layer.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { answerTeam, countAsking, okEveryTeam, readTeamsAsking, refreshAsking } from '../shared/data-teams.ts';
-// The halves it answers through, for Demo Mode and signed in, each made with it already there.
-import '../shared/team-groups.ts';
-import '../shared/data-teams-demo.ts';
-import '../shared/data-teams-live.ts';
-
-/** By assessment, how many are asking. One nobody asks about isn't in it, nor is a quiz, which is done alone. */
-export const readGroupsAsking = kept((classId: ClassId): Readonly<Record<string, number>> =>
-  Object.fromEntries(
-    listOf(getAssessments(classId))
-      .map(row => toAssessmentId(fieldsOf(row)['id']))
-      .map(id => [id, hasQuiz(classId, id) ? 0 : countAsking(classId, id)] as const)
-      .filter(([, count]) => count > 0),
-  ),
-);
-
-/** Asks the server who is asking. Never fails: a count that didn't come stays as it was. */
-export async function lookForAsking(classId: ClassId): Promise<void> {
-  await refreshAsking(classId).catch(() => null);
-  noteChoice();
-}
+import { ownWork } from './ownWork.ts';
+import { layer } from './parts.ts';
+import { sendNow } from './sending.ts';
 
 export interface GroupAsking {
   /** Its own id, which only its answer uses. */
@@ -41,54 +19,59 @@ export interface GroupAsking {
   readonly parts: number;
 }
 
-function askingOf(row: unknown): GroupAsking {
-  const { id, members, askedAt, added } = fieldsOf(row);
-  const { photos, writing, parts } = fieldsOf(added);
-  return {
-    team: textOf(id),
-    studentIds: listOf(members).map(member => toStudentId(fieldsOf(member)['id'])),
-    askedAt: textOf(askedAt),
-    photos: numberOf(photos) ?? 0,
-    hasWriting: Boolean(writing),
-    parts: numberOf(parts) ?? 0,
-  };
-}
-
-/** Those asking on one piece of work, the first to ask first, read from the server again. None when it can't be read. */
-export async function findGroupsAsking(classId: ClassId, id: AssessmentId): Promise<readonly GroupAsking[]> {
-  const pieces = listOf(await readTeamsAsking(classId).catch(() => null)).map(fieldsOf);
-  noteChoice();
-  return listOf(pieces.find(({ assessmentId }) => assessmentId === id)?.['groups']).map(askingOf);
-}
-
 /** changed: someone joined or left since it was read, so it asks again. */
 export type GroupAnswered = 'saved' | 'changed' | 'failed';
 
-/** OK keeps the group on the work. No takes it off, and each student keeps what they added. */
+export const asking = (classId: ClassId) =>
+  layer()
+    .teams.list(classId)
+    .filter(({ state, work }) => state === 'asking' && !hasQuiz(classId, work)); // a quiz is done alone
+
+/** By assessment, how many are asking. One nobody asks about isn't in it. */
+export const readGroupsAsking = kept((classId: ClassId): Readonly<Record<string, number>> => {
+  const counts: Record<string, number> = {};
+  for (const { work } of asking(classId)) counts[work] = (counts[work] ?? 0) + 1;
+  return counts;
+});
+
+/** Asks the server who is asking. Never fails: with no answer they stay as they were. */
+export const lookForAsking = async (classId: ClassId): Promise<void> => sendNow(classId).catch(() => undefined);
+
+/** Those asking on one piece of work, the first to ask first. */
+export async function findGroupsAsking(classId: ClassId, id: AssessmentId): Promise<readonly GroupAsking[]> {
+  await lookForAsking(classId);
+  return asking(classId)
+    .filter(({ work }) => work === id)
+    .map(({ id: team, members, askedAt }) => {
+      const added = members.map(student => ownWork(classId, id, student));
+      return {
+        team,
+        studentIds: members,
+        askedAt,
+        photos: added.reduce((sum, { photos }) => sum + photos, 0),
+        hasWriting: added.some(({ hasWriting }) => hasWriting),
+        parts: added.reduce((sum, { parts }) => sum + parts, 0),
+      };
+    });
+}
+
+/** OK keeps the group on the work. No takes it off, and each student keeps what they added. 'changed': someone joined or
+    left since it was read, so it asks again. */
 export async function answerGroup(
   classId: ClassId,
   id: AssessmentId,
   { team, askedAt }: Pick<GroupAsking, 'team' | 'askedAt'>,
   answer: 'ok' | 'no',
 ): Promise<GroupAnswered> {
-  if (!may(classId, 'edit')) return 'failed';
-  try {
-    await answerTeam(classId, id, team, answer, askedAt);
-    return 'saved';
-  } catch (refusal) {
-    return fieldsOf(refusal)['code'] === 'changed' ? 'changed' : 'failed';
-  } finally {
-    noteChoice();
-  }
+  if (!may(classId, 'edit')) return Promise.resolve('failed');
+  const now = asking(classId).find(each => each.work === id && each.id === team);
+  if (now?.askedAt !== askedAt) return Promise.resolve('changed');
+  return Promise.resolve(layer().teams.answer(classId, now.id, answer) ? 'saved' : 'changed');
 }
 
 /** Every one asking on the work, each as it was last read. */
 export async function okEveryGroup(classId: ClassId, id: AssessmentId): Promise<GroupAnswered> {
-  if (!may(classId, 'edit')) return 'failed';
-  const saved = await okEveryTeam(classId, id).then(
-    () => true,
-    () => false,
-  );
-  noteChoice();
-  return saved ? 'saved' : 'failed';
+  if (!may(classId, 'edit')) return Promise.resolve('failed');
+  for (const { id: team, work } of asking(classId)) if (work === id) layer().teams.answer(classId, team, 'ok');
+  return Promise.resolve('saved');
 }

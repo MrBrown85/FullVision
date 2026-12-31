@@ -32,13 +32,13 @@ const KINDS = /** @type {const} */ (['calc', 'insides', 'sums']);
 const isPlace = (/** @type {string} */ file) => file.startsWith('layer/grades/') || file === CALC;
 
 /** Every other name in layer/grades/ answers a question about a grade. These are what it adds up with. levelOnRow is how
-    door/ asks for a rubric row's worth, which is not always the level given on it. */
+    data-api/ asks for a rubric row's worth, which is not always the level given on it. */
 /** @type {Record<string, string[]>} */
 const INSIDES = {
   'layer/grades/numbers.ts': ['mean', 'median', 'sum'],
   'layer/grades/piece.ts': ['rowLevel'],
   'layer/grades/scale.ts': ['letterOf', 'levelOfPercent', 'levelOfPoints', 'percentOf', 'pointsOfLevel'],
-  'door/studentRubrics.ts': ['levelOnRow'],
+  'data-api/studentRubrics.ts': ['levelOnRow'],
 };
 
 const exportsOf = once(

@@ -12,7 +12,7 @@ let classId: ClassId;
 const linesOf = (byCompetency = false) => {
   const [block] = readBlocks(classId, lab);
   const rows = block ? rowsOf(classId, lab, block, byCompetency) : [];
-  return rows === 'waiting' ? [] : rows.map(({ line }) => line);
+  return rows.map(({ line }) => line);
 };
 const chosenIn = (line: ReturnType<typeof linesOf>[number] | undefined) =>
   line?.levels.find(({ isChosen }) => isChosen)?.name;

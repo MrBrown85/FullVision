@@ -9,7 +9,7 @@ import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readReportFeedback } from '../data-api/reportFeedback.ts';
-import { readReportFeedback as readLiveFeedback } from '../door/reportFeedback.ts';
+import { readReportFeedback as readLiveFeedback } from '../data-api/reportFeedback.ts';
 import { cardSaid } from './helpers/feedback-said.js';
 import { openReported } from './helpers/reported-class.js';
 import { openOnNewLayer, studentOn } from './helpers/reported-on-new-layer.js';

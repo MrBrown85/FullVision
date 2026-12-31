@@ -1,5 +1,5 @@
 /**
- * An observation deleted a moment before Sign Out, while its Undo still shows, on the new data layer (door/, layer/): it is
+ * An observation deleted a moment before Sign Out, while its Undo still shows, on the new data layer (data-api/, layer/): it is
  * gone from the server, and Sign Out stops to say so where it could not be sent.
  */
 import { randomUUID } from 'node:crypto';
@@ -19,7 +19,7 @@ async function packOnNewLayer() {
   }
 }
 
-const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.now());
+const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
 const classId = sample.id;
 let server, host, ctx, door, copy;
 

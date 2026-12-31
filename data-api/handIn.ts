@@ -1,109 +1,28 @@
 // Work the teacher puts in for a student, or takes back out: files, paper, and Unsubmit.
-import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, handBack, listOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { levelOrderFor, PROF_LABELS } from '../shared/constants.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import {
-  addStudentWorkLink,
-  getStudentSubmission,
-  getStudentWorkGroup,
-  studentWorkLinksOffered,
-} from '../shared/data-student-work.ts';
-import { displayNameFirst } from '../shared/data-utilities.ts';
-import { getWritingComments } from '../shared/data-writing-comments.ts';
-import { GraderWork } from '../shared/grader.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { Cell, LevelNumber, Saved } from './marks.ts';
-import { readMark, refusal, save } from './marks.ts';
+import { giveTo, readMark, refusal, rowAt } from './marks.ts';
+import { hashOf } from '../layer/hash.ts';
+import { signOn } from '../layer/grades/scale.ts';
+import { displayNameFirst } from '../shared/data-utilities.ts';
+import { may } from './access.ts';
+import { readAssessment } from './assessments.ts';
+import { kept } from './changes.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { readMarking } from './marking.ts';
-import { pieceOf } from './piece.ts';
+import { layer } from './parts.ts';
+import { levelsInOrder } from './results.ts';
+import type { Handin } from './sentWork.ts';
+import { isTogether, sendersOf, sentOf } from './sentWork.ts';
 import { undoably } from './typed.ts';
-
-const FAILED = "The photos couldn't be kept. Try again.";
-
-/** Adds files as a student's work: photos, PDFs a page a sheet, and one Word file as typed writing. '' once they are in,
-    or why none of them went in. */
-export async function addFiles({ classId, studentId, assessmentId }: Cell, files: readonly File[]): Promise<string> {
-  if (!may(classId, 'edit')) return FAILED;
-  try {
-    const { AddWorkFiles } = await import('../shared/add-work-files.ts');
-    const made = await AddWorkFiles.prepare([...files], { word: true });
-    if (made.said) return made.said;
-    if (!made.pages.length && !made.writing) return AddWorkFiles.refusal(null);
-    const answer: unknown = await AddWorkFiles.hand(classId, studentId, assessmentId, made);
-    noteChoice();
-    const result = textOf(fieldsOf(answer)['result']);
-    return result === 'sent' ? '' : AddWorkFiles.answer({ result });
-  } catch {
-    return FAILED;
-  }
-}
-
-/** Whether a link can be added as a student's work. Only Demo Mode can keep one: the server has no place for it yet. */
-export const offersWorkLinks = (classId: ClassId): boolean => Boolean(studentWorkLinksOffered(classId));
-
-const LINK_PROBLEMS: Readonly<Record<string, string>> = {
-  empty: 'Paste a web address first.',
-  not_web: 'That isn’t a web address. Copy it from the browser’s address bar.',
-  too_long: 'That address is too long to add.',
-  on_paper: 'This was handed in on paper.',
-  not_found: 'This student is no longer in this class.',
-};
-
-/** Adds a web address as a student's work, under its name or, with none, the address. '' once it is in, or why it isn't. */
-export async function addWorkLink(cell: Cell, address: string, name: string): Promise<string> {
-  const { classId, studentId, assessmentId } = cell;
-  if (!may(classId, 'edit')) return LINK_PROBLEMS['not_found'] ?? '';
-  const answer = fieldsOf(await addStudentWorkLink(classId, studentId, assessmentId, address, name));
-  noteChoice();
-  const result = textOf(answer['result']);
-  if (result === 'sent') return '';
-  const problem = LINK_PROBLEMS[result === 'invalid' ? textOf(answer['reason']) : result];
-  return problem ?? 'Links can be added in Demo Mode only for now.';
-}
+import { askFor } from './unsubmitWords.ts';
+import { pagesIn } from './whatCame.ts';
 
 /** A level Set To offers. */
 export interface PaperLevel {
   readonly level: LevelNumber;
   readonly name: string;
 }
-
-const LEVELS: readonly LevelNumber[] = [1, 2, 3, 4];
-
-/** The levels a student's empty rows can be set to, for work graded from paper, in the class's order. None on work that
-    isn't marked with levels, or is Missing or Excused. */
-export const readPaperLevels = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): readonly PaperLevel[] => {
-    if (!readMarking(classId, assessmentId)?.rows.length) return [];
-    if (readMark({ classId, studentId, assessmentId }).locked) return [];
-    const order = listOf(levelOrderFor(classId));
-    return order.flatMap(each => {
-      const level = LEVELS.find(one => one === Number(each));
-      return level ? [{ level, name: textOf(fieldsOf(PROF_LABELS)[level]) }] : [];
-    });
-  },
-);
-
-/** Gives each row with no level this one, and marks the work handed in on paper. Its undo takes the levels off again, and
-    the work stays handed in. */
-export function setFromPaper(cell: Cell, level: LevelNumber): Saved {
-  const { classId, studentId, assessmentId } = cell;
-  const why = refusal(cell, 'levels') ?? (readMark(cell).locked ? 'locked' : null);
-  return undoably(cell, () =>
-    save(cell, why, () => {
-      const { paper } = fieldsOf(GraderWork.setToFromPaper(classId, assessmentId, studentId, level));
-      Promise.resolve(paper).then(noteChoice, noteChoice);
-      return true;
-    }),
-  );
-}
-
-/** The student's own hand-in, which Unsubmit is for: not a group's. */
-const ownSent = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): unknown =>
-  getStudentWorkGroup(classId, studentId, assessmentId) ? null : getStudentSubmission(classId, studentId, assessmentId);
 
 /** What Unsubmit asks first. */
 export interface UnsubmitAsk {
@@ -113,47 +32,149 @@ export interface UnsubmitAsk {
   readonly isDanger: boolean;
 }
 
-/** Null where there is nothing of the student's own to put back. */
-export const readUnsubmit = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): UnsubmitAsk | null => {
-    const sent = ownSent(classId, studentId, assessmentId);
-    const student = listOf(getStudents(classId)).find(each => fieldsOf(each)['id'] === studentId);
-    if (!sent || !student || !may(classId, 'edit')) return null;
-    const ask = fieldsOf(GraderWork.unsubmitAsk(handBack(pieceOf(classId, assessmentId)), handBack(student), sent));
-    return { title: textOf(ask['title']), message: textOf(ask['message']), isDanger: Boolean(ask['danger']) };
+const FAILED = "The photos couldn't be kept. Try again.";
+
+const WHY = {
+  'already in': 'already_sent',
+  'nothing in': 'nothing_sent',
+  'on paper': 'on_paper',
+  'too many pages': 'too_many_pages',
+} as const;
+
+const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+type Handins = ReturnType<typeof layer>['handins'];
+
+type NewFile = Parameters<Handins['add']>[2][number];
+
+type How = Parameters<Handins['add']>[3];
+
+function pageOf(made: unknown): readonly NewFile[] {
+  const { blob, thumb, hash, width, height } = fieldsOf(made);
+  if (!(blob instanceof Blob)) return [];
+  return [
+    {
+      data: blob,
+      ...(thumb instanceof Blob && { small: thumb }),
+      type: blob.type || 'image/jpeg',
+      sha256: textOf(hash),
+      width: numberOf(width),
+      height: numberOf(height),
+    },
+  ];
+}
+
+/** What the files were made into: their pages, and after them the Word file a writing came from. */
+async function filesOf(made: unknown): Promise<readonly NewFile[]> {
+  const { pages, original } = fieldsOf(made);
+  const ready = listOf(pages).flatMap(pageOf);
+  if (!(original instanceof Blob)) return ready;
+  const word = { data: original, kind: 'original' as const, type: original.type || WORD };
+  return [...ready, { ...word, sha256: await hashOf(original) }];
+}
+
+/** The writing, as the converter made it: a document this layer keeps whole. */
+const howFor = (writing: unknown): How =>
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the converter's own document, and the server checks it
+  writing ? { writing: writing as Extract<How, { writing: unknown }>['writing'] } : 'new';
+
+/** Adds files as a student's work: photos, PDFs a page a sheet, and one Word file as typed writing. '' once they are in,
+    or why none of them went in. */
+export async function addFiles(cell: Cell, files: readonly File[]): Promise<string> {
+  if (!may(cell.classId, 'edit')) return FAILED;
+  try {
+    const { AddWorkFiles } = await import('../shared/add-work-files.ts');
+    const made = await AddWorkFiles.prepare([...files], { word: true });
+    if (made.said) return made.said;
+    if (!made.pages.length && !made.writing) return AddWorkFiles.refusal(null);
+    if (refusal(cell)) return AddWorkFiles.answer({ result: 'not_found' });
+    const { classId, studentId, assessmentId } = cell;
+    const ready = await filesOf(made);
+    const added = await layer()
+      .handins.add(classId, { student: studentId, work: assessmentId }, ready, howFor(made.writing))
+      .catch(() => null);
+    if (!added) return AddWorkFiles.answer({ result: 'storage_full' });
+    return added.why ? AddWorkFiles.answer({ result: WHY[added.why] }) : '';
+  } catch {
+    return FAILED;
+  }
+}
+
+/** No class has a place for a teacher's links yet. */
+export const offersWorkLinks = (_classId: ClassId): boolean => false;
+
+export const addWorkLink = (_cell: Cell, _address: string, _name: string): Promise<string> =>
+  Promise.resolve('Links can be added in Demo Mode only for now.');
+
+const isLevel = (level: number): level is LevelNumber => level > 0;
+
+/** The levels a student's empty rows can be set to, for work graded from paper, in the class's order. None on work that
+    isn't marked with levels, or is Missing or Excused. */
+export const readPaperLevels = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): readonly PaperLevel[] => {
+    if (!readMarking(classId, assessmentId)?.rows.length) return [];
+    if (readMark({ classId, studentId, assessmentId }).locked) return [];
+    return levelsInOrder(classId).flatMap(({ level, name }) => (isLevel(level) ? [{ level, name }] : []));
   },
 );
 
-const PRONOUNS = { she: ['her', 'she', 'Her'], he: ['him', 'he', 'His'], they: ['them', 'they', 'Their'] } as const;
-const STAY = 'grade and your comments stay.';
-
-/** The question, with what becomes of typed writing: it goes back as the student's draft, but the comments pinned to it go
-    for good. Those are read first, and when they can't be it speaks as if there were some. Null where there is no more to
-    put back. */
-export async function askUnsubmit({ classId, studentId, assessmentId }: Cell): Promise<UnsubmitAsk | null> {
-  const asked = readUnsubmit(classId, studentId, assessmentId);
-  const sent = fieldsOf(ownSent(classId, studentId, assessmentId));
-  if (!asked || !sent['writing']) return asked;
-  const pins = fieldsOf(await getWritingComments(classId, sent))['comments'];
-  const hasPins = !Array.isArray(pins) || pins.length > 0;
-  const student = fieldsOf(listOf(getStudents(classId)).find(each => fieldsOf(each)['id'] === studentId));
-  const said = /^(she|he|they)\b/.exec(textOf(student['pronouns']).trim().toLowerCase())?.[1];
-  const [to, who, whose] = PRONOUNS[oneOf(said, ['she', 'he', 'they']) ?? 'they'];
-  const work = textOf(pieceOf(classId, assessmentId)?.title) || 'this work';
-  // Photos, links or a file with it: they go too, as the question already says.
-  const message = asked.isDanger
-    ? asked.message
-    : `${displayNameFirst(student)}’s writing on ${work} goes back to ${to} as a draft, and ${who} can send it again. ${whose} ${STAY}`;
-  const ends = `grade and Overall Comment stay. Your comments on the writing are deleted and can’t come back.`;
-  return { ...asked, message: hasPins ? message.replace(STAY, ends) : message, isDanger: asked.isDanger || hasPins };
+/** Gives each row with no level this one, and marks the work handed in on paper. Its undo takes the levels off again, and
+    the work stays handed in. */
+export function setFromPaper(cell: Cell, level: LevelNumber): Saved {
+  const { classId, studentId, assessmentId } = cell;
+  const { levels, locked } = readMark(cell);
+  const why = refusal(cell, 'levels') ?? (locked ? 'locked' : null);
+  const empty = readMarking(classId, assessmentId)?.rows.filter(({ id }) => !levels[id]) ?? [];
+  const put = { level, sign: signOn(level, 0) };
+  const saved = undoably(cell, () =>
+    giveTo(
+      cell,
+      why,
+      empty.map(({ id }) => ({ part: 'level' as const, ...rowAt(cell, id), put })),
+    ),
+  );
+  if (saved.saved) layer().handins.onPaper(classId, assessmentId, [studentId]);
+  return saved;
 }
 
-/** Puts the work back to not handed in. The grade and its comments stay. */
-export async function unsubmit(cell: Cell): Promise<void> {
+/** The student's own hand-in, which Unsubmit is for: not a group's. */
+const ownSent = (cell: Cell): Handin | null => (isTogether(cell) ? null : (sentOf(cell)[0] ?? null));
+
+function askOf(cell: Cell, isPinned: (sent: Handin) => boolean): UnsubmitAsk | null {
   const { classId, studentId, assessmentId } = cell;
-  if (!may(classId, 'edit')) return;
-  await GraderWork.deleteWork(classId, studentId, assessmentId);
-  noteChoice();
+  const sent = ownSent(cell);
+  const student = layer()
+    .students.list(classId)
+    .find(({ id }) => id === studentId);
+  if (!sent || !student || !may(classId, 'edit')) return null;
+  const title = readAssessment(classId, assessmentId)?.title || 'this work';
+  return askFor({
+    first: displayNameFirst(student),
+    pronouns: student.pronouns,
+    title,
+    sent,
+    hasPins: isPinned(sent),
+  });
+}
+
+/** Null where there is nothing of the student's own to put back. */
+export const readUnsubmit = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): UnsubmitAsk | null =>
+    askOf({ classId, studentId, assessmentId }, () => false),
+);
+
+/** The question, with what becomes of typed writing: it goes back as the student's draft, but the comments pinned to it go
+    for good. Null where there is no more to put back. */
+export const askUnsubmit = (cell: Cell): Promise<UnsubmitAsk | null> =>
+  Promise.resolve(
+    askOf(cell, ({ id, writing }) => Boolean(writing) && layer().markups.read(cell.classId, { handin: id }).length > 0),
+  );
+
+/** Puts the work back to not handed in. The grade and its comments stay. */
+export function unsubmit(cell: Cell): Promise<void> {
+  const sent = ownSent(cell);
+  if (sent && may(cell.classId, 'edit')) layer().handins.remove(cell.classId, sent.id);
+  return Promise.resolve();
 }
 
 /** Those among `studentIds` with a page that is exactly one of this student's. Never one of a group that hands in once. */
@@ -163,6 +184,16 @@ export const readSamePhoto = kept(
     studentId: StudentId,
     assessmentId: AssessmentId,
     studentIds: readonly StudentId[],
-  ): readonly StudentId[] =>
-    listOf(GraderWork.samePhotoAs(classId, assessmentId, studentId, [...studentIds])).map(toStudentId),
+  ): readonly StudentId[] => {
+    const cell = { classId, studentId, assessmentId };
+    const photosOf = (parts: readonly Handin[]): readonly string[] =>
+      parts.flatMap(pagesIn).flatMap(({ sha256 }) => (sha256 ? [sha256] : []));
+    const mine = new Set(photosOf(sentOf(cell)));
+    const mates = [studentId, ...sendersOf(cell)];
+    return studentIds.filter(
+      other =>
+        !mates.includes(other) &&
+        photosOf(sentOf({ ...cell, studentId: other, isOwn: true })).some(photo => mine.has(photo)),
+    );
+  },
 );

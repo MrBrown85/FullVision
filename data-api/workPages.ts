@@ -1,7 +1,6 @@
 // A teacher's files made into pages of work, and a page turned or cut to its top. All of it stays in this browser until
 // sendWork.ts sends the pages: a file's own name goes no further than the function that opens it.
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import './layer.ts';
 import { BLANK_BELOW, MOST_SCAN_PAGES, TOO_BIG, UNREADABLE } from './scanLimits.ts';
 import { AddWorkFiles } from '../shared/add-work-files.ts';
 import { PhotoReaders } from '../shared/photo-readers.ts';

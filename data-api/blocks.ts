@@ -1,23 +1,15 @@
 // Who an open card on the Assignments page grades: a block for each pair or group still graded together, one for each
 // member graded separately, and one for each student in none. On work whose rows split between the group and each student,
-// whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md; teacher/assign-group-lines.ts).
-import { may } from './access.ts';
+// whose line each row has (docs/decisions/2026-12-02-group-rows-and-student-rows.md).
 import { kept } from './changes.ts';
-import { fieldsOf, handBack, listOf, textOf } from './check.ts';
+import { keyOf } from './classGrades.ts';
+import { may } from './access.ts';
+import { groupsAmong } from './groups.ts';
 import type { AssessmentId, ClassId, RowId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { _groupRowsBlocked, _groupRowSplit } from '../shared/data-group-rows.ts';
-import {
-  backToGroupGradeSource,
-  collabGroupLabel,
-  groupGradingUnits,
-  isGradedSeparately,
-  isGroupWithheld,
-} from '../shared/data-scoring.ts';
-import { Grader } from '../shared/grader.ts';
 import type { Cell } from './marks.ts';
-import { pieceOf } from './piece.ts';
+import { layer } from './parts.ts';
+import { isLocked, separate } from './pressed.ts';
+import { rowsSeparate } from './separate.ts';
 import { everyone } from './students.ts';
 
 interface BlockMember {
@@ -39,41 +31,6 @@ export interface Block {
   readonly separateFrom: string;
 }
 
-/** The students the work was given to: all but those left out by Choose Students. A left-out student has no row and can't
- * be marked (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 3). */
-export const readGivenTo = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] => {
-  const leftOut = listOf(pieceOf(classId, assessmentId)?.['excludedStudents']);
-  return everyone(classId).flatMap(({ id }) => (leftOut.includes(id) ? [] : [id]));
-});
-
-export const readBlocks = kept((classId: ClassId, assessmentId: AssessmentId): readonly Block[] => {
-  const piece = pieceOf(classId, assessmentId);
-  const given = readGivenTo(classId, assessmentId);
-  const alone = (studentId: StudentId, separateFrom = ''): Block => ({
-    studentId,
-    group: '',
-    members: [],
-    graded: [studentId],
-    separateFrom,
-  });
-  const units = groupGradingUnits(classId, handBack(piece), [...given]);
-  if (!units) return given.map(id => alone(id));
-  return units.map(unit => {
-    if (!unit.linked)
-      return alone(toStudentId(unit.sid), unit.separateFrom ? textOf(collabGroupLabel(unit.separateFrom)) : '');
-    return {
-      studentId: toStudentId(unit.source),
-      group: textOf(collabGroupLabel(unit.group)),
-      members: listOf(unit.members).map(id => ({
-        studentId: toStudentId(id),
-        isSeparate: Boolean(isGradedSeparately(handBack(piece), textOf(id))),
-      })),
-      graded: listOf(unit.linked).map(toStudentId),
-      separateFrom: '',
-    };
-  });
-});
-
 /** Whose lines a group's row has. */
 export interface RowLines {
   /** Graded for each student: every member has a line, and the group has none. */
@@ -84,34 +41,66 @@ export interface RowLines {
   readonly own: readonly StudentId[];
 }
 
-/** 'waiting': its rubric hasn't loaded, so nobody can tell which rows are the group's, and none can be graded. Null where
- * every row is the group's, or it is one student's block. */
+/** The students the work was given to: all but those left out by Choose Students. A left-out student has no row and can't
+ * be marked (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 3). */
+export const readGivenTo = kept((classId: ClassId, assessmentId: AssessmentId): readonly StudentId[] => {
+  const leftOut = layer().work.read(classId, assessmentId)?.leftOut ?? [];
+  return everyone(classId).flatMap(({ id }) => (leftOut.includes(id) ? [] : [id]));
+});
+
+const alone = (studentId: StudentId, separateFrom = ''): Block => ({
+  studentId,
+  group: '',
+  members: [],
+  graded: [studentId],
+  separateFrom,
+});
+
+export const readBlocks = kept((classId: ClassId, assessmentId: AssessmentId): readonly Block[] => {
+  const given = readGivenTo(classId, assessmentId);
+  const groups = groupsAmong(classId, assessmentId, given);
+  if (!groups) return given.map(id => alone(id));
+  const inGroups = groups.flatMap(({ label, members, graded, source }): readonly Block[] => {
+    const all = members.map(studentId => ({ studentId, isSeparate: !graded.includes(studentId) }));
+    return [
+      ...(source ? [{ studentId: source, group: label, members: all, graded, separateFrom: '' }] : []),
+      ...all.filter(({ isSeparate }) => isSeparate).map(({ studentId }) => alone(studentId, label)),
+    ];
+  });
+  const isIn = (id: StudentId): boolean => groups.some(({ members }) => members.includes(id));
+  return [...inGroups, ...given.filter(id => !isIn(id)).map(id => alone(id))];
+});
+
+/** Null where every row is the group's, or it is one student's block. */
 export function readRowLines(
   classId: ClassId,
   assessmentId: AssessmentId,
   block: Block,
   rowId: RowId,
-): RowLines | 'waiting' | null {
-  const piece = pieceOf(classId, assessmentId);
-  if (!block.group || !piece || !(piece['eachStudent'] || piece['apart'])) return null;
-  if (_groupRowsBlocked(classId, handBack(piece))) return 'waiting';
-  const split = fieldsOf(_groupRowSplit(classId, handBack(piece)));
-  if (split['unknown'] || !split['each']) return null;
-  if (fieldsOf(split['each'])[rowId]) return { isForEach: true, group: null, own: block.graded };
-  const apart = fieldsOf(split['apart']);
-  const isApart = (id: StudentId) => Boolean(fieldsOf(apart[id])[rowId]);
-  const isAway = (id: StudentId) => Boolean(isGroupWithheld(classId, id, assessmentId));
+): RowLines | null {
+  const each = layer().work.read(classId, assessmentId)?.eachStudent ?? [];
+  const cellOf = (studentId: StudentId): Cell => ({ classId, studentId, assessmentId });
+  const apart = new Map(block.graded.map(id => [id, rowsSeparate(cellOf(id))]));
+  const isSplit = each.length > 0 || [...apart.values()].some(rows => rows.length > 0);
+  if (!block.group || !isSplit) return null;
+  if (each.includes(keyOf(rowId))) return { isForEach: true, group: null, own: block.graded };
+  const isApart = (id: StudentId): boolean => apart.get(id)?.includes(keyOf(rowId)) ?? false;
+  const isAway = (id: StudentId): boolean => isLocked(cellOf(id));
   // Someone with the group on every row where there is one, so their marks are the group's all through.
-  const lead = block.graded.find(id => !apart[id] && !isAway(id)) ?? block.studentId;
+  const lead = block.graded.find(id => !apart.get(id)?.length && !isAway(id)) ?? block.studentId;
   const group = isApart(lead) ? block.graded.find(id => !isApart(id) && !isAway(id)) : lead;
   return { isForEach: false, group: group ?? null, own: block.graded.filter(isApart) };
 }
 
 /** Gives a member of a group a grade of their own. It starts as the group's. */
-export function gradeSeparately({ classId, studentId, assessmentId }: Cell): void {
-  if (may(classId, 'edit')) Grader.gradeSeparately(classId, assessmentId, studentId);
+export function gradeSeparately(cell: Cell): void {
+  if (may(cell.classId, 'edit')) separate(cell, true);
 }
 
 /** Whether going back would replace marks of their own, so it asks first. */
-export const isReplacedByGroup = ({ classId, studentId, assessmentId }: Cell): boolean =>
-  Boolean(backToGroupGradeSource(classId, assessmentId, studentId));
+export function isReplacedByGroup(cell: Cell): boolean {
+  const { classId, studentId, assessmentId } = cell;
+  const groups = groupsAmong(classId, assessmentId, readGivenTo(classId, assessmentId));
+  const mates = groups?.find(({ members }) => members.includes(studentId))?.graded ?? [];
+  return !isLocked(cell) && mates.some(id => id !== studentId && !isLocked({ ...cell, studentId: id }));
+}

@@ -13,7 +13,7 @@ beforeAll(async () => {
   app = {
     ...(await import('../data-api/pageSwitches.ts')),
     ...(await import('../data-api/returns.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../features/assignments/model/returning.ts')),
   };
 });

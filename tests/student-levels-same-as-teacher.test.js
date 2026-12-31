@@ -8,9 +8,9 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { movedTo, sampleOf } from '../layer/demo/sample.ts';
 import { pageReply } from '../layer/student-page/page.ts';
-import { openFor } from '../door/parts.ts';
-import { noteChoice } from '../door/changes.ts';
-import { replies } from '../door/previewReplies.ts';
+import { openFor } from '../data-api/parts.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { replies } from '../data-api/previewReplies.ts';
 import { previewFrom } from '../shared/preview-replies.ts';
 import { previewSource } from '../shared/preview-source.ts';
 import { CID, dice, oddClass, STUDENTS, TODAY } from './helpers/odd-graded-class.js';
@@ -31,7 +31,7 @@ afterEach(() => vi.useRealTimers());
 
 /** Demo Mode's class with everything in it returned, in one grading style. */
 function demoReturned(style) {
-  const { id, ...file } = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.parse(NOW));
+  const { id, ...file } = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.parse(NOW));
   const { things, marks } = sampleOf(file);
   return [
     id,

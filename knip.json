@@ -6,7 +6,7 @@
     "teacher-mobile/*.ts",
     "features/*/tests/**/*.test.{ts,tsx}",
     "database/tests/*.mjs",
-    "door/*.ts",
+    "data-api/*.ts",
     "layer/app/**/*.ts",
     "layer/demo/server.ts",
     "ui/*.stories.tsx",
@@ -23,7 +23,7 @@
     "tests/class-results-odd-classes.test.js",
     "tests/quizzes-*.test.js"
   ],
-  "project": ["{app,data-api,door,features,layer,ui}/**/*.{ts,tsx,css}"],
+  "project": ["{app,data-api,features,layer,ui}/**/*.{ts,tsx,css}"],
   "ignoreDependencies": [
     "@playwright/test",
     "acorn",

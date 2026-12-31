@@ -1,16 +1,15 @@
 // What an assessment being filled in would be worth: its share of its category, as the course percent counts it.
-import type { NewAssessment } from './assessmentFields.ts';
-import { storedFrom } from './assessmentFields.ts';
-import { textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
-import { assessmentCategoryShare, formatShare } from '../shared/calc.ts';
+import { pieceOf } from '../layer/grades/for-class.ts';
+import { sharesOfCategory, worthOf } from '../layer/grades/worth.ts';
+import { shareText } from '../layer/grades/words.ts';
 import { formatFactor } from '../shared/constants.ts';
+import type { NewAssessment } from './assessmentFields.ts';
+import { pieceFrom, storedFrom } from './assessmentFields.ts';
+import { classGrades } from './classGrades.ts';
+import type { ClassId } from './ids.ts';
+import { toCompetencyId, toCriterionId } from './ids.ts';
+import { layer } from './parts.ts';
 import type { WholeRubric } from './wholeRubric.ts';
-import { toStored } from './wholeRubric.ts';
-
-/** "2×" */
-export const factorName = (factor: number): string => formatFactor(factor);
 
 interface SharePart {
   /** '' for this one, before it has a title. */
@@ -31,23 +30,48 @@ export type CategoryShare =
   /** `category` is '' in a class with none: the share is then of the course percent. */
   | { readonly kind: 'share'; readonly words: string; readonly category: string; readonly parts: readonly SharePart[] };
 
+/** "2×" */
+export const factorName = (factor: number): string => formatFactor(factor);
+
+/** A rubric not saved yet, as the grades see one. */
+const told = ({ rows, tagIds }: WholeRubric) => ({
+  competencies: tagIds.map(toCompetencyId),
+  rows: rows.map(({ id, weight, points, tagIds: ids }) => ({
+    origin: toCriterionId(id),
+    weight,
+    points,
+    competencies: ids.map(toCompetencyId),
+  })),
+});
+
 /** `rubric` is one made on the form and not saved yet, which the class can't be asked for. */
 export function shareOf(classId: ClassId, work: NewAssessment, rubric: WholeRubric | null = null): CategoryShare {
-  const piece = { ...storedFrom(classId, work), id: work.id, ...(rubric && { rubric: toStored(rubric) }) };
-  const share = assessmentCategoryShare(classId, piece);
-  if (!share) return { kind: 'none' };
-  if (share.kind === 'uncategorized') return { kind: 'uncategorized' };
-  if (share.kind === 'zero') return { kind: 'zero', category: textOf(share.category) };
-  if (share.kind !== 'share') return { kind: 'none' };
+  const of = classGrades(classId)?.of;
+  if (!of) return { kind: 'none' };
+  const fields = { ...pieceFrom(storedFrom(classId, work)), id: work.id };
+  const piece = pieceOf(layer(), classId, fields, rubric ? told(rubric) : undefined);
+  const worth = worthOf(of, piece);
+  const category =
+    layer()
+      .things.list(classId, 'category')
+      .find(({ id }) => id === piece.category)?.name ?? '';
+  if (!worth) return { kind: 'none' };
+  if (worth.kind === 'uncategorized') return { kind: 'uncategorized' };
+  if (worth.kind === 'zero') return { kind: 'zero', category };
+  const shares = sharesOfCategory(of, piece) ?? [];
+  const titleOf = (id: string): string =>
+    layer()
+      .work.list(classId)
+      .find(each => each.id === id)?.title ?? '';
   return {
     kind: 'share',
-    words: formatShare(share.share, true),
-    category: textOf(share.category),
-    parts: share.parts.map(({ title, self, share: size }) => ({
-      title: textOf(title),
-      isThis: self,
-      size,
-      words: formatShare(size, false),
+    words: shareText(shares[0]?.share ?? 0, true),
+    category,
+    parts: shares.map(({ work: id, share }, at) => ({
+      title: at ? titleOf(id) : work.title.trim(),
+      isThis: at === 0,
+      size: share,
+      words: shareText(share, false),
     })),
   };
 }

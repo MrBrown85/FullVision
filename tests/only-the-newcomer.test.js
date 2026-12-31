@@ -12,7 +12,7 @@ let parts;
 beforeAll(async () => {
   useDoor();
   for (const name of ['groupRows', 'marks', 'typed', 'undo']) api[name] = await import(`../data-api/${name}.ts`);
-  api.changes = await import('../door/changes.ts');
+  api.changes = await import('../data-api/changes.ts');
 });
 
 const cell = studentId => ({ classId: ID, studentId, assessmentId: LAB });

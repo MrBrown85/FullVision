@@ -1,17 +1,12 @@
 // A reading benchmark's results (DIBELS): each window's reading levels, and who has moved since the window before.
+import { classReadings } from '../layer/grades/reading.ts';
+import { pointsText } from '../layer/grades/words.ts';
+import { DIBELS_LEVELS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, handBack, listOf, textOf } from './check.ts';
+import { onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { dibelsClassResults, levelBands } from '../shared/calc.ts';
-import { DIBELS_LEVELS, DIBELS_PERIOD_NAMES, formatPoints } from '../shared/constants.ts';
-import { DIBELS_PERIODS } from '../shared/data-dibels.ts';
-import { pieceOf } from './piece.ts';
-import { everyone } from './students.ts';
-
-/** From the lowest. Each takes the colour of the level at its place: 1 to 4. */
-const LEVELS = ['intensive', 'strategic', 'core', 'above'] as const;
+import { idsIn } from './overall.ts';
+import { levelsInOrder } from './results.ts';
 
 export interface ReadingLevel {
   readonly level: number;
@@ -66,58 +61,64 @@ export interface Benchmark {
   readonly moves: ReadingMoves | null;
 }
 
-export const readingLevel = (key: string): ReadingLevel => ({
-  level: LEVELS.findIndex(level => level === key) + 1,
-  name: textOf(fieldsOf(fieldsOf(DIBELS_LEVELS)[key])['label']),
-});
+/** From the lowest. Each takes the colour of the level at its place: 1 to 4. */
+const LEVELS = ['intensive', 'strategic', 'core', 'above'] as const;
+
+type Key = (typeof LEVELS)[number];
+
+const WINDOWS = { start: 'Beginning of Year', middle: 'Middle of Year', end: 'End of Year' } as const;
+
+export function readingLevel(key: string): ReadingLevel {
+  const own = LEVELS.find(level => level === key);
+  return own ? { level: LEVELS.indexOf(own) + 1, name: DIBELS_LEVELS[own].label } : { level: 0, name: '' };
+}
 
 /** "Intensive" and "Strategic": the level names too long for a score's column. */
 export const LONG_READINGS: readonly string[] = LEVELS.slice(0, 2).map(key => readingLevel(key).name);
 
-type Results = ReturnType<typeof dibelsClassResults>;
+type Period = ReturnType<typeof classReadings>['periods'][number];
 
-function windowOf(classId: ClassId, { periods, rows }: Results, key: string): ReadingWindow | null {
-  const period = periods[key];
-  if (!period) return null;
-  const readerOf = (id: string): readonly Reader[] => {
-    const row = rows[id]?.[key];
-    if (!row) return [];
-    const accuracy = row.accuracy === null ? '' : ` · ${textOf(formatPoints(row.accuracy))}%`;
-    return [
-      { studentId: toStudentId(id), words: `${textOf(formatPoints(row.wrc))} words${accuracy}`, correct: row.wrc },
-    ];
-  };
-  const isLowFirst = levelBands(classId)[0]?.level === 1;
-  const order = isLowFirst ? LEVELS : [...LEVELS].reverse();
-  return {
-    name: textOf(fieldsOf(DIBELS_PERIOD_NAMES)[key]),
-    tested: period.tested,
-    words: period.medianWrc === null ? '' : textOf(formatPoints(period.medianWrc)),
-    accuracy: period.medianAccuracy === null ? '' : `${textOf(formatPoints(period.medianAccuracy))}%`,
-    levels: order.map(level => ({ ...readingLevel(level), readers: (period.ids[level] ?? []).flatMap(readerOf) })),
-  };
-}
+const windowOf = ({ period, each, words, accuracy }: Period, order: readonly Key[]): ReadingWindow => ({
+  name: WINDOWS[period],
+  tested: each.length,
+  words: words === null ? '' : pointsText(words),
+  accuracy: accuracy === null ? '' : `${pointsText(accuracy)}%`,
+  levels: order.map(key => ({
+    ...readingLevel(key),
+    readers: each
+      .filter(({ level }) => level === key)
+      .map(reading => ({
+        studentId: reading.student,
+        words: `${pointsText(reading.words)} words${reading.accuracy === null ? '' : ` · ${pointsText(reading.accuracy)}%`}`,
+        correct: reading.words,
+      })),
+  })),
+});
 
 export const readBenchmark = kept((classId: ClassId, assessmentId: AssessmentId): Benchmark => {
-  const students = everyone(classId);
-  const results = dibelsClassResults(classId, students, handBack(pieceOf(classId, assessmentId) ?? {}));
-  const latest = textOf(results.latest);
-  const { moved } = results;
-  const read = (key: string) => windowOf(classId, results, key);
-  return {
-    total: students.length,
-    windows: listOf(DIBELS_PERIODS).flatMap(key => read(textOf(key)) ?? []),
-    latest: latest ? read(latest) : null,
-    moves: results.previous
-      ? {
-          up: moved.up.length,
-          same: moved.same.length,
-          down: moved.down.map(({ sid, from, to }) => ({
-            studentId: toStudentId(sid),
-            from: readingLevel(from),
-            to: readingLevel(to),
-          })),
-        }
-      : null,
-  };
+  const students = idsIn(classId);
+  const none: Benchmark = { total: students.length, windows: [], latest: null, moves: null };
+  return onPiece(classId, assessmentId, none, (grades, piece) => {
+    const { periods, moved } = classReadings(grades, students, piece);
+    const order = levelsInOrder(classId).flatMap(({ level }) => LEVELS[level - 1] ?? []);
+    const windows = periods.map(period => windowOf(period, order));
+    const down = moved.filter(({ dir }) => dir < 0);
+    return {
+      total: students.length,
+      windows,
+      latest: windows.at(-1) ?? null,
+      moves:
+        windows.length < 2
+          ? null
+          : {
+              up: moved.filter(({ dir }) => dir > 0).length,
+              same: moved.filter(({ dir }) => dir === 0).length,
+              down: down.map(({ student, from, to }) => ({
+                studentId: student,
+                from: readingLevel(from),
+                to: readingLevel(to),
+              })),
+            },
+    };
+  });
 });

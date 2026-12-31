@@ -1,39 +1,23 @@
 // The top of a student's page: what goes beside their name, and what each tab counts. It gives counts and titles only:
 // no note, and nothing a student wrote, leaves here.
-import { readAssessments } from './assessments.ts';
-import { kept, noteChoice, onChange } from './changes.ts';
-import { fieldsOf, handBack, listOf, textOf } from './check.ts';
-import { isDeleted } from './deletedObservation.ts';
-import type { ClassId, StudentId } from './ids.ts';
-import { toObservationId } from './ids.ts';
-import './layer.ts';
-import {
-  courseGradeMode,
-  getOverallProficiency,
-  getSectionProficiency,
-  levelFigure,
-  levelWord,
-  roundLevel,
-  studentGradeBadges,
-} from '../shared/calc.ts';
-import { PROF_LABELS } from '../shared/constants.ts';
-import { getAssessments } from '../shared/data-assessments.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { getReturnSettings } from '../shared/data-draft-returned.ts';
-import { _fbRead, refreshCourseFeedback } from '../shared/data-feedback-live.ts';
-import { getSections } from '../shared/data-learning-map.ts';
-import { _safeLSSet } from '../shared/data-local-copies.ts';
-import { getStudentQuickObs } from '../shared/data-observations.ts';
-import { getQuestionsWaiting, getReflectOnFeedback, getStudentReflections } from '../shared/data-reflect.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import { getAssignmentStatus } from '../shared/data-scoring.ts';
-import { getGoals } from '../shared/data-student-records.ts';
-import { _workRead, getStudentSubmission, refreshStudentWork } from '../shared/data-student-work.ts';
-import { getViewPref } from '../shared/data-term-ratings.ts';
-import { _isUuid, formatDate } from '../shared/data-utilities.ts';
-import { GraderWork } from '../shared/grader.ts';
-import { Questionnaires } from '../shared/questionnaires.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { classWord, figure, nameOf, NONE as NO_LEVEL } from '../layer/grades/words.ts';
+import { formatDate } from '../shared/data-utilities.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
+import { readAssessments } from './assessments.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import { keepHere, readHere } from './device.ts';
+import { saidBy } from './feedbackSaid.ts';
+import type { ClassId, StudentId } from './ids.ts';
+import { isHere } from './open.ts';
+import { layer } from './parts.ts';
+import { takesRevisions } from './standing.ts';
+import { showsWork } from './studentHandIns.ts';
+import { lookForHandIns } from './studentWork.ts';
+import { entriesOf } from './voiceEntries.ts';
+import { workStateOf } from './waiting.ts';
 
 interface LevelNow {
   readonly text: string;
@@ -99,154 +83,98 @@ export interface StudentFigures {
   readonly sent: SentLoads;
 }
 
-function gradeOf(classId: ClassId, studentId: StudentId): Pick<StudentFigures, 'level' | 'letter'> {
-  const style = courseGradeMode(classId);
-  const overall = getOverallProficiency(classId, studentId);
-  // Marks left by deleted work can add up past 4, which is no level.
-  const level = roundLevel(overall) > 4 ? 0 : roundLevel(overall);
-  const { letter } = fieldsOf(studentGradeBadges(classId, studentId));
-  const { grade, pct } = fieldsOf(letter);
-  const hasLetter = Boolean(letter) || style === 'letter' || (style === 'both' && overall > 0);
+function gradeOf(grades: Grades | null, student: StudentId): Pick<StudentFigures, 'level' | 'letter'> {
+  if (!grades) return { level: null, letter: null };
+  const { style } = grades.of;
+  const overall = grades.overall(student);
+  const { letter, percent } = grades.course(student);
+  const level = {
+    text: overall > 0 ? figure(overall) : NO_LEVEL,
+    word: classWord(grades.of, overall) || nameOf(0),
+    level: levelRead(overall),
+  };
+  const hasLetter = style === 'letter' || (style === 'both' && (percent !== null || overall > 0));
   return {
-    level:
-      style === 'letter'
-        ? null
-        : { text: levelFigure(overall), word: textOf(levelWord(classId, overall)) || textOf(PROF_LABELS[0]), level },
-    letter: hasLetter ? { text: textOf(grade) || '—', percent: textOf(pct) || '—' } : null,
+    level: style === 'letter' ? null : level,
+    letter: hasLetter ? { text: letter ?? NO_LEVEL, percent: percent === null ? NO_LEVEL : `${percent}%` } : null,
   };
 }
 
-function owedBy(classId: ClassId, studentId: StudentId) {
-  const titlesOf = (status: string) =>
-    readAssessments(classId)
-      .filter(({ id }) => getAssignmentStatus(classId, studentId, id) === status)
-      .map(({ title }) => title);
-  return { missing: titlesOf('NS'), excused: titlesOf('EXC'), late: titlesOf('LATE') };
+/** The titles of their work with each status, in the class's order. */
+function owedBy(classId: ClassId, grades: Grades | null, student: StudentId) {
+  const titlesOf = (status: 'missing' | 'excused' | 'late'): readonly string[] =>
+    readAssessments(classId).flatMap(({ id, title }) => {
+      const piece = grades?.of.work.find(each => each.id === id);
+      return piece && grades?.mark(student, piece).status === status ? title : [];
+    });
+  return { missing: titlesOf('missing'), excused: titlesOf('excused'), late: titlesOf('late') };
 }
 
-function workOf(classId: ClassId, studentId: StudentId): StudentFigures['work'] {
-  if (!GraderWork.workShownInClass(classId)) return null;
-  const pieces = listOf(getAssessments(classId))
-    .filter(piece => GraderWork.workShown(classId, handBack(piece)))
-    .map(piece => textOf(fieldsOf(piece)['id']))
-    .filter(id => getStudentSubmission(classId, studentId, id));
-  const toGrade = pieces.filter(id => GraderWork.workStateOf(classId, id, studentId) === 'tograde');
-  return { pieces: pieces.length, toGrade: toGrade.length };
+function workOf(classId: ClassId, student: StudentId): StudentFigures['work'] {
+  const shown = readAssessments(classId).filter(({ id }) => showsWork(classId, id));
+  if (!shown.length && !takesRevisions(classId)) return null;
+  const sent = shown.filter(({ id }) =>
+    layer()
+      .handins.of(classId, { student, work: id })
+      .some(each => each.student === student),
+  );
+  const toGrade = sent.filter(({ id }) => workStateOf(classId, student, id) === 'toGrade');
+  return { pieces: sent.length, toGrade: toGrade.length };
 }
-
-/** Demo Mode, and a class the server hasn't named, have all there is. FullVision started with no server does not. */
-const hasAll = (classId: ClassId): boolean => inDemoMode() || !_isUuid(classId);
-
-/** Whether the server refused their answers, which the data layer files as none (shared/student-voice.ts, `load`): a
- * questionnaire has them among those who answered it, and nothing of theirs is here. */
-const isShort = (classId: ClassId, studentId: StudentId): boolean =>
-  Questionnaires.list(classId).some(asked => {
-    const { id, answered } = fieldsOf(asked);
-    return listOf(answered).includes(studentId) && !StudentVoice.responses(classId, textOf(id))[studentId];
-  });
 
 /** The goal in About Me and the one in the newest Goal Check-In, and one for each competency. */
-function goalsOf(classId: ClassId, studentId: StudentId, competencyIds: readonly string[]) {
-  const { about, checkin } = StudentVoice.profile(StudentVoice.entries(classId, studentId));
-  const own = [fieldsOf(about)['goal'], checkin?.coreGoal].filter(answer => fieldsOf(answer)['v']);
-  const set = fieldsOf(fieldsOf(getGoals(classId))[studentId]);
-  const count = own.length + competencyIds.filter(id => textOf(set[id]).trim()).length;
-  if (hasAll(classId)) return count;
-  // A refused list of questionnaires is filed as none too, so with none in it there may be goals of their own to come.
-  return isShort(classId, studentId) || !(count || Questionnaires.list(classId).length) ? null : count;
-}
-
-function reflectionsOf(classId: ClassId, studentId: StudentId): StudentFigures['reflections'] {
-  if (!getReflectOnFeedback(classId)) return null;
-  const assigned = new Set<unknown>(readAssessments(classId).map(({ id }) => id));
-  const those = getStudentReflections(classId, studentId).filter(row => assigned.has(fieldsOf(row)['assessment_id']));
-  return { count: those.length, waiting: getQuestionsWaiting(classId, studentId).length };
-}
-
-/** Not one deleted a moment ago, though Undo may still bring it back. */
-export const notesOf = (classId: ClassId, studentId: StudentId) =>
-  listOf(getStudentQuickObs(classId, studentId))
-    .map(fieldsOf)
-    .filter(({ id }) => !isDeleted(studentId, toObservationId(id)));
-
-type SentPart = keyof SentLoads;
-
-const loads = new Map<string, SentLoad>();
-const hasAnswered = (reads: unknown, classId: ClassId) => Boolean(fieldsOf(fieldsOf(reads)[classId])['at']);
-
-const HAS_COME: Readonly<Record<SentPart, (classId: ClassId) => boolean>> = {
-  work: classId => hasAll(classId) || hasAnswered(_workRead, classId),
-  feedback: classId => hasAll(classId) || hasAnswered(_fbRead, classId),
-  answers: classId => StudentVoice.loaded(classId),
-};
-
-const loadOf = (part: SentPart, classId: ClassId): SentLoad =>
-  HAS_COME[part](classId) ? 'here' : (loads.get(part + classId) ?? 'reading');
-
-/** Says so when a part comes, or first fails to. The data layer is silent when what came is none, or an error. */
-function noteLoad(part: SentPart, classId: ClassId, asked: Promise<unknown>): void {
-  const note = (hasFailed: boolean) => {
-    const load = HAS_COME[part](classId) ? 'here' : hasFailed ? 'failed' : 'reading';
-    if (loads.get(part + classId) === load) return;
-    loads.set(part + classId, load);
-    noteChoice();
-  };
-  asked.then(
-    answer => note(Boolean(fieldsOf(answer)['error'])),
-    () => note(true),
-  );
+function goalsOf(classId: ClassId, student: StudentId): number {
+  const { progress, things } = layer();
+  const { about, checkin } = StudentVoice.profile(entriesOf(classId, student));
+  const goal = about?.['goal'];
+  const isSaid = typeof goal === 'object' && goal !== null && 'v' in goal && Boolean(goal.v);
+  const set = things
+    .list(classId, 'competency')
+    .filter(({ id }) => progress.read(classId, { student, competency: id }).goal);
+  return Number(isSaid) + Number(Boolean(checkin?.coreGoal?.v)) + set.length;
 }
 
 export const readStudentFigures = kept((classId: ClassId, studentId: StudentId): StudentFigures => {
-  const student = fieldsOf(listOf(getStudents(classId)).find(row => fieldsOf(row)['id'] === studentId));
-  const competencyIds = listOf(getSections(classId)).map(section => textOf(fieldsOf(section)['id']));
-  const levels = competencyIds.map(id => getSectionProficiency(classId, studentId, id)).filter(level => level > 0);
+  const { observations, things } = layer();
+  const grades = classGrades(classId);
+  const competencies = things.list(classId, 'competency');
+  const levels = competencies.map(({ id }) => grades?.competency(studentId, id) ?? 0).filter(level => level > 0);
+  const said = saidBy(classId, studentId);
+  const born = layer()
+    .students.list(classId)
+    .find(({ id }) => id === studentId)?.born;
+  const load = isHere(classId) ? 'here' : 'reading';
   return {
-    hasStudentPage: getReturnSettings(classId).student_page,
-    birthday: formatDate(textOf(student['dateOfBirth'])),
-    ...owedBy(classId, studentId),
-    ...gradeOf(classId, studentId),
-    competencies: competencyIds.length,
+    hasStudentPage: things.read(classId, 'class', classId)?.studentPage ?? false,
+    birthday: born ? formatDate(born) : '',
+    ...owedBy(classId, grades, studentId),
+    ...gradeOf(grades, studentId),
+    competencies: competencies.length,
     scored: levels.length,
-    proficient: levels.filter(level => roundLevel(level) >= 3).length,
+    proficient: levels.filter(level => levelRead(level) >= 3).length,
     assessments: readAssessments(classId).length,
     work: workOf(classId, studentId),
-    notes: notesOf(classId, studentId).length,
-    goals: goalsOf(classId, studentId, competencyIds),
-    reflections: reflectionsOf(classId, studentId),
-    sent: {
-      work: loadOf('work', classId),
-      feedback: loadOf('feedback', classId),
-      answers: loadOf('answers', classId),
-    },
+    notes: observations.list(classId).filter(({ student }) => student === studentId).length,
+    goals: goalsOf(classId, studentId),
+    reflections: said && { count: said.length, waiting: said.filter(({ isWaiting }) => isWaiting).length },
+    // What students send comes with the class.
+    sent: { work: load, feedback: load, answers: load },
   };
 });
 
-/** Milliseconds a student's answers stay fresh, as today's page has it. */
-const FRESH = 15_000;
+/** Asks the server for what students sent since. The figures count it as it comes. */
+export const lookForSent = (classId: ClassId): void => lookForHandIns(classId);
 
-/** Asks the server for what students sent since: work, reflections and answers, which the figures count as they come.
- * Each is read again only once it is old. */
-export function lookForSent(classId: ClassId): void {
-  noteLoad('work', classId, refreshStudentWork(classId));
-  noteLoad('feedback', classId, refreshCourseFeedback(classId, {}));
-  // The data layer files an ask that fails as no answers, which would empty those already here.
-  if (navigator.onLine === false) noteLoad('answers', classId, Promise.reject(new Error('No internet')));
-  else if (StudentVoice.loaded(classId)) StudentVoice.refreshIfStale(classId, FRESH, noteChoice);
-  else noteLoad('answers', classId, StudentVoice.load(classId, noteChoice));
-}
-
-/** Looks now, and at each change to the class, until the function it answers with is called. Start it afresh when the
- * teacher moves to another student or tab. */
+/** Looks now. Afterwards the layer looks by itself while the page is open. */
 export function watchForSent(classId: ClassId): () => void {
   lookForSent(classId);
-  return onChange(({ data }) => data && lookForSent(classId));
+  return () => undefined;
 }
 
-// The tab last opened, for every class and student. It is this device's alone, so it isn't saved with the account.
+// The tab last opened, for every class and student.
 const LAST_TAB = 'gb-student-tab';
 
 /** '' for none. */
-export const readLastTab = (): string => textOf(getViewPref(LAST_TAB));
+export const readLastTab = (): string => readHere(LAST_TAB) ?? '';
 
-export const keepLastTab = (tab: string): void => void _safeLSSet(LAST_TAB, tab);
+export const keepLastTab = (tab: string): void => keepHere(LAST_TAB, tab);

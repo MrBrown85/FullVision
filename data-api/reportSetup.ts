@@ -1,17 +1,15 @@
-// How a class's reports are set up: which parts are on, in what order, and every choice made in them. Kept on the class,
-// under the shape today's Print Reports has, so either app opens what the other saved. What each key means is the page's
-// (features/print-reports/model/setup.ts). This file checks that each value is of its kind, and saves it.
+// How a class's reports are set up, kept with the class.
+import type { Fields as Opaque } from './check.ts';
+import { fieldsOf } from './check.ts';
+import { passOn } from './passOn.ts';
+import type { Named } from './reportKept.ts';
+import { classSetupIn, withSetup } from './reportKept.ts';
+import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import { passOn } from './passOn.ts';
-import './layer.ts';
-import { getReportConfig, saveReportConfig } from '../shared/data-term-ratings.ts';
 import { readPicker } from './classes.ts';
-import { classSetupIn, withSetup } from './reportKept.ts';
-import type { Named } from './reportKept.ts';
+import type { ClassId } from './ids.ts';
+import { layer } from './parts.ts';
 
 export type OptionValue = string | number | boolean;
 
@@ -64,9 +62,9 @@ export interface SavedSetup extends LeftOff {
 /** What a class saved before reports were one list of parts, as it is: features/print-reports/model/oldSetup.ts reads it. */
 interface OldSetup {
   /** The Quick Report's choices. */
-  readonly quick: Fields | null;
+  readonly quick: Opaque | null;
   /** A form built block by block, if the class prints it. */
-  readonly form: Fields | null;
+  readonly form: Opaque | null;
 }
 
 export interface ClassSetup {
@@ -75,13 +73,21 @@ export interface ClassSetup {
   readonly old: OldSetup;
 }
 
-export const readClassSetup = kept((classId: ClassId): ClassSetup => classSetupIn(fieldsOf(getReportConfig(classId))));
+/** All that is kept of a class's reports: how they print, and the lines its comments share. */
+export const keptSetup = (classId: ClassId) => fieldsOf(layer().things.read(classId, 'class', classId)?.reportSetup);
+
+export const readClassSetup = kept((classId: ClassId): ClassSetup => classSetupIn(keptSetup(classId)));
+
+export function keepSetup(classId: ClassId, all: ReturnType<typeof keptSetup>): void {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- plain data: it came from storage, or from the page's own choices
+  layer().things.set(classId, 'class', classId, { reportSetup: all as Fields<'class'>['reportSetup'] });
+}
 
 /** Null puts back what the class had before anything was changed. Everything else kept with the class's reports stays. */
 export function saveClassSetup(classId: ClassId, setup: SavedSetup | null): void {
   if (!may(classId, 'edit')) return;
   passOn('saveClassSetup', classId, setup);
-  saveReportConfig(classId, withSetup(fieldsOf(getReportConfig(classId)), setup));
+  keepSetup(classId, withSetup(keptSetup(classId), setup));
 }
 
 /** The teacher's other classes, without the archived ones. */

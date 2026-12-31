@@ -20,7 +20,7 @@ beforeAll(async () => {
     ...(await import('../data-api/classStudents.ts')),
     ...(await import('../data-api/saving.ts')),
     ...(await import('../features/class-settings/web/StudentsTable.tsx')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/sending.ts')),
   };
 });
 afterEach(takeAway);

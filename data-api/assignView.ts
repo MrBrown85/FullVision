@@ -1,6 +1,5 @@
 // Which of the Assignments page's three views this device was left on. Today's page keeps the same two words.
 import { noteChoice } from './changes.ts';
-import './layer.ts';
 import { _safeLSSet } from '../shared/data-local-copies.ts';
 import { getViewPref } from '../shared/data-term-ratings.ts';
 

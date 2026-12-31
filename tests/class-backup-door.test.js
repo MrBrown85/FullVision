@@ -1,5 +1,5 @@
 /**
- * What is in the file Download Class Backup saves on the new layer (door/backup.ts, layer/backup.ts), which the live site
+ * What is in the file Download Class Backup saves on the new layer (data-api/backup.ts, layer/backup.ts), which the live site
  * runs on. Its shape is its own, so there is no old answer to hold it to: each value is given here by hand and looked for in
  * the file. A part left out would be missed only on the day a class is restored. class-backup-kept-answers.test.js holds the
  * other file to the old computer app's, which was deleted (Dec 29, 2026).
@@ -7,8 +7,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { giveOnDoor, openOnDoor } from './helpers/kept-class-on-door.js';
-import { classBackup } from '../door/backup.ts';
-import { layer } from '../door/parts.ts';
+import { classBackup } from '../data-api/backup.ts';
+import { layer } from '../data-api/parts.ts';
 
 const url = new URL('./fixtures/old-answers/class-backup.json', import.meta.url);
 const { now, classes } = JSON.parse(readFileSync(url, 'utf8'));

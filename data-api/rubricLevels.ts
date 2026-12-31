@@ -1,7 +1,6 @@
 // The levels of a rubric: the four every class has, or its own, 2 to 6 of them, each counting as one of the ten steps from
 // Emerging to Extending. How they are added, taken away and spread is the data layer's (shared/rubric-scale.ts).
 import type { ClassId } from './ids.ts';
-import './layer.ts';
 import { levelOrder } from './levelOrder.ts';
 import { PROF_LABELS } from '../shared/constants.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';

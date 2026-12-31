@@ -7,7 +7,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
-import './layer.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
 import { confirmRows } from '../shared/quiz-confirm-rows.ts';
 import type { Moved } from './quizModel.ts';

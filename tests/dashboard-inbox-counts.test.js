@@ -1,6 +1,6 @@
 /**
  * A grade, and a student's work: the Dashboard's Inbox and Roll Call on one made-up class, on the live site's data layer
- * (door/inbox.ts, rollCall.ts, work.ts). Work left out of the counts is work a teacher never sees to grade, or a grade
+ * (data-api/inbox.ts, rollCall.ts, work.ts). Work left out of the counts is work a teacher never sees to grade, or a grade
  * nobody returns.
  *
  * The rules are the old Dashboard's (shared/grader.ts workStateOf and workCounts; tests/dash-inbox-queue.test.js,
@@ -16,7 +16,7 @@ beforeAll(async () => {
   useDoor('workDates');
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/groups.ts')),
     ...(await import('../data-api/returns.ts')),

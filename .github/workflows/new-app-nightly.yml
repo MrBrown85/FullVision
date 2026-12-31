@@ -194,7 +194,6 @@ jobs:
 
       - name: Build the site the pages are played in
         env:
-          FV_SITE: new
           SUPABASE_URL: https://e2e-test.supabase.co
           SUPABASE_KEY: k
         run: bash scripts/build.sh dist-help

@@ -6,11 +6,11 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { noteChoice } from '../door/changes.ts';
-import { readRowAverage } from '../door/overall.ts';
-import { openFor } from '../door/parts.ts';
-import { readResultRows } from '../door/resultRows.ts';
-import { readClassFigure } from '../door/results.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { readRowAverage } from '../data-api/overall.ts';
+import { openFor } from '../data-api/parts.ts';
+import { readResultRows } from '../data-api/resultRows.ts';
+import { readClassFigure } from '../data-api/results.ts';
 import { CID, dice, oddClass } from './helpers/odd-graded-class.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 

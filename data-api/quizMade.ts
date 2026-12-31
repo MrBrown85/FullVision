@@ -5,7 +5,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyId, PictureId, QuestionId } from './ids.ts';
 import { toCompetencyId, toPictureId, toQuestionId } from './ids.ts';
-import './layer.ts';
 import { quizNewId } from '../shared/data-quizzes.ts';
 import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems } from '../shared/quiz-match.ts';

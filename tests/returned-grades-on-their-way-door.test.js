@@ -16,7 +16,7 @@ beforeAll(async () => {
   useDoor('workDates');
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/grades.ts')),

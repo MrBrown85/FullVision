@@ -22,7 +22,7 @@ These go with it. None is worth doing to the old layer alone, except where a dat
 
 Colin, December 15 2026: "move all of it". Everything a teacher makes goes to the server. Only queues of unsent work, locks and marks with no teacher content, view settings and Demo Mode stay on the device.
 
-**Not built: Undo Last Marking.** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed is in localStorage (`gb_filled …`, `door/fill.ts`), so another device can't undo it. Undo puts back only a cell still showing what the marking set. The rule for the design: one record per student or piece, and the later marking wins. **Colin's review:** Missing and Excused change grades, so an Undo from a second device changes them. The table first drawn for it was for the old tables, and is in git history (`docs/status/device-only-to-server.md`).
+**Not built: Undo Last Marking.** What the last Mark Row and the last Mark Blank Cells Missing or Excused changed is in localStorage (`gb_filled …`, `data-api/fill.ts`), so another device can't undo it. Undo puts back only a cell still showing what the marking set. The rule for the design: one record per student or piece, and the later marking wins. **Colin's review:** Missing and Excused change grades, so an Undo from a second device changes them. The table first drawn for it was for the old tables, and is in git history (`docs/status/device-only-to-server.md`).
 
 ## 3. Names Shared on `window`
 

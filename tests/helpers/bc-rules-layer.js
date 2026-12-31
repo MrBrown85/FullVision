@@ -1,13 +1,13 @@
 /**
  * A row of tests/bc-rules/cases.md as a teacher's screen answers it on the live site: the class as the server holds it, open
- * on this device, and the Gradebook's own Overall (door/overall.ts), which layer/grades/ works out. The class comes in as
+ * on this device, and the Gradebook's own Overall (data-api/overall.ts), which layer/grades/ works out. The class comes in as
  * tests/bc-rules.test.js reads the table for shared/calc.ts, so both are asked of the same class.
  */
-import { noteChoice } from '../../door/changes.ts';
-import { classGrades } from '../../door/classGrades.ts';
-import { showTerm } from '../../door/classes.ts';
-import { readOverall } from '../../door/overall.ts';
-import { openFor } from '../../door/parts.ts';
+import { noteChoice } from '../../data-api/changes.ts';
+import { classGrades } from '../../data-api/classGrades.ts';
+import { showTerm } from '../../data-api/classes.ts';
+import { readOverall } from '../../data-api/overall.ts';
+import { openFor } from '../../data-api/parts.ts';
 import { stepName, levelText, wordOf, codeRead } from '../../layer/grades/words.ts';
 import { reportIdOf } from '../../layer/reports.ts';
 import { openClass } from './student-beside-teacher.js';

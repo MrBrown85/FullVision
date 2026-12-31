@@ -4,7 +4,7 @@
 import { CURRICULUM_INDEX } from './data-curriculum-index.ts';
 
 /* seed-data.js, fetched once, in Demo Mode only. shared/data-grades.ts says where from: the live site's Demo Mode has a
-   class of its own (door/demo.ts), and none of this. It holds the demo class (DEFAULT_COURSES), read when the classes are,
+   class of its own (data-api/demo.ts), and none of this. It holds the demo class (DEFAULT_COURSES), read when the classes are,
    and seedIfNeeded. Resolves at once where it has already run; a failed fetch resolves too, and is forgotten, so the
    next start tries again. */
 let seedScript: (() => Promise<unknown>) | null = null;

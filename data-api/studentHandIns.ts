@@ -1,21 +1,20 @@
 // The work one student has in, piece by piece: its pages, links and writing, and whether it is graded and returned. Drafts
 // of the class's assessments have none. The pages open through studentWork.ts.
+import { openedFrom } from './writingBlocks.ts';
+import { pointsText } from '../layer/grades/words.ts';
+import type { Assessment } from './assessments.ts';
+import { readAssessment, readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
-import type { AssessmentId, CategoryId, ClassId, CompetencyId, PageId, StudentId } from './ids.ts';
-import { toAssessmentId, toCategoryId, toCompetencyId, toPageId } from './ids.ts';
-import './layer.ts';
-import { assessmentCellValue, pieceTotal, rubricCompetencyIds } from '../shared/calc.ts';
-import { formatPoints, isPointsScored, isUnlinkedTag, scoreTagIds } from '../shared/constants.ts';
-import { getAssignedAssessments } from '../shared/data-assessments.ts';
-import { getSectionForTag } from '../shared/data-learning-map.ts';
-import { getStudentSubmission } from '../shared/data-student-work.ts';
-import { GradeState } from '../shared/grade-state.ts';
-import { GraderWork } from '../shared/grader.ts';
-import { WritingWork } from '../shared/writing-work.ts';
 import { dayOfMoment } from './classClock.ts';
-import type { Fields } from './check.ts';
-import { pieceOf } from './piece.ts';
+import { onPiece } from './classGrades.ts';
+import { readCellShown } from './grades.ts';
+import type { AssessmentId, ClassId, CompetencyId, StudentId, CategoryId, PageId } from './ids.ts';
+import { toPageId } from './ids.ts';
+import { layer } from './parts.ts';
+import type { Handin } from './sentWork.ts';
+import { pagesOf, sentOf } from './sentWork.ts';
+import { isDraft } from './standing.ts';
+import { takesWork, workStateOf } from './waiting.ts';
 
 interface HandedInPage {
   readonly id: PageId;
@@ -56,115 +55,103 @@ export interface StudentHandIn extends HandedInWork {
 
 const LINES = 7;
 
-function handedInOf(sent: Fields): HandedInWork {
-  const files = listOf(sent['files']).map(fieldsOf);
-  const page = (file: Fields) => numberOf(file['page']) ?? 0;
-  const lines = textOf(fieldsOf(sent['writing'])['start'])
+/** Whether the class shows students' work on it: it takes some, or some is in. */
+export const showsWork = kept((classId: ClassId, id: AssessmentId): boolean => {
+  const piece = readAssessment(classId, id);
+  if (!piece || piece.scoring === 'dibels') return false;
+  return (
+    takesWork(classId, id) ||
+    layer()
+      .things.list(classId, 'handin')
+      .some(({ work }) => work === id)
+  );
+});
+
+const firstLines = (writing: Handin['writing']): readonly string[] =>
+  (openedFrom(writing)?.words ?? '')
     .split('\n')
-    .map(line => line.replaceAll('\t', ' ').trim());
+    .map(line => line.replaceAll('\t', ' ').trim())
+    .filter(Boolean);
+
+const NOTHING: HandedInWork = { pages: [], writing: [], links: [], isOnPaper: false };
+
+function handedInOf(classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedInWork | null {
+  const cell = { classId, studentId, assessmentId, isOwn: true };
+  const sent = sentOf(cell);
+  if (!sent.length) return null;
   return {
-    pages: files
-      .sort((a, b) => page(a) - page(b))
-      .map(file => ({ id: toPageId(file['id']), hasThumb: textOf(file['thumb_path']) !== '' })),
-    writing: WritingWork.has(sent) ? lines.filter(Boolean).slice(0, LINES) : [],
-    links: listOf(sent['links']).flatMap(row => {
-      const { url, title } = fieldsOf(row);
-      // Only a web address may be opened: a student typed it.
-      return /^https?:\/\//i.test(textOf(url)) ? { url: textOf(url), title: textOf(title) || textOf(url) } : [];
-    }),
-    isOnPaper: Boolean(sent['on_paper']),
+    pages: pagesOf(cell).map(({ id, smallBytes }) => ({ id: toPageId(id), hasThumb: smallBytes !== null })),
+    writing: sent.flatMap(({ writing }) => firstLines(writing)).slice(0, LINES),
+    links: [], // a link is sent in place of a recording, and is with the recordings
+    isOnPaper: sent.some(({ onPaper }) => onPaper),
   };
 }
 
-const sentOn = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Fields | null => {
-  const sent: unknown = getStudentSubmission(classId, studentId, assessmentId);
-  return sent ? fieldsOf(sent) : null;
-};
-
 /** What they handed in on one piece. Null when nothing is in, or the class shows no work on it. */
 export const readHandedIn = kept(
-  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedInWork | null => {
-    const piece = pieceOf(classId, assessmentId);
-    const sent =
-      piece && GraderWork.workShown(classId, handBack(piece)) ? sentOn(classId, studentId, assessmentId) : null;
-    return sent && handedInOf(sent);
-  },
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): HandedInWork | null =>
+    showsWork(classId, assessmentId) ? handedInOf(classId, studentId, assessmentId) : null,
 );
 
-function competenciesOf(classId: ClassId, piece: Fields): readonly CompetencyId[] {
-  const isRubric = Boolean(piece['rubricId']) && !isPointsScored(piece);
-  const lines = listOf(isRubric ? rubricCompetencyIds(classId, handBack(piece)) : scoreTagIds(piece, classId)).map(
-    textOf,
+const competenciesOn = (classId: ClassId, id: AssessmentId): readonly CompetencyId[] =>
+  onPiece(classId, id, [], (_, { rubric, competencies }) =>
+    rubric ? [...new Set([...rubric.rows.flatMap(row => row.competencies), ...rubric.competencies])] : competencies,
   );
-  const ids = lines
-    .filter(line => !isUnlinkedTag(line))
-    .map(line => fieldsOf(getSectionForTag(classId, line))['id'])
-    .filter(Boolean);
-  return [...new Set(ids)].map(toCompetencyId);
-}
 
 /** What was given on a piece, for a card's corner. */
-export function markOf(classId: ClassId, studentId: StudentId, piece: Fields): Pick<StudentHandIn, 'mark' | 'level'> {
-  const cell = fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)));
-  const level = numberOf(cell['level']) ?? 0;
-  if (cell['kind'] === 'points') {
-    const outOf = numberOf(cell['outOf']) || numberOf(pieceTotal(piece)) || 100;
-    return { mark: `${formatPoints(numberOf(cell['value']) ?? 0)}/${formatPoints(outOf)}`, level };
-  }
-  const isGiven = oneOf(cell['kind'], ['level', 'complete', 'status']);
-  return { mark: isGiven ? textOf(cell['text']) : '', level: isGiven === 'level' ? level : 0 };
+export function cornerOf(
+  classId: ClassId,
+  studentId: StudentId,
+  { id, outOf: total }: Pick<Assessment, 'id' | 'outOf'>,
+): Pick<StudentHandIn, 'mark' | 'level'> {
+  const { kind, text, level, outOf } = readCellShown(classId, studentId, id);
+  if (kind === 'none' || kind === 'dibels') return { mark: '', level: 0 };
+  return kind === 'points' ? { mark: `${text}/${pointsText(outOf ?? total ?? 100)}`, level } : { mark: text, level };
 }
 
 /** Work that takes nothing new, once Send Work is off, has no state of its own: with no score yet it is to grade. */
-function stateOf(classId: ClassId, studentId: StudentId, piece: Fields): HandInState {
-  const state = textOf(GraderWork.workStateOf(classId, textOf(piece['id']), studentId));
-  if (state === 'tograde') return 'toGrade';
-  if (state === 'toreturn') return 'toReturn';
-  if (state === 'returned') return 'returned';
-  return fieldsOf(assessmentCellValue(classId, studentId, handBack(piece)))['kind'] === 'none' ? 'toGrade' : 'returned';
+function stateOf(classId: ClassId, studentId: StudentId, id: AssessmentId): HandInState {
+  const state = workStateOf(classId, studentId, id);
+  if (state && state !== 'notIn') return state;
+  return readCellShown(classId, studentId, id).kind === 'none' ? 'toGrade' : 'returned';
 }
 
-function handInOf(classId: ClassId, studentId: StudentId, piece: Fields, sent: Fields): StudentHandIn {
-  const id = toAssessmentId(piece['id']);
-  const at = textOf(sent['sent_at'] || sent['created_at'] || piece['date']);
-  const state = stateOf(classId, studentId, piece);
-  const category = piece['categoryId'] || piece['category_id'];
+function handInOf(classId: ClassId, studentId: StudentId, piece: Assessment): StudentHandIn {
+  const { id } = piece;
+  const cell = { classId, studentId, assessmentId: id };
+  const [first] = sentOf(cell);
+  const at = first ? (first.at ?? new Date().toISOString()) : piece.assigned;
+  const state = stateOf(classId, studentId, id);
   return {
-    ...handedInOf(sent),
+    ...(handedInOf(classId, studentId, id) ?? NOTHING),
     assessmentId: id,
-    title: textOf(piece['title']),
+    title: piece.title,
     at,
     day: dayOfMoment(classId, at),
     state,
-    ...(state === 'toGrade' ? { mark: '', level: 0 } : markOf(classId, studentId, piece)),
-    isDraft: state !== 'toGrade' && GradeState.stateOf(classId, studentId, id) === GradeState.DRAFT,
-    competencyIds: competenciesOf(classId, piece),
-    categoryId: category ? toCategoryId(category) : null,
+    ...(state === 'toGrade' ? { mark: '', level: 0 } : cornerOf(classId, studentId, piece)),
+    isDraft: state !== 'toGrade' && isDraft(cell),
+    competencyIds: competenciesOn(classId, id),
+    categoryId: piece.categoryId,
   };
 }
 
 /** Something is in and not graded, their group's work and a quiz's answers too. */
 export const isWaiting = kept(
   (classId: ClassId, studentId: StudentId, id: AssessmentId): boolean =>
-    readGivenOn(classId, studentId, id)?.state === 'toGrade' &&
-    (readHandedIn(classId, studentId, id) !== null || GraderWork.workStateOf(classId, id, studentId) === 'tograde'),
+    workStateOf(classId, studentId, id) === 'toGrade' ||
+    (readHandedIn(classId, studentId, id) !== null && stateOf(classId, studentId, id) === 'toGrade'),
 );
 
 /** How one piece stands, with nothing in too. */
 export const readGivenOn = kept((classId: ClassId, studentId: StudentId, id: AssessmentId): StudentHandIn | null => {
-  const piece = pieceOf(classId, id);
-  return piece && handInOf(classId, studentId, piece, sentOn(classId, studentId, id) ?? {});
+  const piece = readAssessment(classId, id);
+  return piece && handInOf(classId, studentId, piece);
 });
 
 /** The newest first. */
 export const readHandIns = kept((classId: ClassId, studentId: StudentId): readonly StudentHandIn[] =>
-  listOf(getAssignedAssessments(classId))
-    .map(fieldsOf)
-    .flatMap(piece => {
-      const sent = GraderWork.workShown(classId, handBack(piece))
-        ? sentOn(classId, studentId, toAssessmentId(piece['id']))
-        : null;
-      return sent ? handInOf(classId, studentId, piece, sent) : [];
-    })
-    .sort((a, b) => b.at.localeCompare(a.at)),
+  readAssessments(classId)
+    .flatMap(piece => (readHandedIn(classId, studentId, piece.id) ? handInOf(classId, studentId, piece) : []))
+    .sort((one, other) => other.at.localeCompare(one.at)),
 );

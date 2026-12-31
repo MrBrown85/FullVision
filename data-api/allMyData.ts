@@ -3,7 +3,6 @@
 import { readTeacherName } from './account.ts';
 import { noteChoice } from './changes.ts';
 import { fieldsOf } from './check.ts';
-import './layer.ts';
 import { makeFile } from './allMyDataFile.ts';
 
 const FAILED_SHOWN = 4000;

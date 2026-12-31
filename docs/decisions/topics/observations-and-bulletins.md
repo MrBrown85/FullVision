@@ -8,7 +8,7 @@ An observation is a teacher's note about a student. A bulletin is a post to a cl
 
 1. No student ever sees an observation, on the student page or in the students' iPhone app. Nothing a student can reach may read one (`database/functions/student-reads.sql`).
 2. A Concern, a Note, and any observation made from a reflection are private: never printed or sent home. One from a reflection stays out of reports whatever its type, and an edit can't change that. (The reflection part was the orchestrator's ruling, which Colin can reverse.)
-3. As the app stands, any other observation reaches a family only in Print Reports, when the teacher turns on Observations, which starts off. One linked to an assessment doesn't print (`door/reportFeedback.ts`). Write Comments shows observations to read, and puts none in the comment, until Colin decides. A comment from before may still quote one.
+3. As the app stands, any other observation reaches a family only in Print Reports, when the teacher turns on Observations, which starts off. One linked to an assessment doesn't print (`data-api/reportFeedback.ts`). Write Comments shows observations to read, and puts none in the comment, until Colin decides. A comment from before may still quote one.
 4. The words of a Concern, a Note or one made from a reflection are hidden until Show, everywhere, "on the phone too". So are its follow-ups' words. They are hidden again when the page or tab is left.
 5. A search may match hidden words, which stay hidden until Show. That was the lead's call, made for Write Comments and resting on how the old Observations page searched. Write Comments still matches them (`features/reporting/model/panels.ts`). The Observations page and the Student page look in a private observation's words only while they show (`features/observations/model/feed.ts`, `features/student/model/notes.ts`). The teacher's iPhone app searches them in full.
 6. Follow-ups are for the teacher only. They never print, count toward a grade, or reach students or Generate.
@@ -125,7 +125,7 @@ These hold on the computer and the phone.
 5. Delete asks first, and has no Undo. The bulletin's files go with it, and so does who saw it and who reacted. A file taken off at Save is deleted the same way. Changing what is deleted needs Colin's review. When it goes for good: `docs/decisions/topics/data-and-saving.md`.
 6. A reminder can be unpinned, which takes the bar off every student's page at once. Pin puts it back and drops an old last day.
 7. Share hands a reminder's words and link to the device's share sheet, or copies them. FullVision sends nothing.
-8. The ruling was that a change of files needs a connection, and that with none Save says so and keeps the edit. On the live data layer the app keeps the files on the device and sends them later instead (`door/bulletinPosts.ts`).
+8. The ruling was that a change of files needs a connection, and that with none Save says so and keeps the edit. On the live data layer the app keeps the files on the device and sends them later instead (`data-api/bulletinPosts.ts`).
 
 ## Bulletins on the Computer
 

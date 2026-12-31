@@ -4,10 +4,10 @@ The door is the only way a screen reads or saves anything (`docs/decisions/topic
 
 ## Two Folders, One Door
 
-- **`door/` is the live one,** over the new data layer (`layer/README.md`) and its grades. fullvision.ca is built with it.
+- **`data-api/` is the live one,** over the new data layer (`layer/README.md`) and its grades. fullvision.ca is built with it.
 - **`data-api/` is the older one,** over the data layer in `shared/` and the old tables. The Mac app still runs on it.
-- **Screens import `../data-api/…` whichever is meant.** In a build with `FV_LAYER=new`, `scripts/new-door.mjs` puts the file of the same name in `door/` in its place. A few `data-api/` files serve both, and are listed there. Without `FV_LAYER=new` everything runs on the old data layer.
-- **Both keep the same names and types.** A `door/` file takes its types from its namesake, and may build on it.
+- **Screens import `../data-api/…` whichever is meant.** In a build with `FV_LAYER=new`, `scripts/new-door.mjs` puts the file of the same name in `data-api/` in its place. A few `data-api/` files serve both, and are listed there. Without `FV_LAYER=new` everything runs on the old data layer.
+- **Both keep the same names and types.** A `data-api/` file takes its types from its namesake, and may build on it.
 
 ## How It Works
 
@@ -16,13 +16,13 @@ The door is the only way a screen reads or saves anything (`docs/decisions/topic
 - **Demo Mode** opens only in a page or engine that has opened nothing yet. Anything already read stays in memory, real students included.
 - **`onChange`** hears of every change, whoever made it: this screen, another tab, the server. Changes made together are told once. It says whether data changed and whether the saves moved. On the old data layer it also says which new items got their real id; on the new one an id is the one it keeps from the start.
 - **Signing in** in `signIn.ts` is the web's alone, so `door.mjs` leaves it out. The Mac signs in as the iPhone app does ("On the Mac"). Each step answers where the teacher goes next (`SignInStep`) and what to say; the page follows it. Emails, Google and Sign Out all come back to `/login.html`. Signing out and leaving Demo Mode first answer with what would be lost, and do it only when asked again with `force`.
-- **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`, and every save asks too. The answer is what the teacher's place in the class allows (`door/access.ts`); no screen offers sharing a class yet, so it is always their own. The database has the last word.
+- **Access.** No screen assumes the teacher owns the class. It asks `may(classId, 'edit')`, and every save asks too. The answer is what the teacher's place in the class allows (`data-api/access.ts`); no screen offers sharing a class yet, so it is always their own. The database has the last word.
 
 ## Adding to It
 
 The door grows with each page, because the rules fail unused code. A page adds what it reads and saves, in the file for that subject:
 
-1. **In `door/`,** read and save through `layer()` (`door/parts.ts`), and take grades from `layer/grades/`.
+1. **In `data-api/`,** read and save through `layer()` (`data-api/parts.ts`), and take grades from `layer/grades/`.
 2. **In `data-api/`,** under the same name and types, for as long as the Mac app is on it: import `./layer.ts`, which starts `shared/`, then the function from the `shared/` file it is in. Wrap it. Take what it gives as `unknown` and build the door's own type with `check.ts`. Use `kept` for a read. A save asks for its `refusal` first.
 3. For the Mac and iPhone apps, add it to the page's `features/<page>/mac/door.ts` (`export { readSpan } from '../../../data-api/results.ts';`; two pages may list the same one), and add it to `tests/door.test.js`.
 

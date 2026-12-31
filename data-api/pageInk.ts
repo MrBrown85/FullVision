@@ -1,7 +1,6 @@
 // Where a page has ink, for a highlight to settle on its line of writing. The web reads a picture's pixels itself
 // (pageMarks.ts, settled); an app reads them for the data layer, which has no pictures of its own.
 import type { PageId } from './ids.ts';
-import './layer.ts';
 import type { MkInk } from '../shared/markup-snap.ts';
 import { MarkupSnap } from '../shared/markup-snap.ts';
 import type { InkLine } from './pageMarks.ts';

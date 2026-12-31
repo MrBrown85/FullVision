@@ -1,5 +1,5 @@
 /**
- * Made-up classes on the new data layer, with door/<name>.ts in the place of data-api/<name>.ts as the live site has it
+ * Made-up classes on the new data layer, with data-api/<name>.ts in the place of data-api/<name>.ts as the live site has it
  * (scripts/new-door.mjs): a test asks the pages' own files, and nothing is kept or sent.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -43,7 +43,7 @@ const loading = [];
 /** Once every file `useDoor` was told builds on today's is there. */
 export const doorReady = () => Promise.all(loading);
 
-/** For a door/ file that uses its twin in data-api/, which isn't there until this answers: its own names are read once it
+/** For a data-api/ file that uses its twin in data-api/, which isn't there until this answers: its own names are read once it
     has loaded, and all it takes from its twin is today's. */
 function onTodays(todays, file) {
   let own = null;
@@ -59,7 +59,7 @@ function onTodays(todays, file) {
   );
 }
 
-/** Call it first, then import the pages' files (`await import`). `buildsOnTodays`: door/ files a test goes through that
+/** Call it first, then import the pages' files (`await import`). `buildsOnTodays`: data-api/ files a test goes through that
     call a function of their twin in data-api/. Then `await doorReady()` too. */
 export function useDoor(...buildsOnTodays) {
   for (const file of readdirSync('door')) {
@@ -106,8 +106,8 @@ export async function openOnServer({ id, fields, things }) {
 }
 
 async function openWith(server, classes, fill) {
-  const { openFor, putTogether } = await import('../../door/parts.ts');
-  const { noteChoice, tellPages } = await import('../../door/changes.ts');
+  const { openFor, putTogether } = await import('../../data-api/parts.ts');
+  const { noteChoice, tellPages } = await import('../../data-api/changes.ts');
   const store = memoryStore('made-up');
   const parts = putTogether({
     teacher: 'teacher',

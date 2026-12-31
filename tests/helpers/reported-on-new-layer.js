@@ -1,10 +1,10 @@
 /**
- * The same made-up classes as reported-class.js, told to the new data layer (layer/) that the live site reads through door/.
+ * The same made-up classes as reported-class.js, told to the new data layer (layer/) that the live site reads through data-api/.
  * A sample server holds the class, as Demo Mode's does, and it is opened as a teacher's own class is.
  */
-import { noteChoice } from '../../door/changes.ts';
-import { tellClassState } from '../../door/classes.ts';
-import { layer, openFor, putTogether } from '../../door/parts.ts';
+import { noteChoice } from '../../data-api/changes.ts';
+import { tellClassState } from '../../data-api/classes.ts';
+import { layer, openFor, putTogether } from '../../data-api/parts.ts';
 import { demoServer } from '../../layer/demo/server.ts';
 import { memoryStore } from '../../layer/memory-store.ts';
 import { progressIdOf } from '../../layer/progress.ts';

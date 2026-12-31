@@ -1,8 +1,7 @@
 // Hears that the server refused work a teacher added (keptWork.ts), and keeps its pages: without it they would go with
 // nothing said. Whichever page is open, so open.ts asks for it, and so does the live site as it sends what waited
-// (door/todaysWaiting.ts).
+// (data-api/todaysWaiting.ts).
 import { noteChoice } from './changes.ts';
-import './layer.ts';
 import { _workUploads, _workUploadsSave, _workWriteLanded } from '../shared/data-student-work.ts';
 import { _updateSyncIndicator } from '../shared/data-sync-status.ts';
 import type { WorkAnswer } from '../shared/work-refused-keep.ts';

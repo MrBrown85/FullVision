@@ -51,7 +51,7 @@ These hold for the teacher's phone page and the student page, added to a Home Sc
 
 For the web page, added to a Home Screen. The teachers' iPhone app has rules of its own (Notifications, the Count and Widgets, below).
 
-1. The teacher's number is To Grade. It changes while the app is closed, by push. **Since December 29 2026 it can't:** the server still counts the old tables, which get nothing new (`docs/ARCHITECTURE.md`, `door/iconCount.ts`). The icon is right only while the app is open and as it was when last closed.
+1. The teacher's number is To Grade. It changes while the app is closed, by push. **Since December 29 2026 it can't:** the server still counts the old tables, which get nothing new (`docs/ARCHITECTURE.md`, `data-api/iconCount.ts`). The icon is right only while the app is open and as it was when last closed.
 2. A notification says only a number ("4 to grade" in the ruling; "4 To Grade" in the new app), titled "FullVision". No names, no class, no title of any work.
 3. One notification at a time, at most one push to a phone every 15 minutes, and only when the count went up.
 4. Only the App Icon Count switch, in the installed app, asks for permission. Nothing asks on its own.

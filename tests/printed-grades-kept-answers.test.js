@@ -8,7 +8,7 @@ import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { readKeptPrinting, readPrintedClass } from '../data-api/printGrades.ts';
-import { readPrintedClass as readLiveClass } from '../door/printGrades.ts';
+import { readPrintedClass as readLiveClass } from '../data-api/printGrades.ts';
 import { firstChoices } from '../features/grades-print/model/choices.ts';
 import { printSheet } from '../features/grades-print/model/sheet.ts';
 import { gradesSaid } from './helpers/grades-sheet-said.js';

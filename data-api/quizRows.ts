@@ -2,7 +2,6 @@
 // same, which are right and what a row says are today's card's (teacher/quiz-card-groups.ts). Nothing here saves.
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
-import './layer.ts';
 import { isByLevel, resultTogether } from '../layer/grades/quiz.ts';
 import { spelled } from '../layer/grades/quiz-key.ts';
 import { quizBlankIds, quizBlanksForm } from '../shared/quiz-blanks.ts';

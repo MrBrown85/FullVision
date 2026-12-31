@@ -4,7 +4,6 @@
 import { readAccount } from './account.ts';
 import { onChange } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import './layer.ts';
 import { tellData } from '../shared/data-heard.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';

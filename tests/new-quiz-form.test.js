@@ -1,11 +1,11 @@
 /**
- * A save that holds grades: a quiz on the new data layer, opened on the form and saved again (door/quizForm.ts). What a
+ * A save that holds grades: a quiz on the new data layer, opened on the form and saved again (data-api/quizForm.ts). What a
  * teacher did to its questions after students answered stays: right for everyone or dropped, and the answers they counted
  * as right. The form shows none of it, so the quiz as it was kept, written out below, is the expected answer.
  */
 import './setup.js';
 import { expect, it } from 'vitest';
-import { keptFrom, madeOf } from '../door/quizForm.ts';
+import { keptFrom, madeOf } from '../data-api/quizForm.ts';
 
 const id = at => `00000000-0000-4000-8000-${String(at).padStart(12, '0')}`;
 const [COMPETENCY, PASSAGE, PICTURE] = [id(1), id(2), id(3)];

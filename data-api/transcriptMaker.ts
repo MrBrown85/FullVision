@@ -3,7 +3,6 @@
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, SoundPartId, StudentId } from './ids.ts';
 import { toPartId } from './ids.ts';
-import './layer.ts';
 import '../shared/transcribe.ts';
 import type { Cell } from './marks.ts';
 import { kept, noteChoice } from './news.ts';

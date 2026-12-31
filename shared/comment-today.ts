@@ -1,6 +1,6 @@
 // @ts-check
 /* comment-today.ts: what today's data layer has for one student's report comment (CbRead, shared/comment-source.ts), for
-   the comment engine (shared/comment-bank-engine.ts). The new data layer has its own (door/studentFacts.ts). It reads no page.
+   the comment engine (shared/comment-bank-engine.ts). The new data layer has its own (data-api/studentFacts.ts). It reads no page.
 
    Grades are read in the set of scores the Term Questionnaire uses (shared/report-scores.ts): each of the three functions
    given out always runs inside ReportScores.withReportScores, so the facts, Generate and every check made from them leave

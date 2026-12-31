@@ -2,7 +2,7 @@
 /* redraw.ts: how the phone app reaches its data. Every file that moves to the new data layer does this:
    1. Read, save and open by name from ../data-api/, and take a page's rules from ../features/<page>/model/. Import each one
       where it is used. Nothing of shared/data*.ts, and no name of it on window.
-   2. On the new database door/ answers in place of data-api/, under the same names (scripts/new-door.mjs). So ask only for
+   2. On the new database data-api/ answers in place of data-api/, under the same names (scripts/new-door.mjs). So ask only for
       what both have. Something missing is added to both, the way its neighbours are done.
    3. Keep nothing of what was read: read again each time a screen is drawn. An answer costs nothing until the data moves.
    4. A press changes its own screen in place, as it always has. It calls the save, then draws what it changed.

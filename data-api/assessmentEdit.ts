@@ -1,19 +1,13 @@
 // Changing an assessment: what the form opens with, and saving only what the teacher changed.
+import type { Fields as Opaque } from './check.ts';
 import { may } from './access.ts';
 import type { NewAssessment } from './assessmentFields.ts';
-import { readWork, storedFrom, storedPiece, writePiece } from './assessmentFields.ts';
+import { changedIn, pieceFrom, readWork, storedFrom, storedPiece, writePiece } from './assessmentFields.ts';
 import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId } from './ids.ts';
-import './layer.ts';
-import { isDibelsScored, isPointsScored, isUnlinkedTag, scoreTagIds } from '../shared/constants.ts';
-import { hasScoreOrFeedback } from '../shared/data-scoring.ts';
-import { getScores } from '../shared/data-shape-upgrades.ts';
-import { courseToday } from '../shared/data.ts';
-import { Grader } from '../shared/grader.ts';
 import { hasAll } from './newAssessment.ts';
-import { isSame } from './same.ts';
+import { layer } from './parts.ts';
+import { isShownOn, markOn } from './separate.ts';
 import { everyone } from './students.ts';
 
 export interface OpenedWork {
@@ -22,17 +16,6 @@ export interface OpenedWork {
   /** How many students have a score or feedback on it. */
   readonly scored: number;
 }
-
-/** Null when it is not in the class. */
-export const readOpened = kept((classId: ClassId, id: AssessmentId): OpenedWork | null => {
-  const work = readWork(classId, id);
-  if (!work) return null;
-  return {
-    work,
-    isDraft: Boolean(storedPiece(classId, id)?.['isDraft']),
-    scored: everyone(classId).filter(student => hasScoreOrFeedback(classId, student.id, id)).length,
-  };
-});
 
 export interface Edit {
   readonly id: AssessmentId;
@@ -43,64 +26,54 @@ export interface Edit {
   readonly assigns?: boolean;
 }
 
-/** The piece as the save would leave it: only what the form changed is changed. Null when it is gone. */
-export function editedPiece(classId: ClassId, { id, was, now, assigns }: Edit): Fields | null {
+export type Edited = 'saved' | 'not allowed' | 'not found';
+
+const GIVEN = new Set(['score', 'level', 'line', 'beyond', 'own', 'comment', 'reading']);
+
+/** How many students have a score or feedback on it. `isShown`: which parts of a mark count, those on it now if none is
+    given. */
+export const scoredOn = (
+  classId: ClassId,
+  assessmentId: AssessmentId,
+  isShown: ReturnType<typeof isShownOn> = isShownOn({ classId, assessmentId }),
+): number =>
+  everyone(classId).filter(({ id: studentId }) =>
+    Object.values(markOn({ classId, studentId, assessmentId }).parts)
+      .filter(isShown)
+      .some(({ part, put }) => GIVEN.has(part) && put !== null),
+  ).length;
+
+/** Null when it is not in the class. */
+export const readOpened = kept((classId: ClassId, id: AssessmentId): OpenedWork | null => {
+  const work = readWork(classId, id);
+  if (!work) return null;
+  return { work, isDraft: Boolean(layer().work.read(classId, id)?.isDraft), scored: scoredOn(classId, id) };
+});
+
+/** The piece as the save would leave it: only what the form changed is changed. Null when it is gone. A Draft given out
+    whose Date Assigned is already past moves to today. */
+export function editedPiece(classId: ClassId, { id, was, now, assigns }: Edit): Opaque | null {
   const before = storedPiece(classId, id);
   if (!before) return null;
-  const [old, next] = [storedFrom(classId, was), storedFrom(classId, now)];
-  const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
-  const changed = names.filter(name => !isSame(old[name], next[name]));
-  const kept = Object.entries(before).filter(([name]) => !changed.includes(name));
-  const written = changed.flatMap(name => (name in next ? [[name, next[name]] as const] : []));
-  const after: Fields = Object.fromEntries([...kept, ...written]);
-  return assigns && after['isDraft'] ? assignedToday(classId, after) : after;
+  const changed = { ...before, ...changedIn(storedFrom(classId, was), storedFrom(classId, now)) };
+  // Individual work has no rows graded for each student: made pair or group work again, it starts as its rubric does.
+  const isAlone = [before, changed].some(piece => pieceFrom(piece).way === 'alone');
+  const after = isAlone ? { ...changed, eachStudent: [] } : changed;
+  const { isDraft, assigned } = pieceFrom(after);
+  if (!assigns || !isDraft) return after;
+  const today = layer().today(classId);
+  return { ...after, isDraft: false, assigned: assigned < today ? today : assigned };
 }
 
-/** A Draft given out: a Date Assigned already past moves to today, and one ahead is kept. */
-function assignedToday(classId: ClassId, draft: Fields): Fields {
-  const { isDraft: _isDraft, ...piece } = draft;
-  const today = courseToday(classId);
-  const assigned = textOf(piece['dateAssigned']) || textOf(piece['date']);
-  return assigned.slice(0, 10) < today ? { ...piece, date: today, dateAssigned: today } : piece;
-}
-
-export type Edited = 'saved' | 'not allowed' | 'not found';
+/** Writes a piece in place of what it was. The levels that go with it are the layer's to carry. */
+export const writeEdited = (classId: ClassId, id: AssessmentId, _before: Opaque, after: Opaque): void =>
+  writePiece(classId, id, after);
 
 /** Saves it. The teacher has already been asked about any grade it moves (gradeMoves.ts). */
 export function saveEdit(classId: ClassId, edit: Edit): Edited {
   if (!may(classId, 'edit')) return 'not allowed';
-  const before = storedPiece(classId, edit.id);
   const after = editedPiece(classId, edit);
-  if (!before || !after || !hasAll(classId, edit.now)) return 'not found';
-  const held = structuredClone(before);
-  if (!isSame(held, after)) {
-    const { successCriteria: _old, ...written } = after;
-    writeEdited(classId, edit.id, held, written);
-  }
+  if (!after || !hasAll(classId, edit.now)) return 'not found';
+  writePiece(classId, edit.id, after);
   return 'saved';
-}
-
-/** Writes a piece in place of what it was, with the levels that go with it. */
-export function writeEdited(classId: ClassId, id: AssessmentId, before: Fields, after: Fields): void {
-  writePiece(classId, id, after);
-  carryOverall(classId, before, after);
-}
-
-/** Work graded with one Overall level, then given competencies: a leftover Overall counts for nothing (calc.ts), so each
-    student's goes on every one of them not yet scored. The Overall stays, for if they are taken off again. */
-function carryOverall(classId: ClassId, before: Fields, after: Fields): void {
-  if (after['rubricId'] || isPointsScored(after) || isDibelsScored(after)) return;
-  const rowsOf = (piece: Fields) => listOf(scoreTagIds(piece, classId)).map(textOf);
-  const [wasOn, rows] = [rowsOf(before)[0], rowsOf(after)];
-  if (!wasOn || !isUnlinkedTag(wasOn) || !rows[0] || isUnlinkedTag(rows[0])) return;
-  const id = textOf(after['id']);
-  for (const [studentId, entries] of Object.entries(fieldsOf(getScores(classId)))) {
-    const own = listOf(entries)
-      .map(fieldsOf)
-      .filter(entry => entry['assessmentId'] === id);
-    const overall = own.find(entry => isUnlinkedTag(textOf(entry['tagId'])) && Number(entry['score']) > 0);
-    if (!overall) continue;
-    for (const row of rows.filter(tag => !own.some(entry => entry['tagId'] === tag)))
-      Grader.carryOverall(classId, studentId, id, row, overall);
-  }
 }

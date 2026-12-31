@@ -15,7 +15,7 @@ import { isDraftOf, sentAs } from './small.js';
 import { todayFrom } from './to-today.js';
 
 const OWN = 'demo';
-const sample = JSON.parse(readFileSync(resolve('door/sampleClass.json'), 'utf8'));
+const sample = JSON.parse(readFileSync(resolve('data-api/sampleClass.json'), 'utf8'));
 const OLD_NAMES =
   /window\s*\.(?:get[A-Z]|save[A-Z]|COURSES|_classReflections|_studentFeedbackDraft|sendStudentRevision|setAssignmentStatus)|\bsaveQuickObs\(/;
 const TODAYS = new RegExp(`gb-|localStorage|${OLD_NAMES.source}`);

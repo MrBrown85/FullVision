@@ -1,6 +1,6 @@
 /**
  * A change to work that is in another class too, made there as well, on the new layer the live site runs on
- * (data-api/linkedCopies.ts over door/linkedParts.ts): only what the copy still had the same is changed, categories,
+ * (data-api/linkedCopies.ts over data-api/linkedParts.ts): only what the copy still had the same is changed, categories,
  * rubrics, units and competencies go by name, the copy's own changes stay, only the change is sent, and its students'
  * grades follow, in all three grading styles. The answers are the old computer app's, recorded before it was deleted
  * (Dec 29, 2026): fixtures/old-answers/linked-copies.json. linked-copies-kept-answers.test.js holds the old layer to them.
@@ -63,9 +63,9 @@ beforeAll(async () => {
   copies = await import('../data-api/linkedCopies.ts');
   door = {
     ...(await import('./helpers/kept-class-on-door.js')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/grades.ts')),
-    ...(await import('../door/classes.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/grades.ts')),
+    ...(await import('../data-api/classes.ts')),
   };
 });
 beforeEach(() => vi.useFakeTimers({ now: new Date(kept.now), toFake: ['Date'] }));

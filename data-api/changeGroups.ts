@@ -1,18 +1,12 @@
 // The pairs or groups on a piece of work, changed after it is made. A student whose grading has started stays with their
-// group: the data layer holds them there too (shared/team-groups.ts).
+// group (layer/teams.ts).
+import { planned } from '../layer/teams.ts';
 import { may } from './access.ts';
-import { kept, noteChoice } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import { RecordingData } from '../shared/data-recordings.ts';
-import { getStudentSubmission, studentWorkGradingStarted } from '../shared/data-student-work.ts';
-import { changeTeams, joinedTeams, teamsMade } from '../shared/data-teams.ts';
 import { readGivenTo } from './blocks.ts';
-import './groupsAsking.ts';
-import { pieceOf } from './piece.ts';
-import './recordings.ts';
+import { kept } from './changes.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { ownWork } from './ownWork.ts';
+import { layer } from './parts.ts';
 
 /** What one student has put on the work. */
 export interface OwnWork {
@@ -24,6 +18,7 @@ export interface OwnWork {
 }
 
 export type TeamWay = 'individual' | 'pair' | 'group';
+
 export type Teams = readonly (readonly StudentId[])[];
 
 export interface TeamWork {
@@ -37,58 +32,50 @@ export interface TeamWork {
   readonly made: readonly { readonly team: string; readonly studentIds: readonly StudentId[] }[];
 }
 
-const idsOf = (list: unknown): readonly StudentId[] => listOf(list).map(toStudentId);
-
-function ownWork(classId: ClassId, id: AssessmentId, studentId: StudentId): OwnWork {
-  const sent = fieldsOf(getStudentSubmission(classId, studentId, id));
-  const isOwn = sent['enrollment_id'] === studentId; // a group's shows for each of its members
-  const parts = listOf(fieldsOf(RecordingData.of(classId, id, studentId))['parts']).map(fieldsOf);
-  return {
-    isGraded: Boolean(studentWorkGradingStarted(classId, studentId, id)),
-    photos: isOwn ? listOf(sent['files']).length : 0,
-    hasWriting: isOwn && Boolean(sent['writing']),
-    parts: parts.filter(({ by }) => by === studentId).length,
-  };
-}
-
 /** Null when the work is gone, or is a Draft. */
 export const readTeamWork = kept((classId: ClassId, id: AssessmentId): TeamWork | null => {
-  const made = listOf(teamsMade(classId, id)).map(fieldsOf); // Demo Mode puts them on the work as they are first read
-  const piece = pieceOf(classId, id);
-  if (!piece) return null;
-  const { collaboration } = piece;
-  const way = collaboration === 'pair' || collaboration === 'group' ? collaboration : 'individual';
+  const { teams, work } = layer();
+  const piece = work.read(classId, id);
+  if (!piece || piece.isDraft) return null;
   const studentIds = readGivenTo(classId, id);
-  const lists = way === 'individual' ? [] : listOf(piece[way === 'pair' ? 'pairs' : 'groups']);
+  const groups = teams
+    .on(classId, id)
+    .map(({ members }) => members.filter(each => studentIds.includes(each)))
+    .filter(({ length }) => length > 0);
+  const made = teams.list(classId).filter(each => each.work === id && each.members.length > 1);
+  const isAlone = piece.way === 'alone' && !made.length;
   return {
-    title: textOf(piece['title']),
-    way,
-    teams: lists.map(list => idsOf(list).filter(each => studentIds.includes(each))).filter(team => team.length > 0),
+    title: piece.title,
+    // A group students made is one of the piece's groups like any other.
+    way: isAlone ? 'individual' : piece.way === 'pair' && !made.length ? 'pair' : 'group',
+    teams: isAlone ? [] : groups,
     studentIds,
     own: Object.fromEntries(studentIds.map(each => [each, ownWork(classId, id, each)])),
-    made: made.map(team => ({ team: textOf(team['id']), studentIds: idsOf(team['members']) })),
+    made: made.map(({ id: team, members }) => ({ team, studentIds: members })),
   };
 });
 
-const asLists = (teams: Teams): string[][] => teams.map(team => [...team]);
-
 /** The students of each new group who had each started on their own: a save joins their work, in this order. */
 export function readJoined({ teams, own }: TeamWork, asked: Teams): Teams {
-  const started = (id: string): boolean => {
-    const did = own[toStudentId(id)];
+  const hasStarted = (id: StudentId): boolean => {
+    const did = own[id];
     return did !== undefined && (did.photos > 0 || did.hasWriting || did.parts > 0);
   };
-  const isGraded = (id: string) => own[toStudentId(id)]?.isGraded ?? false;
-  return joinedTeams(asLists(teams), asLists(asked), isGraded, started).map(idsOf);
+  const { groups } = planned(teams, asked, id => own[id]?.isGraded ?? false);
+  const wasIn = (id: StudentId) => teams.find(team => team.includes(id));
+  return groups
+    .map(group => group.filter(hasStarted))
+    .filter(([first, ...rest]) => first && rest.some(id => !wasIn(id) || wasIn(id) !== wasIn(first)));
 }
 
 /** A group of one is no group. False when it couldn't be saved. */
 export async function saveTeams(classId: ClassId, id: AssessmentId, teams: Teams): Promise<boolean> {
-  if (!may(classId, 'edit')) return false;
-  const saved = await changeTeams(classId, id, asLists(teams.filter(({ length }) => length > 1))).then(
-    () => true,
-    () => false,
-  );
-  noteChoice();
-  return saved;
+  const isSaved =
+    may(classId, 'edit') &&
+    layer().teams.regroup(
+      classId,
+      id,
+      teams.filter(({ length }) => length > 1),
+    );
+  return Promise.resolve(Boolean(isSaved));
 }

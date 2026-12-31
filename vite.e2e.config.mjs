@@ -3,7 +3,7 @@
 import { resolve } from 'node:path';
 import app from './vite.app.config.mjs';
 
-const DEMO = resolve(import.meta.dirname, 'door/demo.ts');
+const DEMO = resolve(import.meta.dirname, 'data-api/demo.ts');
 const BEFORE = "    if ('arrived' in entry)";
 const takesSent = {
   name: 'fv-tests-take-sent',
@@ -11,7 +11,8 @@ const takesSent = {
   /** @param {string} code @param {string} id */
   transform(code, id) {
     if (id.split('?')[0] !== DEMO) return null;
-    if (code.split(BEFORE).length !== 2) throw new Error('vite.e2e.config.mjs: door/demo.ts has changed; mend BEFORE');
+    if (code.split(BEFORE).length !== 2)
+      throw new Error('vite.e2e.config.mjs: data-api/demo.ts has changed; mend BEFORE');
     return code.replace(
       BEFORE,
       `    if ('took' in entry) return void this.#server.take(classId, entry.took);\n${BEFORE}`,

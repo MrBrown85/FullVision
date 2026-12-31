@@ -350,7 +350,7 @@ import type { Within } from './auth-check.ts';
 
   /**
    * Signs out the current user, takes everything of theirs off this device, and opens the sign-in page. What waits to be
-   * sent goes too, so whoever calls this has asked first (door/account.ts).
+   * sent goes too, so whoever calls this has asked first (data-api/account.ts).
    **/
   window.signOut = async function (opts?: { redirect?: string }): Promise<void> {
     const sb = getSupabase();

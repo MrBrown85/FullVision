@@ -1,6 +1,6 @@
 /**
  * Grades: Download Records, the copy a teacher keeps of a withdrawn student before deleting them for good
- * (door/withdrawnRecords.ts), says each score as the Gradebook does. On the live layer; the old app's was
+ * (data-api/withdrawnRecords.ts), says each score as the Gradebook does. On the live layer; the old app's was
  * tests/withdrawn-records-download.test.js. The scores are written out by hand.
  */
 import { beforeAll, expect, it } from 'vitest';

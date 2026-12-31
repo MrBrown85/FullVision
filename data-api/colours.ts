@@ -1,5 +1,4 @@
 // The colours a competency, a folder, a course or a module can have.
-import './layer.ts';
 import { SUBJECT_COLOURS, _AVATAR_COLORS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
 import { MODULE_COLOURS } from '../shared/module-colours.ts';

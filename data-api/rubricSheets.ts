@@ -1,31 +1,20 @@
-// What a printed rubric or score sheet shows (teacher/rubric-print.ts). It is handed to students, so in a class that holds
-// grades it has returned grades only: every read runs in the reports' own set of scores (shared/report-scores.ts).
-import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
-import {
-  assessmentCellValue,
-  courseGradeMode,
-  formatPointsPercent,
-  getAssessmentOverallScore,
-  levelWord,
-  pieceTotal,
-  studentMarkText,
-} from '../shared/calc.ts';
-import { formatPoints, isCompletionScored, normalizeScoreMod, rubricCriterionScoreKeys } from '../shared/constants.ts';
+// What a printed rubric or score sheet shows, for each student and blank.
+import { outOfFor } from '../layer/grades/piece.ts';
+import { pointsPercent } from '../layer/grades/scale.ts';
+import { forStudents, percentText, pointsText } from '../layer/grades/words.ts';
 import { courseDisplayName } from '../shared/data-courses-terms.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import { sortStudents } from '../shared/data-shape-upgrades.ts';
 import { formatDate, printedStudentName } from '../shared/data-utilities.ts';
-import { COURSES } from '../shared/data.ts';
-import { ReportScores } from '../shared/report-scores.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
-import { pieceOf } from './piece.ts';
-import type { SheetRow, SheetRows, SheetRubric, ShownOn } from './rubricShown.ts';
-import { bareRow, levelsOf, ownRubric, rowsOf, rubricOn, shapeOf } from './rubricShown.ts';
+import { kept } from './changes.ts';
+import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';
+import type { Cell } from './marks.ts';
+import { layer } from './parts.ts';
+import type { Marked, Worked } from './sheetMarks.ts';
+import { feedbackOf, handed, markedOn, statusOf, workedOut } from './sheetMarks.ts';
+import type { Shown } from './sheetRubric.ts';
+import { bareRow, ownRubric, rubricOn, shapeOf } from './sheetRubric.ts';
+import { everyone } from './students.ts';
+import type { SheetRow, SheetRubric } from './rubricShown.ts';
 
 /** preferred: the Preferred Name. The last name always follows. */
 export type NameOnSheet = 'preferred' | 'first';
@@ -55,201 +44,63 @@ export interface Sheet {
   readonly isScored: boolean;
 }
 
-/** Asks `read` in the set of scores a handout has. */
-export const asHandout = <Args extends (string | readonly string[])[], T>(read: (...args: Args) => T) =>
-  kept((...args: Args): T => {
-    // Set before it is given back: the reports' own runner is not typed for the door.
-    let answer: readonly T[] = [];
-    ReportScores.withReportScores('handout', () => {
-      answer = [read(...args)];
-    });
-    const [first] = answer;
-    if (first === undefined) throw new Error('No sheet was read.');
-    return first;
-  });
-
-interface Given {
-  readonly level: number;
-  readonly mod: number;
-  readonly isMixed: boolean;
-}
-
-export const entriesOf = (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): readonly Fields[] =>
-  listOf(ReportScores.entries(classId, studentId))
-    .map(fieldsOf)
-    .filter(entry => entry['assessmentId'] === assessmentId);
-
-/** Competencies at one level give that level. Those that differ give the lowest, with no + or −. */
-export function givenOn(row: Fields, entries: readonly Fields[]): Given {
-  const found = listOf(rubricCriterionScoreKeys(row)).flatMap(id => {
-    const entry = entries.find(({ tagId }) => tagId === id);
-    const level = numberOf(entry?.['score']) ?? 0;
-    return level > 0 ? { level, mod: normalizeScoreMod(level, entry?.['mod'], true) } : [];
-  });
-  const [first] = found;
-  if (!first) return { level: 0, mod: 0, isMixed: false };
-  if (found.some(({ level }) => level !== first.level))
-    return { level: Math.min(...found.map(({ level }) => level)), mod: 0, isMixed: true };
-  return { ...first, mod: found.every(({ mod }) => mod === first.mod) ? first.mod : 0, isMixed: false };
-}
-
-const plusMinus = (mod: number): string => (mod > 0 ? '+' : mod < 0 ? '−' : '');
-
-interface Whose {
-  readonly studentId: StudentId;
-  readonly assessmentId: AssessmentId;
-}
-
-/** On pair or group work, a student's own line follows the group's comment. */
-function commentsOn(classId: ClassId, { studentId, assessmentId }: Whose, rows: SheetRows, row: Fields) {
-  const criterion = { id: textOf(row['id']), tagIds: listOf(row['tagIds']).map(textOf) };
-  if (rows === 'overall') return { comment: '', beyond: '' };
-  if (rows === 'competencies')
-    return { comment: textOf(ReportScores.getTagComment(classId, studentId, assessmentId, criterion.id)), beyond: '' };
-  const said = [
-    ReportScores.getRubricCriterionComment(classId, studentId, assessmentId, criterion),
-    ReportScores.getRubricCriterionOwn(classId, studentId, assessmentId, criterion),
-  ];
-  return {
-    comment: said.map(textOf).filter(Boolean).join(' '),
-    beyond: textOf(ReportScores.getRubricCriterionBeyond(classId, studentId, assessmentId, criterion)),
-  };
-}
-
-/** Everything a rubric sheet is made of, as it was worked out: the printed mark's fingerprint needs it (rubricPrints.ts). */
-export interface Worked {
-  readonly rows: readonly (Given & { readonly row: SheetRow })[];
-  /** The work's own level. Null for none. */
-  readonly value: number | null;
-  readonly ticked: readonly string[];
-  readonly feedback: string;
-  readonly status: string;
-}
-
-function workedOut(about: ShownOn, whose: Whose): Worked {
-  const { classId, rubric, levels } = about;
-  const { studentId, assessmentId } = whose;
-  const entries = entriesOf(classId, studentId, assessmentId);
-  const ticked = listOf(ReportScores.getRubricCheckIds(classId, studentId, assessmentId)).map(textOf);
-  const rows = listOf(rubric['criteria']).map(each => {
-    const row = fieldsOf(each);
-    const given = givenOn(row, entries);
-    const isOwn = RubricScale.has(rubric);
-    const key = given.level && isOwn ? RubricScale.fromStored(rubric, given.level, given.mod) : given.level;
-    const level = levels.find(at => at.key === key);
-    const sign = isOwn ? '' : plusMinus(normalizeScoreMod(given.level, given.mod));
-    return {
-      ...given,
-      row: {
-        ...bareRow(about, row, ticked),
-        ...commentsOn(classId, whose, rowsOf(rubric), row),
-        key,
-        given: level ? [isOwn ? RubricScale.label(rubric, key) : level.name, sign].filter(Boolean).join(' ') : '',
-        mark: key ? `✓${sign}` : '',
-      },
-    };
-  });
-  const isScored = rows.some(({ level }) => level > 0);
-  const value = isScored ? numberOf(getAssessmentOverallScore(classId, studentId, assessmentId)) : null;
-  return {
-    rows,
-    value: value && value > 0 ? value : null,
-    ticked,
-    feedback: feedbackOf(entries),
-    status: statusOf(classId, whose),
-  };
-}
-
-/** The Overall Comment, a line for each paragraph. */
-const feedbackOf = (entries: readonly Fields[]): string =>
-  textOf(entries.find(({ note }) => note)?.['note'])
-    .split('\n')
-    .map(line => line.trim())
-    .filter(Boolean)
-    .join('\n');
-
-const STATUSES: Fields = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
-const statusOf = (classId: ClassId, { studentId, assessmentId }: Whose): string =>
-  textOf(STATUSES[textOf(ReportScores.getAssignmentStatus(classId, studentId, assessmentId))]);
-
-/** The rubric's rows as one student has them. Null for work with no levels. */
-export function readWorked(classId: ClassId, assessmentId: AssessmentId, studentId: StudentId): Worked | null {
-  const rubric = rubricOn(classId, pieceOf(classId, assessmentId));
-  if (!rubric) return null;
-  const about = { classId, rubric, levels: levelsOf(classId, rubric) };
-  return workedOut(about, { studentId, assessmentId });
-}
-
-/** As the gradebook's box shows it in a Letter class, and as a proficiency everywhere else: never a number out of 4. A
-    rubric with its own levels and one row puts its own first. */
-function rubricMark(
-  { classId, rubric }: ShownOn,
-  { value, rows }: Worked,
-  piece: Fields,
-  studentId: StudentId,
-): SheetMark | null {
-  if (value === null) return null;
-  const { text, percentText } = fieldsOf(assessmentCellValue(classId, studentId, piece));
-  const isLetter = courseGradeMode(classId) === 'letter';
-  const mark = isLetter
-    ? { text: textOf(text), word: textOf(levelWord(classId, value)) }
-    : { text: textOf(studentMarkText(classId, value, textOf(percentText))), word: '' };
+/** As a student reads it, and never a number out of 4. A rubric with its own levels and one row puts its own first. */
+function rubricMark(rubric: Shown, { rows, value }: Worked, { of, cell }: Marked): Sheet['mark'] {
+  if (value === null || cell.kind !== 'level') return null;
+  const words = forStudents.mark(of, value, cell.percent);
   const [only] = rows;
   const isOwn = rows.length === 1 && RubricScale.has(rubric) && only !== undefined && only.row.key > 0;
-  return isOwn && mark.text ? { text: only.row.given, word: mark.text } : mark;
+  return isOwn ? { text: only.row.given, word: words } : { text: words, word: '' };
 }
 
-function scoreMark(classId: ClassId, piece: Fields, { studentId, assessmentId }: Whose): SheetMark | null {
-  if (isCompletionScored(piece)) {
-    const mark: unknown = ReportScores.getCompletionMark(classId, studentId, assessmentId);
-    return mark ? { text: mark === 'complete' ? 'Complete' : 'Incomplete', word: '' } : null;
-  }
-  const points = numberOf(ReportScores.getPointsScore(classId, studentId, assessmentId));
-  if (points === null) return null;
-  const most = numberOf(pieceTotal(piece)) ?? 0;
-  if (most <= 0) return { text: textOf(formatPoints(points)), word: '' };
-  return {
-    text: `${textOf(formatPoints(points))} / ${textOf(formatPoints(most))}`,
-    word: textOf(formatPointsPercent(points, most)),
-  };
+function scoreMark({ piece, marked }: Marked): Sheet['mark'] {
+  const { score } = marked;
+  if (score === null) return null;
+  if (piece.scoring === 'complete') return { text: score ? 'Complete' : 'Incomplete', word: '' };
+  const outOf = outOfFor(piece, marked);
+  if (outOf <= 0) return { text: pointsText(score), word: '' };
+  return { text: `${pointsText(score)} / ${pointsText(outOf)}`, word: percentText(pointsPercent(score, outOf)) };
 }
 
-export const dateOf = (piece: Fields | null): string => textOf(piece && formatDate(textOf(piece['date'])));
+function dateOf(classId: ClassId, assessmentId: AssessmentId): string {
+  const day = layer().work.read(classId, assessmentId)?.assigned;
+  return day ? formatDate(day) : '';
+}
 
-const aboutLine = (classId: ClassId, piece: Fields | null): string =>
-  [courseDisplayName(fieldsOf(COURSES)[classId] ?? {}), textOf(piece?.['title']), dateOf(piece)]
-    .map(textOf)
+/** "Science 8 · Lab Report · Oct 10, 2026" */
+const aboutLine = (classId: ClassId, assessmentId: AssessmentId | null): string =>
+  [
+    courseDisplayName(layer().things.read(classId, 'class', classId)),
+    assessmentId && layer().work.read(classId, assessmentId)?.title,
+    assessmentId && dateOf(classId, assessmentId),
+  ]
     .filter(Boolean)
     .join(' · ');
 
-export const roster = (classId: ClassId): readonly Fields[] =>
-  listOf(sortStudents([...listOf(getStudents(classId))], 'lastName')).map(fieldsOf);
+const descriptionOf = (classId: ClassId, assessmentId: AssessmentId): string =>
+  (layer().work.read(classId, assessmentId)?.description ?? '').trim();
 
-function sheetOf(classId: ClassId, assessmentId: AssessmentId, student: Fields, name: string): Sheet | null {
-  const piece = pieceOf(classId, assessmentId);
-  if (!piece) return null;
-  const whose = { studentId: toStudentId(student['id']), assessmentId };
+function sheetOf(cell: Cell, name: string): Sheet | null {
+  const { classId, studentId, assessmentId } = cell;
+  const marked = markedOn(cell);
+  if (!marked) return null;
   const top = {
-    key: whose.studentId,
-    student: textOf(printedStudentName(student, name)),
-    about: aboutLine(classId, piece),
-    description: textOf(piece['description']).trim(),
+    key: studentId,
+    student: name,
+    about: aboutLine(classId, assessmentId),
+    description: descriptionOf(classId, assessmentId),
   };
-  const rubric = rubricOn(classId, pieceOf(classId, assessmentId));
+  const rubric = rubricOn(classId, assessmentId);
   if (!rubric) {
-    const mark = scoreMark(classId, piece, whose);
-    const feedback = feedbackOf(entriesOf(classId, whose.studentId, assessmentId));
-    const status = statusOf(classId, whose);
+    const [mark, status, feedback] = [scoreMark(marked), statusOf(marked.marked), feedbackOf(handed(cell))];
     return { ...top, rubric: null, rows: [], mark, status, feedback, isScored: mark !== null };
   }
-  const shape = shapeOf(classId, rubric);
-  const about = { classId, rubric, levels: shape.levels };
-  const worked = workedOut(about, whose);
+  const worked = workedOut(cell, rubric, marked);
   return {
     ...top,
-    rubric: shape,
+    rubric: shapeOf(classId, rubric),
     rows: worked.rows.map(({ row }) => row),
-    mark: rubricMark(about, worked, piece, whose.studentId),
+    mark: rubricMark(rubric, worked, marked),
     status: worked.status,
     feedback: worked.feedback,
     isScored: worked.rows.some(({ level }) => level > 0),
@@ -257,42 +108,41 @@ function sheetOf(classId: ClassId, assessmentId: AssessmentId, student: Fields, 
 }
 
 /** Each student's sheet, by last name. `name` is preferred or first. */
-export const readSheets = asHandout(
+export const readSheets = kept(
   (
     classId: ClassId,
     assessmentId: AssessmentId,
     studentIds: readonly StudentId[],
     name: NameOnSheet,
   ): readonly Sheet[] => {
-    return roster(classId)
-      .filter(({ id }) => studentIds.includes(toStudentId(id)))
-      .flatMap(student => sheetOf(classId, assessmentId, student, name) ?? []);
+    const students = layer().students.list(classId);
+    return everyone(classId).flatMap(({ id: studentId }) => {
+      const student = studentIds.includes(studentId) && students.find(({ id }) => id === studentId);
+      return (student && sheetOf({ classId, studentId, assessmentId }, printedStudentName(student, name))) || [];
+    });
   },
 );
 
-function blankOf(classId: ClassId, rubric: Fields | null, piece: Fields | null): Sheet | null {
+function blankOf(classId: ClassId, rubric: Shown | null, assessmentId: AssessmentId | null): Sheet | null {
   if (!rubric) return null;
-  const shape = shapeOf(classId, rubric);
-  const on = { classId, rubric, levels: shape.levels };
   return {
     key: 'blank',
     student: '',
-    about: aboutLine(classId, piece),
-    rubric: shape,
-    rows: listOf(rubric['criteria']).map(row => bareRow(on, fieldsOf(row), [])),
+    about: aboutLine(classId, assessmentId),
+    rubric: shapeOf(classId, rubric),
+    rows: rubric.rows.map(row => bareRow(classId, rubric, row, [])),
     mark: null,
     status: '',
-    description: textOf(piece?.['description']).trim(),
+    description: assessmentId ? descriptionOf(classId, assessmentId) : '',
     feedback: '',
     isScored: false,
   };
 }
 
 /** The work's rubric with a line for a name and nothing marked. */
-export const readBlankSheet = kept((classId: ClassId, assessmentId: AssessmentId): Sheet | null => {
-  const piece = pieceOf(classId, assessmentId);
-  return blankOf(classId, rubricOn(classId, piece), piece);
-});
+export const readBlankSheet = kept((classId: ClassId, assessmentId: AssessmentId): Sheet | null =>
+  blankOf(classId, rubricOn(classId, assessmentId), assessmentId),
+);
 
 /** The same for a rubric by itself. */
 export const readBlankRubric = kept((classId: ClassId, rubricId: RubricId): Sheet | null =>

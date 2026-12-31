@@ -3,7 +3,6 @@
 import { readToday } from './classObservations.ts';
 import { readTerms } from './classes.ts';
 import type { ClassId } from './ids.ts';
-import './layer.ts';
 import { parseLocalDate } from '../shared/data-utilities.ts';
 
 /** Comments were saved as HTML once. A new line for each block, no tags. As plainComment

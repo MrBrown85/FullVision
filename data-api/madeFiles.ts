@@ -3,7 +3,6 @@
 import { may } from './access.ts';
 import { noteChoice } from './changes.ts';
 import { fieldsOf, textOf } from './check.ts';
-import './layer.ts';
 import type { AddWorkPrepared } from '../shared/add-work-files.ts';
 import '../shared/photo-shrink.ts'; // why a file is refused
 import { STUDENT_WORK_MAX_PAGES } from '../shared/data-student-work.ts';

@@ -20,10 +20,10 @@ beforeAll(async () => {
   useDoor();
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../data-api/changes.ts')),
     ...(await import('../data-api/cards.ts')),
-    ...(await import('../door/session.ts')),
+    ...(await import('../data-api/session.ts')),
   };
 });
 afterAll(() => vi.useRealTimers());

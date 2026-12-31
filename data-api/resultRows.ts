@@ -1,23 +1,19 @@
 // A piece of work's results on each thing it is marked on: a row for each criterion of its rubric, or each competency.
+import { averageLevelText } from '../layer/grades/column.ts';
+import type { RowResult } from '../layer/grades/results.ts';
+import { byCompetency, byRow } from '../layer/grades/results.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { Shown } from './grades.ts';
+import { onPiece, WHOLE } from './classGrades.ts';
+import { shortHeadingOf } from './competencyNames.ts';
 import type { AssessmentId, ClassId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
-import './layer.ts';
-import {
-  classCompetencyGrid,
-  classRubricGrid,
-  formatColumnAverageLevel,
-  levelBands,
-  roundLevel,
-} from '../shared/calc.ts';
-import { getTagById } from '../shared/data-learning-map.ts';
-import { _isUuid } from '../shared/data-utilities.ts';
-import { pieceOf } from './piece.ts';
+import { idsIn } from './overall.ts';
+import { layer } from './parts.ts';
 import type { LevelCount } from './results.ts';
-import { idsOf } from './results.ts';
-import { everyone } from './students.ts';
+import { levelsInOrder } from './results.ts';
+import type { Shown } from './grades.ts';
 
 export type ResultsBy = 'rubric' | 'competency';
 
@@ -31,38 +27,37 @@ export interface ResultRow {
   readonly average: Shown;
 }
 
-/** A competency's code, then its name. A long random id is never shown. */
-function competencyName(classId: ClassId, id: string): string {
-  const tag = fieldsOf(getTagById(classId, id));
-  const own = textOf(tag['id']);
-  const code = textOf(tag['code']) || (_isUuid(own) ? '' : own);
-  const name = textOf(tag['shortName']) || textOf(tag['label']) || textOf(tag['text']);
-  return (code !== name ? [code, name] : [code]).filter(Boolean).join(' ');
-}
+type Result = RowResult & ReturnType<typeof byRow>[number];
 
-function averageOf(classId: ClassId, avg: number | null, percent: number): Shown {
-  if (!avg) return { text: '', level: 0 };
-  return {
-    text: textOf(formatColumnAverageLevel(classId, avg, percent)),
-    level: Math.min(4, Math.max(1, roundLevel(avg))),
-  };
+type OnCompetency = ReturnType<typeof byCompetency>[number];
+
+/** A competency's code, then its name; or the criterion's name. */
+function nameOf(classId: ClassId, assessmentId: AssessmentId, row: Result | OnCompetency): string {
+  if ('row' in row) {
+    const { rows = [] } = readAssessment(classId, assessmentId) ?? {};
+    return rows.find(({ id }) => id === (row.row || WHOLE))?.name ?? 'Criterion';
+  }
+  const competency = layer().things.read(classId, 'competency', row.competency);
+  return [...new Set(competency ? [competency.code, shortHeadingOf(competency)] : [])].filter(Boolean).join(' ');
 }
 
 /** Empty when the work isn't marked that way. */
 export const readResultRows = kept(
-  (classId: ClassId, assessmentId: AssessmentId, by: ResultsBy): readonly ResultRow[] => {
-    const [students, piece] = [everyone(classId), pieceOf(classId, assessmentId) ?? {}];
-    const read = by === 'rubric' ? classRubricGrid : classCompetencyGrid;
-    return listOf(read(classId, students, piece)?.rows).map(value => {
-      const row = fieldsOf(value);
-      const [id, ids] = [textOf(row['id']), fieldsOf(row['ids'])];
-      const isCriterion = row['kind'] === 'criterion';
-      return {
-        id: toRowId(id),
-        name: isCriterion ? textOf(row['name']) || 'Criterion' : competencyName(classId, id) || id,
-        levels: levelBands(classId).map(({ level, label }) => ({ level, name: label, students: idsOf(ids[level]) })),
-        average: averageOf(classId, numberOf(row['avg']), numberOf(row['percent']) ?? 0),
-      };
-    });
-  },
+  (classId: ClassId, assessmentId: AssessmentId, by: ResultsBy): readonly ResultRow[] =>
+    onPiece(classId, assessmentId, [], (grades, piece) => {
+      const read = by === 'rubric' ? byRow : byCompetency;
+      return read(grades, idsIn(classId), piece).map(row => ({
+        id: toRowId('row' in row ? row.row : row.competency),
+        name: nameOf(classId, assessmentId, row),
+        levels: levelsInOrder(classId).map(({ level, name }) => ({
+          level,
+          name,
+          students: row.each.flatMap(each => (each.level === level ? [each.student] : [])),
+        })),
+        average:
+          row.average !== null
+            ? { text: averageLevelText(grades.of, row.average, row.percent), level: levelRead(row.average) }
+            : { text: '', level: 0 },
+      }));
+    }),
 );

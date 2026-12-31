@@ -1,19 +1,25 @@
-// Who is signed in, and signing out.
-import { noteChoice } from './changes.ts';
-import { fieldsOf, textOf } from './check.ts';
-import type { ClassId } from './ids.ts';
-import './layer.ts';
-import { ClassCopies } from '../shared/class-copies.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { _removeLocalKeys } from '../shared/data-landing.ts';
-import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
-import { session } from '../shared/session-calls.ts';
-import { formatDeletionDeadline } from '../shared/sign-in.ts';
-import { deleteForGood } from './deletedObservation.ts';
+// Who is signed in, and signing out: what this device keeps goes with them.
 import { sendHeld } from './heldSave.ts';
-import { openFullVision } from './open.ts';
+import { forgetAccount } from '../layer/browser-store.ts';
+import { fieldsOf, textOf } from './check.ts';
+import { deleteForGood } from './deletedObservation.ts';
+import { forgetCount } from './iconCount.ts';
+import { isDemo, openFullVision } from './open.ts';
+import { layer } from './parts.ts';
+import { sendReports } from './report.ts';
 import { takeBackNow } from './returns.ts';
+import { countWaiting } from './saving.ts';
+import { filesSent, sendNow, stopSending } from './sending.ts';
+import { session } from './session.ts';
+import { countUnsent } from './signIn.ts';
+import { noteChoice } from './changes.ts';
+import type { ClassId } from './ids.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
+import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { formatDeletionDeadline } from '../shared/sign-in.ts';
+
+// Not today's, which takes the photos still waiting for today's tables too.
+export { forgetClasses } from '../layer/browser-store.ts';
 
 interface Account {
   readonly name: string;
@@ -39,7 +45,7 @@ export async function openSignedIn(): Promise<ClassId | null> {
     once. */
 async function savedAccount(): Promise<Account | null> {
   try {
-    const saved = v2Queue.savedUser();
+    const saved = session.saved();
     if (fieldsOf(saved)['email']) return accountOf(saved);
     return accountOf((await session.client()?.auth.getSession())?.data.session?.user);
   } catch {
@@ -72,16 +78,6 @@ export const readAccount = (): Account | null => account;
 /** The teacher's name. Null in Demo Mode. */
 export const readTeacherName = (): string | null => account?.name ?? null;
 
-/** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
-export async function signOut(force: boolean): Promise<string | null> {
-  deleteForGood();
-  sendHeld();
-  if (inDemoMode()) return leaveDemo('/login.html', force);
-  takeBackNow();
-  await session.signOut();
-  return null;
-}
-
 /** What signing out now would lose. Null when that is nothing. */
 export function unsentWords(unsent: number): string | null {
   if (!unsent) return null;
@@ -90,8 +86,12 @@ export function unsentWords(unsent: number): string | null {
     : `${unsent} changes haven’t reached the server yet. If you sign out now, they will be lost.`;
 }
 
-/** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. */
-export async function leaveDemo(address: string, _force: boolean): Promise<string | null> {
+/** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. A teacher can have come
+    into Demo Mode still signed in, and leaving signs them out: the sign-in page would send them straight back. */
+export async function leaveDemo(address: string, force: boolean): Promise<string | null> {
+  const unsent = force ? 0 : await countUnsent();
+  if (unsent === 1) return '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.';
+  if (unsent) return `${unsent} changes have not reached the server. Leaving Demo Mode signs out and deletes them.`;
   await session.signOut({ redirect: address });
   return null;
 }
@@ -117,9 +117,30 @@ async function ask(name: string, asks: object): Promise<unknown> {
   return answer.data;
 }
 
-/** The server has ended this session: the classes saved on this device go, and changes waiting to be sent stay for this
-    teacher's next sign-in. The Mac's; the browser's session check does the same (shared/supabase.ts). */
-export function forgetClasses(): void {
-  ClassCopies.clear();
-  _removeLocalKeys(key => key.startsWith('gb-') || key.startsWith('gb_'));
+/** Signs out of this device and goes to the sign-in page, or stops and says what would be lost: ask, then `force` it. */
+export async function signOut(force: boolean): Promise<string | null> {
+  deleteForGood();
+  sendHeld();
+  if (isDemo()) {
+    stopSending();
+    await forgetCount();
+    await (await import('./demo.ts')).forgetDemo();
+    return leaveDemo('/login.html', force);
+  }
+  takeBackNow();
+  const { teacher, countRefused } = layer();
+  if (countWaiting()) {
+    await sendNow().catch(() => undefined); // what couldn't go is counted next
+    await filesSent();
+  }
+  // What the server turned down and this device keeps for the teacher would be lost too.
+  await sendReports();
+  const others = await countUnsent();
+  const problem = force ? null : unsentWords(countWaiting() + (await countRefused()) + others);
+  if (problem) return problem;
+  stopSending();
+  await forgetCount();
+  if (teacher) await forgetAccount(teacher);
+  await session.signOut();
+  return null;
 }

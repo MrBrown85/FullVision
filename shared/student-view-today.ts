@@ -1,7 +1,7 @@
 // @ts-check
 /* student-view-today.ts: Preview as Student from the old data layer's cache (data-api/preview.ts, and the Mac app's). It
    writes the reply the server's `page` route would send, and works its results out by calc.js; shared/student-view.ts
-   draws from it as it does from the server's. The live app doesn't load it: door/previewReplies.ts writes the replies.
+   draws from it as it does from the server's. The live app doesn't load it: data-api/previewReplies.ts writes the replies.
 
    Grades are read only through the data layer's returned set (getReturnedScores and getReturnedRubricCheckIds) and the
    rule in shared/grade-state.js. While a signed-in class that holds grades has not loaded its Draft and Returned rows,

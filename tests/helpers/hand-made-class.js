@@ -4,7 +4,7 @@
  * Mean. A level is worth 25, 50, 75 or 100%.
  */
 import { readReportCard } from '../../data-api/reportCard.ts';
-import { readReportCard as readLiveCard } from '../../door/reportCard.ts';
+import { readReportCard as readLiveCard } from '../../data-api/reportCard.ts';
 import { openReported } from './reported-class.js';
 import { openOnNewLayer, studentOn } from './reported-on-new-layer.js';
 

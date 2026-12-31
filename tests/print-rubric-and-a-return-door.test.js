@@ -50,7 +50,7 @@ beforeAll(async () => {
     ...(await import('../data-api/reportPrint.ts')),
     ...(await import('../data-api/rubricPrints.ts')),
     ...(await import('../data-api/talk.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../features/rubric-print/model/labels.ts')),
     ...(await import('../features/rubric-print/web/PrintRubrics.tsx')),
     ...(await import('../features/rubric-print/web/printBox.ts')),

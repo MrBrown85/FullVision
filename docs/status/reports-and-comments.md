@@ -37,7 +37,7 @@ What happened in class is on the left, one box a part, and the Teacher Comment i
 **Waiting on Colin:**
 
 - **Sentences from observations.** The Observations box is read-only until he decides: a Concern, or a note naming another student, would go into a family's report.
-- **If Handed In** on the Missing Work box: the teacher-only projected grade, already worked out in `door/outlook.ts` for the card on a student's name. It never prints.
+- **If Handed In** on the Missing Work box: the teacher-only projected grade, already worked out in `data-api/outlook.ts` for the card on a student's name. It never prints.
 - **A line graph of the grade since September** in the Grade So Far This Year box. It reads the grade at earlier dates. His review.
 - **+ What You Wrote on It** (quotes the feedback on the best piece) and **+ Next Chance** (names the next assessment of the same skill).
 - **Skills | Topics:** no sentence is tagged to a unit yet.

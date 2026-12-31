@@ -1,25 +1,23 @@
 // What the teacher gave and wrote on one student's piece of work, as the student reads it in Your Feedback: the Overall
 // Comment, then each criterion of its rubric, or each competency, with its level and the comment on it.
-import { kept } from './changes.ts';
-import type { Fields } from './check.ts';
-import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
-import type { AssessmentId, ClassId, StudentId } from './ids.ts';
-import './layer.ts';
-import { nearestScoreLevel, nearestScoreLevelName, roundLevel, rubricCriterionLevel } from '../shared/calc.ts';
-import { isPointsScored, rubricCriterionScoreKeys, scoreLevelText } from '../shared/constants.ts';
-import { getTagById } from '../shared/data-learning-map.ts';
-import {
-  getRubricCriterionBeyond,
-  getRubricCriterionComment,
-  getRubricCriterionOwn,
-  getScoreComment,
-  getTagComment,
-} from '../shared/data-report-notes.ts';
-import { getRubricById } from '../shared/data-rubrics.ts';
-import { getAssignmentStatus } from '../shared/data-scoring.ts';
-import { getScores } from '../shared/data-shape-upgrades.ts';
+import type { Held } from '../layer/change.ts';
+import { levelOnRow } from '../layer/grades/cell.ts';
+import type { Piece } from '../layer/grades/graded-class.ts';
+import { hasPoints } from '../layer/grades/graded-class.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { isOut } from '../layer/grades/piece.ts';
+import { stepNearest } from '../layer/grades/scale.ts';
+import { stepName } from '../layer/grades/words.ts';
+import { text } from '../layer/reads.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
-import { pieceOf } from './piece.ts';
+import { kept } from './changes.ts';
+import { classGrades } from './classGrades.ts';
+import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { layer } from './parts.ts';
+import type { WorkRubric } from './rubricOf.ts';
+import { rubricOf } from './rubricOf.ts';
+import { markOn } from './separate.ts';
+import { commentsOn } from './sheetMarks.ts';
 
 interface FeedbackRow {
   readonly name: string;
@@ -38,76 +36,71 @@ export interface PieceFeedback {
   readonly rows: readonly FeedbackRow[];
 }
 
-const NONE: PieceFeedback = { comment: '', isSinglePoint: false, rows: [] };
-
-/** A score of one of the rubric's own levels, then what it counts as. */
-function criterionScore(rubric: Fields, value: number, given: Fields): string {
-  const counts = textOf(nearestScoreLevelName(value));
-  if (!RubricScale.has(rubric)) return counts;
-  return `${textOf(RubricScale.label(rubric, RubricScale.fromStored(rubric, given['score'], given['mod'])))} · ${counts}`;
+interface Mark {
+  readonly grades: Grades;
+  readonly student: StudentId;
+  readonly piece: Piece;
+  readonly parts: readonly Held[];
 }
 
-function onRubric(classId: ClassId, studentId: StudentId, piece: Fields, rubric: Fields): readonly FeedbackRow[] {
-  const id = textOf(piece['id']);
-  const isSinglePoint = rubric['style'] === 'single_point';
-  const scores = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
-  return listOf(rubric['criteria']).map(row => {
-    const criterion = fieldsOf(row);
-    const value = numberOf(rubricCriterionLevel(classId, studentId, piece, criterion));
-    const keys = listOf(rubricCriterionScoreKeys(criterion));
-    const given = scores.find(each => each['assessmentId'] === id && keys.includes(each['tagId']));
-    // On group work the line for this student alone comes after the group's.
-    const words = [
-      getRubricCriterionComment(classId, studentId, id, criterion),
-      getRubricCriterionOwn(classId, studentId, id, criterion),
-    ];
+/** A score of one of the rubric's own levels, then what it counts as. */
+function scoreOn({ grades, student, piece }: Mark, rubric: WorkRubric, key: string, value: number): string {
+  const counts = stepName(value);
+  const given = grades.mark(student, piece).levels.get(key);
+  if (!RubricScale.has(rubric) || !given) return counts;
+  return `${RubricScale.label(rubric, RubricScale.fromStored(rubric, given.level, given.kept))} · ${counts}`;
+}
+
+function onRubric(mark: Mark, rubric: WorkRubric): PieceFeedback['rows'] {
+  const { grades, student, piece, parts } = mark;
+  return rubric.rows.map(({ id, name }) => {
+    const value = levelOnRow(grades, student, piece, id);
+    const { comment, beyond } = commentsOn(parts, id);
     return {
-      name: textOf(criterion['name']),
-      score: value === null ? '' : criterionScore(rubric, value, fieldsOf(given)),
-      level: value === null ? 0 : nearestScoreLevel(value).level,
-      comment: words.map(textOf).filter(Boolean).join(' '),
-      beyond: isSinglePoint ? textOf(getRubricCriterionBeyond(classId, studentId, id, criterion)) : '',
+      name,
+      score: value === null ? '' : scoreOn(mark, rubric, id, value),
+      level: value ? stepNearest(value).level : 0,
+      comment,
+      beyond: rubric.style === 'single_point' ? beyond : '',
     };
   });
 }
 
-function onCompetencies(classId: ClassId, studentId: StudentId, piece: Fields): readonly FeedbackRow[] {
-  const id = textOf(piece['id']);
-  const scores = listOf(fieldsOf(getScores(classId))[studentId]).map(fieldsOf);
-  const lines = listOf(piece['tagIds']).map(textOf);
-  const rows = lines.map(lineId => {
-    const given = scores.find(each => each['assessmentId'] === id && each['tagId'] === lineId);
-    const score = numberOf(given?.['score']) ?? 0;
-    const { label, text } = fieldsOf(getTagById(classId, lineId));
+function onCompetencies(classId: ClassId, { grades, student, piece, parts }: Mark): PieceFeedback['rows'] {
+  const { levels } = grades.mark(student, piece);
+  const rows = piece.competencies.map(id => {
+    const its = layer().things.read(classId, 'competency', id);
+    const given = levels.get(id);
     return {
-      name: textOf(label) || textOf(text),
-      score: score > 0 ? scoreLevelText(roundLevel(score), given?.['mod']) : '',
-      level: score > 0 ? roundLevel(score) : 0,
-      comment: textOf(getTagComment(classId, studentId, id, lineId)),
+      name: its?.name || (its?.words ?? ''),
+      score: given ? stepName(given.value) : '',
+      level: given?.level ?? 0,
+      comment: commentsOn(parts, id).comment,
       beyond: '',
     };
   });
   // One competency with a level and no comment says only what the work's own score says.
-  return lines.length < 2 && !rows.some(({ comment }) => comment) ? [] : rows;
+  return rows.length < 2 && !rows.some(({ comment }) => comment) ? [] : rows;
+}
+
+function rowsOf(classId: ClassId, mark: Mark, rubric: WorkRubric | null): PieceFeedback['rows'] {
+  if (rubric) return onRubric(mark, rubric);
+  return hasPoints(mark.piece) ? [] : onCompetencies(classId, mark);
 }
 
 /** Nothing for Missing and Excused work, even when a comment was saved. */
 export const readPieceFeedback = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): PieceFeedback => {
-    const piece = pieceOf(classId, assessmentId);
-    const status = textOf(getAssignmentStatus(classId, studentId, assessmentId));
-    if (!piece || status === 'NS' || status === 'EXC') return NONE;
-    const isPoints = isPointsScored(piece);
-    const rubricId = textOf(piece['rubricId'] || piece['rubric_id']);
-    const rubric = !isPoints && rubricId ? fieldsOf(getRubricById(classId, rubricId)) : {};
-    const rows = rubric['id']
-      ? onRubric(classId, studentId, piece, rubric)
-      : isPoints
-        ? []
-        : onCompetencies(classId, studentId, piece);
+    const grades = classGrades(classId);
+    const piece = grades?.of.work.find(({ id, isDraft }) => id === assessmentId && !isDraft);
+    if (!grades || !piece || isOut(grades.mark(studentId, piece)))
+      return { comment: '', isSinglePoint: false, rows: [] };
+    const parts = Object.values(markOn({ classId, studentId, assessmentId }).parts);
+    const rubric = hasPoints(piece) ? null : rubricOf(classId, assessmentId);
+    const rows = rowsOf(classId, { grades, student: studentId, piece, parts }, rubric);
     return {
-      comment: textOf(getScoreComment(classId, studentId, assessmentId)),
-      isSinglePoint: rubric['style'] === 'single_point',
+      comment: text(parts.find(({ part }) => part === 'comment')?.put),
+      isSinglePoint: rubric?.style === 'single_point',
       rows: rows.filter(({ name, score, comment, beyond }) => name && (score || comment || beyond)),
     };
   },

@@ -1,6 +1,6 @@
 /**
  * A made-up class written out in tests/fixtures/old-answers/made-up-classes.json, put where today's data layer keeps a
- * class (shared/) or in the new one (door/, layer/), so the same class can be asked of both. A mark is written short:
+ * class (shared/) or in the new one (data-api/, layer/), so the same class can be asked of both. A mark is written short:
  * "3+", 7.5 (points), true (Complete), "Missing", ["Late", "3+"], { "row": "2-" } for a level on each row, or
  * { "points": 7, "outOf": 9 } where the student has a total of their own, or { "reading": { "start": [120, 4] } } for words
  * right and errors. A student's `leftover` is points left by work since deleted.
@@ -207,7 +207,7 @@ function partsOf(made, { piece, status, points, outOf, complete, reading, levels
 }
 
 /** Signs a teacher in to the new data layer, on the server Demo Mode has, with this class and no other. `parts` is
- * door/parts.ts. */
+ * data-api/parts.ts. */
 export async function openOnDoor(classId, made, { putTogether, openFor }) {
   const marks = marksOf(made).map(mark => ({ student: mark.student, work: mark.piece.id, parts: partsOf(made, mark) }));
   const server = demoServer({

@@ -1,15 +1,18 @@
 // A class's students as every screen lists them, and the flag beside a name.
+import { byLastName } from './nameOrder.ts';
+import type { Fields } from '../layer/fields.ts';
+import type { Grades } from '../layer/grades/grades.ts';
+import { overallValue } from '../layer/grades/overall.ts';
+import { markKey } from '../layer/change.ts';
+import { isMissing } from '../layer/limits.ts';
+import { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, handBack, listOf, numberOf, textOf } from './check.ts';
+import { classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';
-import { toStudentId } from './ids.ts';
-import './layer.ts';
+import { layer } from './parts.ts';
+import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { _AVATAR_COLORS, designationInfo } from '../shared/constants.ts';
-import { getStudents } from '../shared/data-roster.ts';
-import { sortStudents } from '../shared/data-shape-upgrades.ts';
-import { getFlags, toggleFlag } from '../shared/data-student-records.ts';
-import { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
 
 /** A Ministry designation or a support flag. */
 export interface Designation {
@@ -42,14 +45,14 @@ export interface Student {
 export type StudentOrder = 'lastName' | 'firstName' | 'proficiency' | 'gradeLow' | 'missing' | 'flagged';
 
 /** A student keeps one colour, and so does a class, worked out from the id. */
-export function colourOf(id: StudentId | ClassId): string {
+function colourOf(id: StudentId | ClassId): string {
   let sum = 0;
   for (let i = 0; i < id.length; i += 1) sum = ((sum << 5) - sum + id.charCodeAt(i)) | 0;
   return _AVATAR_COLORS[Math.abs(sum) % _AVATAR_COLORS.length] ?? '';
 }
 
 /** Those of `codes` there are. */
-export function toDesignations(codes: unknown): readonly Designation[] {
+function toDesignations(codes: unknown): readonly Designation[] {
   return listOf(codes).flatMap(value => {
     const code = textOf(value);
     const { level, iep, modified, ...info } = fieldsOf(designationInfo(code));
@@ -60,33 +63,81 @@ export function toDesignations(codes: unknown): readonly Designation[] {
   });
 }
 
-function toStudent(row: unknown, flags: Readonly<Record<string, unknown>>): Student {
-  const student = fieldsOf(row);
-  const firstName = textOf(student['firstName']);
-  const lastName = textOf(student['lastName']);
-  const names = { firstName, lastName, preferred: textOf(student['preferred']) };
-  const id = toStudentId(student['id']);
+export { colourOf, toDesignations };
+
+type Row = ReturnType<ReturnType<typeof layer>['students']['list']>[number];
+
+function toStudent({
+  id,
+  firstName,
+  lastName,
+  preferred,
+  pronouns,
+  schoolNumber,
+  isFlagged,
+  designations,
+}: Row): Student {
+  const names = { firstName, lastName, preferred };
   return {
     id,
-    name: textOf(displayName(names)),
-    shortName: textOf(displayNameFirst(names)),
+    name: displayName(names),
+    shortName: displayNameFirst(names),
     firstName,
     lastName,
-    pronouns: textOf(student['pronouns']),
-    number: textOf(student['studentNumber']),
-    flagged: Boolean(flags[id]),
-    initials: textOf(initials(names)),
+    pronouns,
+    number: schoolNumber,
+    flagged: isFlagged,
+    initials: initials(names),
     colour: colourOf(id),
-    designations: toDesignations(student['designations']),
+    designations: toDesignations(designations),
   };
 }
 
-/** Students who tie keep last-name order. By grade, it goes by the grades in use: `readStudents` is the one to ask for. */
-export function studentsInOrder(classId: ClassId, order: StudentOrder): readonly Student[] {
-  const flags = fieldsOf(getFlags(classId));
-  const byLast = sortStudents(handBack([...listOf(getStudents(classId))]), 'lastName', classId);
-  const rows = order === 'lastName' ? byLast : sortStudents(byLast, order, classId);
-  return listOf(rows).map(row => toStudent(row, flags));
+type Name = Pick<Fields<'person'>, 'firstName' | 'lastName'>;
+
+const byFirst = (one: Name, other: Name): number =>
+  one.firstName.localeCompare(other.firstName) || one.lastName.localeCompare(other.lastName);
+
+function missingOf(classId: ClassId, student: StudentId): number {
+  const { changes, work } = layer();
+  return work.list(classId).filter(({ id }) => isMissing(changes.read(classId, markKey({ student, work: id })))).length;
+}
+
+/** What a list goes by, the least first. */
+function placeIn(classId: ClassId, order: StudentOrder, grades: Grades | null): (student: Student) => number {
+  switch (order) {
+    case 'proficiency':
+      return ({ id }) => -(grades?.overall(id) ?? 0);
+    case 'missing':
+      return ({ id }) => -missingOf(classId, id);
+    case 'gradeLow': // no grade yet goes last
+      return ({ id }) => (grades && overallValue(grades, id)) || Infinity;
+    case 'flagged':
+      return ({ flagged }) => (flagged ? 0 : 1);
+    case 'firstName':
+    case 'lastName':
+      return () => 0;
+  }
+}
+
+/** The class's students as the layer keeps them, by name. */
+export const rowsByName = (classId: ClassId, order: 'firstName' | 'lastName') =>
+  [...layer().students.list(classId)].sort(order === 'firstName' ? byFirst : byLastName);
+
+/** Those on one place keep the order they are given in. */
+function sorted(students: readonly Student[], placeOf: (student: Student) => number): readonly Student[] {
+  const placed = students.map(student => ({ student, at: placeOf(student) }));
+  return placed.sort((one, other) => (one.at === other.at ? 0 : one.at - other.at)).map(({ student }) => student);
+}
+
+/** Students who tie keep last-name order. `grades`: those an order by grade goes by. `readStudents` is the one to ask for. */
+export function studentsInOrder(
+  classId: ClassId,
+  order: StudentOrder,
+  grades = classGrades(classId),
+): readonly Student[] {
+  const all = rowsByName(classId, order === 'firstName' ? 'firstName' : 'lastName').map(toStudent);
+  return sorted(all, placeIn(classId, order, grades));
 }
 
 export const readStudents = kept((classId: ClassId, order: StudentOrder): readonly Student[] =>
@@ -96,19 +147,17 @@ export const readStudents = kept((classId: ClassId, order: StudentOrder): readon
 /** The class in the order they were added, or by this with those who tie in that order, as the phone app lists them. */
 export const readStudentsAsAdded = kept(
   (classId: ClassId, order: 'added' | 'proficiency' | 'missing'): readonly Student[] => {
-    const [flags, added] = [fieldsOf(getFlags(classId)), listOf(getStudents(classId))];
-    const rows = order === 'added' ? added : sortStudents(handBack([...added]), order, classId);
-    return listOf(rows).map(row => toStudent(row, flags));
+    const added = layer().students.list(classId).map(toStudent);
+    return order === 'added' ? added : sorted(added, placeIn(classId, order, classGrades(classId)));
   },
 );
 
-/** The whole class, by last name, for the reads that hand it back to calc.ts. Not for a screen. */
+/** The whole class, by last name. Not for a screen. */
 export const everyone = (classId: ClassId) => readStudents(classId, 'lastName').map(({ id }) => ({ id }));
 
 /** Flags a student in the class list, or takes the flag off. */
 export function setFlagged(classId: ClassId, studentId: StudentId, flagged: boolean): void {
   const student = readStudents(classId, 'lastName').find(({ id }) => id === studentId);
   if (!may(classId, 'edit') || !student || student.flagged === flagged) return;
-  // The outbox sends it, and the sync dot says if it can't.
-  toggleFlag(classId, studentId).catch(() => {});
+  layer().students.set(classId, studentId, { isFlagged: flagged });
 }

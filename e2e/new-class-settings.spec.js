@@ -367,7 +367,7 @@ test('one Tab stop for the tabs, and the arrows go round them (B13, B14, AB1, AB
 });
 
 /** The server says no to a call by this name, or answers it once it is let to. The live app has no call that counts drafts: it
-    asks for all the server has of the class, and counts (door/pageSwitches.ts). */
+    asks for all the server has of the class, and counts (data-api/pageSwitches.ts). */
 const NOW = ON_LIVE_LAYER ? { course_draft_count: 'exchange' } : {};
 const answers = (page, call, how) =>
   page.evaluate(

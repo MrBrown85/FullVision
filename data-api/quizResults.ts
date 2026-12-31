@@ -6,7 +6,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, PictureId, QuestionId } from './ids.ts';
 import { toPictureId, toQuestionId } from './ids.ts';
-import './layer.ts';
 import { isByLevel as isLevelled } from '../layer/grades/quiz.ts';
 import { partsRight, spelled } from '../layer/grades/quiz-key.ts';
 import { scoreLevelText } from '../shared/constants.ts';

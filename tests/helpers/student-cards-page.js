@@ -1,7 +1,7 @@
 /**
  * Class Settings, the app's own screen, on a linkedom page and signed in to cardServer (student-cards-server.js), for the
  * tests of students' cards. It is drawn whole: its tabs, its Confirm Box and what goes on the paper are the real ones.
- * The class itself is today's; its cards go through data-api/cards.ts or door/cards.ts (useDoor). Nothing here loads
+ * The class itself is today's; its cards go through data-api/cards.ts or data-api/cards.ts (useDoor). Nothing here loads
  * teacher/.
  */
 import { readFileSync } from 'node:fs';
@@ -13,13 +13,13 @@ export const OTHER_CLASS = uuid(2);
 const NodeEvent = globalThis.Event;
 
 /* The two doors. A test file puts `switched` in place of data-api/cards.ts (vi.mock), as a build for the live site puts
-   door/cards.ts there (scripts/new-door.mjs). */
+   data-api/cards.ts there (scripts/new-door.mjs). */
 let inUse = null;
 let todays = null;
 export function switched(real) {
   todays = inUse = real;
   const through = Object.keys(real).map(name => [name, (...given) => inUse[name](...given)]);
-  // door/cards.ts takes this one from data-api/cards.ts.
+  // data-api/cards.ts takes this one from data-api/cards.ts.
   return { ...Object.fromEntries(through), cardAddress: real.cardAddress };
 }
 export async function useDoor(name) {
@@ -27,9 +27,9 @@ export async function useDoor(name) {
     inUse = todays;
     return;
   }
-  const { layer, openFor } = await import('../../door/parts.ts');
+  const { layer, openFor } = await import('../../data-api/parts.ts');
   openFor({ ...layer(), classes: { read: () => [{ id: CLASS, role: 'owner' }], refresh: async () => [] } });
-  inUse = await import('../../door/cards.ts');
+  inUse = await import('../../data-api/cards.ts');
 }
 
 const realOnes = new Map();

@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "types": []
   },
-  "include": ["app", "data-api", "door", "features", "layer", "ui"]
+  "include": ["app", "data-api", "features", "layer", "ui"]
 }

@@ -24,7 +24,7 @@ describe('what a live build does only by loading a file', () => {
 
   it('is missed when the last import of it goes', () => {
     const said = without(
-      'door/todaysWaiting.ts',
+      'data-api/todaysWaiting.ts',
       "import { AppBadgeTeacher } from '../shared/app-badge-teacher.ts';\n",
     );
     expect(said).toContain('computer: shared/app-badge-teacher.ts no longer loads');

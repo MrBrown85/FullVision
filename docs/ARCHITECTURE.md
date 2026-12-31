@@ -6,14 +6,14 @@ On December 29 2026 fullvision.ca moved to a new computer app, a new data layer 
 
 ## The pages
 
-| Who opens it                    | What                                                      | Starts at                               | Data                                         |
-| ------------------------------- | --------------------------------------------------------- | --------------------------------------- | -------------------------------------------- |
-| Teachers, on a computer or iPad | The computer app: React, in `app/`, `features/` and `ui/` | `app/index.html`, `app/main.tsx`        | The new tables, through `door/` and `layer/` |
-| Teachers, on a phone            | The phone page: TypeScript, in `teacher-mobile/`          | `teacher-mobile/index.html`             | The same door and layer                      |
-| Teachers, on an iPhone          | The teacher's iPhone app: SwiftUI, in `ios/TeacherApp/`   | `ios/TeacherApp.xcodeproj`              | The same door and layer, packed into the app |
-| Students, with a printed card   | The student page: TypeScript, in `s/`                     | `s/index.html`                          | The new tables, through `student-submit`     |
-| Students, on an iPhone or iPad  | The students' iPhone app: SwiftUI, in `ios/StudentApp/`   | `ios/StudentApp.xcodeproj`              | The same `student-submit`                    |
-| The owner                       | The health page                                           | `health.html`, `shared/health-entry.ts` | A function only the owner may run            |
+| Who opens it                    | What                                                      | Starts at                               | Data                                             |
+| ------------------------------- | --------------------------------------------------------- | --------------------------------------- | ------------------------------------------------ |
+| Teachers, on a computer or iPad | The computer app: React, in `app/`, `features/` and `ui/` | `app/index.html`, `app/main.tsx`        | The new tables, through `data-api/` and `layer/` |
+| Teachers, on a phone            | The phone page: TypeScript, in `teacher-mobile/`          | `teacher-mobile/index.html`             | The same door and layer                          |
+| Teachers, on an iPhone          | The teacher's iPhone app: SwiftUI, in `ios/TeacherApp/`   | `ios/TeacherApp.xcodeproj`              | The same door and layer, packed into the app     |
+| Students, with a printed card   | The student page: TypeScript, in `s/`                     | `s/index.html`                          | The new tables, through `student-submit`         |
+| Students, on an iPhone or iPad  | The students' iPhone app: SwiftUI, in `ios/StudentApp/`   | `ios/StudentApp.xcodeproj`              | The same `student-submit`                        |
+| The owner                       | The health page                                           | `health.html`, `shared/health-entry.ts` | A function only the owner may run                |
 
 Teachers are the only accounts; students have no logins and there is no parent portal. `launch.html` and `shared/device.js` send a Home Screen copy to the right app, and `data-api/phoneApp.ts` sends a phone from the computer app to the phone page: a phone is a screen under 600 points on its short side, not set to Switch to Desktop. Help (`help/`), `privacy.html` and the front page (`index.html`) have no data.
 
@@ -26,7 +26,7 @@ The Mac app (`ios/TeacherMac/`, with its screens in `ios/TeacherDesk/`) and the 
 ```
 app/ and features/ (React)   teacher-mobile/   ios/TeacherApp/
                  \                |               /
-                  door/   the typed reads and saves a screen may ask for
+                  data-api/   the typed reads and saves a screen may ask for
                     |
                   layer/   the device's copy, the waiting changes, the grades
                     |
@@ -51,7 +51,7 @@ s/ and ios/StudentApp/   ->   student-submit   ->   student_new   ->   fv
 
 A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 
-`door/` is the live one. `data-api/` is the older one, over the old data layer. Screens import from `data-api/`, and a build made with `FV_LAYER=new` puts the file of the same name in `door/` in its place (`scripts/new-door.mjs`, which lists the few `data-api/` files that serve both). Netlify's build sets it, because `netlify.toml` has `FV_SITE = "new"`. **A build or a dev server without `FV_LAYER=new` runs on the old data layer.**
+`data-api/` is the live one. `data-api/` is the older one, over the old data layer. Screens import from `data-api/`, and a build made with `FV_LAYER=new` puts the file of the same name in `data-api/` in its place (`scripts/new-door.mjs`, which lists the few `data-api/` files that serve both). Netlify's build sets it, because `netlify.toml` has `FV_SITE = "new"`. **A build or a dev server without `FV_LAYER=new` runs on the old data layer.**
 
 ## The data layer
 
@@ -59,18 +59,18 @@ A screen reads and saves only through the door ([`data-api.md`](data-api.md)).
 
 - **A change** is one press, however many marks and settings it touches (`layer/change.ts`). It shows at once, is written to the device a moment later, and is sent in the order made. It comes off the list only when the server has answered for it (`layer/changes.ts`).
 - **On the device** (`layer/browser-store.ts`): one IndexedDB database an account, named `fullvision <teacher id>`, with the classes, marks, waiting changes, refused changes and files on their way up. Every tab uses the same one and tells the others; a Web Lock lets one tab send at a time. `layer/at-once.ts` notes a change in localStorage for the few milliseconds IndexedDB takes. The iPhone app keeps the same in its own store (`layer/app/`).
-- **Sending** (`door/sending.ts`): a moment after a change; again after 1 second, then twice as long each time up to 30, while there is no answer; when the internet or the page comes back; and every minute, for what was done on another device.
+- **Sending** (`data-api/sending.ts`): a moment after a change; again after 1 second, then twice as long each time up to 30, while there is no answer; when the internet or the page comes back; and every minute, for what was done on another device.
 - **A class that gets no answer** is tried again at its own times, 1 second later up to 30, whatever goes well elsewhere (`layer/late.ts`). Each class is one request, and the next is chosen when it ends: what has something to send, then what is only asked for, then what failed. No answer for two running ends the round, as there is no internet, and all of them are then tried together. A request is given up on after 30 seconds in which nothing of it came (`shared/in-time.ts`), and a large one is first given the time to go up at 8 kB a second; sent again, it counts once. Files go up beside the marks, never in turn with them, and have no limit: one that hangs holds the files after it, and Sign Out.
-- **One the server can't take** stays in its place, tried again, and all that was done after it in that class waits behind it: order carries meaning, as when a Return follows a mark. Other classes go on. The sync dot says so at once, or after half a minute when the trouble is passing or nothing answers (`door/sending.ts`), and Sign Out counts what waits in every class. A sign-in the server calls expired is renewed once, then the dot says Signed out.
-- **As the web app opens** (`door/open.ts`) the class saved on the device shows at once, locked, while the server checks the sign-in. Nothing is written, sent or asked for until the check ends. It ends by itself after about 12 seconds with no answer, so a teacher with no internet can work. A check that fails takes the classes off the device and goes to Sign In; what waited to be sent from before stays. The phone page doesn't ask the server, and the Mac and iPhone apps answer the check themselves.
-- **One call:** `public.exchange` takes a class's waiting changes and the number this device holds the class at, and answers what became of each change and everything newer. `public.my_classes` lists the classes. A few things that aren't changes have calls of their own (`door/session.ts`).
+- **One the server can't take** stays in its place, tried again, and all that was done after it in that class waits behind it: order carries meaning, as when a Return follows a mark. Other classes go on. The sync dot says so at once, or after half a minute when the trouble is passing or nothing answers (`data-api/sending.ts`), and Sign Out counts what waits in every class. A sign-in the server calls expired is renewed once, then the dot says Signed out.
+- **As the web app opens** (`data-api/open.ts`) the class saved on the device shows at once, locked, while the server checks the sign-in. Nothing is written, sent or asked for until the check ends. It ends by itself after about 12 seconds with no answer, so a teacher with no internet can work. A check that fails takes the classes off the device and goes to Sign In; what waited to be sent from before stays. The phone page doesn't ask the server, and the Mac and iPhone apps answer the check themselves.
+- **One call:** `public.exchange` takes a class's waiting changes and the number this device holds the class at, and answers what became of each change and everything newer. `public.my_classes` lists the classes. A few things that aren't changes have calls of their own (`data-api/session.ts`).
 - **Sent twice counts once.** A change has an id made on the device, and the server answers the second time with the outcome of the first.
 - **The newer edit stands,** by the time it was made: the server's clock less the change's age. Each mark part and each field is settled by itself, so two devices that change different things both keep them.
 - **Ids are made on the device** and are the ones the server keeps. There is no temporary id and nothing is re-keyed. A thing there is only one of, such as a student's goal on a competency, has an id worked out from what it is about (`layer/slot.ts`).
 - **Files** (`layer/files.ts`) are kept on the device, then named by a change, then sent. The device's copy goes only when the server says it has the file whole.
-- **What the teacher sees:** only the sync dot (`door/saving.ts`; CLAUDE.md rule 5).
+- **What the teacher sees:** only the sync dot (`data-api/saving.ts`; CLAUDE.md rule 5).
 - **Signing out** deletes the account's database from the browser, after saying what would be lost.
-- **Demo Mode** is a server in the page (`layer/demo/`) with the database's own rules, holding `door/sampleClass.json`. The database's tests run on it too (`npm run test:demo-server`).
+- **Demo Mode** is a server in the page (`layer/demo/`) with the database's own rules, holding `data-api/sampleClass.json`. The database's tests run on it too (`npm run test:demo-server`).
 
 What a device still held from before December 29 is sent by the old data layer, which loads beside the new one (`data-api/layer.ts`). It goes to the old tables, and nothing brings it over from there (below).
 
@@ -97,7 +97,7 @@ Supabase project `gradebook-prod` in `ca-central-1`. Student data stays in Canad
 - **Access.** Nobody signed in has any right on `fv`. The apps call functions in `public` that ask first who is calling and what their place in the class allows (`fv.may`). A visitor can run none of them. `database/tests/access.test.mjs` and `work-access.test.mjs` hold this.
 - **Rules of the new tables:** [`../database/README.md`](../database/README.md).
 - **Stored files.** The bucket `work` holds a class's files as `<class>/<file>`, and `student-takes` the pieces of a recording being made. The old buckets stay beside them: `student-photos`, `student-audio`, `work-originals`, `handout-files`, `bulletin-files`, `quiz-pictures`.
-- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `door/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
+- **Deleting for good.** `fv-clear-out` runs `fv.clear_out()` each night on the privacy page's schedule, and `fv-removal` takes the files that leaves behind out of storage every ten minutes. A class's files from students go once it is a year unopened; `photos_going` tells its owner for the last 30 days, and it and `data-api/oldPhotos.ts` both hold the hour `fv-clear-out` runs, to name the day. These jobs, and the one below, are rows in the live database (`cron.job`), not files in the repo.
 - **The old tables.** `fv-move-keep`, the job that kept the two sides the same, is off since December 29 2026. What a device or an older app still saves to the old tables stays there: it is counted, reading only, and entered again by hand (Colin: "Yes, just check"). The old tables are not locked. They are kept until after July 2027 and deleted only on Colin's word.
 - **The old tables' shape.** [`schema.generated.sql`](schema.generated.sql) is the exact live shape of `public` and `student_submit`; CI fails when it drifts. Every table there has RLS, through the `fv_owns_*` functions, and is written only through `public` RPCs. The file leaves out the new database's own functions. [`../schema.sql`](../schema.sql) is a hand-written reading guide to the old tables.
 - **Still in the old tables:** a teacher's account row, which Delete My Account and Restore Account change, and the list of phones to send the app icon count to (`push_subscription`).
@@ -188,14 +188,14 @@ Those named `data-*` belong to the old data layer, below.
 - App icon number: `shared/app-badge.ts`, `shared/app-badge-teacher.ts`.
 - Other: `shared/sign-in.ts` (what both sign-in screens share), `shared/core-self.ts`, `shared/questionnaire-templates.ts` (generated by `scripts/questionnaire_templates.py`), `shared/transcribe.ts`, `shared/bank-*.js` (curriculum bank slices; do not edit).
 - Print Reports: `shared/report-one.ts`, `shared/report-sheets.ts`, `shared/report-response.ts`, `shared/report-student-page.ts`, `shared/reports.css`, on the old data layer `shared/report-blocks.ts`, `shared/report-legend.ts` and `shared/grade-report.ts`, and the copies kept of what was printed (`shared/report-issues.ts`, `shared/report-issue-pages.ts`).
-- The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/pronoun-sets.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`). It asks a class of `shared/comment-source.ts`, which `door/commentSource.ts` answers; on the old data layer, `shared/comment-today.ts` does.
+- The comment engine: `shared/comment-bank-engine.ts`, `shared/comment-realiser.ts`, `shared/comment-lint.ts`, `shared/comment-bank-habits.ts`, `shared/comment-bank-families.ts`, `shared/pronoun-sets.ts`, `shared/report-qn-browse-cases.ts` and My Bank (`shared/comment-personal.ts`). It asks a class of `shared/comment-source.ts`, which `data-api/commentSource.ts` answers; on the old data layer, `shared/comment-today.ts` does.
 - Preview as Student: `shared/preview-student.ts` (and its `.css`), `shared/preview-send.ts`, `shared/preview-today.ts`, `shared/preview-quiz-turn.ts`.
 - Adding work on the phone: `shared/add-work-stage.ts`, `shared/add-work-split-model.ts`.
 - Styles: `shared/styles.css` (the phone, sign-in, Privacy and the health page); `shared/obs-capture.css`, `shared/work-wall.css` and `shared/writing-work.css` (the phone).
 
 ### Static data
 
-`curriculum_data.js` and `curriculum_by_course.json` are the BC curriculum index, built from `data/bc-curriculum-*.json` by `scripts/build-curriculum-bank.mjs`. Regenerate them; never edit by hand. Demo Mode's Science 8 class is `door/sampleClass.json`, and `shared/seed-data.js` for whatever runs on the old data layer. It is the only sample data: signed-in teachers start with no classes.
+`curriculum_data.js` and `curriculum_by_course.json` are the BC curriculum index, built from `data/bc-curriculum-*.json` by `scripts/build-curriculum-bank.mjs`. Regenerate them; never edit by hand. Demo Mode's Science 8 class is `data-api/sampleClass.json`, and `shared/seed-data.js` for whatever runs on the old data layer. It is the only sample data: signed-in teachers start with no classes.
 
 ## The old computer app
 
@@ -221,7 +221,7 @@ The open class subscribes to its `course_sync_cursor` row and is read again when
 
 - [`../README.md`](../README.md): getting started.
 - [`../CLAUDE.md`](../CLAUDE.md): the working rules.
-- [`new-code.md`](new-code.md): the rules for `app/`, `features/`, `ui/`, `data-api/`, `door/` and `layer/`.
+- [`new-code.md`](new-code.md): the rules for `app/`, `features/`, `ui/`, `data-api/`, `data-api/` and `layer/`.
 - [`data-api.md`](data-api.md), [`../layer/README.md`](../layer/README.md) and [`../database/README.md`](../database/README.md): the door, the data layer and the new tables.
 - [`testing.md`](testing.md): what to run before a pull request.
 - [`design.md`](design.md) and [`screens.md`](screens.md): how screens look, and how the phone and student pages' code is shaped.

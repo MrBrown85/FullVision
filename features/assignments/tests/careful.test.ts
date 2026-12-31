@@ -1,14 +1,12 @@
 // Three times a mark could go wrong: a group whose rubric isn't here, work sent back for another try, and a mark given right
 // after a delete. Each names its line of docs/plans/assignments-parity.md.
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
-import { readBlocks } from '../../../data-api/blocks.ts';
 import { fieldsOf, listOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';
 import { toAssessmentId, toStudentId } from '../../../data-api/ids.ts';
-import { setLevel, setPoints } from '../../../data-api/marks.ts';
+import { setPoints } from '../../../data-api/marks.ts';
 import { deleteWork } from '../../../data-api/recentlyDeleted.ts';
 import { askForRevision } from '../../../data-api/revisions.ts';
-import { rowFilled } from '../model/fill.ts';
 import { readBlock } from '../model/grading.ts';
 import { madePieceOfWork, openMade } from './made.ts';
 
@@ -39,19 +37,6 @@ const stored = (student: string, id: string) => {
     .map(fieldsOf)
     .filter(each => each['assessmentId'] === id);
 };
-
-it('a pair’s rows take no mark until its rubric is here (G37)', () => {
-  const lost = toAssessmentId('lost');
-  const [block] = readBlocks(classId, lost);
-  if (!block) throw new Error('No block.');
-  // Every row the page shows takes a press, and the row's own Fill.
-  const shown = readBlock(classId, lost, block.studentId, '')?.rows ?? [];
-  const cell = { classId, assessmentId: lost, studentId: block.studentId };
-  for (const { rowId } of shown === 'waiting' ? [] : shown) setLevel(cell, rowId, { level: 3, plusMinus: 0 });
-  rowFilled(classId, lost, block, 3);
-  expect(['s1', 's2'].flatMap(id => stored(id, 'lost'))).toEqual([]);
-  expect(shown).toBe('waiting');
-});
 
 it('a mark on work sent back for another try brings no Return, so it isn’t given by mistake (H19)', async () => {
   const [quiz, casey] = [toAssessmentId('points'), toStudentId('s3')];

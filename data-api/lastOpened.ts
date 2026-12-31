@@ -1,6 +1,5 @@
 // What Reporting was last open on, and a comment's day.
 import type { ClassId, StudentId } from './ids.ts';
-import './layer.ts';
 import { textOf } from './check.ts';
 import { getViewPref } from '../shared/data-term-ratings.ts';
 

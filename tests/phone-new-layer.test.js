@@ -12,7 +12,7 @@ import { demoServer } from '../layer/demo/server.ts';
 import { packForPhone } from '../scripts/build-teacher-pack.mjs';
 import { fakeHost, runPack, settle, TEACHER } from './helpers/teacher-pack.js';
 
-const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.now());
+const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
 const classId = sample.id;
 const cell = { classId, studentId: 'st2', assessmentId: 'sci8a1' };
 const plain = value => JSON.parse(JSON.stringify(value));

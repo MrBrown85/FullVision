@@ -4,7 +4,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyId, QuestionId } from './ids.ts';
 import { toCompetencyId } from './ids.ts';
-import './layer.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import type { QuizAnswer } from './quizMarks.ts';
 import { answersOf, outOf, questionsOf } from './quizMarks.ts';

@@ -75,7 +75,6 @@ const report = makeReporter({
 });
 
 const data = dataOf(
-  Deno.env.get('FV_DATA'),
   {
     // Every route: one statement, written in its own route file.
     async call(text: string, params: unknown[]) {

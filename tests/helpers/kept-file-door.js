@@ -1,11 +1,11 @@
 /**
- * The made-up classes of tests/fixtures/old-answers/all-my-data.json, told to the new data layer (door/) as
+ * The made-up classes of tests/fixtures/old-answers/all-my-data.json, told to the new data layer (data-api/) as
  * kept-file-class.js tells them to today's, with a stand-in for the server as Demo Mode has.
  */
 import { classOf, openAll, TEACHER } from './kept-quiz-door.js';
 import { at } from './kept-file-class.js';
-import { sendNow, startSending, stopSending } from '../../door/sending.ts';
-import { standFor } from '../../door/session.ts';
+import { sendNow, startSending, stopSending } from '../../data-api/sending.ts';
+import { standFor } from '../../data-api/session.ts';
 import { progressIdOf } from '../../layer/progress.ts';
 import { reportIdOf } from '../../layer/reports.ts';
 

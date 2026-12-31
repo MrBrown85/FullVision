@@ -1,7 +1,6 @@
 // Pages of work the Mac app has made of the teacher's files. It keeps the pictures itself and hands over their names: here
 // each is a page as the web makes one (workPages.ts). A file's own name goes no further than the page it is matched on.
 import { fieldsOf } from './check.ts';
-import './layer.ts';
 import '../shared/photo-shrink.ts';
 import { AddWorkFiles } from '../shared/add-work-files.ts';
 import { UNREADABLE } from './scanLimits.ts';

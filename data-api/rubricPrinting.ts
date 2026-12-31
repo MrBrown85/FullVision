@@ -1,6 +1,5 @@
 // How this teacher last printed rubrics.
 import type { KeptPrinting } from './printable.ts';
-import './layer.ts';
 import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { fieldsOf, textOf } from './check.ts';
 

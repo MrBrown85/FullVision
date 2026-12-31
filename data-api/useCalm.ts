@@ -5,7 +5,6 @@ import { useSyncExternalStore } from 'react';
 import { onChange } from './changes.ts';
 import { fieldsOf, numberOf } from './check.ts';
 import { openClassId } from './open.ts';
-import './layer.ts';
 import { _localWrites } from '../shared/data-state.ts';
 import { _isEditingField, _pointerPressed } from '../shared/data.ts';
 

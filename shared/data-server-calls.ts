@@ -152,7 +152,7 @@ export function _writesEnabled() {
 }
 
 /* The new app, on the new database, reads nothing here, but what waited on this device before the switch is still today's to
-   send (door/todaysWaiting.ts). Its answers have to be heard too: a photo goes once its start is answered, and a mark for a
+   send (data-api/todaysWaiting.ts). Its answers have to be heard too: a photo goes once its start is answered, and a mark for a
    student or a piece made with no internet once that is made. */
 export let _isSendingOnly = false;
 export function _sendOnlyFor(teacherId: string) {

@@ -22,9 +22,9 @@ import { scaleFrom } from '../layer/grades/scale.ts';
 import * as calc from '../shared/calc.ts';
 
 const shown = vi.hoisted(() => ({ model: null }));
-/* The live site's own marks (door/quizModel.ts), of a quiz made here and not in a class. */
+/* The live site's own marks (data-api/quizModel.ts), of a quiz made here and not in a class. */
 vi.mock('../data-api/quizModel.ts', async () => ({
-  ...(await import('../door/quizModel.ts')),
+  ...(await import('../data-api/quizModel.ts')),
   modelOf: () => shown.model,
   passagesOf: () => [],
   aloneOn: () => [],
@@ -101,7 +101,7 @@ const studentWith = (sid, row, sug) => ({
   cells: sug.competencies,
 });
 
-/** As the live site has it: layer/grades/ marks it, laid out as door/quizModel.ts does. */
+/** As the live site has it: layer/grades/ marks it, laid out as data-api/quizModel.ts does. */
 function live(made) {
   const { questions, students, settings, piece, boundaries } = made;
   const quiz = { settings, questions, piece, scale: scaleFrom({ boundaries }) };

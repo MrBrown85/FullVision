@@ -1,5 +1,5 @@
 /**
- * Download All My Data: tests/all-my-data-kept-answers.test.js on the live site's data layer (door/), which has its own code
+ * Download All My Data: tests/all-my-data-kept-answers.test.js on the live site's data layer (data-api/), which has its own code
  * for what goes in each sheet. The old computer app's file was recorded before that app was deleted (Dec 29, 2026).
  */
 import './setup.js';
@@ -8,15 +8,15 @@ import { fileFrom } from './helpers/kept-file-class.js';
 import { openFileClassesOnDoor } from './helpers/kept-file-door.js';
 import { keptAnswers } from './helpers/kept-quiz-checks.js';
 import { confirmQuiz } from '../data-api/quizConfirm.ts';
-import { makeFile } from '../door/allMyDataFile.ts';
+import { makeFile } from '../data-api/allMyDataFile.ts';
 
 // As scripts/new-door.mjs has them in the live site's build.
-vi.mock('../data-api/access.ts', () => import('../door/access.ts'));
-vi.mock('../data-api/changes.ts', () => import('../door/changes.ts'));
-vi.mock('../data-api/quizModel.ts', () => import('../door/quizModel.ts'));
-vi.mock('../data-api/quizSaves.ts', () => import('../door/quizSaves.ts'));
-vi.mock('../data-api/returns.ts', () => import('../door/returns.ts'));
-vi.mock('../data-api/waiting.ts', () => import('../door/waiting.ts'));
+vi.mock('../data-api/access.ts', () => import('../data-api/access.ts'));
+vi.mock('../data-api/changes.ts', () => import('../data-api/changes.ts'));
+vi.mock('../data-api/quizModel.ts', () => import('../data-api/quizModel.ts'));
+vi.mock('../data-api/quizSaves.ts', () => import('../data-api/quizSaves.ts'));
+vi.mock('../data-api/returns.ts', () => import('../data-api/returns.ts'));
+vi.mock('../data-api/waiting.ts', () => import('../data-api/waiting.ts'));
 
 const { classes, file: old } = keptAnswers('all-my-data');
 const wasDemo = window.isDemoMode;

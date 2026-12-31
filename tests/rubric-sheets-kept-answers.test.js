@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readPrints } from '../data-api/rubricPrints.ts';
 import { readSheets } from '../data-api/rubricSheets.ts';
-import { readSheets as readLiveSheets } from '../door/rubricSheets.ts';
+import { readSheets as readLiveSheets } from '../data-api/rubricSheets.ts';
 import { setRubricPrints } from '../shared/data-rubrics.ts';
 import { openReported } from './helpers/reported-class.js';
 import { openOnNewLayer, studentOn } from './helpers/reported-on-new-layer.js';

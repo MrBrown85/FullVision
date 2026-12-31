@@ -1,18 +1,15 @@
 // The columns of the Gradebook's Competencies view: under each assessment, one for each thing it is marked on.
-import { readAssessment } from './assessments.ts';
+import type { Fields } from '../layer/fields.ts';
+import { cssColor } from '../shared/data-utilities.ts';
 import type { Assessment } from './assessments.ts';
+import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
-import { fieldsOf, listOf, textOf } from './check.ts';
+import { WHOLE } from './classGrades.ts';
 import type { RubricColumns } from './gradebook.ts';
+import { headingOf, shortHeadingOf } from './competencyNames.ts';
 import type { AssessmentId, ClassId, CompetencyId, RowId } from './ids.ts';
 import { toRowId } from './ids.ts';
-import './layer.ts';
-import { rubricCriteriaForTag, rubricWholeTagIds } from '../shared/calc.ts';
-import { rubricCriterionColumns, scoreTagIds } from '../shared/constants.ts';
-import { getSectionForTag, getTagById } from '../shared/data-learning-map.ts';
-import { scoreKeyInfo } from '../shared/data-lookups.ts';
-import { _isUuid, cssColor } from '../shared/data-utilities.ts';
-import { pieceOf } from './piece.ts';
+import { layer } from './parts.ts';
 
 export interface Column {
   readonly rowId: RowId;
@@ -30,96 +27,118 @@ export interface Column {
   readonly iCan: readonly string[];
 }
 
-type Piece = Readonly<Record<string, unknown>>;
+type Competency = Fields<'competency'> & { readonly id: CompetencyId };
 
-const textsOf = (value: unknown): readonly string[] => listOf(value).map(textOf).filter(Boolean);
-const sectionOf = (classId: ClassId, id: string | undefined) => fieldsOf(id ? getSectionForTag(classId, id) : null);
-const colourOf = (classId: ClassId, id: string | undefined) =>
-  cssColor(sectionOf(classId, id)['color'] ?? 'var(--text-3)');
+const competencyOf = (classId: ClassId, id: CompetencyId): Competency | null =>
+  layer().things.read(classId, 'competency', id);
 
-/** The short code teachers know a competency by. One from the server has a long random id, which is never shown. */
-function codeOf(classId: ClassId, id: string): string {
-  const tag = fieldsOf(getTagById(classId, id));
-  const own = textOf(tag['id']);
-  return textOf(tag['code']) || (_isUuid(own) ? '' : own) || textOf(tag['shortName']) || textOf(tag['label']);
+const competenciesOf = (classId: ClassId, ids: readonly CompetencyId[]): readonly Competency[] =>
+  [...new Set(ids)].flatMap(id => competencyOf(classId, id) ?? []);
+
+/** The short code teachers know a competency by, or its heading when it has none. */
+const codeOf = (competency: Competency): string => competency.code || shortHeadingOf(competency);
+
+const codesOf = (feeds: readonly Competency[]): readonly string[] => [...new Set(feeds.map(codeOf))];
+
+const colourOf = (feeds: readonly Competency[]): string => cssColor(feeds[0]?.colour);
+
+interface Criterion {
+  readonly id: RowId;
+  readonly name: string;
+  readonly feeds: readonly Competency[];
 }
-
-const unique = (ids: readonly string[]): readonly string[] => [...new Set(ids)];
 
 /** A rubric's criteria, each with the competencies it feeds: its own, then the whole rubric's. */
-function criteriaOf(classId: ClassId, piece: Piece) {
-  const whole = textsOf(rubricWholeTagIds(classId, piece));
-  return listOf(rubricCriterionColumns(piece, classId)).map(row => {
-    const criterion = fieldsOf(fieldsOf(row)['criterion']);
-    const feeds = unique([...textsOf(criterion['tagIds']), ...whole]);
-    return { id: textOf(criterion['id']), name: textOf(criterion['name']) || 'Criterion', feeds };
-  });
+function criteriaOf(classId: ClassId, assessmentId: AssessmentId): readonly Criterion[] {
+  const { work, rubrics } = layer();
+  const id = work.read(classId, assessmentId)?.rubric;
+  const rubric = id ? rubrics.read(classId, id) : null;
+  return (rubric?.rows ?? []).map(({ origin, name, competencies }) => ({
+    id: toRowId(origin),
+    name: name || 'Criterion',
+    feeds: competenciesOf(classId, [...competencies, ...(rubric?.competencies ?? [])]),
+  }));
 }
 
-function criterionColumn(classId: ClassId, { id, name, feeds }: ReturnType<typeof criteriaOf>[number]): Column {
-  const codes = feeds.map(tag => codeOf(classId, tag)).filter(Boolean);
+const PLAIN = { folder: '', iCan: [] };
+
+function criterionColumn({ id, name, feeds }: Criterion): Column {
+  const codes = codesOf(feeds);
   return {
-    rowId: toRowId(id),
+    ...PLAIN,
+    rowId: id,
     takes: 'row',
     name,
     isCode: false,
-    colour: colourOf(classId, feeds[0]),
+    colour: colourOf(feeds),
     about: codes.length ? `${name} · ${codes.join(', ')}` : `${name}: counts toward the overall grade only`,
-    folder: '',
-    iCan: [],
   };
 }
 
 /** The one column of work with one score. It names the competencies the work feeds, so work that feeds none stands out. */
-function pieceColumn(classId: ClassId, { title }: Assessment, ids: readonly string[]): Column {
-  const feeds = ids.filter(id => sectionOf(classId, id)['id']);
-  const codes = unique(feeds.map(id => codeOf(classId, id)).filter(Boolean));
+function pieceColumn({ title }: Assessment, feeds: readonly Competency[]): Column {
+  const codes = codesOf(feeds);
   return {
-    rowId: toRowId(ids[0]),
+    ...PLAIN,
+    rowId: feeds[0] ? toRowId(feeds[0].id) : WHOLE,
     takes: 'piece',
     name: codes.join(' ') || 'No Competency',
     isCode: codes.length > 0,
-    colour: colourOf(classId, ids[0]),
+    colour: colourOf(feeds),
     about: codes.length ? `${title} counts toward ${codes.join(', ')}` : `${title} counts toward no competency`,
-    folder: '',
-    iCan: [],
   };
 }
 
-function competencyColumn(classId: ClassId, piece: Piece, id: string): Column {
-  const key = fieldsOf(scoreKeyInfo(classId, piece, id));
-  const section = sectionOf(classId, id);
-  const label = textOf(key['label']);
-  return {
-    rowId: toRowId(id),
-    takes: listOf(rubricCriteriaForTag(classId, piece, id)).length ? 'nothing' : 'row',
-    name: (key['tag'] ? codeOf(classId, id) : '') || label || '?',
-    isCode: Boolean(key['tag']) || !label,
-    colour: colourOf(classId, id),
-    about: textOf(key['text']) || label || 'No longer in the learning map',
-    folder: textOf(section['name']) || textOf(section['shortName']),
-    iCan: textsOf(fieldsOf(getTagById(classId, id))['i_can_statements']),
-  };
-}
+/** `isWorkedOut`: a rubric's criteria decide it. */
+const competencyColumn = (competency: Competency, isWorkedOut: boolean): Column => ({
+  rowId: toRowId(competency.id),
+  takes: isWorkedOut ? 'nothing' : 'row',
+  name: codeOf(competency),
+  isCode: true,
+  colour: cssColor(competency.colour),
+  about: competency.words || competency.name,
+  folder: headingOf(competency),
+  iCan: competency.iCan,
+});
+
+const WHOLE_COLUMN: Column = {
+  ...PLAIN,
+  rowId: WHOLE,
+  takes: 'row',
+  name: 'Overall',
+  isCode: false,
+  colour: colourOf([]),
+  about: 'Not linked to a competency',
+};
 
 function columnsOf(
   classId: ClassId,
   assessmentId: AssessmentId,
   rubrics: RubricColumns,
-  fits: (ids: readonly string[]) => boolean,
+  fits: (feeds: readonly Competency[]) => boolean,
 ): readonly Column[] {
-  const [piece, assessment] = [pieceOf(classId, assessmentId), readAssessment(classId, assessmentId)];
-  if (!piece || !assessment) return [];
-  const ids = textsOf(scoreTagIds(piece, classId));
-  if (assessment.scoring !== 'levels') return fits(ids) ? [pieceColumn(classId, assessment, ids)] : [];
-  const criteria = criteriaOf(classId, piece);
+  const assessment = readAssessment(classId, assessmentId);
+  if (!assessment) return [];
+  const linked = competenciesOf(classId, assessment.competencyIds);
+  if (assessment.scoring !== 'levels') return fits(linked) ? [pieceColumn(assessment, linked)] : [];
+  const criteria = criteriaOf(classId, assessmentId);
   if (criteria.length && rubrics === 'criteria')
-    return criteria.filter(({ feeds }) => fits(feeds)).map(criterion => criterionColumn(classId, criterion));
+    return criteria.filter(({ feeds }) => fits(feeds)).map(criterionColumn);
   // By competency, a criterion that feeds none keeps a column of its own.
-  const rows = criteria.length ? criteria.flatMap(({ id, feeds }) => (feeds.length ? feeds : [id])) : ids;
-  return unique(rows)
-    .filter(id => fits([id]))
-    .map(id => competencyColumn(classId, piece, id));
+  const seen = new Set<CompetencyId>();
+  const once = (feeds: readonly Competency[]) => feeds.filter(({ id }) => !seen.has(id) && seen.add(id));
+  const rows = criteria.flatMap(each =>
+    each.feeds.length
+      ? once(each.feeds)
+          .filter(one => fits([one]))
+          .map(one => competencyColumn(one, true))
+      : fits([])
+        ? [criterionColumn(each)]
+        : [],
+  );
+  if (criteria.length) return rows;
+  if (!linked.length) return fits([]) ? [WHOLE_COLUMN] : [];
+  return linked.filter(one => fits([one])).map(one => competencyColumn(one, false));
 }
 
 /** Each assessment's columns, left to right, in the order asked. `only` keeps those on some of the class's competencies;
@@ -131,8 +150,7 @@ export const readColumns = kept(
     rubrics: RubricColumns,
     only: readonly CompetencyId[],
   ): readonly (readonly Column[])[] => {
-    const fits = (ids: readonly string[]) =>
-      !only.length || ids.some(id => only.some(chosen => chosen === sectionOf(classId, id)['id']));
+    const fits = (feeds: readonly Competency[]) => !only.length || feeds.some(({ id }) => only.includes(id));
     return assessmentIds.map(id => columnsOf(classId, id, rubrics, fits));
   },
 );

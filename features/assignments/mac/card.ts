@@ -158,7 +158,6 @@ export interface WorkBlock {
   /** On Complete/Incomplete work: yes or no. */
   readonly complete: boolean | null;
   /** The group's rubric hasn't loaded, so none of its rows can be graded. */
-  readonly isWaiting: boolean;
   readonly rows: readonly CardRow[];
   /** Competencies on the work that its rubric doesn't score. */
   readonly extra: readonly CardRow[];
@@ -261,8 +260,7 @@ function blockOf(
     outOf: score?.outOf ?? '',
     percent: score?.percent ?? '',
     factored: score?.factored ?? '',
-    isWaiting: rows === 'waiting',
-    rows: rows === 'waiting' ? [] : rows.map(row => rowOf(row, showsWords)),
+    rows: rows.map(row => rowOf(row, showsWords)),
     extra: extra.map(row => rowOf(row, false)),
     sound: hasSound ? readCardSound(classId, studentId, assessmentId) : null,
   };

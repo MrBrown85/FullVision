@@ -33,7 +33,7 @@ let close = () => undefined;
 
 /** Both databases behind one address, as they are. */
 function bothDatabases() {
-  const sample = movedTo(JSON.parse(readFileSync('door/sampleClass.json', 'utf8')), Date.now());
+  const sample = movedTo(JSON.parse(readFileSync('data-api/sampleClass.json', 'utf8')), Date.now());
   const moved = demoServer({
     now: () => Date.now(),
     classIds: () => [sample.id],

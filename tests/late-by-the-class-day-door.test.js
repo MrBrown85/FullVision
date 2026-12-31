@@ -14,8 +14,8 @@ beforeAll(async () => {
   app = {
     ...(await import('./helpers/kept-quiz-door.js')),
     ...(await import('../data-api/studentWork.ts')),
-    ...(await import('../door/changes.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/changes.ts')),
+    ...(await import('../data-api/parts.ts')),
   };
 });
 afterEach(() => vi.useRealTimers());

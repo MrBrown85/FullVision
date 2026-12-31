@@ -1,5 +1,4 @@
 // The student's own words, for a report.
-import './layer.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 import { fieldsIfAny, fieldsOf, listIfAny, listOf, textOf } from './check.ts';
 import { getCoreCompetency } from '../shared/constants.ts';

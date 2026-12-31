@@ -273,7 +273,7 @@ function releaseRubricSaves(rec: PendingRubricRec, serverId: string | null) {
   });
 }
 
-/** The class's rubrics as this device kept them. The new app opens no old class (door/todaysWaiting.ts), so the page has
+/** The class's rubrics as this device kept them. The new app opens no old class (data-api/todaysWaiting.ts), so the page has
  *  not read them: they tell a row the teacher removed from one the read can't match. Null when there are none. */
 async function rubricsKept(cid: string): Promise<Array<{ criteria?: ReadCriterion[] } | null> | null> {
   try {

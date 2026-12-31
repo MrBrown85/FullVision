@@ -113,7 +113,7 @@ test.beforeAll(() => {
   site = mkdtempSync(join(tmpdir(), 'fv-dec-28-'));
   execFileSync('bash', ['scripts/build.sh', site], {
     stdio: 'pipe',
-    env: { ...process.env, FV_SITE: 'new', SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'k' },
+    env: { ...process.env, SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'k' },
   });
 });
 test.afterAll(() => rmSync(site, { recursive: true, force: true }));

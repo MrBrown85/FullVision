@@ -29,7 +29,7 @@ beforeAll(async () => {
     ...(await import('../data-api/returns.ts')),
     ...(await import('../data-api/reportCopies.ts')),
     ...(await import('../data-api/reportPrint.ts')),
-    ...(await import('../door/parts.ts')),
+    ...(await import('../data-api/parts.ts')),
     ...(await import('../features/print-reports/model/report.ts')),
     ...(await import('../features/print-reports/tests/made.ts')),
     ...(await import('../features/print-reports/web/ReportSheets.tsx')),

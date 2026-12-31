@@ -1,6 +1,5 @@
 // The kinds of task a piece of work can be, and BC's Core Competencies it can name.
 import type { CoreChoice } from './newAssessment.ts';
-import './layer.ts';
 import {
   ASSESSMENT_TYPES,
   ASSESSMENT_TYPES_RETIRED,

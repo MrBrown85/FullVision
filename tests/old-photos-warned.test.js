@@ -14,8 +14,8 @@ const names = { open: 'Math 8', kites: 'Kites 9', reefs: 'Reefs 10' };
 useDoor();
 const { lookForOldPhotos, readOldPhotos } = await import('../data-api/oldPhotos.ts');
 const { noteChoice } = await import('../data-api/changes.ts');
-const { standFor } = await import('../door/session.ts');
-const { openFor } = await import('../door/parts.ts');
+const { standFor } = await import('../data-api/session.ts');
+const { openFor } = await import('../data-api/parts.ts');
 
 let asked, parts;
 /** The app as it starts, with the first class open. `answer`: what the server says to photos_going. */

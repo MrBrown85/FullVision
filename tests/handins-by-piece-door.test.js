@@ -15,9 +15,9 @@ beforeAll(async () => {
     ...(await import('../data-api/enrolment.ts')),
     ...(await import('../data-api/returns.ts')),
     ...(await import('../data-api/waiting.ts')),
-    ...(await import('../door/open.ts')),
-    ...(await import('../door/parts.ts')),
-    ...(await import('../door/sending.ts')),
+    ...(await import('../data-api/open.ts')),
+    ...(await import('../data-api/parts.ts')),
+    ...(await import('../data-api/sending.ts')),
     ...(await import('../layer/view.ts')),
     ...(await import('../layer/when.ts')),
   };

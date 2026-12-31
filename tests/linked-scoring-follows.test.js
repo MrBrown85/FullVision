@@ -11,7 +11,7 @@ let copies, layer;
 beforeAll(async () => {
   useDoor();
   copies = await import('../data-api/linkedCopies.ts');
-  ({ layer } = await import('../door/parts.ts'));
+  ({ layer } = await import('../data-api/parts.ts'));
 });
 
 const classWith = (id, outOf) => ({

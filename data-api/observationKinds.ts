@@ -2,7 +2,6 @@
 import type { Starter, Tag } from './observations.ts';
 import type { ClassObservation } from './classObservations.ts';
 import type { ObservationId, StudentId } from './ids.ts';
-import './layer.ts';
 import { toStarterId, toTagId } from './ids.ts';
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
 import { resolveTag } from '../shared/data-observations.ts';

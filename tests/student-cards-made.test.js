@@ -6,7 +6,7 @@
  * tab, and a card the server was never told was printed. It takes the place of tests/student-cards.test.js, which held
  * these on the old computer app (deleted Dec 29, 2026). The rules are docs/DECISIONS.md, ruling 63.
  *
- * Each runs twice: through data-api/cards.ts, and through door/cards.ts, which the live site puts in its place. The server
+ * Each runs twice: through data-api/cards.ts, and through data-api/cards.ts, which the live site puts in its place. The server
  * is a stand-in over the real teacher-cards handler, since the point is what the app does with each answer; what the
  * database does is database/tests/people.test.mjs.
  */
@@ -20,7 +20,7 @@ vi.mock('../data-api/cards.ts', async real => (await import('./helpers/student-c
 const [ana, ben, cy] = [student(11, 'Ana', 'Abel'), student(12, 'Ben', 'Byrne'), student(13, 'Cy', 'Cole')];
 const COULD_NOT = 'Could not make the card';
 
-describe.each(['data-api/cards.ts', 'door/cards.ts'])('cards made through %s', door => {
+describe.each(['data-api/cards.ts', 'data-api/cards.ts'])('cards made through %s', door => {
   let server, page;
 
   beforeEach(() => {

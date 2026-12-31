@@ -34,7 +34,7 @@ export async function changesMade(page, call) {
       wanted => window.__e2eRpcLog.filter(({ name }) => name === wanted).map(({ params }) => params),
       call,
     );
-  await page.waitForTimeout(200); // door/sending.ts, SOON
+  await page.waitForTimeout(200); // data-api/sending.ts, SOON
   const sent = await page.evaluate(
     own =>
       window.__e2eRpcLog

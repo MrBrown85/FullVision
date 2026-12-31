@@ -1,19 +1,19 @@
 /**
  * Who can see what: how much work waits for a teacher shows on the app's icon to anyone holding the device, so it goes when
- * they sign out, and when the server has ended their sign-in (door/account.ts, door/signIn.ts: the live app). Nothing may
+ * they sign out, and when the server has ended their sign-in (data-api/account.ts, data-api/signIn.ts: the live app). Nothing may
  * put it back: not a count begun before, not the page being hidden, not a push asked for before the switch.
  */
 import './setup.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { demoServer } from '../layer/demo/server.ts';
 import { memoryStore } from '../layer/memory-store.ts';
-import { signOut } from '../door/account.ts';
-import { noteChoice } from '../door/changes.ts';
-import { keepHere } from '../door/device.ts';
-import { countEveryClass } from '../door/iconCount.ts';
-import { openFullVision } from '../door/open.ts';
-import { standFor } from '../door/session.ts';
-import { whoIsIn } from '../door/signIn.ts';
+import { signOut } from '../data-api/account.ts';
+import { noteChoice } from '../data-api/changes.ts';
+import { keepHere } from '../data-api/device.ts';
+import { countEveryClass } from '../data-api/iconCount.ts';
+import { openFullVision } from '../data-api/open.ts';
+import { standFor } from '../data-api/session.ts';
+import { whoIsIn } from '../data-api/signIn.ts';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 
 const TEACHER = 'teacher';

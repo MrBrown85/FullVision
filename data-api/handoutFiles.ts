@@ -1,7 +1,6 @@
 // What a teacher picks to hand out, made ready: a PDF as its pages, a web page with its pictures, or a link. What a picked
 // file holds stays here, by its key, so a form's own data is plain.
 import { fieldsOf, listOf, oneOf, textOf } from './check.ts';
-import './layer.ts';
 import { assessmentLinkCheck, resourceHost } from '../shared/data-resources.ts';
 import { RESOURCE_MAX_PAGES } from '../shared/data-resources-state.ts';
 import { HandoutFiles } from '../shared/handout-files.ts';

@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
-# fullvision.ca from switch day: the new web app, on the new data layer, laid over today's build (scripts/build.sh). The
+# The computer app, laid over the rest of fullvision.ca (scripts/build.sh, which runs this). The
 # student page, Help, Privacy, the front page, the owner's page and the teacher's phone app stay as that build made them.
 # A phone opens the phone app and signs in on the new page. Which address is whose: scripts/new-app-site.mjs.
-#
-#   FV_SITE=new bash scripts/build.sh [folder]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="$1"
 NEW="$(mktemp -d)"
 trap 'rm -rf "$NEW"' EXIT
 
-FV_SITE=new FV_LAYER=new FV_TRIAL='' FV_APP_OUT="$NEW" FV_BESIDE="$OUT" npx vite build --config vite.app.config.mjs
+FV_TRIAL='' FV_APP_OUT="$NEW" FV_BESIDE="$OUT" npx vite build --config vite.app.config.mjs
 
 # A page that is there would be served in place of the new one at its address.
 rm "$OUT/login.html" "$OUT/sw.js"
