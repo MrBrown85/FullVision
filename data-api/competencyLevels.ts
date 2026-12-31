@@ -8,7 +8,7 @@ import { startAndNow } from '../layer/grades/over-time.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { classWord, levelText, methodText, NONE, pointsText, stepText } from '../layer/grades/words.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import { headingOf, shortHeadingOf } from './competencyNames.ts';

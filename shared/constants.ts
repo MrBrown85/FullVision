@@ -201,19 +201,6 @@ export function levelOrder(course: { levelOrder?: string; level_order?: string }
   var v = course && (course.levelOrder || course.level_order);
   return v === 'asc' ? [1, 2, 3, 4] : [4, 3, 2, 1];
 }
-/* The order for a class by id: its course config, else the course row. */
-export function levelOrderFor(cid: string | null | undefined): number[] {
-  var cfg = cid && typeof getCourseConfig === 'function' ? getCourseConfig(cid) : null;
-  if (cfg && (cfg.levelOrder === 'asc' || cfg.levelOrder === 'desc')) return levelOrder(cfg);
-  var course = cid && typeof COURSES !== 'undefined' && COURSES ? COURSES[cid] : null;
-  return levelOrder(course);
-}
-
-/* ── + and − on proficiency levels ───────────────────────────────────────
-   A score entry keeps its whole-number level in `score` and its + or − in
-   `mod` (1 or −1). A + or − is worth a third of a level (3+ = 3.33); 1− and
-   4+ don't exist, so values stay within 1–4. */
-export const SCORE_MOD_STEP = THIRD;
 
 // The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+. A rubric's own level past the end is kept as one.
 export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boolean): number {
@@ -221,15 +208,6 @@ export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boole
   var lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
   return onRubric ? m : signOn(lv, m);
-}
-
-// The value an entry counts as in averages. Entries from getTagScores already
-// carry it in `score` (with the whole level in `level`).
-export function scoreModValue(entry: ScoreModEntry | null | undefined): number {
-  if (!entry) return 0;
-  if (entry.level != null) return Number(entry.score) || 0;
-  var level = Number(entry.score) || 0;
-  return valueOf(level, normalizeScoreMod(level, entry.mod));
 }
 
 export function scoreModSuffix(mod: number): string {
@@ -253,19 +231,8 @@ export function scoreLevelText(level: unknown, mod?: unknown): string {
   return PROF_LABELS[level as number] + (m ? ' ' + scoreModSuffix(m) : '');
 }
 
-/* Complete/Incomplete assessments are scored like a 1-point assessment:
-   Complete = 1 (100%), Incomplete = 0 (0%), unmarked = no score. Every
-   calculation that handles points handles them through isPointsScored. */
-export const COMPLETE_MAX_POINTS = 1;
-
 export function isCompletionScored(assessment: AssessmentFields | null | undefined): boolean {
   return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'complete';
-}
-
-/* A DIBELS 8 benchmark: raw reading scores in three windows (dibels_score),
-   kept for the reading record and counted toward no grade. */
-export function isDibelsScored(assessment: AssessmentFields | null | undefined): boolean {
-  return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'dibels';
 }
 
 /* The BC courses whose classes are offered the DIBELS 8 Benchmark type:
@@ -312,24 +279,6 @@ export function courseOffersDibels(course: { curriculumTags?: unknown[] } | null
   });
 }
 
-/* DIBELS 8th Edition Grade 8 benchmark goals (University of Oregon, goals
-   updated July 2020, reformatted October 2025): the lowest score in each
-   support level, per window. Above = Blue (core support, negligible risk),
-   Core = Green (core support, minimal risk), Strategic = Yellow (some risk);
-   anything lower is Intensive = Red (at risk). Maze is the adjusted score. */
-const _goals = (what: 'words' | 'maze', period: 'start' | 'middle' | 'end') => {
-  const [strategic, core, above] = goalsOf(what, period);
-  return { above, core, strategic };
-};
-const _goalsBy = (what: 'words' | 'maze') => ({
-  boy: _goals(what, 'start'),
-  moy: _goals(what, 'middle'),
-  eoy: _goals(what, 'end'),
-});
-export var DIBELS_CUTS: Record<string, Record<string, { above: number; core: number; strategic: number }>> = {
-  orf: _goalsBy('words'),
-  maze: _goalsBy('maze'),
-};
 export var DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
 export var DIBELS_LEVELS = {
   above: { label: 'Above', tone: 'l4' },
@@ -338,27 +287,6 @@ export var DIBELS_LEVELS = {
   intensive: { label: 'Intensive', tone: 'l1' },
 };
 
-/* Words read correctly as a percent of words attempted, to one decimal. */
-export function dibelsAccuracy(wordsCorrect: unknown, errors: unknown): number | null {
-  if (wordsCorrect == null || errors == null) return null;
-  return accuracyOf(Number(wordsCorrect), Number(errors));
-}
-/* The Maze score the goals use: correct − incorrect ÷ 2, never below 0. */
-export function dibelsMazeAdjusted(correct: unknown, incorrect: unknown): number | null {
-  if (correct == null) return null;
-  return mazeScore(Number(correct), Number(incorrect || 0));
-}
-/* The support level for an ORF words-correct or adjusted Maze score in a
-   window: 'above' | 'core' | 'strategic' | 'intensive', or null. */
-export function dibelsLevel(measure: string, period: string, value: unknown): string | null {
-  var cut = DIBELS_CUTS[measure] && DIBELS_CUTS[measure][period];
-  if (!cut || value == null || !isFinite(Number(value))) return null;
-  var v = Number(value);
-  if (v >= cut.above) return 'above';
-  if (v >= cut.core) return 'core';
-  if (v >= cut.strategic) return 'strategic';
-  return 'intensive';
-}
 /* The window a date falls in: Aug–Nov Beginning, Dec–Mar Middle, Apr–Jul End. */
 export function dibelsPeriodFor(isoDate: string | null | undefined): string {
   var m = Number(String(isoDate || '').slice(5, 7));
@@ -372,104 +300,11 @@ export function isPointsScored(assessment: AssessmentFields | null | undefined):
   return mode === 'points' || mode === 'complete';
 }
 
-// Whether an entry counts as graded. On points and Complete/Incomplete work
-// a 0 is a score (Incomplete is stored as 0); on proficiency work 0 means no
-// score.
-export function isScoreEntered(
-  assessment: AssessmentFields | null | undefined,
-  entry: { score?: unknown } | null | undefined,
-): boolean {
-  if (!entry) return false;
-  if (isPointsScored(assessment)) return entry.score != null && entry.score !== '' && isFinite(Number(entry.score));
-  return Number(entry.score) > 0;
-}
-
 /* An assessment linked to no competency keeps its score under this key in
    place of a competency id (the server stores it as the assessment's single
    score). It counts toward the assessment and the course grade, never toward
    a competency. Scores hydrated before this key existed used ''. */
 export const UNLINKED_TAG_ID = 'overall';
-
-export function isUnlinkedTag(tagId: string): boolean {
-  return tagId === UNLINKED_TAG_ID || tagId === '';
-}
-
-/* A rubric criterion's score is kept under the criterion's own id, whatever
-   competencies it feeds, so two criteria on one competency each keep their
-   own level. The score rolls up to each of the criterion's competencies in
-   getTagScores (docs/DECISIONS.md, "Rubric criteria score on their own"). */
-export function rubricCriterionScoreKeys(criterion: { id?: string } | null | undefined): string[] {
-  return criterion && criterion.id ? [criterion.id] : [];
-}
-
-/* The keys an assessment's scores are stored under: its competencies, plus
-   the id of each rubric criterion that has none, or the one unlinked key
-   when there are neither. Rubric criteria are only found when `cid` is
-   given. An assessment graded by criterion ids never uses the unlinked key
-   as well, so one score is never counted twice. */
-export function scoreTagIds(assessment: AssessmentFields | null | undefined, cid?: string | null): string[] {
-  var ids = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
-  // A competency removed from the class keeps its link to the assessment
-  // (so Re-link can put it back) but is no longer scored or counted
-  // (Colin, 2026-10-22). Only the class's own competencies are listed.
-  // Points work keeps its one score under its first competency, and a
-  // rubric scores through its criteria, so both keep the full list.
-  var rubricLinked = !!(assessment && (assessment.rubricId || assessment.rubric_id));
-  if (
-    cid &&
-    ids.length &&
-    !isPointsScored(assessment) &&
-    !rubricLinked &&
-    typeof getSectionForTag === 'function' &&
-    typeof getAllTags === 'function'
-  ) {
-    if (getAllTags(cid).length > 0) {
-      ids = ids.filter(function (id) {
-        return !!getSectionForTag(cid, id);
-      });
-    }
-  }
-  var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
-  var rubric: Rubric | null | undefined = null;
-  if (cid && rubricId && !isPointsScored(assessment) && typeof getRubricById === 'function') {
-    rubric = getRubricById(cid, rubricId);
-  }
-  if (rubric) {
-    // Rubric work is scored by criterion: its keys are the criterion ids.
-    var criterionIds = (rubric.criteria || [])
-      .filter(function (c) {
-        return c && c.id;
-      })
-      .map(function (c) {
-        return c.id;
-      });
-    if (criterionIds.length) ids = criterionIds;
-  }
-  return ids.length ? ids : [UNLINKED_TAG_ID];
-}
-
-/* A rubric assessment's criteria as gradebook columns, one per criterion:
-   { criterion, keys } where keys are the score keys the criterion stores
-   under (its competencies, or its own id when it has none). The first key
-   is the one a cell shows. Empty for a points assessment or one with no
-   rubric, so the caller falls back to one column per competency. */
-export function rubricCriterionColumns(
-  assessment: AssessmentFields | null | undefined,
-  cid: string | null,
-): { criterion: FvCriterion; keys: string[] }[] {
-  var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
-  if (!cid || !rubricId || isPointsScored(assessment) || typeof getRubricById !== 'function') return [];
-  var rubric = getRubricById(cid, rubricId);
-  var criteria = ((rubric && rubric.criteria) || []) as FvCriterion[];
-  var out: { criterion: FvCriterion; keys: string[] }[] = [];
-  criteria.forEach(function (criterion) {
-    if (!criterion || !criterion.id) return;
-    var keys = rubricCriterionScoreKeys(criterion);
-    if (!keys.length) return;
-    out.push({ criterion: criterion, keys: keys });
-  });
-  return out;
-}
 
 /* Extra credit: a points score can go up to twice the maximum (12/10), as
    Schoology allows. The course % can then pass 100. */
@@ -516,28 +351,6 @@ export function formatPoints(n: unknown): string {
 export function formatFactor(w: unknown): string {
   var v = Number(w);
   return (v > 0 && isFinite(v) ? formatPoints(v) : '1') + '\u00d7';
-}
-
-/* A points score times its assessment's Factor, for display only
-   (DECISIONS, "The factored score"): 5 of 6 at Factor 4× is 20 of 24. The
-   stored score stays the one entered and the course % is unchanged; the
-   percent is the same either way. { points, outOf, factor }, or null where
-   it means nothing: not points work (Complete/Incomplete included), a
-   Factor of 1× (anything not more than 0 counts as 1, as
-   getAssessmentWeight), or no score. maxPoints defaults to the
-   assessment's own. */
-export function factoredPoints(
-  a: AssessmentFields | null | undefined,
-  points: unknown,
-  maxPoints?: number | null,
-): { points: number; outOf: number; factor: number } | null {
-  if (!a || !isPointsScored(a) || isCompletionScored(a)) return null;
-  var factor = Number(a.weight) > 0 ? Number(a.weight) : 1;
-  if (factor === 1) return null;
-  if (points == null || points === '' || !isFinite(Number(points))) return null;
-  var most = maxPoints != null ? maxPoints : a.maxPoints != null ? a.maxPoints : a.max_points;
-  var max = Number(most) || 100;
-  return { points: Number(points) * factor, outOf: max * factor, factor: factor };
 }
 
 /* Category pill tint — soft pastel chip palette assigned by index.
@@ -680,13 +493,6 @@ export const PROF_COLORS: Record<number, string> = {
 export function tintText(color: string): string {
   return 'color-mix(in srgb, ' + color + ' 65%, var(--text))';
 }
-export const PROF_TINT = {
-  0: 'rgba(187,187,187,0.12)',
-  1: 'rgba(211,47,47,0.10)',
-  2: 'rgba(192,122,0,0.10)',
-  3: 'rgba(46,125,50,0.10)',
-  4: 'rgba(21,101,192,0.12)',
-};
 export const CORE_COMPETENCIES = [
   { id: 'COM', label: 'Communicating', group: 'Communication', color: '#e67700' },
   { id: 'COL', label: 'Collaborating', group: 'Communication', color: '#e67700' },
@@ -715,13 +521,6 @@ export const DEFAULT_GRADING_SCALE = {
   labels: null,
 };
 
-/* The steps a level can be scored at (no 1− or 4+, DECISIONS D8), lowest
-   first, and where each sits on the 0–4 scale: a + or − is a third of a
-   level, so 3+ is 3.33. Counts As can give each its own percent
-   (grading_scale.percents, keyed as here); a step left out sits a third of
-   the way between its whole levels. */
-export const COUNTS_AS_STEPS = STEPS.map((key, at) => ({ key: key as string, at: (3 + at) / 3 }));
-
 /* The BC letter grades and the course % each starts at (DECISIONS: fixed
    cutoffs). Under 50 is F once the course has ended, IE before
    (percentageToLetter). `level` is the colour a % in that band takes:
@@ -733,9 +532,6 @@ export const BC_LETTER_BANDS = LETTERS.map(({ letter, min, level }) => ({
   min: min as number,
   level: level as number,
 }));
-
-/* Counts As preset: each step on a BC letter band. */
-export const BC_LETTER_BAND_PERCENTS = { ...BC_PERCENTS };
 
 export const SUBJECT_COLOURS = {
   'Applied Design, Skills and Technologies': '#6366f1',
@@ -834,15 +630,6 @@ export function obsPrivateLabelHtml(ob: ObsPrivacy | null | undefined): string {
   return '<span class="obs-private" title="Private: never printed or sent home">' + lock + 'Private</span>';
 }
 
-/* A follow-up's quick choices, in the order the chips show (Colin, Nov 17).
-   Resolved closes a Concern. The keys are observation.follow_up_kind. */
-export const OBS_FOLLOW_UP_KINDS = {
-  called_home: { label: 'Called Home' },
-  spoke_with_student: { label: 'Spoke With Student' },
-  still_happening: { label: 'Still Happening' },
-  resolved: { label: 'Resolved' },
-};
-
 /* The six sentence starters offered to a class that has none, and Demo
    Mode's Science 8 bank. They reach a teacher's class only when the teacher
    presses "Add these to this class" (docs/DECISIONS.md, "Observations
@@ -884,30 +671,6 @@ export function obsTagColor(key: unknown): string {
   if (k.indexOf('tag:') === 0) return OBS_CUSTOM_COLOR;
   return OBS_TAG_COLORS[k] || '#999';
 }
-
-/* ── Card Widget Registry ─────────────────────────────────── */
-export const WIDGET_REGISTRY = [
-  { key: 'hero', label: 'Name & Proficiency', defaultOn: true },
-  { key: 'toGrade', label: 'To Grade', defaultOn: true },
-  { key: 'sectionBars', label: 'Section Progress', defaultOn: true },
-  { key: 'completion', label: 'Evidence Coverage', defaultOn: true },
-  { key: 'missingWork', label: 'Missing Work', defaultOn: false },
-  { key: 'growth', label: 'Growth Journey', defaultOn: true },
-  { key: 'obsSnippet', label: 'Latest Observation', defaultOn: true },
-  { key: 'obsSummary', label: 'Observation Insights', defaultOn: false },
-  { key: 'flagStatus', label: 'Flag', defaultOn: false },
-  { key: 'reflection', label: 'Student Voice', defaultOn: false },
-  { key: 'dispositions', label: 'Learner Dispositions', defaultOn: true },
-  { key: 'traits', label: 'Character Strengths', defaultOn: false },
-  { key: 'concerns', label: 'Concerns', defaultOn: false },
-  { key: 'workHabits', label: 'Work Habits & Participation', defaultOn: false },
-  { key: 'growthAreas', label: 'Growth Areas', defaultOn: false },
-  { key: 'narrative', label: 'Teacher Comment', defaultOn: false },
-  { key: 'actions', label: 'Action Buttons', defaultOn: true },
-];
-export const WIDGET_KEYS = WIDGET_REGISTRY.map(function (w) {
-  return w.key;
-});
 
 /* Line icons for buttons and search fields. The app uses no emoji: text
    labels first, these where a control needs a glyph. */
@@ -974,148 +737,25 @@ export const LINE_ICONS = {
     '<rect x="1.5" y="2.5" width="13" height="3.5" rx="1"/><path d="M2.5 6v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>',
 };
 
-/* ── Idempotent write RPCs ──────────────────────────────────── */
-/* Server-side write paths that accept an optional `p_idempotency_key uuid`
-   (migration 20260423_write_path_idempotency). Each caches its result per
-   (key, teacher, endpoint) through fv_idem_check / fv_idem_store, so a retry
-   of a call that committed server-side but whose response never reached the
-   client returns the original row instead of inserting a duplicate.
-
-   IMPORTANT: this list must stay in lockstep with the server. Naming an
-   endpoint here that has not had the parameter added makes every call to it
-   fail with "function … does not exist", because PostgREST resolves overloads
-   by argument name. Verify against the database before adding one:
-
-     select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'public'
-       and exists (select 1 from unnest(p.proargnames) a where a = 'p_idempotency_key');
-
-   Read by shared/data.js (direct online writes) and shared/offline-queue.js
-   (queued writes replayed on reconnect). save_term_rating, save_report_config,
-   update_course, upsert_goal, upsert_core_self_assessment, upsert_reflection and
-   save_term_attendance took theirs in migrations/2026121501_idempotency_keys_seven.sql; set_no_school_day,
-   note_quiz_written and the three set_bank_ functions were made with theirs (2026121602 to 2026121604). */
-export const FV_IDEMPOTENT_RPCS = {
-  move_rubric_scores: true,
-  add_criterion_comment: true,
-  add_rubric_overall_comment: true,
-  answer_team_request: true,
-  change_groups: true,
-  create_assessment: true,
-  create_course: true,
-  create_custom_tag: true,
-  create_observation: true,
-  create_observation_follow_up: true,
-  create_report_issue: true,
-  create_student_and_enroll: true,
-  delete_comment_template: true,
-  delete_guardian: true,
-  delete_push_subscription: true,
-  delete_questionnaire: true,
-  delete_report_issue: true,
-  delete_report_template: true,
-  delete_withdrawn_student: true,
-  duplicate_assessment: true,
-  duplicate_course: true,
-  import_json_restore: true,
-  import_roster_csv: true,
-  note_course_opened: true,
-  note_quiz_written: true,
-  patch_teacher_preferences: true,
-  reenrol_student: true,
-  remove_section: true,
-  restore_section: true,
-  save_comment_template: true,
-  save_push_subscription: true,
-  save_report_template: true,
-  save_recording_comments: true,
-  save_recording_transcript: true,
-  save_report_config: true,
-  save_score_report_note: true,
-  save_term_attendance: true,
-  save_term_rating: true,
-  set_assessment_recording: true,
-  set_bank_answer: true,
-  set_bank_offer: true,
-  set_bank_review_status: true,
-  set_no_school_day: true,
-  set_questionnaire_on: true,
-  set_rubric_printed: true,
-  set_student_note: true,
-  submit_support_report: true,
-  update_course: true,
-  update_observation_follow_up: true,
-  upsert_category: true,
-  upsert_competency_group: true,
-  upsert_core_self_assessment: true,
-  upsert_goal: true,
-  upsert_guardian: true,
-  upsert_module: true,
-  upsert_note: true,
-  upsert_observation_template: true,
-  upsert_questionnaire: true,
-  upsert_reflection: true,
-  upsert_rubric: true,
-  upsert_section: true,
-  upsert_subject: true,
-  upsert_tag: true,
-  withdraw_student: true,
-};
-
-/* Open a class from this device's saved copy and check the server in the
-   background (docs/ARCHITECTURE.md, "Desktop boot"). false loads every class
-   from the server first, as before. */
-export const FV_CACHE_FIRST = true;
-
-/* Every keyboard shortcut the app declares through aria-keyshortcuts, one
-   row each: where it works, what it does, and the aria-keyshortcuts value
-   word for word (alternatives separated by spaces: Control for Windows,
-   Meta for the Mac's ⌘). The Help panel's Keyboard Shortcuts sheet and the
-   help site's Keyboard Shortcuts article are both built from this list, and
-   tests/keyboard-shortcuts.test.js fails when an aria-keyshortcuts in the
-   app is missing here. */
-export const KEYBOARD_SHORTCUTS = [
-  { context: 'Any Page', action: 'Show Keyboard Shortcuts', keys: '?' },
-  { context: 'Help', action: 'Close Help', keys: 'Escape' },
-  { context: 'New Assessment', action: 'Create and Add Another', keys: 'Control+Shift+Enter Meta+Shift+Enter' },
-  { context: 'Grading With a Rubric', action: 'Comment on the Selected Criterion', keys: 'C' },
-  { context: 'Comment on a Criterion', action: 'Next Criterion', keys: 'Enter' },
-];
-
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   BC_DESIGNATIONS,
   designationInfo,
   PROF_LABELS,
   PROF_CODES,
-  levelOrderFor,
-  SCORE_MOD_STEP,
   normalizeScoreMod,
-  scoreModValue,
   scoreModSuffix,
   formatScoreLevel,
-  COMPLETE_MAX_POINTS,
   isCompletionScored,
-  isDibelsScored,
-  DIBELS_COURSE_TAGS,
   courseOffersDibels,
   DIBELS_LEVELS,
-  dibelsAccuracy,
-  dibelsMazeAdjusted,
-  dibelsLevel,
   dibelsPeriodFor,
   isPointsScored,
-  isScoreEntered,
   UNLINKED_TAG_ID,
-  isUnlinkedTag,
-  rubricCriterionScoreKeys,
-  scoreTagIds,
-  rubricCriterionColumns,
   POINTS_EXTRA_CREDIT_FACTOR,
   parsePointsInput,
   pointsPctHtml,
   formatFactor,
-  factoredPoints,
   ASSESSMENT_TYPES,
   ASSESSMENT_TYPES_RETIRED,
   ASSESSMENT_TYPE_MAX_LENGTH,
@@ -1125,13 +765,10 @@ Object.assign(window, {
   addedAssessmentTypes,
   NEEDS_CATEGORY_TIP,
   PROF_COLORS,
-  PROF_TINT,
   CORE_COMPETENCIES,
   getCoreCompetency,
   DEFAULT_GRADING_SCALE,
-  COUNTS_AS_STEPS,
   BC_LETTER_BANDS,
-  BC_LETTER_BAND_PERCENTS,
   SUBJECT_COLOURS,
   _AVATAR_COLORS,
   LEARNING_DIMS,
@@ -1139,17 +776,9 @@ Object.assign(window, {
   OBS_LABELS,
   OBS_SENTIMENTS,
   REFLECTION_OBS_CONTEXT,
-  isReflectionObservation,
   isPrivateObservation,
   obsPrivateLabelHtml,
-  OBS_FOLLOW_UP_KINDS,
   OBS_STARTER_SUGGESTIONS,
-  WIDGET_REGISTRY,
-  WIDGET_KEYS,
-  LINE_ICONS,
-  FV_IDEMPOTENT_RPCS,
-  FV_CACHE_FIRST,
-  KEYBOARD_SHORTCUTS,
 });
 
 // The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on

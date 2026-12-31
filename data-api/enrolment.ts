@@ -1,5 +1,5 @@
 // Who is in a class: adding a student, withdrawing one and putting one back.
-import { fullName } from '../shared/data-utilities.ts';
+import { fullName } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { StudentRefusal } from './classStudents.ts';

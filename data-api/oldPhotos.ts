@@ -2,7 +2,7 @@
 // students handed in (database/functions/clear-out.sql). Opening one keeps them, so there is no other way to put a line away.
 import { fieldsOf, listOf, textOf } from './check.ts';
 import { wasAnswered } from '../layer/change.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { toClassId } from './ids.ts';

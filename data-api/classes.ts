@@ -1,5 +1,5 @@
 // The teacher's classes and their reporting terms.
-import { coursePickerName, courseDisplayName, sortCoursesByBlock } from '../shared/data-courses-terms.ts';
+import { coursePickerName, courseDisplayName, sortCoursesByBlock } from '../shared/class-names.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import type { NotRead } from './notRead.ts';

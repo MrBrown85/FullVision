@@ -7,7 +7,6 @@ import { canAskByLevel } from '../layer/grades/quiz.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { quizFor } from '../layer/grades/for-class.ts';
 import { isBlank } from '../layer/grades/quiz-key.ts';
-import { QUIZ_STALE } from '../shared/data-quizzes.ts';
 import { may } from './access.ts';
 import { scoredOn } from './assessmentEdit.ts';
 import { kept } from './changes.ts';
@@ -19,6 +18,9 @@ import { layer } from './parts.ts';
 import { keptFrom, lineOf, madeOf } from './quizForm.ts';
 import { savePictures } from './quizPictures.ts';
 import { markOn } from './separate.ts';
+
+const STALE =
+  'This quiz was changed somewhere else, in another tab or on another device, so your changes below were not saved.';
 
 /** A competency a question can count toward. */
 export interface QuizCompetency {
@@ -131,7 +133,7 @@ export function newerQuiz(classId: ClassId, assessmentId: AssessmentId, opened: 
   const now = keptOn(classId, assessmentId);
   const at = now && lineOf(now);
   if (at === opened.savedAt || !layer().work.read(classId, assessmentId)) return null;
-  return { ...opened, isStale: true, said: QUIZ_STALE, theirs: now && madeOf(now), theirsAt: at };
+  return { ...opened, isStale: true, said: STALE, theirs: now && madeOf(now), theirsAt: at };
 }
 
 /** A save is never kept aside: it is made, and waits with every other. */

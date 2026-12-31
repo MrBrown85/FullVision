@@ -1,7 +1,7 @@
 // What Reporting was last open on, and a comment's day.
+import { readHere } from './device.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { textOf } from './check.ts';
-import { getViewPref } from '../shared/data-term-ratings.ts';
 
 /** "Dec 9" */
 export function dayOf(moment: unknown): string {
@@ -15,7 +15,7 @@ const lastIn = new Map<ClassId, StudentId>();
 
 /** The student whose comment was last open in this class, here or, on this device, in today's page. '' for none. */
 export const readLastStudent = (classId: ClassId): string =>
-  lastIn.get(classId) ?? textOf(getViewPref(`gb-tq-student-${classId}`));
+  lastIn.get(classId) ?? textOf(readHere(`gb-tq-student-${classId}`));
 
 export function keepLastStudent(classId: ClassId, studentId: StudentId): void {
   lastIn.set(classId, studentId);

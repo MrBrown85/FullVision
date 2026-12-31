@@ -3,7 +3,7 @@
 import type { Grades } from '../layer/grades/grades.ts';
 import { levelRead } from '../layer/grades/scale.ts';
 import { classWord, figure, nameOf, NONE as NO_LEVEL } from '../layer/grades/words.ts';
-import { formatDate } from '../shared/data-utilities.ts';
+import { formatDate } from '../shared/names-and-dates.ts';
 import { StudentVoice } from '../shared/student-voice.ts';
 import { readAssessments } from './assessments.ts';
 import { kept } from './changes.ts';

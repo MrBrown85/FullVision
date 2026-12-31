@@ -1,5 +1,5 @@
 // Class Actions: archiving a class and copying it. backup.ts saves one as a file.
-import { normalizeCourseBlock } from '../shared/data-courses-terms.ts';
+import { normalizeCourseBlock } from '../shared/class-names.ts';
 import { may } from './access.ts';
 import { classEdits, saveEdits } from './asIf.ts';
 import type { ClassId } from './ids.ts';

@@ -3,7 +3,7 @@ import { startsOnBands } from './gradeStyle.ts';
 import { stored, toScale } from './percentSetup.ts';
 import type { Fields } from '../layer/fields.ts';
 import { BC_PERCENTS, USUAL } from '../layer/grades/scale.ts';
-import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
+import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/curriculum-index.ts';
 import { keepHere, readHere } from './device.ts';
 import type { NewClassAnswer } from './makeClass.ts';
 import { makeOnce, needsConnection, refusedClass } from './makeClass.ts';

@@ -1,7 +1,7 @@
 // Class Settings' Students tab: each student as the table shows them, and what is typed there.
 import type { Fields } from '../layer/fields.ts';
 import { isSame } from '../layer/change.ts';
-import { fullName } from '../shared/data-utilities.ts';
+import { fullName } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import type { ClassId, StudentId } from './ids.ts';

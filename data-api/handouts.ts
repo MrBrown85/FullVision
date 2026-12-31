@@ -2,7 +2,7 @@
 // teacher picks is made ready as today (data-api/handoutFiles.ts).
 import type { Handout } from './handoutFiles.ts';
 import { heldFile, letFileGo } from './handoutFiles.ts';
-import { resourceHost } from '../shared/data-resources.ts';
+import { resourceHost } from '../shared/web-link.ts';
 import { HandoutFiles } from '../shared/handout-files.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId } from './ids.ts';

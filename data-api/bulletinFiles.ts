@@ -4,7 +4,7 @@ import type { BulletinFileId, BulletinId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { openPage } from './bulletinPictures.ts';
 import { fieldsOf, listOf } from './check.ts';
-import { BULLETIN_NAME_MAX, BULLETIN_PAGES_MAX } from '../shared/data-bulletins.ts';
+import { BULLETIN_NAME_MAX, BULLETIN_PAGES_MAX } from '../shared/bulletin-words.ts';
 import { PhotoReaders } from '../shared/photo-readers.ts';
 import { PhotoShrink } from '../shared/photo-shrink.ts';
 

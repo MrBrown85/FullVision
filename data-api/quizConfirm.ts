@@ -8,7 +8,6 @@ import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import type { AssessmentId, ClassId, CompetencyId, StudentId } from './ids.ts';
 import { toCompetencyId, toStudentId } from './ids.ts';
 import { formatPoints, scoreLevelText } from '../shared/constants.ts';
-import { confirmRows } from '../shared/quiz-confirm-rows.ts';
 import type { Moved } from './quizModel.ts';
 import { modelOf as modelFor, pointsRead, scoringOf, standsAt } from './quizModel.ts';
 import { draftsToReturn, keepPlan, planFor, undoPlan } from './quizSaves.ts';
@@ -92,6 +91,36 @@ export interface QuizPlan {
   readonly holds: boolean;
 }
 
+/** What Confirm would confirm: a row for each student who sent it. A changed level goes in its place. A student with an
+    answer still waiting is left out whole. */
+const confirmRows = (model: Fields): Fields[] =>
+  listOf(model['students']).flatMap(each => {
+    const { sid, sug, cells, confirmed } = fieldsOf(each);
+    const { tries, waiting, counted, marked, score, outOf } = fieldsOf(sug);
+    if (!listOf(tries).length) return [];
+    const isWaiting = (numberOf(waiting) ?? 0) > 0;
+    const levels = listOf(cells)
+      .map(fieldsOf)
+      .filter(({ state }) => state === 'level' && !isWaiting)
+      .map(({ tagId, level, shown }) => ({
+        tagId,
+        suggested: level,
+        level: fieldsOf(shown)['level'],
+        mod: fieldsOf(shown)['mod'] || 0,
+      }));
+    const prior = confirmed ? { attempt_id: fieldsOf(confirmed)['attempt_id'], marked: fieldsOf(confirmed)['marked'] } : null; // prettier-ignore
+    return {
+      sid,
+      attemptId: counted ? fieldsOf(counted)['attempt_id'] : null,
+      marked,
+      prior,
+      levels,
+      points: model['points'] ? score : null,
+      outOf: model['points'] ? outOf : null,
+      waiting: isWaiting ? 1 : 0,
+    };
+  });
+
 /** Without the cells named, "student|competency" and "student|points". */
 const without = (rows: readonly Fields[], cells: ReadonlySet<string>): Fields[] =>
   rows.map(row => {
@@ -107,7 +136,7 @@ const cellKey = ({ sid, key }: Fields): string => `${textOf(sid)}|${textOf(key)}
     since Confirm. Someone whose every score stands, but whose try that counts isn't the one confirmed, or is marked
     differently now, has changed too (teacher/quiz-card-update.ts, quizPlan). */
 function splitOf(classId: ClassId, assessmentId: AssessmentId, model: Fields) {
-  const rows = listOf(confirmRows(model)).map(fieldsOf);
+  const rows = confirmRows(model);
   const cells = cellsOf(planFor(classId, assessmentId, rows));
   const [moved, fresh] = [cells.filter(cell => cell['replaces']), cells.filter(cell => !cell['replaces'])];
   const whose = (some: readonly Fields[]) => new Set(some.map(({ sid }) => sid));

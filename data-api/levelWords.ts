@@ -34,7 +34,7 @@ export function readLevelWords(classId: ClassId, id: CompetencyId): readonly Lev
   const key = RubricDraft.competencyKey(tag);
   return LEVELS.map(level => {
     const { word, next } = fieldsOf(CompetencyWording.lines(tag, level));
-    const without = CompetencyWording.sentence(CompetencyWording.levelWording(tag, level, true).text);
+    const without = CompetencyWording.sentence(CompetencyWording.levelWording(tag, level).text);
     const own = ownAt(key, level).trim();
     return {
       level,

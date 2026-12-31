@@ -1,9 +1,10 @@
 // Sticker sheets: a code of each student's own, which names their paper in a scanned pile. This device makes them, so a
 // sheet can be printed with no internet.
-import { SCAN_LABEL_REFUSED } from '../shared/data-scan-labels.ts';
 import { may } from './access.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
+
+const REFUSED = 'Sticker sheets are not available right now. Try again in a moment.';
 
 export interface StickerCodes {
   readonly codes: ReadonlyMap<StudentId, string>;
@@ -13,7 +14,7 @@ export interface StickerCodes {
 
 /** A code for every student, made for those with none. */
 export function askForStickers(classId: ClassId): Promise<StickerCodes> {
-  if (!may(classId, 'edit')) return Promise.resolve({ codes: new Map(), refused: SCAN_LABEL_REFUSED.failed });
+  if (!may(classId, 'edit')) return Promise.resolve({ codes: new Map(), refused: REFUSED });
   const { stickers, students } = layer();
   const ids = students.list(classId).map(({ id }) => id);
   return Promise.resolve({ codes: stickers.forEach(classId, ids), refused: '' });
@@ -24,6 +25,6 @@ export function newSticker(
   classId: ClassId,
   studentId: StudentId,
 ): Promise<{ readonly code: string; readonly refused: string }> {
-  if (!may(classId, 'edit')) return Promise.resolve({ code: '', refused: SCAN_LABEL_REFUSED.failed });
+  if (!may(classId, 'edit')) return Promise.resolve({ code: '', refused: REFUSED });
   return Promise.resolve({ code: layer().stickers.replace(classId, studentId), refused: '' });
 }

@@ -3,7 +3,7 @@
 // class shares with the first: so marks follow work from one to the other.
 import type { Held } from '../layer/change.ts';
 import { text } from '../layer/reads.ts';
-import { displayNameFirst, formatShortDate } from '../shared/data-utilities.ts';
+import { displayNameFirst, formatShortDate } from '../shared/names-and-dates.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, CheckId, ClassId, RowId, RubricId, LinkedTagId } from './ids.ts';
@@ -11,7 +11,6 @@ import { toCheckId, toLinkedTagId, toRowId, toRubricId } from './ids.ts';
 import { layer } from './parts.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import { competenciesScored } from '../layer/grades/graded-class.ts';
-import { rubricStyle } from '../shared/data-rubrics.ts';
 
 export type RubricStyle = 'standard' | 'advanced' | 'single_point';
 
@@ -109,7 +108,7 @@ export function toWhole(value: unknown): WholeRubric {
   return {
     id: toRubricId(rubric['id']),
     name: textOf(rubric['name']) || textOf(rubric['title']),
-    style: oneOf(rubricStyle({ style: textOf(rubric['style']) }), ['advanced', 'single_point']) ?? 'standard',
+    style: oneOf(rubric['style'], ['advanced', 'single_point']) ?? 'standard',
     levels: own.length > 1 ? own : null,
     tagIds: texts(rubric['tagIds']).map(toLinkedTagId),
     rows: listOf(rubric['criteria']).map(toRow),

@@ -1,14 +1,9 @@
 // @ts-check
-/* The student's own page data, for shared/calc.js and shared/constants.js
-   (docs/plans/student-page-build-plan.md, 1.9).
+/* The student's own page data (docs/plans/student-page-build-plan.md, 1.9).
 
-   The teacher's apps feed calc.js from shared/data.js. The student page has
-   no data layer, no cache and no key: it has one reply, the student's page
-   for one class (the edge function's `page` route; Demo Mode builds the
-   same reply on the device). This file turns that reply into the one shape
-   the screens read (fromServer, the only adapter) and gives calc.js the few
-   readers it calls, so a result on the student page is worked out and
-   formatted by the same code as the teacher's gradebook cell.
+   The student page has one reply for one class (the edge function's `page` route; Demo Mode builds the same reply on the
+   device). This file turns that reply into the one shape the screens read (fromServer, the only adapter), and keeps the
+   class on the page for My Learning's readers below. It works out no grade.
 
    The page holds returned grades only. A draft never arrives: the server
    sends `grade: null` for a piece that was never returned, and the grade as
@@ -19,12 +14,7 @@
    { v, value, modifier, comment, tags: { id: level }, criteria: { id:
    level }, checks: [id] }. `previous` is the copy the student had before
    the newest return; it is compared with `grade` here, to mark a piece
-   Updated, and is not kept.
-
-   This file comes with the page and needs nothing else to read a reply.
-   calc.js and constants.js are fetched later, when the Assignments list is
-   about to open (app.js): the score entries calc.js reads are built from
-   the page's grades the first time calc.js asks. */
+   Updated, and is not kept. */
 export type StudentDataLearning = {
   overrides: Record<string, { level: number | null; date: string }>;
   nextSteps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }>;
@@ -57,8 +47,6 @@ export var StudentData = (function () {
 
   var G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
   var page: StudentDataPage | null = null;
-  var byStudent: Record<string, SdScoreEntry[]> | null = null; // { student id: [score entries] }, as getScores gives the teacher's apps
-  var statuses: Record<string, string> = {}; // { 'student id:assessment id': status }, as getAssignmentStatuses does
 
   function str(v: unknown) {
     return v == null ? '' : String(v);
@@ -372,57 +360,6 @@ export var StudentData = (function () {
     return grade;
   }
 
-  /* One returned grade as the score entries calc.js reads. Called only by
-     calc.js's readers, so constants.js is in by then. */
-  function entriesFrom(a: SdPiece, grade: SdGrade, p: StudentDataPage): SdScoreEntry[] {
-    function entry(tagId: string, value: number | null, modifier?: number | null): SdScoreEntry {
-      // Dated as shared/data.js dates a loaded score (_scoreEntryFromCanonical): the piece's
-      // date, or today in the class's time zone for a piece with none. calc.js weighs a
-      // student's evidence by this date (Most Recent, Decaying Average); pieces that share a
-      // date then go by when they were made (the piece's created_at, _sameDatePieceOrder).
-      var e: SdScoreEntry = {
-        assessmentId: a.id,
-        tagId: tagId,
-        score: value,
-        date: a.date || LEARNING_READERS.courseToday(p.course.id),
-        note: grade.comment,
-      };
-      var mod = normalizeScoreMod(value, modifier);
-      if (mod) e.mod = mod;
-      return e;
-    }
-    if (isPointsScored(a)) {
-      if (grade.value == null) return [];
-      // One score, for every competency the work is about, as on the teacher's screens (layer/grades/evidence.ts).
-      return scoreTagIds(a).map(id => {
-        const scored = entry(id, grade.value);
-        if ((grade.outOf || 0) > 0 && !isCompletionScored(a)) scored.outOf = grade.outOf;
-        return scored;
-      });
-    }
-    var rubric = a.rubricId ? p.rubrics.find(r => r.id === a.rubricId) : null;
-    var out = (rubric ? grade.rubricScores : grade.tagScores).map(s => entry(s.id, s.value, s.modifier));
-    // Work linked to no competency keeps its one level on the score itself. Work linked to some since is marked by them: a
-    // level left from before says nothing of any of them, as on the teacher's report.
-    if (!rubric && !a.tagIds.length && grade.value != null)
-      out.push(entry(scoreTagIds(a)[0], grade.value, grade.modifier));
-    return out;
-  }
-
-  function entries() {
-    if (byStudent) return byStudent;
-    var p = page;
-    if (!p) return {};
-    var list: SdScoreEntry[] = [];
-    p.assessments.forEach(function (a) {
-      var grade = (p as StudentDataPage).grades[a.id];
-      if (grade) Array.prototype.push.apply(list, entriesFrom(a, grade, p as StudentDataPage));
-    });
-    byStudent = {};
-    byStudent[p.student.id] = list;
-    return byStudent;
-  }
-
   /* The server's `page` reply as the screens read it. The only adapter:
      nothing else on the student page reads the reply. */
   function fromServer(res: SdSrvReply | null | undefined): StudentDataPage {
@@ -502,101 +439,19 @@ export var StudentData = (function () {
   /* Hands a page to the readers below. One class at a time. */
   function use(p: StudentDataPage | SvStudentPage | null | undefined) {
     page = (p || null) as StudentDataPage | null;
-    byStudent = null;
-    statuses = {};
-    // calc.js keeps its results by class id, and every class on this page has
-    // the same one ('class'): the last class's results go, as they go when
-    // the teacher's app changes class (shared/data.js calls clearProfCache).
-    if (typeof G.clearProfCache === 'function') G.clearProfCache();
-    Object.keys(G.COURSES).forEach(function (id) {
-      delete G.COURSES[id];
-    });
     // My Learning's readers are on the page only while its class shows My Learning.
-    Object.keys(LEARNING_READERS).forEach(function (name) {
-      if (page && page.learning) {
-        (G as unknown as Record<string, unknown>)[name] = (LEARNING_READERS as Record<string, unknown>)[name];
-        return;
-      }
+    Object.entries(LEARNING_READERS).forEach(([name, reader]) => {
+      if (page && page.learning) return void Object.assign(G, { [name]: reader });
       // Taken off only if it is this file's own (looked at without reading it).
-      var own = Object.getOwnPropertyDescriptor(G, name);
-      if (own && own.value === (LEARNING_READERS as Record<string, unknown>)[name])
-        delete (G as unknown as Record<string, unknown>)[name];
+      const own = Object.getOwnPropertyDescriptor(G, name);
+      if (own && own.value === reader) Reflect.deleteProperty(G, name);
     });
-    var cur = page;
-    if (!cur) return;
-    cur.assessments.forEach(function (a) {
-      if (a.status) statuses[(cur as StudentDataPage).student.id + ':' + a.id] = a.status;
-    });
-    G.COURSES[cur.course.id] = {
-      id: cur.course.id,
-      name: cur.course.name,
-      block: cur.course.block,
-      gradingSystem: cur.course.gradingSystem,
-    };
-    if (cur.learning) {
-      G.COURSES[cur.course.id].calcMethod = cur.learning.calcMethod;
-      if (cur.learning.decayWeight != null) G.COURSES[cur.course.id].decayWeight = cur.learning.decayWeight;
-      G.COURSES[cur.course.id].timezone = cur.learning.timezone;
-      // The grade level: unset, calc.js shows a whole % in grades 10 to 12 (getRoundWholePercent).
-      if (cur.learning.gradeLevel) G.COURSES[cur.course.id].gradeLevel = cur.learning.gradeLevel;
-    }
   }
 
-  function isThis(cid: string) {
-    return !!page && page.course.id === cid;
-  }
-
-  /* ── What calc.js and constants.js read ─────────────────────────
-     The names shared/data.js gives the teacher's apps, answered from the
-     page. Read-only: the student page writes no grade.
-
-     calc.js reads every score and status through one reader of its own
-     (_scoreRead): getScores for the scores, and from them the points,
-     Complete or Incomplete and the comment; getAssignmentStatuses for
-     Missing, Excused and Late. The rest are the class's settings. These are
-     all the list needs and nothing calls any other:
-     tests/student-card.test.js fails when calc.js or constants.js reaches
-     for a name this page lacks, and when a reader here goes unused.
-
-     Every score on this page is a returned one. When calc.js gains its
-     returned-only set (S0-F1, getReturnedScores) it is this same
-     getScores. */
-  G.COURSES = {};
-
-  var READERS = {
-    // Every score entry in the class: { student id: [entry] }.
-    getScores: function (cid: string) {
-      return isThis(cid) ? entries() : {};
-    },
-    // Every status in the class: { 'student id:assessment id': 'NS' | 'EXC' | 'LATE' }.
-    getAssignmentStatuses: function (cid: string) {
-      return isThis(cid) ? statuses : {};
-    },
-    getRubricById: function (cid: string, rubricId: string) {
-      var p = page && page.course.id === cid ? page : null;
-      if (!p) return undefined;
-      return p.rubrics.filter(function (r) {
-        return r.id === rubricId;
-      })[0];
-    },
-    // The class's own Counts As percents and points bands, or the defaults.
-    getGradingScale: function (cid: string) {
-      var p = page && page.course.id === cid ? page : null;
-      return (p && p.course.gradingScale) || DEFAULT_GRADING_SCALE;
-    },
-  };
-  Object.keys(READERS).forEach(function (name) {
-    (G as unknown as Record<string, unknown>)[name] = (READERS as Record<string, unknown>)[name];
-  });
-
-  /* What calc.js and shared/student-view.js read for My Learning (S13-W1),
-     answered from `learning` as shared/data.js answers them from the
-     teacher's cache. Set by use() only for a class that shows My Learning. */
   function L() {
     return page && page.learning;
   }
 
-  // The folders (competency groups) come only through getGroupedSections: calc.js reads no other way to them.
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
      Learning uses (shared/student-view.js), over the class's own sentences
      `page` sends (learning.next_steps), as shared/comment-bank-engine.ts answers
@@ -655,18 +510,6 @@ export var StudentData = (function () {
 
   var LEARNING_READERS = {
     CommentBank: CARD_BANK,
-    getCourseConfig: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
-      return l ? l.config : {};
-    },
-    getAssessments: function (cid: string) {
-      var p = page && page.course.id === cid ? page : null;
-      return p ? p.assessments : [];
-    },
-    getSections: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
-      return l ? l.sections : [];
-    },
     getSubjects: function (cid: string) {
       var l = page && page.course.id === cid ? page.learning : null;
       return l ? l.subjects : [];
@@ -678,76 +521,15 @@ export var StudentData = (function () {
         return (byId[g.id] = { group: g, sections: [] });
       });
       var ungrouped: SdSection[] = [];
-      LEARNING_READERS.getSections(cid).forEach(function (sec) {
+      (l ? l.sections : []).forEach(function (sec) {
         if (sec.groupId && byId[sec.groupId]) byId[sec.groupId].sections.push(sec);
         else ungrouped.push(sec);
       });
       return { groups: groups, ungrouped: ungrouped };
     },
-    getAllTags: function (cid: string) {
-      var out: SdTag[] = [];
-      LEARNING_READERS.getSections(cid).forEach(function (sec) {
-        Array.prototype.push.apply(out, sec.tags);
-      });
-      return out;
-    },
-    getSectionForTag: function (cid: string, tagId: string) {
-      return LEARNING_READERS.getSections(cid).filter(function (sec) {
-        return sec.tags.some(function (t) {
-          return t.id === tagId;
-        });
-      })[0];
-    },
     getCategories: function (cid: string) {
       var l = page && page.course.id === cid ? page.learning : null;
       return l ? l.categories : [];
-    },
-    /* The class's rubrics, for calc.js to count each criterion's level toward
-       its competencies (_criterionIndex), as shared/data.js's getRubrics
-       does: the ones `page` sends, which are those of the work listed. */
-    getRubrics: function (cid: string) {
-      var p = page && page.course.id === cid ? page : null;
-      return p ? p.rubrics : [];
-    },
-    /* The class's reporting terms, as shared/data.js reads them from the
-       class's settings: by ordinal, each { ordinal, label, starts_on,
-       ends_on }. calc.js asks whether the last has ended (courseHasEnded:
-       F under 50% then, IE before). */
-    getReportingTerms: function (cid: string) {
-      var l = page && page.course.id === cid ? page.learning : null;
-      var terms = (l && Array.isArray(l.config.reportingTerms) ? l.config.reportingTerms : []) as SdSettingsTerm[];
-      return terms
-        .filter(function (t) {
-          return t && typeof t === 'object';
-        })
-        .map(function (t) {
-          return {
-            ordinal: Number(t.ordinal),
-            label: str(t.label),
-            starts_on: str(t.starts_on || t.startsOn),
-            ends_on: str(t.ends_on || t.endsOn),
-          };
-        })
-        .sort(function (a, b) {
-          return a.ordinal - b.ordinal;
-        });
-    },
-    getCategoryById: function (cid: string, id: string | null | undefined) {
-      if (!id) return null;
-      return (
-        LEARNING_READERS.getCategories(cid).filter(function (k) {
-          return k.id === id;
-        })[0] || null
-      );
-    },
-    // Every score on this page is a returned one: calc.js's returned-only set is the page's own.
-    getReturnedScores: function (cid: string) {
-      return READERS.getScores(cid);
-    },
-    // A category's Calculation: 'percent', or 'points' (the default), as shared/data.js reads it.
-    categoryCalcMode: function (category: { calcMode?: string; calc_mode?: string } | null | undefined) {
-      var mode = category && (category.calcMode || category.calc_mode);
-      return mode === 'percent' ? 'percent' : 'points';
     },
     // Today in the class's time zone (America/Vancouver unless the class says otherwise), YYYY-MM-DD.
     courseToday: function (cid: string) {
@@ -780,14 +562,6 @@ export var StudentData = (function () {
         '-' +
         String(at.getDate()).padStart(2, '0')
       );
-    },
-    // A teacher's level set by hand on a competency: this student's own, as `page` sends them with My Learning.
-    getOverrides: function (cid: string) {
-      var out: Record<string, Record<string, unknown>> = {};
-      var p = page && page.course.id === cid ? page : null;
-      var l = page && page.course.id === cid ? page.learning : null;
-      if (p && l) out[p.student.id] = l.overrides || {};
-      return out;
     },
   };
 
@@ -895,8 +669,6 @@ export var StudentData = (function () {
     },
     fromServer: fromServer,
     use: use,
-    readers: Object.keys(READERS),
-    learningReaders: Object.keys(LEARNING_READERS),
     page: function () {
       return page;
     },

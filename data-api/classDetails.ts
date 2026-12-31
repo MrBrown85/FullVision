@@ -1,5 +1,5 @@
 // Class Settings' classes: every one of the teacher's, archived too, read without opening it, and what each says of itself.
-import { courseBlockLabel, normalizeCourseBlock, sortCoursesByBlock } from '../shared/data-courses-terms.ts';
+import { courseBlockLabel, normalizeCourseBlock, sortCoursesByBlock } from '../shared/class-names.ts';
 import { may } from './access.ts';
 import { classEdits } from './asIf.ts';
 import { kept } from './changes.ts';

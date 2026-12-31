@@ -11,7 +11,6 @@
    - sentenceAt(box, x, y): the sentence under a point, for Comment with nothing selected.
    The numbers are not text of the writing: the index skips them. */
 import type { WritingDoc } from '../types/strict/L0-04';
-import type { WritingCommentSub } from './data-writing-comments.ts';
 
 export interface WritingNote {
   id: string;
@@ -31,7 +30,7 @@ export interface WritingNoteState {
 export interface WritingMounted {
   box: HTMLElement & { _writingBody?: WritingDoc; _writingOn?: WritingMounted };
   cid: string;
-  sub: WritingCommentSub;
+  sub: { id?: string | number; assessment_id?: string; enrollment_id?: string; [key: string]: unknown };
   s: WritingNoteState;
   picking?: boolean;
 }

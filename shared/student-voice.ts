@@ -3,79 +3,13 @@
    (docs/STUDENT-VOICE-PLAN.md, PR 8): About Me, the reporting-period
    reflections and the Goal Check-Ins, read for the Learner Profile.
 
-   A signed-in class reads list_course_responses alongside its
-   questionnaires (teacher/questionnaires.js). Demo Mode reads the same
-   shapes from this device (gb-responses-<cid>, seeded by
-   shared/seed-data.js). entries() gives one student's submissions, newest
-   first, each with every question in order and the answer to it (or none),
-   so a blank shows as "No answer" rather than vanishing. profile() picks out
-   what the Learner Profile places by name: how to say their name, the
+   data-api/ gives the student's submissions, newest first, each with
+   every question in order and the answer to it, or none. profile() picks
+   out what the Learner Profile places by name: how to say their name, the
    languages, how they learn best, the course goal, the private note. */
-import { Questionnaires } from './questionnaires.ts';
-import type { QuestionnaireCalls } from './questionnaires.ts';
 
 export var StudentVoice = (function () {
   'use strict';
-
-  var _resp: Record<string, import('../types/strict/L1-09').SvResponsesByQ> = {}; // cid -> {questionnaire id: {enrollment id: [response]}}
-  var _loading: Record<string, Promise<void> | undefined> = {};
-  var _at: Record<string, number> = {}; // cid -> when the answers were last read
-
-  function _readLocal(cid: string): import('../types/strict/L1-09').SvResponsesByQ {
-    try {
-      var v = JSON.parse(localStorage.getItem('gb-responses-' + cid) || '{}');
-      return v && typeof v === 'object' ? v : {};
-    } catch (e) {
-      return {};
-    }
-  }
-
-  /* Demo Mode reads this device every time (nothing to wait for, and the
-     demo seed may land after the first draw). */
-  function loaded(cid: string) {
-    if (_demo()) {
-      Questionnaires.load(cid);
-      return true;
-    }
-    return Object.prototype.hasOwnProperty.call(_resp, cid) && Questionnaires.loaded(cid);
-  }
-
-  /* Reads the class's questionnaires and answers once; onChange when they
-     arrive. */
-  function load(cid: string, onChange?: (cid: string) => void): Promise<void> {
-    if (!cid) return Promise.resolve();
-    if (_demo()) {
-      return Questionnaires.load(cid).then(function () {
-        _resp[cid] = _readLocal(cid);
-      });
-    }
-    if (_loading[cid]) return _loading[cid];
-    var v2 = (window.v2 || {}) as QuestionnaireCalls;
-    _loading[cid] = Promise.all([
-      Questionnaires.load(cid),
-      v2.listCourseResponses
-        ? v2.listCourseResponses(cid).then(function (res) {
-            _resp[cid] = (res && res.data) || {};
-          })
-        : Promise.resolve(),
-    ]).then(function () {
-      delete _loading[cid];
-      _at[cid] = Date.now();
-      if (!Object.prototype.hasOwnProperty.call(_resp, cid)) _resp[cid] = {};
-      if (onChange) onChange(cid);
-    });
-    return _loading[cid];
-  }
-
-  /* Reads the answers again when they are older than `ms`, so a student's
-     answer sent since shows when the teacher opens the page again. */
-  function refreshIfStale(cid: string, ms: number, onChange: (cid: string) => void) {
-    if (!cid || _demo() || _loading[cid] || !loaded(cid)) return false;
-    if (_at[cid] && Date.now() - _at[cid] < ms) return false;
-    // load() reads the questionnaires again too, with their answered lists.
-    load(cid, onChange);
-    return true;
-  }
 
   function _has(v: import('../types/strict/L1-09').SvAnswer | null | undefined) {
     if (!v) return false;
@@ -87,86 +21,6 @@ export var StudentVoice = (function () {
         return String(x || '').trim() !== '';
       });
     return !!(j && typeof j === 'object' && Object.keys(j).length);
-  }
-
-  /* A class's answers to one questionnaire: {enrollment id: the student's
-     newest submission}, as list_course_responses gives them (Demo Mode:
-     this device). See Answers counts these. */
-  function responses(cid: string, qid: string): Record<string, import('../types/strict/L1-09').SvResponse> {
-    if (_demo()) Questionnaires.load(cid);
-    var byQ = _demo() ? _readLocal(cid) : _resp[cid] || {};
-    var mine = byQ[qid] || {};
-    var out: Record<string, import('../types/strict/L1-09').SvResponse> = {};
-    Object.keys(mine).forEach(function (eid) {
-      var subs = (Array.isArray(mine[eid]) ? mine[eid] : []).slice().sort(function (a, b) {
-        return String(b.submitted_at || '').localeCompare(String(a.submitted_at || ''));
-      });
-      if (subs[0]) out[eid] = subs[0];
-    });
-    return out;
-  }
-
-  /* One student's submissions, newest first: {qid, kind, title, theme,
-     report_period, at, items: [{q, v}]} with every live question in order
-     (v null when skipped), then any answer to a question since removed
-     (with its words when the list still carries it, archived). */
-  function entries(cid: string, enrollmentId: string): import('../types/strict/L1-09').SvEntry[] {
-    if (_demo()) Questionnaires.load(cid);
-    var byQ = _demo() ? _readLocal(cid) : _resp[cid] || {};
-    var out: import('../types/strict/L1-09').SvEntry[] = [];
-    Questionnaires.list(cid).forEach(function (q) {
-      var mine = (byQ[q.id] && byQ[q.id][enrollmentId]) || [];
-      mine.forEach(function (r) {
-        var answers = r.answers || {};
-        var seen: Record<string, boolean> = {};
-        var gone: Record<string, import('../types/strict/L1-09').SvQuestion> = {};
-        var items: import('../types/strict/L1-09').SvEntryItem[] = [];
-        ((q.questions || []) as import('../types/strict/L1-09').SvQuestion[]).forEach(function (x) {
-          if (x.archived) {
-            gone[x.id] = x;
-            return;
-          }
-          seen[x.id] = true;
-          var v = answers[x.id];
-          items.push({ q: x, v: _has(v) ? v : null });
-        });
-        /* An answer to a question taken out since. For a signed-in class
-           `gone[id]` is never found: the server's _questionnaire_json leaves
-           archived questions out, so it shows as "A question since removed",
-           read as text. */
-        Object.keys(answers).forEach(function (id) {
-          if (seen[id] || !_has(answers[id])) return;
-          items.push({
-            q: gone[id] || { id: id, prompt: 'A question since removed', kind: 'text', options: {}, core_ids: [] },
-            v: answers[id],
-          });
-        });
-        out.push({
-          qid: q.id,
-          rid: r.id,
-          kind: q.kind,
-          title: q.title,
-          theme: q.theme,
-          report_period: q.report_period,
-          period: _period(cid, q),
-          at: r.submitted_at,
-          items: items,
-        });
-      });
-    });
-    return out.sort(function (a, b) {
-      return String(b.at || '').localeCompare(String(a.at || ''));
-    });
-  }
-
-  // A Goal Check-In belongs to the reporting period of the reflection it follows.
-  function _period(cid: string, q: RfQuestionnaire): number | null {
-    if (q.report_period != null) return q.report_period;
-    if (!q.parent_id) return null;
-    var parent = Questionnaires.list(cid).find(function (p) {
-      return p.id === q.parent_id;
-    });
-    return parent && parent.report_period != null ? parent.report_period : null;
   }
 
   /* The Core Competencies as the student answered them for one reporting
@@ -433,28 +287,15 @@ export var StudentVoice = (function () {
     }
   }
 
-  function _reset() {
-    _resp = {};
-    _loading = {};
-    _at = {};
-  }
-
   return {
-    load: load,
-    loaded: loaded,
-    refreshIfStale: refreshIfStale,
-    entries: entries,
-    responses: responses,
     hasAnswer: _has,
     answerText: answerText,
     dateWords: dateWords,
-    ratingLevels: ratingLevels,
     ratingOf: ratingOf,
     rankingOf: rankingOf,
     likertOf: likertOf,
     profile: profile,
     coreSelf: coreSelf,
-    _reset: _reset,
   };
 })();
 if (typeof window !== 'undefined') window.StudentVoice = StudentVoice;

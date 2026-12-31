@@ -19,7 +19,7 @@ import { barOf, classWord, nameOf, pointsRead } from '../layer/grades/words.ts';
 import { shareOfCourse } from '../layer/grades/worth.ts';
 import type { Held } from '../layer/change.ts';
 import { text } from '../layer/reads.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { onPiece } from './classGrades.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';

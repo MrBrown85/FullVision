@@ -2,7 +2,7 @@
 // and how often it is scored. And what a Core Competency means.
 import { coreWordsOf } from './coreWords.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept, noteChoice } from './changes.ts';
 import { headingOf } from './competencyNames.ts';
 import { keepHere, readHere } from './device.ts';

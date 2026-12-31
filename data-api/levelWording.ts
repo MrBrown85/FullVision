@@ -58,7 +58,7 @@ export function readOwnWords(classId: ClassId, tagId: LinkedTagId): readonly Own
   return LEVELS.map(level => ({
     level,
     own: ownAt(key, level),
-    bank: textOf(CompetencyWording.levelWording(tag, level, true).text),
+    bank: textOf(CompetencyWording.levelWording(tag, level).text),
   }));
 }
 

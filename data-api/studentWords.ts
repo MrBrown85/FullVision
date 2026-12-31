@@ -27,7 +27,7 @@ function answerOf(item: unknown): string {
 }
 
 /** Only this report's questionnaires, or those tied to none (docs/DECISIONS.md, "Year-to-date grading" 9). */
-export function studentWords(entries: ReturnType<typeof StudentVoice.entries>, report: number): StudentWords {
+export function studentWords(entries: Parameters<typeof StudentVoice.profile>[0], report: number): StudentWords {
   const all = entries.filter(({ period }) => period === report || (period ?? null) === null);
   const reflection = all.find(({ kind }) => kind === 'core_reflection');
   const items = listOf(fieldsOf(reflection)['items']).map(fieldsOf);

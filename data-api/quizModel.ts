@@ -17,7 +17,7 @@ import type { TryId } from '../layer/ids.ts';
 import { isWithheld } from '../layer/limits.ts';
 import { amount, text } from '../layer/reads.ts';
 import { fieldIn } from '../layer/view.ts';
-import { displayNameFirst, displayNameWithLast, formatShortDate } from '../shared/data-utilities.ts';
+import { displayNameFirst, displayNameWithLast, formatShortDate } from '../shared/names-and-dates.ts';
 import { classGrades } from './classGrades.ts';
 import { readToday } from './classObservations.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';

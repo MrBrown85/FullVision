@@ -11,7 +11,6 @@
  * shared/supabase.js (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */
-import { ClassCopies } from './class-copies.ts';
 import { esc } from './html.ts';
 
 export function resetPasswordRedirect() {
@@ -43,8 +42,8 @@ export function startDemoMode(opts?: { confirm?: boolean }) {
   });
   if (opts && opts.confirm) {
     var hasExistingState = keys.some(function (k) {
-      // The data layer saves an empty class list as it loads: nothing to lose.
-      if (k === 'gb-courses' && ClassCopies.get('courses') === '{}') return false;
+      // The app before December 29 2026 saved an empty class list as it loaded: nothing to lose.
+      if (k === 'gb-courses' && localStorage.getItem(k) === '{}') return false;
       return k !== 'gb-demo-mode' && k !== 'gb-demo-mode-token';
     });
     if (
@@ -57,8 +56,6 @@ export function startDemoMode(opts?: { confirm?: boolean }) {
       return false;
     }
   }
-  // The seed only fires when COURSES is empty, so old account data would block it.
-  ClassCopies.clear();
   keys.forEach(function (k) {
     localStorage.removeItem(k);
   });

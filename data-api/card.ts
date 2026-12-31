@@ -5,7 +5,7 @@ import { gradeOn as gradeOnDays, monthBefore } from '../layer/grades/over-time.t
 import { gradeOn, groupShown, overallParts, overallShown } from '../layer/grades/overall.ts';
 import { fillOf } from '../layer/grades/scale.ts';
 import { classWord } from '../layer/grades/words.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { basisOf, classGrades } from './classGrades.ts';
 import type { ClassId, StudentId } from './ids.ts';

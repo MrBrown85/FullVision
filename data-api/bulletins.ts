@@ -6,8 +6,8 @@ import {
   bulletinLinkShown,
   bulletinReactionText,
   bulletinSeenText,
-} from '../shared/data-bulletins.ts';
-import { getTodayStr } from '../shared/data-utilities.ts';
+} from '../shared/bulletin-words.ts';
+import { getTodayStr } from '../shared/names-and-dates.ts';
 import type { Audience } from './bulletinReaders.ts';
 import { askReaders, isNewToReaders, readAudience, seenBy } from './bulletinReaders.ts';
 import { kept, onChange } from './changes.ts';

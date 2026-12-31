@@ -3,7 +3,7 @@
 import type { Fields as Opaque } from './check.ts';
 import type { Fields } from '../layer/fields.ts';
 import { formatFactor } from '../shared/constants.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import type { NewScoring } from './assessmentFields.ts';
 import { formScoring, pieceFrom } from './assessmentFields.ts';
 import { readCategories } from './assessments.ts';

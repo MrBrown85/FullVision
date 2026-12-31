@@ -2,8 +2,8 @@
 import { outOfFor } from '../layer/grades/piece.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
 import { forStudents, percentText, pointsText } from '../layer/grades/words.ts';
-import { courseDisplayName } from '../shared/data-courses-terms.ts';
-import { formatDate, printedStudentName } from '../shared/data-utilities.ts';
+import { courseDisplayName } from '../shared/class-names.ts';
+import { formatDate, printedStudentName } from '../shared/names-and-dates.ts';
 import { RubricScale } from '../shared/rubric-scale.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';

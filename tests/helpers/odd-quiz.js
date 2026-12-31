@@ -1,6 +1,5 @@
 /**
- * Made-up quizzes, a student's tries at one and what a teacher did to them, for the tests that hold layer/grades/ to
- * shared/calc.ts. The same seed gives the same ones.
+ * Made-up quizzes, a student's tries at one and what a teacher did to them. The same seed gives the same ones.
  */
 import { droppedPoints } from '../../layer/grades/quiz.ts';
 
@@ -123,8 +122,8 @@ export function oddQuiz(d) {
   return { questions, ...oddTries(d, questions), ...oddSettings(d, questions) };
 }
 
-/** The same, as shared/calc.ts reads a quiz: its questions, a student's tries and the settings. */
-export function asCalcReads({ questions, tries, parts, settings, piece, boundaries }) {
+/** The same, as the quiz screens' own model has it (data-api/quizModel.ts): its questions and a student's tries. */
+export function asScreensRead({ questions, tries, parts }) {
   const did = (part, id, question) =>
     parts.find(each => each.part === part && each.try === id && each.question === question)?.put;
   const sent = tries.map(({ id, place, sentAt, answers, fixes }) => ({
@@ -142,8 +141,5 @@ export function asCalcReads({ questions, tries, parts, settings, piece, boundari
   const asked = questions.map(({ id, kind, body, answer, forEveryone, points, competency }) => ({
     ...{ id, kind, body, points, key: answer, for_everyone: forEveryone, tag_id: competency },
   }));
-  const back = settings.corrections === 'nothing' ? 'none' : settings.corrections;
-  const { scoring, outOf: maxPoints, competencies: tagIds } = piece;
-  const set = { ...settings, back, maxPoints, tagIds, scoring: scoring === 'levels' ? 'competencies' : scoring };
-  return { asked, sent, set, scale: { boundaries } };
+  return { asked, sent };
 }

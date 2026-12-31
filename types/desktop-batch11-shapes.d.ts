@@ -3,15 +3,6 @@
 // those files pass `tsc --strict`. The shared client shapes (FvCourse, FvStudent,
 // FvAssessment, FvRubric and the rest) are in data-shapes.d.ts. No running code reads this file.
 
-/** A student's work already in, as the page reads it. */
-interface AwcSubmission {
-  on_paper?: boolean;
-  files?: unknown[];
-  links?: unknown[];
-  sent_at?: string;
-  created_at?: string;
-}
-
 /** A choice of a part's option. */
 interface ROChoice {
   v: unknown;
@@ -30,18 +21,6 @@ interface ROOption {
   offered?: (cid: string) => boolean;
   text?: boolean;
   date?: boolean;
-}
-
-/** An option as the panel draws it. */
-interface ROPanelOption {
-  key: string;
-  label: string;
-  kind: string;
-  value?: unknown;
-  choices?: ROChoice[];
-  long?: boolean;
-  min?: unknown;
-  max?: unknown;
 }
 
 /** A part of One Report. */
@@ -63,15 +42,6 @@ interface ROPartDef {
   rows?: { sel: string; name: string };
   options?: ROOption[];
   offered?: (cid: string) => boolean;
-}
-
-/** A Setup: a starting list of parts. */
-interface ROSetup {
-  id: string;
-  name: string;
-  blurb: string;
-  parts: string[];
-  feedback: Record<string, boolean>;
 }
 
 /** A Feedback Pages switch. */
@@ -126,20 +96,3 @@ interface RORc {
 
 /** A built form (ReportSheets, v6) as One Report reads it. */
 type ROForm = RsForm;
-
-/** A row of a side, as ReportSheets.pack answers. */
-interface RORow {
-  y?: number;
-  h: number;
-  carried?: boolean;
-  cells: { id: string; size: string; h?: number; part?: { start: number; end: number } }[];
-}
-
-/** A side of the packed report. */
-interface ROSide {
-  over?: boolean;
-  kind?: string;
-  head?: boolean;
-  pinned?: { h: number } | null;
-  rows: (RORow & { y: number })[];
-}

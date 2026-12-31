@@ -25,7 +25,7 @@ export const AddWorkStage = (function () {
   'use strict';
 
   function _maxPages() {
-    return typeof STUDENT_WORK_MAX_PAGES === 'number' ? STUDENT_WORK_MAX_PAGES : 30;
+    return 30;
   }
 
   /* ── The staging model ─────────────────────────────────────────

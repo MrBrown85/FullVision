@@ -8,7 +8,7 @@ import type { FileDoor } from '../layer/files.ts';
 import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/ids.ts';
 import { AppLevel } from '../shared/app-level.ts';
 import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
-import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
+import { askForCards } from '../shared/cards-request.ts';
 import { fetchInTime } from '../shared/in-time.ts';
 import { session } from '../shared/session-calls.ts';
 import type { Report } from './report.ts';
@@ -153,8 +153,7 @@ export const cards = {
   /** Asks the function that draws the codes (supabase/functions/teacher-cards). Null: no answer came. */
   async make(classId: ClassId, asks: readonly CardWanted[]) {
     if (standIn) return standIn.makeCards(classId, asks);
-    const { results } = fieldsOf(fieldsOf(await _teacherCardsRequest(classId, [...asks]))['data']);
-    return Array.isArray(results) ? results.map(fieldsOf) : null;
+    return (await askForCards(classId, [...asks]))?.map(fieldsOf) ?? null;
   },
 };
 

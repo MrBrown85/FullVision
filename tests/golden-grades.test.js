@@ -1,123 +1,127 @@
 /**
- * The golden grades (student page build plan, S0-P2: pin the math).
+ * The golden grades: every grade of every student in two classes, as layer/grades/ works them out, against
+ * tests/fixtures/golden-grades.json. shared/calc.ts, which graded every class before layer/grades/, wrote that file, and
+ * the two agreed on all of it the day calc.ts was deleted. The classes are in golden-classes.json: Demo Mode's Science 8
+ * as it was then (demo-science-8), and a History 12 graded in letters (eval-history-12).
  *
- * Every student's grades in two classes, as shared/calc.ts works them out,
- * compared with the committed file tests/fixtures/golden-grades.json:
- * - the Demo class: Demo Mode's Science 8 (shared/seed-data.js), built from
- *   the curriculum bank as Demo Mode builds it;
- * - the eval fixture: History 12 (tests/eval-fixture.js).
+ * For the year so far and as of each report, in each grading style: every competency's, folder's and category's level and
+ * percent, the overall, the course's percent and letter, and the grade as the class shows it. For the year so far, each
+ * piece of work, and the overall under each Calculation Method and with the settings that move a number each way.
  *
- * This file must pass unchanged in every PR that does not say math in its title.
- *
- * What is recorded, for the year so far and as of each reporting term, in
- * each grading style a class can be set to (Proficiency, Letter, Both):
- * - levels (the same in every style; a test checks that): the overall
- *   proficiency, each competency's level, each section's, each folder's, and
- *   for the year so far each piece of work's level and percent;
- * - per style: the course level, percent and letter (getCourseLetterData),
- *   each category's level and percent, and the grade as the class shows it,
- *   only through formatLevel and studentGradeSummary.
- * And for the year so far in the class's own style, the switches that change
- * numbers, each way: Folders Count as One, each category's Calculation, and
- * the calculation method.
- * Numbers are kept at full precision. Everything is read through calc.js's
- * own functions; nothing here works out or formats a grade.
- *
- * The same every run: the clock is frozen at FROZEN_AT (Demo Mode moves its
- * dates so the class ends yesterday, and a letter under 50% turns on whether
- * the course has ended), nothing reads a random id, and keys are sorted.
- * Noon UTC is the same calendar day from UTC−11 to UTC+11.
- *
- * To regenerate the file, only in a PR whose title says math and that Colin
- * reviews (CLAUDE.md rule 2):
+ * This file must pass unchanged in every pull request that does not say math in its title. To write it again, only in one
+ * that does and that Colin reviews (CLAUDE.md, rule 2), and then read its diff line by line:
  *   UPDATE_GOLDEN=1 npx vitest run tests/golden-grades.test.js
- * then read the diff of tests/fixtures/golden-grades.json line by line.
  */
-import './setup.js';
-import { readFileSync, writeFileSync } from 'fs';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import {
-  FROZEN_AT,
-  GOLDEN,
-  canonical,
-  differences,
-  loadDemoClass,
-  loadEvalClass,
-  recordClass,
-} from './helpers/golden-grades.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
+import { overallShown } from '../layer/grades/overall.ts';
+import { openGrades } from '../layer/grades/grades.ts';
+import { scaleFrom } from '../layer/grades/scale.ts';
+import { levelText } from '../layer/grades/words.ts';
 
-const UPDATE = process.env.UPDATE_GOLDEN === '1';
+const GOLDEN = 'tests/fixtures/golden-grades.json';
+const read = file => JSON.parse(readFileSync(file, 'utf8'));
+const CLASSES = read('tests/fixtures/golden-classes.json');
+const STYLES = ['proficiency', 'letter', 'both'];
+const METHODS = ['average', 'mostRecent', 'highest', 'median', 'mode', 'decayingAvg'];
 
-/* ── The tests ───────────────────────────────────────────────── */
+const each = (list, keyOf, valueOf) => Object.fromEntries(list.map(one => [keyOf(one), valueOf(one)]));
+const byId = (list, valueOf) => each(list, ({ id }) => id, valueOf);
 
-describe('golden grades', () => {
-  const snapshot = { frozenAt: FROZEN_AT, classes: {} };
-  const drift = [];
-  let wasDemo;
+/** What no grading style changes. */
+function levels(grades, student, isYear) {
+  const { competencies, folders, work } = grades.of;
+  return {
+    overall: grades.overall(student),
+    competencies: byId(competencies, ({ id }) => grades.competency(student, id)),
+    sections: each(competencies, ({ section }) => section, ({ id }) => grades.competency(student, id)), // prettier-ignore
+    folders: byId(folders, ({ id }) => grades.folder(student, id)),
+    ...(isYear && {
+      workLevel: byId(work, piece => grades.levelOn(student, piece)),
+      workPercent: byId(work, piece => grades.percentOf(student, [piece])),
+    }),
+  };
+}
 
-  beforeAll(() => {
-    wasDemo = window.isDemoMode;
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(FROZEN_AT));
-    [
-      ['demo-science-8', loadDemoClass],
-      ['eval-history-12', loadEvalClass],
-    ].forEach(([name, load]) => {
-      const cid = load();
-      const result = recordClass(cid);
-      snapshot.classes[name] = result.record;
-      result.drift.forEach(d => drift.push(name + ' › ' + d));
+function shown(grades, student) {
+  const { of, work } = grades;
+  const { level, percent, letter } = grades.course(student);
+  const summary = overallShown(grades, student);
+  return {
+    ...{ courseLevel: level, percent, letter },
+    overallText: levelText(of, grades.overall(student)),
+    summaryText: summary.text,
+    summaryLevel: summary.level,
+    competencyText: byId(of.competencies, ({ id }) => levelText(of, grades.competency(student, id))),
+    folderText: byId(of.folders, ({ id }) => levelText(of, grades.folder(student, id))),
+    categories: byId(of.categories, ({ id, counting }) => {
+      const own = work.filter(({ category }) => category === id);
+      return { level: grades.levelOf(student, own), percent: grades.percentOf(student, own, counting) };
+    }),
+  };
+}
+
+function settings(of) {
+  const { style, method, decay, recentLimit, foldersAsOne, coursesEqual, isWholePercent, today, categories, terms } =
+    of;
+  return {
+    ...{ gradingStyle: style, calcMethod: method, decayWeight: decay, recentScoreLimit: recentLimit, today },
+    ...{ foldersCountAsOne: foldersAsOne, coursesCountEqually: coursesEqual, roundWholePercent: isWholePercent },
+    categories: byId(categories, ({ weight, counting }) => ({ weight, calc: counting })),
+    terms: each(terms, ({ number }) => `term-${number}`, ({ starts, ends }) => ({ startsOn: starts, endsOn: ends })), // prettier-ignore
+  };
+}
+
+function switches(grades, students) {
+  const { categories } = grades.of;
+  const overalls = change => each(students, one => one, grades.as({}, change).overall);
+  const counted = counting => {
+    const other = grades.as({}, { categories: categories.map(category => ({ ...category, counting })) });
+    return each(students, one => one, student => { const { percent, letter } = other.course(student); return { percent, letter }; }); // prettier-ignore
+  };
+  return {
+    foldersCountAsOne: { on: overalls({ foldersAsOne: true }), off: overalls({ foldersAsOne: false }) },
+    categoryCalculation: { points: counted('points'), percent: counted('percent') },
+    calcMethod: each(METHODS, method => method, method => overalls({ method })), // prettier-ignore
+  };
+}
+
+function everyGradeOf({ students, of, marks }) {
+  const kept = { mark: (student, work) => marks[`${student}/${work}`] ?? { parts: {} }, setLevel: () => null };
+  const grades = openGrades({ ...of, scale: scaleFrom(null) }, kept, { which: 'all', until: null });
+  const views = [['year', null], ...of.terms.map(({ number, ends }) => [`term-${number}`, ends])];
+  const viewed = until => {
+    const [first, ...rest] = STYLES.map(style => {
+      const now = grades.as({ until }, { style });
+      return {
+        levels: each(students, one => one, student => levels(now, student, until === null)), // prettier-ignore
+        shown: each(students, one => one, student => shown(now, student)), // prettier-ignore
+      };
     });
-  });
+    for (const other of rest) expect(other.levels).toEqual(first.levels);
+    return { levels: first.levels, styles: each(STYLES, style => style, style => [first, ...rest][STYLES.indexOf(style)].shown) }; // prettier-ignore
+  };
+  return {
+    settings: settings(of),
+    switches: switches(grades, students),
+    views: Object.fromEntries(views.map(([name, until]) => [name, viewed(until)])),
+  };
+}
 
-  afterAll(() => {
-    vi.useRealTimers();
-    window.isDemoMode = wasDemo;
-    CURRICULUM_INDEX = null;
-    localStorage.clear();
-    clearProfCache();
-  });
+/** Every number and word, by where it is, so that one line of the diff is one grade. */
+const lines = (value, path = '') =>
+  value !== null && typeof value === 'object'
+    ? Object.keys(value).sort().flatMap(key => lines(value[key], path ? `${path} › ${key}` : key)) // prettier-ignore
+    : [`${path}: ${JSON.stringify(value)}`];
 
-  it('records both classes in full', () => {
-    const demo = snapshot.classes['demo-science-8'];
-    const history = snapshot.classes['eval-history-12'];
-    expect(Object.keys(demo.views).sort()).toEqual(['term-1', 'term-2', 'year']);
-    expect(Object.keys(demo.views.year.levels)).toHaveLength(27);
-    expect(Object.keys(demo.views.year.levels.st1.competencies)).toHaveLength(27);
-    expect(Object.keys(demo.views.year.levels.st1.folders)).toHaveLength(6);
-    expect(demo.settings.gradingStyle).toBe('proficiency');
-    expect(Object.keys(history.views).sort()).toEqual(['term-1', 'year']);
-    expect(Object.keys(history.views.year.levels)).toHaveLength(5);
-    expect(history.settings.gradingStyle).toBe('letter');
-  });
-
-  it('gives the same levels in every grading style', () => {
-    expect(drift).toEqual([]);
-  });
-
-  it('matches tests/fixtures/golden-grades.json', () => {
-    const now = canonical(snapshot, '');
-    if (UPDATE) {
-      writeFileSync(GOLDEN, JSON.stringify(now, null, 2) + '\n');
-      console.warn('Golden grades written to tests/fixtures/golden-grades.json. Read its diff before committing.');
-      return;
-    }
-    const golden = JSON.parse(readFileSync(GOLDEN, 'utf-8'));
-    const diffs = differences(golden, now);
-    if (diffs.length) {
-      const shown = diffs.slice(0, 40);
-      throw new Error(
-        diffs.length +
-          ' grade' +
-          (diffs.length === 1 ? '' : 's') +
-          ' differ from tests/fixtures/golden-grades.json.\n' +
-          'This file must pass unchanged in every PR that does not say math in its title.\n\n' +
-          shown.join('\n') +
-          (diffs.length > shown.length ? '\n… and ' + (diffs.length - shown.length) + ' more' : '') +
-          '\n\nIf the change is meant, it is a math PR: say math in its title, regenerate with\n' +
-          '  UPDATE_GOLDEN=1 npx vitest run tests/golden-grades.test.js\n' +
-          'and have Colin review the diff.',
-      );
-    }
-  });
+it.each(Object.keys(CLASSES))('every grade in %s is the golden one', name => {
+  const now = JSON.parse(JSON.stringify(everyGradeOf(CLASSES[name])));
+  const golden = read(GOLDEN);
+  if (process.env.UPDATE_GOLDEN === '1') {
+    golden.classes[name] = now;
+    writeFileSync(GOLDEN, `${JSON.stringify(golden, null, 2)}\n`);
+    return;
+  }
+  expect(lines(golden.classes[name]).length).toBeGreaterThan(500);
+  expect(lines(now)).toEqual(lines(golden.classes[name]));
 });

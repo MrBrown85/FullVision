@@ -2,7 +2,7 @@
 // the class here nothing more is on its way. A picture opens only for the student it belongs to, asked again once it
 // arrives.
 import type { Cell } from './marks.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { clockOf } from './classClock.ts';
 import type { AssessmentId, ClassId, PageId, StudentId, HandInId } from './ids.ts';

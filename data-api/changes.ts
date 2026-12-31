@@ -1,9 +1,9 @@
 // The one signal that says something changed. React and Swift both listen to it. Everything the data layer saves or loads
 // passes here, whoever caused it: this screen, another tab, or the server.
-import { note } from './news.ts';
+import { note, noteChoice } from './news.ts';
 import type { Changes } from '../layer/changes.ts';
 import { FIELDS } from '../layer/fields.ts';
-import { _invalidateAndRerender, GB } from '../shared/data.ts';
+import { onceCalm } from '../shared/boxes-in-use.ts';
 
 export { dataVersion, kept, keptAsked, keptForStudent, noteChoice, onChange } from './news.ts';
 
@@ -17,16 +17,16 @@ let ofReports = 0;
 /** How many of the changes `dataVersion` counts were to what reports say, and to nothing else. */
 export const reportChanges = (): number => ofReports;
 
-let isElsewhereHeard = false;
+let hearElsewhere: (() => void) | null = null;
 
-/** As data-api/changes.ts has it. The wait for a teacher who is typing or pressing is today's own. */
-export function onElsewhere(hear: () => void): void {
-  isElsewhereHeard = true;
-  GB.registerMobileRerender(hear);
-}
+/** What is on screen was changed elsewhere: on another device, in another tab, or by the server. It waits until nobody is
+    typing or pressing, so a screen that is drawn afresh loses neither. For the phone app, whose own presses change its
+    screen in place. One screen hears it at a time. */
+export const onElsewhere = (hear: () => void): void => void (hearElsewhere = hear);
+
 /** For open.ts, which knows the class on screen. */
 export function tellElsewhere(): void {
-  if (isElsewhereHeard) _invalidateAndRerender();
+  if (hearElsewhere) onceCalm(hearElsewhere, noteChoice);
 }
 
 /** Tells every page what this layer hears, until the function it answers with is called. */

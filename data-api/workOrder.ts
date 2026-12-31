@@ -3,7 +3,7 @@
 import { hexColour, readModuleColours } from './colours.ts';
 import type { Edit } from '../layer/change.ts';
 import { editsOf } from '../layer/things.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import { MODULE_COLOURS } from '../shared/module-colours.ts';
 import { may } from './access.ts';
 import { keepFolderClosed, readAssignments, readClosedModules } from './classAssignments.ts';

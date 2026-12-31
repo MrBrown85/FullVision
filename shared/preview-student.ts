@@ -45,14 +45,13 @@ export type PreviewStudentOpen = {
   releases?: (() => void)[];
   quiz?: PreviewQuiz | null;
 };
+import { displayNameFirst, displayNameWithLast } from './names-and-dates.ts';
 import { StudentQuizLater } from '../s/quiz-later.ts';
 import { StudentQuizModel } from '../s/quiz-model.ts';
 import { StudentQuizPassage } from '../s/quiz-passage.ts';
-import { quizPassageOf } from './data-quiz-passages.ts';
 import { quizStudentBody } from './quiz-number.ts';
 import { quizTryChoices } from './quiz-try-rules.ts';
 import { previewSource } from './preview-source.ts';
-import { PreviewToday } from './preview-today.ts';
 
 /* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
 type PressOut = {
@@ -71,6 +70,12 @@ export type PreviewQuiz = {
   mode: string;
   message: string;
 };
+/** The passage a question is asked about, as a student's page is sent one. */
+function passageOf(quiz: QuizReply | null, { passage_id }: { passage_id?: string | null }) {
+  const passage = passage_id && quiz?.passages?.find(({ id }) => id === passage_id);
+  return passage ? { id: passage.id, title: passage.title, text: passage.text } : null;
+}
+
 export const PreviewStudent = (function () {
   'use strict';
 
@@ -81,7 +86,7 @@ export const PreviewStudent = (function () {
   var _onLeave: (() => void) | null = null;
 
   // The class, as the data layer under this page has it.
-  const from = () => previewSource() || PreviewToday;
+  const from = () => previewSource();
 
   // What a student reads when their card does not open their page (s/student.js, card_closed).
   var CLOSED_LINE = 'The student page is turned off for this class. Ask your teacher.';
@@ -198,7 +203,7 @@ export const PreviewStudent = (function () {
           // A new try's order: a matching's matches and an ordering's items mixed as a try mixes them, the rest as set.
           choices: quizTryChoices(q, { seed: 'preview' + aid })?.map(c => ({ id: c.id, text: c.text })) ?? null,
           body: quizStudentBody(q), // as the student is sent it: no unit with Unit Required
-          passage: quizPassageOf(held, q),
+          passage: passageOf(held, q),
         };
       }),
       answers: {},
@@ -263,7 +268,7 @@ export const PreviewStudent = (function () {
           multiple: !!qu.multiple,
           choices: choices,
           body: quizStudentBody(qu),
-          passage: quizPassageOf(held, qu),
+          passage: passageOf(held, qu),
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
           level: m ? m.level : undefined, // assessed by level (T8), as quiz_result sends it

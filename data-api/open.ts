@@ -5,7 +5,7 @@ import { note } from './news.ts';
 import { browserStore } from '../layer/browser-store.ts';
 import { openClassList } from '../layer/class-list.ts';
 import type { TeacherId } from '../layer/ids.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
+import { inDemoMode } from '../shared/session-calls.ts';
 import { startDemoMode } from '../shared/sign-in.ts';
 import { may } from './access.ts';
 import { noteChoice, tellElsewhere, tellPages } from './changes.ts';

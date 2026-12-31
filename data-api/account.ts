@@ -13,8 +13,7 @@ import { session } from './session.ts';
 import { countUnsent } from './signIn.ts';
 import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
-import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
+import { inDemoMode } from '../shared/session-calls.ts';
 import { formatDeletionDeadline } from '../shared/sign-in.ts';
 
 // Not today's, which takes the photos still waiting for today's tables too.
@@ -33,8 +32,6 @@ let account: Account | null = null;
     can't be read and this device holds no classes. */
 export async function openSignedIn(): Promise<ClassId | null> {
   const opened = await openFullVision(session.check());
-  // Not the same as having no classes, so it must not look like it.
-  if (!opened && isSupabaseDegraded()) throw new Error('The class list could not be read, and none is saved here.');
   account = await savedAccount();
   return opened;
 }

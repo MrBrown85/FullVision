@@ -3,10 +3,10 @@
 import type { Cell } from './marks.ts';
 import type { EarlierMoments, FirstSending, ListeningWays, Moment, RawPart, Recording } from './soundParts.ts';
 import { linkOf, partOf, peopleOf, SPEEDS } from './soundParts.ts';
-import { fieldsOf, textOf } from './check.ts';
-import { displayName, formatShortDate } from '../shared/data-utilities.ts';
+import { fieldsOf } from './check.ts';
+import { displayName, formatShortDate } from '../shared/names-and-dates.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
-import { RecordingOver } from '../shared/recording-over.ts';
+import { lengthOver } from '../shared/recording-over.ts';
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';
@@ -55,7 +55,7 @@ function lengthOf({ classId, assessmentId }: Cell, parts: readonly RawPart[], is
   const work = layer().work.read(classId, assessmentId);
   const minutes = work?.recordingPer === 'each' && isGroups ? null : work?.recordingMinutes;
   const long = parts.reduce((sum, part) => sum + partOf(part).length, 0);
-  return textOf(RecordingOver.words(long, minutes ? minutes * 60_000 : null));
+  return lengthOver(long, minutes ? minutes * 60_000 : null);
 }
 
 function firstOf(cell: Cell, raw: Raw): FirstSending | null {

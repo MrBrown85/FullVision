@@ -1,6 +1,6 @@
 // Late Work, as a list of assessments shows and changes it: what each piece's setting reads as, what it can be set to,
 // and whether students can send to it now.
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ChangeId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';

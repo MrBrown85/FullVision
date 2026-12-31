@@ -1,7 +1,7 @@
 // A class's assessments and its categories, as every screen lists them: read only.
 import type { Fields } from '../layer/fields.ts';
 import { categoryTintByIndex, formatFactor } from '../shared/constants.ts';
-import { cssColor, formatShortDate } from '../shared/data-utilities.ts';
+import { cssColor, formatShortDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { classGrades, onPiece, WHOLE } from './classGrades.ts';
 import type { AssessmentId, ClassId, CategoryId, CompetencyId, ModuleId, RowId } from './ids.ts';

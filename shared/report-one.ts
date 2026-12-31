@@ -23,7 +23,7 @@
    block's id where a block draws it. removed.assessments and removed.fb
    hold assessment ids; a block's removed rows are the row's name as it
    prints. perStudent holds what was changed for one student only. */
-import { commentSource, todaysClass } from './comment-source.ts';
+import { commentSource } from './comment-source.ts';
 
 export const ReportOne = (function () {
   'use strict';
@@ -37,9 +37,7 @@ export const ReportOne = (function () {
   function _clone(x: unknown) {
     return JSON.parse(JSON.stringify(x));
   }
-  const _mode = (cid: string) => commentSource()?.course(cid).mode ?? todaysClass().mode(cid);
-
-  var GROUPS = ['Top of the Page', 'Grades', 'Comments and Student Voice', 'For Home'];
+  const _mode = (cid: string) => commentSource().course(cid).mode;
 
   /* Every part. label: its name in the panel, the heading it prints under
      where it prints one. own: drawn here from GradeReport's pieces, not by
@@ -49,7 +47,7 @@ export const ReportOne = (function () {
      'table' rows of the block's one table, 'grades' Assignment Grades).
      rows: the selector of a row a teacher can remove and of its name. */
   var PARTS: Record<string, ROPartDef> = {
-    header: { label: 'Letterhead', group: 0, locked: true, options: window.ReportStudentPage.HEADER_OPTIONS },
+    header: { label: 'Letterhead', group: 0, locked: true },
     proficiency: {
       label: 'Proficiency',
       group: 1,
@@ -171,7 +169,6 @@ export const ReportOne = (function () {
     'student-reflection-learning': { label: 'Reflection: My Learning', group: 2, wording: true, split: 'table' },
     'student-reflection-habits': { label: 'Reflection: My Habits', group: 2, wording: true, split: 'table' },
     'text-block': { label: 'Your Own Text', group: 3 },
-    'student-page': window.ReportStudentPage.PART,
     // At the bottom of the last page, or after the part above it (report-response.js).
     'parent-response': {
       label: 'Parent / Guardian Response',
@@ -190,56 +187,6 @@ export const ReportOne = (function () {
     { key: 'fb-observations', opt: 'observations', label: 'Observations' },
   ];
 
-  var SETUPS: ROSetup[] = [
-    {
-      id: 'grades',
-      name: 'Grades',
-      blurb: 'Assessments, categories and feedback pages',
-      parts: ['header', 'assessments', 'category-summary', 'course-grade'],
-      feedback: { rubrics: true, comments: true, observations: false },
-    },
-    {
-      id: 'report-card',
-      name: 'Report Card',
-      blurb: 'Proficiency, comment, self-assessment, response',
-      parts: [
-        'header',
-        'proficiency',
-        'legend',
-        'teacher-narrative',
-        'self-assessment',
-        'term-attendance',
-        'assessments',
-        'parent-response',
-      ],
-      feedback: { rubrics: true, comments: true, observations: false },
-    },
-    {
-      id: 'interim-update',
-      name: 'Interim Update',
-      blurb: 'Proficiency, comment and attendance, one side',
-      parts: ['header', 'proficiency', 'teacher-narrative', 'term-attendance', 'legend'],
-      feedback: { rubrics: false, comments: false, observations: false },
-    },
-    {
-      id: 'conference-pack',
-      name: 'Conference Pack',
-      blurb: 'Adds next steps and work habits',
-      parts: [
-        'header',
-        'proficiency',
-        'legend',
-        'teacher-narrative',
-        'self-assessment',
-        'next-steps',
-        'learner-dimensions',
-        'assessments',
-        'parent-response',
-      ],
-      feedback: { rubrics: true, comments: true, observations: false },
-    },
-  ];
-
   /* ── The model ──────────────────────────────────────────────── */
 
   /* A part the registry or the form engine knows. A block retired from the
@@ -248,10 +195,6 @@ export const ReportOne = (function () {
     if (PARTS[key]) return PARTS[key];
     var b = S() && S().BLOCKS[key];
     return b ? { label: b.label, group: 1, legacy: true } : null;
-  }
-  function _blockOf(key: string) {
-    var d = _def(key);
-    return d && !d.own && S().BLOCKS[key] ? S().BLOCKS[key] : null;
   }
 
   /* Assignment Grades and Missing Work are the Assessments part now
@@ -377,16 +320,6 @@ export const ReportOne = (function () {
       wording: obj(raw.wording),
       perStudent: per,
     };
-  }
-
-  function setup(id: string) {
-    return SETUPS.filter(function (s) {
-      return s.id === id;
-    })[0];
-  }
-  function fromSetup(id: string) {
-    var s = setup(id) || setup('report-card');
-    return normalize({ setup: s.id, parts: s.parts, feedback: s.feedback });
   }
 
   /* A class's Quick Report choices (reportConfig.gradeReport) as a model. */
@@ -523,252 +456,17 @@ export const ReportOne = (function () {
     if (!d) return key;
     return (d.labelIn && d.labelIn[_mode(cid)]) || d.label;
   }
-  /* What was changed for one student only, counted. */
-  function exceptions(m: ROModel, sid: string) {
-    var p = _per(m, sid);
-    if (!p) return 0;
-    return (
-      p.on.length +
-      p.off.length +
-      Object.keys(p.removed).reduce(function (n, k) {
-        return n + (p as ROPer).removed[k].length;
-      }, 0)
-    );
-  }
-  /* The rows left off a part: the class's, and with sid that student's too. */
-  function removedOf(m: ROModel, key: string, sid: string) {
-    var out = (m.removed[key] || []).slice();
-    var p = _per(m, sid);
-    if (p && p.removed[key])
-      p.removed[key].forEach(function (r) {
-        if (out.indexOf(r) < 0) out.push(r);
-      });
-    return out;
-  }
-  function wordingOf(m: ROModel, key: string) {
-    if (m.wording[key]) return _clone(m.wording[key]);
-    return window.ReportBlocks && ReportBlocks.wordingOf ? ReportBlocks.wordingOf(key) : null;
-  }
-
-  /* A part's choices for the panel, with the class's values: [{ key, label,
-     kind: 'toggle' | 'choice' | 'text' | 'lines', value, choices? }]. A
-     block's come from the form engine's registry; an option another class
-     style hides is left out. */
-  function optionsFor(m: ROModel, key: string, cid: string) {
-    var d = _def(key) as ROPartDef;
-    if (!d) return [];
-    var mode = _mode(cid);
-    var saved = m.options[key] || {};
-    var b = _blockOf(key);
-    var all = ((b && b.options ? b.options : []) as ROOption[]).concat(d.options || []);
-    var defs = all.filter(function (o) {
-      if (d.hide && d.hide.indexOf(o.key) >= 0) return false;
-      if ((o.hideIn && o.hideIn.indexOf(mode) >= 0) || (o.offered && !o.offered(cid))) return false;
-      if (o.showIf) {
-        var v = saved[o.showIf.key] != null ? saved[o.showIf.key] : _defOf(all, o.showIf.key);
-        if ('not' in o.showIf ? v === o.showIf.not : v !== o.showIf.v) return false;
-      }
-      // Overall prints once: on its own line when that part is on.
-      if (key === 'proficiency' && o.key === 'overall' && isOn(m, 'course-grade')) return false;
-      return true;
-    });
-    var out: ROPanelOption[] = defs.map(function (o) {
-      // 'auto' on a switch means the class's grading style decides; on a
-      // choice it is one of the choices (Rows: As Graded).
-      var def = o.def === 'auto' && !o.choices ? _auto(key, o.key, cid) : o.def;
-      var value = saved[o.key] != null ? saved[o.key] : def;
-      var name = (o.labelIn && o.labelIn[mode]) || o.label;
-      if (o.choices)
-        return {
-          key: o.key,
-          label: name,
-          kind: 'choice',
-          value: value,
-          choices: o.choices.map(function (c) {
-            return typeof c === 'object' ? c : { v: c, label: String(c) };
-          }),
-        };
-      if (o.text || o.date) return { key: o.key, label: name, kind: o.date ? 'date' : 'text', value: value || '' };
-      return { key: o.key, label: name, kind: 'toggle', value: !!value };
-    });
-    if (b && b.fill && b.lines)
-      out.push({
-        key: 'lines',
-        label: b.linesLabel || 'Lines When Empty',
-        kind: 'lines',
-        value: m.lines[key] != null ? m.lines[key] : b.lines,
-        min: b.minLines,
-        max: b.maxLines,
-      });
-    if (key === 'text-block') {
-      out.push({ key: 'title', label: 'Heading', kind: 'text', value: saved.title || '' });
-      out.push({ key: 'text', label: 'Text', kind: 'text', long: true, value: saved.text || '' });
-    }
-    return out;
-  }
-  function _defOf(list: ROOption[], optKey: string) {
-    var o = (list || []).filter(function (x) {
-      return x.key === optKey;
-    })[0];
-    return o ? o.def : undefined;
-  }
-  /* An option the class's grading style decides until the teacher does. */
-  function _auto(key: string, optKey: string, cid: string) {
-    var show = window.ReportBlocks && ReportBlocks.showDefaults ? ReportBlocks.showDefaults(cid) : null;
-    return show && optKey in show ? (show as Record<string, boolean>)[optKey] : false;
-  }
 
   /* ── Changing the model (each returns a new model) ──────────── */
 
-  function _edit(m: ROModel, fn: (next: ROModel) => void) {
-    var next = _clone(m);
-    fn(next);
-    return normalize(next);
-  }
-  function _perOf(next: ROModel, sid: string) {
-    if (!next.perStudent[sid]) next.perStudent[sid] = { on: [], off: [], removed: {} };
-    return next.perStudent[sid];
-  }
-  function _without(list: string[], k: string) {
-    return list.filter(function (x) {
-      return x !== k;
-    });
-  }
-  /* Switches a part on or off: for the class, or with sid for that student
-     only (kept as a difference from the class). */
-  function setOn(m: ROModel, key: string, on: boolean, sid: string) {
-    var d = _def(key);
-    var fb = _fb(key);
-    if (!d && !fb) return m;
-    if (d && d.locked) return m;
-    return _edit(m, function (next) {
-      if (fb) {
-        next.feedback[fb.opt] = !!on;
-        return;
-      }
-      if (sid) {
-        var p = _perOf(next, sid);
-        p.on = _without(p.on, key);
-        p.off = _without(p.off, key);
-        var classOn = next.parts.indexOf(key) >= 0;
-        if (on && !classOn) p.on.push(key);
-        if (!on && classOn) p.off.push(key);
-        return;
-      }
-      next.parts = _without(next.parts, key);
-      if (on) _insert(next.parts, key);
-      next.setup = '';
-    });
-  }
-  /* Moves a part to position `to` among the parts on the report. The
-     letterhead stays first and a docked response last. */
-  function canMove(key: string, m: ROModel) {
-    return key !== 'header' && (key !== PINNED || (!!m && !docks(m)));
-  }
-  function move(m: ROModel, key: string, to: number) {
-    if (!canMove(key, m) || m.parts.indexOf(key) < 0) return m;
-    return _edit(m, function (next) {
-      var list = _without(next.parts, key);
-      var lo = 1;
-      var hi = docks(next) && list.indexOf(PINNED) >= 0 ? list.indexOf(PINNED) : list.length;
-      list.splice(Math.max(lo, Math.min(hi, to)), 0, key);
-      next.parts = list;
-      next.setup = '';
-    });
-  }
-  function setOption(m: ROModel, key: string, optKey: string, value: unknown) {
-    return _edit(m, function (next) {
-      if (optKey === 'lines') {
-        next.lines[key] = Number(value) || 0;
-        return;
-      }
-      // A response let go of the foot starts where it printed: last.
-      if (key === PINNED && optKey === 'place' && value === 'follow' && docks(next) && next.parts.indexOf(PINNED) >= 0)
-        next.parts = _without(next.parts, PINNED).concat([PINNED]);
-      if (!next.options[key]) next.options[key] = {};
-      next.options[key][optKey] = value;
-    });
-  }
-  /* Leaves a row off a part, or puts it back: for the class, or with sid
-     for that student only. */
-  function setRemoved(m: ROModel, key: string, rowKey: string, removed: boolean, sid: string) {
-    return _edit(m, function (next) {
-      var bag = sid ? _perOf(next, sid).removed : next.removed;
-      var list = _without(bag[key] || [], rowKey);
-      if (removed) list.push(rowKey);
-      if (list.length) bag[key] = list;
-      else delete bag[key];
-      // Putting a row back for the class puts it back for a student who
-      // had it off only because the class did; a student's own stays.
-    });
-  }
-  /* Sets which rows are left off a part, all at once (the class's). */
-  function setRemovedAll(m: ROModel, key: string, rowKeys: unknown[] | null, sid: string) {
-    return _edit(m, function (next) {
-      var bag = sid ? _perOf(next, sid).removed : next.removed;
-      if (rowKeys && rowKeys.length) bag[key] = (rowKeys as string[]).slice();
-      else delete bag[key];
-    });
-  }
-  function setTitle(m: ROModel, key: string, text: unknown) {
-    return _edit(m, function (next) {
-      var t = String(text || '').trim();
-      if (t && t !== _defaultTitle(key)) next.titles[key] = t;
-      else delete next.titles[key];
-    });
-  }
-  /* The class's wording for a reflection or the response; null puts the
-     original back. */
-  function setWording(m: ROModel, key: string, wording: unknown) {
-    return _edit(m, function (next) {
-      if (wording) next.wording[key] = wording;
-      else delete next.wording[key];
-    });
-  }
-  function clearStudent(m: ROModel, sid: string) {
-    return _edit(m, function (next) {
-      delete next.perStudent[sid];
-    });
-  }
-  function _defaultTitle(key: string) {
-    var d = _def(key);
-    return (d && d.title) || '';
-  }
-
   return {
-    GROUPS: GROUPS,
-    PARTS: PARTS,
     FEEDBACK: FEEDBACK,
-    SETUPS: SETUPS,
-    PINNED: PINNED,
-    normalize: normalize,
-    fromSetup: fromSetup,
-    fromGrade: fromGrade,
-    fromForm: fromForm,
     modelFor: modelFor,
     available: available,
     isOn: isOn,
     order: order,
     offParts: offParts,
     label: label,
-    groupOf: function (key: string) {
-      var d = _def(key);
-      return d ? d.group : 1;
-    },
-    canMove: canMove,
-    docks: docks,
-    exceptions: exceptions,
-    removedOf: removedOf,
-    wordingOf: wordingOf,
-    optionsFor: optionsFor,
-    setOn: setOn,
-    move: move,
-    setOption: setOption,
-    setRemoved: setRemoved,
-    setRemovedAll: setRemovedAll,
-    setTitle: setTitle,
-    setWording: setWording,
-    clearStudent: clearStudent,
   };
 })();
 

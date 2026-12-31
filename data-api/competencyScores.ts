@@ -8,7 +8,7 @@ import { levelRun } from '../layer/grades/over-time.ts';
 import { barOf, methodText, stepText } from '../layer/grades/words.ts';
 import { CompetencyWording } from '../shared/competency-wording.ts';
 import { assessmentTypeLabel, assessmentTypeOf } from '../shared/constants.ts';
-import { formatDate } from '../shared/data-utilities.ts';
+import { formatDate } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import type { CompetencyLevel } from './competencyLevels.ts';

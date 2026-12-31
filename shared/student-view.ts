@@ -17,10 +17,6 @@ export function num(v: unknown) {
   const n = v == null || v === '' ? NaN : Number(v);
   return isFinite(n) ? n : null;
 }
-// Text, or null when there is none (the server sends an empty name or Description as null).
-export function textOrNull(v: unknown) {
-  return v != null && String(v) !== '' ? String(v) : null;
-}
 
 export const StudentView = (function () {
   'use strict';
@@ -874,7 +870,7 @@ export const StudentView = (function () {
     };
   }
 
-  /* Today where the class is: calc.js's courseToday when it is on the
+  /* Today where the class is: courseToday when it is on the
      page, otherwise this device's date. */
   function todayIn(cid: string) {
     if (typeof courseToday === 'function' && cid) {
@@ -1019,7 +1015,7 @@ export const StudentView = (function () {
     var grouped = getGroupedSections(cid) || { groups: [], ungrouped: [] };
     var subjects = {} as Record<string, string>;
     ((typeof getSubjects === 'function' && getSubjects(cid)) || []).forEach(function (s) {
-      if (s && s.id) subjects[s.id] = str(s.name || s.label);
+      if (s && s.id) subjects[s.id] = str(s.name);
     });
     var out = [] as SvSkillGroup[];
     var add = function (folder: string, sections: FvSection[]) {
@@ -1158,8 +1154,6 @@ export const StudentView = (function () {
     gradeWith: (from: (reply: SvReplyPage) => SvGrades) => void (gradesFrom = from),
     /** Whether results can be worked out yet. */
     canGrade: () => gradesFrom !== null,
-    build,
-    learningFrom,
     fromPage,
     unopened,
   };

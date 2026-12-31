@@ -21,10 +21,6 @@
 // come from types/database.d.ts, which is generated.
 type RpcFunctions = import('./database').Database['public']['Functions'];
 type RpcName = keyof RpcFunctions;
-// Any argument may be sent as null: PostgREST passes JSON null as SQL NULL.
-// The generator types arguments without null, so this adds it back.
-type RpcNullable<T> = { [K in keyof T]: T[K] | null };
-type RpcArgs<N extends RpcName> = RpcNullable<RpcFunctions[N]['Args']>;
 // What a call resolves with. error is Supabase's, or one the data layer
 // makes (blocked, refused, handledSessionExpired); only those keys are named.
 type RpcError = {
@@ -42,35 +38,6 @@ interface Window {
   // The curriculum index (curriculum_data.js).
   _CURRICULUM_DATA?: Record<string, unknown>;
 }
-// What each window.v2.upsert* call reads from its params (shared/data-rpc-wrappers.ts).
-type V2UpsertSubjectParams = {
-  id: string | null;
-  courseId: string;
-  name?: string;
-  color?: string | null;
-  displayOrder?: number | string | null;
-};
-type V2UpsertModuleParams = V2UpsertSubjectParams;
-type V2UpsertCompetencyGroupParams = V2UpsertSubjectParams & { countsAsOne?: boolean | null };
-type V2UpsertSectionParams = {
-  id: string | null;
-  subjectId: string;
-  name?: string;
-  color?: string | null;
-  competencyGroupId?: string | null;
-  displayOrder?: number | string | null;
-};
-type V2UpsertTagParams = {
-  id: string | null;
-  sectionId: string;
-  label?: string;
-  code?: string | null;
-  iCanText?: string | null;
-  displayOrder?: number | string | null;
-  iCanStatements?: string[] | null;
-  sourceText?: string | null;
-  bankId?: string | null;
-};
 // The Supabase client (shared/supabase.ts), with only the members the data
 // files call. A query is awaited for { data, error }; its rows hold the
 // columns asked for, so each is optional.

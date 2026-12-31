@@ -1,5 +1,5 @@
 // What is waiting for the teacher in a class whose students have a page: work to grade, grades to return, and questions.
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { readAssessments } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { dayOfMoment } from './classClock.ts';

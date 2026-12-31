@@ -8,7 +8,7 @@ import { isInTerm } from '../layer/grades/over-time.ts';
 import { outOfFor } from '../layer/grades/piece.ts';
 import { levelRead, pointsPercent } from '../layer/grades/scale.ts';
 import { figure, percentText, pointsText, stepName, wordOf as anyWordOf } from '../layer/grades/words.ts';
-import { printedStudentName } from '../shared/data-utilities.ts';
+import { printedStudentName } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { readToday } from './classObservations.ts';
 import type { GradingStyle, Term } from './classes.ts';

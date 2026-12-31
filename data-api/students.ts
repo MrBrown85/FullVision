@@ -5,7 +5,7 @@ import type { Grades } from '../layer/grades/grades.ts';
 import { overallValue } from '../layer/grades/overall.ts';
 import { markKey } from '../layer/change.ts';
 import { isMissing } from '../layer/limits.ts';
-import { displayName, displayNameFirst, initials } from '../shared/data-utilities.ts';
+import { displayName, displayNameFirst, initials } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';

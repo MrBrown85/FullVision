@@ -10,9 +10,20 @@ import { demoServer } from '../layer/demo/server.ts';
 import type { BulletinId, ClassId, FileId, PrintedId, StudentId, TeacherId } from '../layer/ids.ts';
 import { forgetAccount } from '../layer/browser-store.ts';
 import type { Answer, Server } from '../layer/change.ts';
-import { _cardRandom, _demoCardCode } from '../shared/data-student-cards.ts';
 import { readUntil } from './cards.ts';
 import type { CardWanted, StandIn } from './session.ts';
+
+/** The letters a card's code is made of: none that reads as another (supabase/functions/_shared). */
+const LETTERS = 'ABCDEFGHJKMNPQRTUVWXYZ2346789';
+
+/** Any whole number below `count`, each as likely. */
+const anyBelow = (count: number): number => Math.floor(Math.random() * count);
+
+/** "K7M4-QX2P" */
+function cardCode(): string {
+  const code = Array.from({ length: 8 }, () => LETTERS.charAt(anyBelow(LETTERS.length))).join('');
+  return `${code.slice(0, 4)}-${code.slice(4)}`;
+}
 
 type Asked = Parameters<Server['exchange']>[0];
 
@@ -116,10 +127,8 @@ class DemoStandIn implements StandIn {
     const people = await this.#peopleOf(classId);
     return mine.map(({ id, student }) => {
       if (cards.of(student)?.id !== id) return { enrollment_id: student, result: 'changed' };
-      const code = { card_id: id, seq: cards.of(student)?.seq, code: _demoCardCode({}) };
-      const password = people.get(student)
-        ? {}
-        : { password: Array.from({ length: 4 }, () => _cardRandom(10)).join('') };
+      const code = { card_id: id, seq: cards.of(student)?.seq, code: cardCode() };
+      const password = people.get(student) ? {} : { password: Array.from({ length: 4 }, () => anyBelow(10)).join('') };
       return { enrollment_id: student, result: 'made', ...code, ...password };
     });
   }

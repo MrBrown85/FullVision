@@ -1,5 +1,6 @@
 // The reflections a class's students answer on their page: About Me, each reporting period's with its Goal Check-In, and
 // the teacher's own. What students write in them is in reflectAnswers.ts.
+import { keepHere, readJsonHere } from './device.ts';
 import { oneOf, fieldsOf, listOf, textOf } from './check.ts';
 import type { FormId } from '../layer/ids.ts';
 import { Questionnaires } from '../shared/questionnaires.ts';
@@ -13,7 +14,6 @@ import { copied, formIn, fromTemplate, questionKept, questionShown, statusOf } f
 import type { ReflectQuestion } from './reflectQuestions.ts';
 import { questionOf } from './reflectQuestions.ts';
 import { CORE_COMPETENCIES } from '../shared/constants.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 
 const KINDS = ['about_me', 'core_reflection', 'goal_checkin', 'custom'] as const;
 
@@ -92,10 +92,10 @@ export interface OwnReflection {
 }
 
 /** One half built, as the builder keeps it. '' for none. */
-export const readDraft = (classId: ClassId): string => textOf(_safeParseLS(`gb-reflection-draft-${classId}`, ''));
+export const readDraft = (classId: ClassId): string => textOf(readJsonHere(`gb-reflection-draft-${classId}`));
 
 export const keepDraft = (classId: ClassId, draft: string): void =>
-  void _safeLSSet(`gb-reflection-draft-${classId}`, JSON.stringify(draft));
+  keepHere(`gb-reflection-draft-${classId}`, JSON.stringify(draft));
 
 function toReflection(classId: ClassId, form: Form): Reflection {
   const status = statusOf(classId, form);

@@ -1,9 +1,0 @@
-declare var isClassLoaded: typeof import('../../../shared/data-class-loading.ts').isClassLoaded;
-declare var loadClass: typeof import('../../../shared/data-class-loading.ts').loadClass;
-declare var _preloadFull: typeof import('../../../shared/data-class-loading.ts')._preloadFull;
-declare var initData: typeof import('../../../shared/data-class-loading.ts').initData;
-declare var _hasUnsentWrites: typeof import('../../../shared/data-class-loading.ts')._hasUnsentWrites;
-declare var _hasLocalCopy: typeof import('../../../shared/data-class-loading.ts')._hasLocalCopy;
-declare var _loadError: typeof import('../../../shared/data-class-loading.ts')._loadError;
-declare var _courseLoadFailed: typeof import('../../../shared/data-class-loading.ts')._courseLoadFailed;
-declare var courseLoadFailed: typeof import('../../../shared/data-class-loading.ts').courseLoadFailed;

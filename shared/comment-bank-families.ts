@@ -1,5 +1,3 @@
-import { getLearningMap } from './data-learning-map.ts';
-import { COURSES } from './data.ts';
 import { commentSource } from './comment-source.ts';
 
 /* The kind of class, for the bank's subject wording: one of adst, arts,
@@ -55,12 +53,8 @@ var NAME_FAMILIES: [RegExp, string][] = [
   ],
 ];
 function familyOf(cid: string) {
-  const from = commentSource();
-  if (from) return familyIn(from.course(cid).subject, from.course(cid).name);
-  var map = getLearningMap(cid);
-  var sub = map && map.subjects && map.subjects[0];
-  if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
-  return familyIn((sub && String(sub.id || '')) || '', (COURSES[cid] && COURSES[cid].name) || '');
+  const { subject, name } = commentSource().course(cid);
+  return familyIn(subject, name);
 }
 function familyIn(tag: string, name: string): string {
   for (var i = 0; tag && i < TAG_FAMILIES.length; i++)

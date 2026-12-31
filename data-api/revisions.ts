@@ -12,7 +12,7 @@ import type { Piece } from '../layer/grades/graded-class.ts';
 import type { Grades } from '../layer/grades/grades.ts';
 import { copyIn } from '../layer/revision.ts';
 import { scoreLevelText } from '../shared/constants.ts';
-import { formatShortDate, parseLocalDate } from '../shared/data-utilities.ts';
+import { formatShortDate, parseLocalDate } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';

@@ -11,7 +11,7 @@ import {
   NEEDS_CATEGORY_TIP,
   tintText,
 } from '../shared/constants.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import type { Scoring, Together } from './assessments.ts';
 import { scoringIn } from './assessments.ts';
 import { kept } from './changes.ts';

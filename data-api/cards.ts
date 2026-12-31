@@ -7,7 +7,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { toStudentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { cards } from './session.ts';
-import { inDemoMode } from '../shared/data-demo.ts';
+import { inDemoMode } from '../shared/session-calls.ts';
 
 export interface PageCard {
   readonly id: string;

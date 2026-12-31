@@ -4,7 +4,7 @@ import type { Cell, LevelNumber, Saved } from './marks.ts';
 import { giveTo, readMark, refusal, rowAt } from './marks.ts';
 import { hashOf } from '../layer/hash.ts';
 import { signOn } from '../layer/grades/scale.ts';
-import { displayNameFirst } from '../shared/data-utilities.ts';
+import { displayNameFirst } from '../shared/names-and-dates.ts';
 import { may } from './access.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';

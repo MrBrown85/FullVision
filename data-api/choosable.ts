@@ -1,5 +1,5 @@
 // The competencies an assessment can be linked to.
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { readCompetencies } from './competencies.ts';
 import type { ClassId, CompetencyId, LinkedTagId } from './ids.ts';

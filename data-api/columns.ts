@@ -1,6 +1,6 @@
 // The columns of the Gradebook's Competencies view: under each assessment, one for each thing it is marked on.
 import type { Fields } from '../layer/fields.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import type { Assessment } from './assessments.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';

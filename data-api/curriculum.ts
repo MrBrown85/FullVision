@@ -9,7 +9,7 @@ import {
   curriculumCompKey,
   CURRICULUM_INDEX,
   loadCurriculumIndex,
-} from '../shared/data-curriculum-index.ts';
+} from '../shared/curriculum-index.ts';
 
 let crosswalk: Fields = {};
 export type CurriculumState = 'not asked' | 'coming' | 'here' | 'failed';

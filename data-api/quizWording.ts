@@ -25,7 +25,7 @@ const wordingFor = kept((classId: ClassId, competencyId: string): LevelWording =
   const key = tag ? RubricDraft.competencyKey(tag) : '';
   const levels = [1, 2, 3, 4].map(level => ({
     own: ownAt(key, level).trim(),
-    bank: CompetencyWording.levelWording(tag, level, true),
+    bank: CompetencyWording.levelWording(tag, level),
   }));
   return {
     descriptors: levels.map(({ own, bank }) =>

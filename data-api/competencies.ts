@@ -1,5 +1,5 @@
 // What a class's work can be sorted by: its competencies, in their folders, and its modules.
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import type { Fields } from '../layer/fields.ts';
 import { kept } from './changes.ts';
 import { shortHeadingOf } from './competencyNames.ts';

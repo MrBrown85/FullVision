@@ -55,7 +55,6 @@ import '../s/button-icons.css';
 import './preview-page.css';
 
 import { PreviewStudent } from './preview-student.ts';
-import { PreviewToday } from './preview-today.ts';
 import { previewSource } from './preview-source.ts';
 import { StudentPageView } from '../s/page-view.ts';
 
@@ -65,7 +64,7 @@ export { PreviewStudent };
  * while it is to do, their feedback once it is returned. Work the student has none of leaves the page as it opens. */
 function startOn(cid: string, sid: string, aid: string): SvUi {
   const start: SvUi = { tab: 'assignments' };
-  const built = (previewSource() || PreviewToday).built(cid, sid, { learning: false });
+  const built = previewSource().built(cid, sid, { learning: false });
   if (!built.ready) return start;
   const piece = document.createElement('button');
   piece.setAttribute('data-piece', aid);

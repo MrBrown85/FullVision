@@ -1,6 +1,6 @@
 // A class's competencies, their folders and its courses, for Class Settings. mapChanges.ts changes them.
 import type { Fields } from '../layer/fields.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import { kept } from './changes.ts';
 import { classGrades } from './classGrades.ts';
 import { headingOf, shortHeadingOf } from './competencyNames.ts';

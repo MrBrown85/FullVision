@@ -20,12 +20,3 @@ export interface HabitPlan {
   help: string[];
   ie: string[];
 }
-
-/** A module (folder of assessments) as the Assignments page keeps it (getModules). */
-export interface ModuleRow {
-  id: string;
-  name: string;
-  color?: string;
-  sortOrder?: number;
-  created?: string;
-}

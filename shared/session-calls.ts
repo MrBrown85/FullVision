@@ -38,6 +38,9 @@ export interface SessionClient {
 // app keeps the toast it has.
 if (!window.__MOBILE) Reflect.deleteProperty(window, 'showSessionExpiredToast');
 
+/** Whether this device is in Demo Mode. */
+export const inDemoMode = (): boolean => window.isDemoMode();
+
 export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,
   /** Who the session saved on this device is for, with no internet too (supabase-js keeps it as sb-<project>-auth-token). */

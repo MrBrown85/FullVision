@@ -1,10 +1,10 @@
 // What is in a hand-in: its pages, its writing, and the document it was handed in as.
 import type { KeptWorkFile, WorkLink } from './workFiles.ts';
-import { KeptFile } from '../shared/kept-file.ts';
+import { KINDS } from '../shared/kept-file.ts';
 import type { Handin } from './sentWork.ts';
 
 /** A document kept as it is, by the end of its type. */
-const ENDS: Readonly<Record<string, keyof typeof KeptFile.KINDS>> = {
+const ENDS: Readonly<Record<string, keyof typeof KINDS>> = {
   'vnd.apple.pages': 'pages',
   msword: 'doc',
   'presentationml.presentation': 'pptx',
@@ -14,7 +14,7 @@ const ENDS: Readonly<Record<string, keyof typeof KeptFile.KINDS>> = {
   'vnd.apple.keynote': 'key',
   'vnd.apple.numbers': 'numbers',
 };
-export const kindOf = (type: string): keyof typeof KeptFile.KINDS | null =>
+export const kindOf = (type: string): keyof typeof KINDS | null =>
   Object.entries(ENDS).find(([ends]) => type.endsWith(ends))?.[1] ?? null;
 
 type Sent = Pick<Handin, 'id' | 'files' | 'writing' | 'link'>;
@@ -23,9 +23,9 @@ export const pagesIn = ({ files }: Pick<Sent, 'files'>): Handin['files'] => file
 export const originalIn = ({ files }: Pick<Sent, 'files'>) => files.find(({ kind }) => kind === 'original') ?? null;
 
 /** The document it was handed in as, and the app that reads it. Null for a Word file, which is read as writing. */
-export function originalOf(sent: Pick<Sent, 'files'>): (typeof KeptFile.KINDS)[keyof typeof KeptFile.KINDS] | null {
+export function originalOf(sent: Pick<Sent, 'files'>): (typeof KINDS)[keyof typeof KINDS] | null {
   const kind = kindOf(originalIn(sent)?.type ?? '');
-  return kind && KeptFile.KINDS[kind];
+  return kind && KINDS[kind];
 }
 
 /** With writing beside it, a document is only what that was made from. Pages are never made from one of these: they are the

@@ -5,7 +5,6 @@ import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { CompetencyId, PictureId, QuestionId } from './ids.ts';
 import { toCompetencyId, toPictureId, toQuestionId } from './ids.ts';
-import { quizNewId } from '../shared/data-quizzes.ts';
 import { quizBlankIds } from '../shared/quiz-blanks.ts';
 import { quizMatchItems } from '../shared/quiz-match.ts';
 
@@ -147,21 +146,21 @@ export interface MadeQuiz {
   readonly passages: readonly MadePassage[];
 }
 
-export const newChoice = (text = ''): MadeChoice => ({ id: quizNewId(), text });
+export const newChoice = (text = ''): MadeChoice => ({ id: crypto.randomUUID(), text });
 export const newPair = (): MadePair => ({
-  id: quizNewId(),
+  id: crypto.randomUUID(),
   prompt: '',
-  matchId: quizNewId(),
+  matchId: crypto.randomUUID(),
   match: '',
   savedMatch: '',
 });
-export const newPassage = (): MadePassage => ({ id: quizNewId(), title: '', text: '' });
+export const newPassage = (): MadePassage => ({ id: crypto.randomUUID(), title: '', text: '' });
 
 const SPELLING: MadeSpelling = { ignoresCapitals: true, ignoresSpaces: true, ignoresAccents: false };
 
 /** A Choice with two empty choices, worth 1 point, and each other kind as it starts. */
 export const newQuestion = (kind: QuizQuestionKind, competencyId: CompetencyId | null): MadeQuestion => ({
-  key: quizNewId(),
+  key: crypto.randomUUID(),
   id: null,
   kind,
   prompt: '',
@@ -246,7 +245,7 @@ function matchingFrom(body: Fields, rules: Fields, key: Fields, all: readonly Ma
     .map(fieldsOf)
     .map(({ id, text }) => {
       const saved = textOf(answers[textOf(id)]);
-      const matchId = saved && !seen.has(saved) ? saved : quizNewId();
+      const matchId = saved && !seen.has(saved) ? saved : crypto.randomUUID();
       seen.add(saved);
       const match = all.find(choice => choice.id === saved)?.text ?? '';
       return { id: textOf(id), prompt: textOf(text), matchId, match, savedMatch: saved };

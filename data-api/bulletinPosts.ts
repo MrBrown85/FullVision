@@ -6,7 +6,7 @@ import { heldFiles } from './bulletinFiles.ts';
 import { fieldsOf, oneOf, textOf } from './check.ts';
 import { hashOf } from '../layer/hash.ts';
 import type { FileId } from '../layer/ids.ts';
-import { BULLETIN_WORDS_MAX, bulletinDraftProblem } from '../shared/data-bulletins.ts';
+import { BULLETIN_WORDS_MAX, bulletinDraftProblem } from '../shared/bulletin-words.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';
 import { keepHere, readHere } from './device.ts';
@@ -95,7 +95,7 @@ export function problemWith(classId: ClassId, words: BulletinWords, pages: reado
     link_url: words.hasLink ? words.link : '',
     link_title: words.hasLink ? words.linkName : '',
     pinned_until: isReminder ? words.until : '',
-    cid: classId,
+    today: layer().today(classId),
     files: pages.map(each => ({ pages: each })),
   });
 }

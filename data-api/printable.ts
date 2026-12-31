@@ -1,6 +1,6 @@
 // What there is to print of a piece of work, or of a rubric by itself, and for whom.
 import { pointsText } from '../layer/grades/words.ts';
-import { displayNameWithLast, formatDate } from '../shared/data-utilities.ts';
+import { displayNameWithLast, formatDate } from '../shared/names-and-dates.ts';
 import { readAssessment } from './assessments.ts';
 import { kept } from './changes.ts';
 import type { AssessmentId, ClassId, RubricId, StudentId } from './ids.ts';

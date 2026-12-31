@@ -10,7 +10,7 @@ import { readingsOn } from '../layer/grades/reading.ts';
 import { pointsPercent } from '../layer/grades/scale.ts';
 import { figure, NONE, percentText, pointsText } from '../layer/grades/words.ts';
 import { DIBELS_LEVELS } from '../shared/constants.ts';
-import { courseBlockLabel } from '../shared/data-courses-terms.ts';
+import { courseBlockLabel } from '../shared/class-names.ts';
 import { reportingTermsSchoolMatch } from '../shared/reporting-term-presets.ts';
 import type { Assessment, Category } from './assessments.ts';
 import { readAssessments, readCategories } from './assessments.ts';

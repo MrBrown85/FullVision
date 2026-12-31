@@ -4,7 +4,7 @@ import { fieldsOf, textOf } from './check.ts';
 import type { MadeChoice, MadeNumber, MadeShort } from './quizMade.ts';
 import { acceptedAnswers } from './quizMadeSave.ts';
 import { keyResult } from '../layer/grades/quiz.ts';
-import { formatShortDate } from '../shared/data-utilities.ts';
+import { formatShortDate } from '../shared/names-and-dates.ts';
 import { quizNumberFigure, quizNumberFractions } from '../shared/quiz-number.ts';
 import { quizTryChoices } from '../shared/quiz-try-rules.ts';
 import { askedOf } from './quizAsked.ts';

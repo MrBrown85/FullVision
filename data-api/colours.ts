@@ -3,7 +3,7 @@ import { SUBJECT_COLOURS, _AVATAR_COLORS } from '../shared/constants.ts';
 import { kept } from './changes.ts';
 import { MODULE_COLOURS } from '../shared/module-colours.ts';
 import { textOf } from './check.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 
 /** The colours offered for a competency, a folder or a course. */
 export const readMapColours = (): readonly string[] => [

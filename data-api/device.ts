@@ -20,3 +20,12 @@ export function keepHere(key: string, words: string): void {
     // As the comment above says.
   }
 }
+
+/** What was kept as JSON. Null for nothing, or for what can't be read. */
+export function readJsonHere(key: string): unknown {
+  try {
+    return JSON.parse(readHere(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}

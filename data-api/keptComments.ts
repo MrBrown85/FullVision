@@ -1,6 +1,6 @@
 // The Comment Bank: the comments a teacher keeps on a rubric, for each criterion and for the Overall Comment. A kept
 // comment can hold a blank where the student's first name goes.
-import { displayNameFirst } from '../shared/data-utilities.ts';
+import { displayNameFirst } from '../shared/names-and-dates.ts';
 import { RubricComments } from '../shared/rubric-comments.ts';
 import { may } from './access.ts';
 import { kept, keptForStudent } from './changes.ts';

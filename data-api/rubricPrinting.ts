@@ -1,12 +1,12 @@
 // How this teacher last printed rubrics.
+import { keepHere, readJsonHere } from './device.ts';
 import type { KeptPrinting } from './printable.ts';
-import { _safeLSSet, _safeParseLS } from '../shared/data-local-copies.ts';
 import { fieldsOf, textOf } from './check.ts';
 
 const KEPT = 'rubric-print-options';
 
 export function readKeptRubricPrinting(): KeptPrinting {
-  const { layout, nameStyle, include } = fieldsOf(_safeParseLS(KEPT, null));
+  const { layout, nameStyle, include } = fieldsOf(readJsonHere(KEPT));
   const parts = Object.entries(fieldsOf(include)).filter(([, isOn]) => typeof isOn === 'boolean');
   return {
     size: textOf(layout),
@@ -16,5 +16,5 @@ export function readKeptRubricPrinting(): KeptPrinting {
 }
 
 export function keepRubricPrinting({ size, name, include }: KeptPrinting): void {
-  _safeLSSet(KEPT, JSON.stringify({ layout: size, nameStyle: name, include }));
+  keepHere(KEPT, JSON.stringify({ layout: size, nameStyle: name, include }));
 }

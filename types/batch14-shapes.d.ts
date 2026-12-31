@@ -127,21 +127,3 @@ interface RfQuestion {
   archived?: boolean;
   prompt_translations?: Record<string, string>;
 }
-
-/** A questionnaire (shared/questionnaires.ts): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
-interface RfQuestionnaire {
-  id: string;
-  kind: string;
-  title?: string;
-  theme?: string;
-  parent_id?: string | null;
-  template_id?: string;
-  report_period?: number | null;
-  opens_on?: string | null;
-  closes_on?: string | null;
-  is_on?: boolean;
-  answered?: string[];
-  questions?: RfQuestion[];
-  myed_comment?: string;
-  created_at?: string;
-}

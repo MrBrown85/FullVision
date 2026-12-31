@@ -1,15 +1,16 @@
 // FullVision Was Updated: this copy is too old for the server to take its saves, which wait on this device. When the card
 // shows, what it says, and what Later and Reload do are today's app's (shared/app-old.ts). The Mac asks only whether it is.
+import './layer.ts';
 import { AppLevel } from '../shared/app-level.ts';
 import { drawCardWith } from '../shared/app-old.ts';
-import { tellData } from '../shared/data-heard.ts';
+import { note } from './news.ts';
 
 export { pressLater, pressReload } from '../shared/app-old.ts';
 
 let words = '';
 drawCardWith(now => {
   words = now;
-  tellData('saving');
+  note({ saving: true });
 });
 
 /** What the card says. '' while there is none. */

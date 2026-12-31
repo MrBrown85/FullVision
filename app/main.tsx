@@ -16,7 +16,6 @@ import { stopKeysWhileLocked } from './lockedKeys.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { focusPressed } from './pressFocus.ts';
-import { SessionExpired } from './SessionExpired.tsx';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
 
@@ -26,7 +25,6 @@ const show = (screen: ReactNode) =>
     <StrictMode>
       {screen}
       <UpdatedCard />
-      <SessionExpired />
     </StrictMode>,
   );
 

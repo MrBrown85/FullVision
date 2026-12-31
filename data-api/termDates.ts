@@ -11,7 +11,7 @@ import {
   semesterTwoStart,
   termSpanOf,
   termsInSpan,
-} from '../shared/data-courses-terms.ts';
+} from '../shared/reporting-terms.ts';
 import {
   REPORTING_TERM_PRESETS,
   reportingTermPreset,

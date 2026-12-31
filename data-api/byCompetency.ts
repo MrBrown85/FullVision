@@ -2,7 +2,7 @@
 // competency that criteria feed shows their level, and a level set on it goes to each of them.
 import type { Piece } from '../layer/grades/graded-class.ts';
 import { competencyLevel } from '../layer/grades/piece.ts';
-import { cssColor } from '../shared/data-utilities.ts';
+import { cssColor } from '../shared/names-and-dates.ts';
 import { readAssessment } from './assessments.ts';
 import { kept, keptForStudent } from './changes.ts';
 import { keyOf, onPiece, WHOLE } from './classGrades.ts';
