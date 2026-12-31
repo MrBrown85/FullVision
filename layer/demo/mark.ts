@@ -1,6 +1,6 @@
 // One mark as the database settles it, for Demo Mode: every edit is kept, and the newest whose change is not undone
 // stands, unless a newer Clear that covers it does (database/functions/mark-stand.sql, mark-return.sql).
-import { isAlike, partKey } from '../change.ts';
+import { isAlike, isSame, partKey } from '../change.ts';
 import type { Held, Json, MarkState } from '../change.ts';
 import { copyOf, isCleared, isEverGiven, openRevision, withNote } from '../view.ts';
 
@@ -131,6 +131,37 @@ export class DemoMark {
     const isGiven = !returned.takenBackAt && isAlike(returned.given ?? [], this.#copy());
     if (isGiven) return;
     this.#write(this.#giveOver(returned, true, now), Math.max(this.#given?.pressedAt ?? -Infinity, by.madeAt), by);
+  }
+
+  #isBy(key: string, changes: readonly string[], { number }: Landed): boolean {
+    const stood = this.#parts.get(key);
+    return stood?.number === number && changes.includes(stood.changeId);
+  }
+
+  /** What the student has goes with a level put on a rubric's rows (fv.mark_return_follow, database/functions/mark-return.sql).
+      `wroteIt`: the change and those it undoes or redoes. `about`: a row's competencies, or null when it is off the work. */
+  followRows(wroteIt: readonly string[], by: Landed, about: (criterion: string) => readonly string[] | null): void {
+    const given = this.#given?.returned.given;
+    const copy = this.#copy();
+    if (!this.#given || !given || !copy.length) return;
+    const has = (part: Held['part'], competency: string | undefined, put: Json): boolean =>
+      given.some(each => each.part === part && each.competency === competency && isSame(put, each.put));
+    const mayAdd = ({ part, criterion = '', put }: Held): boolean => {
+      const first = about(criterion)?.find(id => given.some(each => each.part === 'level' && each.competency === id));
+      const isThere = given.some(each => each.part === part && each.criterion === criterion);
+      return !isThere && first !== undefined && has(part, first, put);
+    };
+    const mayDrop = ({ part, criterion = '', put }: Held): boolean =>
+      by.undoes !== undefined &&
+      about(criterion) === null &&
+      given.some(({ competency }) => competency !== undefined && has(part, competency, put));
+    const lacks = (held: Held, all: readonly Held[]): boolean => !all.some(each => isAlike([each], [held]));
+    const isOurs = (held: Held): boolean => held.criterion !== undefined && this.#isBy(partKey(held), wroteIt, by);
+    const [added, dropped] = [copy.filter(held => lacks(held, given)), given.filter(held => lacks(held, copy))];
+    if (!added.length && !dropped.length) return;
+    if (!added.every(held => isOurs(held) && mayAdd(held))) return;
+    if (!dropped.every(held => isOurs(held) && mayDrop(held))) return;
+    this.#given = { ...this.#given, returned: { ...this.#given.returned, given: copy }, number: by.number };
   }
 
   /** A Note for the Report typed while the student has the grade as it is now goes with that grade. */
