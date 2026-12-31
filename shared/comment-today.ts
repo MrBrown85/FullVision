@@ -6,6 +6,7 @@
    given out always runs inside ReportScores.withReportScores, so the facts, Generate and every check made from them leave
    out what that set leaves out. Called from a printed block, they take the report's set. */
 import type { CbRead } from './comment-source.ts';
+import { giveTodaysClass } from './comment-source.ts';
 import {
   _assessmentDate,
   assessmentCellValue,
@@ -19,6 +20,7 @@ import {
   getOverallProficiency,
   getSectionProficiency,
   getTagScores,
+  levelText,
   percentageToLetter,
   previousReportTerm,
   readAsOfTerm,
@@ -355,3 +357,12 @@ export const CommentToday = (function () {
 
   return { read: read, compsOf: compsOf, markedCounts: markedCounts };
 })();
+
+// The comment engine asks this where no other source is given.
+giveTodaysClass({
+  read: CommentToday.read,
+  compsOf: CommentToday.compsOf,
+  mode: courseGradeMode,
+  mark: levelText,
+  termId: () => ReportBlocks.getTermId(),
+});

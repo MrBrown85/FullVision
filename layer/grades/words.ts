@@ -17,9 +17,11 @@ const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : 
 /** "+0.2", "−5%", "0%". */
 const signed = (change: number, amount: string): string => signText(change) + amount;
 
+/** The figure as it is printed, in tenths, for one figure against another: 2.47 prints 2.5 and is 25. */
+export const tenthsOf = (value: number): number => wholeNumber(value * 10);
 /** "2.0" */
 export function figure(value: number): string {
-  const tenths = wholeNumber(value * 10);
+  const tenths = tenthsOf(value);
   return `${Math.trunc(tenths / 10)}.${tenths % 10}`;
 }
 export const percentText = (percent: number): string => `${wholeNumber(percent)}%`;

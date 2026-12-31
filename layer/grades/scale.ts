@@ -109,6 +109,9 @@ export const pointsOfLevel = (value: number, scale: Scale): number =>
 /** The whole level a value reads as: the figure as it is printed, rounded. 2.47 prints 2.5 and is 3; 2.44 is 2. */
 export const levelRead = (value: number): Level => toLevel(wholeNumber(oneDecimal(value)));
 
+/** Whether a level reads Proficient or better. */
+export const isProficient = (value: number): boolean => levelRead(value) >= 3;
+
 /** The step nearest the figure as it is printed; of two as near, the higher. */
 export function stepNearest(value: number): { readonly level: Level; readonly sign: number } {
   const thirds = Math.round(onPaper(oneDecimal(value) / THIRD));
@@ -134,3 +137,14 @@ export function letterOf(percent: number, isOver: boolean): string {
 
 export const levelOfPercent = (percent: number): Level =>
   LETTERS.find(({ min }) => onPaper(percent) >= min)?.level ?? 1;
+
+/** Whether a percent is a B or better, which is Proficient. */
+export const isProficientPercent = (percent: number): boolean => levelOfPercent(percent) >= 3;
+/** Under it a percent is IE, or F once the course is over. */
+export const isUnderPass = (percent: number): boolean => letterOf(percent, true) === 'F';
+
+/** The next letter up, and where it starts. Null from an A. */
+export function nextLetter(percent: number): { readonly letter: string; readonly min: number } | null {
+  const next = LETTERS.filter(({ min }) => min > onPaper(percent)).at(-1);
+  return next ? { letter: next.letter, min: next.min } : null;
+}

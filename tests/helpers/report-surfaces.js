@@ -29,6 +29,8 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { expect } from 'vitest';
+import { isProficient, isProficientPercent, isUnderPass, levelRead, nextLetter } from '../../layer/grades/scale.ts';
+import { percentText, tenthsOf, wordOf } from '../../layer/grades/words.ts';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../..');
@@ -37,6 +39,18 @@ const ROOT = resolve(HERE, '../..');
    told each class, and picks the least used. Loading its file again starts
    that memory empty, as a reload of the page does. */
 export function freshGenerate() {
+  // What it imports of the grade code: no page has these on window.
+  const grades = {
+    isProficient,
+    isProficientPercent,
+    isUnderPass,
+    levelRead,
+    nextLetter,
+    percentText,
+    tenthsOf,
+    wordOf,
+  };
+  Object.assign(globalThis, grades);
   runInThisContext(appScript(resolve(ROOT, 'shared/comment-bank-engine.ts')), {
     filename: 'shared/comment-bank-engine.ts',
   });
@@ -171,7 +185,7 @@ function questionnaire(cid, students, ctx, out, view, ordinal) {
         notHandedIn: RQ.notHandedIn(cid, st.id),
         missingAndLate: RQ.missingAndLate(cid, st.id),
         glance: RQ.glanceRows(f),
-        marked: CommentBank.markedCounts(cid, st.id, getAssessments(cid)),
+        marked: CommentToday.markedCounts(cid, st.id, getAssessments(cid)),
         basis: RQ.basisChoices(f),
         generated: draft && draft.text,
         sentences: draft && (draft.sentences || []).map(s => [s.step, s.text]),
