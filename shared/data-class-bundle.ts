@@ -207,7 +207,7 @@ export function _bundleToCache(cid: string, bundle: B20Bundle) {
   _applyBundleCurriculumTags(cid, bundle.gradebook && bundle.gradebook.course);
   // After the class settings: it works out and caches levels, and on a first
   // load this device has none of the settings yet.
-  _fillOverrideCalculated(cid);
+  if (typeof _fillOverrideCalculated === 'function') _fillOverrideCalculated(cid);
 
   // A field skipped because the teacher edited it mid-load is fetched again, and a piece deleted here that the server
   // had not yet hidden is taken out (RecentlyDeleted.loaded): either way the cache isn't the server's version.

@@ -55,12 +55,31 @@ export interface CommentSource {
   pieces(cid: string): { id: string; title: string; hasPoints: boolean }[];
   terms(cid: string): { starts_on: string; ends_on: string }[];
   today(cid: string): string;
-  levelText(cid: string, value: number): string;
+  /** A level as the class reads one: "3.0 · 80%". */
+  mark(cid: string, value: number): string;
   classmates(cid: string): CpStudent[];
   /** The sentences the teacher keeps. */
   ownSentences(): CpKept[];
   /** The ones offered to them from a report's approved comments, and their answers. */
   sheetState(cid: string, termId: string): CpState;
+}
+
+/** The same of the old data layer, which shared/comment-today.ts puts here as it loads. Nothing live loads it: its grades are
+    shared/calc.ts's. */
+export interface TodaysClass {
+  read(cid: string, student: FvStudent, termId: string): CbRead;
+  compsOf(cid: string, student: FvStudent): CbComp[];
+  mode(cid: string): string;
+  mark(cid: string, value: number): string;
+  termId(): string;
+}
+const _today: { asked: TodaysClass | null } = { asked: null };
+export function giveTodaysClass(asked: TodaysClass): void {
+  _today.asked = asked;
+}
+export function todaysClass(): TodaysClass {
+  if (!_today.asked) throw new Error('No class was given to the comments, and shared/comment-today.ts is not loaded.');
+  return _today.asked;
 }
 
 const _given: { source: CommentSource | null } = { source: null };

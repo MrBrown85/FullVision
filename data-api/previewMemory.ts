@@ -8,7 +8,7 @@ import type { ClassId, StudentId } from './ids.ts';
 import { toClassId } from './ids.ts';
 import './layer.ts';
 import { loadLeftOut } from './leftOut.ts';
-import { clearProfCache } from '../shared/calc.ts';
+import { bumpGradeData } from '../shared/grade-version.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { _bltMem, bulletinsOffered, getBulletinPage, refreshBulletins } from '../shared/data-bulletins.ts';
 import { _fbCourseHere, _fbCourseRow, _fbRead, _fbRows } from '../shared/data-feedback-live.ts';
@@ -94,7 +94,7 @@ export function givePreview(memory: unknown): void {
   put(BY_CLASS, byClass);
   put(BY_PIECE, byPiece);
   // A copy that replaces another was not saved here, so nothing else says the grades worked out before are old.
-  clearProfCache();
+  bumpGradeData();
   // Whether it loaded, was checked or failed, as the app last knew it: here nothing loads.
   for (const [id, now] of Object.entries(fieldsOf(state)))
     tellClassState(toClassId(id), BEST.find(each => each === now) ?? 'coming');

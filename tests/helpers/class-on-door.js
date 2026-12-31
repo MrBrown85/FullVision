@@ -21,8 +21,18 @@ export async function refused({ changes }) {
 /** One file's names, each read when it is asked for: files that import each other are not whole as they load. */
 function inPlace(todays, own) {
   const names = [...new Set([...Object.keys(todays), ...Object.keys(own)])];
-  // A new file may hand on what it replaces: that name is today's.
-  const read = name => own[name] ?? todays[name];
+  const asked = new Set();
+  // A new file may hand on what it replaces: that name is today's. Here, unlike in a build (scripts/new-door.mjs), what it
+  // hands on can be this very stand-in, which then asks it again.
+  const read = name => {
+    if (asked.has(name)) return todays[name];
+    asked.add(name);
+    try {
+      return own[name] ?? todays[name];
+    } finally {
+      asked.delete(name);
+    }
+  };
   return Object.defineProperties(
     {},
     Object.fromEntries(names.map(name => [name, { enumerable: true, get: () => read(name) }])),

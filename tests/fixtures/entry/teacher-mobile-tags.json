@@ -1,7 +1,7 @@
 {
   "page": "teacher-mobile/index.html",
   "commit": "6b63dfc4c",
-  "note": "The module tags teacher-mobile/index.html had, in page order, the day the generator gave it one entry (tests/entry-generator.test.js).",
+  "note": "The module tags teacher-mobile/index.html had, in page order, the day the generator gave it one entry (tests/entry-generator.test.js), less the three teacher-mobile/old-grades.ts loads since.",
   "files": [
     "shared/html.ts",
     "shared/seg-glide.ts",
@@ -78,7 +78,6 @@
     "shared/photo-readers.ts",
     "shared/auto-update.ts",
     "shared/quiz-try-rules.ts",
-    "shared/calc.ts",
     "shared/grade-state.ts",
     "shared/grader.ts",
     "shared/quiz-piece.ts",
@@ -93,8 +92,6 @@
     "shared/data-quiz-tries.ts",
     "shared/data-quiz-overrides.ts",
     "shared/quiz-results-same.ts",
-    "shared/quiz-model.ts",
-    "shared/grader-quiz.ts",
     "shared/rubric-checks.ts",
     "shared/rubric-scale.ts",
     "shared/work-thumbs.ts",

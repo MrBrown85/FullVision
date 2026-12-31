@@ -8,13 +8,7 @@ import { isDeleted } from './deletedObservation.ts';
 import type { AssessmentId, ClassId, ObservationId, RowId, StarterId, StudentId, TagId } from './ids.ts';
 import { observationIdNow, toObservationId, toRowId, toStarterId, toStudentId, toTagId } from './ids.ts';
 import './layer.ts';
-import {
-  CORE_COMPETENCIES,
-  isReflectionObservation,
-  LEARNING_DIMS,
-  obsTagColor,
-  RELATIONAL_DIMS,
-} from '../shared/constants.ts';
+import { CORE_COMPETENCIES, isReflectionObservation, LEARNING_DIMS, RELATIONAL_DIMS } from '../shared/constants.ts';
 import { getSections } from '../shared/data-learning-map.ts';
 import {
   addCustomTag,
@@ -24,15 +18,13 @@ import {
   getCustomTags,
   getObservationTemplatesByUse,
   getQuickObs,
-  resolveTag,
   updateQuickOb,
 } from '../shared/data-observations.ts';
-import { cssColor } from '../shared/data-utilities.ts';
 import { readStudents } from './students.ts';
+import { TYPES, CONTEXTS, toTag, toStarter } from './observationKinds.ts';
 
-/** Concerns and notes are private: they never print or go home. */
-export const TYPES = ['strength', 'growth', 'concern', 'note'] as const;
-export const CONTEXTS = ['whole-class', 'small-group', 'independent', 'presentation', 'discussion'] as const;
+export { TYPES, CONTEXTS, toTag, toStarter } from './observationKinds.ts';
+
 export type ObservationType = (typeof TYPES)[number];
 export type ObservationContext = (typeof CONTEXTS)[number];
 
@@ -67,12 +59,6 @@ export interface MapSection {
   readonly lines: readonly MapLine[];
 }
 
-export const toTag = (key: string): Tag => ({
-  id: toTagId(key),
-  name: textOf(fieldsOf(resolveTag(key))['label']),
-  colour: textOf(cssColor(obsTagColor(key))),
-});
-
 /** What the class can tag with. A group with nothing in it is left out. */
 export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
   const groups = [
@@ -83,17 +69,6 @@ export const readTags = kept((classId: ClassId): readonly TagGroup[] => {
   ];
   return groups.filter(({ keys }) => keys.length).map(({ name, keys }) => ({ name, tags: keys.map(toTag) }));
 });
-
-export function toStarter(row: unknown): Starter {
-  const { id, text, sentiment, context, dims } = fieldsOf(row);
-  return {
-    id: toStarterId(id),
-    text: textOf(text),
-    type: oneOf(sentiment, TYPES),
-    context: oneOf(context, CONTEXTS),
-    tags: listOf(dims).map(textOf).filter(Boolean).map(toTag),
-  };
-}
 
 /** The most used first. */
 export const readStarters = kept((): readonly Starter[] =>

@@ -44,6 +44,7 @@ function fakeRows() {
       kept = next;
       return '';
     },
+    kept: () => [...kept.values()],
   };
 }
 
@@ -86,6 +87,20 @@ function fakeFiles() {
     clear() {
       rows.clear();
       bytes.clear();
+    },
+    /** All of it, to go in a file. */
+    kept: () => ({
+      rows: [...rows.values()],
+      bytes: Object.fromEntries(
+        [...bytes].map(([name, one]) => [name, { ...one, bytes: one.bytes.toString('base64') }]),
+      ),
+    }),
+    /** A phone that has this on it already. */
+    fill(kept) {
+      kept.rows.forEach(row => rows.set(row.meta.id, structuredClone(row)));
+      for (const [name, one] of Object.entries(kept.bytes))
+        bytes.set(name, { ...one, bytes: Buffer.from(one.bytes, 'base64') });
+      made = bytes.size;
     },
   };
 }

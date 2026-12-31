@@ -1,6 +1,6 @@
 // What the assessment form fills in, as the new layer keeps it, and back. A piece passed about here is the layer's own.
 import type { NewAssessment, NewScoring, WorkTogether } from '../data-api/assessmentFields.ts';
-import { ALONE, mayShowFactored } from '../data-api/assessmentFields.ts';
+import { ALONE, mayShowFactored } from '../data-api/workRules.ts';
 import type { Fields as Opaque } from '../data-api/check.ts';
 import { isSame } from '../data-api/same.ts';
 import type { Json } from '../layer/change.ts';
@@ -11,7 +11,7 @@ import { readChoosable } from './choosable.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export { ALONE, FIRST_KIND, mayShowFactored } from '../data-api/assessmentFields.ts';
+export { ALONE, FIRST_KIND, mayShowFactored } from '../data-api/workRules.ts';
 export type { NewAssessment, NewScoring, Way, WorkChoices, WorkTogether } from '../data-api/assessmentFields.ts';
 
 type Piece = Fields<'assessment'>;

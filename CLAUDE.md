@@ -16,7 +16,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Before chang
 - `app/`, `features/`, `ui/`: the computer app.
 - `door/`: the only way a screen reads or saves (`docs/data-api.md`). Screens import `data-api/`; `FV_LAYER=new`, which the live build has, puts `door/` in its place.
 - `layer/`: the data layer (`layer/README.md`). `shared/data*.ts` is the old one.
-- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js` holds everything else to asking it). `layer/student-page/`: a student's page, read into it. `shared/calc.ts`: the old data layer's copy; change a rule in both until it goes (`docs/decisions/topics/grades.md`).
+- `layer/grades/`: the one place that works out a grade (`tests/one-grade-place.test.js`). `layer/student-page/`: a student's page, read into it. `shared/calc.ts`: the old data layer's copy, in no live build; change a rule in both until it goes.
 - `door/sampleClass.json`: Demo Mode's class, the only sample data (`shared/seed-data.js` on the old data layer).
 - `shared/reporting-term-presets.ts`: schools' reporting periods; refresh each August.
 - `teacher-mobile/`: the phone page. `s/`: the student page. `ios/`: the iPhone apps and the Mac app (Swift; `ios/README.md`).

@@ -87,7 +87,7 @@ export const factsThen = factsWith;
 /** Every pronoun word the student's own aren't, so one from any set they have had is caught. "It" is in most sentences
     about a thing, so it counts only when it was the student's. */
 export function wordsGone(now: Pronouns, was: Pronouns): readonly string[] {
-  const { PRONOUN_SETS } = engine().ReportBlocks;
+  const { PRONOUN_SETS } = engine();
   const own = [...wordsOf(now), ...(PRONOUN_SETS[now.subj] ?? [])];
   const all = Object.entries(PRONOUN_SETS)
     .filter(([subject]) => subject !== 'it' || was.subj === 'it')

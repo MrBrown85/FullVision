@@ -56,8 +56,8 @@ const PROF_LABELS_USES = {
    like a level or a % and is not one: 'file kind argument' → why. */
 const NOT_A_GRADE = {
   'shared/backup-restore.ts floor v': 'a whole-number check on a restored setting',
+  'shared/grade-version.ts floor Date.now() / 900000': 'the quarter hour it is',
   'shared/student-view.ts floor r.page_count': 'how many pages a handout has',
-  'shared/constants.ts round v * 100': 'formatPoints: points to two decimals',
   'shared/constants.ts round n * 100': 'a points score as saved, to two decimals',
   'shared/data-recently-deleted.ts ceil (Date.parse(goneAfter) - (now || Date.now())) / DAY_MS':
     'days left in Recently Deleted',
@@ -81,9 +81,7 @@ const NOT_A_GRADE = {
 };
 
 /* `.toFixed(` per file today, none of them a level or a %. */
-const TO_FIXED = {
-  'shared/constants.ts': 1, // pointsPctHtml, through oneDecimal
-};
+const TO_FIXED = {};
 
 describe('grades are formatted only in calc.ts', () => {
   const files = sources(FOLDERS);

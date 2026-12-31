@@ -1,7 +1,7 @@
 // What an assessment asks students to send, and until when: the Student Work card of the form.
 import type { Way } from '../data-api/assessmentFields.ts';
 import type { HandInAsked, WorkKind, WorkOffer, WorkWas } from '../data-api/workAsked.ts';
-import { FIRST_WORK, KINDS } from '../data-api/workAsked.ts';
+import { FIRST_WORK, KINDS } from '../data-api/handInKinds.ts';
 import type { Fields } from '../layer/fields.ts';
 import { changedIn, storedPiece } from './assessmentFields.ts';
 import { kept } from './changes.ts';
@@ -11,7 +11,7 @@ import { termEndOf } from './lateWork.ts';
 import { layer } from './parts.ts';
 import { classTakesWork } from './showLists.ts';
 
-export { FIRST_WORK, KINDS } from '../data-api/workAsked.ts';
+export { FIRST_WORK, KINDS } from '../data-api/handInKinds.ts';
 export type { HandInAsked, WorkKind, WorkOffer, WorkWas } from '../data-api/workAsked.ts';
 
 export const readWorkOffer = kept((classId: ClassId): WorkOffer => ({

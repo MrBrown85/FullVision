@@ -175,13 +175,15 @@ test('counts the year so far, whatever term was in view (A8)', async ({ page }) 
   await page.goto(at({ id: 'st1', course: 'sci8', tab: 'overview' }));
   await expect(chosen(page)).toBeVisible();
   const shown = await main(page).locator('header:has(h1), [role=tablist]').allInnerTexts();
+  await page.getByRole('navigation').getByRole('link', { name: 'Reporting', exact: true }).click();
+  const report = page.getByLabel('Report', { exact: true }).and(page.locator('select'));
+  await report.selectOption({ label: 'Term 1' });
+  await expect(report).toHaveValue('1');
   await page.getByRole('navigation').getByRole('link', { name: 'Bulletins', exact: true }).click();
   await expect(page.getByRole('tab', { selected: true })).toHaveCount(0);
-  await page.evaluate(() => setActiveTerm('sci8', 1));
   await row(page, 'Cece Adeyemi').click();
   await expect(chosen(page)).toBeVisible();
   await expect.poll(() => main(page).locator('header:has(h1), [role=tablist]').allInnerTexts()).toEqual(shown);
-  expect(await page.evaluate(() => getActiveTerm('sci8'))).toBeNull();
 });
 
 test('says who the student is, and copies their number (C1 C2 C3 C4 C10)', async ({ page, context, browserName }) => {

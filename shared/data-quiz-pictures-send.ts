@@ -172,6 +172,9 @@ export const QuizPictures: typeof QuizPictureStore & {
     const r = load(cid)[pid];
     const aid = r && _resolveKnownId('assessment', r.aid);
     if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
+    // Before the page has said whose saves it sends (sendTodays, door/todaysWaiting.ts), nothing can go: it waits.
+    const q = _wireWorkQueue();
+    if (!q) return;
     if (!r.description) return void lost(cid, pid);
     // The quiz is made by its save: while that save is on its way (this page's, or the outbox's after a reload), the
     // start waits for it, so "quiz not found" is never read before the quiz could be there.
@@ -201,8 +204,7 @@ export const QuizPictures: typeof QuizPictureStore & {
       fromServer(cid, row);
       return void forgetQueued(r);
     }
-    const q = _wireWorkQueue();
-    if (row.path !== want || !q || (r.qids || []).length !== 1) return void lost(cid, pid);
+    if (row.path !== want || (r.qids || []).length !== 1) return void lost(cid, pid);
     await q.ready();
     if (aid !== r.aid) await q.rekey(r.aid, aid);
     const placed = await q.placeHandout({ [(r.qids as string[])[0]]: want });

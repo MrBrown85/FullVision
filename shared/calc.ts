@@ -63,6 +63,7 @@ export type GridRow = {
 export type ChangeExample = { name: string; before: unknown; after: unknown };
 
 /* ── Memoization caches ─────────────────────────────────────── */
+import { anyGradeAt, gradeVersion, studentAt } from './grade-version.ts';
 import { quizAnswerText } from './quiz-try-rules.ts';
 import type { AssessmentFields } from './constants.ts';
 
@@ -439,7 +440,7 @@ export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
   const next = caches || (was.map(() => ({})) as ProfCaches);
   // A set goes back in at the version it was filled at, so one filled before a change is thrown away at its next read.
   _filledAt.set(was, _cachesAtVersion);
-  _cachesAtVersion = caches ? (_filledAt.get(caches) ?? -1) : _gradeDataVersion;
+  _cachesAtVersion = caches ? (_filledAt.get(caches) ?? -1) : gradeVersion;
   _tagScoresCache = next[0];
   _criterionIndexCache = next[1];
   _tagProfCache = next[2];
@@ -457,44 +458,25 @@ export function _swapProfCaches(caches?: ProfCaches): ProfCaches {
   return was;
 }
 
-/* The version of the grade data. Every change to what a grade is worked out from (the data layer's one write path,
-   shared/data.ts) raises it through bumpGradeData, and the next cache read forgets what the change can have moved. So
-   no screen needs to remember clearProfCache. A change that says no more can have moved any grade: every cache goes.
-   A save of one student's own marks names the student, and no grade reads another student's marks, so only theirs go.
-   Returned-only grades all go: that set can read one student's marks for another (_pointsScoreKeys, and whether any
-   draft waits in the class). */
-let _gradeDataVersion = 0;
+/* The version of the grade data is in shared/grade-version.ts: every change to what a grade is worked out from raises it,
+   and the next cache read forgets what the change can have moved. So no screen needs to remember clearProfCache. A save of
+   one student's own marks names the student, so only theirs go. Returned-only grades all go: that set can read one
+   student's marks for another (_pointsScoreKeys, and whether any draft waits in the class). */
 let _cachesAtVersion = 0;
 const _filledAt: WeakMap<object, number> = new WeakMap();
-let _anyGradeAt = 0; // the latest version that can have moved any grade
-const _studentAt = new Map<string, number>(); // student → the version of their latest change since then
-// IE turns to F the day a course ends, in the class's time zone, and every zone's day starts on a quarter hour: the
-// first save in a new one forgets every grade.
-let _quarterHour = 0;
-
-/** Say the grade data changed, by the data layer on every write, load and re-key of it. `onlyStudent`: nothing did but
- * that student's own marks. */
-export function bumpGradeData(onlyStudent?: string) {
-  _gradeDataVersion++;
-  const now = Math.floor(Date.now() / 900000);
-  if (onlyStudent && now === _quarterHour) return void _studentAt.set(onlyStudent, _gradeDataVersion);
-  _quarterHour = now;
-  _anyGradeAt = _gradeDataVersion;
-  _studentAt.clear();
-}
 
 /** Forget the grades that can have moved since the caches were filled. Runs at the head of every cache key. */
 function _freshCaches() {
-  if (_cachesAtVersion === _gradeDataVersion) return;
-  if (_cachesAtVersion < _anyGradeAt) return void _swapProfCaches();
+  if (_cachesAtVersion === gradeVersion) return;
+  if (_cachesAtVersion < anyGradeAt) return void _swapProfCaches();
   // Only some students' marks moved. A key names its student after a colon; an id that starts the same goes too.
-  const moved = [..._studentAt].filter(([, at]) => at > _cachesAtVersion).map(([sid]) => ':' + sid);
+  const moved = [...studentAt].filter(([, at]) => at > _cachesAtVersion).map(([sid]) => ':' + sid);
   moved.push('#returned');
   const byStudent = [_tagScoresCache, _tagProfCache, _assessmentOverallCache, _categoryAvgCache, _courseLetterCache];
   [...byStudent, _orderedEntriesCache, _countedScoresCache, _columnValueCache].forEach(cache => {
     for (const key in cache) if (moved.some(sid => key.includes(sid))) delete cache[key];
   });
-  _cachesAtVersion = _gradeDataVersion;
+  _cachesAtVersion = gradeVersion;
 }
 
 /** Clear all proficiency caches now. The data layer's writes do this by version; kept for tests and the few callers outside it. */
@@ -5416,7 +5398,6 @@ export const Calc = {
   formatCoursePercent,
   previewCalcMethodChange,
   clearProfCache,
-  bumpGradeData,
   setActiveTerm,
   getActiveTerm,
   assessmentInYearToDate,

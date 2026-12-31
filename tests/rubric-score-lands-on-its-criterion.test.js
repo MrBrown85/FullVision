@@ -25,6 +25,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -1052,4 +1053,109 @@ describe('a checkbox added offline, ticked, then replaced after a reload', () =>
     expect(serverTicks()).toEqual(['Goggles on']);
     expectAllLanded(queue);
   });
+});
+
+/* ── The new app, which sends what waited and opens no class ────────────── */
+
+describe('opened by the new app', () => {
+  let fake;
+  beforeEach(() => {
+    fake = createFakeIndexedDB();
+  });
+  afterEach(() => {
+    delete globalThis.indexedDB;
+  });
+
+  /** The page's own copy of the class is in fv-class-copies, as the old app left it, and nothing has read it. */
+  async function openNewApp({ hasCopy = true } = {}) {
+    const text = localStorage.getItem('gb-rubrics-' + CID);
+    localStorage.removeItem('gb-rubrics-' + CID);
+    if (hasCopy) {
+      localStorage.setItem('gb-bundle-meta-' + CID, JSON.stringify({ store: { owner: 'teacher-uuid', version: 1 } }));
+      await new Promise(done => {
+        const ask = fake.indexedDB.open('fv-class-copies', 1);
+        ask.onupgradeneeded = () => ['part', 'stamp'].forEach(name => ask.result.createObjectStore(name));
+        ask.onsuccess = () => {
+          const writing = ask.result.transaction(['part'], 'readwrite');
+          writing.objectStore('part').put(text, [CID, 'rubrics']);
+          writing.oncomplete = () => done(ask.result.close());
+        };
+      });
+    }
+    const queue = reloadPage();
+    globalThis.indexedDB = fake.indexedDB; // the outbox here stays in localStorage
+    await reconnect(queue);
+  }
+  /** Offline: Plan is added to the lab, and a student is scored on it and on Method. */
+  async function scorePlan() {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 1);
+    score('Method', 4);
+    await settle();
+  }
+  const movedElsewhere = () =>
+    server.changeBeforeRead(() => {
+      server.rubrics[LAB].criteria[1].name = 'Plan (renamed elsewhere)';
+    });
+
+  for (const hasCopy of [true, false])
+    it(`puts the score on Plan, ${hasCopy ? 'with' : 'without'} its copy of the class`, async () => {
+      await scorePlan();
+      await openNewApp({ hasCopy });
+
+      expect(serverScores()).toEqual({ Method: 4, Plan: 1 });
+      expectAllLanded(window.v2Queue);
+    });
+
+  for (const hasCopy of [true, false])
+    it(`lets a score go with the criterion the teacher removed, ${hasCopy ? 'with' : 'without'} its copy`, async () => {
+      await scorePlan();
+      saveLab([deviceCrit('Method')]);
+      await settle();
+      await openNewApp({ hasCopy });
+
+      expect(serverCriteria(LAB)).toEqual(['Method']);
+      expect(serverScores()).toEqual({ Method: 4 });
+      expectAllLanded(window.v2Queue);
+    });
+
+  it('says nothing failed when another criterion took the place of the one removed', async () => {
+    await scorePlan();
+    saveLab([deviceCrit('Method'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    await settle();
+    await openNewApp();
+
+    expect(serverScores()).toEqual({ Method: 4, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('keeps the scores behind a removed criterion that can’t be matched', async () => {
+    await scorePlan();
+    saveLab([deviceCrit('Method'), deviceCrit('Plan'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    saveLab([deviceCrit('Method'), deviceCrit('Evidence')]);
+    await settle();
+    movedElsewhere();
+    await openNewApp();
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence']);
+    expect(serverScores()).toEqual({ Method: 4, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  for (const hasCopy of [true, false])
+    it(`keeps a score it can’t place for the sync dot, ${hasCopy ? 'with' : 'without'} its copy`, async () => {
+      await scorePlan();
+      movedElsewhere();
+      await openNewApp({ hasCopy });
+
+      expect(serverScores()).toEqual({ Method: 4 });
+      expect(window.v2Queue.deadLetter().map(e => e.endpoint)).toEqual(['upsert_rubric_score']);
+    });
 });

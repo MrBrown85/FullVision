@@ -9,14 +9,13 @@ import { madeSwift } from './door-swift.mjs';
 
 /* The apps themselves, what the students' app links to, and the sample class every app carries. */
 const APPS = /^(ios\/|docs\/api\/|assets\/sample-|\.github\/workflows\/ios\.yml$|scripts\/ios-changes\.mjs$)/;
-/* What makes the pack (Vite reads tsconfig.json), and what the app's tests read (EngineTests.swift). */
+/* What makes the pack (Vite reads tsconfig.json). */
 const TEACHER = new Set([
   'scripts/build-teacher-pack.mjs',
   'scripts/new-door.mjs',
   'scripts/door-swift.mjs',
   'package-lock.json',
   'tsconfig.json',
-  'tests/fixtures/golden-grades.json',
 ]);
 
 /** Every file of the web's that the teachers' iPhone app is packed from, or its Swift made from. */

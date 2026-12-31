@@ -16,7 +16,7 @@ import {
   rubricCriterionLevel,
   tagMarksByAssessment,
 } from '../shared/calc.ts';
-import { isCompletionScored, isPointsScored, isUnlinkedTag, scoreLevelText, scoreTagIds } from '../shared/constants.ts';
+import { isCompletionScored, isPointsScored, isUnlinkedTag, scoreTagIds } from '../shared/constants.ts';
 import { getSectionForTag } from '../shared/data-learning-map.ts';
 import { getRubricById } from '../shared/data-rubrics.ts';
 import { GradeState } from '../shared/grade-state.ts';
@@ -25,6 +25,8 @@ import { pieceOf } from './piece.ts';
 import type { HandedInWork } from './studentHandIns.ts';
 import { markOf, readHandedIn } from './studentHandIns.ts';
 import { everyone } from './students.ts';
+
+export { WALL_LEVELS } from './wallLevels.ts';
 
 /** Whether there is a wall: the work takes something from students, or something is in. */
 export const hasWorkWall = kept((classId: ClassId, id: AssessmentId): boolean =>
@@ -156,9 +158,3 @@ export const readWholeWallRows = kept((classId: ClassId, id: AssessmentId, by: s
     everyone(classId).map(student => student.id),
   ),
 );
-
-/** The four levels' names, the highest first. */
-export const WALL_LEVELS: readonly { readonly level: number; readonly name: string }[] = [4, 3, 2, 1].map(level => ({
-  level,
-  name: textOf(scoreLevelText(level, 0)),
-}));

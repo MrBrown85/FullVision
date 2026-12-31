@@ -74,7 +74,7 @@ const isTypes = n =>
 const startLayer = {
   create(context) {
     const { top } = placeOf(context.filename, rootOf(context));
-    if (top !== 'data-api' || /(^|[\\/])layer\.ts$/.test(context.filename)) return {};
+    if (top !== 'data-api' || /(^|[\\/])layer(Grades)?\.ts$/.test(context.filename)) return {};
     return {
       Program({ body }) {
         const loads = body.filter(n => n.source && !isTypes(n));

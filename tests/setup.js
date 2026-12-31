@@ -272,7 +272,8 @@ Object.assign(globalThis, await loadModule('shared/row-marks.ts'));
 Object.assign(globalThis, await loadModule('shared/student-card.ts'));
 // The same for shared/work-habits.ts (the six habits' names) and shared/all-my-data.ts (Download All My Data's file).
 Object.assign(globalThis, await loadModule('shared/work-habits.ts'), await loadModule('shared/all-my-data.ts'));
-// And how a comment names a skill, which shared/comment-bank-engine.ts reads.
+// And the pronouns, and how a comment names a skill, which shared/comment-bank-engine.ts reads.
+Object.assign(globalThis, await loadModule('shared/pronoun-sets.ts'));
 Object.assign(globalThis, await loadModule('shared/comment-skill-words.ts'));
 Object.assign(globalThis, await loadModule('shared/comment-bank-families.ts'));
 // And what a comment is told of a class: from today's data layer, or from the new one.

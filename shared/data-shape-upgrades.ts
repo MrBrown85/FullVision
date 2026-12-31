@@ -39,6 +39,10 @@ export function migrateAllStudents() {
   });
 }
 
+/* The orders by grade, by mode. shared/data-grades.ts gives them, where the old grade math is loaded; asked for without,
+   the class comes by last name. */
+export const gradeOrders: Record<string, (students: FvStudent[], cid: string) => FvStudent[]> = {};
+
 export function sortStudents(arr: FvStudent[], mode: string, cid?: string) {
   var c = arr.slice();
   if (mode === 'firstName') {
@@ -46,15 +50,7 @@ export function sortStudents(arr: FvStudent[], mode: string, cid?: string) {
       return (a.firstName || '').localeCompare(b.firstName || '') || (a.lastName || '').localeCompare(b.lastName || '');
     });
   }
-  if (mode === 'proficiency' && cid) {
-    var profMap: Record<string, number> = {};
-    c.forEach(function (st: FvStudent) {
-      profMap[st.id] = getOverallProficiency(cid, st.id) || 0;
-    });
-    return c.sort(function (a: FvStudent, b: FvStudent) {
-      return profMap[b.id] - profMap[a.id];
-    });
-  }
+  if (gradeOrders[mode] && cid) return gradeOrders[mode](c, cid);
   if (mode === 'missing' && cid) {
     var statuses = getAssignmentStatuses(cid);
     var assessments = getAssessments(cid);
@@ -66,22 +62,6 @@ export function sortStudents(arr: FvStudent[], mode: string, cid?: string) {
     });
     return c.sort(function (a: FvStudent, b: FvStudent) {
       return missingMap[b.id] - missingMap[a.id];
-    });
-  }
-  // Lowest grade first, as the class is set to grade: percent for a Letter
-  // class, proficiency otherwise. Students with no grade yet go last.
-  if (mode === 'gradeLow' && cid) {
-    var letter = courseGradeMode(cid) === 'letter';
-    var gradeMap: Record<string, number | null> = {};
-    c.forEach(function (st: FvStudent) {
-      var v = letter ? getCourseLetterData(cid, st.id).R : getOverallProficiency(cid, st.id);
-      gradeMap[st.id] = v! > 0 ? v : null;
-    });
-    return c.sort(function (a: FvStudent, b: FvStudent) {
-      var va = gradeMap[a.id];
-      var vb = gradeMap[b.id];
-      if (va === null || vb === null) return Number(va === null) - Number(vb === null);
-      return va - vb;
     });
   }
   if (mode === 'flagged' && cid) {

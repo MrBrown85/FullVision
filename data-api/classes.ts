@@ -19,6 +19,9 @@ import type { NotRead } from './notRead.ts';
 import { couldNotOpen, isLocked } from './open.ts';
 import { hasSavedCopy } from './readAgain.ts';
 import { isOffline } from './saving.ts';
+import { BEST } from './classStates.ts';
+
+export { BEST } from './classStates.ts';
 
 /** How the class shows a grade. */
 export type GradingStyle = 'proficiency' | 'letter' | 'both';
@@ -135,8 +138,6 @@ export function readClassState(classId: ClassId): ClassState {
   }
   return state;
 }
-
-export const BEST: readonly ClassState[] = ['here', 'unchecked', 'offline', 'failed', 'coming'];
 
 /** The same for what the server sends with any class, such as the teacher's starters, and whether a copy of that is on
  * this device. A class made here that the server hasn't sent yet brought none of it, so the others answer for it. */

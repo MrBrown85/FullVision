@@ -1,7 +1,7 @@
 // @ts-check
 /* data-other-tabs.ts — Telling the teacher's other tabs about a change or a new id, and hearing them.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { tellData } from './data-heard.ts';
 import { ClassCopies } from './class-copies.ts';
 import { _pendingLocalCids } from './data-state.ts';

@@ -10,7 +10,7 @@ import type {
   Starter,
   TagGroup,
 } from '../data-api/observations.ts';
-import { CONTEXTS, toTag } from '../data-api/observations.ts';
+import { CONTEXTS, toTag } from '../data-api/observationKinds.ts';
 import { oneOf } from '../data-api/check.ts';
 import { CORE_COMPETENCIES, LEARNING_DIMS, RELATIONAL_DIMS } from '../shared/constants.ts';
 import { may } from './access.ts';
@@ -22,7 +22,7 @@ import { toCompetencyId, toRowId, toTagId } from './ids.ts';
 import { layer } from './parts.ts';
 import { noteUse, usesOf } from './starterUse.ts';
 
-export { CONTEXTS, toTag, TYPES } from '../data-api/observations.ts';
+export { CONTEXTS, toTag, TYPES } from '../data-api/observationKinds.ts';
 export type * from '../data-api/observations.ts';
 
 const ownTags = (classId: ClassId): readonly string[] => layer().things.read(classId, 'class', classId)?.tags ?? [];

@@ -2,7 +2,7 @@
 import type { CategoryShare } from '../data-api/categoryShare.ts';
 import { pieceOf } from '../layer/grades/for-class.ts';
 import { sharesOfCategory, worthOf } from '../layer/grades/worth.ts';
-import { formatShare } from '../shared/calc.ts';
+import { shareText } from '../layer/grades/words.ts';
 import { formatFactor } from '../shared/constants.ts';
 import type { NewAssessment } from './assessmentFields.ts';
 import { pieceFrom, storedFrom } from './assessmentFields.ts';
@@ -49,13 +49,13 @@ export function shareOf(classId: ClassId, work: NewAssessment, rubric: WholeRubr
       .find(each => each.id === id)?.title ?? '';
   return {
     kind: 'share',
-    words: formatShare(shares[0]?.share ?? 0, true),
+    words: shareText(shares[0]?.share ?? 0, true),
     category,
     parts: shares.map(({ work: id, share }, at) => ({
       title: at ? titleOf(id) : work.title.trim(),
       isThis: at === 0,
       size: share,
-      words: formatShare(share, false),
+      words: shareText(share, false),
     })),
   };
 }

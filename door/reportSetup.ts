@@ -2,7 +2,7 @@
 import { fieldsOf } from '../data-api/check.ts';
 import { passOn } from '../data-api/passOn.ts';
 import type { ClassSetup, SavedSetup } from '../data-api/reportSetup.ts';
-import { classSetupIn, withSetup } from '../data-api/reportSetup.ts';
+import { classSetupIn, withSetup } from '../data-api/reportKept.ts';
 import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';

@@ -1,9 +1,9 @@
 // New Class: what a class made from BC courses, or from none, starts with, and the one half made, kept on this device.
 import type { NewClass } from '../data-api/newClass.ts';
-import { startsOnBands } from '../data-api/newClass.ts';
+import { startsOnBands } from '../data-api/gradeStyle.ts';
 import { stored, toScale } from './percentSetup.ts';
 import type { Fields } from '../layer/fields.ts';
-import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
+import { BC_PERCENTS, USUAL } from '../layer/grades/scale.ts';
 import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
 import { keepHere, readHere } from './device.ts';
 import type { NewClassAnswer } from './makeClass.ts';
@@ -11,7 +11,7 @@ import { makeOnce, needsConnection, refusedClass } from './makeClass.ts';
 import { rowsFromBank } from './mapRows.ts';
 import { numberTerms, termsError } from './termDates.ts';
 
-export { startsOnBands, styleOfGrade } from '../data-api/newClass.ts';
+export { startsOnBands, styleOfGrade } from '../data-api/gradeStyle.ts';
 export type * from '../data-api/newClass.ts';
 
 /** Exactly the terms shown, none included. One course counts its folders as one; several count equally. */
@@ -30,7 +30,7 @@ function fieldsOf(wanted: NewClass): Partial<Fields<'class'>> {
     terms: numberTerms(terms),
     courses,
     ...(isLetter && {
-      scale: { ...stored(toScale({ ...DEFAULT_GRADING_SCALE, percents: BC_LETTER_BAND_PERCENTS })), labels: null },
+      scale: { ...stored(toScale({ ...USUAL, percents: BC_PERCENTS })), labels: null },
     }),
     ...(courses.length && { foldersAsOne: defaults.foldersCountAsOne, coursesEqual: defaults.coursesCountEqually }),
   };

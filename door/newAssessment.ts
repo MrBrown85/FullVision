@@ -13,7 +13,7 @@ import { toAssessmentId } from './ids.ts';
 import { layer } from './parts.ts';
 import { newestFirst } from '../layer/when.ts';
 
-export { cleanKind, CORE, KIND_LENGTH, kindName, KINDS, OLD_KINDS } from '../data-api/newAssessment.ts';
+export { cleanKind, CORE, KIND_LENGTH, kindName, KINDS, OLD_KINDS } from '../data-api/taskKinds.ts';
 export type { AlsoNew, CoreChoice, Created, FormStart, Rubric } from '../data-api/newAssessment.ts';
 
 export const readRubrics = kept((classId: ClassId): readonly Rubric[] =>

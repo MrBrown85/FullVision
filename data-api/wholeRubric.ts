@@ -6,7 +6,7 @@ import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AssessmentId, CheckId, ClassId, LinkedTagId, RowId, RubricId } from './ids.ts';
 import { toAssessmentId, toCheckId, toLinkedTagId, toRowId, toRubricId } from './ids.ts';
 import './layer.ts';
-import { rubricScoredTagIds } from '../shared/calc.ts';
+import { competenciesScored } from '../layer/grades/graded-class.ts';
 import { getAssessments } from '../shared/data-assessments.ts';
 import { getRubricById, getRubrics, rubricStyle } from '../shared/data-rubrics.ts';
 import { getScores } from '../shared/data-shape-upgrades.ts';
@@ -142,8 +142,8 @@ export function toStored({ levels, rows, comments, ...rubric }: WholeRubric) {
 }
 
 /** The competencies it scores, by the tag each is stored as: its rows', and the whole rubric's. */
-export const tagsScored = (rubric: WholeRubric): readonly LinkedTagId[] =>
-  listOf(rubricScoredTagIds(toStored(rubric))).map(toLinkedTagId);
+export const tagsScored = ({ rows, tagIds }: WholeRubric): readonly LinkedTagId[] =>
+  competenciesScored({ rows: rows.map(row => ({ competencies: row.tagIds })), competencies: tagIds });
 
 /** Null when it is not in the class. */
 export const readWholeRubric = kept((classId: ClassId, id: RubricId): WholeRubric | null => {
@@ -228,3 +228,12 @@ export function freeName(classId: ClassId, name: string): string {
   const names = [base, ...taken.map((_, at) => `${base} (${at + 2})`)];
   return names.find(each => !taken.includes(each.toLowerCase())) ?? base;
 }
+
+const bare = (rubric: WholeRubric): WholeRubric => ({
+  ...rubric,
+  tagIds: [],
+  rows: rubric.rows.map(row => ({ ...row, tagIds: [] })),
+});
+
+/** As it would arrive, to look at. */
+export const asCopied = (rubric: WholeRubric, isSame: boolean): WholeRubric => (isSame ? rubric : bare(rubric));

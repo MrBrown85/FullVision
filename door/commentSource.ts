@@ -34,7 +34,7 @@ export const source: CommentSource = {
       .map(({ id, title, scoring }) => ({ id, title, hasPoints: scoring === 'points' || scoring === 'complete' })),
   terms: cid => storedTerms(toClassId(cid)),
   today: cid => readToday(toClassId(cid)),
-  levelText(cid, value) {
+  mark(cid, value) {
     const grades = classGrades(toClassId(cid));
     return grades ? levelText(grades.of, value) : '';
   },

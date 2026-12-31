@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { liveFiles } from '../scripts/one-grade-place/live.mjs';
 import { grown, placeProblems, readList, whatIsLeft } from '../scripts/one-grade-place/place.mjs';
 
 const said = edits => placeProblems(whatIsLeft(undefined, edits), readList()).join('\n');
@@ -23,6 +24,13 @@ describe('grade math is in one place', () => {
     expect(said({})).toBe('');
   });
 
+  // It stays for the Mac app and the tests that hold the new math to it. The old data layer, which is still live to send
+  // what waited on a device, asks it nothing (data-api/layerGrades.ts).
+  it('has none of shared/calc.ts in what is live, by any way in', () => {
+    expect([...liveFiles().keys()]).not.toContain('shared/calc.ts');
+    expect(Object.values(readList()).filter(({ calc }) => calc)).toEqual([]);
+  });
+
   it.each([
     [
       'a new import of calc.ts',
@@ -31,8 +39,8 @@ describe('grade math is in one place', () => {
     ],
     [
       'one more name in a file that is listed',
-      withImport('door/categoryShare.ts', "import { formatLevel } from '../shared/calc.ts';"),
-      'door/categoryShare.ts takes formatLevel from shared/calc.ts',
+      withImport('door/ledger.ts', "import { formatLevel } from '../shared/calc.ts';"),
+      'door/ledger.ts takes formatLevel from shared/calc.ts',
     ],
     [
       'one more name off the window',
@@ -42,7 +50,7 @@ describe('grade math is in one place', () => {
     [
       'a name passed on by another file',
       {
-        ...withLine('door/categoryShare.ts', 'export { formatShare };'),
+        ...withLine('door/categoryShare.ts', "export { formatShare } from '../shared/calc.ts';"),
         ...withImport(
           'features/dashboard/model/grid.ts',
           "import { formatShare } from '../../../door/categoryShare.ts';",

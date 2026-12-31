@@ -1,7 +1,6 @@
 // The Assignments page's folders and order: making, naming, colouring, moving and deleting modules, and moving
 // work among them.
 import { may } from './access.ts';
-import { kept } from './changes.ts';
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { readClosedModules, readAssignments, keepFolderClosed } from './classAssignments.ts';
 import type { AssessmentId, ClassId, ModuleId } from './ids.ts';
@@ -11,9 +10,9 @@ import { getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import { getModules, saveModules } from '../shared/data-student-records.ts';
 import { cssColor, uid } from '../shared/data-utilities.ts';
 import { MODULE_COLOURS } from '../shared/module-colours.ts';
+import { hexColour } from './colours.ts';
 
-/** What a module can be coloured. */
-export const readModuleColours = kept((): readonly string[] => MODULE_COLOURS.map(colour => textOf(cssColor(colour))));
+export { readModuleColours, hexColour, FIRST_COLOUR } from './colours.ts';
 
 type Fields = Readonly<Record<string, unknown>>;
 /** A module as the data layer keeps it: an id, a name, and whatever else it holds. */
@@ -50,13 +49,6 @@ export function renameModule(classId: ClassId, id: ModuleId, typed: string): voi
   const now = moduleIdNow(id); // the server's, when it came while the name was typed
   const name = typed.trim();
   if (name && rowsOf(classId).some(row => row.id === now && row.name !== name)) change(classId, now, { name });
-}
-
-/** "#rrggbb", from what was typed: with or without its #, or the short "#abc". Null for anything else. */
-export function hexColour(typed: string): string | null {
-  const hex = typed.trim().replace(/^#/, '').toLowerCase();
-  if (/^[0-9a-f]{3}$/.test(hex)) return `#${hex.replaceAll(/./g, '$&$&')}`;
-  return /^[0-9a-f]{6}$/.test(hex) ? `#${hex}` : null;
 }
 
 /** One of the ten, or any other as "#rrggbb". */
@@ -142,6 +134,3 @@ export function stackWork(classId: ClassId, one: AssessmentId, other: Assessment
   if (module) moveWorkTo(classId, [one, other], module);
   return module;
 }
-
-/** What a module nobody gave a colour is drawn in. */
-export const FIRST_COLOUR = MODULE_COLOURS[0];

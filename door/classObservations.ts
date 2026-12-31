@@ -10,7 +10,7 @@ import { toRowId } from './ids.ts';
 import { CONTEXTS, toTag } from './observations.ts';
 import { layer } from './parts.ts';
 
-export { coverOf, isPrivate } from '../data-api/classObservations.ts';
+export { coverOf, isPrivate } from '../data-api/observationKinds.ts';
 export type { ClassObservation } from '../data-api/classObservations.ts';
 
 type Noted = ReturnType<ReturnType<typeof layer>['observations']['list']>[number];

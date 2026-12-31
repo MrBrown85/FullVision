@@ -20,6 +20,9 @@ import { getCourseConfig, saveCourseConfig } from '../shared/data-config-setting
 import { updateCourse } from '../shared/data-courses-terms.ts';
 import { getSubjects } from '../shared/data-learning-map.ts';
 import { COURSES } from '../shared/data.ts';
+import { styleFor } from './gradeStyle.ts';
+
+export { styleFor } from './gradeStyle.ts';
 
 const METHODS = ['mostRecent', 'highest', 'decayingAvg', 'average', 'median', 'mode'] as const;
 export type Method = 'mostRecent' | 'highest' | 'decayingAvg' | 'average' | 'median' | 'mode';
@@ -41,12 +44,6 @@ export interface GradingSetup {
 }
 
 const rowOf = (classId: ClassId) => fieldsOf(fieldsOf(COURSES)[classId]);
-
-/** What a class with no style saved shows: letters from grade 10. */
-export function styleFor(grade: string): GradingStyle {
-  const level = Number.parseInt(grade, 10);
-  return level >= 10 && level <= 12 ? 'letter' : 'proficiency';
-}
 
 export const readGradingSetup = kept((classId: ClassId): GradingSetup => {
   const [row, settings] = [rowOf(classId), fieldsOf(getCourseConfig(classId))];

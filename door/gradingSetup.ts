@@ -12,7 +12,7 @@ import type { ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { readStudents } from './students.ts';
 
-export { styleFor } from '../data-api/gradingSetup.ts';
+export { styleFor } from '../data-api/gradeStyle.ts';
 export type * from '../data-api/gradingSetup.ts';
 
 /** 65%, where the class has chosen none. */

@@ -1735,7 +1735,8 @@ describe('the phone', () => {
     // The phone runs its files from its entry, teacher-mobile/entry.js (docs/plans/es-modules-plan.md, slice 10).
     expect(phoneFiles()).toContain('shared/data.ts');
     expect(phoneFiles()).toContain('shared/offline-queue.ts');
-    expect(phoneFiles()).toContain('shared/calc.ts');
+    // With the grade math: data-api/layerGrades.ts, which the desktop's own list (data-api/layer.ts) has too.
+    expect(phoneFiles()).toContain('teacher-mobile/old-grades.ts');
   });
 });
 

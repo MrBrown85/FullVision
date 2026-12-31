@@ -1,14 +1,13 @@
 // A rubric of another of the teacher's classes, brought to this one. A copy is linked to nothing.
-import { asCopied } from '../data-api/rubricElsewhere.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { matchTags } from './matching.ts';
 import { bring } from './open.ts';
 import { layer } from './parts.ts';
 import type { WholeRubric } from './wholeRubric.ts';
-import { freeName, newBoxId, newRowId, newRubricId } from './wholeRubric.ts';
+import { asCopied, freeName, newBoxId, newRowId, newRubricId } from './wholeRubric.ts';
 
-export { asCopied } from '../data-api/rubricElsewhere.ts';
+export { asCopied } from './wholeRubric.ts';
 
 /** Loads another class without going to it. Never fails: a class that didn't come has nothing in it. */
 export async function lookInClass(classId: ClassId): Promise<void> {

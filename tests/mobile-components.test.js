@@ -95,6 +95,11 @@ describe('MComponents.profBg', () => {
     expect(color).toBe(PROF_COLORS[0]);
   });
 
+  it('has no colour for a figure past the four levels', () => {
+    expect([5, 6, 4.45].map(MComponents.profBg)).toEqual([PROF_COLORS[0], PROF_COLORS[0], PROF_COLORS[0]]);
+    expect(MComponents.profBg(4.44)).toBe(PROF_COLORS[4]);
+  });
+
   it('falls back for NaN', () => {
     const color = MComponents.profBg(NaN);
     expect(color).toBe(PROF_COLORS[0]);

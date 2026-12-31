@@ -12,6 +12,8 @@
    each new one, with the name and place it was sent with (a checkbox: its level, label and place). Anything
    else means the rubric changed after the save, and no new row is certain. */
 
+import { ClassCopies } from './class-copies.ts';
+
 export type SentCheck = { id?: string | null; level?: number; label?: string; display_order?: number };
 
 export type SentCriterion = { id?: string | null; name?: string; display_order?: number; checks?: SentCheck[] };
@@ -104,6 +106,35 @@ export function newRowAsSent(
     if (seen === Number(rec.index)) return crit.checks[i].id ? null : pair.checks[i];
   }
   return null;
+}
+
+/**
+ * With no copy of the class to look in: has the row gone from the rubric read? It has when every row there is one the
+ * save named or another new one it sent. A row that is neither may be this one, renamed or moved since.
+ **/
+export function newRowIsGone(
+  sent: SentCriterion[] | undefined,
+  read: ReadCriterion[] | undefined,
+  rec: NewRowRecord,
+): boolean {
+  if (!sent) return false;
+  const others = sent.filter((_, i) => rec.kind !== 'criterion' || i !== Number(rec.index));
+  const named = new Set(others.map(c => c.id).filter(Boolean));
+  const keys = new Set(others.filter(c => !c.id).map(sentCriterionKey));
+  const known = (c: ReadCriterion) => named.has(c.id) || keys.has(readCriterionKey(c));
+  if (!(read || []).every(known)) return false;
+  if (rec.kind === 'criterion') return true;
+  let seen = -1;
+  const checks = sent.flatMap((c, i) =>
+    (c.checks || []).filter(check => {
+      if (i !== Number(rec.critIndex) || Number(check.level) !== Number(rec.level)) return true;
+      seen += 1;
+      return seen !== Number(rec.index);
+    }),
+  );
+  const namedChecks = new Set(checks.map(k => k.id).filter(Boolean));
+  const checkKeys = new Set(checks.filter(k => !k.id).map(sentCheckKey));
+  return (read || []).flatMap(c => c.checks || []).every(k => namedChecks.has(k.id) || checkKeys.has(readCheckKey(k)));
 }
 
 /**
@@ -242,6 +273,17 @@ function releaseRubricSaves(rec: PendingRubricRec, serverId: string | null) {
   });
 }
 
+/** The class's rubrics as this device kept them. The new app opens no old class (door/todaysWaiting.ts), so the page has
+ *  not read them: they tell a row the teacher removed from one the read can't match. Null when there are none. */
+async function rubricsKept(cid: string): Promise<Array<{ criteria?: ReadCriterion[] } | null> | null> {
+  try {
+    const value: unknown = JSON.parse((await ClassCopies.kept('rubrics', cid)) || 'null');
+    return Array.isArray(value) ? value : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function readBack(recs: PendingRubricRec[]): Promise<void> {
   const cid = recs[0].cid;
   const q = window.v2Queue;
@@ -251,15 +293,17 @@ function readBack(recs: PendingRubricRec[]): Promise<void> {
   };
   return Promise.resolve()
     .then(() => _loadCanonicalRubrics(cid))
-    .then(canonical => {
+    .then(async canonical => {
       const rubric = (canonical || []).find(r => r && r.id === recs[0]._serverRubricId);
       const sentRows: SentCriterion[] | undefined = Array.isArray(recs[0].sent) ? recs[0].sent : undefined;
       const pairs = rubric ? rubricRowsAsSent(sentRows, rubric.criteria) : null;
-      const onDevice = [getRubrics(cid), _readCopy('rubrics', cid, [])];
+      const saved = _readCopy('rubrics', cid, null) || (await rubricsKept(cid));
+      const onDevice = [getRubrics(cid), saved || []];
       recs.forEach(rec => {
         const row = newRowAsSent(sentRows, pairs, rec as NewRowRecord);
         // On the device under its local id, or already under the server's (a class read from the server since).
-        const there = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        const isHere = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        const there = isHere || (!saved && (!!row || !newRowIsGone(sentRows, rubric?.criteria, rec)));
         if (!there) {
           _unregisterPendingCreate(rec);
           releaseRubricSaves(rec, row ? row.id : null);

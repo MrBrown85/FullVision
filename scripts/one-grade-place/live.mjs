@@ -142,19 +142,37 @@ function sourceOf(root, file, edits) {
 export function liveFiles(root = ROOT, edits = {}) {
   /** @type {Map<string, Source>} */
   const read = new Map();
-  for (const { from, isApp = false } of startsOf(root)) {
-    const waiting = [...from];
-    const seen = new Set(waiting);
-    if (!waiting.length) throw new Error(`No files to start from: has ${PACK} changed?`);
-    for (let file = waiting.pop(); file; file = waiting.pop()) {
-      const source = sourceOf(root, file, edits);
-      read.set(file, source);
-      for (const each of source.imports)
-        for (const next of filesAt(root, file, each.from, { isApp, edits }) ?? []) {
-          if (!seen.has(next)) waiting.push(next);
-          seen.add(next);
-        }
-    }
+  for (const start of startsOf(root))
+    for (const [file, source] of filesFrom(start, root, edits)) read.set(file, source);
+  return read;
+}
+
+/** The files each live page and the iPhone app's pack are made from, apart: what one has another may not. */
+export function liveBuilds(root = ROOT, edits = {}) {
+  const starts = {
+    computer: { from: ['app/main.tsx'] },
+    phone: { from: ['teacher-mobile/entry.js'] },
+    student: { from: ['s/entry.js'] },
+    'iPhone app': { from: packStarts(root), isApp: true },
+  };
+  return Object.fromEntries(Object.entries(starts).map(([name, start]) => [name, filesFrom(start, root, edits)]));
+}
+
+/** @param {{ from: string[], isApp?: boolean }} start @param {string} root @param {Record<string, string>} edits */
+function filesFrom({ from, isApp = false }, root, edits) {
+  /** @type {Map<string, Source>} */
+  const read = new Map();
+  const waiting = [...from];
+  const seen = new Set(waiting);
+  if (!waiting.length) throw new Error(`No files to start from: has ${PACK} changed?`);
+  for (let file = waiting.pop(); file; file = waiting.pop()) {
+    const source = sourceOf(root, file, edits);
+    read.set(file, source);
+    for (const each of source.imports)
+      for (const next of filesAt(root, file, each.from, { isApp, edits }) ?? []) {
+        if (!seen.has(next)) waiting.push(next);
+        seen.add(next);
+      }
   }
   return read;
 }

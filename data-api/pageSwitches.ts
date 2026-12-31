@@ -16,6 +16,8 @@ import {
   studentWorkLive,
 } from '../shared/data-student-work.ts';
 
+export { releasesDrafts } from './returnWays.ts';
+
 /** When a grade shows on a student's page: when the teacher returns it, or as soon as it is saved. */
 export type ReturnWay = 'on_return' | 'on_save';
 
@@ -67,10 +69,6 @@ export const readPageSwitches = kept((classId: ClassId): PageSwitches => {
 });
 
 export type PageChange = { readonly isOn: boolean } | { readonly returns: ReturnWay };
-
-/** Whether the change stops the class holding grades back, which returns every draft waiting. */
-export const releasesDrafts = (change: PageChange): boolean =>
-  'isOn' in change ? !change.isOn : change.returns === 'on_save';
 
 /** How many grades wait as drafts, by the server's own count. Null when it can't be known. */
 export async function countDrafts(classId: ClassId): Promise<number | null> {

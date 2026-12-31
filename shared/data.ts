@@ -60,7 +60,7 @@ export interface TermRating {
 /* ══════════════════════════════════════════════════════════════════
    In-memory cache — populated by initData(), read by get*(), updated by save*()
    ══════════════════════════════════════════════════════════════════ */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { tellData } from './data-heard.ts';
 import { _isUuid } from './data-utilities.ts';
 import { _gradeReturnsElsewhere } from './data-draft-returned.ts';

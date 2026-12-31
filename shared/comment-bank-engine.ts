@@ -15,10 +15,11 @@
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
 import type { CbRead } from './comment-source.ts';
-import { commentSource } from './comment-source.ts';
+import { commentSource, todaysClass } from './comment-source.ts';
 import { BANK_COMMENT } from './bank-comment.js';
-import { courseGradeMode, levelText, nextLetterBand, printedLevel, roundLevel, wholePercent } from './calc.ts';
-import { BC_DESIGNATIONS, BC_LETTER_BANDS, PROF_LABELS, isPointsScored } from './constants.ts';
+import { isProficient, isProficientPercent, isUnderPass, levelRead, nextLetter } from '../layer/grades/scale.ts';
+import { percentText, tenthsOf, wordOf } from '../layer/grades/words.ts';
+import { BC_DESIGNATIONS, isPointsScored } from './constants.ts';
 import { getAssignedAssessments } from './data-assessments.ts';
 import { getReportingTerms } from './data-courses-terms.ts';
 import { getStudents } from './data-roster.ts';
@@ -32,8 +33,7 @@ import { CommentBankFamilies } from './comment-bank-families.ts';
 import { CommentBankHabits } from './comment-bank-habits.ts';
 import { CommentLint } from './comment-lint.ts';
 import { CommentRealiser } from './comment-realiser.ts';
-import { CommentToday } from './comment-today.ts';
-import { ReportBlocks } from './report-blocks.ts';
+import { getPronouns, PRONOUN_SETS } from './pronoun-sets.ts';
 
 export interface CommentBankPageState {
   _setsLoading: boolean;
@@ -49,9 +49,9 @@ export const CommentBank = (function () {
      file that moves to its own file can be handed it once. */
   var state = {} as unknown as CommentBankPageState; // each field is set below, at load, before any use
 
-  /* What the gradebook has for one student, read from today's data layer
+  /* One student's competencies, read from the old data layer
      (shared/comment-today.ts). */
-  const compsOf = CommentToday.compsOf;
+  const compsOf = (cid: string, student: FvStudent) => todaysClass().compsOf(cid, student);
 
   /* The habit scale as stored in term_rating.habits. */
   var SCALE = ['Rarely', 'Sometimes', 'Usually', 'Consistently', 'Not Seen'];
@@ -1911,16 +1911,10 @@ export const CommentBank = (function () {
   /* "a", "a and b", "a, b and c" (no serial comma); a name given twice once. */
   var list = R.list;
 
-  /* A level rounded as it prints (3.07 and 3.1 are the same figure;
-     calc.js printedLevel). */
-  function tenths(v: unknown) {
-    return Math.round(printedLevel(Number(v)) * 10);
-  }
-  /* The word a level reads as, as the gradebook prints it (calc.js
-     roundLevel: 2.47 prints 2.5 and is Proficient). */
-  function word(v: number) {
-    return v > 0 ? (PROF_LABELS as Record<number, string>)[Math.max(1, Math.min(4, roundLevel(v)))] || '' : '';
-  }
+  /* A level as it prints (3.07 and 3.1 are the same figure), and the word
+     it reads as. */
+  const tenths = (v: unknown) => tenthsOf(Number(v));
+  const word = (v: number) => wordOf(v);
 
   /* Whether the student is on the IE path with work that has no mark yet:
      that work is part of the IE problem, so no on-time claim may stand
@@ -2326,7 +2320,7 @@ export const CommentBank = (function () {
 
   /* The name and pronouns a sentence about this student uses. */
   function studentRef(student: FvStudent) {
-    var p = ReportBlocks.getPronouns(student);
+    var p = getPronouns(student);
     return { name: displayNameFirst(student), pronouns: p, onFile: p.onFile };
   }
 
@@ -2404,7 +2398,7 @@ export const CommentBank = (function () {
       mode: mode,
       letter: grade && grade.letter,
       pct: grade && grade.percent,
-      next: grade && nextLetterBand(grade.percent),
+      next: grade && nextLetter(grade.percent),
       pieces: has.pieces,
       termPieces: has.termPieces,
       // What the report prints for the grade and the IE's deadline.
@@ -2444,14 +2438,14 @@ export const CommentBank = (function () {
   function facts(cid: string, student: FvStudent, termId: string): CbFacts {
     loadSets();
     const from = commentSource();
-    const has = from ? from.read(cid, student, termId) : CommentToday.read(cid, student, termId);
-    const mode = from ? from.course(cid).mode : courseGradeMode(cid);
+    const has = from ? from.read(cid, student, termId) : todaysClass().read(cid, student, termId);
+    const mode = from ? from.course(cid).mode : todaysClass().mode(cid);
     const course = from ? from.course(cid).name : (COURSES[cid] || ({} as FvCourse)).name;
     const grade = has.letter;
     // The class's support lines, closing sentence and late-work line, and
     // this student's own support pick for this report (plan PR 8).
     var family = familyOf(cid);
-    var pronouns = ReportBlocks.getPronouns(student);
+    var pronouns = getPronouns(student);
 
     return {
       cid: cid,
@@ -2496,7 +2490,7 @@ export const CommentBank = (function () {
      a class whose grade level is set and below 10 cannot. */
   function ieAllowed(cid: string) {
     const from = commentSource();
-    if ((from ? from.course(cid).mode : courseGradeMode(cid)) === 'proficiency') return false;
+    if ((from ? from.course(cid).mode : todaysClass().mode(cid)) === 'proficiency') return false;
     const course = from ? from.course(cid) : COURSES[cid] || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
     return (
@@ -2574,19 +2568,18 @@ export const CommentBank = (function () {
     growing: 'progress toward understanding the key concepts',
   };
   /* The mark a comment prints beside a piece of work, as the class shows
-     it (calc.js levelText); in a Letter class, points work prints its own % (points
-     earned out of possible, calc.js), the same number the gradebook works
+     it; in a Letter class, points work prints its own % (points
+     earned out of possible), the same number the gradebook works
      out, never its level as a %. */
   function workMark(f: CbFacts, w: CbWork | null | undefined): string {
     if (!w) return '';
-    if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
-    const from = commentSource();
-    return from ? from.levelText(f.cid, w.v) : levelText(f.cid, w.v);
+    if (f.grade && f.grade.mode === 'letter' && w.pct != null) return percentText(w.pct);
+    return (commentSource() || todaysClass()).mark(f.cid, w.v);
   }
 
   function evidenceOf(f: CbFacts) {
     if (!f.work.length) return '';
-    return roundLevel(f.overall) >= 3 ? EVIDENCE.solid : EVIDENCE.growing;
+    return isProficient(f.overall) ? EVIDENCE.solid : EVIDENCE.growing;
   }
 
   /* ── The grade sentence ────────────────────────────────────────────── */
@@ -2666,7 +2659,7 @@ export const CommentBank = (function () {
     return out;
   }
   /* The path the comment takes: 'language_goals' or 'iep_goals' when the
-     teacher chose goals; 'ie' when the teacher chose IE, or calc.js reports
+     teacher chose goals; 'ie' when the teacher chose IE, or the mark is
      IE (under 50% before the course ends); '' for the grade sentence. */
   function reportPath(f: CbFacts) {
     var g = (f && f.grade) || {};
@@ -2688,7 +2681,7 @@ export const CommentBank = (function () {
     var m = (f.grade && f.grade.marked) || {};
     if (m.all > 0 && !m.mine) return 'noMarks';
     if (m.all > 0 && m.mine < m.all) return 'marks';
-    if (f.grade.pct != null && Number(f.grade.pct) < 50) return 'low';
+    if (f.grade.pct != null && isUnderPass(Number(f.grade.pct))) return 'low';
     return '';
   }
   /* The deadline as the comment says it ("December 18"), or '' until the
@@ -3106,10 +3099,9 @@ export const CommentBank = (function () {
       // the report prints (c.level: a teacher's override where there is one).
       var from = word(c.start);
       var to = word(c.now);
-      if (!from || !to || to !== word(c.level) || !(roundLevel(c.now) > roundLevel(c.start)) || !improvedComp(c))
-        return;
+      if (!from || !to || to !== word(c.level) || !(levelRead(c.now) > levelRead(c.start)) || !improvedComp(c)) return;
       if (R.wordCount(e.phrase) > 9) return;
-      var gain = roundLevel(c.now) - roundLevel(c.start);
+      var gain = levelRead(c.now) - levelRead(c.start);
       if (!pick || gain > pick.gain) pick = { comp: c, key: e.key, from: from, to: to, skill: e.phrase, gain: gain };
     });
     return pick;
@@ -3149,7 +3141,7 @@ export const CommentBank = (function () {
       var sc = (c.scores || []).find(function (x: CbScore) {
         return x.id === w.id;
       });
-      if (!sc || !(roundLevel(Number(sc.v)) >= 3) || isSensitive(c)) return;
+      if (!sc || !isProficient(Number(sc.v)) || isSensitive(c)) return;
       var sk = skillFor(f, c);
       var key = sk ? sk.key : 'label:' + c.id;
       if (taken[key]) return;
@@ -3243,7 +3235,7 @@ export const CommentBank = (function () {
     var piece = _pieceSkill(f);
     var pick = null as CbPieceSkill | null;
     (f.comps || []).forEach(function (c: CbComp) {
-      if (!(roundLevel(c.level) >= 3) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
+      if (!isProficient(c.level) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
       var named = _namedComp(f, c);
       // Never the skill another sentence names, by its key.
       if (!named || (piece && named.key === piece.key) || (hi && named.key === hi.key)) return;
@@ -3725,7 +3717,7 @@ export const CommentBank = (function () {
   /** @type {(f: CbFacts) => CbComp | null} */
   function setStrengthCompOf(f: CbFacts): CbComp | null {
     var ok = function (c: CbComp | null | undefined) {
-      return !!c && !!c.bankId && !!setEntry(c.bankId) && !isSensitive(c) && roundLevel(c.level) >= 3;
+      return !!c && !!c.bankId && !!setEntry(c.bankId) && !isSensitive(c) && isProficient(c.level);
     };
     var first = strengthSkills(f)[0];
     if (first && ok(first.comp)) return first.comp;
@@ -3754,7 +3746,7 @@ export const CommentBank = (function () {
       // line (Colin, Nov 4).
       var only = e.sensitive;
       var label = String(c.name || '');
-      if (roundLevel(c.level) >= 3)
+      if (isProficient(c.level))
         e.strength.forEach(function (t, i) {
           out.push({
             id: 'set:' + tag + ':s' + i,
@@ -4181,7 +4173,7 @@ export const CommentBank = (function () {
       var e = c.bankId ? setEntry(c.bankId) : null;
       if (!e) return;
       var k = 'comp:' + c.id;
-      if (roundLevel(c.level) >= 3) {
+      if (isProficient(c.level)) {
         setSlots['sets_' + c.id] = e.key;
         factsOf['sets_' + c.id] = [k];
       }
@@ -4762,7 +4754,7 @@ export const CommentBank = (function () {
   /* A skill read back from a comment, in the bank's words (SkillWords.asInBank). */
   function _skillAsBank(slot: string, text: string) {
     const b = globalThis.BANK_SETS;
-    return SkillWords.asInBank(slot, text, (b && b.rows) || undefined, ReportBlocks.PRONOUN_SETS);
+    return SkillWords.asInBank(slot, text, (b && b.rows) || undefined, PRONOUN_SETS);
   }
   var _anchored: Record<string, { re: RegExp; keys: string[] }> = {};
   function valuesIn(s: CbSentence, text: string | null | undefined) {
@@ -5117,7 +5109,7 @@ export const CommentBank = (function () {
   /* Before any sentence is chosen, angle() picks the story the comment
      tells, from the facts alone. Each story sets which steps run, their
      order and which leads; the grade sentence always comes first. Only
-     facts FullVision has: the scored pieces and their % (calc.js), the
+     facts FullVision has: the scored pieces and their %, the
      levels per competency, the work labelled Missing, the teacher's habit
      ratings, and the enrolment date.
      The lowest tier that holds wins; inside a tier, the story used least in
@@ -5136,7 +5128,7 @@ export const CommentBank = (function () {
 
   var ANGLES: { id: string; tier: number; when: (a: CbAngleFacts) => boolean; order: string[] }[] = [
     {
-      // The mark is IE (calc.js, under 50% before the course ends, or the
+      // The mark is IE (under 50% before the course ends, or the
       // teacher chose IE): the Required parts of the approved IE comment,
       // the problem, the habits that are strong, the plan, the deadline and
       // a chance to meet (plan PR 3).
@@ -5267,7 +5259,7 @@ export const CommentBank = (function () {
     // The handed-in work on its own: its median % (a B or better), else its median level.
     var workPct = _median(pieces.map(p => Number(p.pct)));
     var strongWork = pieces.length
-      ? pieces.length >= THIN && BC_LETTER_BANDS.some(b => b.level >= 3 && workPct >= b.min)
+      ? pieces.length >= THIN && isProficientPercent(workPct)
       : work.length >= THIN &&
         _median(
           work.map(function (w) {
@@ -5294,9 +5286,9 @@ export const CommentBank = (function () {
       growing: Object.keys(habits).filter(function (k) {
         return habits[k] === 1 || habits[k] === 2;
       }).length,
-      good: letterMode ? ['A', 'B', 'C+'].indexOf(g.letter as string) >= 0 : roundLevel(level) >= 3,
-      high: letterMode ? g.letter === 'A' || g.letter === 'B' : printedLevel(level) >= 3,
-      low: letterMode ? g.letter === 'C' || g.letter === 'C-' : level > 0 && roundLevel(level) < 3,
+      good: letterMode ? ['A', 'B', 'C+'].indexOf(g.letter as string) >= 0 : isProficient(level),
+      high: letterMode ? g.letter === 'A' || g.letter === 'B' : tenths(level) >= 30,
+      low: letterMode ? g.letter === 'C' || g.letter === 'C-' : level > 0 && !isProficient(level),
       joinedLate: joinedLate,
     };
   }
@@ -6525,7 +6517,7 @@ export const CommentBank = (function () {
   function bankStrength(cid: string, opts: CbOpts) {
     opts = opts || {};
     var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-    var termId = 'termId' in opts ? opts.termId : ReportBlocks.getTermId();
+    var termId = 'termId' in opts ? opts.termId : todaysClass().termId();
     var roster = (opts.students || getStudents(cid) || []) as FvStudent[];
     var kids = roster.map(function (st: FvStudent) {
       var f = facts(cid, st, termId as string);
@@ -6990,7 +6982,7 @@ export const CommentBank = (function () {
     // not a sensitive one, and at Proficient or above now.
     setStrength: function (pv, f) {
       return _setClaim(pv, f, 'sets_', function (c, e) {
-        return roundLevel(c.level) >= 3 ? e.key : null;
+        return isProficient(c.level) ? e.key : null;
       });
     },
     // Its next-step sentence: the same set, at the level the competency is
@@ -7340,9 +7332,9 @@ export const CommentBank = (function () {
       if (reportPath(f) !== 'ie') return false;
       return !_has(pv, 'when.ieProblem') || pv.values['when.ieProblem'] === ieProblemOf(f);
     },
-    // A course mark under 50% (calc.js).
+    // A course mark under 50%.
     lowMarks: function (pv, f) {
-      return !!f.grade && f.grade.pct != null && Number(f.grade.pct) < 50;
+      return !!f.grade && f.grade.pct != null && isUnderPass(Number(f.grade.pct));
     },
     // The IE's deadline as the teacher picked it: never a sentence without
     // a real date ([date], or none picked).
@@ -8240,7 +8232,6 @@ export const CommentBank = (function () {
     workMark: workMark,
     gradeOf: gradeOf,
     ieAllowed: ieAllowed,
-    markedCounts: CommentToday.markedCounts,
     ieOffered: ieOffered,
     goalsOffered: goalsOffered,
     reportPath: reportPath,

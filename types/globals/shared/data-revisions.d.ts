@@ -6,6 +6,5 @@ declare var _revisionRow: typeof import('../../../shared/data-revisions.ts')._re
 declare var getRevisionRequest: typeof import('../../../shared/data-revisions.ts').getRevisionRequest;
 declare var revisionWorkState: typeof import('../../../shared/data-revisions.ts').revisionWorkState;
 declare var getStudentRevision: typeof import('../../../shared/data-revisions.ts').getStudentRevision;
-declare var getRevisionFirstCell: typeof import('../../../shared/data-revisions.ts').getRevisionFirstCell;
 declare var returnForRevision: typeof import('../../../shared/data-revisions.ts').returnForRevision;
 declare var cancelRevision: typeof import('../../../shared/data-revisions.ts').cancelRevision;

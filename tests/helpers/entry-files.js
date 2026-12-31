@@ -129,6 +129,7 @@ export const SHARED_TEST_FILES = [
   'shared/stale-release.ts',
   'shared/quiz-try-rules.ts',
   'shared/calc.ts',
+  'shared/data-grades.ts',
   'shared/grade-state.ts',
   'shared/grader.ts',
   'shared/grader-quiz.ts',

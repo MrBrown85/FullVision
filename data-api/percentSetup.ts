@@ -1,5 +1,5 @@
 // Course Percentage, and Points and Proficiency: the categories and their weights, how the % is shown, and what each score
-// counts as. They are changed together and saved together. shared/calc.ts works out every percent and letter.
+// counts as. They are changed together and saved together. layer/grades/ works out every percent and letter.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
@@ -10,8 +10,7 @@ import { saveSettings } from './gradingSetup.ts';
 import type { AssessmentId, CategoryId, ClassId } from './ids.ts';
 import { toAssessmentId, toCategoryId } from './ids.ts';
 import './layer.ts';
-import { countsAsStepPercents, getRoundWholePercent, percentageToLetter, pointsToProf } from '../shared/calc.ts';
-import { BC_LETTER_BAND_PERCENTS, COUNTS_AS_STEPS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
+import { getRoundWholePercent } from '../shared/calc.ts';
 import { _assessmentSaveQueue, getAssessments, saveAssessments } from '../shared/data-assessments.ts';
 import {
   categoryCalcMode,
@@ -24,7 +23,12 @@ import {
 import { getGradingScale, getReportingTerms } from '../shared/data-courses-terms.ts';
 import { uid } from '../shared/data-utilities.ts';
 import { courseToday } from '../shared/data.ts';
+import type { Scale } from './percentScale.ts';
+import { stored, toScale } from './percentScale.ts';
 import { isSame } from './same.ts';
+
+export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from './percentScale.ts';
+export type { Scale } from './percentScale.ts';
 
 /** points: adds up every assessment's points. percent: each assessment counts the same. */
 export type CategoryMode = 'points' | 'percent';
@@ -33,13 +37,6 @@ export interface WeightedCategory {
   readonly name: string;
   readonly weight: number;
   readonly mode: CategoryMode;
-}
-
-/** Where Developing, Proficient and Extending start on a points score, and what each step a teacher set counts as in the
-    course %: '1' to '4', '3+', '2-'. A + or − left out sits between its neighbours. */
-export interface Scale {
-  readonly starts: readonly number[];
-  readonly percents: Readonly<Record<string, number>>;
 }
 
 export interface PercentSetup {
@@ -59,26 +56,6 @@ const toCategory = (row: Fields): WeightedCategory => ({
   mode: modeOf(row),
 });
 
-/** calc.ts's own steps, whatever is stored. */
-function stepsOf(percents: Fields): readonly number[] {
-  const numbers = Object.entries(percents).map(([key, percent]) => [key, numberOf(percent)] as const);
-  return listOf(countsAsStepPercents(Object.fromEntries(numbers))).map(step => numberOf(step) ?? 0);
-}
-
-/** A class's own scale, or the usual one. */
-export function toScale(stored: unknown): Scale {
-  const { boundaries, percents } = fieldsOf(stored);
-  const rows = listOf(boundaries ?? DEFAULT_GRADING_SCALE.boundaries).map(fieldsOf);
-  const steps = stepsOf(fieldsOf(percents ?? DEFAULT_GRADING_SCALE.percents));
-  const own = COUNTS_AS_STEPS.flatMap(({ key }, at) =>
-    key.length === 1 || numberOf(fieldsOf(percents)[key]) !== null ? [[key, steps[at] ?? 0] as const] : [],
-  );
-  return {
-    starts: [2, 3, 4].map(level => numberOf(rows.find(row => row['proficiency'] === level)?.['min']) ?? 0),
-    percents: Object.fromEntries(own),
-  };
-}
-
 const placeOf = (row: Fields): number => numberOf(row['displayOrder']) ?? 0;
 
 export const readPercentSetup = kept((classId: ClassId): PercentSetup => {
@@ -89,28 +66,6 @@ export const readPercentSetup = kept((classId: ClassId): PercentSetup => {
     scale: toScale(getGradingScale(classId)),
   };
 });
-
-/** What every step counts as, the lowest first: 1, 1+, 2−, 2, 2+, 3−, 3, 3+, 4−, 4. */
-export const stepPercents = ({ percents }: Scale): readonly number[] => stepsOf(percents);
-/** The proficiency a percent shows as, 1 to 4. */
-export const levelAt = (percent: number, scale: Scale): number =>
-  numberOf(pointsToProf(percent, 100, stored(scale))) ?? 0;
-/** "B" */
-export const letterAt = (percent: number): string => textOf(percentageToLetter(percent));
-export const bcBands = (): Readonly<Record<string, number>> => ({ ...BC_LETTER_BAND_PERCENTS });
-export const defaultScale = (): Scale => toScale(DEFAULT_GRADING_SCALE);
-
-/** As the data layer keeps it. */
-export function stored({ starts, percents }: Scale, labels: unknown = null) {
-  const [two = 0, three = 0, four = 0] = starts;
-  const boundaries = [
-    { min: four, proficiency: 4 },
-    { min: three, proficiency: 3 },
-    { min: two, proficiency: 2 },
-    { min: 0, proficiency: 1 },
-  ];
-  return { boundaries, percents: { ...percents }, labels };
-}
 
 export const newCategoryId = (): CategoryId => toCategoryId(uid());
 

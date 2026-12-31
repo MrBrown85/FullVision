@@ -68,9 +68,9 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
   });
   _forgetServerState(localId);
   _forgetServerState(canonicalId);
-  // 3. Replay each entity that had user edits. Each save function diffs
-  //    prev=empty (LS cleared above, cache cleared) vs. next=user-edits and
-  //    dispatches a full insert through the canonical persist path.
+  // 3. Replay each entity that had user edits. Each save function diffs prev=empty (LS cleared above, cache cleared) vs.
+  //    next=user-edits and dispatches a full insert through the canonical persist path. Scores go after the rubrics and
+  //    the map: one on a row or a standard nothing has asked the server to make yet is not sent.
   if (userEdits.students) {
     try {
       saveStudents(canonicalId, userEdits.students);
@@ -83,13 +83,6 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       saveAssessments(canonicalId, userEdits.assessments);
     } catch (e) {
       console.warn('Pending-cid replay saveAssessments failed', e);
-    }
-  }
-  if (userEdits.scores) {
-    try {
-      saveScores(canonicalId, userEdits.scores);
-    } catch (e) {
-      console.warn('Pending-cid replay saveScores failed', e);
     }
   }
   if (userEdits.statuses) {
@@ -125,6 +118,13 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       saveLearningMap(canonicalId, userEdits.learningMaps);
     } catch (e) {
       console.warn('Pending-cid replay saveLearningMap failed', e);
+    }
+  }
+  if (userEdits.scores) {
+    try {
+      saveScores(canonicalId, userEdits.scores);
+    } catch (e) {
+      console.warn('Pending-cid replay saveScores failed', e);
     }
   }
   // courseConfigs is captured (and cleared) by step 1 like every other keyed

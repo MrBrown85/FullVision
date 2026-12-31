@@ -107,6 +107,7 @@ describe('the teacher app engine', () => {
     // Seeded as the golden file seeds it (tests/helpers/golden-grades.js, loadDemoClass), straight into the cache, so
     // its readers can turn the class's switches; the app's own start is the next test's.
     ctx.startDemoMode();
+    await ctx._loadSeedScript();
     ctx.CURRICULUM_INDEX = ctx._CURRICULUM_DATA;
     ctx.seedIfNeeded();
     // As the golden file is made (tests/helpers/golden-grades.js, loadDemoClass): the sample quizzes and recordings

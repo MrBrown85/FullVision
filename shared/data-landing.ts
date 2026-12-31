@@ -1,6 +1,6 @@
 // @ts-check
 /* data-landing.ts — Landing: the first load, the saved class list, and degraded mode. */
-import { bumpGradeData } from './calc.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { ClassCopies } from './class-copies.ts';
 import { enableClassCopies } from './class-state.ts';
 import { DeadLeftovers } from './dead-leftovers.ts';

@@ -2,6 +2,7 @@
 /* data-rekey.ts — _rekey: one id changed everywhere at once.
    Moved from shared/data.ts with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */
 import { _isUuid } from './data-utilities.ts';
+import { bumpGradeData } from './grade-version.ts';
 import { _rekeyGradeReturns } from './data-server-rows.ts';
 import { _rekeyResource } from './data-resources.ts';
 import { _broadcastRekey } from './data-other-tabs.ts';
@@ -183,7 +184,7 @@ export function _rekey(cid: string, kind: string, localId: string, serverId: str
     _rekeyResource(cid, localId, serverId);
   }
   _rekeyGradeReturns(cid, localId, serverId);
-  if (typeof clearProfCache === 'function') clearProfCache();
+  bumpGradeData();
   _rekeyGroupRows(cid, kind, localId, serverId); // pair and group pieces (shared/data-group-rows-set.js)
   _rewriteQueuedIds(kind, localId, serverId);
   if (!extra.remote) _broadcastRekey(cid, kind, localId, serverId, extra);

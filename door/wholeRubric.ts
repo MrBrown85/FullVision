@@ -11,7 +11,7 @@ import type { AssessmentId, CheckId, ClassId, RowId, RubricId } from './ids.ts';
 import { toCheckId, toLinkedTagId, toRowId, toRubricId } from './ids.ts';
 import { layer } from './parts.ts';
 
-export { COMMENT_LENGTH, MOST_COMMENTS, tagsScored, toStored, toWhole } from '../data-api/wholeRubric.ts';
+export { asCopied, COMMENT_LENGTH, MOST_COMMENTS, tagsScored, toStored, toWhole } from '../data-api/wholeRubric.ts';
 export type { RubricRow, RubricStyle, RubricUse, WholeRubric, WordsByLevel } from '../data-api/wholeRubric.ts';
 
 type Kept = ReturnType<ReturnType<typeof layer>['rubrics']['list']>[number];

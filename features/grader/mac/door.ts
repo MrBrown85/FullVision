@@ -1,6 +1,6 @@
 export { showYear } from '../../../data-api/classes.ts';
 export { readClassGrade, readMissingLate } from '../../../data-api/glance.ts';
-export { setLevelWords } from '../../../data-api/grading.ts';
+export { setLevelWords } from '../../../data-api/gradingPrefs.ts';
 export { unsubmit } from '../../../data-api/handIn.ts';
 export { loadCommentEngine } from '../../../data-api/commentEngine.ts';
 export { addMadeFiles } from '../../../data-api/madeFiles.ts';

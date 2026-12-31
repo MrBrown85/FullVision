@@ -20,7 +20,7 @@ import { rubricOf } from './rubricOf.ts';
 import { markOn } from './separate.ts';
 import { readStudents } from './students.ts';
 
-export { refusedWords, statusFrom } from '../data-api/marks.ts';
+export { refusedWords, statusFrom } from '../data-api/markWords.ts';
 export type { Cell, Level, LevelNumber, Mark, Saved, Status } from '../data-api/marks.ts';
 
 type Refusal = Extract<Saved, { readonly saved: false }>['why'];

@@ -2,7 +2,6 @@
 import { fieldsOf, textOf } from './check.ts';
 import type { GradingStyle } from './classes.ts';
 import type { Method } from './gradingSetup.ts';
-import { styleFor } from './gradingSetup.ts';
 import './layer.ts';
 import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
 import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
@@ -13,6 +12,9 @@ import type { NewClassAnswer } from './makeClass.ts';
 import { makeClass, makeOnce, mapSaver, needsConnection, refusedClass } from './makeClass.ts';
 import type { TermDates } from './termDates.ts';
 import { numberTerms, termsError } from './termDates.ts';
+import { startsOnBands } from './gradeStyle.ts';
+
+export { styleOfGrade, startsOnBands } from './gradeStyle.ts';
 
 export interface NewClass {
   readonly name: string;
@@ -28,11 +30,6 @@ export interface NewClass {
   /** The bank's competencies left out, by their `key`. */
   readonly skipped: readonly string[];
 }
-
-/** Letters from grade 10, and proficiency before it. */
-export const styleOfGrade = (grade: string): GradingStyle => styleFor(grade);
-/** A class that shows letters starts on the BC letter bands. */
-export const startsOnBands = (grade: string): boolean => styleFor(grade) === 'letter';
 
 /** Exactly the terms shown, none included. One course counts its folders as one; several count equally. */
 function settingsOf({ grade, method, newer, terms, courses }: NewClass) {

@@ -12,6 +12,7 @@ import { codeOf } from '../scripts/source-code.mjs';
 /** Each file that has moved, and what it still asks today's layer for: the ticket that takes it away, or why it stays. */
 const CROSSED = {
   'teacher-mobile/redraw.ts': [],
+  'teacher-mobile/old-grades.ts': [],
   'teacher-mobile/sign-in.ts': ['showRestoreAccountPrompt'], // the question itself, drawn over the page: no data
   'teacher-mobile/settings-sheet.ts': [],
   'teacher-mobile/shell.ts': ['leaveDemoMode', 'leaveDemoUnsentText'], // tests/demo-mode-pill.test.js holds the shell to these names
@@ -29,8 +30,7 @@ const CROSSED = {
   'teacher-mobile/bulletins-pin-done.ts': [],
   'teacher-mobile/bulletins-seen.ts': [],
   'teacher-mobile/bulletins-write.ts': [],
-  // How a level is written and coloured, from the one grade file (shared/calc.ts).
-  'teacher-mobile/components.ts': ['levelCode', 'roundLevel'],
+  'teacher-mobile/components.ts': [],
   'teacher-mobile/card-stack.ts': [],
   'teacher-mobile/student-card.ts': [],
   'teacher-mobile/student-detail.ts': [],
@@ -64,7 +64,7 @@ const CROSSED = {
   'teacher-mobile/grade-card.ts': [],
   'teacher-mobile/grade-card-criteria.ts': [],
   'teacher-mobile/grade-card-paint.ts': [],
-  'teacher-mobile/grade-card-reader.ts': ['levelCode'], // how a level is written, as in components.ts
+  'teacher-mobile/grade-card-reader.ts': [],
   'teacher-mobile/grade-card-rows.ts': [],
   'teacher-mobile/grade-card-typed.ts': [],
   'teacher-mobile/grade-card-writes.ts': [],

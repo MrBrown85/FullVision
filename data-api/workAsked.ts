@@ -23,6 +23,9 @@ import {
 } from '../shared/data-student-work.ts';
 import { workKindsKnown } from '../shared/data-work-kinds.ts';
 import { termLastDay } from '../shared/data-work-until.ts';
+import { KINDS } from './handInKinds.ts';
+
+export { FIRST_WORK, KINDS } from './handInKinds.ts';
 
 export type WorkKind = 'photos' | 'files' | 'writing' | 'recording' | 'link';
 
@@ -45,20 +48,6 @@ export interface HandInAsked {
   /** The most in one. Null for any number. */
   readonly ownMost: number | null;
 }
-
-/** What a new assessment starts with. */
-export const FIRST_WORK: HandInAsked = {
-  takes: false,
-  kinds: ['photos', 'files', 'writing'],
-  minutes: null,
-  isEach: false,
-  takesLate: true,
-  late: 'keep',
-  until: '',
-  showsFeedback: true,
-  ownGroups: 'no',
-  ownMost: null,
-};
 
 export interface WorkOffer {
   /** The class has Send Work on. */
@@ -108,9 +97,6 @@ export const readWorkAsked = kept((classId: ClassId, id: AssessmentId): HandInAs
     ownMost: numberOf(row['self_group_max']),
   };
 });
-
-/** In the order they are offered. */
-export const KINDS: readonly WorkKind[] = ['photos', 'files', 'writing', 'recording', 'link'];
 
 /** The keys a recording and students' own groups are kept under, with what each is when nothing was said. */
 const RECORDING: Fields = {

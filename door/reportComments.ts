@@ -3,7 +3,7 @@ import { fieldsOf, listOf, textOf } from '../data-api/check.ts';
 import { plainText, withDeadline } from '../data-api/commentShown.ts';
 import { mayHaveOldPronouns } from '../data-api/pronouns.ts';
 import type { readComments as commentsToday, Report, StudentComment } from '../data-api/reportComments.ts';
-import { dayOf } from '../data-api/reportComments.ts';
+import { dayOf } from '../data-api/lastOpened.ts';
 import { designationInfo } from '../shared/constants.ts';
 import { reportingTermReportNames } from '../shared/reporting-term-presets.ts';
 import { kept, noteChoice, onChange } from './changes.ts';
@@ -16,7 +16,7 @@ import { layer } from './parts.ts';
 import { storedTerms } from './storedTerms.ts';
 import { readStudents } from './students.ts';
 
-export { keepLastStudent, keepLastTab, readLastStudent, readLastTab } from '../data-api/reportComments.ts';
+export { keepLastStudent, keepLastTab, readLastStudent, readLastTab } from '../data-api/lastOpened.ts';
 export type { Report, StudentComment } from '../data-api/reportComments.ts';
 
 const SIX = [1, 2, 3, 4, 5, 6].map(number => ({ number, name: `Report ${number}` }));
