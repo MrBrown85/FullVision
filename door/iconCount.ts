@@ -1,14 +1,17 @@
 // The App Icon Count: To Grade over every class that isn't archived, on the installed app's icon, as the Dashboard counts
-// it. The switch is kept on this device. The icon keeps its last number while the app is closed: no server counts for the
-// new layer yet.
+// it. The switch is kept on this device. The icon keeps its last number while the app is closed: the server is told where to
+// send this device its count, and sends none now (docs/ARCHITECTURE.md).
 import { AppBadge } from '../shared/app-badge.ts';
 import { noteChoice, onChange } from './changes.ts';
 import { keepHere, readHere } from './device.ts';
 import { bring, isDemo, isHere } from './open.ts';
 import { layer } from './parts.ts';
+import { pushes } from './session.ts';
 import { classCounts } from './workCounts.ts';
 
 const KEY = 'fv-app-badge';
+/** Where the server last agreed to send this device's count. */
+const TOLD = 'fv-app-badge-sent';
 /** Long enough for many changes in a row to count once. */
 const SOON = 1500;
 
@@ -63,10 +66,25 @@ const bringAll = async (): Promise<void> => {
   for (const id of inUse()) await bring(id).catch(() => undefined); // one that won't come isn't counted
 };
 
+async function tellServer(): Promise<void> {
+  if (isDemo()) return;
+  const place = AppBadge.subscriptionOf(await AppBadge.pushSubscription(true));
+  const words = place ? `${place.endpoint} ${place.p256dh} ${place.auth}` : '';
+  if (!place || readHere(TOLD) === words) return;
+  if (await pushes.add(place)) keepHere(TOLD, words);
+}
+
+/** The browser ends it, and the server is told to forget it. One that never hears stops when it is next sent to. */
+async function endPush(): Promise<void> {
+  const place = AppBadge.subscriptionOf(await AppBadge.pushUnsubscribe());
+  if (place) await pushes.drop(place.endpoint);
+}
+
 /** Loads the classes not opened yet, which count only then. */
 export async function countEveryClass(): Promise<void> {
   if (!isOn()) return AppBadge.clear();
   watch();
+  tellServer().catch(() => undefined); // it is told again the next time
   await bringAll();
   show();
 }
@@ -91,11 +109,11 @@ const LONGEST = 3000;
 export async function forgetCount(): Promise<void> {
   isLeaving = true;
   AppBadge.clear();
-  if (readHere(KEY) !== '1') return; // it asked for none
+  if (readHere(KEY) !== '1' && !readHere(TOLD)) return; // it asked for none
   const late = new Promise<void>(resolve => {
     setTimeout(resolve, LONGEST);
   });
-  await Promise.race([AppBadge.pushUnsubscribe(), late]);
+  await Promise.race([endPush().catch(() => undefined), late]);
 }
 
 /** The number itself, once every class has loaded. Null while none has. */

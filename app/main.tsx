@@ -6,7 +6,7 @@ import './base.css';
 import { openSignedIn } from '../data-api/account.ts';
 import { countEveryClass } from '../data-api/iconCount.ts';
 import { hasPhoneApp, startPage } from '../data-api/phoneApp.ts';
-import { countUnsentAtStart, startDemo } from '../data-api/signIn.ts';
+import { countUnsent, startDemo } from '../data-api/signIn.ts';
 import { isTrial } from '../data-api/trial.ts';
 import { watchOpener } from './backToOpener.ts';
 import { DemoAddress } from './DemoAddress.tsx';
@@ -46,7 +46,7 @@ async function start(): Promise<void> {
 /** A link straight into Demo Mode, as today's sign-in page has. It wipes this device, so no other address does it, and it
     asks first where changes wait to be sent. */
 async function openDemoLink(): Promise<void> {
-  if (await countUnsentAtStart()) return show(<DemoAddress />);
+  if (await countUnsent()) return show(<DemoAddress />);
   startDemo(false);
   location.replace(startPage());
 }

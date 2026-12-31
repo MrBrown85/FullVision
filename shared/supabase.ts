@@ -206,69 +206,6 @@ import type { Within } from './auth-check.ts';
     document.body.appendChild(toast);
   };
 
-  /* Add Work's photos still on this device for the signed-in teacher
-     (shared/photo-queue.js), one per piece of work. Sign Out deletes them
-     (_deletePhotoQueue), so they count as unsent. Never in Demo Mode, where
-     the queue keeps the sample work for good. */
-  function _photoQueueStats() {
-    var pq = window.PhotoQueue;
-    if (!pq || typeof pq.stats !== 'function') return null;
-    try {
-      var st = pq.stats() || {};
-      return st.demo ? null : st;
-    } catch (e) {
-      return null;
-    }
-  }
-  function _unsentPhotoCount() {
-    var st = _photoQueueStats();
-    if (!st || !(Number(st.queued || 0) > 0)) return 0;
-    var pq = window.PhotoQueue;
-    try {
-      if (typeof pq.pages === 'function') {
-        var batches: Record<string, boolean> = {};
-        (pq.pages() || []).forEach(function (p) {
-          batches[(p && (p.batch || p.id)) || ''] = true;
-        });
-        var n = Object.keys(batches).length;
-        if (n > 0) return n;
-      }
-    } catch (e) {
-      /* counted by page below */
-    }
-    return Number(st.queued || 0);
-  }
-
-  /* What _countUnsent finds after trying to send each, within 8 s, so a sign-out only warns about what genuinely could
-     not be sent: the outbox and the photo queue at once, then a second photo queue pass for the quiz pictures that
-     started once their quiz's save answered (QuizPictures.drain). */
-  async function _unsentQueueCount() {
-    const q = window.v2Queue;
-    const hasQ = !!(q && typeof q.stats === 'function');
-    if (hasQ && q.ready) await q.ready(); // what waits is counted once the outbox has loaded
-    const pq = window.PhotoQueue;
-    const pics = window.QuizPictures;
-    if (navigator.onLine) {
-      const flushed = hasQ && typeof q.flush === 'function' && q.stats().queued > 0 ? q.flush() : null;
-      const send = () => (_unsentPhotoCount() > 0 && typeof pq.send === 'function' ? pq.send() : null);
-      const drain = () => (pics && typeof pics.drain === 'function' ? pics.drain() : 0);
-      const after = Promise.resolve(flushed).then(drain, drain); // the quiz's save first, sent or not
-      const tries = [flushed, Promise.resolve().then(send), after.then(n => (n ? send() : null))];
-      const all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
-      await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
-    }
-    return _countUnsent();
-  }
-
-  /* Changes waiting in the offline queue (queued + failed) and photos in the photo queue, for the signed-in user. */
-  function _countUnsent() {
-    const stats: Partial<QueueStats> = window.v2Queue?.stats?.() || {};
-    const unkept = window.QuizPictures?.unkept?.() || 0;
-    // Failed writes count too: signing out wipes them, and with them the teacher's last chance to retry them.
-    const n = Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
-    return stats.unread ? Math.max(n, 1) : n; // the outbox's store may hold saves this page cannot read: one at least
-  }
-
   /* requireAuth's waits between session checks that could not tell (another
      tab holding the auth lock, a network blip), and the most any one check
      or the whole series may take: supabase-js retries a token refresh on its
@@ -311,28 +248,12 @@ import type { Within } from './auth-check.ts';
     });
   }
 
-  /* The photo queue: through PhotoQueue.wipe() where the page has it (it
-     also stops a send under way and tells the other tabs), else by deleting
-     its database. Resolves either way, after 2 s at most. */
-  function _deletePhotoQueue() {
-    const q = window.PhotoQueue;
-    if (q && typeof q.wipe === 'function') {
-      return Promise.race([
-        Promise.resolve()
-          .then(() => q.wipe())
-          .catch(e => console.warn('Could not clear waiting photos:', e)),
-        new Promise((r: (v?: void) => void) => setTimeout(r, 2000)),
-      ]);
-    }
-    return _deleteDatabase('fv-photo-queue', 'waiting photos');
-  }
-
   /* Sign Out in one tab signs the whole device out: the other open tabs clear
      what they would save back and go to sign-in. Their wipe runs again on
      pagehide, after the pages' own pagehide saves (a delete still in its Undo
      window), so nothing those write stays. supabase-js's own SIGNED_OUT is
-     not used: a failed token refresh raises it too, and that must keep the
-     outbox. */
+     not used: a failed token refresh raises it too, and that must keep what
+     waits to be sent. */
   let _authChannel: BroadcastChannel | null = null;
 
   /* The sign-in re-check says the session is gone (expired or revoked), or
@@ -345,7 +266,6 @@ import type { Within } from './auth-check.ts';
      is removed as well, or Sign In would come straight back in with it.
      Never resolves: the browser is leaving. */
   function _leaveSignedOut(forged?: unknown) {
-    _dropHeldWrites();
     const wipe = function () {
       _removeSavedClassData(forged === true);
     };
@@ -363,16 +283,6 @@ import type { Within } from './auth-check.ts';
     }
     window.location.href = '/login.html';
     return new Promise(function () {});
-  }
-
-  /* Writes queued while start-up's re-check had not passed (the outbox's
-     Held) are never sent: the re-check failed. Earlier ones stay. */
-  function _dropHeldWrites() {
-    try {
-      if (window.v2Queue && typeof window.v2Queue.dropHeld === 'function') window.v2Queue.dropHeld();
-    } catch (e) {
-      /* no outbox on this page */
-    }
   }
 
   function _postSignedOut() {
@@ -418,7 +328,7 @@ import type { Within } from './auth-check.ts';
       // gb- and gb_ prefixes (data layer uses dashes, some UI prefs use underscores)
       // sb- prefix (Supabase auth tokens)
       // td- prefix (cross-portal prefs like td-mobile-pref)
-      // fv- prefix (offline write queue + dead letters, and the outbox's notes, which hold student data)
+      // fv- prefix (a waiting problem report, and what the app before Dec 29 2026 had yet to send, which holds student data)
       if (!key) continue;
       if (
         key.startsWith('gb-') ||
@@ -439,38 +349,18 @@ import type { Within } from './auth-check.ts';
   }
 
   /**
-   * Signs out the current user, clears application localStorage data, and redirects to login.
-   *
-   * Unsent changes in the offline queue would be lost by the wipe, so by default the sign-out stops and resolves
-   * { unsent: n } instead; the caller asks the teacher and calls again with { force: true }.
+   * Signs out the current user, takes everything of theirs off this device, and opens the sign-in page. What waits to be
+   * sent goes too, so whoever calls this has asked first (door/account.ts).
    **/
-  window.signOut = async function (opts?: {
-    force?: boolean;
-    redirect?: string;
-  }): Promise<{ unsent: number } | undefined> {
-    opts = opts || {};
+  window.signOut = async function (opts?: { redirect?: string }): Promise<void> {
     const sb = getSupabase();
-    if (!sb) return;
-    // This device off the App Icon Count's push; its delete goes out with the writes below.
-    await window.AppBadgeTeacher?.signingOut();
-    // Give in-flight writes a moment to land. What is unsent after that is in the outbox, which the check below reports.
-    if (typeof waitForPendingSyncs === 'function') {
-      await waitForPendingSyncs(5000);
-    }
-    if (!opts.force) {
-      const unsent = await _unsentQueueCount();
-      if (unsent > 0) return { unsent: unsent };
-    }
     try {
       // This device only: the phone and other computers stay signed in (Supabase's default ends every session).
-      const { error } = await sb.auth.signOut({ scope: 'local' });
+      const { error } = (await sb?.auth.signOut({ scope: 'local' })) || {};
       if (error) console.warn('Sign-out error (proceeding anyway):', error.message);
     } catch (err) {
       console.warn('Sign-out exception (proceeding anyway):', err);
     }
-    // Again, with no wait before the wipe: a mark may have been typed while the server answered.
-    const late = opts.force ? 0 : _countUnsent();
-    if (late > 0) return { unsent: late };
     _signingOut = true;
     try {
       _clearDeviceData();
@@ -478,21 +368,20 @@ import type { Within } from './auth-check.ts';
       _signingOut = false; // the device was not cleared: sign-out did not complete
       throw err;
     }
-    await _deleteDatabase('fv-outbox', 'the outbox'); // its saves, in IndexedDB (its notes went with the fv- keys)
     // The other open tabs leave too, so they do not save the class back.
     _postSignedOut();
     // Clear service worker caches, but for the new app's own files (app/worker.ts): only a release puts those back.
     if ('caches' in window) {
       caches.keys().then(names => names.forEach(n => n.startsWith('workbox-precache-') || caches.delete(n)));
     }
-    // Printed report copies (shared/report-issues.ts) hold every student's full report, in IndexedDB.
+    // What the app before Dec 29 2026 kept: saves and photos it had yet to send (layer/before.ts), and printed report
+    // copies. They hold student data, so none outlives a sign-out on a shared device.
+    await _deleteDatabase('fv-outbox', 'the outbox');
     await _deleteDatabase('fv-report-issues', 'printed report copies');
-    // Photos of student work waiting on this device (shared/photo-queue.js,
-    // IndexedDB) never outlive a sign-out on a shared device.
-    await _deletePhotoQueue();
+    await _deleteDatabase('fv-photo-queue', 'waiting photos');
     // All portals share the same login page — it routes to the right interface after sign-in.
     // opts.redirect picks its tab (Leave Demo Mode's Create an Account: /login.html#signup).
-    window.location.href = opts.redirect || '/login.html';
+    window.location.href = opts?.redirect || '/login.html';
   };
 
   /**
@@ -633,7 +522,6 @@ import type { Within } from './auth-check.ts';
         try {
           const res = saved || (await _within(sb.auth.getSession(), _authCheckMs()));
           if (!res.timedOut && res.data && !res.data.session && !res.error) {
-            _dropHeldWrites();
             window.location.href = '/login.html';
             return new Promise(function () {});
           }
@@ -645,14 +533,8 @@ import type { Within } from './auth-check.ts';
     return _authCheckPromise as Promise<void>; // set just above
   };
 
-  // Listen for auth state changes — notify on mid-session expiry, and send
-  // what the outbox held while signed out once there is a session again.
+  // Listen for auth state changes — notify on mid-session expiry.
   window.onAuthChange(function (user: unknown, event: string) {
-    if (user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
-      if (window.v2Queue && typeof window.v2Queue.resume === 'function' && window.v2Queue.stats().signedOut) {
-        window.v2Queue.resume();
-      }
-    }
     if (event === 'TOKEN_REFRESHED' && !user) {
       // Session expired while the app was open
       if (typeof showSessionExpiredToast === 'function') showSessionExpiredToast();

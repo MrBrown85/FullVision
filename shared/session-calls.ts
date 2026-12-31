@@ -40,6 +40,18 @@ if (!window.__MOBILE) Reflect.deleteProperty(window, 'showSessionExpiredToast');
 
 export const session = {
   client: (): SessionClient | null => getSupabase() as SessionClient | null,
+  /** Who the session saved on this device is for, with no internet too (supabase-js keeps it as sb-<project>-auth-token). */
+  saved(): SessionUser | null {
+    try {
+      const keys = Array.from({ length: localStorage.length }, (_, at) => localStorage.key(at) ?? '');
+      const key = keys.find(each => /^sb-.*-auth-token$/.test(each)) ?? '';
+      const kept = JSON.parse(localStorage.getItem(key) ?? 'null');
+      const user = kept?.user || kept?.currentSession?.user;
+      return user?.id ? user : null;
+    } catch {
+      return null; // it can't be read: signed out
+    }
+  },
   /** Resolves once the server has checked the session. Nobody is signed in: the browser goes to the sign-in page. */
   check: (): Promise<void> => requireAuth(),
   /** Whether the server has just turned this page's sign-in down. Asked once. */
@@ -57,5 +69,5 @@ export const session = {
   signUp: (email: string, password: string, name: string): Promise<SessionAnswer> => signUp(email, password, name),
   signInWithGoogle: (): Promise<void> => signInWithGoogle(),
   resendSignUpEmail: (email: string): Promise<void> => resendSignUpEmail(email),
-  signOut: (opts: { force: boolean }): Promise<{ unsent?: number } | null | undefined> => signOut(opts),
+  signOut: (opts?: { redirect?: string }): Promise<void> => signOut(opts),
 };

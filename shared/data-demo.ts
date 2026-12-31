@@ -1,7 +1,6 @@
 // @ts-check
 /* Demo Mode's data code: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
-import { ClassCopies } from './class-copies.ts';
 import { CURRICULUM_INDEX } from './data-curriculum-index.ts';
 
 /* seed-data.js, fetched once, in Demo Mode only. shared/data-grades.ts says where from: the live site's Demo Mode has a
@@ -170,58 +169,6 @@ export const resetDemoData = async function () {
   await window.loadSeedIfNeeded();
 };
 
-/* Leave Demo Mode for the sign-in page (href: /login.html, or
-   /login.html#signup for Create an Account). A teacher can enter Demo Mode
-   while signed in (the zero-class screen's Open Demo Mode), and the sign-in
-   page sends a live session straight back into the app, still in Demo Mode.
-   So this always goes through signOut(): it ends any session, wipes the
-   device as Sign Out does (demo data, flags, outbox, report copies), tells
-   other tabs, and opens href. Resolves { unsent } when signOut's check for
-   unsent changes stops it; repeat calls while one runs do nothing. */
-export var _leavingDemo = false;
-export const leaveDemoMode: (
-  href: string,
-  opts?: { force?: boolean },
-) => Promise<{ unsent?: number } | null | undefined> = async function (
-  href,
-  opts,
-): Promise<{ unsent?: number } | null | undefined> {
-  opts = opts || {};
-  if (_leavingDemo) return;
-  var sb = typeof getSupabase === 'function' ? getSupabase() : null;
-  if (!sb || typeof signOut !== 'function') {
-    // Local development with no Supabase: only demo data is on the device.
-    try {
-      ClassCopies.clear();
-      Object.keys(localStorage)
-        .filter(function (k) {
-          return k.indexOf('gb-') === 0;
-        })
-        .forEach(function (k) {
-          localStorage.removeItem(k);
-        });
-    } catch (e) {
-      /* nothing stored */
-    }
-    window.location.href = href;
-    return;
-  }
-  _leavingDemo = true;
-  try {
-    var res = await signOut({ force: !!opts.force, redirect: href });
-    return res;
-  } finally {
-    _leavingDemo = false;
-  }
-};
-
-/* The words for signOut's unsent-changes stop when leaving Demo Mode. */
-export const leaveDemoUnsentText: (n: number) => string = function (n): string {
-  return n === 1
-    ? '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.'
-    : n + ' changes have not reached the server. Leaving Demo Mode signs out and deletes them.';
-};
-
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   _loadSeedScript,
@@ -229,6 +176,4 @@ Object.assign(window, {
   applyDemoStudentPage,
   loadSeedIfNeeded,
   resetDemoData,
-  leaveDemoMode,
-  leaveDemoUnsentText,
 });

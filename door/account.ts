@@ -2,22 +2,20 @@
 import '../data-api/layer.ts';
 import { sendHeld } from '../data-api/heldSave.ts';
 import { forgetAccount } from '../layer/browser-store.ts';
-import { fieldsOf, numberOf, textOf } from '../data-api/check.ts';
-import { countUnsent } from './signIn.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
-import { PhotoQueue } from '../shared/photo-queue.ts';
+import { fieldsOf, textOf } from '../data-api/check.ts';
 import { deleteForGood } from './deletedObservation.ts';
 import { forgetCount } from './iconCount.ts';
 import { isDemo, openFullVision } from './open.ts';
 import { layer } from './parts.ts';
+import { sendReports } from './report.ts';
 import { takeBackNow } from './returns.ts';
 import { countWaiting } from './saving.ts';
 import { filesSent, sendNow, stopSending } from './sending.ts';
 import { session } from './session.ts';
-import { countGivenUp } from './todaysWaiting.ts';
+import { countUnsent } from './signIn.ts';
 import { noteChoice } from './changes.ts';
 import type { ClassId } from './ids.ts';
-import { inDemoMode, leaveDemoMode, leaveDemoUnsentText } from '../shared/data-demo.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { formatDeletionDeadline } from '../shared/sign-in.ts';
 
@@ -48,7 +46,7 @@ export async function openSignedIn(): Promise<ClassId | null> {
     once. */
 async function savedAccount(): Promise<Account | null> {
   try {
-    const saved = v2Queue.savedUser();
+    const saved = session.saved();
     if (fieldsOf(saved)['email']) return accountOf(saved);
     return accountOf((await session.client()?.auth.getSession())?.data.session?.user);
   } catch {
@@ -89,10 +87,14 @@ export function unsentWords(unsent: number): string | null {
     : `${unsent} changes haven’t reached the server yet. If you sign out now, they will be lost.`;
 }
 
-/** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. */
+/** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. A teacher can have come
+    into Demo Mode still signed in, and leaving signs them out: the sign-in page would send them straight back. */
 export async function leaveDemo(address: string, force: boolean): Promise<string | null> {
-  const unsent = numberOf((await leaveDemoMode(address, { force }))?.unsent) ?? 0;
-  return unsent ? leaveDemoUnsentText(unsent) : null;
+  const unsent = force ? 0 : await countUnsent();
+  if (unsent === 1) return '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.';
+  if (unsent) return `${unsent} changes have not reached the server. Leaving Demo Mode signs out and deletes them.`;
+  await session.signOut({ redirect: address });
+  return null;
 }
 
 /** The day this teacher's account will be deleted, when they have asked for that. The Mac asks after signing in, as the
@@ -133,19 +135,13 @@ export async function signOut(force: boolean): Promise<string | null> {
     await filesSent();
   }
   // What the server turned down and this device keeps for the teacher would be lost too.
-  const problem = force ? null : unsentWords(countWaiting() + (await countRefused()) + (await countTodays()));
+  await sendReports();
+  const others = await countUnsent();
+  const problem = force ? null : unsentWords(countWaiting() + (await countRefused()) + others);
   if (problem) return problem;
   stopSending();
   await forgetCount();
   if (teacher) await forgetAccount(teacher);
-  await session.signOut({ force: true });
+  await session.signOut();
   return null;
-}
-
-/** What today's app had yet to send from this device before the switch, once it has been tried: marks and other changes, and
-    photos. Signing out would lose them. */
-async function countTodays(): Promise<number> {
-  await v2Queue.ready();
-  if (countUnsent()) await v2Queue.flush().catch(() => undefined);
-  return countUnsent() + countGivenUp() + (numberOf(fieldsOf(PhotoQueue.stats())['queued']) ?? 0);
 }

@@ -1,10 +1,10 @@
 // Who is signed in, and signing out.
 import { noteChoice } from './changes.ts';
-import { fieldsOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, textOf } from './check.ts';
 import type { ClassId } from './ids.ts';
 import './layer.ts';
 import { ClassCopies } from '../shared/class-copies.ts';
-import { inDemoMode, leaveDemoMode, leaveDemoUnsentText } from '../shared/data-demo.ts';
+import { inDemoMode } from '../shared/data-demo.ts';
 import { _removeLocalKeys } from '../shared/data-landing.ts';
 import { isSupabaseDegraded } from '../shared/data-sync-status.ts';
 import { v2Queue } from '../shared/offline-queue.ts';
@@ -78,7 +78,8 @@ export async function signOut(force: boolean): Promise<string | null> {
   sendHeld();
   if (inDemoMode()) return leaveDemo('/login.html', force);
   takeBackNow();
-  return unsentWords(numberOf((await session.signOut({ force }))?.unsent) ?? 0);
+  await session.signOut();
+  return null;
 }
 
 /** What signing out now would lose. Null when that is nothing. */
@@ -90,9 +91,9 @@ export function unsentWords(unsent: number): string | null {
 }
 
 /** Leaves Demo Mode for the sign-in page, or stops and says what would be lost, as `signOut` does. */
-export async function leaveDemo(address: string, force: boolean): Promise<string | null> {
-  const unsent = numberOf((await leaveDemoMode(address, { force }))?.unsent) ?? 0;
-  return unsent ? leaveDemoUnsentText(unsent) : null;
+export async function leaveDemo(address: string, _force: boolean): Promise<string | null> {
+  await session.signOut({ redirect: address });
+  return null;
 }
 
 /** The day this teacher's account will be deleted, when they have asked for that. The Mac asks after signing in, as the

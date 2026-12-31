@@ -9,9 +9,9 @@ import type { ClassId, FileId, PrintedId, StarterId, TeacherId } from '../layer/
 import { AppLevel } from '../shared/app-level.ts';
 import { _isSessionExpiredRpcError } from '../shared/auth-check.ts';
 import { _teacherCardsRequest } from '../shared/data-student-cards.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
 import { fetchInTime } from '../shared/in-time.ts';
 import { session } from '../shared/session-calls.ts';
+import type { Report } from './report.ts';
 
 AppLevel.fetch = fetchInTime;
 
@@ -29,13 +29,18 @@ export interface StandIn {
 let standIn: StandIn | null = null;
 export const standFor = (own: StandIn): void => void (standIn = own);
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a teacher goes by the id of their sign-in
+const idIn = (user: unknown): TeacherId | null => (textOf(fieldsOf(user)['id']) || null) as TeacherId | null;
+
+/** Whose sign-in this device holds, in Demo Mode too. */
+export const signedInTeacher = (): TeacherId | null => idIn(session.saved());
+
 /** From the session this browser has saved, so with no internet too. */
 export function savedTeacher(): { readonly id: TeacherId; readonly name: string } | null {
   if (standIn) return { id: standIn.teacher, name: '' };
-  const user = fieldsOf(v2Queue.savedUser());
-  const id = textOf(user['id']);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a teacher goes by the id of their sign-in
-  return id ? { id: id as TeacherId, name: textOf(fieldsOf(user['user_metadata'])['display_name']) } : null;
+  const user = session.saved();
+  const id = idIn(user);
+  return id && { id, name: textOf(fieldsOf(fieldsOf(user)['user_metadata'])['display_name']) };
 }
 
 /** The sign-in is over, and nothing is to be asked until there is another. */
@@ -102,6 +107,26 @@ export async function meet(name: string): Promise<void> {
 export const starterUses = async (): Promise<Readonly<Record<StarterId, number>>> =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its own functions make this, and its tests hold it to the type
   (await ask('starter_uses', {})) as Readonly<Record<StarterId, number>>;
+
+/** A problem report, once for each id. Each part is cut to what the database takes. */
+export async function submitReport(id: string, report: Report): Promise<void> {
+  await ask('submit_support_report', {
+    p_page: report.page.slice(0, 200),
+    p_message: report.message.slice(0, 5000),
+    p_browser: report.browser.slice(0, 300) || null,
+    p_app_version: report.appVersion.slice(0, 100) || null,
+    p_idempotency_key: id,
+  });
+}
+
+/** Where a device's push for the App Icon Count goes. Asked once: one that isn't heard is told again another day. */
+export const pushes = {
+  add: async (to: { readonly endpoint: string; readonly p256dh: string; readonly auth: string }): Promise<boolean> => {
+    const asks = { p_endpoint: to.endpoint, p_p256dh: to.p256dh, p_auth: to.auth };
+    return fieldsOf(await ask('save_push_subscription', asks))['ok'] === true;
+  },
+  drop: (endpoint: string): Promise<unknown> => ask('delete_push_subscription', { p_endpoint: endpoint }),
+};
 
 /** The teacher's classes whose students' files will be cleared, long unopened. Demo Mode has none. */
 export const photosGoing = (): Promise<unknown> => ask('photos_going', {});

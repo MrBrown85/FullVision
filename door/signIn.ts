@@ -1,10 +1,10 @@
 // Signing in. The steps are shared/sign-in.ts's and shared/supabase.ts's; this says what each came to, in the words the
 // teacher reads. With nobody signed in, no class stays on this device.
 import '../data-api/layer.ts';
-import { fieldsOf, numberOf, textOf } from '../data-api/check.ts';
+import { fieldsOf, textOf } from '../data-api/check.ts';
 import { isTrial, mayTry } from '../data-api/trial.ts';
 import { welcome } from './welcome.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
+import { countBefore } from '../layer/before.ts';
 import { forgetClasses } from '../layer/browser-store.ts';
 import { AppBadge } from '../shared/app-badge.ts';
 import {
@@ -16,10 +16,8 @@ import {
   signUpOutcome,
   startDemoMode,
 } from '../shared/sign-in.ts';
-import { session } from './session.ts';
-import { sendTodays } from './todaysWaiting.ts';
-
-sendTodays();
+import { session, signedInTeacher } from './session.ts';
+import { countReports } from './report.ts';
 
 /** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
     they were. */
@@ -197,9 +195,7 @@ export async function arrive(link: SignInLink | null, hasFailed: boolean, ask: A
       .catch(() => undefined);
     if (!link) return { to: 'here' };
   }
-  const came = await cameBy(link, hasFailed, ask);
-  sendTodays();
-  return came;
+  return cameBy(link, hasFailed, ask);
 }
 
 async function cameBy(link: SignInLink | null, hasFailed: boolean, ask: AskRestore): Promise<SignInStep> {
@@ -222,7 +218,6 @@ async function cameBy(link: SignInLink | null, hasFailed: boolean, ask: AskResto
 export async function whoIsIn(): Promise<{ readonly name: string; readonly email: string } | null> {
   await forgetIfNobody();
   const user = session.client() ? await signedInUser() : { user_metadata: null, email: '' };
-  sendTodays(); // the phone app signs in on its own page, and asks this next
   return user && { name: user.user_metadata?.display_name ?? '', email: user.email ?? '' };
 }
 
@@ -239,14 +234,10 @@ async function signedInUser() {
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
 
-/** How many changes on this device the account hasn't had, which Demo Mode would lose. */
-export function countUnsent(): number {
-  const { queued, deadLettered } = fieldsOf(v2Queue.stats());
-  return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
-}
-
-/** The same as the app loads, once what waits has been read from this device. */
-export async function countUnsentAtStart(): Promise<number> {
-  await v2Queue.ready();
-  return countUnsent();
+/** How many changes on this device the account hasn't had and Demo Mode would lose: a problem report, and what the app before
+    Dec 29 2026 had yet to send. What waits to be sent now is kept for the teacher's next sign-in. */
+export async function countUnsent(): Promise<number> {
+  const teacher = signedInTeacher();
+  // What can't be read may hold some: one at least.
+  return countReports(teacher) + (await countBefore(teacher).catch(() => 1));
 }

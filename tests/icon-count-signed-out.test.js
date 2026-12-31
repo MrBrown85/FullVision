@@ -14,6 +14,7 @@ import { countEveryClass } from '../door/iconCount.ts';
 import { openFullVision } from '../door/open.ts';
 import { standFor } from '../door/session.ts';
 import { whoIsIn } from '../door/signIn.ts';
+import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 
 const TEACHER = 'teacher';
 vi.mock('../layer/browser-store.ts', () => ({
@@ -84,6 +85,8 @@ it('a sign-in the server has ended leaves no number', async () => {
 
 it('signing out takes the number off the icon, and nothing puts it back', async () => {
   vi.stubGlobal('signOut', async () => undefined);
+  vi.stubGlobal('indexedDB', createFakeIndexedDB().indexedDB);
+  vi.stubGlobal('reportError', failure => Promise.reject(failure)); // Node has none
   keepHere('fv-app-badge', '1');
   await openFullVision();
   await countEveryClass();

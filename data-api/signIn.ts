@@ -1,10 +1,9 @@
 // Signing in, in the browser. The Mac and iPad app keeps its own session and has its own sign-in screen. The steps are
 // today's (shared/sign-in.ts, shared/supabase.ts); this says what each came to, in the words the teacher reads.
-import { fieldsOf, numberOf, textOf } from './check.ts';
+import { fieldsOf, textOf } from './check.ts';
 import { isTrial, mayTry } from './trial.ts';
 import { welcome } from './welcome.ts';
 import './layer.ts';
-import { v2Queue } from '../shared/offline-queue.ts';
 import { session } from '../shared/session-calls.ts';
 import {
   ACCOUNT_OPEN_FAILED,
@@ -200,14 +199,4 @@ async function signedInUser() {
     device. */
 export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm: askFirst });
 
-/** How many changes on this device the account hasn't had, which Demo Mode would lose. */
-export function countUnsent(): number {
-  const { queued, deadLettered } = fieldsOf(v2Queue.stats());
-  return (numberOf(queued) ?? 0) + (numberOf(deadLettered) ?? 0);
-}
-
-/** The same as the app loads, once what waits has been read from this device. */
-export async function countUnsentAtStart(): Promise<number> {
-  await v2Queue.ready();
-  return countUnsent();
-}
+export const countUnsent = async (): Promise<number> => 0;
