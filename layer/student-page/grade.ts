@@ -77,7 +77,9 @@ export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly 
     !isByCompetency || work.competencies.length > 0 || given.some(each => each.part === 'level' && isOnRow(each));
   const value = valueOf(work, given, isOnRows);
   const checks = boxes.map(({ id }) => text(id)).sort();
-  const isBare = value === null && comment === null && !checks.length;
+  // Left out because the work is about a competency now: sent as no grade yet, so what came back beside it still shows.
+  const isLeftOut = isByCompetency && work.competencies.length > 0 && wholeLevel(given) !== null;
+  const isBare = value === null && comment === null && !checks.length && !isLeftOut;
   if (isBare && !Object.keys(byTag).length && !Object.keys(byRow).length) return null;
   const outOf = work.scoring === 'points' && value !== null ? amount(whole(putIn(given, 'score'))?.outOf) : null;
   const modifier = isOnRows ? 0 : (amount(wholeLevel(given)?.sign) ?? 0);

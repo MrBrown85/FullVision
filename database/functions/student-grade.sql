@@ -91,7 +91,12 @@ begin
                              -- Given in points before the work was changed: above 0 is Complete.
                              when 'complete' then coalesce((_score->>'complete')::boolean, (_score->>'points')::numeric > 0)::integer
                              else (_whole->>'level')::numeric end;
-    if _value is null and _words is null and _tags = '{}' and _rows = '{}' and _ticks = '[]' then return null; end if;
+    -- A level for the whole work left out because the work is about a competency now is sent as no grade yet, so what came back
+    -- beside it still shows.
+    if _value is null and _words is null and _tags = '{}' and _rows = '{}' and _ticks = '[]'
+       and not (_rubric is null and p.scoring = 'levels' and fv.competencies_of(p.class_id, p.competencies) <> '[]'
+                and exists (select 1 from jsonb_array_elements(p_given) t
+                             where t->>'part' = 'level' and not t ?| array['criterion', 'competency'])) then return null; end if;
     return jsonb_build_object('v', 1, 'value', _value, 'modifier', coalesce((_whole->>'sign')::integer, 0), 'comment', _words,
                               'tags', _tags, 'criteria', _rows, 'checks', _ticks)
         || case when p.scoring = 'points' and _value is not null and _score->>'outOf' is not null

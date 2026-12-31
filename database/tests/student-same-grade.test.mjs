@@ -7,14 +7,17 @@ import { givenOn } from '../../layer/grades/cell.ts';
 import { gradesOf } from '../../layer/grades/for-class.ts';
 import { overallForStudents } from '../../layer/grades/overall.ts';
 import { openHandouts } from '../../layer/handouts.ts';
+import { feedbackReply } from '../../layer/student-page/feedback.ts';
 import { pageReply } from '../../layer/student-page/page.ts';
 import { gradesOnPage } from '../../layer/student-page/student-grades.ts';
+import { workReply } from '../../layer/student-page/work.ts';
 import { openStudents } from '../../layer/students.ts';
+import { packedMath } from '../../tests/helpers/student-math.js';
 import { ask, makeDatabase } from '../throwaway.mjs';
 import { server } from './server.mjs';
 import { openPage } from './student-app.mjs';
 import { addClass, addTeacher, change, deviceFor, fields } from './world.mjs';
-import { workApp } from './work-app.mjs';
+import { handIn, workApp } from './work-app.mjs';
 
 let stop = () => {};
 before(() => void (stop = makeDatabase()));
@@ -66,7 +69,7 @@ async function open(settings = {}) {
     assert.deepEqual(preview, { ...page, ...told });
     return page;
   };
-  return { mine, press, add, mark, giveBack, read };
+  return { mine, press, add, mark, giveBack, read, phone };
 }
 /** The two facts as the database itself writes them, before the page's server takes anything out. */
 async function factsWritten(student, work) {
@@ -252,5 +255,83 @@ test('a level for the whole work shows beside a comment left from before, and st
       teachers.of.work.find(({ id }) => id === both),
     ).kind,
     'none',
+  );
+});
+
+/** A piece as the student's page draws it, from what it is sent. */
+async function drawn(id, page, work, feedback) {
+  const { StudentData, StudentView } = await packedMath();
+  const mine = StudentData.fromServer(page);
+  StudentData.use(mine);
+  const view = StudentView.fromPage(page, mine, work, feedback, null);
+  return JSON.parse(JSON.stringify(view.work.find(each => each.id === id)));
+}
+
+test('with no comment, a level for the whole work left out still leaves the Mark Up, the reflection and the revision', async () => {
+  const { mine, press, add, mark, read, phone } = await open({ reflect: true, sendWork: true });
+  const { competency } = mine;
+  const work = await add('Talk', { takes: ['photos'], showsMarkup: true });
+  const device = await deviceOn(mine);
+  const note = async (sent, text) => {
+    device.markups.save(mine.id, sent, [{ id: randomUUID(), put: { type: 'note', x: 0.5, y: 0.5, text } }]);
+    await device.app.send();
+  };
+  /** A level for the whole work, returned, from the same device as the revision is asked for on. */
+  const graded = async level => {
+    device.app.give({ student: mine.ada, work, ...on(level) });
+    device.returns.give(mine.id, work, [mine.ada]);
+    await device.app.send();
+  };
+  await note(await handIn(device, mine, { student: mine.ada, work }), 'Which one?');
+  await graded(2);
+  const reflection = { makes_sense: 'yes', plan: 'Label each part.' };
+  assert.equal((await phone('reflect', { assessment_id: work, reflection })).ok, true);
+  await device.app.send();
+  device.returns.revise(mine.id, { student: mine.ada, work }, { whatToFix: 'Labels', reviseBy: null, criteria: [] });
+  await device.app.send();
+  await note(await handIn(device, mine, { student: mine.ada, work, version: 2 }), 'Better.');
+  await graded(3);
+  const look = async () => {
+    const [page, sent, feedback] = [await read(), await phone('work'), await phone('feedback')];
+    const [parts, whose] = [await deviceOn(mine), { classId: mine.id, student: mine.ada }];
+    const theirs = await drawn(work, page, sent, feedback);
+    const preview = await drawn(work, pageReply(parts, whose), workReply(parts, whose), feedbackReply(parts, whose));
+    // What the student said of it is not told to a teacher's preview.
+    const has = ({ kind, feedbackOnly, result, marks, revision }) => [
+      ...[kind, feedbackOnly, result.kind, marks && marks.notes],
+      revision && revision.state,
+    ];
+    assert.deepEqual(has(preview), has(theirs));
+    return { grade: piece(page, work).grade, has: has(theirs), plan: theirs.reflection?.plan ?? null };
+  };
+  const before = await look();
+  assert.deepEqual([before.grade.value, before.has[0], before.has[2]], [3, 'back', 'level']);
+  assert.ok(before.has[3] > 0 && before.has[4] === 'returned');
+  assert.equal(before.plan, reflection.plan);
+
+  // Made about a competency: no level is told, and all the rest stays.
+  await press(fields('assessment', work, { competencies: [competency] }));
+  const after = await look();
+  assert.deepEqual(after.grade, { v: 1, value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: [] });
+  assert.deepEqual(after.has, [after.has[0], true, 'none', before.has[3], 'returned']);
+  assert.notEqual(after.has[0], 'back');
+  assert.equal(after.plan, reflection.plan);
+
+  // Missing hides it, as it did, and so does Take Back.
+  await mark(work, { part: 'status', put: 'missing' });
+  assert.equal((await look()).grade, null);
+  await mark(work, { part: 'status', put: null });
+  await press([{ student: mine.ada, work, part: 'return', put: false }]);
+  const taken = await look();
+  assert.deepEqual([taken.grade, taken.has[3], taken.plan], [null, null, null]);
+
+  // Work with nothing given, and work whose level is a Draft, are sent no grade at all.
+  const [never, draft] = [await add('Never', { competencies: [competency] }), await add('Draft')];
+  await mark(draft, on(4));
+  await press(fields('assessment', draft, { competencies: [competency] }));
+  const page = await read();
+  assert.deepEqual(
+    [piece(page, never).grade, piece(page, draft).grade, piece(page, draft).previous],
+    [null, null, null],
   );
 });
