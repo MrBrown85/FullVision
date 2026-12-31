@@ -4,6 +4,7 @@
    (docs/plans/audio-submissions-plan.md, slice A2; artboards 15 and 16).
    Text reaches the page only through esc. Nothing here keeps state. */
 import { esc } from '../shared/html.ts';
+import { countOf } from '../shared/plain-values.ts';
 
 export const RecUi = (function () {
   'use strict';
@@ -165,10 +166,6 @@ export const RecUi = (function () {
     return m ? String(m.name).split(' ')[0] : 'Someone';
   }
 
-  function plural(n: number, one: string, many: string) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function M() {
     return window.RecordingModel;
   }
@@ -202,7 +199,7 @@ export const RecUi = (function () {
     bars: bars,
     day: day,
     who: who,
-    plural: plural,
+    plural: countOf,
     M: M,
     X: X,
     fmt: fmt,

@@ -7,18 +7,15 @@
    lose its place on a turn. That slides the tab bar up and shows a strip
    under it, so whenever the page is found scrolled and no field is being
    typed in, it goes back to the top. */
+import { isTyping } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
 
   function _pinPage() {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    function typing() {
-      const a = document.activeElement;
-      return a instanceof HTMLElement && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
-    }
     function settle() {
-      if ((window.scrollY || window.scrollX) && !typing()) window.scrollTo(0, 0);
+      if ((window.scrollY || window.scrollX) && !isTyping()) window.scrollTo(0, 0);
     }
     window.addEventListener('scroll', settle, { passive: true });
     window.addEventListener('pageshow', settle);

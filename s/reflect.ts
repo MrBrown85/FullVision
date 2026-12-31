@@ -23,6 +23,7 @@
    or another class). A reply of the wrong kind says it couldn't reach
    FullVision; nothing is left stuck. */
 import { esc } from '../shared/html.ts';
+import { attributesOf } from '../shared/page-helpers.ts';
 
 /** The four boxes a reflection holds words in. */
 type RflField = 'plan' | 'went' | 'question' | 'follow';
@@ -32,7 +33,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  let S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
+  let S: StudentPageState; // the page's state (student.js); set by share() before any use
   const LIMIT = 1000;
   const NETWORK = 'FullVision could not be reached. Check the internet connection and try again.';
 
@@ -522,9 +523,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
 
   function onClick(act: string, el: Element | null) {
     if (!S) return;
-    const attr = function (n: string) {
-      return (el && el.getAttribute && el.getAttribute(n)) || '';
-    };
+    const attr = attributesOf(el);
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
       S.reflect = null;
       return;

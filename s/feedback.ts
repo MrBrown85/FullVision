@@ -39,13 +39,14 @@
    class, and View Work must still be open on the same piece, for the
    same student, from the same ask. */
 import { FbRubric } from './fb-rubric.ts';
+import { fetchPicture } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  let S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
+  let S: StudentPageState; // the page's state (student.js); set by share() before any use
   let asked = 0; // each fetch of a piece's pages, so an older answer never draws over a newer one
   let answerFn = null as
     ((route: string, body: FbBody | undefined | null) => StudentRouteReply | Promise<StudentRouteReply>) | null; // tests answer the routes themselves, to hold or fail them
@@ -719,17 +720,6 @@ import { FbRubric } from './fb-rubric.ts';
     urls = [];
   }
   // One page's picture from its link, or null. The link carries its own key: nothing else is sent.
-  function picture(url: string): Promise<Blob | null> {
-    if (typeof fetch !== 'function') return Promise.resolve(null);
-    return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
-      function (res) {
-        return res && res.ok ? res.blob() : null;
-      },
-      function () {
-        return null;
-      },
-    );
-  }
   function loadRevisionPages(state: StudentPageState, student: string) {
     const f = ownFeedback(state);
     if (!f) return Promise.resolve();
@@ -779,7 +769,7 @@ import { FbRubric } from './fb-rubric.ts';
           return StudentPage.whileCurrent(
             Promise.all(
               pick.map(function (x) {
-                return picture(x.thumb_url as string);
+                return fetchPicture(x.thumb_url as string);
               }),
             ),
           ).then(function (blobs) {
@@ -999,7 +989,7 @@ import { FbRubric } from './fb-rubric.ts';
     if (S && S.demo) return Promise.resolve(pages);
     return Promise.all(
       pages.map(function (pg) {
-        return /^https:\/\//.test(pg.url) ? picture(pg.url) : Promise.resolve(null);
+        return /^https:\/\//.test(pg.url) ? fetchPicture(pg.url) : Promise.resolve(null);
       }),
     ).then(function (blobs) {
       const out: FbShownPage[] = [];

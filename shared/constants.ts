@@ -1,4 +1,5 @@
 // @ts-check
+import { ENGLISH_COURSE_TAGS } from './english-courses.ts';
 import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
 import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, USUAL, valueOf } from '../layer/grades/scale.ts';
 import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
@@ -243,35 +244,7 @@ export function isCompletionScored(assessment: AssessmentFields | null | undefin
    the class's linked courses (curriculumTags), not its name; DIBELS work a
    class already has keeps working whatever it's linked to.
    tests/dibels-offered.test.js checks the list against the bank. */
-export const DIBELS_COURSE_TAGS = [
-  'SS8',
-  'ELA8',
-  'ELA9',
-  'COMP10',
-  'CW10',
-  'EFPLS10',
-  'EFPNM10',
-  'EFPSL10',
-  'EFPW10',
-  'LS10',
-  'NM10',
-  'SL10',
-  'COMP11',
-  'CW11',
-  'EFPLSNM11',
-  'EFPLSSL11',
-  'EFPLSW11',
-  'LS11',
-  'NMED11',
-  'SPKN11',
-  'COMP12',
-  'CW12',
-  'EFP12',
-  'ES12',
-  'LS12',
-  'NMED12',
-  'SPKN12',
-];
+export const DIBELS_COURSE_TAGS = ['SS8', ...ENGLISH_COURSE_TAGS];
 export function courseOffersDibels(course: { curriculumTags?: unknown[] } | null | undefined): boolean {
   const tags = (course && course.curriculumTags) || [];
   return tags.some(function (t) {

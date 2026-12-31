@@ -22,6 +22,7 @@
  * phone and the student page (which loads neither constants.js nor
  * calc.js), so it depends on nothing.
  */
+import { ENGLISH_COURSE_TAGS } from './english-courses.ts';
 export const RubricScale = (function () {
   'use strict';
 
@@ -330,32 +331,7 @@ export const RubricScale = (function () {
      bank, grades 8 to 12 (Humanities 8 is ELA 8 + SS 8). Columns of one's
      own are offered everywhere. */
   const COURSE_TAGS = [
-    'ELA8',
-    'ELA9',
-    'COMP10',
-    'CW10',
-    'EFPLS10',
-    'EFPNM10',
-    'EFPSL10',
-    'EFPW10',
-    'LS10',
-    'NM10',
-    'SL10',
-    'COMP11',
-    'CW11',
-    'EFPLSNM11',
-    'EFPLSSL11',
-    'EFPLSW11',
-    'LS11',
-    'NMED11',
-    'SPKN11',
-    'COMP12',
-    'CW12',
-    'EFP12',
-    'ES12',
-    'LS12',
-    'NMED12',
-    'SPKN12',
+    ...ENGLISH_COURSE_TAGS,
     'SS8',
     'SS9',
     'SS10',

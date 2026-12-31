@@ -280,8 +280,8 @@ export function switchTab(tab: string | undefined) {
   const isSignIn = tab === 'signin';
   (document.getElementById('tab-signin') as HTMLElement).classList.toggle('active', isSignIn);
   (document.getElementById('tab-signup') as HTMLElement).classList.toggle('active', !isSignIn);
-  (document.getElementById('tab-signin') as HTMLElement).setAttribute('aria-selected', isSignIn as unknown as string);
-  (document.getElementById('tab-signup') as HTMLElement).setAttribute('aria-selected', !isSignIn as unknown as string);
+  (document.getElementById('tab-signin') as HTMLElement).setAttribute('aria-selected', String(isSignIn));
+  (document.getElementById('tab-signup') as HTMLElement).setAttribute('aria-selected', String(!isSignIn));
   (document.getElementById('form-signin') as HTMLElement).hidden = !isSignIn;
   (document.getElementById('form-signup') as HTMLElement).hidden = isSignIn;
   hideMessages();

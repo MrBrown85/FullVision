@@ -35,7 +35,7 @@ export const knowsSensitive = (): boolean => Boolean(window.BANK_SETS);
 
 /** The engine's own type for a context is looser than what context() is inferred to give. */
 export const contextOf = (facts: CbFacts, picks: CbPicks): CbCtx => CommentBank.context(facts, picks);
-const bank = () => window.COMMENT_BANK as unknown as CbBank; // the file's own type is each sentence's, one by one
+const bank = () => window.COMMENT_BANK as CbBank; // the file's own type is each sentence's, one by one
 export const bankSentences = (): CbSentence[] => bank().sentences;
 /** Sentences a saved comment may still hold. They are never offered. */
 export const retiredSentences = (): CbSentence[] => bank().retired || [];

@@ -44,13 +44,14 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { reactionWord } from '../shared/bulletin-reactions.ts';
 import { StudentBulletinsDemo } from './bulletins-demo.ts';
+import { hasKey } from '../shared/plain-values.ts';
 
 (function () {
   'use strict';
   /* In bulletins-demo.js (moved 2026-12-06). */
   const demoAnswer = StudentBulletinsDemo.demoAnswer;
   const demoFile = StudentBulletinsDemo.demoFile;
-  StudentBulletinsDemo.configure({ has: has });
+  StudentBulletinsDemo.configure({ has: hasKey });
 
   const w = window as unknown as SBulletinsWindow;
   const SP = w.StudentPage;
@@ -65,8 +66,8 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
   const SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
   const UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
-  let S: SBulletinsPageState = null as unknown as SBulletinsPageState; // the page's state (student.js)
-  let B: SBulletinHeld = null as unknown as SBulletinHeld; // what is held for the class open; see blank()
+  let S: SBulletinsPageState; // the page's state (student.js)
+  let B: SBulletinHeld; // what is held for the class open; see blank()
   let asked = 0; // each `bulletins` ask, so an older answer never replaces a newer one
   /* An answer that came after its class was drawn (the one-second wait was over): the bar is not
      changed while the class is open (the tab would move under the student's finger), and the answer
@@ -88,9 +89,6 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins');
-  }
-  function has(map: object, key: unknown): key is string {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
 
   /* What is held for one student's class: state '' (asking), 'ok' or
@@ -223,7 +221,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     if (!forThis(student)) return;
     if (!(res && res.ok === true && Array.isArray(res.bulletins))) {
       const e = errorOf(res);
-      if (has(SESSION_OVER, e) && S.page && S.screen === 'assignments' && typeof SP.sessionRefused === 'function') {
+      if (hasKey(SESSION_OVER, e) && S.page && S.screen === 'assignments' && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -244,10 +242,10 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     const wanted = {} as Record<string, SBulletin>;
     list.forEach(function (b) {
       if (!b.seen_at) B.fresh[b.id] = true;
-      b.seen = !!b.seen_at || has(B.told, b.id);
-      b.fresh = has(B.fresh, b.id);
+      b.seen = !!b.seen_at || hasKey(B.told, b.id);
+      b.fresh = hasKey(B.fresh, b.id);
       b.server = b.reaction;
-      if (has(B.want, b.id)) b.reaction = B.want[b.id];
+      if (hasKey(B.want, b.id)) b.reaction = B.want[b.id];
       wanted[b.id] = b;
     });
     // A Seen to send again for a bulletin gone (deleted) or seen by now is let go.
@@ -377,7 +375,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       unseen: function () {
         return held.list
           .filter(function (b) {
-            return !b.seen_at && !has(held.told, b.id);
+            return !b.seen_at && !hasKey(held.told, b.id);
           })
           .map(function (b) {
             return b.id;
@@ -417,7 +415,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
       if (B !== held) return;
       if (res && res.ok === true) return;
       const e = errorOf(res);
-      if (has(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
+      if (hasKey(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -475,7 +473,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     const b = B.list.filter(function (x) {
       return x.id === id && x.kind === 'reminder' && x.pinned;
     })[0];
-    if (!b || has(pinsDone(), id)) return;
+    if (!b || hasKey(pinsDone(), id)) return;
     keepPinDone(id);
     const bar = el.closest ? el.closest('.sp-bulletin-pinbar') : null;
     const feed = function () {
@@ -548,7 +546,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
 
   function sendReaction(id: string) {
     const held = B;
-    if (!held || !has(held.want, id) || held.sending['r:' + id]) return;
+    if (!held || !hasKey(held.want, id) || held.sending['r:' + id]) return;
     const word = held.want[id];
     held.sending['r:' + id] = true;
     askRoute('bulletin-react', { bulletin_id: id, word: word }, held.student).then(function (res) {
@@ -570,7 +568,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
         return;
       }
       const e = errorOf(res);
-      if (has(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
+      if (hasKey(SESSION_OVER, e) && S && S.page && typeof SP.sessionRefused === 'function') {
         SP.sessionRefused({ ok: false, error: e });
         return;
       }
@@ -775,7 +773,7 @@ import { StudentBulletinsDemo } from './bulletins-demo.ts';
     const done = pinsDone();
     return {
       list: B.list.map(function (b) {
-        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id), pin_done: has(done, b.id) });
+        return Object.assign({}, b, { glide: !!drawn && !hasKey(drawn, b.id), pin_done: hasKey(done, b.id) });
       }),
       pictures: B.pictures,
       now: Date.now(),

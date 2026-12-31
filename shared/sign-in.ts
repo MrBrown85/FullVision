@@ -106,6 +106,9 @@ export function showRestoreAccountPrompt(deletionDate: string) {
   });
 }
 
+/* The page's Supabase client, as this file uses it. */
+const signInClient = () => getSupabase() as unknown as SignInClient;
+
 /* The app reads the teacher's name from user_metadata.display_name, which the
  * sign-up form sets. Google fills full_name and name instead, so copy the
  * name across once after a Google sign-in. Returns the user, updated when the
@@ -114,7 +117,7 @@ export async function ensureDisplayName(user: SignInUser | null) {
   const meta = (user && user.user_metadata) || {};
   if (meta.display_name) return user;
   const name = meta.full_name || meta.name;
-  const sb = getSupabase() as unknown as SignInClient;
+  const sb = signInClient();
   if (!name || !sb) return user;
   try {
     const res = await sb.auth.updateUser({ data: { display_name: name } });
@@ -149,7 +152,7 @@ export async function promptRestoreAccount(
   ask: (deletionDate: string) => Promise<unknown> = showRestoreAccountPrompt,
 ) {
   if (getPortal(user as SignInUser | null) !== 'teacher') return true;
-  const sb = getSupabase() as unknown as SignInClient;
+  const sb = signInClient();
   if (!sb) return true;
 
   const bootRes = await sb.rpc('bootstrap_teacher', {
@@ -258,7 +261,7 @@ export function startCheckInbox(opts: {
   if (opts.justSent) cooldown(RESEND_WAIT_SECONDS);
 
   let sub: { unsubscribe(): void } | null = null;
-  const sb = getSupabase() as unknown as SignInClient;
+  const sb = signInClient();
   if (sb) {
     sub = sb.auth.onAuthStateChange(function (event, session) {
       if (event === 'SIGNED_IN' && session) opts.onSignedIn(session.user);

@@ -738,7 +738,7 @@ export const PhotoShrink = (function () {
         img: {
           width: raw.width,
           height: raw.height,
-          source: raw as unknown as CanvasImageSource,
+          source: raw as CanvasImageSource,
           close: function () {
             if (typeof raw.close === 'function') raw.close();
           },

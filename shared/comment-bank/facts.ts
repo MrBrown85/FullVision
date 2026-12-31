@@ -28,9 +28,9 @@ function _dayOf(v: unknown) {
 
 /* The student's own words. */
 function _voiceOf(entries: unknown[]): CbVoice {
-  const prof = (entries.length
-    ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0])
-    : null) as unknown as CbProfile | null;
+  const prof = (
+    entries.length ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0]) : null
+  ) as CbProfile | null;
   const about = prof && prof.about;
   const checkin = prof && prof.checkin;
   const aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';

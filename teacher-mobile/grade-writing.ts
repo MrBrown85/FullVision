@@ -17,6 +17,7 @@ import { type OpenedWriting, openWriting, type WritingLine } from '../data-api/w
 import { BuildFlags } from '../shared/build-flags.ts';
 import { cellOf, studentAt } from './grade-shared.ts';
 import type { WcSheet } from './grade-writing-comments.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 type WrDoc = NonNullable<Parameters<typeof WritingHtml.toHTML>[0]>;
 
@@ -53,10 +54,6 @@ export function docOf({ blocks }: OpenedWriting): WrDoc {
 export const MGradeWriting = (function () {
   'use strict';
 
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
-
   function esc(s: string) {
     return window.WritingHtml.esc(s);
   }
@@ -70,7 +67,7 @@ export const MGradeWriting = (function () {
   // Of what the card is handed, only whose it is and on what: the rest is read through the door.
   function oneHtml(cid: string, sub: FvWorkSubmission | PhoneWorkAnswer | null | undefined) {
     if (window.MKeptFile && MKeptFile.has(sub)) return MKeptFile.html(cid, sub); // a kept .doc or Pages file
-    if (!on() || !sub || !sub.enrollment_id || !sub.assessment_id) return '';
+    if (!writingIsOn() || !sub || !sub.enrollment_id || !sub.assessment_id) return '';
     const cell = cellOf(cid, sub.enrollment_id, sub.assessment_id);
     if (!writingOf(cell)) return '';
     // "Ana Avila’s Writing", where a group sent two or more.
@@ -141,7 +138,7 @@ export const MGradeWriting = (function () {
 
   /** Every place on the page not yet filled.*/
   function fillAll(root: Document) {
-    if (!on() || !root || !root.querySelectorAll) return;
+    if (!writingIsOn() || !root || !root.querySelectorAll) return;
     root.querySelectorAll<HTMLElement>('.m-wr:not([data-drawn])').forEach(fill);
   }
 

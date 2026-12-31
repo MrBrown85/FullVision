@@ -17,6 +17,7 @@
    sends one import_json_restore through the outbox, keyed for idempotency,
    so it survives going offline and is applied once. Demo Mode keeps it on
    this device only. */
+import { textOf } from './plain-values.ts';
 
 /** A points score's own total: the first entry's that has one, or null for the piece's. */
 const ownTotalIn = (entries: { outOf?: string | number | null }[]): number | null =>
@@ -83,9 +84,6 @@ export const FVBackupRestore = (function () {
   }
   function obj<T>(v: T | null | undefined): T {
     return v && typeof v === 'object' && !Array.isArray(v) ? v : ({} as T);
-  }
-  function str(v: unknown): string {
-    return v == null ? '' : String(v);
   }
   function orNull<T>(v: T): T | null {
     return v == null || v === '' ? null : v;
@@ -246,7 +244,7 @@ export const FVBackupRestore = (function () {
   function restoredCourse(backup: BackupFile, cid: string, name: string | undefined): BackupCourseRow {
     const info = obj(backup.courseInfo);
     const config = obj(backup.config);
-    const method = str(config.calcMethod) || str(info.calcMethod) || 'average';
+    const method = textOf(config.calcMethod) || textOf(info.calcMethod) || 'average';
     const decay = [config.decayWeight, info.decayWeight]
       .map(function (v) {
         return v == null || v === '' ? NaN : Number(v);
@@ -256,10 +254,10 @@ export const FVBackupRestore = (function () {
       })[0];
     return {
       id: cid,
-      name: str(name).trim() || str(info.name).trim() || 'Restored Class',
-      description: str(info.description),
-      gradeLevel: str(info.gradeLevel),
-      color: HEX_COLOR_RE.test(str(info.color)) ? info.color : '',
+      name: textOf(name).trim() || textOf(info.name).trim() || 'Restored Class',
+      description: textOf(info.description),
+      gradeLevel: textOf(info.gradeLevel),
+      color: HEX_COLOR_RE.test(textOf(info.color)) ? info.color : '',
       archived: false,
       displayOrder: 0,
       gradingSystem:
@@ -270,7 +268,7 @@ export const FVBackupRestore = (function () {
       decayWeight: decay != null ? decay : 0.65,
       timezone: info.timezone || 'America/Vancouver',
       lateWorkPolicy: info.lateWorkPolicy || null,
-      block: str(info.block).trim().slice(0, 24),
+      block: textOf(info.block).trim().slice(0, 24),
       curriculumTags: arr(info.curriculumTags).slice(),
     };
   }
@@ -362,7 +360,7 @@ export const FVBackupRestore = (function () {
       p.categories.push({
         id: c.id,
         course_id: cid,
-        name: str(c.name),
+        name: textOf(c.name),
         weight: Math.min(100, Math.max(0, num(c.weight, 0))),
         display_order: num(c.displayOrder, i),
         calc_mode: (c.calcMode || c.calc_mode) === 'percent' ? 'percent' : 'points',
@@ -377,7 +375,7 @@ export const FVBackupRestore = (function () {
       p.subjects.push({
         id: s.id,
         course_id: cid,
-        name: str(s.name),
+        name: textOf(s.name),
         display_order: num(s.sortOrder != null ? s.sortOrder : s.displayOrder, i),
         color: orNull(s.color),
       });
@@ -389,8 +387,8 @@ export const FVBackupRestore = (function () {
       p.competency_groups.push({
         id: g.id,
         course_id: cid,
-        name: str(g.name),
-        color: HEX_COLOR_RE.test(str(g.color)) ? g.color : null,
+        name: textOf(g.name),
+        color: HEX_COLOR_RE.test(textOf(g.color)) ? g.color : null,
         display_order: num(g.sortOrder != null ? g.sortOrder : g.displayOrder, i),
         counts_as_one: g.countsAsOne !== false,
       });
@@ -418,7 +416,7 @@ export const FVBackupRestore = (function () {
         course_id: cid,
         subject_id: subjectIds[sec.subject as string] ? sec.subject : fallbackSubject,
         competency_group_id: groupIds[groupId as string] ? groupId : null,
-        name: str(sec.name),
+        name: textOf(sec.name),
         display_order: num(sec.sortOrder != null ? sec.sortOrder : sec.displayOrder, i),
         color: orNull(sec.color),
       });
@@ -429,9 +427,9 @@ export const FVBackupRestore = (function () {
           id: t.id,
           section_id: sec.id,
           code: orNull(t.code),
-          label: str(t.label || t.code || sec.name),
+          label: textOf(t.label || t.code || sec.name),
           i_can_text: orNull(t.text),
-          i_can_statements: arr(t.i_can_statements).map(str),
+          i_can_statements: arr(t.i_can_statements).map(textOf),
           source_text: orNull(t.source_text),
           bank_id: orNull(t.bank_id),
           display_order: num(t.sortOrder != null ? t.sortOrder : t.displayOrder, j),
@@ -446,7 +444,7 @@ export const FVBackupRestore = (function () {
       p.modules.push({
         id: m.id,
         course_id: cid,
-        name: str(m.name),
+        name: textOf(m.name),
         color: orNull(m.color),
         display_order: num(m.sortOrder, i),
       });
@@ -461,7 +459,7 @@ export const FVBackupRestore = (function () {
       p.rubrics.push({
         id: r.id,
         course_id: cid,
-        name: str(r.name || r.title),
+        name: textOf(r.name || r.title),
         style: (['advanced', 'single_point'] as (string | undefined)[]).indexOf(r.style) >= 0 ? r.style : 'standard',
       });
       // Its own level columns (2026111901_rubric_levels), only when it has them.
@@ -480,7 +478,7 @@ export const FVBackupRestore = (function () {
         p.criteria.push({
           id: c.id,
           rubric_id: r.id,
-          name: str(c.name || c.label),
+          name: textOf(c.name || c.label),
           level_4_descriptor: orNull(levels[4]),
           level_3_descriptor: orNull(levels[3]),
           level_2_descriptor: orNull(levels[2]),
@@ -507,7 +505,7 @@ export const FVBackupRestore = (function () {
             id: k.id,
             criterion_id: c.id,
             level: checkLevel,
-            label: str(k.label),
+            label: textOf(k.label),
             display_order: num(k.displayOrder, j),
           });
         });
@@ -525,22 +523,22 @@ export const FVBackupRestore = (function () {
       p.students.push({
         id: personId,
         match_id: s.originalPersonId || null,
-        first_name: str(s.firstName),
+        first_name: textOf(s.firstName),
         last_name: orNull(s.lastName),
         preferred_name: orNull(s.preferred),
         pronouns: orNull(s.pronouns),
-        student_number: orNull(str(s.studentNumber).trim()),
+        student_number: orNull(textOf(s.studentNumber).trim()),
         email: orNull(s.email),
-        date_of_birth: /^\d{4}-\d{2}-\d{2}/.test(str(s.dateOfBirth)) ? str(s.dateOfBirth).slice(0, 10) : null,
+        date_of_birth: /^\d{4}-\d{2}-\d{2}/.test(textOf(s.dateOfBirth)) ? textOf(s.dateOfBirth).slice(0, 10) : null,
       });
       p.enrollments.push({
         id: s.id,
         student_id: personId,
         course_id: cid,
-        designations: arr(s.designations).map(str),
+        designations: arr(s.designations).map(textOf),
         roster_position: num(s.rosterPosition, i + 1),
         is_flagged: !!(flags[s.id] || s.isFlagged),
-        enrolled_at: /^\d{4}-\d{2}-\d{2}/.test(str(s.enrolledDate)) ? str(s.enrolledDate).slice(0, 10) : null,
+        enrolled_at: /^\d{4}-\d{2}-\d{2}/.test(textOf(s.enrolledDate)) ? textOf(s.enrolledDate).slice(0, 10) : null,
       });
     });
 
@@ -557,7 +555,7 @@ export const FVBackupRestore = (function () {
         id: a.id,
         course_id: cid,
         category_id: categoryIds[categoryId as string] ? categoryId : null,
-        title: str(a.title),
+        title: textOf(a.title),
         description: orNull(a.description),
         date_assigned: orNull(a.date || a.assigned_at),
         due_date: orNull(a.dueDate || a.due_date),
@@ -614,8 +612,8 @@ export const FVBackupRestore = (function () {
       let comment = '';
       let reportNote = '';
       entries.forEach(function (e) {
-        if (!comment && e.note) comment = str(e.note);
-        if (!reportNote && e.reportNote) reportNote = str(e.reportNote).trim().slice(0, 300);
+        if (!comment && e.note) comment = textOf(e.note);
+        if (!reportNote && e.reportNote) reportNote = textOf(e.reportNote).trim().slice(0, 300);
         const value = e.score == null || e.score === '' ? null : Number(e.score);
         if (isPoints) {
           if (cellValue == null && value != null && isFinite(value)) cellValue = value;
@@ -674,13 +672,13 @@ export const FVBackupRestore = (function () {
     });
 
     Object.keys(obj(backup.notes)).forEach(function (sid) {
-      const body = str((backup.notes as NonNullable<BackupFile['notes']>)[sid]).trim();
+      const body = textOf((backup.notes as NonNullable<BackupFile['notes']>)[sid]).trim();
       if (enrollmentIds[sid] && body) p.notes.push({ enrollment_id: sid, body: body });
     });
     Object.keys(obj(backup.goals)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       Object.keys(obj((backup.goals as NonNullable<BackupFile['goals']>)[sid])).forEach(function (sectionId) {
-        const body = str((backup.goals as NonNullable<BackupFile['goals']>)[sid][sectionId]).trim();
+        const body = textOf((backup.goals as NonNullable<BackupFile['goals']>)[sid][sectionId]).trim();
         if (sectionIds[sectionId] && body) p.goals.push({ enrollment_id: sid, section_id: sectionId, body: body });
       });
     });
@@ -694,7 +692,7 @@ export const FVBackupRestore = (function () {
           p.reflections.push({
             enrollment_id: sid,
             section_id: sectionId,
-            body: str(r.text),
+            body: textOf(r.text),
             confidence: confidence >= 1 && confidence <= 5 ? Math.floor(confidence) : null,
           });
         },
@@ -716,7 +714,7 @@ export const FVBackupRestore = (function () {
     });
     const labels: Record<string, boolean> = {};
     arr(backup.customTags).forEach(function (label) {
-      label = str(label).trim();
+      label = textOf(label).trim();
       if (label && !labels[label]) {
         labels[label] = true;
         p.custom_tags.push({ course_id: cid, label: label });
@@ -736,14 +734,14 @@ export const FVBackupRestore = (function () {
           row = observations[ob.id] = {
             id: ob.id,
             course_id: cid,
-            body: str(ob.text),
+            body: textOf(ob.text),
             sentiment: SENTIMENTS.indexOf(ob.sentiment) >= 0 ? ob.sentiment : null,
             context_type: orNull(ob.context),
             assessment_id: assessmentsById[ctx.assessmentId as string] ? ctx.assessmentId : null,
             created_at: orNull(ob.created),
-            dims: arr(ob.dims).map(str),
+            dims: arr(ob.dims).map(textOf),
             level: level14(ob.level),
-            template_id: UUID_RE.test(str(ob.templateId)) ? ob.templateId : null,
+            template_id: UUID_RE.test(textOf(ob.templateId)) ? ob.templateId : null,
             enrollment_ids: [],
             tag_ids: tagIds[ob.competencyId as string] ? [ob.competencyId] : [],
           };
@@ -762,14 +760,14 @@ export const FVBackupRestore = (function () {
       arr((backup.observations as NonNullable<BackupFile['observations']>)[sid]).forEach(function (ob) {
         if (!ob || !observations[ob.id]) return;
         arr(ob.followUps).forEach(function (f) {
-          if (!f || !UUID_RE.test(str(f.id)) || followUpsSent[f.id]) return;
+          if (!f || !UUID_RE.test(textOf(f.id)) || followUpsSent[f.id]) return;
           const kind = FOLLOW_UP_KINDS.indexOf(f.kind) >= 0 ? f.kind : null;
-          if (!kind && !str(f.text).trim()) return;
+          if (!kind && !textOf(f.text).trim()) return;
           followUpsSent[f.id] = true;
           p.observations.push({
             id: f.id,
             course_id: cid,
-            body: str(f.text),
+            body: textOf(f.text),
             created_at: orNull(f.created),
             dims: [],
             enrollment_ids: [],
@@ -795,7 +793,7 @@ export const FVBackupRestore = (function () {
           if (v >= 1 && v <= 5 && Math.floor(v) === v) habits[k] = v;
         });
         let basis = REPORTING_BASES.indexOf(t.reportingBasis) >= 0 ? t.reportingBasis : 'grade';
-        const deadline = /^\d{4}-\d{2}-\d{2}/.test(str(t.ieDeadline)) ? str(t.ieDeadline).slice(0, 10) : null;
+        const deadline = /^\d{4}-\d{2}-\d{2}/.test(textOf(t.ieDeadline)) ? textOf(t.ieDeadline).slice(0, 10) : null;
         if (basis === 'ie' && !deadline) basis = 'grade';
         const row = {
           enrollment_id: sid,
@@ -803,7 +801,7 @@ export const FVBackupRestore = (function () {
           narrative_html: orNull(t.narrative),
           work_habits_rating: level14(t.workHabits),
           participation_rating: level14(t.participation),
-          social_traits: arr(t.socialTraits).map(str),
+          social_traits: arr(t.socialTraits).map(textOf),
           habits: habits,
           approved_at: orNull(t.approvedAt),
           reporting_basis: basis,
@@ -875,7 +873,7 @@ export const FVBackupRestore = (function () {
     // Each student's own record id, kept for the server to match on.
     const withOriginals = Object.assign({}, backup, {
       students: arr(backup.students).map(function (s) {
-        return Object.assign({}, s, { originalPersonId: s && UUID_RE.test(str(s.personId)) ? s.personId : null });
+        return Object.assign({}, s, { originalPersonId: s && UUID_RE.test(textOf(s.personId)) ? s.personId : null });
       }),
     });
     const remap = remapBackup(withOriginals, opts.makeId!);

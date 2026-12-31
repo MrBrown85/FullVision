@@ -59,6 +59,8 @@ import {
   NOTHING_UPCOMING,
 } from './page-to-do.ts';
 import { StudentPageWork } from './page-work.ts';
+import { attributesOf } from '../shared/page-helpers.ts';
+import { cssSafe, dateInWords, hasKey, pagesInWords } from '../shared/plain-values.ts';
 
 export const StudentPageView = (function () {
   'use strict';
@@ -75,19 +77,12 @@ export const StudentPageView = (function () {
   const workOpen = StudentPageWork.workOpen;
   const workPiece = StudentPageWork.workPiece;
   StudentPageWork.configure({ feedbackPiece: feedbackPiece, pieceIn: pieceIn, reflectButtonHtml: reflectButtonHtml });
-  StudentPageReflections.configure({ fmtDate: fmtDate, pieceIn: pieceIn });
+  StudentPageReflections.configure({ fmtDate: dateInWords, pieceIn: pieceIn });
 
   const SEP = ' · ';
   const DAY: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
   const DUE_DAY: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' };
   const WAITING = 'Loading Page…';
-
-  // A date as the student page shows it: a day (YYYY-MM-DD) at noon, so no time zone moves it.
-  function fmtDate(iso: string | null | undefined, opts: Intl.DateTimeFormatOptions) {
-    if (!iso) return '';
-    const t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
-  }
 
   // "Block A", as the class's name shows it.
   function blockLabel(block: unknown) {
@@ -103,7 +98,7 @@ export const StudentPageView = (function () {
   /* What one row says, from one piece of the view (`of`, the view, for its today):
      { kind, title, sub, result, unseen, dot }. */
   function rowView(p: SvPiece, of: SvView) {
-    const due = p.dueDate ? 'Due ' + fmtDate(p.dueDate, DUE_DAY) : p.date ? fmtDate(p.date, DAY) : '';
+    const due = p.dueDate ? 'Due ' + dateInWords(p.dueDate, DUE_DAY) : p.date ? dateInWords(p.date, DAY) : '';
     const view: SvRowLine = {
       kind: p.kind,
       title: p.title,
@@ -113,7 +108,7 @@ export const StudentPageView = (function () {
     // A revision asked for (S11-F2): "Needs Revision · due Nov 10" (the board's).
     if (p.kind === 'revise') {
       const by = p.revision && p.revision.reviseBy;
-      view.sub = ['Needs Revision', by ? 'due ' + fmtDate(by, DAY) : ''].filter(Boolean).join(SEP);
+      view.sub = ['Needs Revision', by ? 'due ' + dateInWords(by, DAY) : ''].filter(Boolean).join(SEP);
       return view;
     }
     if (p.kind === 'missing' || p.kind === 'excused') {
@@ -124,7 +119,7 @@ export const StudentPageView = (function () {
     if (p.kind === 'sent') {
       const sent = (p.send && p.send.sent) || ({} as Partial<NonNullable<SvSend['sent']>>);
       const at = sent.at || (p.group && p.group.sentAt) || '';
-      view.sub = [at ? 'Handed In ' + fmtDate(at, DAY) : 'Handed In', p.late ? 'Late' : '', photosWord(sent.pages)]
+      view.sub = [at ? 'Handed In ' + dateInWords(at, DAY) : 'Handed In', p.late ? 'Late' : '', photosWord(sent.pages)]
         .filter(Boolean)
         .join(SEP);
       return view;
@@ -140,7 +135,7 @@ export const StudentPageView = (function () {
       return view;
     }
     const bits = [
-      (p.updated ? 'Updated ' : 'Returned ') + fmtDate(p.updated ? p.updatedAt || p.returnedAt : p.returnedAt, DAY),
+      (p.updated ? 'Updated ' : 'Returned ') + dateInWords(p.updated ? p.updatedAt || p.returnedAt : p.returnedAt, DAY),
     ];
     if (p.result.kind === 'level' && p.result.word) bits.push(p.result.word);
     view.result = p.result.text || '';
@@ -222,8 +217,8 @@ export const StudentPageView = (function () {
     if (p.kind === 'sent') return handedAt(sentOn(p));
     if ((p.kind !== 'due' && p.kind !== 'missing') || !p.dueDate) return '';
     const n = daysFrom(p.dueDate, todayOf(view));
-    if (n != null && n < 0) return 'Was due ' + fmtDate(p.dueDate, DAY);
-    return p.kind === 'missing' ? 'Due ' + fmtDate(p.dueDate, DAY) : fmtDate(p.dueDate, DUE_DAY);
+    if (n != null && n < 0) return 'Was due ' + dateInWords(p.dueDate, DAY);
+    return p.kind === 'missing' ? 'Due ' + dateInWords(p.dueDate, DAY) : dateInWords(p.dueDate, DUE_DAY);
   }
 
   /* Work still to do, by its due date (Colin, 2026-11-17: students could not
@@ -250,8 +245,8 @@ export const StudentPageView = (function () {
   function handedAt(at: string) {
     if (!at) return '';
     const t = new Date(at);
-    if (isNaN(t.getTime()) || String(at).length <= 10) return fmtDate(at, DAY);
-    return fmtDate(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
+    if (isNaN(t.getTime()) || String(at).length <= 10) return dateInWords(at, DAY);
+    return dateInWords(at, DAY) + ', ' + t.toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' });
   }
   // "Handed In Nov 12, 3:41 p.m." (My Learning's row).
   function sentAt(at: string) {
@@ -267,21 +262,21 @@ export const StudentPageView = (function () {
   function statusOf(p: SvPiece, view: SvView) {
     // A returned grade changed since the student last looked says when (the board's "Updated Nov 12").
     if (p.kind === 'back' && p.updated)
-      return { kind: 'updated', word: 'Updated ' + fmtDate(p.updatedAt || p.returnedAt, DAY), icon: 'tick' };
-    if (p.kind === 'back') return { kind: 'back', word: 'Returned ' + fmtDate(p.returnedAt, DAY), icon: 'tick' };
+      return { kind: 'updated', word: 'Updated ' + dateInWords(p.updatedAt || p.returnedAt, DAY), icon: 'tick' };
+    if (p.kind === 'back') return { kind: 'back', word: 'Returned ' + dateInWords(p.returnedAt, DAY), icon: 'tick' };
     if (p.kind === 'missing') return { kind: 'missing', word: 'Missing', icon: 'alert' };
     // "Closed Nov 13" (the Closed Assignment board).
     if (isClosed(p))
       return {
         kind: 'closed',
-        word: (p.send as SvSend).closesOn ? 'Closed ' + fmtDate((p.send as SvSend).closesOn, DAY) : 'Closed',
+        word: (p.send as SvSend).closesOn ? 'Closed ' + dateInWords((p.send as SvSend).closesOn, DAY) : 'Closed',
         icon: 'lock',
       };
     if (p.kind === 'due') return timeStatus(p, view);
     if (p.kind === 'revise') {
       // "Revise by Tue, Nov 10" (the Needs Revision board).
       const by = p.revision && p.revision.reviseBy;
-      return { kind: 'revise', word: by ? 'Revise by ' + fmtDate(by, DUE_DAY) : 'Needs Revision', icon: 'again' };
+      return { kind: 'revise', word: by ? 'Revise by ' + dateInWords(by, DUE_DAY) : 'Needs Revision', icon: 'again' };
     }
     if (p.kind === 'sent') return { kind: 'sent', word: 'Handed In', icon: 'tick' };
     return null;
@@ -317,7 +312,7 @@ export const StudentPageView = (function () {
       out.push(
         pillHtml(
           'closed',
-          (p.send as SvSend).closesOn ? 'Closed ' + fmtDate((p.send as SvSend).closesOn, DAY) : 'Closed',
+          (p.send as SvSend).closesOn ? 'Closed ' + dateInWords((p.send as SvSend).closesOn, DAY) : 'Closed',
           'lock',
         ),
       );
@@ -328,9 +323,6 @@ export const StudentPageView = (function () {
   }
 
   // An id as it may sit inside a selector's quotes.
-  function cssId(id: unknown) {
-    return String(id).replace(/["\\]/g, '');
-  }
 
   // A safe element id for a piece's heading.
   function domId(id: unknown) {
@@ -445,7 +437,7 @@ export const StudentPageView = (function () {
     const open = p.send && p.send.takes && p.send.open && !(p.send.sent && p.send.sent.pages);
     return (
       '<div class="sp-group"><p class="sp-group-sent">' +
-      esc([('Handed In ' + fmtDate(g.sentAt || '', DAY)).trim(), photosWord(g.pages)].filter(Boolean).join(SEP)) +
+      esc([('Handed In ' + dateInWords(g.sentAt || '', DAY)).trim(), photosWord(g.pages)].filter(Boolean).join(SEP)) +
       '</p><p class="sp-group-line">' +
       esc(size + '. ' + (g.youSent ? 'You handed in pages for the group.' : 'A group member handed it in.')) +
       '</p></div>' +
@@ -566,7 +558,7 @@ export const StudentPageView = (function () {
       '<figcaption><span class="sp-ba-label">' +
       esc(label) +
       '</span>' +
-      (sentAt ? '<span class="sp-ba-sent">' + esc('Handed In ' + fmtDate(sentAt, DAY)) + '</span>' : '') +
+      (sentAt ? '<span class="sp-ba-sent">' + esc('Handed In ' + dateInWords(sentAt, DAY)) + '</span>' : '') +
       '</figcaption></figure>'
     );
   }
@@ -607,7 +599,7 @@ export const StudentPageView = (function () {
   function compareHtml(view: SvView, p: SvPiece) {
     const r = p.revision as SvRevision;
     const b = r.before as NonNullable<SvRevision['before']>;
-    const sub = 'Revision returned ' + fmtDate(p.returnedAt, DAY);
+    const sub = 'Revision returned ' + dateInWords(p.returnedAt, DAY);
     /* The Compare Versions boards: one card with both versions, each row's
        level then and now and Your Result; what was asked and what the
        student did in one card under it. On a Chromebook the versions sit
@@ -679,10 +671,6 @@ export const StudentPageView = (function () {
     '<svg class="sp-res-icon sp-res-icon-book" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>';
   const FILE_WORDS: Record<string, string> = { html: 'Web Page', txt: 'Text File', epub: 'Book' };
 
-  function pagesWord(n: number | undefined) {
-    return n === 1 ? '1 page' : n + ' pages';
-  }
-
   function resourceRowHtml(p: SvPiece, r: SvResource) {
     const words = function (line: string) {
       return (
@@ -714,7 +702,7 @@ export const StudentPageView = (function () {
         esc(r.id) +
         '">' +
         RES_DOC +
-        words('Handout' + SEP + pagesWord(r.pages)) +
+        words('Handout' + SEP + pagesInWords(r.pages)) +
         RES_GO +
         '</button>'
       );
@@ -949,7 +937,7 @@ export const StudentPageView = (function () {
       '</button><div class="sp-work-words"><h1 class="sp-work-title" id="sp-handout-title" tabindex="-1">' +
       esc(r.title) +
       '</h1><p class="sp-fb-sub">' +
-      esc(n ? 'Page ' + (i + 1) + ' of ' + n : 'Handout' + SEP + pagesWord(r.pages)) +
+      esc(n ? 'Page ' + (i + 1) + ' of ' + n : 'Handout' + SEP + pagesInWords(r.pages)) +
       '</p></div>' +
       handoutOutButton(got, pages, !!ui.handoutMenu) +
       '</div>' +
@@ -1300,10 +1288,10 @@ export const StudentPageView = (function () {
   // When a piece came back, or when its revision is due: "Returned Nov 3".
   function feedbackSub(view: SvView, p: SvPiece) {
     if (p.kind === 'revise' && p.revision) {
-      return p.revision.reviseBy ? 'Revise by ' + fmtDate(p.revision.reviseBy, DUE_DAY) : 'Needs Revision';
+      return p.revision.reviseBy ? 'Revise by ' + dateInWords(p.revision.reviseBy, DUE_DAY) : 'Needs Revision';
     }
     if (p.feedbackOnly) return 'No Grade Yet';
-    const on = (p.updated ? 'Updated ' : 'Returned ') + fmtDate((p.updated && p.updatedAt) || p.returnedAt, DAY);
+    const on = (p.updated ? 'Updated ' : 'Returned ') + dateInWords((p.updated && p.updatedAt) || p.returnedAt, DAY);
     return !p.returnedAt && !p.updated ? '' : p.kind === 'excused' ? on + SEP + 'Excused' : on;
   }
 
@@ -1707,7 +1695,7 @@ export const StudentPageView = (function () {
       chip = '<span class="sp-level sp-lv-0">Handed In</span>';
       act = 'open-piece';
     } else if (p.kind === 'missing') {
-      sub = [p.dueDate ? 'Due ' + fmtDate(p.dueDate, DAY) : '', zero ? 'Counts as 0 Until Handed In' : '']
+      sub = [p.dueDate ? 'Due ' + dateInWords(p.dueDate, DAY) : '', zero ? 'Counts as 0 Until Handed In' : '']
         .filter(Boolean)
         .join(SEP);
       chip = '<span class="sp-level sp-lv-missing">Missing</span>';
@@ -1720,8 +1708,8 @@ export const StudentPageView = (function () {
       const was = r.was ? 'was ' + r.was : '';
       sub = (
         p.updated
-          ? ['Updated ' + fmtDate(p.updatedAt || p.returnedAt, DAY), was]
-          : [p.returnedAt ? 'Returned ' + fmtDate(p.returnedAt, DAY) : '']
+          ? ['Updated ' + dateInWords(p.updatedAt || p.returnedAt, DAY), was]
+          : [p.returnedAt ? 'Returned ' + dateInWords(p.returnedAt, DAY) : '']
       )
         .concat(p.late ? ['Late'] : [], p.kind === 'excused' ? ['Excused'] : []) // a grade kept (decisions/2026-12-16)
         .filter(Boolean)
@@ -2196,14 +2184,13 @@ export const StudentPageView = (function () {
     'fb-fold': 1,
     compare: 1,
   };
-  function has(map: object, key: unknown) {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
-  }
 
   // Where focus goes back to on a piece's list: its row on My Learning, its card on Assignments.
   function backFocus(p: SvPiece | null, view: SvView, ui: SvUi) {
     if (!p) return '.sp-segment-on';
-    return homeOf(p, view, ui).tab === 'learning' ? '.sp-ml-row[data-piece="' + cssId(p.id) + '"]' : '#' + domId(p.id);
+    return homeOf(p, view, ui).tab === 'learning'
+      ? '.sp-ml-row[data-piece="' + cssSafe(p.id) + '"]'
+      : '#' + domId(p.id);
   }
 
   // Open piece `p` where it lives: its tab, and its segment on Assignments.
@@ -2231,9 +2218,7 @@ export const StudentPageView = (function () {
      button. */
   function press(ui: SvUi, view: SvView, act: string, el: HTMLElement | null | undefined) {
     const next = Object.assign({}, ui || {});
-    const attr = function (name: string) {
-      return (el && el.getAttribute && el.getAttribute(name)) || '';
-    };
+    const attr = attributesOf(el);
     // Sign Out? goes with any press but its own.
     if (act !== 'logout-ask') next.logout = false;
     // Settings goes with any press but its own and a text size chosen in it.
@@ -2248,7 +2233,7 @@ export const StudentPageView = (function () {
     if (act === 'settings-close') return { ui: next, focus: '.sp-gear', stay: true };
     if (act === 'text-size') {
       const z = attr('data-size');
-      if (!has(TEXT_SIZE_IDS, z) || !next.settings) return null;
+      if (!hasKey(TEXT_SIZE_IDS, z) || !next.settings) return null;
       next.textSize = z === 'normal' ? '' : z;
       return { ui: next, focus: '.sp-set-size[data-size="' + z + '"]', stay: true };
     }
@@ -2258,12 +2243,12 @@ export const StudentPageView = (function () {
     }
     if (act === 'logout-cancel') return { ui: next, focus: '.sp-gear', stay: true };
     // Any other press leaves Your Feedback and Rubric.
-    if (!has(FEEDBACK_ACTS, act)) {
+    if (!hasKey(FEEDBACK_ACTS, act)) {
       next.feedback = '';
       next.whole = false;
     }
     // A sent piece's card on My Learning goes with any press but the ones inside it.
-    if (!has(FEEDBACK_ACTS, act) && !/^handout/.test(act) && act !== 'open-piece') next.card = '';
+    if (!hasKey(FEEDBACK_ACTS, act) && !/^handout/.test(act) && act !== 'open-piece') next.card = '';
     // Compare Versions goes with any press but its own (S11-F2).
     if (act !== 'compare') next.compare = false;
     // View Work goes with any press but its own.
@@ -2329,8 +2314,8 @@ export const StudentPageView = (function () {
         focus: !was2.resource
           ? '.sp-segment-on'
           : inCar
-            ? '.sp-car-slide[data-resource="' + cssId(was2.resource) + '"][data-page="' + was2.page + '"]'
-            : '[data-act="handout"][data-resource="' + cssId(was2.resource) + '"]',
+            ? '.sp-car-slide[data-resource="' + cssSafe(was2.resource) + '"][data-page="' + was2.page + '"]'
+            : '[data-act="handout"][data-resource="' + cssSafe(was2.resource) + '"]',
       };
     }
     if (act === 'handout-page') {
@@ -2384,7 +2369,7 @@ export const StudentPageView = (function () {
       return { ui: next, focus: '#sp-work-title', stay: !!next.feedback };
     }
     if (act === 'tab') {
-      if (!has(TAB_IDS, attr('data-tab'))) return null;
+      if (!hasKey(TAB_IDS, attr('data-tab'))) return null;
       next.tab = attr('data-tab');
       next.form = '';
       next.card = '';
@@ -2392,7 +2377,7 @@ export const StudentPageView = (function () {
       return { ui: next, focus: (top ? '.sp-tabs-top' : '.sp-tabs-bottom') + ' .sp-tab-on' };
     }
     if (act === 'segment') {
-      if (!has(SEGMENT_IDS, attr('data-segment'))) return null;
+      if (!hasKey(SEGMENT_IDS, attr('data-segment'))) return null;
       next.tab = 'assignments';
       next.segment = attr('data-segment');
       next.pick = '';
@@ -2491,7 +2476,7 @@ export const StudentPageView = (function () {
     quizTopHtml: quizTopHtml,
     // "Returned Nov 24": the date as Your Feedback and the rows read it (a time is read in the student's own day).
     returnedOn: function (p: SvPiece) {
-      return p && p.returnedAt ? 'Returned ' + fmtDate(p.returnedAt, DAY) : '';
+      return p && p.returnedAt ? 'Returned ' + dateInWords(p.returnedAt, DAY) : '';
     },
     // A reminder linked to a piece carries that card's band (s/bulletins-view.js).
     bandHtml: bandHtml,

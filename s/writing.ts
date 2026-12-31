@@ -25,6 +25,7 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { workHeld } from './held-work.ts';
 import type { StudentWriting } from './student.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
@@ -44,15 +45,11 @@ import type { StudentWriting } from './student.ts';
   let timer = 0;
   let firstUnsaved = 0;
 
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
-
   /* ── Opening and leaving ─────────────────────────────────────── */
 
   /** The editor for piece `p` of the send on screen. */
   function open(send: StudentSendJob, p: SvPiece) {
-    if (!on() || !S || !send) return;
+    if (!writingIsOn() || !S || !send) return;
     S.writing = D.blank({ id: send.id, student: send.student, real: !!send.real, revision: !!send.revision });
     S.writing.title = p.title || '';
     sheet = null;
@@ -377,13 +374,13 @@ import type { StudentWriting } from './student.ts';
     repaintSend: function (send: StudentSendJob) {
       if (S && S.send === send && S.screen === 'send') StudentPage.paintKeepingCaret();
     },
-    on: on,
+    on: writingIsOn,
     draftOf: D.draftOf,
     sent: function (send: StudentSendJob) {
       D.sent(S, send);
     },
     prefetch: function (send: StudentSendJob) {
-      return on() ? D.prefetch(S, send) : Promise.resolve(null);
+      return writingIsOn() ? D.prefetch(S, send) : Promise.resolve(null);
     },
   };
 

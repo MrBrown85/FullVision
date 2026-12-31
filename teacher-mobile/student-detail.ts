@@ -195,14 +195,14 @@ export const MStudentDetail = (function () {
   function _shortDay(dateStr: string | null | undefined) {
     if (!dateStr) return '';
     const d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
-    return isNaN(d as unknown as number) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
   /* ── The student's own words (questionnaires) ─────────────── */
   function _voiceDay(iso: string | null | undefined) {
     if (!iso) return '';
     const t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t as unknown as number) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
   /* ── The profile ─────────────────────────────────────────────────
      The student's own words first (the board "Profile New"): who they are

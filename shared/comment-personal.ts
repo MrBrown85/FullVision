@@ -28,6 +28,7 @@
    table yet, offline, signed out) leaves the device copy, which is empty until something is kept. */
 import { commentSource } from './comment-source.ts';
 import { SkillWords } from './comment-skill-words.ts';
+import { ONES } from './number-words.ts';
 
 export const PersonalBank = (function () {
   'use strict';
@@ -300,29 +301,7 @@ export const PersonalBank = (function () {
   };
   const TITLE_SLOTS = ['assignment', 'assignment2', 'seeWork', 'aboutWork'];
   const COMP_SLOTS = ['strengths', 'growthAreas', 'focusLow', 'rise', 'fall', 'focus', 'nextSkill'];
-  const NUMBER_WORDS = [
-    'zero',
-    'one',
-    'two',
-    'three',
-    'four',
-    'five',
-    'six',
-    'seven',
-    'eight',
-    'nine',
-    'ten',
-    'eleven',
-    'twelve',
-    'thirteen',
-    'fourteen',
-    'fifteen',
-    'sixteen',
-    'seventeen',
-    'eighteen',
-    'nineteen',
-    'twenty',
-  ];
+  const NUMBER_WORDS = [...ONES, 'twenty'];
   const COUNT_NOUNS: Record<string, string> = {
     missingCount: 'assignments?|pieces? of work|pieces?|tasks?|projects?',
     absentCount: 'class(?:es)?|days?',

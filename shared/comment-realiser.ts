@@ -26,6 +26,7 @@
    verb for one person (he, she, the name) | for they. Slot values go in as
    written: a note or an answer holding "{name}" or "[a|b]" is never read as a slot. Only a skill in the bank's words is. */
 import { SkillWords } from './comment-skill-words.ts';
+import { ONES } from './number-words.ts';
 
 export type Pronouns = { subj: string; obj: string; poss: string; [field: string]: string | boolean | undefined };
 export type Who = { name?: string; p?: Pronouns | null; onFile?: boolean };
@@ -45,28 +46,6 @@ export const CommentRealiser = (function () {
 
   /* ── Numbers ───────────────────────────────────────────────────────── */
 
-  const ONES = [
-    'zero',
-    'one',
-    'two',
-    'three',
-    'four',
-    'five',
-    'six',
-    'seven',
-    'eight',
-    'nine',
-    'ten',
-    'eleven',
-    'twelve',
-    'thirteen',
-    'fourteen',
-    'fifteen',
-    'sixteen',
-    'seventeen',
-    'eighteen',
-    'nineteen',
-  ];
   const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
 
   /* A whole number in words, up to 999 ("fifteen", "twenty-one", "one

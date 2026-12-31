@@ -17,6 +17,7 @@
    plain name without mark, so Preview as Student, which does not load this file, is unchanged). ownerOf is the
    server's rule, run on the device for Demo Mode's sample (s/row-owner-demo.js). */
 import { esc } from '../shared/html.ts';
+import { listOf } from '../shared/plain-values.ts';
 
 /** A row of a piece's rubric or competencies: its id, and whose mark it is once marked. */
 interface RowOwnerRow {
@@ -50,9 +51,6 @@ export const RowOwner = (function () {
   function isObject(v: unknown): v is Record<string, unknown> {
     return !!v && typeof v === 'object' && !Array.isArray(v);
   }
-  function list(v: unknown): unknown[] {
-    return Array.isArray(v) ? v : [];
-  }
 
   /** The rows of one piece of the reply that are this student's alone, as a set of lower-case ids, or null.
    * */
@@ -61,7 +59,7 @@ export const RowOwner = (function () {
     if (!isObject(owner)) return null;
     const mine: Record<string, boolean> = {};
     let any = false;
-    list(owner.mine).forEach(function (id) {
+    listOf(owner.mine).forEach(function (id) {
       if (typeof id === 'string' && id) mine[id.toLowerCase()] = any = true;
     });
     return any ? mine : null;
@@ -74,14 +72,14 @@ export const RowOwner = (function () {
     const v = view as V & { work?: RowOwnerPiece[] };
     if (!v || !Array.isArray(v.work) || !isObject(reply)) return view;
     const owners: Record<string, Record<string, boolean>> = {};
-    list(reply.assessments).forEach(function (a) {
+    listOf(reply.assessments).forEach(function (a) {
       const mine = mineOf(a);
       if (mine && typeof (a as { id?: unknown }).id === 'string') owners[(a as { id: string }).id] = mine;
     });
     v.work.forEach(function (p) {
       const mine = p && owners[p.id];
       if (!mine) return;
-      const rows = list(p.rubric ? p.rubric.rows : p.competencies) as RowOwnerRow[];
+      const rows = listOf(p.rubric ? p.rubric.rows : p.competencies) as RowOwnerRow[];
       const key = function (row: RowOwnerRow) {
         return String((row && row.id) || '').toLowerCase();
       };
@@ -132,19 +130,19 @@ export const RowOwner = (function () {
     const same = function (m: unknown) {
       return (typeof m === 'string' || typeof m === 'number') && String(m).toLowerCase() === who;
     };
-    const inGroup = list(c[mode]).some(function (g) {
+    const inGroup = listOf(c[mode]).some(function (g) {
       return Array.isArray(g) && g.some(same);
     });
-    const out = list(c.gradedSeparately)
-      .concat(list(c.excludedStudents))
+    const out = listOf(c.gradedSeparately)
+      .concat(listOf(c.excludedStudents))
       .some(function (m) {
         return typeof m === 'string' && same(m);
       });
     if (!inGroup || out) return null;
     const apart = isObject(c.apart) ? c.apart : {};
-    let ids = list(c.eachStudent);
+    let ids = listOf(c.eachStudent);
     Object.keys(apart).forEach(function (k) {
-      if (same(k)) ids = ids.concat(list(apart[k]));
+      if (same(k)) ids = ids.concat(listOf(apart[k]));
     });
     const mine = ids
       .filter(function (id): id is string {

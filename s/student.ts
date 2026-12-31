@@ -31,6 +31,7 @@
    StudentPage._test for tests. */
 import { StudentGrowBox } from './grow-box.ts';
 import type { StudentDataPage } from './student-data.ts';
+import { dateInWords } from '../shared/plain-values.ts';
 
 /** What a code opens, as the page holds it in `S.data`: a slip's or card's check, then its parts (Demo Mode's and a card's questionnaire too). */
 export interface StudentSlip extends SqData {
@@ -202,7 +203,7 @@ export let StudentPage = (function () {
   ];
 
   // Set by start() (freshState, then share()) before any use.
-  let S = null as unknown as StudentPageState;
+  let S: StudentPageState;
 
   function freshState() {
     return {
@@ -285,12 +286,6 @@ export let StudentPage = (function () {
   function prettyCode(c: string) {
     const half = c.length === 6 || c.length === 8 ? c.length / 2 : 0;
     return half ? c.slice(0, half) + '-' + c.slice(half) : c;
-  }
-
-  function fmtDate(iso: string | null | undefined, opts?: Intl.DateTimeFormatOptions) {
-    if (!iso) return '';
-    const t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
-    return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', opts || { month: 'long', day: 'numeric' });
   }
 
   /* ── Rendering ─────────────────────────────────────────────── */
@@ -604,7 +599,7 @@ export let StudentPage = (function () {
 
   function messageFor(res: StudentRouteReply) {
     const e = (res && res.error) || 'network';
-    if (e === 'not_open_yet' && res.opens_on) return 'These questions open on ' + fmtDate(res.opens_on) + '.';
+    if (e === 'not_open_yet' && res.opens_on) return 'These questions open on ' + dateInWords(res.opens_on) + '.';
     return MESSAGES[e] || MESSAGES.network;
   }
 
@@ -751,7 +746,7 @@ export let StudentPage = (function () {
   /* ── Flow ──────────────────────────────────────────────────── */
 
   // Set by start() before any use.
-  let root = null as unknown as HTMLElement;
+  let root: HTMLElement;
 
   function paint(focusSel?: string | null) {
     if (!root) return;
@@ -1326,7 +1321,7 @@ export let StudentPage = (function () {
     // What the screen files use.
     MESSAGES: MESSAGES,
     className: className,
-    fmtDate: fmtDate,
+    fmtDate: dateInWords,
     header: header,
     codeBox: codeBox,
     cleanCode: cleanCode,

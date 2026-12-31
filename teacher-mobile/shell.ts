@@ -36,7 +36,7 @@ import { openOrSay } from './not-open.ts';
   const _navStacks: Record<string, string[]> = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
   let _tabState: Record<string, PhoneTabState | null> = { students: null, observe: null, grade: null, bulletins: null };
-  let _cid = null as unknown as ClassId; // set when the app boots, before any screen reads it; still null with no class yet
+  let _cid: ClassId; // set when the app boots, before any screen reads it; still null with no class yet
   let _searchTimer = null as number | null;
   // The student whose page opened the current grading screen (Grade button).
   let _gradeReturnSid: string | null = null;
@@ -841,7 +841,7 @@ import { openOrSay } from './not-open.ts';
         const card = target.closest('.m-section-card');
         if (card) {
           card.classList.toggle('m-expanded');
-          card.setAttribute('aria-expanded', card.classList.contains('m-expanded') as unknown as string);
+          card.setAttribute('aria-expanded', String(card.classList.contains('m-expanded')));
         }
         return;
       }

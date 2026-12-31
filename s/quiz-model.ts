@@ -27,6 +27,7 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizAnswerText, quizKeepPassages } from '../shared/quiz-try-rules.ts';
+import { hasKey, onlyText } from '../shared/plain-values.ts';
 
 export type SaveStatus = { kind: 'idle' | 'saving' | 'saved' | 'offline' | 'refused'; at: number; notSaved?: string[] };
 /** The answers of a try: a question's id to what the student answered (its kind says what that is). */
@@ -191,12 +192,6 @@ export const StudentQuizModel = (function () {
   const STOPS = { sent: 1, quiz_closed: 1, no_tries_left: 1 };
   const SESSION_OVER: Record<string, number> = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
 
-  function str(v: unknown): string {
-    return typeof v === 'string' ? v : '';
-  }
-  function has(map: Record<string, unknown>, key: unknown): key is string {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
-  }
   function whole(n: unknown) {
     return typeof n === 'number' && isFinite(n) && n >= 0 ? Math.floor(n) : 0;
   }
@@ -204,13 +199,19 @@ export const StudentQuizModel = (function () {
   /* ── A reply ─────────────────────────────────────────────── */
 
   function questionFrom(raw: StudentQuizRawQuestion | null | undefined): QzQuestion | null {
-    if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
+    if (
+      !raw ||
+      typeof raw !== 'object' ||
+      !onlyText(raw.id) ||
+      !hasKey(KINDS, raw.kind) ||
+      !onlyText(raw.prompt).trim()
+    )
       return null;
     let choices = null;
     if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       const list = (Array.isArray(raw.choices) ? raw.choices : [])
         .filter(function (c) {
-          return c && str(c.id) && typeof c.text === 'string';
+          return c && onlyText(c.id) && typeof c.text === 'string';
         })
         .map(function (c) {
           return { id: String(c.id), text: String(c.text) };
@@ -273,18 +274,18 @@ export const StudentQuizModel = (function () {
     const given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
     const answers: QzAnswers = {};
     questions.forEach(function (q) {
-      const kept = has(given, q.id) ? answerKept(q, given[q.id]) : undefined;
+      const kept = hasKey(given, q.id) ? answerKept(q, given[q.id]) : undefined;
       if (kept !== undefined) answers[q.id] = kept;
     });
     return {
       tries: whole(quiz.tries),
       triesLeft: typeof quiz.tries_left === 'number' && isFinite(quiz.tries_left) ? whole(quiz.tries_left) : null,
       closed: quiz.closed === true,
-      closesOn: str(quiz.closes_on).slice(0, 10),
+      closesOn: onlyText(quiz.closes_on).slice(0, 10),
       tryNumber: t ? whole(t.number) : 0,
       sent: !!t && t.sent === true,
-      sentAt: t ? str(t.sent_at) : '',
-      startedAt: t ? str(t.started_at) : '',
+      sentAt: t ? onlyText(t.sent_at) : '',
+      startedAt: t ? onlyText(t.started_at) : '',
       reopened: !!t && t.reopened === true,
       sentTries: whole(res.sent_tries),
       canAnswer: res.can_answer === true && !!t && t.sent !== true,
@@ -461,12 +462,12 @@ export const StudentQuizModel = (function () {
             tell();
             return;
           }
-          if (has(SESSION_OVER, e)) {
+          if (hasKey(SESSION_OVER, e)) {
             stop();
             if (env.onSessionOver) env.onSessionOver(res!);
             return;
           }
-          if (has(STOPS, e)) {
+          if (hasKey(STOPS, e)) {
             // The try is over (sent on another phone, or the quiz closed): nothing more can be saved.
             pending = {};
             keep();
@@ -626,7 +627,7 @@ export const StudentQuizModel = (function () {
 
   function resultFrom(res: StudentRouteReply): QzBack | null {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
-    const shows = typeof res.shows === 'string' && has(SHOWS, res.shows) ? res.shows : '';
+    const shows = typeof res.shows === 'string' && hasKey(SHOWS, res.shows) ? res.shows : '';
     if (!shows) return null;
     let total: { earned: number; possible: number } | null = null;
     if (res.total && typeof res.total === 'object') {
@@ -660,7 +661,7 @@ export const StudentQuizModel = (function () {
           passage: q.passage,
           picture: q.picture,
           yours: answerKept(q, raw.your_answer),
-          result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
+          result: typeof raw.result === 'string' && hasKey(RESULTS, raw.result) ? raw.result : null,
           level: StudentQuizLevel.levelFrom(q, raw.level), // assessed by level (T8): 1 to 4, or 0
           answer: key,
           accepted: also.filter(function (a: unknown) {

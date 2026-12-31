@@ -21,6 +21,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 import { writingOf } from './grade-writing.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 /** A stretch of the writing. */
 interface WcRange {
@@ -46,9 +47,6 @@ export const MGradeWritingComments = (function () {
   let open: WcOpen | null = null;
   let pending: { box: HTMLElement; at: WcRange } | null = null; // while the Comment button shows
 
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
   function esc(s: string) {
     return window.WritingHtml.esc(s);
   }
@@ -232,7 +230,7 @@ export const MGradeWritingComments = (function () {
   /* ── Presses ───────────────────────────────────────────────────── */
 
   function onClick(e: MouseEvent) {
-    if (!on()) return;
+    if (!writingIsOn()) return;
     const t = e.target as HTMLElement;
     const act = t.closest && t.closest('[data-mwc]');
     const w = act ? act.getAttribute('data-mwc') : '';
@@ -280,7 +278,7 @@ export const MGradeWritingComments = (function () {
 
   // Words selected with a long press: Comment beside them.
   function onSelection() {
-    if (!on()) return;
+    if (!writingIsOn()) return;
     const sel = document.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;
     const r = sel.getRangeAt(0);

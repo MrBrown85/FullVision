@@ -32,6 +32,8 @@
    before the first one). Nothing here is a grade (plan rule 14). */
 import { StudentBulletinsTabs } from './bulletins-tabs.ts';
 import { BULLETIN_REACTIONS } from '../shared/bulletin-reactions.ts';
+import { attributesOf } from '../shared/page-helpers.ts';
+import { clampIndex, pagesInWords } from '../shared/plain-values.ts';
 
 export const StudentBulletinsView = (function () {
   'use strict';
@@ -170,9 +172,6 @@ export const StudentBulletinsView = (function () {
     const u = all && all[i];
     return typeof u === 'string' && PAGE_URL.test(u) ? u : '';
   }
-  function pagesWord(n: number): string {
-    return n === 1 ? '1 page' : n + ' pages';
-  }
 
   // The piece a reminder is linked to, as a small card with its band; a tap opens the card.
   function pieceHtml(view: SBulletinsView | null | undefined, b: SBulletin): string {
@@ -243,7 +242,7 @@ export const StudentBulletinsView = (function () {
       '" aria-label="' +
       esc(title) +
       '"><div class="sp-bulletin-file-frame"><div class="sp-bulletin-file-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="' +
-      esc(title + SEP + pagesWord(n)) +
+      esc(title + SEP + pagesInWords(n)) +
       '">' +
       slides +
       '</div>' +
@@ -488,9 +487,7 @@ export const StudentBulletinsView = (function () {
     was: SBulletinsUi | null | undefined,
   ) {
     const model = view && view.bulletins;
-    const attr = function (name: string) {
-      return (el && el.getAttribute && el.getAttribute(name)) || '';
-    };
+    const attr = attributesOf(el);
     const whole = function (v: unknown, n: number) {
       const x = Number(v);
       return x >= 0 && x < n && Math.floor(x) === x;
@@ -538,11 +535,6 @@ export const StudentBulletinsView = (function () {
   const at: Record<string, number> = {}; // file id → the page its strip shows, kept across a redraw
   const watching: WeakMap<Element, IntersectionObserver> = new WeakMap(); // a page drawn → its observer
 
-  function clamp(i: unknown, n: number): number {
-    const x = Math.floor(Number(i) || 0);
-    return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
-  }
-
   // A page's picture into its slide (and into the full-size page, when it is that one), in place.
   function put(root: Element | null, fid: string, i: number, url: string) {
     if (!url || !PAGE_URL.test(url) || !root || !root.querySelectorAll) return;
@@ -586,7 +578,7 @@ export const StudentBulletinsView = (function () {
     if (!track) return null;
     const fid = el.getAttribute('data-bulletin-file') || '';
     const n = el.querySelectorAll('.sp-bulletin-file-slide').length;
-    let cur = clamp(at[fid], n);
+    let cur = clampIndex(at[fid], n);
     if (cur && track.clientWidth) track.scrollLeft = cur * track.clientWidth;
     mark(el, cur, n);
     function want() {
@@ -595,7 +587,7 @@ export const StudentBulletinsView = (function () {
     }
     function follow() {
       const w = track.clientWidth;
-      const i = w > 0 ? clamp(Math.round(track.scrollLeft / w), n) : 0;
+      const i = w > 0 ? clampIndex(Math.round(track.scrollLeft / w), n) : 0;
       if (i !== cur) {
         cur = i;
         at[fid] = i;
@@ -607,7 +599,7 @@ export const StudentBulletinsView = (function () {
     track.addEventListener('keydown', function (e: KeyboardEvent) {
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
-      const to = clamp(cur + (e.key === 'ArrowLeft' ? -1 : 1), n);
+      const to = clampIndex(cur + (e.key === 'ArrowLeft' ? -1 : 1), n);
       track.scrollTo({ left: to * track.clientWidth, behavior: window.MotionSafety.reduced() ? 'auto' : 'smooth' });
     });
     return want;

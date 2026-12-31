@@ -10,6 +10,7 @@
    every level and word is the view's (shared/student-view.js, calc.js). */
 import { FbRubricGrid } from './fb-rubric-grid.ts';
 import { esc } from '../shared/html.ts';
+import { levelClass } from '../shared/plain-values.ts';
 
 /** A rubric row as the cards draw it: `six` says its levels are the Six-Point scale's. */
 export type FbRow = SvRow & { six?: boolean };
@@ -34,11 +35,6 @@ export const FbRubric = (function () {
   const opened: Record<string, boolean> = {};
   // The pieces whose Your Feedback has been drawn with the switch: Your Work there is not a screen of its own.
   const drawn: Record<string, boolean> = {};
-
-  function lvClass(level: unknown) {
-    const lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
 
   // The plus or minus on "Proficient +", "Developing −"; '' for none.
   function signOf(text: string) {
@@ -161,7 +157,7 @@ export const FbRubric = (function () {
     const open = !!opened[key];
     return (
       '<li class="sp-fbr-level sp-fbr-folded sp-fbr-c' +
-      lvClass(l.level) +
+      levelClass(l.level) +
       '"><button type="button" class="sp-fbr-fold" data-act="fb-fold" data-key="' +
       esc(key) +
       '" aria-expanded="' +
@@ -186,7 +182,7 @@ export const FbRubric = (function () {
       if (l.you) given = true;
       return (
         '<li class="sp-fbr-level sp-fbr-c' +
-        lvClass(l.level) +
+        levelClass(l.level) +
         (l.you ? ' sp-fbr-you' : '') +
         (was ? ' sp-fbr-was' : '') +
         (bare ? ' sp-fbr-bare' : '') +
@@ -206,7 +202,7 @@ export const FbRubric = (function () {
     return (
       '<span class="sp-fbr-corner">' +
       (row.text
-        ? '<span class="sp-fbr-given sp-lvt-' + lvClass(row.level) + '">' + esc(row.text) + '</span>'
+        ? '<span class="sp-fbr-given sp-lvt-' + levelClass(row.level) + '">' + esc(row.text) + '</span>'
         : '<span class="sp-fbr-given sp-fbr-none">Not Graded</span>') +
       (row.was ? '<span class="sp-fbr-wasline">' + esc('Was ' + row.was) + '</span>' : '') +
       (fix ? '<span class="sp-fbr-fixtag">' + REVISE + 'Revise</span>' : '') +
@@ -260,7 +256,7 @@ export const FbRubric = (function () {
         fixing: fixing(p),
         sign: dotHtml,
         signOf: signOf,
-        lvClass: lvClass,
+        lvClass: levelClass,
         checksHtml: checksHtml,
       }) +
       '</div>'

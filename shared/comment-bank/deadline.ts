@@ -9,7 +9,7 @@ export function deadlineText(iso: string | null | undefined) {
   const d = String(iso || '').slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
   const date = parseLocalDate(d);
-  return isNaN(date as unknown as number) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  return isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
 }
 
 /* The school year a deadline is picked in: the class's first reporting

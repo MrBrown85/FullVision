@@ -35,7 +35,7 @@
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  let S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
+  let S: StudentPageState; // the page's state (student.js); set by share() before any use
   let asked = 0; // each fetch, so an older answer never draws over a newer one
   let urls = [] as string[]; // blob: addresses made here
   let answerFn = null as HoAnswerFn | null; // tests answer the route themselves

@@ -33,5 +33,4 @@ export function revisionIn({ parts }: MarkState): Revision | null {
 
 /** What they had been given when they were asked. */
 export const copyIn = ({ first }: Pick<Revision, 'first'>): readonly Held[] =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a copy of a mark, as a Return keeps one
-  Array.isArray(first) ? (first as unknown as readonly Held[]) : [];
+  Array.isArray(first) ? (first as readonly Held[]) : [];

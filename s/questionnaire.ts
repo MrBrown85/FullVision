@@ -5,6 +5,7 @@
    the code box, the identity check, the edge function and drafts, and loads
    first. This file adds its screens with StudentPage.addScreens. */
 import { esc } from '../shared/html.ts';
+import { onlyText } from '../shared/plain-values.ts';
 
 (function () {
   'use strict';
@@ -33,8 +34,8 @@ import { esc } from '../shared/html.ts';
 
   // The page's state and its #app: student.js's own, handed over by share.
   // Both are set by share() in s/student.js at page start, before any use.
-  let S = null as unknown as StudentPageState;
-  let root = null as unknown as HTMLElement;
+  let S: StudentPageState;
+  let root: HTMLElement;
 
   const CORE: Record<string, { name: string; group: string; line: string }> = {
     COM: { name: 'Communicating', group: 'Communication', line: 'I can share my ideas and listen to others.' },
@@ -1194,10 +1195,6 @@ import { esc } from '../shared/html.ts';
 
   /* ── Preview as a Student (docs/plans/reflect-plan.md) ─────── */
 
-  function str(v: unknown) {
-    return typeof v === 'string' ? v : '';
-  }
-
   /* The teacher's builder leaves its draft under PREVIEW_KEY and opens
      #preview-reflection. It is read once and removed. A reflection in the
      shape the `form` route gives, or null for nothing to preview. */
@@ -1214,7 +1211,7 @@ import { esc } from '../shared/html.ts';
     const seen: Record<string, boolean> = {};
     const questions = d.questions
       .filter(function (q) {
-        return q && typeof q === 'object' && str(q.kind) && str(q.prompt).trim();
+        return q && typeof q === 'object' && onlyText(q.kind) && onlyText(q.prompt).trim();
       })
       .map(function (q, i) {
         let id = String(q.id == null ? '' : q.id).replace(/[^\w-]/g, '');
@@ -1233,13 +1230,13 @@ import { esc } from '../shared/html.ts';
       ok: true,
       token: 'preview',
       student: { first_name: '' },
-      course: { name: str(d.course && d.course.name) || 'Your Class' },
+      course: { name: onlyText(d.course && d.course.name) || 'Your Class' },
       parts: [
         {
           id: 'preview',
           kind: 'custom',
-          title: str(d.title).trim() || 'Untitled Reflection',
-          theme: str(d.description),
+          title: onlyText(d.title).trim() || 'Untitled Reflection',
+          theme: onlyText(d.description),
           questions: questions,
         },
       ],

@@ -6,6 +6,7 @@
    criteria without leaving it (Philosophy 12, Nov 26 2026). Moved here
    unchanged from s/page-view.js. */
 import { esc } from '../shared/html.ts';
+import { levelClass } from '../shared/plain-values.ts';
 
 export const StudentRubric = (function () {
   'use strict';
@@ -13,12 +14,6 @@ export const StudentRubric = (function () {
     '<svg class="sp-fb-box" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const NOT_YET =
     '<svg class="sp-fb-box sp-fb-box-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
-
-  // A level number, 1 to 4, for a class name; 0 for anything else.
-  function lvClass(level: unknown) {
-    const lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
 
   function wordsHtml(text: string) {
     return '<span class="sp-fb-words">' + esc(text) + '</span>';
@@ -53,7 +48,7 @@ export const StudentRubric = (function () {
               const you = l.you && row.text;
               return (
                 '<li class="sp-fb-whole-level' +
-                (you ? ' sp-fb-you sp-lv-' + lvClass(l.level) : '') +
+                (you ? ' sp-fb-you sp-lv-' + levelClass(l.level) : '') +
                 '"><span class="sp-fb-whole-name">' +
                 esc(you ? row.text : style === 'single_point' ? 'The Goal' : l.name) +
                 (you ? '<span class="sp-fb-you-tag">You</span>' : '') +
@@ -70,7 +65,7 @@ export const StudentRubric = (function () {
       .join('');
   }
 
-  return { cards: cards, lvClass: lvClass, wordsHtml: wordsHtml };
+  return { cards: cards, lvClass: levelClass, wordsHtml: wordsHtml };
 })();
 
 window.StudentRubric = StudentRubric; // bridge until the classic files that read it import it

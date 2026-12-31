@@ -32,7 +32,7 @@ const placed = <K extends Kind>(thing: K, rows: readonly Thing<K>[]): readonly R
     thing,
     id,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a thing without its id is its fields
-    fields: { ...fields, position } as unknown as Fields<K>,
+    fields: { ...fields, position } as Fields<K>,
   }));
 
 /** To be made or saved: what a competency is in comes before it. */

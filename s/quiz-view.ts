@@ -34,6 +34,7 @@ import type {
   QzQuestion,
   QzReturnedQuestion,
 } from './quiz-model.ts';
+import { countOf } from '../shared/plain-values.ts';
 
 export type Status = { kind: string; at: number; notSaved?: string[] };
 export type Ctx = {
@@ -60,10 +61,6 @@ export const StudentQuizView = (function () {
   const M = StudentQuizModel;
   const BACK =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
-
-  function plural(n: number, one: string, many: string) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
 
   function when(iso: string) {
     const t = iso ? new Date(iso) : null;
@@ -190,7 +187,7 @@ export const StudentQuizView = (function () {
     if (m.tries === 0) return 'You can retake this quiz after you submit.';
     const left = m.triesLeft == null ? 0 : m.triesLeft;
     return left > 0
-      ? 'This quiz allows ' + m.tries + ' tries. After you submit, you have ' + plural(left, 'try', 'tries') + ' left.'
+      ? 'This quiz allows ' + m.tries + ' tries. After you submit, you have ' + countOf(left, 'try', 'tries') + ' left.'
       : 'This is your last try. After you submit, only your teacher can reopen it.';
   }
 
@@ -214,7 +211,7 @@ export const StudentQuizView = (function () {
       '<p class="sp-quiz-lead">' +
       esc(
         left
-          ? plural(left, 'Question', 'Questions') + ' Not Answered'
+          ? countOf(left, 'Question', 'Questions') + ' Not Answered'
           : n.total === 1
             ? 'The question is answered.'
             : 'Every question is answered.',

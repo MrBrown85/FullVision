@@ -264,7 +264,7 @@ export const HandoutFiles = (function () {
   function base64(bytes: Uint8Array) {
     let out = '';
     for (let i = 0; i < bytes.length; i += 0x8000) {
-      out += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000) as unknown as number[]);
+      out += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     }
     return btoa(out);
   }

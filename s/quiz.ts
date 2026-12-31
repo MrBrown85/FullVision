@@ -72,6 +72,8 @@ import { StudentQuizNumber } from './quiz-number.ts';
 import { StudentQuizPassage } from './quiz-passage.ts';
 import { StudentQuizPicture } from './quiz-picture.ts';
 import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
+import { attributesOf } from '../shared/page-helpers.ts';
+import { cssSafe } from '../shared/plain-values.ts';
 
 (function () {
   'use strict';
@@ -105,9 +107,6 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
-  }
-  function cssId(id: string) {
-    return String(id).replace(/["\\]/g, '');
   }
   function appRoot() {
     return typeof document !== 'undefined' ? document.getElementById('app') : null;
@@ -935,7 +934,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
     if (!S || !q) return;
     remember(q);
     S.screen = 'assignments';
-    paint('[data-act="quiz-open"][data-piece="' + cssId(q.aid) + '"]');
+    paint('[data-act="quiz-open"][data-piece="' + cssSafe(q.aid) + '"]');
   }
 
   function sendNow(q: QzOpen) {
@@ -1012,9 +1011,7 @@ import { quizNewQuestionOrder } from '../shared/quiz-try-rules.ts';
 
   function onClick(act: string, el: HTMLElement) {
     if (!S) return;
-    const attr = function (n: string) {
-      return (el && el.getAttribute && el.getAttribute(n)) || '';
-    };
+    const attr = attributesOf(el);
     if (act === 'quiz-open') return open(attr('data-piece'));
     if (act === 'class-hold-cancel') {
       S.classHold = '';

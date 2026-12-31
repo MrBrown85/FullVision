@@ -6,6 +6,9 @@
 // never import it, since it starts the app: tests/setup*.js read its list instead.
 
 import '../shared/html.ts';
+import '../shared/plain-values.ts';
+import '../shared/page-helpers.ts';
+import '../shared/english-courses.ts';
 import '../shared/build-flags.ts';
 import '../shared/bulletin-reactions.ts';
 import '../shared/loading-screen.ts';

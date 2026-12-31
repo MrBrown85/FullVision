@@ -177,7 +177,7 @@ export const StudentVoice = (function () {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
     if (!m) return String(iso || '');
     const t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-    return isNaN(t as unknown as number)
+    return isNaN(t.getTime())
       ? String(iso)
       : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
   }

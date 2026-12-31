@@ -10,9 +10,8 @@
 
    A grade never returned is not here at all, nor its comment, nor a number worked out from it.
    Pure: no DOM, no network, no storage, no clock. */
-export function str(v: unknown) {
-  return v == null ? '' : String(v);
-}
+import { listOf, onlyText, sortedJson, textOf, timeOf } from './plain-values.ts';
+
 export function num(v: unknown) {
   const n = v == null || v === '' ? NaN : Number(v);
   return isFinite(n) ? n : null;
@@ -24,33 +23,6 @@ export const StudentView = (function () {
   /** What works out a student's grades from their page. Null: it is not here yet, so every result is blank. */
   let gradesFrom: ((reply: SvReplyPage) => SvGrades) | null = null;
   const NO_RESULT: SvResult = { kind: 'none', text: '', word: '' };
-
-  // Text as sent, or '' for anything that is not text (a new key of the wrong type shows nothing).
-  function text(v: unknown) {
-    return typeof v === 'string' ? v : '';
-  }
-  // A time as the server writes it, in milliseconds, or null (as s/student-data.js reads it).
-  function when(v: unknown) {
-    const t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
-    return isFinite(t) ? t : null;
-  }
-  // One value as text with its keys in order, so two copies compare equal whatever order their keys came in.
-  function canon(v: unknown): string {
-    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-    if (v && typeof v === 'object') {
-      return (
-        '{' +
-        Object.keys(v)
-          .sort()
-          .map(function (k) {
-            return JSON.stringify(k) + ':' + canon((v as Record<string, unknown>)[k]);
-          })
-          .join(',') +
-        '}'
-      );
-    }
-    return JSON.stringify(v === undefined ? null : v);
-  }
 
   /* ── What the page draws, from a reply ──────────────────── */
 
@@ -67,11 +39,11 @@ export const StudentView = (function () {
     const value = part ? num(part.value) : null;
     const mod = part ? num(part.modifier) || 0 : 0;
     return {
-      id: str(id),
-      name: str(name),
+      id: textOf(id),
+      name: textOf(name),
       level: value,
       text: value ? scoreLevelText(value, mod) : '',
-      comment: str(part && part.comment),
+      comment: textOf(part && part.comment),
     };
   }
 
@@ -100,7 +72,7 @@ export const StudentView = (function () {
     });
     const top = ks[ks.length - 1];
     row.descriptors = [1, 2, 3, 4, 5, 6].map(function (k) {
-      return str(c['level_' + k + '_descriptor']);
+      return textOf(c['level_' + k + '_descriptor']);
     });
     if (given) row.text = RubricScale.label(rubric, given) + (row.text ? ' · ' + row.text : '');
     row.levelName = given ? RubricScale.label(rubric, given) : '';
@@ -145,26 +117,26 @@ export const StudentView = (function () {
     });
     return {
       id: rubric.id,
-      name: str(rubric.name),
-      style: str(rubric.style) || 'standard',
+      name: textOf(rubric.name),
+      style: textOf(rubric.style) || 'standard',
       rows: (rubric.criteria || []).map(function (c) {
         const part = criteria[c.id] || null;
         const row = levelRow(c.id, c.name, part) as SvRowBuilt;
-        row.beyond = str(part && part.beyond);
+        row.beyond = textOf(part && part.beyond);
         // The competencies this row counts toward, by name ("Counts toward Perspective").
-        row.toward = list(c.tag_ids)
-          .map(str)
+        row.toward = listOf(c.tag_ids)
+          .map(textOf)
           .filter(function (id, i, all) {
             return all.indexOf(id) === i && tags[id] && tags[id].label;
           })
           .map(function (id) {
-            return str(tags[id].label);
+            return textOf(tags[id].label);
           });
         row.descriptors = [1, 2, 3, 4].map(function (l) {
-          return str(c['level_' + l + '_descriptor']);
+          return textOf(c['level_' + l + '_descriptor']);
         });
         row.checks = (c.checks || []).map(function (k) {
-          return { id: k.id, level: num(k.level), label: str(k.label), ticked: !!ticked[k.id] };
+          return { id: k.id, level: num(k.level), label: textOf(k.label), ticked: !!ticked[k.id] };
         });
         if (six) return sixRow(rubric, row, c, part);
         const given = (row.level as number) >= 1 && (row.level as number) <= 4 ? row.level : 0;
@@ -211,7 +183,7 @@ export const StudentView = (function () {
     resultOf: SvResultOf | null | undefined,
   ) {
     const previous = row.previous;
-    piece.updatedAt = str(row.updated_at);
+    piece.updatedAt = textOf(row.updated_at);
     if (!previous || typeof previous !== 'object') return;
     const rows = piece.rubric ? piece.rubric.rows : piece.competencies;
     // Worded as today's rows are, so a rubric's own column is named on both sides ("4 Competent · Proficient").
@@ -227,17 +199,12 @@ export const StudentView = (function () {
   }
 
   // A list from a reply, or none when what came is not a list.
-  function list<T>(v: readonly T[] | null | undefined): T[];
-  function list(v: unknown): unknown[];
-  function list(v: unknown): unknown[] {
-    return Array.isArray(v) ? v : [];
-  }
 
   // A competency's I Can lines as the page shows them: text only, blanks left out.
   function iCanOf(tag: SvReplyTag | null | undefined) {
-    return list(tag && tag.i_can)
+    return listOf(tag && tag.i_can)
       .map(function (s) {
-        return text(s).trim();
+        return onlyText(s).trim();
       })
       .filter(Boolean);
   }
@@ -250,19 +217,19 @@ export const StudentView = (function () {
     tags: Record<string, SvReplyTag>,
     rubric: SvReplyRubric | null | undefined,
   ): SvPiece['gradedOn'] {
-    const ids = list(row.tag_ids).slice();
+    const ids = listOf(row.tag_ids).slice();
     if (rubric) {
-      list(rubric.criteria).forEach(function (c) {
-        Array.prototype.push.apply(ids, list(c && c.tag_ids));
+      listOf(rubric.criteria).forEach(function (c) {
+        Array.prototype.push.apply(ids, listOf(c && c.tag_ids));
       });
     }
     return ids
-      .map(str)
+      .map(textOf)
       .filter(function (id, i, all) {
         return all.indexOf(id) === i && tags[id] && tags[id].label;
       })
       .map(function (id) {
-        return { id: id, name: str(tags[id].label), iCan: iCanOf(tags[id]) };
+        return { id: id, name: textOf(tags[id].label), iCan: iCanOf(tags[id]) };
       });
   }
 
@@ -283,14 +250,14 @@ export const StudentView = (function () {
      'txt' | 'epub') } ]. */
   function resourcesOf(v: unknown): SvResource[] {
     const seen = {} as Record<string, boolean>;
-    return list(v as SvReplyResource[])
+    return listOf(v as SvReplyResource[])
       .filter(function (r) {
-        if (!r || typeof r !== 'object' || !text(r.id) || seen[r.id as string]) return false;
+        if (!r || typeof r !== 'object' || !onlyText(r.id) || seen[r.id as string]) return false;
         seen[r.id as string] = true;
         return true;
       })
       .map(function (r) {
-        const title = text(r.title).trim();
+        const title = onlyText(r.title).trim();
         if (r.kind === 'pdf') {
           const n = typeof r.page_count === 'number' && isFinite(r.page_count) ? Math.floor(r.page_count) : 0;
           return n >= 1 && n <= 20 ? { id: r.id, kind: 'handout', title: title || 'Handout', pages: n } : null;
@@ -298,7 +265,7 @@ export const StudentView = (function () {
         if (FILE_KINDS[r.kind as string] === true)
           return { id: r.id, kind: 'file', type: r.kind, title: title || 'Handout' };
         if (r.kind === 'link') {
-          const url = text(r.url).trim();
+          const url = onlyText(r.url).trim();
           if (!WEB.test(url) || url.length > 2000) return null;
           const host = hostOf(url);
           return host ? { id: r.id, kind: 'link', title: title || host, url: url, host: host } : null;
@@ -315,17 +282,17 @@ export const StudentView = (function () {
      toward the grade, the teacher's Description, its Core Competencies. */
   function aboutOf(row: SvReplyAssessment) {
     const percent = row.category_percent;
-    const name = text(row.category_name);
+    const name = onlyText(row.category_name);
     return {
-      unit: text(row.module_name),
+      unit: onlyText(row.module_name),
       category: name
         ? { name: name, percent: typeof percent === 'number' && isFinite(percent) && percent >= 0 ? percent : null }
         : null,
-      description: text(row.description),
+      description: onlyText(row.description),
       resources: resourcesOf(row.resources),
-      coreCompetencies: list(row.core_competencies)
+      coreCompetencies: listOf(row.core_competencies)
         .filter(function (c) {
-          return c && typeof c === 'object' && text(c.id) && text(c.name);
+          return c && typeof c === 'object' && onlyText(c.id) && onlyText(c.name);
         })
         .map(function (c) {
           return { id: c.id, name: c.name };
@@ -386,14 +353,14 @@ export const StudentView = (function () {
       takes: takes,
       kinds: entry.takes && typeof entry.takes === 'object' ? entry.takes : null,
       open: entry.open === true,
-      closesOn: text(entry.closes_on).slice(0, 10),
+      closesOn: onlyText(entry.closes_on).slice(0, 10),
       lateNow: entry.late_now === true,
       sent: sent
         ? {
-            at: text(sent.sent_at),
+            at: onlyText(sent.sent_at),
             pages: whole(sent.pages),
             late: sent.is_late === true,
-            note: text(sent.note),
+            note: onlyText(sent.note),
             byTeacher: sent.sent_by === 'teacher',
             onPaper: sent.on_paper === true,
             grading: sent.grading === true,
@@ -403,7 +370,7 @@ export const StudentView = (function () {
             // How many of the pages the teacher added: Demo Mode's own, not in the contract's `work` yet.
             teacherPages: whole(sent.teacher_pages),
             writing: whole(sent.writing), // characters
-            thumbs: list(sent.thumbs).filter(function (u) {
+            thumbs: listOf(sent.thumbs).filter(function (u) {
               return typeof u === 'string' && /^(blob:|data:image\/jpeg)/.test(u);
             }),
           }
@@ -450,13 +417,13 @@ export const StudentView = (function () {
       if (typeof id === 'string' && n > (out[id] || 0)) out[id] = n;
     };
     if (work && typeof work === 'object' && work.ok !== false) {
-      list(work.assessments).forEach(function (entry) {
+      listOf(work.assessments).forEach(function (entry) {
         const sent = entry && entry.sent && typeof entry.sent === 'object' ? entry.sent : null;
         if (sent && sent.on_paper !== true) more(entry.id, whole(sent.pages) + ((sent.writing as number) > 0 ? 1 : 0));
       });
     }
     if (feedback && typeof feedback === 'object' && feedback.ok === true) {
-      list(feedback.assessments).forEach(function (entry) {
+      listOf(feedback.assessments).forEach(function (entry) {
         const m = entry && entry.marks && typeof entry.marks === 'object' ? entry.marks : null;
         if (m) more(entry.id, Math.max(whole(m.work_pages), whole(m.pages)));
       });
@@ -468,7 +435,7 @@ export const StudentView = (function () {
   function marksBy(feedback: SvReplyFeedback | null | undefined) {
     const out = {} as Record<string, { pages: number; notes: number }>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
-    list(feedback.assessments).forEach(function (entry) {
+    listOf(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
       const m = marksOf(entry.marks);
       if (m) out[entry.id] = m;
@@ -482,26 +449,26 @@ export const StudentView = (function () {
      else, and anything of the wrong type reads as none. */
   const SENSE = { yes: 'yes', not_sure: 'not_sure' } as Record<string, string>;
   function reflectionOf(r: SvReplyReflection | null | undefined): SvReflection | null {
-    if (!r || typeof r !== 'object' || !SENSE[r.makes_sense as string] || !text(r.sent_at)) return null;
+    if (!r || typeof r !== 'object' || !SENSE[r.makes_sense as string] || !onlyText(r.sent_at)) return null;
     return {
       makesSense: SENSE[r.makes_sense as string],
-      question: text(r.question),
-      plan: text(r.plan),
-      wentWell: text(r.went_well),
-      sentAt: text(r.sent_at),
-      answer: text(r.answer),
-      answeredAt: text(r.answered_at),
+      question: onlyText(r.question),
+      plan: onlyText(r.plan),
+      wentWell: onlyText(r.went_well),
+      sentAt: onlyText(r.sent_at),
+      answer: onlyText(r.answer),
+      answeredAt: onlyText(r.answered_at),
       senseNow: SENSE[r.sense_now as string] || '',
-      followUp: text(r.follow_up),
-      followUpAnswer: text(r.follow_up_answer),
-      followUpAnsweredAt: text(r.follow_up_answered_at),
+      followUp: onlyText(r.follow_up),
+      followUpAnswer: onlyText(r.follow_up_answer),
+      followUpAnsweredAt: onlyText(r.follow_up_answered_at),
     };
   }
 
   function reflectionsBy(feedback: SvReplyFeedback | null | undefined) {
     const out = {} as Record<string, SvReflection>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
-    list(feedback.assessments).forEach(function (entry) {
+    listOf(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
       const r = reflectionOf(entry.reflection);
       if (r) out[entry.id] = r;
@@ -523,24 +490,24 @@ export const StudentView = (function () {
   function revisionOf(r: SvReplyRevision | null | undefined): SvRevisionIn | null {
     if (!r || typeof r !== 'object' || !REVISION_STATES[r.state as string]) return null; // no words from the teacher is fine
     const pages = function (v: unknown) {
-      return list(v).filter(function (u): u is string {
+      return listOf(v).filter(function (u): u is string {
         return typeof u === 'string' && REVISION_PAGE.test(u);
       });
     };
-    const by = text(r.revise_by).slice(0, 10);
+    const by = onlyText(r.revise_by).slice(0, 10);
     return {
       state: REVISION_STATES[r.state as string],
-      whatToFix: text(r.what_to_fix),
+      whatToFix: onlyText(r.what_to_fix),
       reviseBy: /^\d{4}-\d{2}-\d{2}$/.test(by) ? by : '',
-      criterionIds: list(r.criterion_ids).filter(function (id): id is string {
+      criterionIds: listOf(r.criterion_ids).filter(function (id): id is string {
         return typeof id === 'string';
       }),
       firstGrade: r.first_grade && typeof r.first_grade === 'object' ? r.first_grade : null,
-      firstSentAt: text(r.first_sent_at),
-      sentAt: r.state === 'open' ? '' : text(r.revision_sent_at),
-      note: r.state === 'open' ? '' : text(r.revision_note),
+      firstSentAt: onlyText(r.first_sent_at),
+      sentAt: r.state === 'open' ? '' : onlyText(r.revision_sent_at),
+      note: r.state === 'open' ? '' : onlyText(r.revision_note),
       late: r.state !== 'open' && r.revision_late === true,
-      askedAt: text(r.asked_at),
+      askedAt: onlyText(r.asked_at),
       firstThumbs: pages(r.first_thumbs),
       thumbs: r.state === 'open' ? [] : pages(r.thumbs),
     };
@@ -549,7 +516,7 @@ export const StudentView = (function () {
   function revisionsBy(feedback: SvReplyFeedback | null | undefined) {
     const out = {} as Record<string, SvRevisionIn>;
     if (!feedback || typeof feedback !== 'object' || feedback.ok !== true) return out;
-    list(feedback.assessments).forEach(function (entry) {
+    listOf(feedback.assessments).forEach(function (entry) {
       if (!entry || typeof entry.id !== 'string') return;
       const r = revisionOf(entry.revision);
       if (r) out[entry.id] = r;
@@ -647,9 +614,9 @@ export const StudentView = (function () {
      dates, with no clock. null with no plan, or nothing to do after it. */
   function planFor(feedback: SvReplyFeedback | null | undefined, work: SvPiece[]) {
     const lp = feedback && typeof feedback === 'object' && feedback.ok === true ? feedback.last_plan : null;
-    if (!lp || typeof lp !== 'object' || !text(lp.plan).trim() || !text(lp.sent_at)) return null;
-    const from = text(lp.assessment_id);
-    const made = text(lp.sent_at).slice(0, 10);
+    if (!lp || typeof lp !== 'object' || !onlyText(lp.plan).trim() || !onlyText(lp.sent_at)) return null;
+    const from = onlyText(lp.assessment_id);
+    const made = onlyText(lp.sent_at).slice(0, 10);
     let next: { dueDate: string; date: string; id: string } | null = null;
     work.forEach(function (p) {
       if (p.kind !== 'due' || p.id === from) return;
@@ -663,7 +630,7 @@ export const StudentView = (function () {
     })[0];
     return {
       pieceId: (next as { id: string }).id,
-      text: text(lp.plan).trim(),
+      text: onlyText(lp.plan).trim(),
       fromTitle: source ? source.title : '',
     };
   }
@@ -679,14 +646,14 @@ export const StudentView = (function () {
     const whole = function (v: unknown) {
       return typeof v === 'number' && isFinite(v) && v >= 0 ? Math.floor(v) : -1;
     };
-    list(groups.assessments).forEach(function (g) {
+    listOf(groups.assessments).forEach(function (g) {
       if (!g || typeof g.id !== 'string' || whole(g.members) < 2 || typeof g.sent !== 'boolean') return;
       out[g.id] = {
         members: whole(g.members),
         sent: g.sent,
         pages: g.sent ? Math.max(0, whole(g.pages)) : 0,
         youSent: g.you_sent === true,
-        sentAt: g.sent ? text(g.first_sent_at) : '',
+        sentAt: g.sent ? onlyText(g.first_sent_at) : '',
       };
     });
     return out;
@@ -723,7 +690,7 @@ export const StudentView = (function () {
     const revisions = revisionsBy(feedback);
     const sending = {} as Record<string, SvSend>;
     if (work && typeof work === 'object' && work.send_work === true) {
-      list(work.assessments).forEach(function (entry) {
+      listOf(work.assessments).forEach(function (entry) {
         const send = entry && typeof entry.id === 'string' ? sendOf(entry) : null;
         if (send) sending[entry.id] = send;
       });
@@ -745,14 +712,14 @@ export const StudentView = (function () {
       const open = !!grade && !gradeGiven(grade); // a comment with no grade: work still to do (decisions/2026-12-03)
       // aboutOf and the lines below it fill in the rest: unit, category, description, resources, Core Competencies, send.
       const piece = {
-        id: str(row.id),
-        title: str(row.title),
-        date: str(row.date).slice(0, 10),
-        dueDate: str(row.due_date).slice(0, 10),
+        id: textOf(row.id),
+        title: textOf(row.title),
+        date: textOf(row.date).slice(0, 10),
+        dueDate: textOf(row.due_date).slice(0, 10),
         kind: status === 'NS' ? 'missing' : status === 'EXC' ? 'excused' : row.returned_at && !open ? 'back' : 'due',
         feedbackOnly: open,
         late: status === 'LATE',
-        returnedAt: status === 'NS' ? '' : str(row.returned_at),
+        returnedAt: status === 'NS' ? '' : textOf(row.returned_at),
         updated: false,
         unseen: false,
         result: { kind: 'none', text: '', word: '' },
@@ -760,7 +727,7 @@ export const StudentView = (function () {
         competencies: [],
         rubric: null as SvRubric | null,
         gradedOn: gradedOn(row, tags, row.rubric_id ? rubrics[row.rubric_id] : null),
-        created_at: str(row.created_at),
+        created_at: textOf(row.created_at),
         // The teacher's Mark Up on the student's pages (S9-F3): only on work that came back with a grade.
         marks: null,
         // How many handed-in pages See Your Work can show (pagesBy): the student's own, or their group's.
@@ -789,13 +756,14 @@ export const StudentView = (function () {
         piece.rubric = rubricView(rubrics[row.rubric_id], null, tags);
       }
       if (grade) {
-        const returned = when(row.returned_at);
-        const changed = when(row.updated_at);
-        const seen = when(row.seen_at);
-        piece.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(grade);
+        const returned = timeOf(row.returned_at);
+        const changed = timeOf(row.updated_at);
+        const seen = timeOf(row.seen_at);
+        piece.updated =
+          changed != null && !(seen != null && seen >= changed) && sortedJson(row.previous) !== sortedJson(grade);
         piece.unseen = !(seen != null && seen >= Math.max(returned || 0, changed || 0));
         piece.result = { ...((resultOf && resultOf(piece.id)) || NO_RESULT) };
-        piece.comment = str(grade.comment);
+        piece.comment = textOf(grade.comment);
         piece.marks = marked[piece.id] || null;
         piece.reflection = reflections[piece.id] || null; // the student's reflection on it (S10-F1)
         if (row.rubric_id && rubrics[row.rubric_id]) {
@@ -812,8 +780,8 @@ export const StudentView = (function () {
         piece.revision = revisionView(piece, rev, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null, resultOf);
         if (rev.state === 'open') piece.kind = 'revise';
         else if (rev.state === 'sent') piece.kind = 'sent';
-        const asked = when(rev.askedAt);
-        const seenAt = when(row.seen_at);
+        const asked = timeOf(rev.askedAt);
+        const seenAt = timeOf(row.seen_at);
         piece.reviseUnseen = rev.state === 'open' && asked != null && !(seenAt != null && seenAt >= asked);
       }
       pieces.push(piece);
@@ -836,15 +804,15 @@ export const StudentView = (function () {
         return { id: p.id, title: p.title, why: p.reviseUnseen ? 'revise' : p.updated ? 'updated' : 'back' };
       });
     return {
-      student: { id: str(student.enrollment_id), firstName: str(student.first_name) },
+      student: { id: textOf(student.enrollment_id), firstName: textOf(student.first_name) },
       course: {
-        name: str(course.name),
-        block: str(course.block),
+        name: textOf(course.name),
+        block: textOf(course.block),
         gradingSystem:
           course.grading_system === 'letter' || course.grading_system === 'both'
             ? course.grading_system
             : 'proficiency',
-        teacherName: str(course.teacher_name), // over bulletins (Colin, Dec 5 2026; was ruling 112)
+        teacherName: textOf(course.teacher_name), // over bulletins (Colin, Dec 5 2026; was ruling 112)
       },
       // To Do holds work still to hand in, a revision asked for among it (S11-F2).
       counts: {
@@ -904,14 +872,14 @@ export const StudentView = (function () {
       })
       .map(function (q) {
         return {
-          id: str(q.id),
-          title: str(q.title),
-          line: str(q.description),
+          id: textOf(q.id),
+          title: textOf(q.title),
+          line: textOf(q.description),
           minutes: num(q.minutes),
           state: Q_STATES[q.state as string],
-          opensOn: str(q.opens_on).slice(0, 10),
-          until: str(q.closes_on).slice(0, 10),
-          sentOn: str(q.sent_at),
+          opensOn: textOf(q.opens_on).slice(0, 10),
+          until: textOf(q.closes_on).slice(0, 10),
+          sentOn: textOf(q.sent_at),
         };
       });
   }
@@ -920,7 +888,7 @@ export const StudentView = (function () {
      same instant by id. As s/assignments.js orders its list. */
   function inOrder(list: SvPiece[]) {
     const madeAt = function (p: SvPiece) {
-      return when(p.created_at);
+      return timeOf(p.created_at);
     };
     return list.slice().sort(function (x: SvPiece, y: SvPiece) {
       const a = x.dueDate || x.date || '';
@@ -942,16 +910,16 @@ export const StudentView = (function () {
     const tags = sec.tags || [];
     const on = new Map((given ? given.on : []).map(mark => [mark.work, mark] as const));
     const bankTag = tags.find((t: FvTag) => !!(t && t.bank_id));
-    const bankId = bankTag ? str(bankTag.bank_id) : null;
+    const bankId = bankTag ? textOf(bankTag.bank_id) : null;
     return {
-      id: str(sec.id),
-      name: str(sec.name || sec.shortName || sec.id),
+      id: textOf(sec.id),
+      name: textOf(sec.name || sec.shortName || sec.id),
       level: given ? given.level : 0,
       text: given ? given.text : '',
       code: given ? given.code : '',
       iCan: tags
         .flatMap((t: FvTag) => t.i_can_statements || t.iCanStatements || [])
-        .map((line: unknown) => str(line).trim())
+        .map((line: unknown) => textOf(line).trim())
         .filter(Boolean),
       pieces: work.flatMap(p => {
         const mark = on.get(p.id);
@@ -980,7 +948,7 @@ export const StudentView = (function () {
 
   // A bank step as a sentence: a capital first, a full stop last (as CompetencyWording writes one).
   function sentence(t: unknown) {
-    let s = str(t).trim();
+    let s = textOf(t).trim();
     if (!s) return '';
     s = s.charAt(0).toUpperCase() + s.slice(1);
     return /[.!?]$/.test(s) ? s : s + '.';
@@ -1015,7 +983,7 @@ export const StudentView = (function () {
     const grouped = getGroupedSections(cid) || { groups: [], ungrouped: [] };
     const subjects = {} as Record<string, string>;
     ((typeof getSubjects === 'function' && getSubjects(cid)) || []).forEach(function (s) {
-      if (s && s.id) subjects[s.id] = str(s.name);
+      if (s && s.id) subjects[s.id] = textOf(s.name);
     });
     const out = [] as SvSkillGroup[];
     const add = function (folder: string, sections: FvSection[]) {
@@ -1037,7 +1005,7 @@ export const StudentView = (function () {
       });
     };
     (grouped.groups || []).forEach(function (g: { group: { name?: string; label?: string }; sections: FvSection[] }) {
-      if (g && g.sections && g.sections.length) add(str(g.group.name || g.group.label), g.sections);
+      if (g && g.sections && g.sections.length) add(textOf(g.group.name || g.group.label), g.sections);
     });
     if ((grouped.ungrouped || []).length) add('', grouped.ungrouped);
     // One course's name says nothing; two or more head their skills.
@@ -1089,7 +1057,7 @@ export const StudentView = (function () {
         const its = given.categories.find(each => each.id === category.id);
         if (!its) return [];
         return [
-          { id: its.id, name: str(category.name), weight: num(category.weight), text: its.text, level: its.level },
+          { id: its.id, name: textOf(category.name), weight: num(category.weight), text: its.text, level: its.level },
         ];
       });
     return {

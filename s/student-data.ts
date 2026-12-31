@@ -42,22 +42,16 @@ export type StudentDataPage = {
 };
 
 import { BULLETIN_REACTIONS, reactionIds } from '../shared/bulletin-reactions.ts';
+import { onlyText, sortedJson, textOf, timeOf } from '../shared/plain-values.ts';
 export const StudentData = (function () {
   'use strict';
 
   const G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
   let page: StudentDataPage | null = null;
 
-  function str(v: unknown) {
-    return v == null ? '' : String(v);
-  }
-
   /* The keys S4-M1 added (migrations/local-test/s4-m1-contract.md), each
      read as the contract types it. A key the reply lacks, or holds as
      another type, reads as its empty value: never a throw. */
-  function text(v: unknown) {
-    return typeof v === 'string' ? v : '';
-  }
   function textList(v: unknown): string[] {
     return Array.isArray(v)
       ? v.filter(function (s) {
@@ -79,34 +73,6 @@ export const StudentData = (function () {
     return isFinite(n) ? n : null;
   }
 
-  /* A time as the server writes it, in milliseconds, or null. The server
-     writes to the microsecond; a browser is only sure to read three decimal
-     places, so the rest are dropped first. */
-  function when(v: unknown) {
-    const t = v ? Date.parse(String(v).replace(/(\.\d{3})\d+/, '$1')) : NaN;
-    return isFinite(t) ? t : null;
-  }
-
-  /* One value as text with its keys in order, so two copies of a grade
-     compare equal whatever order their keys came in (7 and 7.0 are one
-     number already). */
-  function canon(v: unknown): string {
-    if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
-    if (v && typeof v === 'object') {
-      return (
-        '{' +
-        Object.keys(v)
-          .sort()
-          .map(function (k) {
-            return JSON.stringify(k) + ':' + canon((v as Record<string, unknown>)[k]);
-          })
-          .join(',') +
-        '}'
-      );
-    }
-    return JSON.stringify(v === undefined ? null : v);
-  }
-
   const STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
   const MODES = { points: 'points', complete: 'complete' };
   const SYSTEMS = { letter: 'letter', both: 'both' };
@@ -124,15 +90,15 @@ export const StudentData = (function () {
 
   function rubricFrom(row: SdSrvRubric): SdRubric {
     return {
-      id: str(row.id),
+      id: textOf(row.id),
       criteria: (row.criteria || [])
         .filter(function (c) {
           return c && c.id;
         })
         .map(function (c) {
           return {
-            id: str(c.id),
-            name: str(c.name),
+            id: textOf(c.id),
+            name: textOf(c.name),
             weight: num(c.weight),
             levelValues: levelValues(c),
             tagIds: idList(c.tag_ids),
@@ -147,38 +113,38 @@ export const StudentData = (function () {
     Object.keys(byId).forEach(function (id) {
       const t = byId[id];
       if (!t || typeof t !== 'object') return;
-      out[id] = { label: str(t.label), code: str(t.code), iCan: textList(t.i_can) };
+      out[id] = { label: textOf(t.label), code: textOf(t.code), iCan: textList(t.i_can) };
     });
     return out;
   }
 
   function assessmentFrom(row: SdSrvRow): SdPiece {
     return {
-      id: str(row.id),
-      title: str(row.title),
-      date: str(row.date).slice(0, 10),
-      dueDate: str(row.due_date).slice(0, 10),
+      id: textOf(row.id),
+      title: textOf(row.title),
+      date: textOf(row.date).slice(0, 10),
+      dueDate: textOf(row.due_date).slice(0, 10),
       scoreMode: (MODES as Record<string, string>)[row.score_mode as string] || 'proficiency',
       maxPoints: num(row.max_points),
       quizDroppedPoints: num(row.quiz_dropped_points) || 0, // a question dropped for everyone: calc.js's pieceTotal
       weight: num(row.weight),
-      tagIds: (row.tag_ids || []).map(str),
-      rubricId: row.rubric_id ? str(row.rubric_id) : '',
+      tagIds: (row.tag_ids || []).map(textOf),
+      rubricId: row.rubric_id ? textOf(row.rubric_id) : '',
       status: (STATUSES as Record<string, string>)[row.status as string] || null,
-      returnedAt: row.returned_at ? str(row.returned_at) : '',
+      returnedAt: row.returned_at ? textOf(row.returned_at) : '',
       // When the teacher made the piece, under the name calc.js reads. Two pieces with one date: the one made
       // later counts later (Colin, Nov 10). '' until the server sends it.
-      created_at: row.created_at ? str(row.created_at) : '',
-      description: text(row.description),
-      moduleName: text(row.module_name),
-      categoryName: text(row.category_name),
+      created_at: row.created_at ? textOf(row.created_at) : '',
+      description: onlyText(row.description),
+      moduleName: onlyText(row.module_name),
+      categoryName: onlyText(row.category_name),
       categoryPercent:
         typeof row.category_percent === 'number' && isFinite(row.category_percent) && row.category_percent >= 0
           ? row.category_percent
           : null,
       coreCompetencies: (Array.isArray(row.core_competencies) ? row.core_competencies : [])
         .filter(function (c) {
-          return c && typeof c === 'object' && text(c.id) && text(c.name);
+          return c && typeof c === 'object' && onlyText(c.id) && onlyText(c.name);
         })
         .map(function (c) {
           return { id: c.id, name: c.name };
@@ -186,7 +152,7 @@ export const StudentData = (function () {
       updated: false, // set by fromServer, with `unseen`
       unseen: false,
       // My Learning's What Makes Up Your Grade groups pieces by it (S13-W1); null when not sent.
-      categoryId: row.category_id ? str(row.category_id) : null,
+      categoryId: row.category_id ? textOf(row.category_id) : null,
     };
   }
 
@@ -213,7 +179,7 @@ export const StudentData = (function () {
   function learningFrom(l: SdSrvLearning): StudentDataLearning {
     const c = obj<SdSrvLCourse>(l.course) || {};
     const config: SdConfig = { show_my_learning: true };
-    config.calcMethod = text(c.calc_method) || 'mostRecent';
+    config.calcMethod = onlyText(c.calc_method) || 'mostRecent';
     if (num(c.decay_weight) != null) config.decayWeight = num(c.decay_weight);
     if ((num(c.recent_score_limit) as number) >= 1) config.recentScoreLimit = num(c.recent_score_limit);
     if (typeof c.round_percent === 'boolean') config.roundPercent = c.round_percent;
@@ -229,9 +195,9 @@ export const StudentData = (function () {
       })
       .map(function (g, i) {
         return {
-          id: str(g.id),
-          name: str(g.name),
-          color: str(g.color) || '#6366f1',
+          id: textOf(g.id),
+          name: textOf(g.name),
+          color: textOf(g.color) || '#6366f1',
           sortOrder: order(g.display_order, i),
           displayOrder: order(g.display_order, i),
           countsAsOne: g.counts_as_one !== false,
@@ -242,32 +208,36 @@ export const StudentData = (function () {
     const sections: SdSection[] = [];
     (Array.isArray(l.subjects) ? l.subjects : []).forEach(function (subject, si) {
       if (!subject || !subject.id) return;
-      subjects.push({ id: str(subject.id), name: str(subject.name), sortOrder: order(subject.display_order, si) });
+      subjects.push({
+        id: textOf(subject.id),
+        name: textOf(subject.name),
+        sortOrder: order(subject.display_order, si),
+      });
       (Array.isArray(subject.sections) ? subject.sections : []).forEach(function (sec: SdSrvSection, i: number) {
         if (!sec || !sec.id) return;
-        const name = str(sec.name) || 'Standard';
+        const name = textOf(sec.name) || 'Standard';
         const tags = (Array.isArray(sec.tags) ? sec.tags : [])
           .filter(function (t) {
             return t && t.id;
           })
           .map(function (t, ti) {
             return {
-              id: str(t.id),
-              code: str(t.code),
-              label: str(t.label) || str(t.code) || name,
-              text: text(t.i_can_text),
+              id: textOf(t.id),
+              code: textOf(t.code),
+              label: textOf(t.label) || textOf(t.code) || name,
+              text: onlyText(t.i_can_text),
               i_can_statements: textList(t.i_can_statements),
-              bank_id: t.bank_id ? str(t.bank_id) : null,
-              subject: str(subject.id),
+              bank_id: t.bank_id ? textOf(t.bank_id) : null,
+              subject: textOf(subject.id),
               name: name,
               sortOrder: order(t.display_order, ti),
             };
           })
           .sort(byOrder);
-        const folder = sec.competency_group_id ? str(sec.competency_group_id) : null;
+        const folder = sec.competency_group_id ? textOf(sec.competency_group_id) : null;
         sections.push({
-          id: str(sec.id),
-          subject: str(subject.id),
+          id: textOf(sec.id),
+          subject: textOf(subject.id),
           name: name,
           shortName: name,
           groupId: folder,
@@ -285,8 +255,8 @@ export const StudentData = (function () {
       })
       .map(function (k, i) {
         return {
-          id: str(k.id),
-          name: str(k.name),
+          id: textOf(k.id),
+          name: textOf(k.name),
           weight: num(k.weight),
           displayOrder: order(k.display_order, i),
           calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
@@ -297,7 +267,7 @@ export const StudentData = (function () {
     const so = obj(l.section_overrides) || {};
     Object.keys(so).forEach(function (id) {
       const o = obj(so[id]);
-      if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: text(o.date) };
+      if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: onlyText(o.date) };
     });
     const steps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }> = {};
     const ns = obj(l.next_steps) || {};
@@ -305,9 +275,9 @@ export const StudentData = (function () {
       const x = obj(ns[id]);
       if (!x) return;
       steps[id] = {
-        Emerging: text(x.Emerging),
-        Developing: text(x.Developing),
-        Proficient: text(x.Proficient),
+        Emerging: onlyText(x.Emerging),
+        Developing: onlyText(x.Developing),
+        Proficient: onlyText(x.Proficient),
         sensitive: x.sensitive === true,
       };
     });
@@ -315,17 +285,17 @@ export const StudentData = (function () {
     const rubricTags: Record<string, string[]> = {};
     const rt = obj(l.rubric_tags) || {};
     Object.keys(rt).forEach(function (id) {
-      if (Array.isArray(rt[id])) rubricTags[id] = rt[id].map(str).filter(Boolean);
+      if (Array.isArray(rt[id])) rubricTags[id] = rt[id].map(textOf).filter(Boolean);
     });
     return {
       overrides: overrides,
       nextSteps: steps,
       rubricTags: rubricTags,
-      gradeLevel: text(c.grade_level),
+      gradeLevel: onlyText(c.grade_level),
       config: config,
       calcMethod: config.calcMethod,
       decayWeight: config.decayWeight,
-      timezone: text(c.timezone) || 'America/Vancouver',
+      timezone: onlyText(c.timezone) || 'America/Vancouver',
       groups: groups,
       subjects: subjects,
       sections: sections,
@@ -345,14 +315,14 @@ export const StudentData = (function () {
           return byId[id] && num(byId[id].value) != null;
         })
         .map(function (id) {
-          return { id: str(id), value: num(byId[id].value), modifier: num(byId[id].modifier) || 0 };
+          return { id: textOf(id), value: num(byId[id].value), modifier: num(byId[id].modifier) || 0 };
         });
     }
     const grade: SdGrade = {
       value: num(copy.value),
       // A points score's own total (score.out_of): 8 / 9, never 8 / 10.
       outOf: (num(copy.out_of) || 0) > 0 ? num(copy.out_of) : null,
-      comment: str(copy.comment),
+      comment: textOf(copy.comment),
       tagScores: levels(copy.tags),
       rubricScores: levels(copy.criteria),
     };
@@ -393,24 +363,25 @@ export const StudentData = (function () {
       // (docs/decisions/2026-12-16-student-sees-excused-score.md).
       if (!a.returnedAt || a.status === 'NS' || !row.grade || typeof row.grade !== 'object') return;
       grades[a.id] = gradeFrom(row.grade);
-      const returned = when(row.returned_at);
-      const changed = when(row.updated_at);
-      const seen = when(row.seen_at);
+      const returned = timeOf(row.returned_at);
+      const changed = timeOf(row.updated_at);
+      const seen = timeOf(row.seen_at);
       // Updated: the grade was changed and returned again since the student
       // last opened the piece, and it is not the grade they had before.
-      a.updated = changed != null && !(seen != null && seen >= changed) && canon(row.previous) !== canon(row.grade);
+      a.updated =
+        changed != null && !(seen != null && seen >= changed) && sortedJson(row.previous) !== sortedJson(row.grade);
       // Not opened since it last came back.
       a.unseen = !(seen != null && seen >= Math.max(returned || 0, changed || 0));
     });
     return {
       v: 1,
-      student: { id: str(student.enrollment_id), firstName: str(student.first_name) },
+      student: { id: textOf(student.enrollment_id), firstName: textOf(student.first_name) },
       course: {
         // The class's key on this page. The server sends no class id (the
         // page needs none); Demo Mode's sample class has one.
-        id: str(course.id) || 'class',
-        name: str(course.name),
-        block: str(course.block),
+        id: textOf(course.id) || 'class',
+        name: textOf(course.name),
+        block: textOf(course.block),
         gradingSystem: (SYSTEMS as Record<string, string>)[course.grading_system as string] || 'proficiency',
         gradingScale: course.grading_scale && typeof course.grading_scale === 'object' ? course.grading_scale : null,
         // course.teacher_name is never read: the page never names the
@@ -426,12 +397,17 @@ export const StudentData = (function () {
       // The classes this device's session has opened, for Switching Classes.
       classes: (Array.isArray(res.classes) ? res.classes : [])
         .filter(function (c) {
-          return c && str(c.enrollment_id);
+          return c && textOf(c.enrollment_id);
         })
         .map(function (c) {
           const k = c.course || {};
           // toDo: how many pieces wait in that class, null when the server does not say.
-          return { enrollmentId: str(c.enrollment_id), name: str(k.name), block: str(k.block), toDo: count(c.to_do) };
+          return {
+            enrollmentId: textOf(c.enrollment_id),
+            name: textOf(k.name),
+            block: textOf(k.block),
+            toDo: count(c.to_do),
+          };
         }),
     };
   }

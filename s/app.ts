@@ -67,6 +67,7 @@ import { cardWord, pageWord } from './card-words.ts';
 import { holdWork } from './held-work.ts';
 import { dropAnySignIn, dropSignIn, endedHere, endsAt, forgetEnd, goesOn, over, readStored } from './kept-sign-in.ts';
 import { screenKind } from './screen-kind.ts';
+import { hasKey } from '../shared/plain-values.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -122,7 +123,7 @@ export interface StudentAppState {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  const pageState = {} as unknown as StudentAppState; // each field is set below, before the page uses it
+  const pageState = {} as StudentAppState; // each field is set below, before the page uses it
   shareDemoState(pageState);
   StudentDemoLearning.configure({ demoCategoryId: demoCategoryId });
 
@@ -516,9 +517,6 @@ export interface StudentAppState {
     return StudentPage.call(Object.assign({ route: route }, body));
   }
 
-  function has(map: object, key: unknown) {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
-  }
   function cardMessage(res: StudentRouteReply) {
     return MESSAGES[cardWord(res && !res.ok ? res.error : '') || 'card_network'];
   }
@@ -871,7 +869,7 @@ export interface StudentAppState {
   function cardSaid(res: StudentRouteReply) {
     const isCard = !!(res && res.ok === true && res.kind === 'card');
     const e = res && res.ok === false ? res.error : '';
-    if (!isCard && !has(WONT_OPEN, e)) {
+    if (!isCard && !hasKey(WONT_OPEN, e)) {
       if (e === 'locked') return 'locked';
       return e === 'not_found' || e === 'bad_request' ? false : 'unreached';
     }
@@ -1286,13 +1284,13 @@ export interface StudentAppState {
   const FORM_SLIP_WORDS = { closed: 1, not_open_yet: 1, invalid: 1, empty: 1 };
   function formMessage(route: string, res: StudentRouteReply) {
     const e = res && res.ok === false && typeof res.error === 'string' ? res.error : 'network';
-    if (has(FORM_SLIP_WORDS, e)) return StudentPage.messageFor(res);
+    if (hasKey(FORM_SLIP_WORDS, e)) return StudentPage.messageFor(res);
     if (e === 'card_locked') return MESSAGES.card_locked;
     if (e === 'too_many') {
       const mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
       return 'Hourly limit reached. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
     }
-    if (has(FORM_WORDS, e)) return FORM_WORDS[e];
+    if (hasKey(FORM_WORDS, e)) return FORM_WORDS[e];
     return route === 'answer' ? MESSAGES.network : MESSAGES.card_network;
   }
 
@@ -1640,7 +1638,7 @@ export interface StudentAppState {
     body: StudentRouteBody | undefined,
     enrollment?: string,
   ): Promise<StudentRouteReply> {
-    if (pageState.S.demo || !pageState.session || !has(CLASS_ROUTES, route))
+    if (pageState.S.demo || !pageState.session || !hasKey(CLASS_ROUTES, route))
       return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== pageState.session.enrollment)
       return Promise.resolve({ ok: false, error: 'other_student' });

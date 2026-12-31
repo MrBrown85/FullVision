@@ -14,6 +14,7 @@
 import { BuildFlags } from '../shared/build-flags.ts';
 import { FbRubric } from './fb-rubric.ts';
 import type { StudentPageState, StudentWorkWriting } from './student.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 /** The newest version sent of a piece, with the comments given on it. */
 interface ReturnedWriting {
@@ -71,10 +72,6 @@ export const WritingReturned = (function () {
     },
   };
 
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
-
   /** Demo Mode's sample as the route answers it: { body, comments: [{ id, start, end, text }] }.*/
   function demoOf(id: string) {
     const d = DEMO[id];
@@ -108,7 +105,7 @@ export const WritingReturned = (function () {
 
   /** View Work opened on piece `id`: its writing asked for, once.*/
   function load(id: string) {
-    if (!on() || !S || !S.page || !id) return;
+    if (!writingIsOn() || !S || !S.page || !id) return;
     if (S.workWriting && S.workWriting.id === id && S.workWriting.state !== 'failed') return;
     const student = S.page.student.id;
     const mine = (S.workWriting = { id: id, state: 'loading' });
@@ -132,7 +129,7 @@ export const WritingReturned = (function () {
   function html(ui: (SvUi & { workWriting?: StudentWorkWriting | null }) | null | undefined, p: SvPiece) {
     // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
     const w = (ui && ui.workWriting) || (S && S.workWriting);
-    if (!on() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
+    if (!writingIsOn() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
     return (
       '<div class="sp-wr-returned" data-piece="' +
       window.WritingHtml.esc(p.id) +

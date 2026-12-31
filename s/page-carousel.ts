@@ -31,6 +31,7 @@
    reaches the network itself, and nothing is said when a page does not
    come. */
 import { esc } from '../shared/html.ts';
+import { clampIndex } from '../shared/plain-values.ts';
 
 export const StudentPageCarousel = (function () {
   'use strict';
@@ -78,25 +79,21 @@ export const StudentPageCarousel = (function () {
   }
 
   // i kept to 0 … n − 1.
-  function clamp(i: unknown, n: number) {
-    const x = Math.floor(Number(i) || 0);
-    return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
-  }
 
   // The page a track scrolled to `left` of a page `width` wide is showing.
   function indexAt(left: unknown, width: number, n: number) {
-    return width > 0 ? clamp(Math.round((Number(left) || 0) / width), n) : 0;
+    return width > 0 ? clampIndex(Math.round((Number(left) || 0) / width), n) : 0;
   }
 
   // "1 / 2" on the picture.
   function countText(i: number, n: number) {
-    return clamp(i, n) + 1 + ' / ' + n;
+    return clampIndex(i, n) + 1 + ' / ' + n;
   }
 
   /* The pages to fetch for a carousel showing page i of n: that page, and
      the next when the student is looking at it (on screen, or swiping). */
   function wanted(i: number, n: number, looking: boolean) {
-    const at = clamp(i, n);
+    const at = clampIndex(i, n);
     if (!n) return [];
     return looking && at + 1 < n ? [at, at + 1] : [at];
   }
@@ -285,7 +282,7 @@ export const StudentPageCarousel = (function () {
     if (!track || wired.has(el)) return;
     const pid = el.getAttribute('data-car') || '';
     const n = slidesIn(el).length;
-    let cur = clamp(at[pid], n);
+    let cur = clampIndex(at[pid], n);
     if (ratios[pid]) track.style.setProperty('--sp-car-ratio', ratios[pid]);
     // A redraw keeps the page the student was on.
     if (cur && track.clientWidth) track.scrollLeft = cur * track.clientWidth;
@@ -320,7 +317,7 @@ export const StudentPageCarousel = (function () {
     track.addEventListener('scroll', follow, { passive: true });
     track.addEventListener('scrollend', follow, { passive: true });
     function go(d: number) {
-      const to = clamp(cur + d, n);
+      const to = clampIndex(cur + d, n);
       if (to === cur) return;
       fetchPage(el, to, source);
       (track as HTMLElement).scrollTo({
@@ -402,7 +399,7 @@ export const StudentPageCarousel = (function () {
     attach: attach,
     shows: shows,
     slidesOf: slidesOf,
-    clamp: clamp,
+    clamp: clampIndex,
     indexAt: indexAt,
     countText: countText,
     wanted: wanted,

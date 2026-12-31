@@ -55,7 +55,7 @@ export const Questionnaires = (function () {
     const d = today || _todayIso();
     const fmt = function (iso: string) {
       const t = new Date(iso + 'T12:00:00');
-      return isNaN(t as unknown as number) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+      return isNaN(t.getTime()) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
     };
     if (!q || !q.is_on) return { state: 'off', text: 'Off' };
     if (q.closes_on && q.closes_on < d) return { state: 'closed', text: 'Closed ' + fmt(q.closes_on) };
