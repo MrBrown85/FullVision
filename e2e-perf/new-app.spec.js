@@ -17,9 +17,9 @@ const ROUNDS = Number(process.env.SPEED_ROUNDS) || 3;
 const CPU = Number(process.env.PERF_CPU) || 4;
 /** In milliseconds: about 1.5 times the middle of ten rounds on GitHub's machines, and over the middle on the slowest of three.
     The same build took 770, 955 and 1,513 to open the Gradebook on them. Beside each, the middle on the second and the third, and
-    the middle before pages came when opened (Dec 31 2026). The aim is less: 1 s for a page and 0.1 s for a press. */
+    the middle before that work (Dec 31 2026). The aim is less: 1 s for a page and 0.1 s for a press. */
 const LIMITS = {
-  'Gradebook, opened': 1650, // 955, 1,513; before 1,719
+  'Gradebook, opened': 1780, // 955, 1,513, and about a twelfth more since every page is in the first file; before 1,719
   'Grader, from a cell': 600, // 364; before 331, or 1,250 behind Demo Mode's server
   'Grader, next student': 180, // 116, 130; before 112
   'Grader, a level': 510, // 334, 462; before 713

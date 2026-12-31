@@ -16,6 +16,7 @@ import { stopKeysWhileLocked } from './lockedKeys.ts';
 import { Opening } from './Opening.tsx';
 import { SIGN_IN_PAGE } from './pages.ts';
 import { focusPressed } from './pressFocus.ts';
+import { bringPages } from './pageCode.ts';
 import { router } from './routes.tsx';
 import { UpdatedCard } from './UpdatedCard.tsx';
 
@@ -28,13 +29,6 @@ const show = (screen: ReactNode) =>
     </StrictMode>,
   );
 
-/** The code of the page this address opens. One with no page of its own goes on to the Dashboard (routes.tsx). */
-async function pageCode(): Promise<void> {
-  const [routes, , found] = router.getMatchedRoutes(router.history.location.pathname);
-  const its = found?.options.component ? routes : router.getMatchedRoutes('/dashboard')[0];
-  await Promise.all(its.map(async route => router.loadRouteChunk(route)));
-}
-
 /** Nothing is read before it is open, and the sign-in page opens nothing. */
 async function start(): Promise<void> {
   if (location.pathname !== SIGN_IN_PAGE) {
@@ -42,9 +36,9 @@ async function start(): Promise<void> {
     const page = /^#(\/\w.*)$/.exec(location.hash)?.[1];
     if (page) router.history.replace(page);
     show(<Opening />);
-    // The page's code comes while its class is read. One that doesn't come is the router's to say.
-    await Promise.all([openSignedIn(), pageCode().catch(() => null)]);
+    await openSignedIn();
   }
+  bringPages().catch(reportError);
   show(<RouterProvider router={router} />);
   await countEveryClass();
 }
