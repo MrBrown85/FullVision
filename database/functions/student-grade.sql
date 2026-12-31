@@ -1,10 +1,11 @@
 -- A returned copy (functions/mark-return.sql) as the student page reads a grade, with only what the work is marked by now: a
 -- row since taken off its rubric, or a competency off the class, is left out of what they see and kept in the copy.
 
--- The rubric the work is marked on, or null.
+-- The rubric the work is marked on, or null. One with no rows is none, as the grades have it (layer/grades/set-up.ts).
 create function fv.rubric_of(p fv.assessment) returns uuid
 language sql stable set search_path = '' as $$
     select r.id from fv.rubric r where r.id = p.rubric_id and p.scoring = 'levels' and r.gone_at is null
+       and exists (select 1 from fv.criterion c where c.rubric_id = r.id and c.gone_at is null)
 $$;
 
 -- The competencies it is about that are still the class's.
@@ -79,11 +80,11 @@ declare
 begin
     select t->'put' into _score from jsonb_array_elements(p_given) t where t->>'part' = 'score';
     select t->>'put' into _words from jsonb_array_elements(p_given) t where t->>'part' = 'comment';
-    -- One level for the whole work, only while no row or competency has its own.
+    -- One level for the whole work, only while no row or competency has a level of its own, nor one it is about now a comment.
     select t->'put' into _whole from jsonb_array_elements(p_given) t
      where t->>'part' = 'level' and not t ?| array['criterion', 'competency'] and _rubric is null and p.scoring = 'levels'
-       and not exists (select 1 from jsonb_array_elements(p_given) o
-                        where o->>'part' in ('level', 'line') and o ?| array['criterion', 'competency']);
+       and _tags = '{}' and not exists (select 1 from jsonb_array_elements(p_given) o
+                                         where o->>'part' = 'level' and o ?| array['criterion', 'competency']);
     _value := case p.scoring when 'points' then (_score->>'points')::numeric
                              -- Given in points before the work was changed: above 0 is Complete.
                              when 'complete' then coalesce((_score->>'complete')::boolean, (_score->>'points')::numeric > 0)::integer

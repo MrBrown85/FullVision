@@ -32,7 +32,9 @@ function competenciesOf(learning: Fields) {
     rowsIn(subject['sections']).flatMap(section => {
       const id = competencyId(section['id']);
       const tags = rowsIn(section['tags']).map(tag => text(tag['id']));
-      const [folder, course] = [idOf<FolderId>()(section['competency_group_id']), idOf<CourseId>()(subject['id'])];
+      const folder = idOf<FolderId>()(section['competency_group_id']);
+      // Those in no course come under the class's own name.
+      const course = subject['no_course'] === true ? null : idOf<CourseId>()(subject['id']);
       return id ? [{ id, tags, folder, course }] : [];
     }),
   );
@@ -119,12 +121,18 @@ function heldIn(put: Put, { scoring }: Pick<Piece, 'scoring'>, named: Named): re
   ];
 }
 
+/** Under Missing the page has no grade, only what the work is out of for them, when that is their own. */
+function missedIn({ missing_out_of: outOf }: Fields): readonly Held[] {
+  return amount(outOf) === null ? [] : [{ part: 'score', put: { points: null, outOf: outOf ?? null } }];
+}
+
 /** With `grade` as what it came back with. One sent under Missing, by mistake, is not theirs to see. */
 function markOf(work: Fields, piece: Piece, named: Named, grade: Put): MarkState {
   const status = STATUS[text(work['status'])];
   return {
     parts: status ? { 'status/': { part: 'status', put: status } } : {},
-    returned: { given: status === 'missing' ? [] : heldIn(grade, piece, named) },
+    returned: { given: status === 'missing' ? missedIn(work) : heldIn(grade, piece, named) },
+    firstDay: text(work['first_graded_on']),
   };
 }
 

@@ -15,16 +15,11 @@ import { heldOf, openClass } from './student-beside-teacher.js';
 
 const PAST = ['2026-10-01', '2026-10-15', '2026-11-27', '2026-11-28', '2026-11-30', '2026-12-10', '2026-12-15'];
 
-/** The class as odd-graded-class.js makes it, all of it returned, less the two things the two sides are known to read apart. */
+/** The class as odd-graded-class.js makes it, all of it returned. */
 export function plain(d) {
   const odd = oddClass(d, 5);
   for (const piece of odd.pieces) if (piece.date > TODAY) piece.date = d.of(PAST);
-  for (const mark of Object.values(odd.marks)) {
-    delete mark.firstDay;
-    if (mark.parts['status/']?.put === 'missing')
-      for (const { part, put } of Object.values(mark.parts)) if (part === 'score') put.outOf = null;
-    giveBack(mark);
-  }
+  for (const mark of Object.values(odd.marks)) giveBack(mark);
   return odd;
 }
 const giveBack = mark => {

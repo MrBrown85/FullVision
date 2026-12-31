@@ -9,9 +9,11 @@ import type { Listed, PageOf } from './listed.ts';
 export type Rubric = NonNullable<ReturnType<Rubrics['read']>>;
 type Reply = Readonly<Record<string, Json>>;
 
-/** The rubric the work is marked on, or null. */
-export const rubricOf = ({ parts, classId }: PageOf, { rubric, scoring }: Listed): Rubric | null =>
-  rubric && scoring === 'levels' ? parts.rubrics.read(classId, rubric) : null;
+/** The rubric the work is marked on, or null. One with no rows is none, as the grades have it (../grades/set-up.ts). */
+export function rubricOf({ parts, classId }: PageOf, { rubric: id, scoring }: Listed): Rubric | null {
+  const rubric = id && scoring === 'levels' ? parts.rubrics.read(classId, id) : null;
+  return rubric?.rows.length ? rubric : null;
+}
 
 const putIn = (held: readonly Held[], part: Held['part']) => held.find(each => each.part === part)?.put;
 
@@ -67,11 +69,12 @@ export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly 
   );
   const ticked = given.flatMap(({ part, checkbox }) => (part === 'tick' && checkbox ? [checkbox] : []));
   const boxes = (rubric?.rows ?? []).flatMap(row => row.boxes).filter(({ origin }) => ticked.includes(origin));
-  // One level for the whole work, only while no row or competency has its own.
-  const isOnRows = !isByCompetency || given.some(each => ['level', 'line'].includes(each.part) && isOnRow(each));
-  const value = valueOf(work, given, isOnRows);
   const comment = putIn(given, 'comment') ?? null;
   const [byTag, byRow] = [entriesOf(tags), entriesOf(rows)];
+  // One level for the whole work, only while no row or competency has a level of its own, nor one it is about now a comment.
+  const hasOwn = Object.keys(byTag).length > 0 || given.some(each => each.part === 'level' && isOnRow(each));
+  const isOnRows = !isByCompetency || hasOwn;
+  const value = valueOf(work, given, isOnRows);
   const checks = boxes.map(({ id }) => text(id)).sort();
   const isBare = value === null && comment === null && !checks.length;
   if (isBare && !Object.keys(byTag).length && !Object.keys(byRow).length) return null;
@@ -87,6 +90,19 @@ export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly 
     checks,
     ...(outOf !== null && { out_of: outOf }),
   };
+}
+
+/** Two things a returned grade counts by, for My Learning: the day work with no date was first graded, and their own total
+    on work marked Missing since. Nothing of a grade not returned: not even that there is one. */
+export function countsBy(page: PageOf, work: Listed): Reply {
+  const { parts, returned, firstDay } = page.mark(work.id);
+  const given = (returned.returnedAt && work.scoring !== 'reading' && returned.given) || [];
+  if (parts['status/']?.put === 'missing') {
+    const outOf = work.scoring === 'points' ? scoreIn(work, given).ownOutOf : null;
+    return outOf === null ? {} : { missing_out_of: outOf };
+  }
+  const isGraded = given.some(({ part }) => part === 'score' || part === 'level');
+  return isGraded && !work.assigned && firstDay ? { first_graded_on: firstDay } : {};
 }
 
 const WORDS: Readonly<Record<string, string>> = { missing: 'NS', excused: 'EXC', late: 'LATE' };

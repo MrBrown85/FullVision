@@ -286,6 +286,10 @@ function assessment(v: unknown, withCategory: boolean): Json {
     ...pick(a, ASSESSMENT),
     tag_ids: ids(a.tag_ids),
     ...(withCategory ? typed(a, ['category_id'], idOrNull) : {}),
+    // What a returned grade counts by, for My Learning: the day undated work was first graded, and their own total under
+    // Missing. Never of a grade not returned.
+    ...(withCategory && returned && a.status !== 'NS' ? typed(a, ['first_graded_on'], textOrNull) : {}),
+    ...(withCategory && returned && a.status === 'NS' ? typed(a, ['missing_out_of'], numberOrNull) : {}),
     ...typed(a, ['description', 'module_name', 'category_name'], textOrNull),
     ...typed(a, ['category_percent', 'quiz_dropped_points'], numberOrNull),
     // Students See the Factored Score (2026111808): a Factor of 2 reads 16 / 20.
@@ -359,6 +363,8 @@ function learning(v: unknown): Json {
   const c = object(l.course);
   const subjects = list(l.subjects).map(s => ({
     ...pick(s, ['id', 'name', 'display_order']),
+    // The competencies in no course come under the class's name.
+    ...typed(s, ['no_course'], on => on === true),
     sections: list(object(s).sections).map(sec => ({
       ...pick(sec, ['id', 'name', 'display_order', 'competency_group_id']),
       tags: list(object(sec).tags).map(t => ({

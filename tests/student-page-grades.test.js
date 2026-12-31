@@ -20,7 +20,8 @@ import { apart, ODD, openOdd } from './helpers/one-grade.js';
 import { heldOf, openClass } from './helpers/student-beside-teacher.js';
 
 const KINDS = kinds();
-const RUNS = Number(process.env.FC_RUNS || 6 * Object.keys(KINDS).length);
+const NAMES = Object.keys(KINDS).filter(name => !process.env.FC_KIND || name === process.env.FC_KIND);
+const RUNS = Number(process.env.FC_RUNS || 6 * NAMES.length);
 const SEED = Number(process.env.FC_SEED || 20261230);
 
 beforeEach(() => {
@@ -69,18 +70,6 @@ function kinds() {
     },
   };
 }
-
-/** Where the page isn't sent enough to agree, and what it lacks. Each comes off when the page is sent it. */
-const NOT_TOLD = {
-  firstDay: 'the day a mark on undated work was first given',
-  ownTotalUnderMissing: 'a total of their own on work since marked Missing',
-  noCourse: 'that a competency is in no course (G49)',
-  courseGone: 'the same, its course gone (G49)',
-  courseGoneAt: 'the same, its course deleted (G49)',
-  lineLeft: 'one level for the whole of the work, with a comment left on a competency (G48)',
-  emptyRubric: 'the levels on work whose rubric has no rows',
-};
-const TOLD = Object.keys(KINDS).filter(kind => !NOT_TOLD[kind]);
 
 /* ── The two sides ── */
 
@@ -139,18 +128,6 @@ function competencySaid(grades, student, id) {
   if (!(value > 0)) return { id, value: 0, level: 0, text: '', code: '', step: 0, on };
   const said = isLetter ? { text: levelText(of, value), code: '' } : { text: word, code: CODES[word] };
   return { id, value, level: wholeOf(value), ...said, step: levelNamed(word), on };
-}
-
-/** What of a class one-grade.js takes out before the two are compared, as the page isn't sent it. */
-function leftOut(run) {
-  const { marks, settings } = oddClass(dice(SEED + run), 5);
-  const all = Object.values(marks);
-  const isOwn = ({ parts }) => parts['status/']?.put === 'missing' && parts['score/']?.put.outOf;
-  return [
-    all.filter(isOwn).length,
-    all.filter(({ firstDay }) => firstDay).length,
-    settings.competencies.filter(({ course }) => !course).length,
-  ];
 }
 
 /** Of work whose day has come, as their page lists it. */
@@ -232,10 +209,8 @@ async function classOf(kind, run) {
 describe('a student has the grades their teacher has', () => {
   it('whatever a class has been given', async () => {
     let compared = 0;
-    const out = [0, 0, 0];
     for (let run = 0; run < RUNS; run++) {
-      leftOut(run).forEach((count, at) => (out[at] += count));
-      const kind = TOLD[run % TOLD.length];
+      const kind = NAMES[run % NAMES.length];
       for (const { student, parts, reply } of await classOf(kind, run)) {
         const teacher = near(teacherSays(parts, student, reply));
         expect(apart(teacher, near(pageSays(reply))), `${kind}, run ${run}, ${student}`).toEqual([]);
@@ -244,9 +219,7 @@ describe('a student has the grades their teacher has', () => {
     }
     if (process.env.FC_RUNS)
       process.stderr.write(
-        `Grades compared: ${compared}, in ${RUNS} made-up classes of ${TOLD.length} kinds. Changed: 0. ` +
-          `Left out: ${out[0]} totals of their own under Missing, ${out[1]} marks' first days, ` +
-          `${out[2]} competencies in no course.\n`,
+        `Grades compared: ${compared}, in ${RUNS} made-up classes of ${NAMES.length} kinds. Different: 0.\n`,
       );
   });
 
@@ -260,14 +233,6 @@ describe('a student has the grades their teacher has', () => {
       // Sent by mistake, it is still off.
       expect(gradesOnPage({ ...reply, show_my_learning: false }).learning).toBeNull();
     }
-  });
-
-  it.each(Object.entries(NOT_TOLD))('%s: the two still differ, for want of %s', async kind => {
-    let differ = 0;
-    for (let run = 0; run < 40 && !differ; run++)
-      for (const { student, parts, reply } of await classOf(kind, run))
-        differ += apart(near(teacherSays(parts, student, reply)), near(pageSays(reply))).length;
-    expect(differ, 'They agree now: take it out of NOT_TOLD').toBeGreaterThan(0);
   });
 });
 

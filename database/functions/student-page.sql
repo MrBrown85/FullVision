@@ -54,6 +54,8 @@ language sql stable set search_path = '' as $$
     having count(*) > 0
 $$;
 
+-- With My Learning, two things a returned grade counts by come too: the day work with no date was first graded, and their own
+-- total on work marked Missing since. Nothing of a grade not returned: not even that there is one.
 create function fv.page_work(p_student uuid, p fv.assessment, p_class fv.class) returns jsonb
 language sql stable set search_path = '' as $$
     select jsonb_build_object(
@@ -71,7 +73,18 @@ language sql stable set search_path = '' as $$
                    when p_class.grading_style in ('letter', 'both') and 100 = (
                        select sum(w.weight) from fv.category w where w.class_id = p.class_id and w.gone_at is null) then k.weight end,
                'core_competencies', fv.core_named(p.core), 'resources', fv.page_handouts(p.id))
-           || case when p_class.show_overall then jsonb_build_object('category_id', k.id) else '{}' end
+           || case when p_class.show_overall then jsonb_build_object('category_id', k.id) || (
+                  select coalesce(jsonb_strip_nulls(jsonb_build_object(
+                             'first_graded_on', case when s.status is distinct from 'missing' and exists (
+                                                         select 1 from jsonb_array_elements(g.given) t where t->>'part' in ('score', 'level'))
+                                                     then fv.mark_first_day(p_student, p.id) end,
+                             'missing_out_of', case when s.status = 'missing' and p.scoring = 'points' then (
+                                                        select (t->'put'->>'outOf')::numeric from jsonb_array_elements(g.given) t
+                                                         where t->>'part' = 'score') end)), '{}')
+                    from (select fv.status_of(p_student, p.id) as status) s
+                    left join fv.mark_return g on g.student_id = p_student and g.assessment_id = p.id
+                                              and g.returned_at is not null and p.scoring <> 'reading')
+                  else '{}' end
            || fv.grade_given(p_student, p) || coalesce(fv.rows_alone(p_student, p), '{}')
       from (select 1) one left join fv.category k on k.id = p.category_id and k.gone_at is null
 $$;

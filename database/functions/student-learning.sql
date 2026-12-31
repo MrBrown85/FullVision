@@ -1,4 +1,4 @@
--- A course's competencies as the page has them: each a section holding itself.
+-- A course's competencies as the page has them: each a section holding itself. Null: those in none, or in one since deleted.
 create function fv.page_competencies(p_class uuid, p_course uuid) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(jsonb_build_object(
@@ -7,7 +7,8 @@ language sql stable set search_path = '' as $$
                    'id', c.id, 'code', c.code, 'label', c.name, 'i_can_text', c.words, 'i_can_statements', c.i_can,
                    'bank_id', c.bank_id, 'display_order', 0))) order by c.position, coalesce(c.heading, c.name)), '[]')
       from fv.competency c left join fv.folder f on f.id = c.folder_id and f.gone_at is null
-     where c.class_id = p_class and c.course_id is not distinct from p_course and c.gone_at is null
+      left join fv.course k on k.id = c.course_id and k.gone_at is null
+     where c.class_id = p_class and k.id is not distinct from p_course and c.gone_at is null
 $$;
 
 -- My Learning: what the page needs to work out a student's own grade as their teacher's screens do (shared/calc.ts). Of a
@@ -45,6 +46,6 @@ language sql stable set search_path = '' as $$
                                 'sections', fv.page_competencies(p_class.id, c.id)) order by c.position, c.name), '[]')
                        from fv.course c where c.class_id = p_class.id and c.gone_at is null)
                     || case when fv.page_competencies(p_class.id, null) = '[]' then '[]' else jsonb_build_array(jsonb_build_object(
-                           'id', p_class.id, 'name', p_class.name, 'display_order', 999,
+                           'id', p_class.id, 'name', p_class.name, 'display_order', 999, 'no_course', true,
                            'sections', fv.page_competencies(p_class.id, null))) end)
 $$;

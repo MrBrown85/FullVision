@@ -3,7 +3,7 @@
 import type { Json } from '../change.ts';
 import type { Listed, Parts, Whose } from './listed.ts';
 import { PageOf } from './listed.ts';
-import { gradeGiven, rubricOf } from './grade.ts';
+import { countsBy, gradeGiven, rubricOf } from './grade.ts';
 import type { Rubric } from './grade.ts';
 import { learningOf } from './learning.ts';
 
@@ -103,7 +103,7 @@ function workReply(page: PageOf, work: Listed, showsOverall: boolean): Reply {
     category_percent: percentOf(page, work),
     core_competencies: CORE.filter(([id]) => work.core.includes(id)).map(([id, name]) => ({ id, name })),
     resources: handoutsOf(page, work),
-    ...(showsOverall && { category_id: category?.id ?? null }),
+    ...(showsOverall && { category_id: category?.id ?? null, ...countsBy(page, work) }),
     ...gradeGiven(page, work),
     ...rowsAlone(page, work),
   };
