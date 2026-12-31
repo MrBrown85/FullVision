@@ -15,19 +15,19 @@ import { PIECE, workIn } from './work-in.js';
 const APP = process.env.SPEED_APP;
 const ROUNDS = Number(process.env.SPEED_ROUNDS) || 3;
 const CPU = Number(process.env.PERF_CPU) || 4;
-/** In milliseconds: about 1.5 times the middle of ten rounds on GitHub's machines, which differ by a fifth from one to another.
-    Beside each, the slower middle of two such runs, the slowest round of either, and the middle before the pages were split
-    (Dec 31 2026). The aim is less: 1 s for a page, which the Gradebook now meets, and 0.1 s for a press. */
+/** In milliseconds: about 1.5 times the middle of ten rounds on GitHub's machines, and over the middle on the slowest of three.
+    The same build took 770, 955 and 1,513 to open the Gradebook on them. Beside each, the middle on the second and the third, and
+    the middle before pages came when opened (Dec 31 2026). The aim is less: 1 s for a page and 0.1 s for a press. */
 const LIMITS = {
-  'Gradebook, opened': 1150, // 770, 850; before 1,719
-  'Grader, from a cell': 730, // 488, 713; before 331. One round in two waits for Demo Mode's server, which runs in the page
-  'Grader, next student': 120, // 81, 111; before 112
-  'Grader, a level': 470, // 313, 325; before 713
-  'Grader, closed': 360, // 242, 254; before 247
-  'Assignments, from the Gradebook': 930, // 618, 653; before 591
-  'Assignments, a piece opened': 400, // 264, 283; before 298
-  'Assignments, a level': 500, // 332, 348; before 466
-  'Gradebook, from Assignments': 440, // 296, 306; before 296
+  'Gradebook, opened': 1650, // 955, 1,513; before 1,719
+  'Grader, from a cell': 600, // 364; before 331, or 1,250 behind Demo Mode's server
+  'Grader, next student': 180, // 116, 130; before 112
+  'Grader, a level': 510, // 334, 462; before 713
+  'Grader, closed': 400, // 269, 358; before 247
+  'Assignments, from the Gradebook': 1050, // 698, 931; before 591
+  'Assignments, a piece opened': 470, // 309, 428; before 298
+  'Assignments, a level': 540, // 350, 487; before 466
+  'Gradebook, from Assignments': 520, // 347, 474; before 296
 };
 
 const THUMB = readFileSync('assets/sample-work/cell-lab-cece-1-thumb.jpg').toString('base64');
