@@ -1,7 +1,7 @@
 // @ts-check
-/* TakeSyncQueue: the one queue behind TakeSync (docs/plans/audio-submissions-plan.md, "A take is saved to the server
-   as it is recorded"). It holds each take's unsent pieces and sends them, lowest number first, through a "half"
-   (the Demo half, s/take-sync-demo.js, or the live half, TakeSyncLive): start, then links (a batch at a time),
+/* TakeSyncQueue: the one queue behind TakeSync. It holds each take's unsent pieces and sends them, lowest number
+   first, through a "half"
+   (the Demo half, s/take-sync-demo.ts, or the live half, TakeSyncLive): start, then links (a batch at a time),
    then put (one piece to its one-time link). The retry, backoff, offline waiting and batching live here, not in the
    halves, so both behave the same. Nothing here throws to the recorder: a failed call only waits and tries again.
    What a half refuses with (an Error whose message is the code) is told apart as:

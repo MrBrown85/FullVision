@@ -3,7 +3,7 @@
  * the class. When the server refuses a new one the page must go back to the day the cards really stop on: a teacher who
  * reads another would think a lost card had stopped opening a student's grades.
  *
- * The rules are the old app's (tests/student-cards.test.js, Cards Work Until, signed in: "a change the server refuses goes
+ * The rules are the old app's (Cards Work Until, signed in: "a change the server refuses goes
  * back to the server's day").
  */
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';

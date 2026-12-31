@@ -1,13 +1,12 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
+/* rec-record.ts — Record Here (artboards 8 and 28, the script's controls from
    11): the big timer, the live bars, Pause in the middle, Stop at the top right, Cancel, and
    "Show Script" when the student has Write in FullVision writing for this piece;
    "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
-   Length beside the timer, a warning only (s/rec-limit.js). The microphone is
-   shared/audio-recorder.js, which keeps what it hears on the device every few
-   seconds, so a call or a crash loses only the last moments (s/rec-trouble.js
-   is what the student sees then).
+   Length beside the timer, a warning only (s/rec-limit.ts). The microphone is
+   shared/audio-recorder.ts, which keeps what it hears on the device every few
+   seconds, so a call or a crash loses only the last moments (s/rec-recover.ts finds them again).
 
    Once the screen is drawn, the timer, bars, pause label, warning and script
    change in place: drawing it again would put the script back at the top. */

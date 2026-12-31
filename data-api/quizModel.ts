@@ -1,5 +1,5 @@
 // What every quiz screen asks of a class: the quiz with each student's tries, how they are marked and what they suggest.
-// layer/grades/ marks them. The screens read a quiz as today's shared/quiz-model.ts lays one out, so one set of files
+// layer/grades/ marks them. The screens read a quiz as the old quiz model laid one out, so one set of files
 // (data-api/quizzes.ts and those beside it) serves both layers.
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';

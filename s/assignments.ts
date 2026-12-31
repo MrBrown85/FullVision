@@ -1,12 +1,12 @@
 // @ts-check
-/* The student's page for one class on the student page (S4-F1): the view
-   from shared/student-view.js, drawn by s/page-view.js.
+/* The student's page for one class on the student page: the view
+   from shared/student-view.ts, drawn by s/page-view.ts.
 
    This file is the student page's side of it: it builds the view from the
-   server's `page` reply (StudentView.fromPage, with s/student-data.js's
+   server's `page` reply (StudentView.fromPage, with s/student-data.ts's
    reading of it), says whether the results loaded, and hands both to
    StudentPageView.html with what the student chose to look at (the tab,
-   To Do or Coming Up, a piece open; s/app.js keeps those). The teacher's
+   To Do or Coming Up, a piece open; s/app.ts keeps those). The teacher's
    Preview as Student hands StudentPageView the same kind of view, so the
    two draw the same thing.
 
@@ -14,14 +14,14 @@
    nothing at all. The reply holds returned grades only, the view gives a
    result only to a piece that came back, and nothing here works one out.
 
-   With calc.js or constants.js not in (app.js fetches them before this
+   With calc.js or constants.ts not in (app.ts fetches them before this
    screen opens; the fetch can fail) the view is built with no grades, so a
    returned piece shows when it came back and no result, and the page says
    the results didn't load. A view that cannot be built shows the page's
    plain waiting line; nothing throws into a draw.
 
    A returned piece not opened since it came back carries its id as
-   data-unseen; app.js watches those rows and tells the server (`seen`). */
+   data-unseen; app.ts watches those rows and tells the server (`seen`). */
 (function () {
   'use strict';
 
@@ -47,44 +47,44 @@
     });
   }
 
-  /* What the page draws (student-view.js's shape), or null while it cannot
-     be built: no page yet, or student-view.js not in. */
+  /* What the page draws (student-view.ts's shape), or null while it cannot
+     be built: no page yet, or student-view.ts not in. */
   function viewOf(state: StudentPageState | null | undefined): SvView | null {
     if (!state || !state.page || !state.reply) return null;
     if (typeof StudentView === 'undefined' || !StudentView || typeof StudentView.fromPage !== 'function') return null;
     let reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
-    // Reflections (S4-F4): Demo Mode's samples, or what a real card's `forms` answered (app.js).
+    // Reflections: Demo Mode's samples, or what a real card's `forms` answered (app.ts).
     const forms = state.demo
       ? (StudentPage as StudentPageFull).demoForms && (StudentPage as StudentPageFull).demoForms()
       : (StudentPage as StudentPageFull).formsOf && (StudentPage as StudentPageFull).formsOf(state);
     if (forms) reply = Object.assign({}, reply, forms);
     try {
-      // What the class takes and what is in (s/send.js; Demo Mode's until the `work` route exists).
+      // What the class takes and what is in (s/send.ts; Demo Mode's until the `work` route exists).
       const work =
         typeof (StudentPage as StudentPageFull).workOf === 'function'
           ? (StudentPage as StudentPageFull).workOf(state)
           : null;
-      // The teacher's Mark Up, and later reflections (s/feedback.js; Demo Mode's until the server sends `feedback`).
+      // The teacher's Mark Up, and later reflections (s/feedback.ts; Demo Mode's until the server sends `feedback`).
       const feedback =
         typeof (StudentPage as StudentPageFull).feedbackOf === 'function'
           ? (StudentPage as StudentPageFull).feedbackOf(state)
           : null;
-      // Group work (S12-F1): counts only, Demo Mode's until the server sends `group_work`.
+      // Group work: counts only, Demo Mode's until the server sends `group_work`.
       const groups =
         typeof (StudentPage as StudentPageFull).groupOf === 'function'
           ? (StudentPage as StudentPageFull).groupOf(state)
           : null;
       const view = StudentView.fromPage(reply, state.page, work, feedback as SvReplyFeedback | null, groups);
-      // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
+      // Bulletins (s/bulletins.ts): only with the build switch on and the server's answer in; else no tab.
       const bulletins =
         typeof (StudentPage as StudentPageFull).bulletinsOf === 'function'
           ? (StudentPage as StudentPageFull).bulletinsOf(state)
           : null;
       if (bulletins) view.bulletins = bulletins;
-      // A quiz's button words, from what this tab has seen of it (s/quiz.js).
+      // A quiz's button words, from what this tab has seen of it (s/quiz.ts).
       if (typeof (StudentPage as StudentPageFull).quizMarks === 'function')
         (StudentPage as StudentPageFull).quizMarks(view, state);
-      // On pair or group work, whose each row is: You or Your Group (s/row-owner.js).
+      // On pair or group work, whose each row is: You or Your Group (s/row-owner.ts).
       if (window.RowOwner) window.RowOwner.mark(view, reply);
       return view;
     } catch (e) {
@@ -100,7 +100,7 @@
       pick: state.pick,
       card: state.card,
       logout: state.logout,
-      // A quiz answer not yet saved: the Sign Out sheet and the Switch Class question say so (s/quiz.js).
+      // A quiz answer not yet saved: the Sign Out sheet and the Switch Class question say so (s/quiz.ts).
       quizWaiting:
         typeof (StudentPage as StudentPageFull).quizWaiting === 'function'
           ? (StudentPage as StudentPageFull).quizWaiting()
@@ -113,13 +113,13 @@
       workPage: state.workPage,
       marksOff: state.marksOff,
       workPages: state.workPages,
-      // A handout open in the page (Handouts and Links; s/handouts.js fetches its pages).
+      // A handout open in the page (Handouts and Links; s/handouts.ts fetches its pages).
       handout: state.handout,
       handoutPiece: state.handoutPiece,
       handoutPage: state.handoutPage,
       handoutPages: state.handoutPages,
       handoutMenu: state.handoutMenu,
-      // A bulletin's file open full size (s/bulletins-view.js), and "2 new" by class in Switch Class.
+      // A bulletin's file open full size (s/bulletins-view.ts), and "2 new" by class in Switch Class.
       bulletinFile: state.bulletinFile,
       bulletinPage: state.bulletinPage,
       classNews:
@@ -148,7 +148,7 @@
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Loading Page…</p>';
     return (
       page +
-      // Withdraw Work? and Replace Photos? over the card (s/send.js).
+      // Withdraw Work? and Replace Photos? over the card (s/send.ts).
       (typeof (StudentPage as StudentPageFull).sendDialog === 'function'
         ? (StudentPage as StudentPageFull).sendDialog(state)
         : '')
@@ -157,8 +157,8 @@
 
   (StudentPage as StudentPageFull).viewOf = viewOf;
 
-  /* A Sent card's pictures, once this device has them (s/send.js, file-links): put into the cards
-     of piece `p` on screen in place, exactly as page-view.js draws them, and nothing else is drawn
+  /* A Sent card's pictures, once this device has them (s/send.ts, file-links): put into the cards
+     of piece `p` on screen in place, exactly as page-view.ts draws them, and nothing else is drawn
      again. true when that is done (or no card of it is on screen); false when a card on screen has
      no place for them, and the page is to be drawn again. */
   function placeThumbs(p: SvPiece): boolean {
@@ -174,7 +174,7 @@
     const html = StudentPageView.thumbsHtml(p.send.sent.thumbs, 'Your page');
     return Array.prototype.every.call(cards, function (card) {
       const old = card.querySelector('.sp-send-thumbs');
-      // Where page-view.js's sentBlockHtml puts them: after the title and its tags.
+      // Where page-view.ts's sentBlockHtml puts them: after the title and its tags.
       const after = card.querySelector('.sp-piece-card > .sp-piece-tags') || card.querySelector('.sp-piece-card > h2');
       if (!old && !after) return false;
       // html-safe: thumbsHtml escapes every address and label.

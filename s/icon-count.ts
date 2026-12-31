@@ -1,7 +1,7 @@
 import type { StudentPageState } from './student.ts'; // @ts-check
-/* The App Icon Count on the student page (docs/plans/badge-push-plan.md):
+/* The App Icon Count on the student page:
    everything new for the student on the home-screen icon, and its switch
-   in Settings. shared/app-badge.js puts the number on the icon; this file
+   in Settings. shared/app-badge.ts puts the number on the icon; this file
    works it out and answers the switch.
 
    The number is what the page itself shows, added up:
@@ -9,9 +9,9 @@ import type { StudentPageState } from './student.ts'; // @ts-check
      "3 to do": the server's to_do, Missing and posted work never returned
      and not Excused, which counts work just posted);
    - returned work not opened yet in the class open (the rows marked
-     data-unseen, s/app.js watches them);
+     data-unseen, s/app.ts watches them);
    - bulletins not seen yet in every class (Switch Class's "2 new",
-     s/bulletins.js).
+     s/bulletins.ts).
    The page is told only the open class's returned work; another class's
    returned work counts once that class is opened.
 
@@ -26,7 +26,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    The switch follows the permission: once the student has allowed
    notifications in the installed app, it is On and the number is set at
    every sign-in. Turned Off, it stays off for that session only, kept with
-   the session as Text Size is (StudentPage.iconCount, s/app.js), so Log
+   the session as Text Size is (StudentPage.iconCount, s/app.ts), so Log
    Out takes that choice with it. Demo Mode
    keeps it in memory. */
 (function () {
@@ -82,7 +82,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     if (n != null) AB.set(n);
   }
 
-  /* What Settings draws (s/settings.js iconCountHtml), or null: not the
+  /* What Settings draws (s/settings.ts iconCountHtml), or null: not the
      installed app, or nobody signed in. */
   SP.iconCountView = function () {
     const AB = w.AppBadge;

@@ -1,7 +1,7 @@
 // @ts-check
-/* team-groups.js — what a Change Groups save does to a piece's groups, worked out with no data
-   (docs/plans/audio-submissions-plan.md, "The teams seam"). shared/data-teams.js uses it in Demo Mode; the
-   database's change_groups follows the same rules (migrations/2026120103_teams.sql).
+/* team-groups.ts — what a Change Groups save does to a piece's groups, worked out with no data.
+   Demo Mode uses it; the
+   database's change_groups follows the same rules.
 
    TeamGroups.plan(before, asked, isGraded) → { groups, moved, stayed }
      before    the piece's groups now, lists of student ids

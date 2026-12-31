@@ -1,11 +1,11 @@
 // @ts-check
-/* row-owner-demo.js: Demo Mode's sample of whose each row is (G5; s/row-owner.js). Opened as #demo-card-split, the
+/* row-owner-demo.ts: Demo Mode's sample of whose each row is (G5; s/row-owner.ts). Opened as #demo-card-split, the
    sample class gains one returned pair piece, Jigsaw, as the board draws it: Notes and Highlights marked for each
    student, the Simulation marked once for Cece and her partner. Its row_owner is worked out on the device from a
    sample collab_config by the server's own rule (RowOwner.ownerOf), so the page reads it exactly as it reads the
    server's. Every other demo, and Cece's second class, is as it was.
 
-   s/app.js passes its Demo Mode `page` answer through page(reply, demo). */
+   s/app.ts passes its Demo Mode `page` answer through page(reply, demo). */
 /** The part of a page answer this reads and adds to. */
 interface DemoPageReply {
   ok?: unknown;
@@ -106,7 +106,7 @@ export const RowOwnerDemo = (function () {
   }
 
   /** Demo Mode's `page` answer, with the sample pair piece added under #demo-card-split.
-   * @param demo s/app.js's Demo Mode state */
+   * @param demo s/app.ts's Demo Mode state */
   function page<R extends DemoPageReply | null | undefined>(reply: R, demo: { hash?: unknown } | null | undefined): R {
     if (!demo || !/^demo-card-split$/i.test(String(demo.hash || ''))) return reply;
     if (!reply || reply.ok !== true || !window.RowOwner) return reply;

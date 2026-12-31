@@ -1,8 +1,8 @@
 /**
- * Each refusal M1 raises has its own plain sentence, and none takes another's
- * (shared/data-bulletins.ts _bltMessage). The messages are copied in
+ * Each refusal M1 raises has its own plain sentence, and none takes another's.
+ * The messages are copied in
  * tests/fixtures/bulletins-m1-messages.js from
- * migrations/2026111801_bulletins.sql (B1a, commit fb3bebfa).
+ * 2026111801_bulletins.sql (git tag before-lean) (B1a, commit fb3bebfa).
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';

@@ -1,6 +1,6 @@
 // @ts-check
 /* AudioSqueeze: any recording made smaller on the device, as Opus in WebM, before it goes up
-   (docs/plans/audio-submissions-plan.md, slice A12; the board's call 8: "a 284 MB WAV goes up as about 6 MB").
+   (the board's call 8: "a 284 MB WAV goes up as about 6 MB").
    And the other half of one format on every device: a stored Opus file decoded here for a device that cannot
    play it (AudioOutput.playable asks toWav).
 

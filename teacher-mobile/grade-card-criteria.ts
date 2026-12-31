@@ -202,7 +202,7 @@ function _critNameHtml(cell: Cell, row: MarkingRow, more: { advanced: boolean; o
   );
 }
 /* One criterion: its name, − and + and the comment beside it, then the track.
-       `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.js). */
+       `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.ts). */
 // html-safe: names and descriptors go through MC.esc; ids and levels are ours or numbers; _checklistHtml, _levelWordsHtml, MCritOwn.html and MC.levelButtonsHTML are checked
 export function _criterionGroupHtml(cell: Cell, critId: string, more?: string) {
   const found = _findCriterion(cell.classId, cell.assessmentId, critId);

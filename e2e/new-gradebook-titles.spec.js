@@ -1,5 +1,5 @@
 // The menu on an assessment's title in the rebuilt Gradebook (features/gradebook/), and Return under a title in the
-// Competencies view, in Demo Mode. Each test names the lines of docs/plans/gradebook-parity.md it holds.
+// Competencies view, in Demo Mode. Each test names the lines of gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

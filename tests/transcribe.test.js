@@ -1,6 +1,6 @@
 /**
- * The on-device transcript engine (shared/transcribe.ts, shared/transcribe-worker.js; slice A10 of
- * docs/plans/audio-submissions-plan.md). CI cannot hold the 77 MB model, so a stand-in worker answers
+ * The on-device transcript engine (shared/transcribe.ts, shared/transcribe-worker.js). CI cannot hold the 77 MB
+ * model, so a stand-in worker answers
  * here; the real model is proven once by hand (the pull request says how) and the browser spec runs the
  * page side under the live Content-Security-Policy.
  */

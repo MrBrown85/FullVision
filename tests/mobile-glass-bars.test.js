@@ -1,9 +1,9 @@
 /**
  * The phone's tab bar is glass, as on the student page
- * (docs/decisions/2026-12-06-teacher-tab-bar-glass.md, which replaces speed
+ * (docs/decisions/topics/phone-and-iphone-apps.md, which replaces speed
  * P8's solid bars): the page shows through, blurred. Under Reduce
  * Transparency it is solid --surface with no blur. The top bar is solid
- * (docs/decisions/2026-12-06-phone-top-bar-solid.md), and no other part of
+ * (docs/decisions/topics/phone-and-iphone-apps.md), and no other part of
  * the phone app blurs what is under it. In dark mode the tab bar's edge is a
  * faint white, not the light mode's bright rim.
  */

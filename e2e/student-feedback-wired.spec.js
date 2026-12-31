@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PHONE, TODAY, serve } from './student-card-fake.js';
 import { CECE, WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
 
-/* Reflect on Feedback from a real card (S10-W1), on a phone, against the
+/* Reflect on Feedback from a real card, on a phone, against the
    built site with the live site's CSP: the student-submit function answered
    by its own handler over a stand-in database. Send Work and Reflect on
    Feedback are on; Energy Transfer Investigation came back with a result.

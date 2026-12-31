@@ -1,5 +1,5 @@
 // The rebuilt Dashboard (features/dashboard/), its first step: the three cards. Each test names the lines of
-// docs/plans/dashboard-parity.md it holds.
+// dashboard-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth } from './helpers.js';

@@ -1,5 +1,5 @@
 // A sign-in that ends by itself, on a computer someone else may sit down at next: no class stays on it, and a mark that had
-// yet to be sent waits for its teacher. The new layer only: today's app has e2e/start-up-saved-list.spec.js.
+// yet to be sent waits for its teacher. The new layer only.
 import { randomUUID } from 'node:crypto';
 import { cell, chooseCell } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';

@@ -1,8 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecUpload } from './rec-flow.ts';
-/* rec-group.js — Your Recording for a group of more than two (artboard 55;
-   docs/plans/audio-submissions-plan.md, slice G4s). RecHome hands the whole
+/* rec-group.ts — Your Recording for a group of more than two (artboard 55). RecHome hands the whole
    screen here when the recording has more than two people, with its own pieces
    in `h` (the foot, the sent state, the rename and upload rows) so a pair's
    screens and everything other slices add to them stay as they are.
@@ -10,7 +9,7 @@ import type { RecUpload } from './rec-flow.ts';
    The header names the group; a banner says what is new since the student
    looked, with Play New; All and Mine filter a long list, which scrolls with
    the page; "N More Parts Below" says how many rows sit under the sticky foot;
-   each row shows everyone who speaks in it. Who's Speaking is rec-group-who.js.
+   each row shows everyone who speaks in it. Who's Speaking is rec-group-who.ts.
    Everything typed or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
 

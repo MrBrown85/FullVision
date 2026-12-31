@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-symbols-press.js — what the presses on Highlight, Superscript, Subscript and Symbols do in Write It
-   Here (W1; s/writing-symbols.js draws them, s/writing-marks-edit.js changes the writing). A screen file of the
+/* writing-symbols-press.ts — what the presses on Highlight, Superscript, Subscript and Symbols do in Write It
+   Here (W1; s/writing-symbols.ts draws them, s/writing-marks-edit.ts changes the writing). A screen file of the
    student page: it takes only its own presses (writing-hl-open, writing-hl, writing-mark, writing-sym-open,
-   writing-sym-tab, writing-sym), so writing.js's own are untouched.
+   writing-sym-tab, writing-sym), so writing.ts's own are untouched.
 
    The row and the panel open and close in place, without a paint, so the focus stays where it was. */
 (function () {
@@ -162,7 +162,7 @@
     document.addEventListener('selectionchange', keep);
     // Leaving the page (Tab to the toolbar): its selection as it is now, before the focus moves.
     document.addEventListener('focusout', keep, true);
-    // A press on a colour, a tab or a symbol keeps the caret in the page, as the toolbar's do (writing.js).
+    // A press on a colour, a tab or a symbol keeps the caret in the page, as the toolbar's do (writing.ts).
     document.addEventListener('mousedown', function (e) {
       const t = e.target as HTMLElement | null;
       if (t && t.closest && t.closest('.sp-wr-key, .sp-wr-tab')) e.preventDefault();

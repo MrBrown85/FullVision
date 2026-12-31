@@ -1,11 +1,11 @@
 // @ts-check
-/* markup-paint.js — Mark Up's marks over a page wherever the teacher sees it,
+/* markup-paint.ts — Mark Up's marks over a page wherever the teacher sees it,
    not only in Mark Up (Colin, Dec 6 2026: "i should be able to see what i've
    marked up on it from all other views, too"): the phone's grading card, its
    Full Screen and peek, and the work viewer (Work Wall, Work tab).
 
    Still data over the photo, never burned in (DECISIONS, "Grades, photos and
-   sign-in" 4), drawn by shared/markup-draw.js's svgHtml. The layer goes right
+   sign-in" 4), drawn by shared/markup-draw.ts's svgHtml. The layer goes right
    after the img, in a parent that is positioned and the img's own size (CSS:
    .markup-over, shared/work-wall.css). It follows the img's object-fit and
    object-position, so the marks stay on the paper whether the picture is

@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-press.js — which press does what on the recording screens
-   (s/rec.js hands every `rec-` press here once the screen is open). One table,
-   act name to a small function; the work is in s/rec-flow.js (the microphone and
-   the takes), s/rec-actions.js (changes to the recording) and s/rec-script.js. */
+/* rec-press.ts — which press does what on the recording screens
+   (s/rec.ts hands every `rec-` press here once the screen is open). One table,
+   act name to a small function; the work is in s/rec-flow.ts (the microphone and
+   the takes), s/rec-actions.ts (changes to the recording) and s/rec-script.ts. */
 import type { StudentPageState } from './student.ts';
 export const RecPress = (function () {
   'use strict';

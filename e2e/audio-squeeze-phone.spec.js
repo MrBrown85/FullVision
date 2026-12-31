@@ -158,7 +158,7 @@ const synthMic = page =>
 
 /* An older iPhone records MP4 with AAC: Safari's MediaRecorder took WebM and Ogg only from 18.4. Here WebKit is
    told it cannot record those, so its own recorder makes a real MP4 take, as an older iPhone would. Every device now
-   records MP4 with AAC first where it can (docs/decisions/2026-12-19-recordings-are-mp4.md). */
+   records MP4 with AAC first where it can (docs/decisions/topics/student-page.md). */
 const olderIphone = page =>
   page.addInitScript(() => {
     const can = MediaRecorder.isTypeSupported.bind(MediaRecorder);

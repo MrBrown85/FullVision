@@ -1,5 +1,5 @@
-// What the server checks about a recording's part before it is taken (docs/plans/audio-submissions-plan.md, slice A9;
-// migrations/2026120102_audio_routes.sql, student_submit.rec_part_finish).
+// What the server checks about a recording's part before it is taken (// 2026120102_audio_routes.sql, git tag
+// before-lean, student_submit.rec_part_finish).
 //
 // A part reaches storage through an upload link. The Storage service checks only the upload's Content-Type (the
 // bucket takes eleven audio types) and its size (100 MB), never its bytes, so a file stored as audio/webm can hold

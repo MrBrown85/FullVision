@@ -1,4 +1,4 @@
-// Before a rubric is deleted: what uses it, whose scores go with it, and what stays (teacher/rubric-bank.ts).
+// Before a rubric is deleted: what uses it, whose scores go with it, and what stays.
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, RubricId } from '../../../data-api/ids.ts';
 import { readRubricCopies } from '../../../data-api/linkedRubrics.ts';

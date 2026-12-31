@@ -6,7 +6,7 @@
  * sets is declared in types/globals/ at that file's own path
  * (types/globals/s/feedback.d.ts for s/feedback.ts), and
  * types/globals.d.ts keeps only what no one file owns
- * (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
+ * (docs/decisions/topics/how-we-build.md).
  */
 import fs from 'node:fs';
 import path from 'node:path';

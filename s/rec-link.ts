@@ -1,15 +1,14 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-link.js — Add Link (docs/plans/audio-submissions-plan.md, slice A3;
-   artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
+/* rec-link.ts — Add Link (artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
    warning that a OneDrive, Google Drive or private YouTube link often opens
    only for the person who made it ("Can Your Teacher Open It?"), "or Upload the
    File Instead", and Send Link, through RecData.sendLink. Only https links
-   (s/rec-link-check.js says why not, in plain words).
+   (s/rec-link-check.ts says why not, in plain words).
 
    `choiceHtml` is the third choice on Send Your Work (types/rec-student.d.ts).
    The screen is a step of the recording screen, `R.step === 'link'`, drawn by
-   s/rec.js asking `html`; a sent link then shows the same Handed In
+   s/rec.ts asking `html`; a sent link then shows the same Handed In
    screen a recording does, with Withdraw. */
 import { esc } from '../shared/html.ts';
 
@@ -27,7 +26,8 @@ export const RecLink = (function () {
   const known: Record<string, boolean> = {};
   const asked: Record<string, boolean> = {};
 
-  /** Does this piece take a link? s/rec.js's list answers when it has been asked; otherwise the list is asked here, once, and the screen is drawn again when it answers.*/
+  /** Does this piece take a link? s/rec.ts's list answers when it has been asked; otherwise the list is asked here,
+   * once, and the screen is drawn again when it answers.*/
   function allowed(aid: string) {
     const e = window.RecStudent && window.RecStudent.entry ? window.RecStudent.entry(aid) : null;
     if (e) return !!(e.settings && e.settings.takesLink);
@@ -48,7 +48,7 @@ export const RecLink = (function () {
   }
 
   /** Add Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
-      read carries them (s/send-ways.js): the Link tick says, and the list is not waited on.
+      read carries them (s/send-ways.ts): the Link tick says, and the list is not waited on.
      */
   function choiceHtml(ctx: { aid: string; kinds?: { link?: boolean } }) {
     if (ctx.kinds ? !ctx.kinds.link : !allowed(ctx.aid)) return '';

@@ -1,9 +1,9 @@
 // @ts-check
-/* rec-group-model.js — a recording by a group of any size, the pure parts
-   (docs/plans/audio-submissions-plan.md, slice G4s; artboards 55 and 56): who
+/* rec-group-model.ts — a recording by a group of any size, the pure parts
+   (artboards 55 and 56): who
    is in it, which parts are new since the student looked, the Mine filter, the
    words on a part's row and the faces beside it. Nothing here touches the page
-   or the data; every function takes a Recording (shared/recording-model.js)
+   or the data; every function takes a Recording (shared/recording-model.ts)
    and gives plain values. Colour is RecordingModel.colour: eight colours, a
    ninth person repeats one, and the student is always blue. */
 export const RecGroupModel = (function () {

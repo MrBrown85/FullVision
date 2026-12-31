@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-/* A made-up trial of whether a sticker this small reads
- * (docs/plans/add-work-for-class-plan.md, B4).
+/* A made-up trial of whether a sticker this small reads.
  *
  * MADE-UP PAGES, NOT THE SCHOOL COPIER. Each trial draws a letter page as a
  * copier would scan it (200 or 300 dots per inch), with a sticker on it: an

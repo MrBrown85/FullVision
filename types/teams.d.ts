@@ -1,4 +1,4 @@
-// Globals for the teams slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
+// Globals for the teams slice. Declared here, read through types/globals.d.ts.
 
 /** A member of the student's own group (s/team-data.ts). */
 interface TeamMember {

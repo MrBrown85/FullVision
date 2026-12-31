@@ -20,7 +20,7 @@ const MC = window.MComponents;
        greyed out with nothing in. In a class that returns as soon as it
        saves (or has no student page) there is nothing to return, so the
        button is Next Student. It is the desktop grader's row
-       (_graderReturnHtml, teacher/page-assignments.js) and follows its
+       (_graderReturnHtml) and follows its
        rules: a change to a returned grade adds what the student still sees;
        a status alone is not a grade, so a piece with a status and nothing
        in shows no Return; a DIBELS benchmark is not returned; a group's
@@ -48,8 +48,8 @@ function _returnBarOwn(cid: string, a: Assessment, unit: PhoneGradeUnit, last: b
   // A return held for Undo already reads as returned.
   if (MGradeLook.held(cid, a.id, unit.st.id))
     return { state: '<span class="m-returned-mark">Returned</span>', act: '' };
-  // What the bar says is worked out once for both layouts (S11-T1),
-  // revisions with it (S11-F1, the board "Phone: Return for Revision").
+  // What the bar says is worked out once for both layouts,
+  // revisions with it (the board "Phone: Return for Revision").
   const where = readReturnState(toClassId(cid), unit.st.id, a.id);
   const base = !_holdsGrades(cid)
     ? { state: '', act: _nextStudentBtn(last) }

@@ -11,8 +11,7 @@ import { SUPPORT_LINES } from './support-lines.ts';
    do in English and one next step, never the designation (the fixed
    Statement says that). Templates: {He} and both verb forms, filled by
    the realiser like a bank sentence. Adapted 2026-11-01 from the
-   school's ELL comment sheet (`src` "GHS <code>";
-   docs/comment-bank-school-codes.md). */
+   school's ELL comment sheet (`src` "GHS <code>"). */
 const LANGUAGE_GOAL_LINES: CbGoalDef[] = [
   {
     id: 'lg-discussions',

@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-audio-moments.js — where a recording's comments show on the phone's grading card (slice A8; artboard 61):
+/* grade-audio-moments.ts — where a recording's comments show on the phone's grading card (slice A8; artboard 61):
    a pin on the wave for each, and under each criterion, beside its name, the moments marked for it ("2:14").
    The criteria are the ones the card already draws (the rubric's criteria, or the competencies), read from the
    card, so the Competencies | Rubric choice under ⋯ and the card's own order are followed with no second list.

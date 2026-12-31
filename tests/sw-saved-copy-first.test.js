@@ -1,13 +1,13 @@
 /**
  * The service worker answers from its saved copy first, behind a guard
- * (sw.js, "The saved copy first"; docs/plans/caching-plan.md, option (a)).
+ * (sw.js, "The saved copy first").
  *
  * A file the install saved is answered without the network only for a page
  * the worker handed over that names the worker's own release. Every other
  * case takes the network first, as before: a page from another release, a
  * page with no release name, a page the worker does not know, a file the
  * install did not save, a copy that is missing, and the source served
- * directly. e2e/sw-saved-copy-first.spec.js proves the same in a browser.
+ * directly.
  */
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -498,7 +498,6 @@ describe('the page kept for offline', () => {
 });
 
 describe('the release name in the pages', () => {
-  // The old computer app's page is tests/sw-saved-copy-first-old-page.test.js's.
   const pages = releasePages(swSource).filter(rel => !rel.startsWith('teacher/'));
 
   it('is carried by every page the worker saves, and by no other page', () => {
@@ -508,8 +507,8 @@ describe('the release name in the pages', () => {
   });
 
   it('every page that registers the worker or loads the updater carries it', () => {
-    /* A page's tags and inline scripts, and every file it runs through its entry (docs/plans/es-modules-plan.md,
-       slice 10): the phone loads the updater by an import, not a tag. */
+    /* A page's tags and inline scripts, and every file it runs through its entry: the phone loads the updater by an
+       import, not a tag. */
     const registers = (rel, rd = read) =>
       /serviceWorker\.register|auto-update\.(?:js|ts)/.test(rd(rel)) ||
       pageFiles(rel, rd).some(f => /(^|\/)auto-update\.(?:js|ts)$/.test(f) || /serviceWorker\.register/.test(rd(f)));

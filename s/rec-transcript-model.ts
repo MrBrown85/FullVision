@@ -1,8 +1,7 @@
 // @ts-check
-/* rec-transcript-model.js — the plain arithmetic behind Check With a
-   Transcript on the student page (docs/plans/audio-submissions-plan.md, slice
-   A10; artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
-   kept. The words of the screens are in s/rec-transcript-view.js. */
+/* rec-transcript-model.ts — the plain arithmetic behind Check With a
+   Transcript on the student page (artboards 35, 36 and 37). Pure functions: no page, no engine, nothing
+   kept. The words of the screens are in s/rec-transcript-view.ts. */
 import type { RecTrView } from './rec-transcript.ts';
 import type { RecTrPart, RecTrProgress } from './rec-transcript-run.ts';
 /** One part's card on the transcript screen. */

@@ -1,11 +1,11 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-home.js — Your Recording on the student page: the cover and status, the
+/* rec-home.ts — Your Recording on the student page: the cover and status, the
    length bar, the parts in a list (the handle drags, the play button plays, the
    row opens its sheet), Keep Going, Play All and Send; the same list read-only
    once sent (artboards 41, 29, 19, 26 and 9; measurements from 16).
 
-   Pure drawing: it takes the screen's state (`R`, from s/rec.js) and gives
+   Pure drawing: it takes the screen's state (`R`, from s/rec.ts) and gives
    markup. Everything typed or sent from the server goes through esc. */
 import { esc } from '../shared/html.ts';
 

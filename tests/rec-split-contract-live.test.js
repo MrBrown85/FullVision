@@ -1,7 +1,7 @@
 /**
  * Split Here's contract (tests/helpers/rec-split-contract.js) against the live half: RecData (s/rec-data.ts,
  * s/rec-shape.ts) over s/rec-data-live.ts, asking the real student-submit handler (handler.ts, recording-routes.ts,
- * rec-shape.ts), whose database and bucket answer as migrations/2026120203_split_recording_part.sql does
+ * rec-shape.ts), whose database and bucket answer as 2026120203_split_recording_part.sql (git tag before-lean) does
  * (tests/helpers/fake-rec-database.js). The same suite the Demo half passes, so Edit a Part's split works live.
  */
 import { afterEach, beforeAll, describe, vi } from 'vitest';

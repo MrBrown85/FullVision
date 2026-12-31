@@ -1,13 +1,13 @@
 // @ts-check
-/* page-reread.js — Assignments and My Learning read again when the student looks back (Colin, Dec 4 2026:
-   "yes"; docs/decisions/2026-12-04-student-page-reads-again.md).
+/* page-reread.ts — Assignments and My Learning read again when the student looks back (Colin, Dec 4 2026:
+   "yes"; docs/decisions/topics/student-page.md).
 
    The page used to be read once, when it opened: work the teacher returned or posted mid-class did not show until
    the student signed in again. Now the page is asked for again when the student comes back to the browser tab
    (visibilitychange, focus) or presses Assignments or My Learning, if what is on screen is older than 20 seconds.
    There is no timer: a class of 30 on a timer would ask about once a second all period; asked when they look, a
    change still shows when it matters. Reflect's own 20-second rule (it asked again on its tab) moved here from
-   s/app.js so the three tabs follow one rule. Bulletins keeps its own (s/bulletins.js).
+   s/app.ts so the three tabs follow one rule. Bulletins keeps its own (s/bulletins.ts).
 
    The student's place is kept: the tab, To Do or Coming Up, the piece picked on a Chromebook, the scroll, and the
    focus. Nothing is drawn while a finger is down (StudentPage.whenFree), while the student is typing, or after the
@@ -96,7 +96,7 @@ export const StudentPageReread = (function () {
     if (sideNow && sideNow.scrollTop !== sideY) sideNow.scrollTop = sideY;
   }
 
-  /** A press, after s/app.js has drawn it.*/
+  /** A press, after s/app.ts has drawn it.*/
   function onClick(act: string) {
     if (act !== 'tab' || !S || S.screen !== 'assignments') return;
     if (has(TABS, S.tab)) return look();

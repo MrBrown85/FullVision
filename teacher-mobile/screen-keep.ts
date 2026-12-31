@@ -1,8 +1,8 @@
 // @ts-check
-/* screen-keep.js — what a phone screen keeps when it is drawn again from the
+/* screen-keep.ts — what a phone screen keeps when it is drawn again from the
    data: after a sync, after the class is read again, or when its tab is come
    back to. Where it was scrolled, the rows open on it and, in the grader,
-   the same students with the same one on screen. shell.js captures before
+   the same students with the same one on screen. shell.ts captures before
    the redraw and restores after.
 
    The grader used to come back by its place in the list, and a list of only

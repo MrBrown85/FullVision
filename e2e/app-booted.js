@@ -4,20 +4,20 @@
  * address.
  *
  * Desktop: Router.boot() draws the page (`_onRoute()`) and then hides
- * `#app-loading` (`_hideLoading()`, near the end of boot in teacher/router.ts).
+ * `#app-loading` (near the end of its boot).
  * The address reads /dashboard as soon as app.html loads, long before that draw.
  * In between, the class is still loading behind the loading screen; a test that
  * moves pages (`Router.navigate`), writes data or measures something there has
  * its page cleared and redrawn when boot's draw lands. A teacher cannot do that,
  * because the loading screen covers the window until the draw is done.
- * e2e/help-panel.spec.js failed about one run in five this way (#2699).
+ * The Help panel's spec failed about one run in five this way (#2699).
  *
  * Done means the screen has `is-done` (fading out, pointer-events off; boot has
  * finished), or it is gone (removed 200 ms later) and the router is on the page.
  * The router check keeps this from passing early on a page that is not the app
  * yet: the sign-in page before its redirect, or app.html half parsed.
  *
- * Phone (/teacher-mobile/): shell.js hides `#m-loading` the same way, with
+ * Phone (/teacher-mobile/): shell.ts hides `#m-loading` the same way, with
  * `is-done`, when it shows the app or the sign-in screen.
  *
  * The student page (/s/) has no such screen; asking there fails at once with a

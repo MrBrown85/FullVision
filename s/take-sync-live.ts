@@ -1,9 +1,9 @@
 // @ts-check
-/* TakeSyncLive: the live half of TakeSync (s/take-sync.js; docs/plans/audio-submissions-plan.md, "A take is saved to
-   the server as it is recorded"). The queue (s/take-sync-queue.js) calls start, links, put, drop, list and read; each
+/* TakeSyncLive: the live half of TakeSync (s/take-sync.ts). The queue (s/take-sync-queue.ts) calls start, links, put,
+   drop, list and read; each
    asks the student-submit edge function's rec-take-* routes (supabase/functions/student-submit/take-routes.ts)
-   through StudentPage.askClass, with the student's own session, and the database holds every rule
-   (migrations/2026120108_recording_takes.sql). Every call resolves, or rejects with an Error whose message is one of
+   through StudentPage.askClass, with the student's own session, and the database holds every rule.
+   Every call resolves, or rejects with an Error whose message is one of
    the seam's codes: piece_too_big, piece_conflict, too_many_pieces, link_expired, take_gone, session_ended, or
    network for anything else (the queue waits and tries again).
 
@@ -301,8 +301,8 @@ export const TakeSyncLive = (function () {
     });
   }
 
-  /** The routes this module asks. s/app.js's CLASS_ROUTES takes in RecDataLive.ROUTES when it loads (after this
-      file), so they are added to that list here rather than growing app.js. */
+  /** The routes this module asks. s/app.ts's CLASS_ROUTES takes in RecDataLive.ROUTES when it loads (after this
+      file), so they are added to that list here rather than growing app.ts. */
   const TL_ROUTES = {
     'rec-take-start': 1,
     'rec-take-links': 1,

@@ -1,10 +1,10 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-transcript.js — Create Transcript on the student's Your Recording
-   (docs/plans/audio-submissions-plan.md, slice A10; artboards 35, 36, 37).
+/* rec-transcript.ts — Create Transcript on the student's Your Recording
+   (artboards 35, 36, 37).
 
    The student presses Create Transcript; the words are written out on
-   this device (shared/transcribe.js through s/rec-transcript-run.js) and shown
+   this device (shared/transcribe.ts through s/rec-transcript-run.ts) and shown
    by part. Nothing leaves the device unless the student presses Send With My
    Recording, and nothing is stored on disk. A run keeps going when the student
    leaves its screen (Colin, Dec 4 2026: "Yes, keep going"): Back, another
@@ -22,7 +22,7 @@ import type { RecScreen } from './rec.ts';
      RecTranscript.clear(R)      after a send
      RecTranscript.leave()       the student leaves the transcript screen: only the ticking stops
      RecTranscript.restore(R)    a recording screen opens: its piece's run and result come back
-   The screen is S.screen 'rec-tr', registered here, so s/rec.js is unchanged. */
+   The screen is S.screen 'rec-tr', registered here, so s/rec.ts is unchanged. */
 /** A finished transcript kept for a piece, and whether it goes with the recording. */
 import type { RecTrPart } from './rec-transcript-run.ts';
 

@@ -144,7 +144,7 @@ async function throwAtTheEnd(page) {
   });
 }
 
-/* shell.js, the entry's last file, starts boot() as its last line, and boot() hides #m-loading once the app has
+/* shell.ts, the entry's last file, starts boot() as its last line, and boot() hides #m-loading once the app has
    drawn. Had a throw come after that line, a screen in #m-loading would have gone with it, leaving the app on screen,
    inert, with nothing said. The guard's own screen, after a throw, stays. */
 test('a throw after the app has started to open: Could Not Open stays when the app hides its loading screen', async ({

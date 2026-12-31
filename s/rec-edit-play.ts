@@ -1,8 +1,8 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecEditState } from './rec-edit.ts';
-/* rec-edit-play.js — playing on Edit a Part: the part's kept ranges only, so
-   what is heard is what Done will keep (shared/audio-player.js plays the
+/* rec-edit-play.ts — playing on Edit a Part: the part's kept ranges only, so
+   what is heard is what Done will keep (shared/audio-player.ts plays the
    ranges as one timeline). The playhead is a place in the file; the player
    counts only the kept time, so the two are turned into each other with
    RecEditMath.toFile and toKept. An edit stops playing and the next press of

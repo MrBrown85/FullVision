@@ -1,6 +1,5 @@
 // @ts-check
-/* The student phone page (docs/STUDENT-VOICE-PLAN.md, PR 7; canvas screens
-   1–5). A student scans their slip (fullvision.ca/s/#K7M-4QX) or types the
+/* The student phone page. A student scans their slip (fullvision.ca/s/#K7M-4QX) or types the
    code, checks it's them, answers one page per part (the questionnaire,
    then its Goal Check-In), and sends. A student card's code is eight
    characters (K7M4-QX2P); a slip's is six.
@@ -12,18 +11,17 @@
 
    A code is a slip's or a student card's, and the two look alike, so the
    server tells: the code is put to the function's `card` route first
-   (app.js) and, when that says it is no card, to `open` as a slip. The
+   (app.ts) and, when that says it is no card, to `open` as a slip. The
    card route does not count a slip's code as a guess; asking `open` first
    would count every card scan against the slips' limits.
 
    Demo Mode (#demo for the November Reflection, #demo-about for About Me)
-   builds the same screens from shared/questionnaire-templates.js and never
+   builds the same screens from shared/questionnaire-templates.ts and never
    calls the function.
 
    This file is the shell: the code box, the identity check, the edge
    function, drafts, Demo Mode, and which screen shows. The questionnaire's
-   screens are in questionnaire.js; a
-   student card's are in app.js (the card, Is This You?) and assignments.js
+   screens are in questionnaire.ts; a student card's are in app.ts (the card, Is This You?) and assignments.ts
    (the Assignments list). They load after this file and hand their screens
    to StudentPage.addScreens.
 
@@ -174,7 +172,7 @@ export let StudentPage = (function () {
     wrong_password: 'This password does not match. Check the password on your slip.',
     slip_locked: 'This slip is locked after too many incorrect attempts. Ask your teacher for a new slip.',
     reprint: 'This slip needs to be printed again. Ask your teacher for a new slip.',
-    // A student card (app.js). A teacher unlocks a card; a slip is replaced.
+    // A student card (app.ts). A teacher unlocks a card; a slip is replaced.
     card_not_found: 'This code was not recognized. Check the letters and numbers on your card.',
     wrong_card_password: 'This password does not match. Check the password on your card.',
     card_locked: 'This card is locked after too many incorrect attempts. Ask your teacher to unlock it.',
@@ -216,17 +214,17 @@ export let StudentPage = (function () {
       message: '',
       sending: false,
       demo: false,
-      // Sending work (s/send.js): Demo Mode's Send Work switch, the send under way, what the sample has
+      // Sending work (s/send.ts): Demo Mode's Send Work switch, the send under way, what the sample has
       // in (by piece), and the question over a card (Withdraw Work?, Replace Photos?).
       demoSend: false,
       send: null,
       demoSent: {},
       realWork: null, // a real card: { student, reply }, the `work` reply for a class with Send Work on, or with pages in (View Work)
-      // Reflect on Feedback (s/reflect.js, S10): Demo Mode's switch, what the sample has sent (s/feedback.js), the screen.
+      // Reflect on Feedback (s/reflect.ts, S10): Demo Mode's switch, what the sample has sent (s/feedback.ts), the screen.
       demoReflect: false,
-      demoGroup: false, // #demo-card-group: a piece sent as One per Group (s/feedback.js, S12-F1)
+      demoGroup: false, // #demo-card-group: a piece sent as One per Group (s/feedback.ts)
       demoReflections: null,
-      demoRevise: false, // Revisions (S11-F2): #demo-card-revise, and what it has asked and been sent (s/feedback.js)
+      demoRevise: false, // Revisions: #demo-card-revise, and what it has asked and been sent (s/feedback.ts)
       demoRevisions: null,
       compare: false, // Compare Versions is open on the piece Your Feedback names
       reflect: null,
@@ -234,13 +232,13 @@ export let StudentPage = (function () {
       ident: null, // what matched on a questionnaire slip, kept to open again if the session runs out
       number: '', // the student number or slip password as typed
       bday: { m: '', d: '', y: '' }, // the pickers as chosen
-      page: null, // a card's page for one class, as student-data.js reads it
+      page: null, // a card's page for one class, as student-data.ts reads it
       heading: '', // the loading screen's title when it is not a slip's: a card's page, or a code not yet known
       again: false, // a card's page couldn't be reached: offer Try Again
       from: '', // 'card' when the code was typed on one of the card's screens
-      settings: false, // a card's page: Settings (the gear) is open over it (page-view.js)
+      settings: false, // a card's page: Settings (the gear) is open over it (page-view.ts)
       textSize: '', // a card's page: the Text Size chosen in Settings, 'large' or 'larger' ('' is Normal)
-      reply: null, // a card's page: the server's `page` reply, which student-view.js draws from
+      reply: null, // a card's page: the server's `page` reply, which student-view.ts draws from
       tab: 'assignments', // a card's page: assignments | learning | questionnaires (Reflections)
       segment: 'outstanding', // the Assignments tab: outstanding | upcoming
       pick: '', // the Assignments tab: the card picked
@@ -248,19 +246,19 @@ export let StudentPage = (function () {
       logout: false, // Sign Out? is asking
       feedback: '', // the piece Your Feedback is open on
       whole: false, // Rubric is showing for that piece
-      work: '', // Your Feedback: View Work is open on this piece (s/feedback.js, S9-F3)
+      work: '', // Your Feedback: View Work is open on this piece (s/feedback.ts)
       workPage: 0, // View Work: the page showing, from 0
       marksOff: false, // View Work: Show Marks is off
-      workPages: null, // View Work: the pages fetched, { id, state, pages } (s/feedback.js)
+      workPages: null, // View Work: the pages fetched, { id, state, pages } (s/feedback.ts)
       handout: '', // the Assignments tab: the handout open in the page (Handouts and Links)
       handoutPiece: '', // the piece that handout is on
       handoutPage: 0, // the handout: the page showing, from 0
-      handoutMenu: false, // the handout: Save or Print, the sheet, is open (s/handouts.js)
-      handoutPages: null, // the handout: the pages fetched, { id, state, pages, asked } (s/handouts.js)
+      handoutMenu: false, // the handout: Save or Print, the sheet, is open (s/handouts.ts)
+      handoutPages: null, // the handout: the pages fetched, { id, state, pages, asked } (s/handouts.ts)
       form: '', // Reflections: the one picked on a Chromebook
       back: '', // a questionnaire opened from a card's page: the tab to go back to
-      realForms: null, // a real card: { student, questionnaires }, the `forms` reply (app.js)
-      cardForm: null, // a questionnaire opened from a real card's page: { student, id } (app.js)
+      realForms: null, // a real card: { student, questionnaires }, the `forms` reply (app.ts)
+      cardForm: null, // a questionnaire opened from a real card's page: { student, id } (app.ts)
     };
   }
 
@@ -336,7 +334,7 @@ export let StudentPage = (function () {
   }
 
   // The desktop's loading screen with lines for students
-  // (shared/loading-screen.js); paint() starts the lines turning.
+  // (shared/loading-screen.ts); paint() starts the lines turning.
   // The page's name while it does not know whose page it is opening.
   const NEITHER = 'FullVision';
 
@@ -389,7 +387,7 @@ export let StudentPage = (function () {
     return d.preview || [];
   }
 
-  /* What the student is holding: a card (app.js) or a slip. */
+  /* What the student is holding: a card (app.ts) or a slip. */
   function paperOf(data: { kind?: string } | null | undefined) {
     return data && data.kind === 'card' ? 'card' : 'slip';
   }
@@ -511,7 +509,7 @@ export let StudentPage = (function () {
 
   /* ── The screen files ──────────────────────────────────────── */
 
-  /* questionnaire.js, app.js and assignments.js each hand over
+  /* questionnaire.ts, app.ts and assignments.ts each hand over
        {file, render: {screen name: Function}, click, input, submit, start,
         share, test}.
      render joins the screens below. click(act, el), input(el) and
@@ -560,7 +558,7 @@ export let StudentPage = (function () {
      that lands after that belongs to something no longer on the page, and
      is dropped: its promise never settles, so nothing that waited on it
      runs. This is the one place that is decided, for a slip, a card and
-     Demo Mode alike: `call` goes through it, and so does app.js's `ask`. */
+     Demo Mode alike: `call` goes through it, and so does app.ts's `ask`. */
   let turn = 0;
   function newTurn() {
     turn += 1;
@@ -608,8 +606,8 @@ export let StudentPage = (function () {
   /* A slip's draft is kept under its code. A questionnaire opened from a
      card's page has no code of its own: its draft is kept by the student
      and the questionnaire, all of a card's drafts under one key, and that
-     key goes at every sign-out (app.js), as everything else of the
-     student's does (ruling 138). */
+     key goes at every sign-out (app.ts), as everything else of the
+     student's does. */
   const CARD_DRAFTS = 'fv-s-card-drafts';
   function cardDrafts(): Record<string, { answers: StudentPageState['answers']; part: number }> {
     try {
@@ -693,7 +691,7 @@ export let StudentPage = (function () {
   /* ── Demo Mode ─────────────────────────────────────────────── */
 
   function demoData(which: string) {
-    // The teacher-built sample (s/questionnaire.js): no template behind it.
+    // The teacher-built sample (s/questionnaire.ts): no template behind it.
     if (which === 'custom' && (api as typeof api & { demoCustom?: () => unknown }).demoCustom)
       return (api as typeof api & { demoCustom: () => unknown }).demoCustom();
     const tpls = typeof QUESTIONNAIRE_TEMPLATES !== 'undefined' ? QUESTIONNAIRE_TEMPLATES : [];
@@ -751,12 +749,14 @@ export let StudentPage = (function () {
   function paint(focusSel?: string | null) {
     if (!root) return;
     const y = StudentGrowBox.at();
-    // html-safe: the page's render (the name is shared), over this file's screens and the ones questionnaire.js, app.js and assignments.js add: every screen escapes server and typed text with esc; q.id is a question uuid; a result on the Assignments list is calc.js's text, escaped.
+    // html-safe: the page's render (the name is shared), over this file's screens and the ones questionnaire.ts,
+    // app.ts and assignments.ts add: every screen escapes server and typed text with esc; q.id is a question uuid; a
+    // result on the Assignments list is calc.js's text, escaped.
     root.innerHTML = render(S);
     if (S.screen === 'loading' && window.FVLoading) window.FVLoading.start(root, 'student');
     StudentGrowBox.growAll(root.querySelectorAll('textarea.sp-text, textarea.sp-send-note'), y);
     rovingRadios(root);
-    // A screen file's own step once its screen is drawn (assignments.js: the cards follow the swipe).
+    // A screen file's own step once its screen is drawn (assignments.ts: the cards follow the swipe).
     files.forEach(function (f) {
       if (f.drawn) f.drawn(root, S);
     });
@@ -789,7 +789,7 @@ export let StudentPage = (function () {
   /* Something open over the list, in the list's place: Your Feedback, See
      Your Work, a handout, a sent piece's card, a bulletin's file. Closing
      one used to leave the page at its top, the row it was opened from out
-     of sight (Nov 25 2026). s/app.js (showPart) calls before() ahead of a
+     of sight (Nov 25 2026). s/app.ts (showPart) calls before() ahead of a
      press's change and after() once the page is drawn. */
   function overList(u: import('../types/strict/L1-09').ListState) {
     return !!(u.feedback || u.work || u.handout || u.card || u.bulletinFile);
@@ -868,7 +868,7 @@ export let StudentPage = (function () {
     });
   }
 
-  /* paint(), with the text box being typed in (s/send.js's note) given
+  /* paint(), with the text box being typed in (s/send.ts's note) given
      back its focus and caret: a page drawn again under the student's
      typing, as a photo is ready. */
   function paintKeepingCaret() {
@@ -922,7 +922,7 @@ export let StudentPage = (function () {
   }
 
   /* A typed or scanned code. It is put to the card's screens
-     (app.js's `card`, which asks the function's `card` route).
+     (app.ts's `card`, which asks the function's `card` route).
      `card(code)` gives a promise of
        true         a card: its screen is drawn;
        false        not a card: the function said so (or is the one deployed
@@ -934,7 +934,7 @@ export let StudentPage = (function () {
      other two it is not known what the code is, so the page speaks as
      neither (`unreached`).
      `from` is 'card' when the code was typed on one of the card's screens:
-     a code that opens nothing is then answered there (app.js's `refused`). */
+     a code that opens nothing is then answered there (app.ts's `refused`). */
   function openCode(code: string, from?: string) {
     const c = cleanCode(code);
     S.typed = prettyCode(c);
@@ -1010,7 +1010,7 @@ export let StudentPage = (function () {
      hands over the questions. A session that ran out opens again from the
      code, once.
 
-     A student card (app.js) reads the same fields and gets the same
+     A student card (app.ts) reads the same fields and gets the same
      messages, and does its own asking and its own next step:
        card = { send(ident) → a promise of the reply, ok(reply),
                 messageScreen: the screen a refusal shows on,
@@ -1152,7 +1152,7 @@ export let StudentPage = (function () {
     });
   }
 
-  // A file chosen (s/send.js's camera and file buttons).
+  // A file chosen (s/send.ts's camera and file buttons).
   function onChange(e: Event) {
     const el = e.target as HTMLInputElement;
     files.forEach(function (f) {
@@ -1229,7 +1229,7 @@ export let StudentPage = (function () {
     root.addEventListener('change', onChange);
     root.addEventListener('keydown', onKeydown);
     const h = String(hash || '').replace(/^#/, '');
-    // A screen file's own address (app.js: #demo-card).
+    // A screen file's own address (app.ts: #demo-card).
     const theirs = files.some(function (f) {
       return !!(f.start && f.start(h));
     });
@@ -1264,8 +1264,8 @@ export let StudentPage = (function () {
 
   /* The screen files load after this file, so the page starts once its
      scripts are read. A copy of index.html from before the split names only
-     this file, and one from before student cards leaves out app.js and
-     assignments.js: one that hasn't joined is fetched here by import() with its literal path (each is a module), one
+     this file, and one from before student cards leaves out app.ts and
+     assignments.ts: one that hasn't joined is fetched here by import() with its literal path (each is a module), one
      after the other in the page's order. One that fails is let go, as its tag's onerror was. */
   const SCREEN_FILES: Array<[string, () => Promise<unknown>]> = [
     ['questionnaire', () => import('./questionnaire.ts')],

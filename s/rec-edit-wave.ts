@@ -1,11 +1,11 @@
 // @ts-check
-/* rec-edit-wave.js — the hands on Edit a Part's waveform (artboard 31): drag
+/* rec-edit-wave.ts — the hands on Edit a Part's waveform (artboard 31): drag
    either end handle to trim, drag across the bars to select what to cut, tap
    the bars to move the playhead. Every one has a tap way: the handles are
    sliders (arrow keys move one by a second, with Shift by five), the waveform
    is a slider for the playhead, and Start Here, End Here and the ⋯ menu do
    the same by buttons. Pointer capture keeps a drag with the element when the
-   finger leaves it. Nothing is drawn again; s/rec-edit.js's sync moves it. */
+   finger leaves it. Nothing is drawn again; s/rec-edit.ts's sync moves it. */
 export type Api = { change: Function; seek: Function; sync: Function; remember: Function; snapshot: Function };
 export type Drag = {
   id: number;

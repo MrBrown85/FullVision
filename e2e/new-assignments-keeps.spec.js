@@ -1,5 +1,5 @@
 // What the rebuilt Assignments page keeps, and its keys, in Demo Mode. Each test names the lines of
-// docs/plans/assignments-parity.md it holds.
+// assignments-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 
@@ -141,7 +141,7 @@ test('a comment still being typed goes to the student with the grade as it is re
   await lab.getByRole('button', { name: 'Return', exact: true }).click();
   const { id: work } = (await held(page, 'assessments')).find(({ title }) => title === LAB);
   const { id: maya } = (await held(page, 'students')).find(each => each.firstName === 'Maya');
-  // What she is given, as stored (shared/grade-state.ts): the grade as it stands once it is returned, and while a draft
+  // What she is given, as stored: the grade as it stands once it is returned, and while a draft
   // waits only the copy returned before it.
   const given = async () => {
     const row = (await held(page, 'grade-returns'))?.[work]?.[maya];

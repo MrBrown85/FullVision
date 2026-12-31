@@ -1,5 +1,4 @@
-// The grade math for the student-submit edge function, packed into one file
-// (docs/plans/student-results-on-server-design.md).
+// The grade math for the student-submit edge function, packed into one file.
 //
 // The student page's own files work out a student's results. This packs them
 // for the server, so layer/grades/ stays the only place a grade is worked out. The

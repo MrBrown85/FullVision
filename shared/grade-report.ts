@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-report.js — the grade parts One Report (report-one.js) prints:
+/* grade-report.ts — the grade parts One Report (report-one.ts) prints:
    the Assessments list (listPart), one row per assessment in the year to
    date as of the report's end; the summary by category (summaryHtml);
    the course grade line, Overall Proficiency in a Proficiency class

@@ -1,6 +1,6 @@
 import type { StudentPageState } from './student.ts'; // @ts-check
-/* team-data.js — Work Together on the student's page: the student's own group on one piece
-   (docs/plans/audio-submissions-plan.md, "The teams seam"). Behind the build flag workTogether.
+/* team-data.ts — Work Together on the student's page: the student's own group on one piece.
+   Behind the build flag workTogether.
 
    Every call returns a Promise. TeamData.get(aid) answers
      { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent }
@@ -11,11 +11,11 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    byTeacher: the student is in a group the teacher made (no code; nothing here changes it).
    A refused call rejects with an Error whose `code` is one of TeamData.REFUSALS.
 
-   A real card asks window.TeamDataLive (s/team-data-live.js, the student-submit routes team,
+   A real card asks window.TeamDataLive (s/team-data-live.ts, the student-submit routes team,
    team-start, team-join, team-leave, team-remove). Demo Mode asks window.TeamDataDemo
-   (s/team-data-demo.js), a small made-up world in memory set by TeamData.demo(preset): none, started,
+   (s/team-data-demo.ts), a small made-up world in memory set by TeamData.demo(preset): none, started,
    waiting, ok, refused, closed, sent (Cece has sent work). Nobody is put in a group without their own act
-   (docs/decisions/2026-12-01-work-together-privacy.md). */
+   (docs/decisions/topics/student-page.md). */
 (function () {
   'use strict';
   const LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no vowels, no I, O or L: a code nobody misreads
@@ -36,7 +36,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     'signed_out',
   ];
 
-  let S: StudentPageState | null = null; // the page's state (s/student.js), when the page is loaded
+  let S: StudentPageState | null = null; // the page's state (s/student.ts), when the page is loaded
 
   /* ── The calls ─────────────────────────────────────────────── */
 

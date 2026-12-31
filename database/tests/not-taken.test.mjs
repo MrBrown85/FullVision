@@ -1,7 +1,7 @@
 // Saves the server can't take, from the device's side (LA2): what is behind one in its class waits its turn, none is
 // dropped in silence, and it never comes back over something newer. Order carries meaning: a Return gives what was there
 // before it. What a student sees of it is in student-page.test.mjs. The rules are Colin's: CLAUDE.md, rule 5, and
-// docs/decisions/2026-12-18-newer-mark-wins.md.
+// docs/decisions/topics/data-and-saving.md.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

@@ -1,5 +1,5 @@
 /**
- * A made-up class written out in tests/fixtures/old-answers/made-up-classes.json, opened
+ * A made-up class written out in tests/fixtures/old-answers/, opened
  * for the pages (data-api/, layer/). A mark is written short:
  * "3+", 7.5 (points), true (Complete), "Missing", ["Late", "3+"], { "row": "2-" } for a level on each row, or
  * { "points": 7, "outOf": 9 } where the student has a total of their own, or { "reading": { "start": [120, 4] } } for words

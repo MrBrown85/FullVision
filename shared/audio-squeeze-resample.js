@@ -1,5 +1,5 @@
 // @ts-check
-/* Any sample rate to Opus's 48 kHz (docs/plans/audio-submissions-plan.md, slice A12), a slice at a time, the
+/* Any sample rate to Opus's 48 kHz, a slice at a time, the
    joins seamless. Pure and unit tested (tests/audio-squeeze-resample.test.js), loaded by the squeeze worker.
 
    A windowed-sinc low-pass (Kaiser window, beta 7.86 for about 80 dB), evaluated at each output sample's place

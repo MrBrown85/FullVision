@@ -1,5 +1,5 @@
 // @ts-check
-/* markup.ts — Mark Up a photo on the phone (S9-F2; board "Phone: Mark Up a Photo").
+/* markup.ts — Mark Up a photo on the phone (board "Phone: Mark Up a Photo").
 
    A full-screen view of one page of a student's work. The teacher draws on it with one finger and moves or zooms the
    page with two (markup-fingers.ts). Six tools: Pen, Highlight, Note, Tick, Cross and Eraser; red, green or blue for the

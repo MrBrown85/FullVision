@@ -1,5 +1,5 @@
 /**
- * A made-up class for the tests of entering marks (tests/marking-undo.test.js, tests/gradebook-odd-marks.test.js, tests/own-mark-lost.test.js), and a teacher's steps on it as the
+ * A made-up class for the tests of entering marks, and a teacher's steps on it as the
  * gradebook takes them (features/gradebook/model/): a key, a typed score, a line of a menu, a status, ⌘Z.
  */
 import { expect } from 'vitest';

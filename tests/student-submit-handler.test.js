@@ -2,7 +2,7 @@
  * The student-submit edge function's request handler
  * (supabase/functions/student-submit/handler.ts), with stand-in database
  * calls. The rules themselves live in SQL and are tested in
- * migrations/local-test/student_submit.py; this checks what the handler
+ * local-test/student_submit.py (git tag before-lean); this checks what the handler
  * adds: Canada only, request shape, CORS, a keyed IP hash, and logs with no
  * student data.
  */

@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-wide-mic.js — the microphone card on a computer (artboard 51): the
+/* rec-wide-mic.ts — the microphone card on a computer (artboard 51): the
    microphones the computer has (AudioRecorder.mics) and a level meter that
    moves with the sound, so a student can see the microphone works before they
-   record. The one chosen is `R.deviceId`, and s/rec-flow.js records with it.
+   record. The one chosen is `R.deviceId`, and s/rec-flow.ts records with it.
 
    The meter listens only when the computer has already allowed the microphone
    to this page (the permission is asked for by Record, not by looking at the

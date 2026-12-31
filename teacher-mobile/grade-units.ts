@@ -10,7 +10,7 @@ import { readStudents } from '../data-api/students.ts';
 import { Grading, cellOf, pieceAt } from './grade-shared.ts';
 
 /* ── Student Card Swiper Screen ─────────────────────────────── */
-/* ── Group work (Group grading, shared/data.js) ─────────────────
+/* ── Group work (Group grading) ─────────────────
        Pair and Group work is graded one group at a time, as on the desktop.
        The strip shows a circle per group (G1, G2 …); a group's card lists its
        members, each with their own M | EXC | LATE and a ⋯ button whose sheet

@@ -1,7 +1,7 @@
 // @ts-check
-/* The marks the student was given on a page of their work, as Your Work draws them (s/page-work.js): lines and
+/* The marks the student was given on a page of their work, as Your Work draws them (s/page-work.ts): lines and
    highlights over the photo, ticks and crosses, each note's number as a button that opens it beside the number,
-   and the notes written out under the page. Moved from s/page-work.js on 2026-12-06, unchanged. */
+   and the notes written out under the page. Moved from s/page-work.ts on 2026-12-06, unchanged. */
 import { esc } from '../shared/html.ts';
 import type { WorkMark } from '../types/strict/L1-09';
 

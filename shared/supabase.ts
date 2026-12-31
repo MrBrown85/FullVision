@@ -1,10 +1,10 @@
 // @ts-check
-/* shared/supabase.js — Supabase authentication layer for FullVision
+/* shared/supabase.ts — Supabase authentication layer for FullVision
  *
  * PORTAL CONVENTION
  * Each interface HTML file sets window.__PORTAL before loading this script:
  *
- *   teacher/app.html        → window.__PORTAL = 'teacher'         (default, can omit)
+ *   index.html → window.__PORTAL = 'teacher'         (default, can omit)
  *   teacher-mobile/index.html → window.__PORTAL = 'teacher-mobile'
  *   student/index.html      → window.__PORTAL = 'student'
  *   parent/index.html       → window.__PORTAL = 'parent'
@@ -404,7 +404,7 @@ import type { Within } from './auth-check.ts';
   };
 
   /* Demo mode requires BOTH the gb-demo-mode flag AND a companion token set
-   * by shared/login-auth.js when the user enters through a legitimate path (Try
+   * by shared/login-auth.ts when the user enters through a legitimate path (Try
    * Demo button or ?demo=1 URL). A DevTools-capable user on a shared
    * computer who sets only gb-demo-mode='1' after sign-out does NOT get
    * demo access — they are redirected to the login page. signOut() wipes
@@ -434,7 +434,7 @@ import type { Within } from './auth-check.ts';
     // Defence-in-depth: a stale gb-demo-mode=1 without the companion token
     // (previously legitimate demo, then manually-fiddled state, or a partial
     // localStorage copy-paste between browsers) must not be treated as active
-    // demo. Clear the orphan so downstream read paths in shared/data.js that
+    // demo. Clear the orphan so downstream read paths that
     // still check the single flag directly don't see a false positive.
     if (localStorage.getItem('gb-demo-mode') === '1') {
       localStorage.removeItem('gb-demo-mode');
@@ -464,8 +464,7 @@ import type { Within } from './auth-check.ts';
     // getSession() is read first all the same, for the one thing only it
     // can say: whose session the saved one claims to be. The server naming
     // anyone else is a forged session. The caller need not wait for the
-    // answer: start-up draws this device's saved class while it comes
-    // (shared/data.js, _holdForSignIn).
+    // answer: start-up draws this device's saved class while it comes.
     //
     // Only a real signed-out state goes to Sign In: the server saying the
     // session is gone, or no session saved at all. A check that throws or

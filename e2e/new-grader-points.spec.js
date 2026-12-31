@@ -1,5 +1,5 @@
 // The Score box and a reading benchmark's numbers in the rebuilt Grader, in Demo Mode. What counts is what was saved, and
-// for whom. Each test names the lines of docs/plans/grader-parity.md it holds.
+// for whom. Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {

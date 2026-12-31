@@ -1,6 +1,6 @@
 /**
- * Whose each row is on a returned pair or group piece (G5 of group work graded two ways;
- * docs/plans/graded-for-plan.md; the board "The Student Page, Whose Each Row Is", approved Dec 2 2026).
+ * Whose each row is on a returned pair or group piece (G5 of group work graded two ways; the board "The Student Page,
+ * Whose Each Row Is", approved Dec 2 2026).
  *
  * - The server: student_submit._row_owner, one line of student_submit.page.
  * - The edge function (card-routes.ts) copies row_owner.mine as lower-case uuids and nothing else of it.

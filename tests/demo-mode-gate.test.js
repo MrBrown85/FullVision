@@ -14,7 +14,7 @@ import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Minimal harness: stub the browser globals supabase.js touches at load
+// Minimal harness: stub the browser globals supabase.ts touches at load
 // time. The IIFE wants window.__ENV, document.addEventListener, and a
 // setTimeout for its idle-timer. We shim all of them so the IIFE can run.
 function loadSupabase() {

@@ -1,6 +1,6 @@
 // @ts-check
-/* ── name-match.js — which student a file is named for ─────────────────
-   Add Work for the Class (docs/plans/add-work-for-class-plan.md, B3): a
+/* ── name-match.ts — which student a file is named for ─────────────────
+   Add Work for the Class: a
    teacher drops a folder of files named for students, and each file finds
    its student. The name is read here, in the browser, and never kept or
    sent anywhere: this file has no HTML, no DOM and no data calls.

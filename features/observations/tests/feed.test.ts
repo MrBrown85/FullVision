@@ -1,4 +1,5 @@
-// The Observations page's rules. Each test names the lines of docs/plans/observations-bulletins-parity.md it proves.
+// The Observations page's rules. Each test names the lines of observations-bulletins-parity.md (git tag before-lean)
+// it proves.
 import { describe, expect, it } from 'vitest';
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import { toObservationId, toRowId } from '../../../data-api/ids.ts';

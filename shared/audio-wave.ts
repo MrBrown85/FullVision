@@ -1,6 +1,5 @@
 // @ts-check
-/* The waveform every recording screen draws (artboard 15, "The Waveform";
-   docs/plans/audio-submissions-plan.md). Styles: shared/audio-wave.css.
+/* The waveform every recording screen draws (artboard 15, "The Waveform"). Styles: shared/audio-wave.css.
 
    AudioWave.html(peaks, { height }) draws the bars once. AudioWave.paint(el,
    { played, boundaries, pins, loop, trimmed }) changes only what it is

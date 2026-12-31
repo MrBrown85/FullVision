@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-model.js — a student's typed work as data (Write Your Work, W2).
+/* writing-model.ts — a student's typed work as data (Write Your Work, W2).
  *
  * Writing is a small JSON document, never HTML (DECISIONS, "Students' typed
- * work"; docs/plans/student-writing-plan.md):
+ * work"):
  *
  *   {v: 1, blocks: [...]}                    at most 5,000 blocks
  *     {t: 'p' | 'h1' | 'h2', c: runs}        paragraph, heading, smaller heading
@@ -12,7 +12,7 @@
  *                                            address (shown as text, never a link)
  *
  * The database checks every write against the same rule
- * (public._writing_plain, migrations/2026112702_student_writing.sql). This
+ * (public._writing_plain). This
  * file is its twin in the browser: validate() says what the database would
  * refuse, normalize() makes any document fit the rule, plainText() is the
  * text the 60,000-character limit counts and pinned comments point into.
@@ -20,7 +20,7 @@
  * JavaScript's UTF-16 units: an emoji is one character here and there.
  *
  * Plain functions over plain data, no DOM: the student page, the grader and
- * the phone load it alike. writing-paste.js turns HTML into a document.
+ * the phone load it alike. writing-paste.ts turns HTML into a document.
  */
 export const WritingModel = (function () {
   'use strict';

@@ -1,5 +1,5 @@
 // @ts-check
-/* student-detail.js — Mobile student detail rendering helpers */
+/* student-detail.ts — Mobile student detail rendering helpers */
 import { readNewestFirst } from '../data-api/assessments.ts';
 import { onChange } from '../data-api/changes.ts';
 import { readClassObservations } from '../data-api/classObservations.ts';

@@ -1,7 +1,7 @@
 // @ts-check
-/* rec-ui.js — the small pieces every recording screen on the student page
+/* rec-ui.ts — the small pieces every recording screen on the student page
    draws with: line icons, the nav bar, buttons, who-and-when words
-   (docs/plans/audio-submissions-plan.md, slice A2; artboards 15 and 16).
+   (artboards 15 and 16).
    Text reaches the page only through esc. Nothing here keeps state. */
 import { esc } from '../shared/html.ts';
 import { countOf } from '../shared/plain-values.ts';

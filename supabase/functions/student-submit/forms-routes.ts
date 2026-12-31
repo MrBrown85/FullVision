@@ -1,5 +1,5 @@
-// Questionnaires from the student's card (Batch E, E2; plan S4-F4). The
-// database side is migrations/2026111150_student_page_last_changes.sql.
+// Questionnaires from the student's card. The
+// database side is 2026111150_student_page_last_changes.sql (git tag before-lean).
 // Slips and phone reports are gone (migrations/2026112414).
 //
 //   {route: 'forms', session, enrollment_id}

@@ -11,7 +11,7 @@ import { _critState, _keyNow, _ownRubric, _rubricViewOn, _tagRows, _tagState } f
 import { Grading, cellOf, pieceAt } from './grade-shared.ts';
 import { _drawnUnits, _lastCard } from './grade-units.ts';
 
-/* What Full Screen scores while the paper is read (grade-reader.js): the
+/* What Full Screen scores while the paper is read (grade-reader.ts): the
        card's marks as a list, one for each criterion (or competency), with
        the buttons of the track. Points and Complete or Incomplete have none:
        the paper alone is shown. */
@@ -73,7 +73,7 @@ export function readerMod(cid: string, sid: string, aid: string, item: PhoneRead
   if (item.kind === 'crit') setCriterionMod(cid, sid, aid, item.id, mod);
   else setScoreMod(cid, sid, aid, item.id, mod);
 }
-/* What ⋯ draws its sheet from (grade-look.js): the card on screen's
+/* What ⋯ draws its sheet from (grade-look.ts): the card on screen's
        piece and unit, and how the piece is scored. Null when no card is up. */
 export function moreContext() {
   const cid = Grading._swiperCid as string;
@@ -85,7 +85,7 @@ export function moreContext() {
     a: a,
     unit: unit,
     // 'rubric' or 'tags' on work with a rubric of its own, else null.
-    // A group's split card is always graded by its rows (grade-group-rows.js).
+    // A group's split card is always graded by its rows (grade-group-rows.ts).
     scoredBy: _ownRubric(cid, a) && !MGroupRows.on(cid, a, unit) ? (_rubricViewOn(cid, a) ? 'rubric' : 'tags') : null,
     canUnsubmit: MGradePhotos.canUnsubmit(cid, a, unit.st, unit),
   };

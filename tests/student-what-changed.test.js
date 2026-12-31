@@ -1,5 +1,5 @@
 /**
- * What Changed Since You Last Looked (S4-F5; the artboard's "What Changed
+ * What Changed Since You Last Looked (the artboard's "What Changed
  * Since You Last Looked" and "A Returned Grade Was Updated"), drawn by
  * s/page-view.ts from the view's `changes` and each piece's `updated`.
  *

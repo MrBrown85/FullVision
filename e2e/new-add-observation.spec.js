@@ -1,5 +1,5 @@
 // Add Observation in the rebuilt Gradebook (features/observations/), opened from the menu on a score and the menu on a
-// student's name, in Demo Mode. Each test names the line of docs/plans/gradebook-parity.md it holds.
+// student's name, in Demo Mode. Each test names the line of gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

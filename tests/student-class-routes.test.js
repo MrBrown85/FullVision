@@ -45,7 +45,7 @@ for (const f of readdirSync(dir).filter(n => /\.(js|ts)$/.test(n) && !n.endsWith
   // RecDataLive asks through its own ask(route, body), which is askClass.
   if (f === 'rec-data-live.js') for (const m of src.matchAll(/ask\(\s*'([a-z-]+)'/g)) asked.add(m[1]);
 }
-// send-writing.js names the route send.js asks with: writing-send for a send with writing.
+// send-writing.ts names the route send.ts asks with: writing-send for a send with writing.
 asked.add('writing-send');
 
 describe("the student page's class routes", () => {
@@ -90,7 +90,7 @@ describe("the student page's class routes", () => {
     const named = new Set([...routes.matchAll(/'([a-z-]+)': 1/g)].map(m => m[1]));
     expect([...named].sort()).toEqual(Object.keys(TAKE_ROUTES).sort());
     for (const m of take.matchAll(/ask(?:Class)?\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
-    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
+    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.ts loads before this file.
     expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
     expect(app).toContain('window.RecDataLive?.ROUTES');
     const order = studentPageScripts();

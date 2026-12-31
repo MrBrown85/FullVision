@@ -20,7 +20,7 @@ import { TeamPhone } from './team-phone.ts';
 
 const MC = window.MComponents;
 
-/* ── Student work on the list (S7-F1) ────────────────────────
+/* ── Student work on the list ────────────────────────
        In a class whose students send work (takesSentWork: the Student
        Page and Send Work), the list opens on To Grade: the pieces with
        work waiting, each saying how many are waiting and how many are not
@@ -56,7 +56,7 @@ export function _rowHtml(a: Assessment, ctx: ListContext) {
   const gradedCount = ctx.graded[a.id].length;
   const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
   const takes = takesSentWork(classId);
-  // A group graded together is one to grade; a quiz's are its answers (grade-quiz.js).
+  // A group graded together is one to grade; a quiz's are its answers (grade-quiz.ts).
   const quiz = readQuizToGrade(classId, a.id);
   const waiting = quiz || _sentToGrade(classId, a.id);
   const out = _notIn(classId, a.id).length;
@@ -87,7 +87,7 @@ export function _rowHtml(a: Assessment, ctx: ListContext) {
   }
   return (
     '<div class="m-tg-row" data-action="' +
-    (quiz ? 'm-grade-row-menu' : 'm-grade-assess') + // a quiz's sheet says where it is graded (grade-quiz.js)
+    (quiz ? 'm-grade-row-menu' : 'm-grade-assess') + // a quiz's sheet says where it is graded (grade-quiz.ts)
     '" data-aid="' +
     a.id +
     '" data-tg="' +

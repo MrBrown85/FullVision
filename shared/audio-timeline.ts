@@ -1,6 +1,5 @@
 // @ts-check
-/* The audio engine's timeline maths (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). Pure: no audio, no DOM. AudioPlayer plays several
+/* The audio engine's timeline maths. Pure: no audio, no DOM. AudioPlayer plays several
    files as one timeline through these.
 
    A segment is { part, from, to, offset }, as RecordingModel.segments gives

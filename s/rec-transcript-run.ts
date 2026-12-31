@@ -1,7 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-transcript-run.js — writing out a recording on this device only
-   (slice A10; shared/transcribe.js is the engine). Nothing here calls a
+/* rec-transcript-run.ts — writing out a recording on this device only
+   (slice A10; shared/transcribe.ts is the engine). Nothing here calls a
    server: the engine reads the sound already on this device and the words
    stay in memory until the student sends them.
 

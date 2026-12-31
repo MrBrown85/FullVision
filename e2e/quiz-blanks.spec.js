@@ -5,7 +5,7 @@ import { openDemo } from './student-screens.js';
    Demo Mode: the sample quiz's last question, its Word Bank and a box in each blank, every box the same width and
    44 px tall, at each Text Size in the page's font and a wide one, at 390 px and the 246 px the largest Text Size
    lays out at; then sent, returned, and read back blank by blank. In WebKit too (e2e/webkit/student/quiz-blanks.txt).
-   The Quiz Creator's side: e2e/quiz-creator-blanks.spec.js. QUIZ_SHOTS=<folder> keeps a picture of each. */
+   QUIZ_SHOTS=<folder> keeps a picture of each. */
 
 const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';

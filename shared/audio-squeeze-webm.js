@@ -1,5 +1,5 @@
 // @ts-check
-/* The one stored format: Opus in WebM (docs/plans/audio-submissions-plan.md, slice A12). Pure and unit tested
+/* The one stored format: Opus in WebM. Pure and unit tested
    (tests/audio-squeeze-webm.test.js).
 
    Why WebM and not Ogg (checked Dec 1 2026 against caniuse's data, github.com/Fyrd/caniuse features-json

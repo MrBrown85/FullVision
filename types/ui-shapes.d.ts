@@ -1,4 +1,4 @@
-// Shapes for the shared UI file (teacher/ui.ts), the Reports page, the phone shell and the
+// Shapes for the shared UI file, the Reports page, the phone shell and the
 // grader, written so those files pass `tsc --strict`. Types only; no running code reads this.
 
 /** A screen open on a phone tab, as the shell writes it to data-restore and puts it back (teacher-mobile/shell.ts). */
@@ -13,7 +13,7 @@ interface PhoneScreenDesc {
   kinds?: string[];
 }
 
-/** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
+/** One screen pushed on a phone tab, with what screen-keep.ts kept of it. */
 interface PhonePushedScreen {
   desc: PhoneScreenDesc;
   keep?: ReturnType<typeof MScreenKeep.capture> | null;

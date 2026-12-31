@@ -1,7 +1,6 @@
 // @ts-check
-/* bulletins-demo.js — Bulletins: Demo Mode's sample bulletins. Moved from s/bulletins.js
-   on 2026-12-06 with scripts/split/cut.mjs, as text, unchanged. s/bulletins.js hands
-   over what this file uses through configure(). It loads before bulletins.js. */
+/* bulletins-demo.ts — Bulletins: Demo Mode's sample bulletins. s/bulletins.ts hands
+   over what this file uses through configure(). It loads before bulletins.ts. */
 /** One file on a sample bulletin: its pictures are drawn sample pages. */
 interface DemoBulletinFile {
   id: string;
@@ -40,7 +39,7 @@ interface DemoBulletinsDeps {
 export const StudentBulletinsDemo = (function () {
   'use strict';
 
-  /* Handed over by s/bulletins.js (configure). */
+  /* Handed over by s/bulletins.ts (configure). */
   let demoMemory: DemoBulletinsDeps['demoMemory'];
   let w: SBulletinsWindow;
   let has: DemoBulletinsDeps['has'];

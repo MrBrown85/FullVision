@@ -1,15 +1,14 @@
 // @ts-check
-/* rec.js — recordings on the student's page (docs/plans/audio-submissions-plan.md,
-   slice A2), behind the build flag `recordings`. With it off, nothing here draws
+/* rec.ts — recordings on the student's page, behind the build flag `recordings`. With it off, nothing here draws
    and the send screen is exactly as it was.
 
    A piece whose settings say it takes a recording gets, on Send Your Work, Record
-   Here first (s/send.js asks chooseHtml). A press on it opens the `rec` screen:
+   Here first (s/send.ts asks chooseHtml). A press on it opens the `rec` screen:
    Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Withdraw
    and the screens for things going wrong. When a recording is already started
-   the piece opens on Your Recording (s/send.js asks `open`).
+   the piece opens on Your Recording (s/send.ts asks `open`).
 
-   The data is s/rec-data.js (RecData) and shared/recording-model.js; the sound
+   The data is s/rec-data.ts (RecData) and shared/recording-model.ts; the sound
    is shared/audio-*.js. Choosing an audio file, pasting a link and editing a
    part are other slices: they add themselves at window.RecFile, RecLink and
    RecEdit, and the screens here show their buttons only once those exist.
@@ -68,7 +67,7 @@ export interface RecScreen {
 
 export const RecStudent = (function () {
   'use strict';
-  let S: StudentPageState | null = null; // the page's state (s/student.js)
+  let S: StudentPageState | null = null; // the page's state (s/student.ts)
   let cache: RecListRow[] | null = null; // RecData.list(): which pieces take a recording
   let asking = false;
   let failed = false; // the list could not be read: asked again every five seconds until it is
@@ -121,7 +120,7 @@ export const RecStudent = (function () {
     StudentPage.paint(sel || '');
   }
 
-  /** Takes a recording: the tick where the read carries it (s/send-ways.js), else the list.*/
+  /** Takes a recording: the tick where the read carries it (s/send-ways.ts), else the list.*/
   function takesPiece(p: SvPiece) {
     const W = window.SendWays;
     const k = W && W.kinds(p);
@@ -215,10 +214,11 @@ export const RecStudent = (function () {
     });
   }
 
-  let through = ''; // a piece s/send.js is opening after this file let it through
+  let through = ''; // a piece s/send.ts is opening after this file let it through
 
   /**
-   * s/send.js opening a piece: a recording already started, or one a call or a reload cut short, opens on its own screen. True when handled here.
+   * s/send.ts opening a piece: a recording already started, or one a call or a reload cut short, opens on its own
+   * screen. True when handled here.
    **/
   function open(id: string, replace: boolean, fallback: () => void) {
     if (!on() || replace) return false;
@@ -237,7 +237,7 @@ export const RecStudent = (function () {
       return true;
     }
     const back = window.RecRecover;
-    // A take the device kept, or else one the safety copy brings back (s/rec-recover.js).
+    // A take the device kept, or else one the safety copy brings back (s/rec-recover.ts).
     window.RecFlow.leftOver(S!, { aid: id, uploads: [] })
       .then((key: string) => key || (back ? back.restore(S!, { aid: id }) : ''))
       .then(function (key: string) {
@@ -248,7 +248,7 @@ export const RecStudent = (function () {
     return true;
   }
 
-  /** The list asked again (the ticks changed, s/send-ways-held.js); Send Your Work is drawn again with it. */
+  /** The list asked again (the ticks changed, s/send-ways-held.ts); Send Your Work is drawn again with it. */
   function refresh() {
     cache = null;
     if (on()) warm();

@@ -1,12 +1,12 @@
 // @ts-check
-/* student-view.js — what one student sees on their page (docs/plans/student-page-build-plan.md 1.9 and S4-T1).
+/* student-view.ts — what one student sees on their page.
 
    build(reply, …): the plain data the page draws, from the server's `page` reply: what is due, what came back with its
    result, feedback and rubric rows, and what changed since the student last looked. fromPage is that and My Learning,
    for the student's own page, for student-submit and for Preview as Student.
 
    Nothing here works out a grade: `gradeWith` is given what does (shared/student-grades.ts), and rubric levels' names are
-   constants.js's. The old data layer's half, a reply from the teacher's cache, is shared/student-view-today.ts.
+   constants.ts's.
 
    A grade never returned is not here at all, nor its comment, nor a number worked out from it.
    Pure: no DOM, no network, no storage, no clock. */
@@ -28,13 +28,13 @@ export const StudentView = (function () {
 
   const STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' } as Record<string, string>;
 
-  // A level's name alone, "Developing": constants.js's scoreLevelText with no + or −.
+  // A level's name alone, "Developing": constants.ts's scoreLevelText with no + or −.
   function levelName(level: unknown) {
     const l = Number(level);
     return [1, 2, 3, 4].indexOf(l) >= 0 && typeof scoreLevelText === 'function' ? scoreLevelText(l, 0) : '';
   }
 
-  // A level as one row's name for it, "Proficient +": constants.js's scoreLevelText.
+  // A level as one row's name for it, "Proficient +": constants.ts's scoreLevelText.
   function levelRow(id: unknown, name: unknown, part: SvGradePart | null | undefined): SvRow {
     const value = part ? num(part.value) : null;
     const mod = part ? num(part.modifier) || 0 : 0;
@@ -56,7 +56,7 @@ export const StudentView = (function () {
      asks (its descriptor, and on an Advanced Rubric its boxes not ticked);
      the Proficient wording (a Single-Point Rubric's goal); and each of the
      four levels for The Whole Rubric, the one given marked. */
-  /* A Six-Point rubric's row (shared/rubric-scale.js): its levels are the six
+  /* A Six-Point rubric's row (shared/rubric-scale.ts): its levels are the six
      scores, read back from the stored level and ±; the row's level stays the
      stored one, for its colour. "4 Competent · Proficient": the score, then
      what it counts as. The goal is the column that counts as Proficient. */
@@ -173,7 +173,7 @@ export const StudentView = (function () {
   /* A returned grade changed since the student last looked (the
      artboard's "A Returned Grade Was Updated"): when, and on each row whose
      level moved, the level the student saw before ("Was Developing"),
-     named by constants.js's scoreLevelText. The reply's `previous` is the
+     named by constants.ts's scoreLevelText. The reply's `previous` is the
      grade before the newest return. */
   function markWas(
     piece: SvPiece,
@@ -276,7 +276,7 @@ export const StudentView = (function () {
       .slice(0, 50) as SvResource[];
   }
 
-  /* What the reply says about a piece beyond its grade (S4-M1; each is
+  /* What the reply says about a piece beyond its grade (each is
      left out while the server does not send it, and a value of the wrong
      type is read as none): its unit, its category and what that counts
      toward the grade, the teacher's Description, its Core Competencies. */
@@ -331,15 +331,14 @@ export const StudentView = (function () {
               goal, whole ] } }
      row: { id, name, level, text, comment }
      A piece not back yet has its rubric's words and no level in it.
-     sent counts work sent and not back yet; it is 0 without a `work` reply
-     (S5-F2). A piece's send: null, or { takes, kinds, open, closesOn,
+     sent counts work sent and not back yet; it is 0 without a `work` reply.
+     A piece's send: null, or { takes, kinds, open, closesOn,
      lateNow, sent: null | { at, pages, late, note, byTeacher, onPaper,
      grading, canChange, canSend, teacherPages, writing, thumbs } } (sendOf). */
-  /* What the `work` reply says about sending one piece (S5-F2; the contract is
-     migrations/local-test/batch-b-contract.md, `work`), or null when the class takes no work or the piece takes
+  /* What the `work` reply says about sending one piece, or null when the class takes no work or the piece takes
      none and has none in. Read as the contract types it; anything else reads as none. kinds is `takes`
-     (2026120205; null without it, s/send-ways.js); thumbs is the student's own pages to show, as addresses on
-     this device (Demo Mode's, or fetched through `file-links` by s/send.js). */
+     (2026120205; null without it, s/send-ways.ts); thumbs is the student's own pages to show, as addresses on
+     this device (Demo Mode's, or fetched through `file-links` by s/send.ts). */
   const TAKES = { photos: 'photos', photos_files: 'photos_files' } as Record<string, string>;
   function sendOf(entry: SvReplyWorkEntry | null | undefined): SvSend | null {
     if (!entry || typeof entry !== 'object') return null;
@@ -365,7 +364,7 @@ export const StudentView = (function () {
             onPaper: sent.on_paper === true,
             grading: sent.grading === true,
             canChange: sent.can_change === true,
-            // Work the teacher added that the student can send onto (ruling 107: their pages go first).
+            // Work the teacher added that the student can send onto (their pages go first).
             canSend: sent.sent_by === 'teacher' && sent.can_send === true,
             // How many of the pages the teacher added: Demo Mode's own, not in the contract's `work` yet.
             teacherPages: whole(sent.teacher_pages),
@@ -378,8 +377,8 @@ export const StudentView = (function () {
     };
   }
 
-  /* What the `feedback` reply says of the teacher's Mark Up on one piece
-     (S9-F3; migrations/local-test/batch-c-contract.md, `feedback`): how
+  /* What the `feedback` reply says of the teacher's Mark Up on one piece:
+     how
      many of the student's pages carry the marks they were given, and how
      many of those marks are notes ("2 pages · 3 notes on your work"). The
      server sends it only for work returned with marks, and none for a
@@ -444,7 +443,7 @@ export const StudentView = (function () {
   }
 
   /* The student's own reflection on one piece, from the `feedback` reply
-     (S10-F1; the contract's `reflection`), or null. Only the student's own
+     (the contract's `reflection`), or null. Only the student's own
      words and the teacher's answer once sent: the server sends nothing
      else, and anything of the wrong type reads as none. */
   const SENSE = { yes: 'yes', not_sure: 'not_sure' } as Record<string, string>;
@@ -476,9 +475,8 @@ export const StudentView = (function () {
     return out;
   }
 
-  /* The student's own revision request on one piece (S11-F2), from the
-     `feedback` reply (Batch C's contract: the student's shape of
-     revision_request, shared/data.js's _studentRevisionOf), or null. The
+  /* The student's own revision request on one piece, from the
+     `feedback` reply (Batch C's contract: the student's shape of revision_request), or null. The
      state is the student's: open (Needs Revision), sent (the revision is
      in; a draft regrade also reads as sent, since a draft is never theirs
      to see) or returned. A request taken back is not sent at all. Anything
@@ -525,7 +523,7 @@ export const StudentView = (function () {
   }
 
   /* The rows of a grade as the page names them: a rubric's criteria, or the
-     piece's competencies, each with its level's words (constants.js's
+     piece's competencies, each with its level's words (constants.ts's
      scoreLevelText). */
   function gradeRows(
     row: SvReplyAssessment,
@@ -607,7 +605,7 @@ export const StudentView = (function () {
     return out;
   }
 
-  /* Your Plan From Last Time (S10-F2): the plan from the student's latest
+  /* Your Plan From Last Time: the plan from the student's latest
      reflection in this class, and the piece it goes on: the next piece
      still to do, the one due soonest on or after the day the plan was
      made (never the piece it was made on). Worked out from the reply's
@@ -635,7 +633,7 @@ export const StudentView = (function () {
     };
   }
 
-  /* The `group_work` reply (S12-F1; Batch C's contract), by piece: how
+  /* The `group_work` reply (Batch C's contract), by piece: how
      many are in the student's group, whether the group's work is in, how
      many pages, whether the student sent any of them, and when it was
      first sent. Counts only: no name of anyone in the group. Anything of
@@ -659,7 +657,7 @@ export const StudentView = (function () {
     return out;
   }
 
-  /* work: the `work` reply for this class (sending, S5-F2), or nothing.
+  /* work: the `work` reply for this class (sending), or nothing.
      With Send Work off, or no reply, no piece says anything of sending and
      the page is as it was. */
   // Does a returned grade give a mark: a value, a level on a competency or criterion, or a ticked box? A comment does not.
@@ -728,16 +726,15 @@ export const StudentView = (function () {
         rubric: null as SvRubric | null,
         gradedOn: gradedOn(row, tags, row.rubric_id ? rubrics[row.rubric_id] : null),
         created_at: textOf(row.created_at),
-        // The teacher's Mark Up on the student's pages (S9-F3): only on work that came back with a grade.
+        // The teacher's Mark Up on the student's pages: only on work that came back with a grade.
         marks: null,
         // How many handed-in pages See Your Work can show (pagesBy): the student's own, or their group's.
         pages: 0,
         reflection: null,
-        // Your Plan From Last Time, on the next piece to do (S10-F2): { text, fromTitle }.
-        plan: null,
-        // One per Group (S12-F1): { members, sent, pages, youSent, sentAt }, counts only.
+        plan: null, // Your Plan From Last Time, on the next piece to do: { text, fromTitle }
+        // One per Group: { members, sent, pages, youSent, sentAt }, counts only.
         group: null as SvPiece['group'],
-        // A revision asked for (S11-F2): revisionView's, or null.
+        // A revision asked for: revisionView's, or null.
         revision: null as SvRevision | null,
         reviseUnseen: false,
       } as unknown as SvPiece;
@@ -765,7 +762,7 @@ export const StudentView = (function () {
         piece.result = { ...((resultOf && resultOf(piece.id)) || NO_RESULT) };
         piece.comment = textOf(grade.comment);
         piece.marks = marked[piece.id] || null;
-        piece.reflection = reflections[piece.id] || null; // the student's reflection on it (S10-F1)
+        piece.reflection = reflections[piece.id] || null; // the student's reflection on it
         if (row.rubric_id && rubrics[row.rubric_id]) {
           piece.rubric = rubricView(rubrics[row.rubric_id], grade, tags);
         } else if (row.score_mode !== 'points' && row.score_mode !== 'complete') {
@@ -773,7 +770,7 @@ export const StudentView = (function () {
         }
         if (piece.updated) markWas(piece, row, tags, row.rubric_id ? rubrics[row.rubric_id] : null, resultOf);
       }
-      /* A revision asked for (S11-F2): Needs Revision while nothing is in, Sent again once it is in, and Back with
+      /* A revision asked for: Needs Revision while nothing is in, Sent again once it is in, and Back with
          Before and After once its grade is returned. Missing and Excused show their status. */
       const rev = hidden ? null : revisions[piece.id] || null;
       if (rev && (rev.state !== 'returned' || grade)) {
@@ -812,9 +809,9 @@ export const StudentView = (function () {
           course.grading_system === 'letter' || course.grading_system === 'both'
             ? course.grading_system
             : 'proficiency',
-        teacherName: textOf(course.teacher_name), // over bulletins (Colin, Dec 5 2026; was ruling 112)
+        teacherName: textOf(course.teacher_name), // over bulletins (Colin, Dec 5 2026)
       },
-      // To Do holds work still to hand in, a revision asked for among it (S11-F2).
+      // To Do holds work still to hand in, a revision asked for among it.
       counts: {
         toDo: count('due') + count('revise'),
         sent: count('sent'),
@@ -857,7 +854,7 @@ export const StudentView = (function () {
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   }
 
-  /* The Reflections tab (S4-F4; called Questionnaires until Colin's
+  /* The Reflections tab (called Questionnaires until Colin's
      ruling of 2026-11-14), from the reply's `questionnaires` when it has
      them. The server decides each questionnaire's state, so nothing here
      reads a clock. Phone reports are not on the student page (Colin,
@@ -885,7 +882,7 @@ export const StudentView = (function () {
   }
   /* Newest first, by due date, or the date with none. Two pieces with the
      same date: the one made later first (Colin, Nov 10); two made at the
-     same instant by id. As s/assignments.js orders its list. */
+     same instant by id. As s/assignments.ts orders its list. */
   function inOrder(list: SvPiece[]) {
     const madeAt = function (p: SvPiece) {
       return timeOf(p.created_at);
@@ -902,7 +899,7 @@ export const StudentView = (function () {
     });
   }
 
-  /* ── My Learning (S13-T1) ──────────────────────────────────── */
+  /* ── My Learning ──────────────────────────────────── */
 
   /* One skill (a competency of the learning map): its name, its I Can statements as the learning map holds them (the
      curriculum bank's), its level from returned work, and its mark on each returned piece, newest first. */
@@ -933,7 +930,7 @@ export const StudentView = (function () {
     };
   }
 
-  /* A skill's Next Step (ruling 114), from the level it is at: the comment bank says it, word for word, as Generate reads
+  /* A skill's Next Step, from the level it is at: the comment bank says it, word for word, as Generate reads
      a competency's bank entry (CommentBank.bankEntry, for the first of the skill's competencies from the BC bank).
      { top: true } at Extending ("You've Reached the Top Step"); { top: false, text } below it; null with nothing
      returned on it, or when the bank has no step for it. */
@@ -1076,10 +1073,9 @@ export const StudentView = (function () {
   }
 
   /* Preview never tells the teacher what the student has opened
-     (DECISIONS, "Student page build rulings (2026-11-10)" 10; Colin's
-     ruling 116, "Take it out"). The cache holds when the student opened
+     (DECISIONS, "Student page build rulings (2026-11-10)" 10). The cache holds when the student opened
      each returned piece (seen_at), and under As Soon As I Save a grade is
-     marked Updated only if the student had opened it (rulings 9), so the
+     marked Updated only if the student had opened it, so the
      mark would tell too. So Preview's copy of the reply has no seen_at,
      updated_at or previous on any piece: every returned piece is drawn as
      a student who has not opened it yet sees it (New, in What Changed),
@@ -1094,7 +1090,7 @@ export const StudentView = (function () {
     return copy;
   }
 
-  /* The page of the server's reply, once s/student-data.js holds it (StudentData.use(StudentData.fromServer(reply))): it
+  /* The page of the server's reply, once s/student-data.ts holds it (StudentData.use(StudentData.fromServer(reply))): it
      answers for the class's names, folders and I Can statements. */
   function fromPage(
     reply: SvReplyPage,

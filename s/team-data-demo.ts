@@ -1,5 +1,5 @@
 // @ts-check
-/* team-data-demo.js — Work Together on the student's page in Demo Mode (s/team-data.js answers through it). A
+/* team-data-demo.ts — Work Together on the student's page in Demo Mode (s/team-data.ts answers through it). A
    small made-up world kept in memory, never sent anywhere: Cece and her classmates, the code KTVM (Noor and Sam's
    group to join, or Cece's own with Jordan and Liam in the presets where she is in one, as on artboards 59 and
    70), a full group HZPN on a piece that allows four.

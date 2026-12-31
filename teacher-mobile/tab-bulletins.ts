@@ -1,9 +1,9 @@
 // @ts-check
-/* tab-bulletins.js — Bulletins on the phone (docs/plans/bulletins-plan.md,
+/* tab-bulletins.ts — Bulletins on the phone (docs/plans/bulletins-plan.md,
    slice B1f; boards T1 to T4).
 
    The fourth tab, last in the bar, only while the build flag `bulletins` is
-   on (teacher-mobile/tab-bar.js). Bulletins is a one-way class feed: the
+   on (teacher-mobile/tab-bar.ts). Bulletins is a one-way class feed: the
    teacher posts, students read, the teacher sees who has seen each one.
 
    T1 the feed: Post a Photo (the main use) and Write a Bulletin, then the
@@ -19,7 +19,7 @@
      Until and Linked To for a reminder, a link, a photo or a PDF, Let
      Students React.
    ⋯ under a sent bulletin: Edit (the same sheet, on that bulletin) and
-     Delete This Bulletin (bulletins-edit.js).
+     Delete This Bulletin (bulletins-edit.ts).
 
    Every read and write goes through data-api/ (teacher-mobile/redraw.ts says
    how), the iPhone app's own. A post with a photo or a file waits on the phone
@@ -104,7 +104,7 @@ export const MBulletins = (function () {
     return !!(W.BuildFlags && typeof W.BuildFlags.on === 'function' && W.BuildFlags.on('bulletins'));
   }
 
-  /* The model: pure, in teacher-mobile/bulletins-model.js (loaded first). */
+  /* The model: pure, in teacher-mobile/bulletins-model.ts (loaded first). */
   const MM = W.MBulletinsModel;
   const dayText = MM.dayText;
   const dayLabel = MM.dayLabel;
@@ -173,7 +173,7 @@ export const MBulletins = (function () {
     letGoOfPictures();
   }
 
-  /* The feed, drawn again in place as the students' bubbles (teacher-mobile/bulletins-bubbles.js). */
+  /* The feed, drawn again in place as the students' bubbles (teacher-mobile/bulletins-bubbles.ts). */
   function _drawFeed() {
     if (!_cid) return;
     const head = document.getElementById('m-bulletin-head');
@@ -229,7 +229,7 @@ export const MBulletins = (function () {
   let _drawSeq = 0; // goes up with each tab draw, so a late shown() never follows a newer draw
 
   /**
-   * The shell's one call (teacher-mobile/shell.js, _renderTab): whatever tab
+   * The shell's one call (teacher-mobile/shell.ts, _renderTab): whatever tab
    * is drawn, Bulletins stops reading while it is not showing; with the flag
    * on, the first draw takes up posts waiting on this phone; and the
    * Bulletins tab's screen is drawn here, then read when it is in the page.
@@ -264,7 +264,7 @@ export const MBulletins = (function () {
     if (!cid || !b || b.waiting) return;
     const seen: BulletinSeenState = (_seen = { cid: cid, id: b.id, data: null, again: false, open: false });
     const draw = (d: BulletinSeenData | null) => _seen === seen && ((seen.data = d), _drawSeen());
-    // The sheet opens with the names in, not a Loading line (bulletins-seen.js whenRead).
+    // The sheet opens with the names in, not a Loading line (bulletins-seen.ts whenRead).
     W.MBulletinsSeen.whenRead(
       cid,
       b.id,
@@ -276,7 +276,7 @@ export const MBulletins = (function () {
     );
   }
 
-  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.js. */
+  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.ts. */
   function _drawSeen() {
     const box = document.getElementById('m-bulletin-seen-sheet');
     const b = _seen && _bulletinOf(_seen.cid, _seen.id);
@@ -631,7 +631,7 @@ export const MBulletins = (function () {
     if (react) d.reactions = !!react.checked;
   }
 
-  /** The sheet, drawn again from teacher-mobile/bulletins-write.js: a new bulletin, or the one Edit is open on. */
+  /** The sheet, drawn again from teacher-mobile/bulletins-write.ts: a new bulletin, or the one Edit is open on. */
   function _drawWrite() {
     const box = document.getElementById('m-bulletin-write');
     if (!box || !_cid) return;
@@ -871,7 +871,7 @@ export const MBulletins = (function () {
     document.addEventListener('click', _onClick);
     document.addEventListener('click', _onBubbleTap);
     document.addEventListener('change', _onChange);
-    // ⋯, Edit and Save (bulletins-edit.js) use the sheet and the feed through these.
+    // ⋯, Edit and Save (bulletins-edit.ts) use the sheet and the feed through these.
     W.MBulletinsEdit.use({
       cid: () => _cid,
       bulletinOf: _bulletinOf,
@@ -941,7 +941,7 @@ export const MBulletins = (function () {
     }
   }
 
-  /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.js).*/
+  /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.ts).*/
   function _onBubbleTap(e: Event) {
     const el =
       e.target && (e.target as Element).closest

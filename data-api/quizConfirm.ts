@@ -1,6 +1,6 @@
 // Confirm: the only thing that turns a quiz's suggestions into scores. And Update, for a score Confirm wrote whose
 // suggestion has moved since: a new key, a drop, other points, a better try. What each writes, and never writes, is
-// shared/grader.ts's (quizConfirmPlan, confirmQuiz). A level or score the teacher gave by hand is never replaced.
+// as in the old Grader. A level or score the teacher gave by hand is never replaced.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';
 import type { Fields } from './check.ts';
@@ -134,7 +134,7 @@ const cellKey = ({ sid, key }: Fields): string => `${textOf(sid)}|${textOf(key)}
 
 /** What Confirm would write, apart from what Update would: cells with no score yet, and those whose suggestion has moved
     since Confirm. Someone whose every score stands, but whose try that counts isn't the one confirmed, or is marked
-    differently now, has changed too (teacher/quiz-card-update.ts, quizPlan). */
+    differently now, has changed too. */
 function splitOf(classId: ClassId, assessmentId: AssessmentId, model: Fields) {
   const rows = confirmRows(model);
   const cells = cellsOf(planFor(classId, assessmentId, rows));

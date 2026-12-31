@@ -73,7 +73,7 @@ function parse(rel) {
 // and is not one of the page's <script> tags, and the same for those files.
 // A relative path is read from the page's folder, as a script's src is, but an
 // import()'s from the folder of the file that holds it, as the browser reads it
-// Used by scripts/lint-ratchet.mjs; LAZY stays for the report-only lint.
+// LAZY stays for the report-only lint.
 function runtimeScriptsOf(htmlRel, tagged) {
   const dir = path.posix.dirname(htmlRel);
   const seen = new Set(tagged);
@@ -143,7 +143,7 @@ export function definedIn(ast) {
       }
     },
     // A module's bridge for plain functions, Object.assign(window, { esc, icon16 }), and its getter-and-setter bridge,
-    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md).
+    // Object.defineProperties(window, { X: { get, set } }).
     CallExpression(n) {
       const [target, obj] = n.arguments;
       if (

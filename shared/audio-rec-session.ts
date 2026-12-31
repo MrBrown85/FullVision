@@ -1,5 +1,5 @@
 // @ts-check
-/* One recording in progress, for AudioRecorder.start (shared/audio-recorder.js
+/* One recording in progress, for AudioRecorder.start (shared/audio-recorder.ts
    says what it does and why). Split out so each file stays small: this one
    holds the MediaRecorder, the level meter, the wake lock and the reasons a
    recording stops by itself. */

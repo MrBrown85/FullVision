@@ -1,4 +1,4 @@
-/* Saved class copies, slice A (docs/plans/class-copies-indexeddb-plan.md, "Sign-out and shared computers"): nothing
+/* Saved class copies, slice A: nothing
    writes the IndexedDB database `fv-class-copies` yet, and every wipe deletes it, so a device is clean even after a
    rollback. The start-up sweep is the real guarantee: it deletes the database unless a class's bundle-meta names a
    store (none does in this build). Each test runs on the fake IndexedDB the outbox's tests use. */

@@ -1,5 +1,5 @@
 // Grading in a card on the rebuilt Assignments page, and what else a card and a folder save. Each test names the lines of
-// docs/plans/assignments-parity.md it holds. What a level or a status does is held by the Grader's own specs.
+// assignments-parity.md (git tag before-lean) it holds. What a level or a status does is held by the Grader's own specs.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 

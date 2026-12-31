@@ -1,6 +1,6 @@
 // @ts-check
-/* motion-ghost.js — the copy of a student page screen that is leaving
-   (s/motion.js, s/motion-swipe.js).
+/* motion-ghost.ts — the copy of a student page screen that is leaving
+   (s/motion.ts, s/motion-swipe.ts).
 
    A slide shows two screens at once, but the page draws only one: the one
    leaving is copied here, into a closed shadow root in a host outside the

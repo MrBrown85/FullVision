@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-marks.js — where a comment sits in a student's writing, as the grader draws it (Write Your Work, W6).
+/* writing-marks.ts — where a comment sits in a student's writing, as the grader draws it (Write Your Work, W6).
 
    A comment's start and end are code-point offsets into the writing's plain text (WritingModel.plainText: lines
    joined by a line break, a table row's cells by a tab), so a comment stays on its words at any width or zoom. The

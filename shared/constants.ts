@@ -52,7 +52,7 @@ export type AssessmentFields = {
   tag_ids?: string[];
   rubricId?: string | null;
   rubric_id?: string | null;
-  /** What the quiz's questions dropped for everyone are worth (shared/quiz-piece.ts). */
+  /** What the quiz's questions dropped for everyone are worth. */
   quizDroppedPoints?: number | null;
 };
 
@@ -380,7 +380,7 @@ export function categoryTintByIndex(
    the teacher sees and hears. Only the teacher sees it (the Student page's
    Group By Type and Where It Shows); no grade reads it. Stored in
    assessment.evidence_type as the lowercase word; a type a teacher adds in
-   the form is stored as typed (teacher/assessment-type-field.js). */
+   the form is stored as typed. */
 export const ASSESSMENT_TYPES = [
   'written',
   'test',
@@ -565,14 +565,14 @@ export const OBS_SENTIMENTS = {
 };
 
 /* An observation saved from a student's reflection on feedback (Save as
-   Observation in the grader, S10-F3) holds the student's own words, and a
+   Observation in the grader) holds the student's own words, and a
    reflection stays between the student and the teacher: it is never
-   quoted into a report (Colin's ruling 110, "Keep private"). It is marked
+   quoted into a report. It is marked
    where it is saved by its context, 'reflection' (observation.context_type,
    which takes any text and is sent and read back with the observation; no
    context the teacher picks is called that). The mark holds whatever the
    teacher later makes its type, and for good: the edit screens show the
-   context as fixed, and updateQuickOb (shared/data.js) refuses to change
+   context as fixed, and updateQuickOb refuses to change
    it. */
 export const REFLECTION_OBS_CONTEXT = 'reflection';
 export function isReflectionObservation(ob: ObsPrivacy | null | undefined): boolean {

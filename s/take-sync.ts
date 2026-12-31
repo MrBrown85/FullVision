@@ -1,8 +1,8 @@
 // @ts-check
-/* TakeSync: a take is saved to the server as it is recorded (docs/plans/audio-submissions-plan.md, "A take is saved
-   to the server as it is recorded"). The recorder hands each piece to push() and goes on; this file queues, retries
-   and sends them (s/take-sync-queue.js) through a half: the Demo half (s/take-sync-demo.js, in memory) in Demo Mode,
-   window.TakeSyncLive (s/take-sync-live.js) otherwise. With neither present push() only queues. Nothing here ever
+/* TakeSync: a take is saved to the server as it is recorded. The recorder hands each piece to push() and goes on;
+   this file queues, retries
+   and sends them (s/take-sync-queue.ts) through a half: the Demo half (s/take-sync-demo.ts, in memory) in Demo Mode,
+   window.TakeSyncLive (s/take-sync-live.ts) otherwise. With neither present push() only queues. Nothing here ever
    throws to the recorder, and uploading does not depend on the device's own storage working. The contract every half
    must meet is tests/helpers/take-contract.js.
 

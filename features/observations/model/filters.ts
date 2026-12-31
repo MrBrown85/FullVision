@@ -1,5 +1,5 @@
 // Which of a class's notes the page shows: its search, Show and its filters, and the chip each filter has. The rules are
-// today's (teacher/page-observations.ts, `applyFilters`; teacher/obs-toolbar.ts, `_chipList`).
+// today's.
 import type { ClassObservation } from '../../../data-api/classObservations.ts';
 import type { Term } from '../../../data-api/classes.ts';
 import type { StudentId, TagId } from '../../../data-api/ids.ts';

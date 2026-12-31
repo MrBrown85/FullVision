@@ -1,4 +1,4 @@
-// The Assignments list's rules. Each test names the lines of docs/plans/assignments-parity.md it proves.
+// The Assignments list's rules. Each test names the lines of assignments-parity.md (git tag before-lean) it proves.
 import { expect, it } from 'vitest';
 import type { ClassState } from '../../../data-api/classes.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';

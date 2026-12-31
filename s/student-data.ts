@@ -1,5 +1,5 @@
 // @ts-check
-/* The student's own page data (docs/plans/student-page-build-plan.md, 1.9).
+/* The student's own page data.
 
    The student page has one reply for one class (the edge function's `page` route; Demo Mode builds the same reply on the
    device). This file turns that reply into the one shape the screens read (fromServer, the only adapter), and keeps the
@@ -10,7 +10,7 @@
    last returned while a newer draft waits. fromServer checks again, keeping
    a grade only where `returned_at` is set, and copies named fields only.
 
-   A grade arrives as a copy (migrations/2026110902_grade_return.sql, 3):
+   A grade arrives as a copy:
    { v, value, modifier, comment, tags: { id: level }, criteria: { id:
    level }, checks: [id] }. `previous` is the copy the student had before
    the newest return; it is compared with `grade` here, to mark a piece
@@ -49,7 +49,7 @@ export const StudentData = (function () {
   const G = (typeof window !== 'undefined' ? window : globalThis) as Window & typeof globalThis;
   let page: StudentDataPage | null = null;
 
-  /* The keys S4-M1 added (migrations/local-test/s4-m1-contract.md), each
+  /* The keys added on November 11 2026, each
      read as the contract types it. A key the reply lacks, or holds as
      another type, reads as its empty value: never a throw. */
   function textList(v: unknown): string[] {
@@ -151,17 +151,16 @@ export const StudentData = (function () {
         }),
       updated: false, // set by fromServer, with `unseen`
       unseen: false,
-      // My Learning's What Makes Up Your Grade groups pieces by it (S13-W1); null when not sent.
+      // My Learning's What Makes Up Your Grade groups pieces by it; null when not sent.
       categoryId: row.category_id ? textOf(row.category_id) : null,
     };
   }
 
-  /* ── My Learning (S13-W1) ──────────────────────────────────────
+  /* ── My Learning ──────────────────────────────────────
      With Show My Learning on, `page` sends `show_my_learning: true` and
      `learning`: the class's calculation settings, categories, folders and
      learning map, in get_class_bundle's own shapes (my-learning-contract.md,
-     Batch E E9). They are turned here into the shapes shared/data.js gives
-     the teacher's apps, so calc.js and shared/student-view.js work My
+     Batch E E9). They are turned here into the shapes the teacher's apps use, so calc.js and shared/student-view.ts work My
      Learning out on the device exactly as Preview as Student does. The
      student's returned scores are the ones the page already holds. With the
      switch off nothing of this is kept, and the readers below are not on
@@ -176,6 +175,23 @@ export const StudentData = (function () {
   function byOrder(x: { sortOrder: number }, y: { sortOrder: number }) {
     return x.sortOrder - y.sortOrder;
   }
+  // The class's Next Step sentences, by section.
+  function nextStepsFrom(l: SdSrvLearning) {
+    const steps: StudentDataLearning['nextSteps'] = {};
+    const sent = obj(l.next_steps) || {};
+    Object.keys(sent).forEach(function (id) {
+      const x = obj(sent[id]);
+      if (!x) return;
+      steps[id] = {
+        Emerging: onlyText(x.Emerging),
+        Developing: onlyText(x.Developing),
+        Proficient: onlyText(x.Proficient),
+        sensitive: x.sensitive === true,
+      };
+    });
+    return steps;
+  }
+
   function learningFrom(l: SdSrvLearning): StudentDataLearning {
     const c = obj<SdSrvLCourse>(l.course) || {};
     const config: SdConfig = { show_my_learning: true };
@@ -262,24 +278,12 @@ export const StudentData = (function () {
           calcMode: k.calc_mode === 'percent' ? 'percent' : 'points',
         };
       });
-    // This student's own hand-set levels, by section (no reason is sent), and the class's Next Step sentences.
+    // This student's own hand-set levels, by section (no reason is sent).
     const overrides: Record<string, { level: number | null; date: string }> = {};
     const so = obj(l.section_overrides) || {};
     Object.keys(so).forEach(function (id) {
       const o = obj(so[id]);
       if (o && (num(o.level) as number) > 0) overrides[id] = { level: num(o.level), date: onlyText(o.date) };
-    });
-    const steps: Record<string, { Emerging: string; Developing: string; Proficient: string; sensitive: boolean }> = {};
-    const ns = obj(l.next_steps) || {};
-    Object.keys(ns).forEach(function (id) {
-      const x = obj(ns[id]);
-      if (!x) return;
-      steps[id] = {
-        Emerging: onlyText(x.Emerging),
-        Developing: onlyText(x.Developing),
-        Proficient: onlyText(x.Proficient),
-        sensitive: x.sensitive === true,
-      };
     });
     // The competencies each rubric scores as a whole (rubric id → tag ids), and the class's grade level (2026111201).
     const rubricTags: Record<string, string[]> = {};
@@ -289,7 +293,7 @@ export const StudentData = (function () {
     });
     return {
       overrides: overrides,
-      nextSteps: steps,
+      nextSteps: nextStepsFrom(l),
       rubricTags: rubricTags,
       gradeLevel: onlyText(c.grade_level),
       config: config,
@@ -330,6 +334,23 @@ export const StudentData = (function () {
     return grade;
   }
 
+  function classesFrom(sent: SdSrvReply['classes']): StudentDataPage['classes'] {
+    return (Array.isArray(sent) ? sent : [])
+      .filter(function (c) {
+        return c && textOf(c.enrollment_id);
+      })
+      .map(function (c) {
+        const k = c.course || {};
+        // toDo: how many pieces wait in that class, null when the server does not say.
+        return {
+          enrollmentId: textOf(c.enrollment_id),
+          name: textOf(k.name),
+          block: textOf(k.block),
+          toDo: count(c.to_do),
+        };
+      });
+  }
+
   /* The server's `page` reply as the screens read it. The only adapter:
      nothing else on the student page reads the reply. */
   function fromServer(res: SdSrvReply | null | undefined): StudentDataPage {
@@ -360,7 +381,7 @@ export const StudentData = (function () {
       // Returned grades only. A grade with no return date is not kept.
       // Missing wins at once: one sent under it by mistake is not kept. Excused
       // keeps the grade it came back with, and calc.js counts it in nothing
-      // (docs/decisions/2026-12-16-student-sees-excused-score.md).
+      // (docs/decisions/topics/grades.md).
       if (!a.returnedAt || a.status === 'NS' || !row.grade || typeof row.grade !== 'object') return;
       grades[a.id] = gradeFrom(row.grade);
       const returned = timeOf(row.returned_at);
@@ -385,9 +406,9 @@ export const StudentData = (function () {
         gradingSystem: (SYSTEMS as Record<string, string>)[course.grading_system as string] || 'proficiency',
         gradingScale: course.grading_scale && typeof course.grading_scale === 'object' ? course.grading_scale : null,
         // course.teacher_name is never read: the page never names the
-        // teacher (Colin's ruling 112, "Leave the name off.").
+        // teacher.
       },
-      // My Learning (S13-W1): only when the class shows it and the server sent what it needs.
+      // My Learning: only when the class shows it and the server sent what it needs.
       learning: learning,
       // The class's competencies: name, code and I Can statements (blanks kept, as sent).
       tags: tagsFrom(res.tags),
@@ -395,20 +416,7 @@ export const StudentData = (function () {
       rubrics: rubrics,
       grades: grades,
       // The classes this device's session has opened, for Switching Classes.
-      classes: (Array.isArray(res.classes) ? res.classes : [])
-        .filter(function (c) {
-          return c && textOf(c.enrollment_id);
-        })
-        .map(function (c) {
-          const k = c.course || {};
-          // toDo: how many pieces wait in that class, null when the server does not say.
-          return {
-            enrollmentId: textOf(c.enrollment_id),
-            name: textOf(k.name),
-            block: textOf(k.block),
-            toDo: count(c.to_do),
-          };
-        }),
+      classes: classesFrom(res.classes),
     };
   }
 
@@ -429,7 +437,7 @@ export const StudentData = (function () {
   }
 
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
-     Learning uses (shared/student-view.js), over the class's own sentences
+     Learning uses (shared/student-view.ts), over the class's own sentences
      `page` sends (learning.next_steps), as shared/comment-bank/ answers
      them in Preview: bankEntry's steps, and nextStepOf's rule word for word
      (the lowest skill with 2 or more returned pieces, not among the
@@ -543,9 +551,9 @@ export const StudentData = (function () {
 
   /* Demo Mode only: the teacher's per-student options for the sample card's
      student, kept on this device by the teacher's Demo Mode
-     (shared/data-reflect.js, gb-student-page-options-<class>). The sample
+     (gb-student-page-options-<class>). The sample
      card is Cece's, st1 in the teacher's sample class sci8
-     (data-api/sampleClass.json). s/app.js hands over the device's store (this
+     (data-api/sampleClass.json). s/app.ts hands over the device's store (this
      file touches no storage itself) and honours them as student_submit
      does: Hide, no overall grade; Paused, the card and the page are refused
      as closed. { grade: 'class'|'show'|'hide', paused }. */
@@ -568,11 +576,11 @@ export const StudentData = (function () {
   }
 
   /* Demo Mode only: the sample class's bulletins as the teacher's Demo Mode
-     keeps them on this device (shared/data-bulletins.js, gb-bulletins-sci8),
+     keeps them on this device (gb-bulletins-sci8),
      read here and never written, in the shape student_submit.bulletins
      sends a student (docs/plans/bulletins-plan.md B1d): Cece's (st1) own
      Seen and reaction, nothing about anyone else. Oldest first by the time
-     each was posted, parsed. null when the device holds none (s/bulletins.js
+     each was posted, parsed. null when the device holds none (s/bulletins.ts
      then shows the board's samples). */
   function demoBulletins(store: SdStore | null | undefined) {
     let kept: SdKept | null;

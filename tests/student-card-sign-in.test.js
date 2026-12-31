@@ -1,5 +1,5 @@
 /**
- * The rest of the student's sign-in screens (S3-F3; the artboard's "After
+ * The rest of the student's sign-in screens (the artboard's "After
  * Done", "Switching Classes", "Signing In on a Chromebook", and the locks
  * on "Is This You?").
  *
@@ -54,7 +54,7 @@ async function until(ok, what) {
     await new Promise(r => setImmediate(r));
   }
 }
-// The class showing: its name and, on the page (S4-F1), its block beside it.
+// The class showing: its name and, on the page, its block beside it.
 const head = page => {
   const pill = page.root().querySelector('.sp-pill');
   return page.root().querySelector('.sp-head-title').textContent + (pill ? ' · ' + pill.textContent : '');
@@ -240,7 +240,7 @@ describe('Switching Classes: Settings', () => {
       { route: 'quiz-list', session: token, enrollment_id: CECE },
       // What the class takes (s/send.ts), once its page is in.
       { route: 'work', session: token, enrollment_id: CECE },
-      // Its questionnaires, for Reflections (S4-F4).
+      // Its questionnaires, for Reflections.
       { route: 'forms', session: token, enrollment_id: CECE },
     ]);
     expect(head(page)).toBe('Science 8 · Block B');

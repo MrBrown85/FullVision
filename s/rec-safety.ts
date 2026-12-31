@@ -1,9 +1,8 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecLive } from './rec-flow.ts';
-/* rec-safety.js — the recorder's side of the safety copy (docs/plans/audio-submissions-plan.md, "A take is saved to
-   the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md). Behind the `recordings`
-   flag, through TakeSync (s/take-sync.js) only; nothing here is ever shown.
+/* rec-safety.ts — the recorder's side of the safety copy (docs/decisions/topics/student-page.md). Behind the `recordings`
+   flag, through TakeSync (s/take-sync.ts) only; nothing here is ever shown.
 
    - Recording: each take is a TakeSync take, and its id ends the take's key on the device ('fvrec:<student>:<piece>:
      <take id>'), so a take found again on the device is the same take on the server. The recorder hands over each

@@ -1,6 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-group-who.js — Who's Speaking in This Part? (artboard 56; slice G4s).
+/* rec-group-who.ts — Who's Speaking in This Part? (artboard 56; slice G4s).
    A group often records around one phone, so anyone in the group can tick
    everyone who talks in a part and talk time stays fair. The sheet opens from a
    part's sheet; each tick is saved at once through RecData.updatePart(aid, id,

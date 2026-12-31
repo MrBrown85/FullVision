@@ -1,11 +1,10 @@
 // @ts-check
-/* demo-learning.js — Student page: Demo Mode's My Learning. Moved from s/app.js
-   on 2026-12-06 with scripts/split/cut.mjs, as text, unchanged. s/app.js hands
-   over what this file uses through configure(). It loads before app.js. */
+/* demo-learning.ts — Student page: Demo Mode's My Learning. s/app.ts hands
+   over what this file uses through configure(). It loads before app.ts. */
 export const StudentDemoLearning = (function () {
   'use strict';
 
-  /* Handed over by s/app.js (configure). */
+  /* Handed over by s/app.ts (configure). */
   let DEMO_TAGS: Record<string, { label: string; code: string; i_can: string[] }>;
   let demoCategoryId: (name: string) => string | null;
   function configure(h: {

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 
 /* Record Here opens Get Ready; Start Recording counts 3, 2, 1; Pause is the big middle button and Stop is red at the
-   top right (Colin, Dec 4 2026; docs/decisions/2026-12-04-record-get-ready.md). Demo Mode with the `recordings` flag
+   top right (Colin, Dec 4 2026; docs/decisions/topics/student-page.md). Demo Mode with the `recordings` flag
    on, against Chromium's fake microphone: no real microphone, no real phone. */
 
 test.use({

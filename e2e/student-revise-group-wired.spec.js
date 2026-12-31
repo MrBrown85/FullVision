@@ -4,7 +4,7 @@ import { PHONE, KEY, TODAY, serve, fits, stored } from './student-card-fake.js';
 import { CECE, CRITERIA, OMAR, WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
 import { C1, PAGE_JPEG } from '../tests/helpers/fake-send-world.js';
 
-/* Revisions and group work from a real card (S11-W1, S12-W1), on a phone,
+/* Revisions and group work from a real card, on a phone,
    against the built site with the live site's CSP: the student-submit
    function answered by its own handler and routes over a stand-in database
    and bucket, the bucket's links served here at the Supabase address.
@@ -145,7 +145,7 @@ test('a real card sends a revision through the revise routes and sees its group 
   await page.getByRole('button', { name: 'Back to Assignments' }).click();
 
   // Both stay on Assignments as Handed In cards until they come back, not counted
-  // (docs/decisions/2026-12-04-handed-in-stays.md): the revision first in To Do, the group's work on Coming Up.
+  // (docs/decisions/topics/student-page.md): the revision first in To Do, the group's work on Coming Up.
   await expect(page.getByRole('button', { name: 'To Do 2' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.sp-deck > .sp-piece').first()).toContainText('Cell Microscope Lab');
   for (const [title, segment] of [

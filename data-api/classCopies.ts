@@ -1,6 +1,5 @@
 // The same work in several classes: a copy is planned first, so what has no match in the other class is shown before
-// anything is saved. Nothing here copies a score. A copy brings its handouts and links
-// (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 1).
+// anything is saved. Nothing here copies a score. A copy brings its handouts and links.
 import type { Fields as Opaque } from './check.ts';
 import type { Fields } from '../layer/fields.ts';
 import { may } from './access.ts';

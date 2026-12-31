@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
-/* Recording on the student's page (docs/plans/audio-submissions-plan.md, slice A2): Demo Mode with the
+/* Recording on the student's page: Demo Mode with the
    `recordings` flag on, against the built site with the live site's CSP. Chromium's fake microphone is the
    microphone (FV_SYNTH_MIC=1, local only, for a Mac whose sandbox keeps that device from answering).
    Parts are kept by s/rec-data.ts's Demo Mode, so nothing leaves the browser. Everything again with the CPU

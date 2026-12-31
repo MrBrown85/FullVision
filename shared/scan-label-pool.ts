@@ -1,6 +1,6 @@
 // @ts-check
-/* shared/scan-label-pool.js — the workers that read stickers (shared/scan-label-worker.js) for
- * ScanLabelRead.read (shared/scan-label-read.js; docs/plans/add-work-for-class-plan.md, B4).
+/* shared/scan-label-pool.ts — the workers that read stickers (shared/scan-label-worker.js) for
+ * ScanLabelRead.read (shared/scan-label-read.ts).
  *
  * Up to lanes() workers, one for each of the machine's spare cores (navigator.hardwareConcurrency
  * less one, at least 1, at most MAX_LANES), started as pages come and kept for the next. Pages wait

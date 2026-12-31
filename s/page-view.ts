@@ -1,24 +1,24 @@
 // @ts-check
-/* The student's page for one class, drawn from a view (S4-F1; the
+/* The student's page for one class, drawn from a view (the
    artboard's "To Do Card", "All Caught Up", "All Assignments" and "Page on
-   a Chromebook"; S4-F3: "Your Feedback" for each way of scoring, "The
+   a Chromebook"; "Your Feedback" for each way of scoring, "The
    Whole Rubric" and "Your Feedback on a Chromebook").
 
-   One drawing for two places. The student page (s/assignments.js) and the
+   One drawing for two places. The student page (s/assignments.ts) and the
    teacher's Preview as Student (shared/preview-student.ts) both hand this
-   file the view shared/student-view.js builds (StudentView.fromPage on the
+   file the view shared/student-view.ts builds (StudentView.fromPage on the
    student's phone, StudentView.fromCache in the preview) and get the same
    HTML back, so what a teacher previews is what the student sees.
 
    So this file knows nothing of a session, the network, the address or
    the page's state: html(view, ui) is a pure function of the view and of
    what the student chose to look at (ui), and needs only esc
-   (shared/html.js). Its buttons carry data-act names that the student page
-   answers (s/app.js); in the preview nothing answers them. Its look is
+   (shared/html.ts). Its buttons carry data-act names that the student page
+   answers (s/app.ts); in the preview nothing answers them. Its look is
    s/page-view.css, which both places load.
 
    Nothing here works out or formats a grade: a result is the view's text,
-   which calc.js and constants.js gave it. A grade never returned is not in
+   which calc.js and constants.ts gave it. A grade never returned is not in
    the view, so it cannot be drawn.
 
    ui: { tab: 'assignments' | 'learning' | 'questionnaires' (the tab
@@ -28,7 +28,7 @@
          feedback: the id of the piece Your Feedback is open on, whole:
          true for its Rubric (also for work not back yet, from
          View Rubric), compare: true for its Compare Versions (a
-         returned revision, S11-F2), card: the id of a piece handed in,
+         returned revision), card: the id of a piece handed in,
          opened from My Learning or from its Handed In card, logout: Sign Out? is asking, settings: Settings (the
          gear) is open, textSize: 'large' or 'larger' ('' is Normal),
          classes and classOn: the classes Switch Class lists and the one
@@ -41,7 +41,7 @@
    The three tabs (Colin, 2026-11-14): Assignments is what the student
    still has to do, To Do and Coming Up, the cards one under another to
    scroll, with work handed in kept in its place as a Handed In card until
-   it comes back (docs/decisions/2026-12-04-handed-in-stays.md); My Learning is their report card, the grade and every piece
+   it comes back (docs/decisions/topics/student-page.md); My Learning is their report card, the grade and every piece
    handed in or returned, each opening its feedback; Reflect is the
    questionnaires, each called a reflection. */
 import { FbRubric } from './fb-rubric.ts';
@@ -64,9 +64,9 @@ import { cssSafe, dateInWords, hasKey, pagesInWords } from '../shared/plain-valu
 
 export const StudentPageView = (function () {
   'use strict';
-  /* In page-reflections.js (moved 2026-12-04). */
+  /* In page-reflections.ts (moved 2026-12-04). */
   const questionnairesBody = StudentPageReflections.questionnairesBody;
-  /* In page-work.js (moved 2026-11-30). */
+  /* In page-work.ts (moved 2026-11-30). */
   const PAGE_URL = StudentPageWork.PAGE_URL;
   const canSeeWork = StudentPageWork.canSeeWork;
   const marksLine = StudentPageWork.marksLine;
@@ -90,8 +90,7 @@ export const StudentPageView = (function () {
     return /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
   }
 
-  /* Only Bulletins names the teacher (Dec 5 2026; was ruling 112, "Leave
-     the name off."): elsewhere it says "your teacher". */
+  /* Only Bulletins names the teacher (Dec 5 2026): elsewhere it says "your teacher". */
 
   /* ── One row ───────────────────────────────────────────────── */
 
@@ -105,7 +104,7 @@ export const StudentPageView = (function () {
       sub: due,
       result: (p.kind === 'excused' && p.result?.text) || '',
     };
-    // A revision asked for (S11-F2): "Needs Revision · due Nov 10" (the board's).
+    // A revision asked for: "Needs Revision · due Nov 10" (the board's).
     if (p.kind === 'revise') {
       const by = p.revision && p.revision.reviseBy;
       view.sub = ['Needs Revision', by ? 'due ' + dateInWords(by, DAY) : ''].filter(Boolean).join(SEP);
@@ -226,7 +225,7 @@ export const StudentPageView = (function () {
      Tomorrow" and "Due Today" in amber, and once the day has passed "Not
      Handed In Yet" in grey (2026-12-04; it was "Not Assessed Yet"): nobody
      has marked it Missing, so nothing turns red from the date. A quiz the
-     student has sent (its button reads Try Again or View Quiz, s/quiz.js)
+     student has sent (its button reads Try Again or View Quiz, s/quiz.ts)
      was handed in, so it keeps "Not Assessed Yet". Missing is the teacher's
      word, never the date's. */
   function timeStatus(p: SvPiece, view: SvView) {
@@ -316,7 +315,7 @@ export const StudentPageView = (function () {
           'lock',
         ),
       );
-    // One per Group (S12-F1, the board's "Group" tag).
+    // One per Group (the board's "Group" tag).
     if (p.group) out.push(pillHtml('quiet', 'Group'));
     if (p.late) out.push(pillHtml('late', 'Late', 'late'));
     return out.join('');
@@ -345,14 +344,14 @@ export const StudentPageView = (function () {
   }
 
   /* A returned piece with a result opens Your Feedback; so does work returned for revision with its grade kept, a
-     revision sent while its new grade is not back (S11-F2), and a comment with no grade on work still to do. */
+     revision sent while its new grade is not back, and a comment with no grade on work still to do. */
   function hasFeedback(p: SvPiece) {
     if (p && p.feedbackOnly) return p.kind !== 'revise'; // Needs Revision shows the teacher's words itself
     if (!p || !p.result || !p.result.text) return false;
     return p.kind === 'back' || p.kind === 'excused' || (!!p.revision && (p.kind === 'revise' || p.kind === 'sent'));
   }
 
-  /* ── Sending (S5-F2, S5-F3; the artboard's "To Do Card", "Closed
+  /* ── Sending (the artboard's "To Do Card", "Closed
      Assignment", "Sent, Being Graded" and "Withdraw or Replace") ───── */
 
   /* On a card still to do that takes work: Hand In Work while the piece is
@@ -372,7 +371,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* A quiz the student answers on the page (docs/plans/quizzes-plan.md Q3b; s/quiz.js opens it). Drawn only for a piece
+  /* A quiz the student answers on the page (docs/plans/quizzes-plan.md Q3b; s/quiz.ts opens it). Drawn only for a piece
      the page marked as one, which happens only with the quizzes switch on. */
   function quizBlockHtml(p: SvPiece) {
     if (!p.quiz) return '';
@@ -386,7 +385,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* A returned quiz (Q5b; s/quiz.js sets `quizReturned` only once `quiz-result` has said it is back). The card and
+  /* A returned quiz (Q5b; s/quiz.ts sets `quizReturned` only once `quiz-result` has said it is back). The card and
      Your Feedback each offer the quiz's own returned view, the board's "When It Comes Back". */
   function seeQuizHtml(p: SvPiece) {
     if (!p || !p.quizReturned) return '';
@@ -416,7 +415,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* A piece sent as One per Group (S12-F1, the board "Student: Group
+  /* A piece sent as One per Group (the board "Student: Group
      Work"): when the group's work went in and how many photos, how many
      are in the group, whether the student sent any of it, and Add Page
      while the piece still takes work and the student has sent none of
@@ -454,7 +453,7 @@ export const StudentPageView = (function () {
   function sentBlockHtml(p: SvPiece) {
     const sent = (p.send && p.send.sent) || ({} as Partial<NonNullable<SvSend['sent']>>);
     const who = 'Your teacher';
-    // Work the teacher added, open for the student's own pages too (ruling 107): theirs go first.
+    // Work the teacher added, open for the student's own pages too: theirs go first.
     const join = !!(sent.canSend && !sent.grading && (p.send as SvSend).takes && (p.send as SvSend).open);
     const line = sent.onPaper
       ? 'Handed in on paper'
@@ -491,9 +490,9 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* ── Revisions (S11-F2; the artboard's "Student: Needs Revision",
+  /* ── Revisions (the artboard's "Student: Needs Revision",
      "Compare Versions a Revision" and "Compare Versions on a Chromebook")
-     ── The page never names the teacher (Colin's ruling 112): the board's
+     ── The page never names the teacher: the board's
      "Mr. Brown" is "Your Teacher". */
 
   /* What to Fix, the criteria to revise and the first version's pages,
@@ -654,7 +653,7 @@ export const StudentPageView = (function () {
      Under the Description: the teacher's handout, which opens its pages
      here one at a time as View Work does, and each link, which opens
      in a new tab. A link is only ever an http(s) address (the view checks
-     it, shared/student-view.js resourcesOf). */
+     it, shared/student-view.ts resourcesOf). */
   const RES_DOC =
     '<svg class="sp-res-icon sp-res-icon-doc" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
   const RES_LINK =
@@ -664,7 +663,7 @@ export const StudentPageView = (function () {
   const RES_GO =
     '<svg class="sp-res-go" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6"/></svg>';
   const VIDEO_HOSTS = /^(youtube\.com|m\.youtube\.com|youtu\.be|vimeo\.com)$/;
-  // A handout file (2026111706): it opens over the page, in shared/handout-viewer.js.
+  // A handout file (2026111706): it opens over the page, in shared/handout-viewer.ts.
   const RES_PAGE =
     '<svg class="sp-res-icon sp-res-icon-page" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 8.5h18"/><path d="m9.5 12.5-2 2 2 2M14.5 12.5l2 2-2 2"/></svg>';
   const RES_BOOK =
@@ -769,8 +768,8 @@ export const StudentPageView = (function () {
 
   /* Save or Print (Colin, Nov 24 2026): a button in the open handout's top
      bar opens a sheet of ways to keep the handout (the Your Classes sheet's
-     look, page-view.css .sp-set). s/handouts.js gets every page, then
-     shared/handout-out.js prints or makes the PDF. Each row is its icon and
+     look, page-view.css .sp-set). s/handouts.ts gets every page, then
+     shared/handout-out.ts prints or makes the PDF. Each row is its icon and
      its name only: while the chosen row gets the pages its name reads
      "Getting Pages…", and when a page did not come it says so, in the
      name's place. A row is one entry in OUT_ROWS: `when(got)` says whether
@@ -1036,9 +1035,9 @@ export const StudentPageView = (function () {
   function cardBodyHtml(p: SvPiece) {
     const todo = p.kind === 'due' || p.kind === 'missing';
     const tags = pills(p);
-    // A card still to do shows its handout's pages to swipe through (s/page-carousel.js), above the Description.
+    // A card still to do shows its handout's pages to swipe through (s/page-carousel.ts), above the Description.
     const car = todo && typeof StudentPageCarousel !== 'undefined' ? StudentPageCarousel.html(p) : '';
-    const rec = window.RecCard ? window.RecCard.html(p) : ''; // a piece that takes a recording draws its own block (s/rec-card.js)
+    const rec = window.RecCard ? window.RecCard.html(p) : ''; // a piece that takes a recording draws its own block (s/rec-card.ts)
     return (
       (tags ? '<div class="sp-piece-tags">' + tags + '</div>' : '') +
       car +
@@ -1060,7 +1059,7 @@ export const StudentPageView = (function () {
 
   /* The foot of a card to do or to revise: the Description beside the card's action (Hand In Work, Hand this
      one in on paper, Start Quiz, Hand In Revision) and View Feedback. A recording's own block stays in
-     the card's body (s/rec-card.js). */
+     the card's body (s/rec-card.ts). */
   function cardBarHtml(p: SvPiece) {
     const todo = p.kind === 'due' || p.kind === 'missing';
     const rec = window.RecCard ? window.RecCard.html(p) : '';
@@ -1327,7 +1326,7 @@ export const StudentPageView = (function () {
     return '<p class="sp-fb-comment">' + esc(p.comment) + '</p>';
   }
 
-  /* The top of a returned quiz (s/quiz.js, shared/preview-student.ts): Your Result and the teacher's comment, as
+  /* The top of a returned quiz (s/quiz.ts, shared/preview-student.ts): Your Result and the teacher's comment, as
      Your Feedback draws them, so the quiz's own view says the grade in the class's words and cannot differ from it. */
   function quizTopHtml(p: SvPiece) {
     if (!p || !p.result || p.result.kind === 'none') return '';
@@ -1344,7 +1343,7 @@ export const StudentPageView = (function () {
 
   function feedbackHtml(view: SvView, ui: SvUi, p: SvPiece) {
     const rubric = p.rubric;
-    // A Single-Point Rubric keeps its card per criterion; any other is Your Rubric as the student knows it (s/fb-rubric.js).
+    // A Single-Point Rubric keeps its card per criterion; any other is Your Rubric as the student knows it (s/fb-rubric.ts).
     const crits = (rubric && rubric.style === 'single_point' ? rubric.rows : [])
       .filter(function (row) {
         return row.text || row.comment || row.beyond || row.own;
@@ -1373,7 +1372,7 @@ export const StudentPageView = (function () {
       (p.feedbackOnly ? '' : yourResultHtml(p)) +
       fbCommentHtml(p) +
       '</div>' +
-      // A returned revision (S11-F2): its first version beside it.
+      // A returned revision: its first version beside it.
       (hasCompare(p)
         ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="compare" data-piece="' +
           esc(p.id) +
@@ -1386,11 +1385,11 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* Reflect on Feedback (S10-F1), under Your Feedback and View Work:
+  /* Reflect on Feedback, under Your Feedback and View Work:
      only on returned work, and only while the class's switch is on. Once
      the student has reflected, the same place opens what they sent, and
      the teacher's answer when it has come ("View Teacher Response"). The
-     screens themselves are the student page's (s/reflect.js); in Preview
+     screens themselves are the student page's (s/reflect.ts); in Preview
      as Student the button is shown and opens nothing. */
   function reflectButtonHtml(view: SvView, p: SvPiece, primary?: boolean) {
     if (!view || !view.reflectOn || !hasFeedback(p) || p.kind !== 'back') return '';
@@ -1406,7 +1405,7 @@ export const StudentPageView = (function () {
     return open + esc(answered ? 'View Teacher Response' : 'View Reflection') + '</button>';
   }
 
-  /* Your Plan From Last Time (S10-F2), on the next piece to do: the
+  /* Your Plan From Last Time, on the next piece to do: the
      student's own words, from their reflection on an earlier piece. */
   function planHtml(p: SvPiece) {
     if (!p.plan || !p.plan.text) return '';
@@ -1497,7 +1496,7 @@ export const StudentPageView = (function () {
      Reflect altogether") lists what the view holds; with nothing there it
      says so plainly. */
   const TAB_BODIES: Record<string, { title: string; line: string }> = {
-    // Bulletins (docs/plans/bulletins-plan.md B1d): drawn by s/bulletins-view.js, only when the view has them.
+    // Bulletins (docs/plans/bulletins-plan.md B1d): drawn by s/bulletins-view.ts, only when the view has them.
     bulletins: { title: 'Bulletins', line: '' },
     learning: { title: 'My Learning', line: '' },
     questionnaires: { title: 'Reflect', line: 'Reflections from your teacher appear here.' },
@@ -1506,7 +1505,7 @@ export const StudentPageView = (function () {
   /* ── My Learning (Colin, 2026-11-14: "the student's report card, the
      screen students really want"). The grade at the top when the class
      shows My Learning (Show My Learning; view.learning, which
-     shared/student-view.js builds from calc.js on returned work), then
+     shared/student-view.ts builds from calc.js on returned work), then
      every piece the student has handed in, that is missing, or that came
      back, each with what it got; a piece that came back opens Your
      Feedback. With the switch off the grade is not shown and the list is.
@@ -1818,7 +1817,7 @@ export const StudentPageView = (function () {
   }
 
   /* Bulletins is a tab only when the view holds them: the build switch is on and the server has the
-     route (s/bulletins.js; the preview's own). Without them the page is the three tabs it was. */
+     route (s/bulletins.ts; the preview's own). Without them the page is the three tabs it was. */
   function hasBulletins(view: SvView) {
     return !!(view && view.bulletins && typeof StudentBulletinsView !== 'undefined');
   }
@@ -1884,12 +1883,12 @@ export const StudentPageView = (function () {
 
   /* What is new on each tab since the student last looked (the board's red
      badge): a revision asked for on Assignments; work back or updated on
-     My Learning. Reflect counts the reflections open and not yet answered
-     (docs/plans/reflect-plan.md, "What changes" 6). */
+     My Learning. Reflect counts the reflections open and not yet answered.
+     */
   function newsOf(view: SvView, ui: SvUi) {
     const n: Record<string, number> = { bulletins: 0, assignments: 0, learning: 0, questionnaires: 0 };
     if (!view || ui.waiting) return n;
-    // Bulletins: the ones this student has not seen yet (s/bulletins-view.js).
+    // Bulletins: the ones this student has not seen yet (s/bulletins-view.ts).
     if (hasBulletins(view)) n.bulletins = StudentBulletinsView.count(view.bulletins);
     (view.changes || []).forEach(function (c) {
       n[c.why === 'revise' ? 'assignments' : 'learning'] += 1;
@@ -1966,10 +1965,10 @@ export const StudentPageView = (function () {
      one class on this device; Add Card; Text Size; and Sign Out,
      last and set apart, which asks first as it did in the header.
      `ui.classes` is the classes this device's session has opened
-     ({ enrollmentId, name, block, toDo }, s/assignments.js), and
+     ({ enrollmentId, name, block, toDo }, s/assignments.ts), and
      `ui.classOn` the one showing; the preview has neither. */
   /* A class's counts in Switch Class: how many pieces wait there ("3 to do"), once the server says,
-     and bulletins not seen there yet ("2 new", s/bulletins.js); nothing at 0. A class with "2 new"
+     and bulletins not seen there yet ("2 new", s/bulletins.ts); nothing at 0. A class with "2 new"
      holds its counts together, so they go under the name and the tick stays beside it
      (s/bulletins.css); without it the row is drawn exactly as before. */
   function countsHtml(c: StudentClassEntry & { toDo?: number }, ui: SvUi) {
@@ -2066,7 +2065,7 @@ export const StudentPageView = (function () {
 
   /* Sign Out? (Colin, 2026-11-14: "Done should be Log Out and should also
      prompt a warning"): asked over the page before the session ends. Sign
-     Out ends it as Done did (card-done, s/app.js). */
+     Out ends it as Done did (card-done, s/app.ts). */
   function logoutSheetHtml(ui: SvUi) {
     const left = !!ui && (ui.quizWaiting as number) > 0;
     return (
@@ -2081,7 +2080,7 @@ export const StudentPageView = (function () {
       '</p>' +
       /* One under the other, Cancel last: at the foot of the sheet, where
          Settings' Sign Out was under the finger, so a double tap cancels
-         (s/app.js also ignores presses here for a moment after it opens). */
+         (s/app.ts also ignores presses here for a moment after it opens). */
       '<div class="sp-logout-buttons">' +
       '<button type="button" class="sp-btn sp-btn-danger" data-act="card-done">' +
       (left ? 'Sign Out Anyway' : 'Sign Out') +
@@ -2093,7 +2092,7 @@ export const StudentPageView = (function () {
     );
   }
 
-  /* Switch Class asking first, while a quiz answer waits to be saved (s/quiz.js): the same sheet, with its
+  /* Switch Class asking first, while a quiz answer waits to be saved (s/quiz.ts): the same sheet, with its
      own words. Wait is last, at the foot. */
   function classHoldSheetHtml(ui: SvUi) {
     return (
@@ -2249,7 +2248,7 @@ export const StudentPageView = (function () {
     }
     // A sent piece's card on My Learning goes with any press but the ones inside it.
     if (!hasKey(FEEDBACK_ACTS, act) && !/^handout/.test(act) && act !== 'open-piece') next.card = '';
-    // Compare Versions goes with any press but its own (S11-F2).
+    // Compare Versions goes with any press but its own.
     if (act !== 'compare') next.compare = false;
     // View Work goes with any press but its own.
     if (!/^work/.test(act)) {
@@ -2266,7 +2265,7 @@ export const StudentPageView = (function () {
       next.handoutPiece = '';
       next.handoutPage = 0;
     }
-    // A bulletin's file open full size goes with any press but its own (s/bulletins-view.js).
+    // A bulletin's file open full size goes with any press but its own (s/bulletins-view.ts).
     if (!/^bulletin-(page|turn)$/.test(act)) {
       next.bulletinFile = '';
       next.bulletinPage = 0;
@@ -2478,7 +2477,7 @@ export const StudentPageView = (function () {
     returnedOn: function (p: SvPiece) {
       return p && p.returnedAt ? 'Returned ' + dateInWords(p.returnedAt, DAY) : '';
     },
-    // A reminder linked to a piece carries that card's band (s/bulletins-view.js).
+    // A reminder linked to a piece carries that card's band (s/bulletins-view.ts).
     bandHtml: bandHtml,
   };
 })();

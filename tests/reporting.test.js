@@ -149,7 +149,7 @@ describe('reporting-term-presets', () => {
 
 describe('reporting-terms-config', () => {
   /**
-   * Reporting terms live on the course row (migrations/20261017_course_reporting_terms.sql)
+   * Reporting terms live on the course row
    * and travel in the course config like the grading scale: saveReportingTerms
    * sends them through update_course, get_class_bundle brings them back, and
    * the rules the server's check constraint enforces are checked here first.

@@ -1,5 +1,5 @@
 // @ts-check
-/* card-stack.js — Swipeable card deck with touch gestures
+/* card-stack.ts — Swipeable card deck with touch gestures
    Renders a stack of 3 visible cards with depth. Swipe left/right to advance.
    Used by Students tab (browse) and reusable elsewhere. */
 
@@ -54,7 +54,7 @@ export const MCardStack = (function () {
       el.className = 'm-card-stack-item';
       el.setAttribute('data-depth', String(depth));
       el.setAttribute('data-idx', String(idx));
-      // html-safe: the one caller (tab-students.js) passes renderCard = MStudentCard.render, checked to escape its text.
+      // html-safe: the one caller (tab-students.ts) passes renderCard = MStudentCard.render, checked to escape its text.
       el.innerHTML = _renderCard(_cards[idx], idx);
       return el;
     }

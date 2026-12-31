@@ -1,6 +1,6 @@
 // @ts-check
-/* Plays a recording's kept ranges, across several files, as one timeline
-   (docs/plans/audio-submissions-plan.md, "The audio engine"). No data access:
+/* Plays a recording's kept ranges, across several files, as one timeline.
+   No data access:
    the screen passes the segments (RecordingModel.segments) and urlOf(part),
    which resolves to an address the page may play (an object URL; the
    Content-Security-Policy allows media from 'self' and blob: only) or to
@@ -11,9 +11,9 @@
    const p = AudioPlayer.create({ segments, urlOf });
    p.on('time', ms => …); p.play(); p.seek(90000); p.rate(1.5);
 
-   Timeline maths are in shared/audio-timeline.js; the device's side (a WAV
+   Timeline maths are in shared/audio-timeline.ts; the device's side (a WAV
    when the device cannot play a type, Boost, the lock screen) is in
-   shared/audio-output.js, which says what was checked about Safari.
+   shared/audio-output.ts, which says what was checked about Safari.
 
    The time event fires on every animation frame while playing (four times a
    second while the page is hidden), from a clock that runs at the playback

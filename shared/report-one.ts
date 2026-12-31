@@ -1,5 +1,5 @@
 // @ts-check
-/* report-one.js — One Report: a class's progress report as one list of parts.
+/* report-one.ts — One Report: a class's progress report as one list of parts.
    The teacher switches parts on and off and puts them in order; the parts
    flow down the page and on to the next, a table carrying on between its
    rows under "(continued)". It replaces the choice between the Quick
@@ -169,7 +169,7 @@ export const ReportOne = (function () {
     'student-reflection-learning': { label: 'Reflection: My Learning', group: 2, wording: true, split: 'table' },
     'student-reflection-habits': { label: 'Reflection: My Habits', group: 2, wording: true, split: 'table' },
     'text-block': { label: 'Your Own Text', group: 3 },
-    // At the bottom of the last page, or after the part above it (report-response.js).
+    // At the bottom of the last page, or after the part above it (report-response.ts).
     'parent-response': {
       label: 'Parent / Guardian Response',
       group: 3,

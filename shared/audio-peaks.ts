@@ -1,7 +1,6 @@
 // @ts-check
 /* The shape of a recording: bars for the waveform, its long silences, and
-   how much quiet it starts and ends with (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). AudioPeaks.fromBlob decodes the file on the device
+   how much quiet it starts and ends with. AudioPeaks.fromBlob decodes the file on the device
    with decodeAudioData; fromBuffer is the pure part, unit tested on a
    synthetic buffer. AudioPeaks.wav turns decoded sound into a WAV file, which
    AudioPlayer plays when the device cannot play the original.

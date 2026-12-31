@@ -1,5 +1,5 @@
 // @ts-check
-/* shared/photo-shrink.js — every photo is made smaller before it uploads
+/* shared/photo-shrink.ts — every photo is made smaller before it uploads
  *
  * One path for every upload: a student's phone camera, a file chosen on a
  * Chromebook, a teacher's Add Work on desktop and phone (DECISIONS, "Grades,
@@ -57,7 +57,7 @@ export const PhotoShrink = (function () {
   const AIM_BYTES = 500 * 1000; // quality steps down until a page is at or under this
   const MAX_BYTES = 2 * 1000 * 1000; // a page is always under the bucket's 2 MB limit
   const MAX_PDF_BYTES = 20 * 1024 * 1024; // a PDF over this is refused
-  const MAX_PDF_PAGES = 20; // a PDF with more pages is refused (DECISIONS, Student page build rulings 18)
+  const MAX_PDF_PAGES = 20; // a PDF with more pages is refused (docs/decisions/topics/student-page.md)
   const QUALITY_STEPS = [0.82, 0.74, 0.66, 0.58, 0.5];
   const THUMB_QUALITY = 0.7;
   const SIZE_STEP = 0.8; // each redraw-smaller step, when the lowest quality is still too big

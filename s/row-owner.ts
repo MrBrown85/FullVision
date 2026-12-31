@@ -1,9 +1,9 @@
 // @ts-check
-/* row-owner.js: whose each row is on a returned pair or group piece (G5 of group work graded two ways;
-   docs/plans/graded-for-plan.md, the board's "The Student Page, Whose Each Row Is", approved Dec 2 2026).
+/* row-owner.ts: whose each row is on a returned pair or group piece (the board's "The Student Page, Whose Each Row
+   Is", approved Dec 2 2026).
 
    On pair or group work a teacher can mark some rows for each student and the rest once for the group, and can take
-   one member apart on one row (collab_config.eachStudent and .apart; shared/data-group-rows.js). The page's reply
+   one member apart on one row (collab_config.eachStudent and .apart). The page's reply
    carries, on such a piece, row_owner: { mine: [row ids] }, the rows marked for this student alone
    (student_submit._row_owner, migrations/2026120206; the edge function copies the ids only). Under Your Feedback each
    row of that piece then says whose mark it is: "You" for a row in mine, "Your Group" for the rest. A rubric piece
@@ -13,9 +13,9 @@
    split, a student graded separately, or a server from before 2026120206), or when none of the piece's rows is in
    mine. The labels follow the setting as it is now, not as it was when the grade was returned (Colin, Dec 2).
 
-   s/assignments.js calls mark on the view it builds; s/page-view.js draws lineHtml and nameHtml (both are '' or the
+   s/assignments.ts calls mark on the view it builds; s/page-view.ts draws lineHtml and nameHtml (both are '' or the
    plain name without mark, so Preview as Student, which does not load this file, is unchanged). ownerOf is the
-   server's rule, run on the device for Demo Mode's sample (s/row-owner-demo.js). */
+   server's rule, run on the device for Demo Mode's sample (s/row-owner-demo.ts). */
 import { esc } from '../shared/html.ts';
 import { listOf } from '../shared/plain-values.ts';
 

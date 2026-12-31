@@ -1,13 +1,13 @@
 // @ts-check
-/* tab-bar.js — the phone's tab bar: which tab shows as open, and the tab
+/* tab-bar.ts — the phone's tab bar: which tab shows as open, and the tab
    the teacher last used on this device, so the app reopens there (speed
    assessment P6). Students the first time, or when the saved tab is not
    one of the tabs. The key starts with td-, so signing out wipes it
-   (shared/supabase.js, _clearDeviceData). teacher-mobile/shell.js calls
+   (shared/supabase.ts, _clearDeviceData). teacher-mobile/shell.ts calls
    this; nothing here draws a tab's screen.
 
    A fourth tab, Bulletins, is last in the bar only while the build flag
-   `bulletins` is on (shared/build-flags.js; docs/plans/bulletins-plan.md,
+   `bulletins` is on (shared/build-flags.ts; docs/plans/bulletins-plan.md,
    B1f): its button is added to the bar here, the one place it is made. With
    the flag off the page holds no fourth button, the bar has its three tabs as
    before, and a remembered Bulletins opens on Students. */

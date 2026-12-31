@@ -1,6 +1,5 @@
 // @ts-check
-/* The Opus encoders and decoder the squeeze worker uses (docs/plans/audio-submissions-plan.md, slice A12;
-   loaded by shared/audio-squeeze-worker.js, never by a page).
+/* The Opus encoders and decoder the squeeze worker uses (loaded by shared/audio-squeeze-worker.js, never by a page).
 
    Two encoders, one shape ({ preSkip, encode(frame, atMs), flush() }, packets out by `onPacket`):
    - The browser's own (WebCodecs AudioEncoder, in a worker): Chrome and Edge 94, Firefox 130, Safari 26

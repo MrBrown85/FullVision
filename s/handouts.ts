@@ -3,10 +3,10 @@
    the board "What the Student Sees (Phone)").
 
    On a card still to do, the handout's pages show in the card to swipe
-   through (s/page-carousel.js); on a Needs Revision card, For This
-   Assignment (s/page-view.js) lists the handout. Either way a tap opens it
-   in the page, one page at a time, as View Work does (s/feedback.js):
-   app.js has already opened it (StudentPageView.press); this file fetches
+   through (s/page-carousel.ts); on a Needs Revision card, For This
+   Assignment (s/page-view.ts) lists the handout. Either way a tap opens it
+   in the page, one page at a time, as View Work does (s/feedback.ts):
+   app.ts has already opened it (StudentPageView.press); this file fetches
    its pages, for the open handout and for the carousels.
 
    A real card asks `handout-links` (supabase/functions/student-submit/
@@ -25,7 +25,7 @@
    17 2026) is a row in For This Assignment (data-act="handout-file"). A
    tap asks `handout-file` (student_submit.handout_file): { ok, kind,
    bytes, title, url }, one link signed for 60 seconds; the file is fetched
-   and opened over the page by shared/handout-viewer.js, a web page or a
+   and opened over the page by shared/handout-viewer.ts, a web page or a
    book only in its sealed frame. A file fetched is kept for the session,
    like a handout's pages, and let go on Sign Out, another class or another
    card. */
@@ -155,7 +155,7 @@
      missed (pages that did not come), count, failed }.
 
      The pages on a card still to do come from here too, one at a time
-     (s/page-carousel.js asks for the page a card shows as it comes near the
+     (s/page-carousel.ts asks for the page a card shows as it comes near the
      screen, and the next once the student is looking): `handout-links` is
      asked once per handout, and again only when its links have run out.
      Each link is signed for 60 seconds (send-routes.ts LINK_SECONDS), so a
@@ -183,10 +183,10 @@
     'demo-res-safety': ['../assets/sample-handouts/safety-checklist-1.svg'],
   };
 
-  /* #demo-card-feed (s/app.js): a long list still to do, so the cards'
+  /* #demo-card-feed (s/app.ts): a long list still to do, so the cards'
      carousels can be seen fetching their pages only as they come near the
      screen: five more pieces Missing after the Quick Check, then one due
-     today with the Proposal Planner. isoDay: app.js's day `n` from today. */
+     today with the Proposal Planner. isoDay: app.ts's day `n` from today. */
   (StudentPage as StudentPageFull).demoFeed = function (isoDay) {
     const names = [
       'Body Systems Vocabulary',
@@ -382,7 +382,7 @@
     });
   }
 
-  /* The pages a card's carousel shows (s/page-carousel.js): known gives
+  /* The pages a card's carousel shows (s/page-carousel.ts): known gives
      what is already here, load fetches one page. Quiet: a page that does
      not come is ''. */
   const source: HoSource = {
@@ -481,7 +481,7 @@
     return mine;
   }
 
-  /* Open as PDF, Print or Save to Phone (shared/handout-out.js). Each uses
+  /* Open as PDF, Print or Save to Phone (shared/handout-out.ts). Each uses
      the original when the handout has one (sourceOf), else every page,
      asking again for any that did not come: nothing goes out if one is
      missing, and the row says so. `how`: 'open', 'print' or 'save'. */
@@ -621,7 +621,7 @@
       if (open) askOriginal(open, S.handout);
       S.handoutMenu = true;
       show(S.handout, S.page!.student.id);
-      // The sheet slides up on the drawing that opens it (page-view.js).
+      // The sheet slides up on the drawing that opens it (page-view.ts).
       if (typeof StudentPageView !== 'undefined' && typeof document !== 'undefined') StudentPageView.slideIn(document);
       const title = typeof document !== 'undefined' ? document.getElementById('sp-out-title') : null;
       if (title && title.focus) title.focus();
@@ -635,7 +635,7 @@
     if ((act === 'handout-print' || act === 'handout-save' || act === 'handout-open') && S.handout) {
       return output(act.slice(8), S.handout, S.handoutPiece);
     }
-    // app.js has opened the handout (StudentPageView.press); its pages come from what is kept, or are fetched.
+    // app.ts has opened the handout (StudentPageView.press); its pages come from what is kept, or are fetched.
     if (act === 'handout' && S.handout) return load(S.handout, S.handoutPiece);
     if (act === 'handout-retry' && S.handout && S.handout === ((el && el.getAttribute('data-resource')) || '')) {
       return load(S.handout, S.handoutPiece);

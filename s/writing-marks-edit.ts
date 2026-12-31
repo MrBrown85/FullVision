@@ -1,6 +1,6 @@
 // @ts-check
-/* writing-marks-edit.js — Highlight, Superscript and Subscript in Write in FullVision (W1 of
-   docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks.
+/* writing-marks-edit.ts — Highlight, Superscript and Subscript in Write in FullVision (artboard 74). Behind the build
+   flag writingMarks.
 
    Words selected: the page is put in the rule's shape first (WritingEdit.read and draw, the selection kept as
    lines and offsets), the mark set or taken off the selected words in the document, and the page drawn again
@@ -13,7 +13,7 @@
 
    Keys: Ctrl or ⌘ with . for Superscript and , for Subscript (as in Google Docs), and Ctrl or ⌘ Shift H for
    the last highlight colour (yellow at first), or none when the caret is in a highlight. Each change is said
-   aloud through the bar's own polite line (s/writing-symbols.js). */
+   aloud through the bar's own polite line (s/writing-symbols.ts). */
 import type { WritingBlock, WritingRun } from '../types/strict/L0-04';
 import type { WritingPoint } from './writing-edit.ts';
 export type MarkRun = { x: string };
@@ -160,7 +160,7 @@ export const WritingMarkEdit = (function () {
     const next = fn(doc, offsetIn(doc, sel.a), offsetIn(doc, sel.b));
     E.draw(sheet, next, sel.a);
     E.place(sheet, sel.a, sel.collapsed ? null : sel.b);
-    sheet.dispatchEvent(new Event('input', { bubbles: true })); // writing.js: changed, and saved
+    sheet.dispatchEvent(new Event('input', { bubbles: true })); // writing.ts: changed, and saved
     return next;
   }
 
@@ -249,7 +249,7 @@ export const WritingMarkEdit = (function () {
   }
 
   /**
-   * The keys, from writing-keys.js: true when one was taken.
+   * The keys, from writing-keys.ts: true when one was taken.
    **/
   function key(e: KeyboardEvent, sheet: HTMLElement) {
     if (!MR.on() || !(e.metaKey || e.ctrlKey) || e.altKey) return false;

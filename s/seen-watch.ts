@@ -1,8 +1,8 @@
 // @ts-check
 /* What the student has really looked at, on the student page: the one rule
-   returned work (s/app.js) and bulletins (s/bulletins.js) both use
+   returned work (s/app.ts) and bulletins (s/bulletins.ts) both use
    (docs/plans/bulletins-plan.md, "What exists already": "Bulletins use the
-   same rule and the same watcher"). Moved here unchanged from s/app.js.
+   same rule and the same watcher"). Moved here unchanged from s/app.ts.
 
    A row counts as seen once it has been on screen in a visible tab (Colin,
    Nov 10), and stayed there: a row counts only if it is still in view when

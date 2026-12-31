@@ -1,5 +1,5 @@
 // @ts-check
-/* report-response.js — the Parent / Guardian Response: how it prints and
+/* report-response.ts — the Parent / Guardian Response: how it prints and
    where (DECISIONS, "The Parent / Guardian Response's place and options",
    2026-11-27).
 
@@ -10,9 +10,9 @@
    dashed cut line over it and a return-by date in its instruction; Comment
    Lines (the form engine's) sets its comments box.
 
-   report-blocks.js draws it through html() with the class's wording;
-   report-one.js reads OPTIONS, docks() and dock(); the panel reads
-   where(). Loaded with report-blocks.js, before report-one.js. */
+   report-blocks.ts draws it through html() with the class's wording;
+   report-one.ts reads OPTIONS, docks() and dock(); the panel reads
+   where(). Loaded with report-blocks.ts, before report-one.ts. */
 import { esc } from './html.ts';
 
 export const ReportResponse = (function () {

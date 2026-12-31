@@ -65,7 +65,7 @@ export function copyOfRows({ courses, folders, competencies }: MapRows): MapRows
 
 const rowsIn = (map: unknown, name: string) => listOf(fieldsOf(map)[name]).map(fieldsOf);
 
-/** The curriculum bank's courses as shared/data-curriculum-index.ts puts them together. */
+/** The curriculum bank's courses, put together from its rows. */
 export const rowsFromBank = (map: unknown): MapRows =>
   copyOfRows({
     courses: rowsIn(map, 'subjects').map(({ id, name, color }) => ({

@@ -1,18 +1,18 @@
 // @ts-check
 /* A quiz on the student's page, drawn (docs/plans/quizzes-plan.md, slice Q3b;
-   the board's "Taking It on a Phone"). State in, HTML out: s/quiz.js draws
+   the board's "Taking It on a Phone"). State in, HTML out: s/quiz.ts draws
    it on the student's page and shared/preview-student.ts draws it inside
    Preview as Student's device, so the two cannot differ.
 
    One scrolling page, numbered in the student's own order, with a count of
-   what is left, each answer a control from s/question-kinds.js; a quiet line
+   what is left, each answer a control from s/question-kinds.ts; a quiet line
    says whether the answers are saved; Send asks first (Ready to Submit, or the
    questions not answered, whose primary button is up in the page and never
    where the Send that opened it was); then Sent, and Try Again when the quiz
    allows another. The key is not here: a model has no right answer, so
    nothing drawn shows one, and nothing is graded or said to be right.
 
-   Every text reaches the page through esc (shared/html.js). Names start
+   Every text reaches the page through esc (shared/html.ts). Names start
    sp-quiz- (s/quiz.css). What is out of sight at rest is `hidden`, and the
    stylesheet makes that win. */
 import { StudentQuestionKinds } from './question-kinds.ts';
@@ -365,7 +365,7 @@ export const StudentQuizView = (function () {
 
   /* ── When it comes back (quiz-result, slice Q5b; the board's "When It Comes Back") ──
      The result and the teacher's comment are the page's own Your Result
-     (s/page-view.js, drawn from calc.js's words), handed in as `top`: nothing here
+     (s/page-view.ts, drawn from calc.js's words), handed in as `top`: nothing here
      works out or formats a grade. Under it, with Look Again, the student's own
      numbering, each question marked with a word and a mark (never colour alone),
      the teacher's comment on an answer, the right answer, any other answer that

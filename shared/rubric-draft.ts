@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-draft.js — a rubric criterion drafted from a curricular competency.
+/* rubric-draft.ts — a rubric criterion drafted from a curricular competency.
  *
  * "From competency" in the rubric editor builds a criterion for a competency:
  * named after it, linked to it, with the four level descriptors written from

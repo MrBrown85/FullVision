@@ -1,5 +1,4 @@
-// A grade: a class as another device hears of it, from the server, with every answer worked by hand. That the rules are
-// today's app's is tests/new-grades-same-as-today.test.js.
+// A grade: a class as another device hears of it, from the server, with every answer worked by hand.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

@@ -3,8 +3,7 @@
  * student's page, and a card that stopped, or didn't, is never a surprise to the teacher.
  *
  * Holds, for a save: a reply lost on the way, a refusal, no internet, a class over 250, a run that part fails, another
- * tab, and a card the server was never told was printed. It takes the place of tests/student-cards.test.js, which held
- * these on the old computer app (deleted Dec 29, 2026). The rules are docs/DECISIONS.md, ruling 63.
+ * tab, and a card the server was never told was printed.  The rules are docs/decisions/topics/student-page.md.
  *
  * Each runs twice: through data-api/cards.ts, and through data-api/cards.ts, which the live site puts in its place. The server
  * is a stand-in over the real teacher-cards handler, since the point is what the app does with each answer; what the

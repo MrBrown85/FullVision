@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 describe('course-block', () => {
   /**
-   * Class blocks (migrations/20261020_course_block.sql): each class can name its
+   * Class blocks: each class can name its
    * block so two sections of a course read differently in every class picker.
    */
 

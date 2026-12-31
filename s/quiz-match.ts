@@ -3,9 +3,9 @@
    drop-down of the matches, in the order the student's try shows them (the server mixes them once, when the try
    starts). Unless the teacher turned on Matches Can Repeat, a match picked for one item leaves the item that had it,
    which goes back to Choose and says so under it, to the eye and to a screen reader ("Its match went to Nucleus.
-   Choose again."). The answer is each item's id to its match's id (shared/quiz-match.js); an item left on
-   Choose is left out, and with every item on Choose there is no answer. s/quiz-model.js reads the reply through
-   bodyFrom and kept, s/question-kinds.js draws through body, s/quiz-view.js reads the drop-downs through value. Text
+   Choose again."). The answer is each item's id to its match's id (shared/quiz-match.ts); an item left on
+   Choose is left out, and with every item on Choose there is no answer. s/quiz-model.ts reads the reply through
+   bodyFrom and kept, s/question-kinds.ts draws through body, s/quiz-view.ts reads the drop-downs through value. Text
    reaches the HTML only through esc. */
 import { esc } from '../shared/html.ts';
 import { quizMatchWords } from '../shared/quiz-match.ts';
@@ -108,8 +108,8 @@ export const StudentQuizMatch = (function () {
     return kept(q, out) || null;
   }
 
-  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.js): the question as the `quiz`
-     route sends it, its matches mixed as a try mixes them (shared/quiz-try-rules.js), its key, and the answer its
+  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.ts): the question as the `quiz`
+     route sends it, its matches mixed as a try mixes them (shared/quiz-try-rules.ts), its key, and the answer its
      returned try holds, three of four right. */
   const ITEMS = ['Nucleus', 'Mitochondria', 'Cell membrane', 'Chloroplast'];
   const MATCHES = [

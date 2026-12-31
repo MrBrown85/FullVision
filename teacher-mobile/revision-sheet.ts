@@ -1,5 +1,5 @@
 // @ts-check
-/* revision-sheet.js — the phone's Return for Revision sheet (S11-F1), drawn
+/* revision-sheet.ts — the phone's Return for Revision sheet, drawn
    in the phone's form style, as Write a Bulletin is (Nov 26 2026, after
    Colin's "That looks janky"): What to Fix in the sheet's own box, then
    Revise By and Revise as rows with the label at the left and the value in
@@ -8,7 +8,7 @@
    date as nothing at all). The line "Until the New Version Is Graded: Keep
    this grade" is gone: it named no choice (Hide was left out, Colin, Nov 11),
    and the phone shows no line of explanation (DECISIONS, "The phone's new
-   look" 8). tab-grade.js opens it and sends it (sendRevision reads
+   look" 8). tab-grade.ts opens it and sends it (sendRevision reads
    .m-revision-fix, .m-revision-by and .m-revision-crit). */
 import { readMarking } from '../data-api/marking.ts';
 import { toAssessmentId, toClassId } from '../data-api/ids.ts';

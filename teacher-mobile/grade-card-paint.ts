@@ -22,7 +22,7 @@ function _paintSix(group: HTMLElement, current: MarkingLevel | undefined) {
 }
 /* Redraw one student's card in place after a criterion change. */
 /* The card a student's marks are on: their own, or their group's (on a
-       split card a member's rows carry their id, grade-group-rows.js). */
+       split card a member's rows carry their id, grade-group-rows.ts). */
 function _cardOf(sid: string) {
   const mark = document.querySelector('#m-swiper [data-sid="' + sid + '"]');
   return document.querySelector('.m-swiper-card[data-sid="' + sid + '"]') || (mark && mark.closest('.m-swiper-card'));

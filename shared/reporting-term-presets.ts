@@ -1,10 +1,10 @@
 // @ts-check
-/* shared/reporting-term-presets.js — BC secondary schools' reporting
+/* shared/reporting-term-presets.ts — BC secondary schools' reporting
    periods, offered as one-click presets in Class Settings
    (docs/DECISIONS.md, "Reporting periods"). Schools are grouped by
    district: Surrey (SD36) and Campbell River (SD72). None is the default:
    a class has no school until the teacher picks one
-   (docs/decisions/2026-12-18-no-default-school.md).
+   (docs/decisions/topics/classes-gradebook-and-settings.md).
 
    Surrey: every date comes from the school's published calendar on
    surreyschools.ca (read 2026-10-17) or the district's 2026-27 calendar.

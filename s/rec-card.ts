@@ -1,14 +1,14 @@
 import type { StudentPageState } from './student.ts'; // @ts-check
-/* rec-card.js — the recording's card on Assignments, and what feeds the tab's badge
-   (docs/plans/audio-submissions-plan.md, slice A4), behind the build flag `recordings`. With it off
+/* rec-card.ts — the recording's card on Assignments, and what feeds the tab's badge,
+   behind the build flag `recordings`. With it off
    RecCard.html answers '' and RecCard.news answers 0, so the page is exactly as it was.
 
-   s/page-view.js asks `RecCard.html(piece)` where a card draws its send, sent or revision block, and
-   `RecCard.news()` for the Assignments badge. The data is RecData (s/rec-data.js): `list` says which pieces
+   s/page-view.ts asks `RecCard.html(piece)` where a card draws its send, sent or revision block, and
+   `RecCard.news()` for the Assignments badge. The data is RecData (s/rec-data.ts): `list` says which pieces
    take a recording, `load` gives each one's parts. They are read once and again after the student comes back
    from the recording screens or changes something here. No notifications: this shows only in the page.
    Presses: rc-open (Keep Going, View Recording), rc-play, rc-unsend, rc-send (Hand In Saved Parts),
-   rc-revise (s/rec-revise.js), rc-listen and rc-moment (s/rec-feedback.js). */
+   rc-revise (s/rec-revise.ts), rc-listen and rc-moment (s/rec-feedback.ts). */
 export const RecCard = (function () {
   'use strict';
   let S: StudentPageState | null = null;
@@ -33,7 +33,7 @@ export const RecCard = (function () {
     return (l && l.timezone) || 'America/Vancouver';
   }
 
-  /** The page again with what came back, the focus left where it was (s/app.js):
+  /** The page again with what came back, the focus left where it was (s/app.ts):
       an answer that lands after the page is up must not take a keyboard student's place. */
   function repaint() {
     if (!S || S.screen !== 'assignments' || S.sendAsk) return;

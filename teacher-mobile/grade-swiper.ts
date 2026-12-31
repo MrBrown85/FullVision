@@ -28,7 +28,7 @@ export function setupSwiper(cid: string, aid: string) {
   if (piece && _tagRows(cid, piece).some(isShort)) askForWording();
   _fitCritComments(swiper);
   _noteReturnBar(cid, aid);
-  // The work's pages, the pinned strip and the page dots (S7-F2).
+  // The work's pages, the pinned strip and the page dots.
   MGradePhotos.wire(swiper, cid);
 
   // Points field: tapping selects the number so typing replaces it; Done

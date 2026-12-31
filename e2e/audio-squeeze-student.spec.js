@@ -6,7 +6,7 @@ import { join } from 'path';
 import { fits, named } from './student-card-fake.js';
 import { wav, start, choose, added, standIn, workerAs } from './audio-squeeze-helpers.js';
 
-/* Squeezing on the student's page (docs/plans/audio-submissions-plan.md, slice A12; artboard 9's row). Demo Mode
+/* Squeezing on the student's page (artboard 9's row). Demo Mode
    with the `recordings` flag on, against the built site with the live site's CSP. Every way squeezing can not
    happen ends with the student's own file going up: not possible here, failed half way, Send the Original, too big
    to decode safely, or bigger than the original. A phone or tablet: e2e/audio-squeeze-phone.spec.js. RecData.addPart is watched to see what went up. Screenshots at the

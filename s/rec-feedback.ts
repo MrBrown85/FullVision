@@ -1,13 +1,13 @@
 // @ts-check
-/* rec-feedback.js — a returned recording in Your Feedback (artboard 32): the "Listen to Recording" card
-   and, beside each criterion's level, its ▶ moment (docs/plans/audio-submissions-plan.md, slice A4).
+/* rec-feedback.ts — a returned recording in Your Feedback (artboard 32): the "Listen to Recording" card
+   and, beside each criterion's level, its ▶ moment.
    Behind the build flag `recordings`; with it off every call answers '' and nothing is touched.
 
-   s/page-view.js asks `RecFeedback.listenHtml(piece)` where Your Feedback draws its first card. The
+   s/page-view.ts asks `RecFeedback.listenHtml(piece)` where Your Feedback draws its first card. The
    moments are added after the page is drawn (the page's own rows, found by the criterion's name), so
    Your Result stays the page's own level display and calc.js's words. A criterion's moment is the
    teacher's level-click mark on it (a comment whose id starts mk- with no text), else its first comment.
-   A press on a moment opens Listen to Recording (s/rec-feedback-play.js) and plays from there. */
+   A press on a moment opens Listen to Recording (s/rec-feedback-play.ts) and plays from there. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';

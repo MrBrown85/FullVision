@@ -250,7 +250,7 @@ export const SMOKE_WELCOME_LEARNING_MAP = {
 
 // ── Where the app keeps a class's saved copy ─────────────────
 
-/* With the saved class copies in IndexedDB on (shared/class-copies-idb.ts, the classCopiesIdb build switch), a
+/* With the saved class copies in IndexedDB on (the classCopiesIdb build switch), a
    signed-in class whose gb-bundle-meta names a `store` keeps these 14 parts in the database fv-class-copies, and the
    app never reads or writes their gb-<part>-<class> keys again. Every other part, Demo Mode, a class with a local id
    and a device that turned the switch off keep them in localStorage, as before. Tests only. */
@@ -535,7 +535,7 @@ export async function mockAuth(page) {
             display_order: c.displayOrder != null ? c.displayOrder : ci,
           });
           (c.tagIds || []).forEach(tagId => out.criterion_tags.push({ criterion_id: c.id, tag_id: tagId }));
-          // Advanced Rubric checkboxes (migrations/20261022_advanced_rubric_checks.sql).
+          // Advanced Rubric checkboxes.
           (c.checks || []).forEach(k =>
             out.criterion_checks.push({
               id: k.id,
@@ -856,8 +856,8 @@ export async function mockAuth(page) {
       let res;
       // The server keeps dashboard_prefs across reloads, even though the seed
       // scripts rewrite gb-config on every page load. It merges a patch into
-      // what it holds, two levels deep, as patch_teacher_preferences does
-      // (migrations/2026112404_teacher_preferences_patch.sql). A save refused
+      // what it holds, two levels deep, as patch_teacher_preferences does.
+      // A save refused
       // (window.__e2eFailWrites) is not kept.
       if (
         name === 'patch_teacher_preferences' &&

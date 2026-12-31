@@ -4,9 +4,8 @@
  *
  * The database half answers the statements send-routes.ts makes (work,
  * send_start, replace, send_paths, send_finish, unsend, file_links,
- * removal_batch, removal_done) as migrations/local-test/batch-b-contract.md
- * says they answer, and send_paths as PR 1095 defines it
- * (migrations/2026111130_student_send_rules.sql, section 4), for a small world: two classes of two teachers, three
+ * removal_batch, removal_done) as the database answers, and send_paths as PR 1095 defines it,
+ * for a small world: two classes of two teachers, three
  * students, a session per phone. It RAISES { code: '22023' } for every
  * shape the contract says raises, so a test fails if the function ever
  * sends one. It is not the SQL: the SQL's own rules are proven by Batch B's

@@ -1,5 +1,5 @@
 // Saves: a class, its settings, categories and competencies are stored once, each setting with its own time, and what is
-// deleted comes back whole. The rules are from docs/decisions/2026-12-18-newer-mark-wins.md and
+// deleted comes back whole. The rules are from docs/decisions/topics/data-and-saving.md and
 // 2026-12-17-recently-deleted.md, and the new layer's design review (Dec 26).
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

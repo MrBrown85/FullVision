@@ -1,6 +1,5 @@
 // @ts-check
-/* grade-reader.js — Full Screen scoring on the phone grader
-   (docs/status/phone-new-look.md, L4).
+/* grade-reader.ts — Full Screen scoring on the phone grader.
 
    The paper on a black page, read as large as it will go, with one white bar
    under it: one criterion, its track and − and +, and a dot for each
@@ -271,7 +270,7 @@ export const MGradeReader = (function () {
       );
   }
 
-  /** A swipe on the bar: the next criterion (dir 1) or the one before (-1); false at either end (grade-reader-bar.js).
+  /** A swipe on the bar: the next criterion (dir 1) or the one before (-1); false at either end (grade-reader-bar.ts).
    **/
   function _step(dir: number) {
     const to = _s && _s.model ? _s.at + dir : -1;
@@ -335,7 +334,7 @@ export const MGradeReader = (function () {
       W.MGrade.readerMod(s.cid, s.sid, s.aid, it, Number(target.getAttribute('data-mod')));
       return _draw();
     }
-    // For Revision and Return and Next are the grading screen's own (shell.js):
+    // For Revision and Return and Next are the grading screen's own (shell.ts):
     // Full Screen goes first, so the card and its toast are what is seen.
     if (action === 'm-grade-return-next' || action === 'm-grade-next-student' || action === 'm-grade-revision') close();
   }

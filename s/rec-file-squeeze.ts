@@ -1,19 +1,19 @@
 // @ts-check
-/* rec-file-squeeze.js — a recording made smaller on the student's device before it goes up
-   (docs/plans/audio-submissions-plan.md, slice A12; the board's call 8; artboard 9's row).
+/* rec-file-squeeze.ts — a recording made smaller on the student's device before it goes up
+   (the board's call 8; artboard 9's row).
 
    Two places use it:
-   - A chosen audio or video file (s/rec-file.js asks `classify` and `read`). A WAV or AIFF is squeezed to Opus
-     by AudioSqueeze (shared/audio-squeeze.js) a slice at a time on any device, so it is no longer held to
+   - A chosen audio or video file (s/rec-file.ts asks `classify` and `read`). A WAV or AIFF is squeezed to Opus
+     by AudioSqueeze (shared/audio-squeeze.ts) a slice at a time on any device, so it is no longer held to
      100 MB (over 3 hours it is refused from its header). Anything else (MP3, M4A, AAC, Ogg, FLAC, a video's
      sound) is squeezed only on a larger device: on a phone or tablet it is never decoded whole, and goes up as
      it is, with flat bars.
    A take the device recorded goes up exactly as it was recorded, MP4 with AAC or Opus: the recorder already made
-   it 32 kbps (docs/decisions/2026-12-19-recordings-are-mp4.md). Nothing stored is squeezed again.
+   it 32 kbps (docs/decisions/topics/student-page.md). Nothing stored is squeezed again.
 
    The student is never held up: if squeezing cannot be done here, fails, stalls, is stopped with Send the
    Original, would need more memory than the device can safely give, or makes the file bigger, the original
-   goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.js).
+   goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.ts).
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
    its bar what is happening: Making It Smaller, with a percentage and Upload Original, then Uploading. */

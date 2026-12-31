@@ -1,5 +1,5 @@
 // @ts-check
-/* sweep.js — Class sweep: work down the roster with one or two taps per
+/* sweep.ts — Class sweep: work down the roster with one or two taps per
    student (docs/DECISIONS.md, "Observations (2026-10-18)", Mockup B).
 
    A student is done when they have any observation dated today, from any

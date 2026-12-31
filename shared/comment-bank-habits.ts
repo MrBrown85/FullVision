@@ -1,5 +1,5 @@
 // @ts-check
-/* comment-bank-habits.js — the teacher's choice of which work habits a comment
+/* comment-bank-habits.ts — the teacher's choice of which work habits a comment
    names (the Work Habits switches on Write Comments, Colin, Nov 27). The
    choice is { on: [habit keys], off: [habit keys] }, kept with the comment's
    record (draft_meta.habit_choice). The bank's habit plan (habitPlan in

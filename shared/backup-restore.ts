@@ -1,7 +1,7 @@
 // @ts-check
 /* Restore Class from Backup (docs/DECISIONS.md, "Class backups").
 
-   Download Class Backup (cmDownloadBackup in teacher/dash-class-manager.js)
+   Download Class Backup
    writes a class as this device caches it: learningMap.sections[].tags[],
    scores keyed by student, and so on. import_json_restore takes flat server
    rows. This turns one into the other.
@@ -10,8 +10,7 @@
    fresh one first (remapBackup), so nothing is written over a class the
    teacher still has, and the same file restores in another account. The
    server reuses a student the teacher already has, matched on student
-   number, else on the backup's own student id
-   (migrations/20261103_import_json_restore_full_class.sql).
+   number, else on the backup's own student id.
 
    restoreClassFromBackup writes the new class to this device at once and
    sends one import_json_restore through the outbox, keyed for idempotency,
@@ -235,8 +234,7 @@ export const FVBackupRestore = (function () {
 
      The calculation method and decay weight are the ones the backup's
      settings hold (`config`), when it holds them: those are what the class
-     was graded with on the computer that made the backup (shared/calc.js
-     reads the settings first), and what this device grades the restored
+     was graded with on the computer that made the backup, and what this device grades the restored
      class with. The row took them from `courseInfo` alone, so a backup
      with none sent the server Average 65% while the device showed the real
      method; nothing sends it later, and the class's first load from the
@@ -337,7 +335,7 @@ export const FVBackupRestore = (function () {
       level_order: config.levelOrder === 'asc' ? 'asc' : 'desc',
       folders_count_as_one: config.foldersCountAsOne !== false,
       courses_count_equally: config.coursesCountEqually === true,
-      // The student page (docs/plans/student-page-build-plan.md): a restored
+      // The student page: a restored
       // class starts with it off, whatever the backup's class had, as a
       // duplicated class does; its Return Grades choice comes along.
       student_page_enabled: false,
@@ -907,7 +905,7 @@ export const FVBackupRestore = (function () {
   }
 
   /* Photos of student work are never in a class backup, and nor are the
-     records of what was sent (Colin, Q22; S8-F2): the backup is built from
+     records of what was sent (Colin, Q22): the backup is built from
      the class's own records, and student work is not one of them. Where a
      class could hold any (its student page is on and it takes work, Send
      Work), the file says so, in its `photos` field. Otherwise undefined,

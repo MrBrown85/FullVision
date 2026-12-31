@@ -1,4 +1,4 @@
-// The words of Groups Asking and Change Groups, as today's (teacher/team-asking.ts, team-change.ts).
+// The words of Groups Asking and Change Groups, as today's.
 export const LABELS = {
   sayNo: 'Say No',
   change: 'Change',

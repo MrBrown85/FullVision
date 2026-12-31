@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// scripts/modules/entry.mjs: gives a page one module tag, its entry (docs/plans/es-modules-plan.md, "Slice 10, As
-// It Runs"). The page's module tags become one file that imports the same files in the same order
+// scripts/modules/entry.mjs: gives a page one module tag, its entry. The page's module tags become one file that
+// imports the same files in the same order
 // (teacher-mobile/entry.js for the phone; entry-page.mjs entryRelOf names each page's), and the page loads that file
 // with one `<script type="module">`. The classic tags (the vendor libraries, the scripts that run before the first
 // paint, the workers' files) keep their places, all ahead of the entry, and shared/entry-guard.js goes right before

@@ -1,5 +1,5 @@
 // @ts-check
-/* students-list.js — Mobile students list rendering helpers */
+/* students-list.ts — Mobile students list rendering helpers */
 import { readAssessments } from '../data-api/assessments.ts';
 import { readLevelNames } from '../data-api/classColumns.ts';
 import { readCellShown } from '../data-api/grades.ts';

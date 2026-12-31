@@ -1,5 +1,5 @@
 // Print Grades in the rebuilt Gradebook (features/grades-print/), in Demo Mode. It names the lines of
-// docs/plans/gradebook-parity.md it holds.
+// gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';

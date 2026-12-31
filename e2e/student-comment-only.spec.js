@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, TODAY, serve, fits, named, contrast } from './student-card-fake.js';
 import { fakeStudentSubmit, sampleCard, samplePage, WORK } from '../tests/helpers/fake-student-submit.js';
 
-/* A comment with no grade (docs/decisions/2026-12-03-comment-only-feedback.md), on a real card against the
+/* A comment with no grade (docs/decisions/topics/assignments-and-grader.md), on a real card against the
    student-submit function's own handler: Science Fair Proposal came back with a comment and nothing else. The
    card stays on Coming Up with Hand In My Work and See Your Feedback; Your Feedback shows the comment under
    "No Grade Yet", with no Your Result. On a phone and a Chromebook; in WebKit too (e2e/webkit/student/). */

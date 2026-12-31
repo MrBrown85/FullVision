@@ -1,5 +1,5 @@
 /**
- * Picture on a Question through the student-submit edge function (migrations/2026120804_quiz_pictures.sql; Quiz
+ * Picture on a Question through the student-submit edge function (Quiz
  * Answers Board, slice T6), with a stand-in database and Storage.
  *
  * - quiz and quiz-result: a question of any kind whose body names a picture carries its id as picture, and nothing

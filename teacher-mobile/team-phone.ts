@@ -1,7 +1,7 @@
 // @ts-check
-/* team-phone.js — Groups Asking on the phone (artboard 72): a "3 Groups Asking" pill on the Grade tab's assignment
+/* team-phone.ts — Groups Asking on the phone (artboard 72): a "3 Groups Asking" pill on the Grade tab's assignment
    row that opens the same list as a bottom sheet, with OK All 3 and, per group, Say No, Change and OK. Change
-   opens a short list to move one student (team-phone-change.js). Behind the build flag workTogether; with it
+   opens a short list to move one student (team-phone-change.ts). Behind the build flag workTogether; with it
    off nothing here draws.
 
    TeamPhone.pill(cid, aid)        the row's pill, or '' with nothing asking
@@ -36,7 +36,7 @@ export const TeamPhone = (function () {
   let _warmed = 0;
 
   function on() {
-    const BF = (window as any).BuildFlags; // any: without it this matches teacher/team-hooks.ts word for word (copiedHelpers)
+    const BF = (window as any).BuildFlags; // any: the board passes its own shape
     return !!(BF && BF.on('workTogether'));
   }
 

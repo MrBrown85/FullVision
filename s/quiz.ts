@@ -1,13 +1,13 @@
 // @ts-check
 /* A quiz on the student's page (docs/plans/quizzes-plan.md, slice Q3b; the
-   board's "Taking It on a Phone"). The model is s/quiz-model.js, the drawing
-   s/quiz-view.js (shared with Preview as Student); this file asks the three
+   board's "Taking It on a Phone"). The model is s/quiz-model.ts, the drawing
+   s/quiz-view.ts (shared with Preview as Student); this file asks the three
    routes, keeps the screen's state, and saves each answer as it changes.
    Everything here is behind the build switch `quizzes`
-   (shared/build-flags.js): with it off nothing here draws or asks anything.
+   (shared/build-flags.ts): with it off nothing here draws or asks anything.
 
    The routes (supabase/functions/student-submit/quiz-routes.ts; the contract
-   is migrations/local-test/quizzes-contract.md, "The student's side (MQ2)"),
+   is quizzes-contract.md (git tag before-lean), "The student's side (MQ2)"),
    each through StudentPage.askClass, which adds the device's session:
      quiz       { assessment_id, new_try? }   the questions in this student's
                 order, their saved answers, the tries left
@@ -21,7 +21,7 @@
    gets none at all, so until the server has the routes the page offers
    nothing (plan, rule 7).
 
-   Saving: s/quiz-model.js's saver. An answer that does not land waits on the
+   Saving: s/quiz-model.ts's saver. An answer that does not land waits on the
    phone, is sent again, and "Saved on this phone. It'll send when you're back
    online." says so; Send is refused while any save is waiting, and says why.
    Nothing about a save is ever a banner or a failed-item list.
@@ -31,7 +31,7 @@
    What is kept on the device, and the one exception to "nothing of a
    student's answers stays": a real student's answers still waiting to be
    saved are in this tab's sessionStorage (`fv-s-quiz-<enrolment>-<piece>`), as
-   the questionnaire drafts are (s/student.js, CARD_DRAFTS): they last only for
+   the questionnaire drafts are (s/student.ts, CARD_DRAFTS): they last only for
    the tab, go when the save lands, and go at every sign-out
    (StudentQuizModel.wipeKept). A quiz answered in Demo Mode is the sample's,
    never sent anywhere, and kept in localStorage under `gb-student-quiz-demo`,
@@ -49,7 +49,7 @@
    new page state. A missing route, a 404, a 500 or `returned: false` leaves the
    page as it was, with nothing said. A piece with a result gets View Quiz on
    its card and on Your Feedback, which opens the returned view: the page's own
-   Your Result and comment on top (s/page-view.js quizTopHtml, calc.js's words),
+   Your Result and comment on top (s/page-view.ts quizTopHtml, calc.js's words),
    then each question in the student's own numbering as the quiz's `shows` allows.
    In Demo Mode the sample comes back when the demo teacher closes, confirms and
    returns it (demoReturn): the sample's own confirmed try, kept on the device with the rest
@@ -212,7 +212,7 @@ import { cssSafe } from '../shared/plain-values.ts';
   const DEMO_COMMENT =
     'Your pattern is clear and you explained it well. Look again at the question about cause and effect.';
 
-  /** The sample's piece in the sample class's work (s/app.js demoClass), with the switch on only.*/
+  /** The sample's piece in the sample class's work (s/app.ts demoClass), with the switch on only.*/
   SP.demoQuiz = function (isoDay: (n: number) => string) {
     if (!on()) return [];
     const piece: StudentDemoWork = {
@@ -465,7 +465,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     function fresh() {
       st.attempts.push({
         number: st.attempts.length + 1,
-        // Shuffled as _quiz_new_order shuffles: a passage's questions together (shared/quiz-try-rules.js).
+        // Shuffled as _quiz_new_order shuffles: a passage's questions together (shared/quiz-try-rules.ts).
         order: quizNewQuestionOrder(
           DEMO_QUESTIONS.map(q => ({ id: q.id, passage_id: q.passage?.id })),
           true,
@@ -512,7 +512,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     );
   }
 
-  // A question's picture: one link from the quiz-picture route, for the quiz open on the page (s/quiz-picture.js).
+  // A question's picture: one link from the quiz-picture route, for the quiz open on the page (s/quiz-picture.ts).
   StudentQuizPicture.setSource((pid, aid) =>
     ask('quiz-picture', { assessment_id: aid || (Q && Q.aid), picture_id: pid }, Q ? Q.student : undefined).then(
       StudentQuizPicture.fromRoute,
@@ -538,7 +538,7 @@ import { cssSafe } from '../shared/plain-values.ts';
   /* ── Which pieces are quizzes ──────────────────────────────
      `quiz-list` (the student's own class): { ok, quizzes: [ { assessment_id,
      tries_left, can_answer, closed, has_open_try } ] }. Asked once beside `page`
-     when a class opens (s/app.js openPage, quizzesWith), only with the quizzes
+     when a class opens (s/app.ts openPage, quizzesWith), only with the quizzes
      switch on, never on a timer; its answer is waited for a second at most,
      and a later one draws the cards when it comes. A route the server lacks,
      a 404, a 500 or no answer means no quiz buttons and nothing said. A card
@@ -566,7 +566,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     return items;
   }
 
-  /** @param mine the session being opened (s/app.js) */
+  /** @param mine the session being opened (s/app.ts) */
   SP.quizzesWith = function (mine: StudentAppSession, pageAsked: Promise<StudentRouteReply>) {
     if (!on() || !mine || !mine.enrollment) return pageAsked;
     const student = String(mine.enrollment);
@@ -614,7 +614,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     );
   };
 
-  /* The cards' quiz buttons, from the list (assignments.js hands the view over). */
+  /* The cards' quiz buttons, from the list (assignments.ts hands the view over). */
   SP.quizMarks = function (v: SvView, state: AssignmentsUiState) {
     if (!on() || !v || !Array.isArray(v.work) || !list || !list.items) return;
     if (!state || !state.page || !state.page.student || list.student !== state.page.student.id) return;
@@ -996,7 +996,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     refreshNow(q);
   }
 
-  /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
+  /** A choice pressed, or an ordering's item moved (s/quiz-order.ts): drawn in place, then kept.
    **/
   function pressed(q: QzOpen, act: string, el: HTMLElement) {
     if (act === 'quiz-move') {
@@ -1081,7 +1081,7 @@ import { cssSafe } from '../shared/plain-values.ts';
       return n + s.waiting();
     }, 0);
   }
-  // The Sign Out sheet (s/assignments.js): how many answers have not reached the teacher yet.
+  // The Sign Out sheet (s/assignments.ts): how many answers have not reached the teacher yet.
   /* The Sign Out and Switch Class sheets say an answer is still waiting, and their words are drawn when they open:
      drawn again whenever the number waiting changes, so they never go on warning after the save has landed. */
   let shown = 0;
@@ -1098,7 +1098,7 @@ import { cssSafe } from '../shared/plain-values.ts';
     return on() && !(S && S.demo) ? waiting() : 0;
   };
 
-  /* Switch Class (s/app.js openClass): with an answer waiting the page asks first, in a sheet (Wait, or Switch
+  /* Switch Class (s/app.ts openClass): with an answer waiting the page asks first, in a sheet (Wait, or Switch
      Class Anyway); the answer is let go only when the student chooses to. True while the sheet asks. */
   SP.quizHeld = function (enrollment: string) {
     if (!on() || !S || S.demo || !waiting()) return false;
@@ -1123,7 +1123,7 @@ import { cssSafe } from '../shared/plain-values.ts';
   }
 
   SP.quizLetGo = letGo;
-  // Corrections (s/quiz-fix.js): the quiz open, the routes, a redraw, and the returned view asked for again kept.
+  // Corrections (s/quiz-fix.ts): the quiz open, the routes, a redraw, and the returned view asked for again kept.
   SP.quizHost = {
     open: () => Q,
     ask: ask,

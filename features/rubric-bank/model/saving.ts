@@ -1,5 +1,5 @@
 // Saving a rubric that may have scores on it, here and in the classes with a copy. A change that moves grades asks first,
-// with how many students', and can be undone (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 5 to 7).
+// with how many students', and can be undone (docs/decisions/topics/assignments-and-grader.md).
 import { may } from '../../../data-api/access.ts';
 import type { ChangeId, ClassId, RowId } from '../../../data-api/ids.ts';
 import type { LinkedRubricChange } from '../../../data-api/linkedRubrics.ts';

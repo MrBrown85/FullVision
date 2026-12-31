@@ -1,9 +1,9 @@
 // @ts-check
-/* send-word.js — a Word file chosen on Check and Send becomes writing (docs/status/word-files.md; the
+/* send-word.ts — a Word file chosen on Check and Send becomes writing (the
    audio board's row "Word Files Become Writing", artboards 63 to 65).
 
    Wherever writing is taken (SendWriting.on), Choose File and Add Page or File also take a Word file.
-   shared/word-writing.js turns it into Write Your Work writing on this device, fetched the first time a
+   shared/word-writing.ts turns it into Write Your Work writing on this device, fetched the first time a
    Word file is chosen; the conversion sends nothing anywhere. Once the writing is in, the file itself is kept
    for the teacher to download (Colin, Dec 1 2026; handedIn below).
 
@@ -16,7 +16,7 @@
    - A file that can't become writing is a card with its name, what it is, the steps, and Choose Another
      File (artboard 65).
 
-   send.js calls these at its own steps (this file and send-word-view.js load before it), handing in what it
+   send.ts calls these at its own steps (this file and send-word-view.ts load before it), handing in what it
    owns as `host`: { state(), prepare(), whenReady, pageOf, current, go, pieceOf, pick, addFiles }. */
 import type { WordFail, WordOk } from '../shared/word-writing.ts';
 
@@ -60,7 +60,7 @@ export const SendWord = (function () {
     const w = window;
     if (w.WordWriting || typeof document === 'undefined') return Promise.resolve();
     if (fetching) return fetching;
-    // By import() with its literal path, so a build that follows imports finds it (es-modules-plan, slice 9). A
+    // By import() with its literal path, so a build that follows imports finds it. A
     // failure is let go, as the tag's onerror was: the caller reads window.WordWriting, and the next file tries again.
     fetching = import('../shared/word-writing.ts').then(
       () => void (fetching = null),
@@ -73,12 +73,12 @@ export const SendWord = (function () {
 
   /** Files chosen on Check and Send. With a Word file among them, where writing is taken: the photos go in
       first, then the Word file is read; → that Promise. On Check Writing, a PDF chosen with Send a PDF goes
-      in place of the writing. Otherwise null, and send.js adds the files as pages.
+      in place of the writing. Otherwise null, and send.ts adds the files as pages.
      */
   function onFiles(send: StudentSendJob, files: File[], retake: string, host: StudentSendHost) {
     send.wordCant = null;
     const p = host.pieceOf(send.id);
-    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.js).
+    // A PowerPoint, Excel, Keynote or Numbers file is handed in as it is (s/send-kept.ts).
     if (!retake && p && send.step !== 'word' && window.SendKept && window.SendKept.chosen(send, files, p)) {
       return Promise.resolve();
     }
@@ -142,7 +142,7 @@ export const SendWord = (function () {
       send.busy = false;
       send.reading = '';
       if (!res.ok) {
-        // The file stays with its card: a Pages or .doc file can be sent as it is (s/send-kept.js, keepFile).
+        // The file stays with its card: a Pages or .doc file can be sent as it is (s/send-kept.ts, keepFile).
         send.wordCant = { name: name, reason: res.reason, file: file };
         return StudentPage.paint('.sp-wd-cant');
       }

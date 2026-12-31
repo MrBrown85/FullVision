@@ -13,10 +13,10 @@ import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 
 /* The student page's card path (s/app.ts, s/assignments.ts,
-   s/student-data.ts; docs/plans/student-page-build-plan.md, 1.10). Demo Mode
+   s/student-data.ts). Demo Mode
    builds the card, the identity check and the page for one class on the
    device, and the edge function is never asked.
-   Since S0-W1 a real card does ask it, from one place: `ask` in s/app.ts,
+   A real card does ask it, from one place: `ask` in s/app.ts,
    which answers on the device and returns before the call whenever the
    page is in Demo Mode. The other two files still hold no way to ask. */
 describe('Demo Mode sends nothing from the student page', () => {

@@ -1,10 +1,10 @@
 // @ts-check
-/* grade-writing.js — a student's writing, and the teacher's comments on it, on the phone's grading card (Write
-   Your Work, W8; docs/plans/student-writing-plan.md, "The teacher: reading and commenting in the grader": "The
+/* grade-writing.ts — a student's writing, and the teacher's comments on it, on the phone's grading card (Write Your
+   Work, "The teacher: reading and commenting in the grader": "The
    phone reads the writing and its comments; adding comments on the phone is a later slice"). Behind the build
    flag studentWriting.
 
-   teacher-mobile/grade-photos.js puts the writing's place on the card before the photos (html); this file fills
+   teacher-mobile/grade-photos.ts puts the writing's place on the card before the photos (html); this file fills
    each place when it appears on the page, so no screen has to call it again: the writing, drawn by WritingHtml,
    each commented passage tinted and numbered (shared/writing-marks.ts, the grader's own), and each comment under
    its paragraph, as a student's phone shows returned writing. The comments are the teacher's working list
@@ -122,7 +122,7 @@ export const MGradeWriting = (function () {
     card.className = 'm-wr-c';
     card.setAttribute('role', 'note');
     card.setAttribute('aria-label', 'Comment ' + n);
-    // A tap on it opens it to edit (teacher-mobile/grade-writing-comments.js).
+    // A tap on it opens it to edit (teacher-mobile/grade-writing-comments.ts).
     card.setAttribute('data-id', id);
     // html-safe: cardHtml escapes the comment's words; the number is ours
     card.innerHTML = cardHtml(n, text);

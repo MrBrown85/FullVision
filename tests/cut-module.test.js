@@ -1,6 +1,6 @@
 /**
  * scripts/split/cut-module.mjs: one part of a module moves to its own file as text, with its imports, its bridge
- * lines and its type declarations, and the proof tells a move from a change (docs/plans/data-split-map.md).
+ * lines and its type declarations, and the proof tells a move from a change.
  */
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';

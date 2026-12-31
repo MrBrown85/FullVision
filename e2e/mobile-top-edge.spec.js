@@ -1,6 +1,6 @@
 /**
  * The edge iOS reads its top colour from (Colin, Dec 7 2026: "still fuzzy up there";
- * docs/decisions/2026-12-07-top-edge-strip.md). iOS 26 blurs a Home Screen web app's top edge unless WebKit finds,
+ * docs/decisions/topics/phone-and-iphone-apps.md). iOS 26 blurs a Home Screen web app's top edge unless WebKit finds,
  * at the top centre 4 px down, a fixed or sticky box at least 90% of the width and over 10 px tall. Each screen's
  * top bar is absolute inside its screen, so #m-top-edge is that box on every tab, and a sheet's backdrop lies over it.
  */

@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-html.js — a student's writing drawn as HTML (Write Your Work, W2).
+/* writing-html.ts — a student's writing drawn as HTML (Write Your Work, W2).
  *
  * toHTML(doc) is the only way a document becomes markup: every text and
  * address is escaped, and only the allowed elements come out (p, h1, h2,
@@ -7,7 +7,7 @@
  * shows as text, never as something to follow (Colin's decision 2): its
  * address rides on data-wm-link so the editor can keep it. Lists nest by
  * level, so the browser numbers and indents them as a word processor does.
- * writing-paste.js reads this markup back into the same document.
+ * writing-paste.ts reads this markup back into the same document.
  */
 export const WritingHtml = (function () {
   'use strict';
@@ -27,7 +27,7 @@ export const WritingHtml = (function () {
     (['u', 'i', 'b'] as const).forEach(function (k) {
       if (r[k]) html = '<' + TAGS[k] + '>' + html + '</' + TAGS[k] + '>';
     });
-    // Highlight, superscript, subscript (writing-marks-rule.js; nothing with the flag writingMarks off).
+    // Highlight, superscript, subscript (writing-marks-rule.ts; nothing with the flag writingMarks off).
     if (window.WritingMarkRule) html = window.WritingMarkRule.wrap(r, html);
     if (r.a) html = '<span class="wm-link" data-wm-link="' + esc(r.a) + '">' + html + '</span>';
     return html;

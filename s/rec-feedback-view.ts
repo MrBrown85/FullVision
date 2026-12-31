@@ -1,7 +1,7 @@
 // @ts-check
-/* rec-feedback-view.js — Listen to Recording (artboard 33), drawn: the parts named by person over the
+/* rec-feedback-view.ts — Listen to Recording (artboard 33), drawn: the parts named by person over the
    waveform, the player's controls, and the teacher's comments as a list with their time and criterion.
-   Pure drawing (docs/plans/audio-submissions-plan.md, slice A4): `H` is s/rec-feedback-play.js's state
+   Pure drawing: `H` is s/rec-feedback-play.ts's state
    { aid, title, rec, criteria, comments, marks, ... }. Everything from the data goes through esc. The
    waveform's bars, the playhead, the time and the lit comment change in place while it plays (the
    player's job), never by drawing again. */

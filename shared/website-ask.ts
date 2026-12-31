@@ -1,9 +1,9 @@
 // @ts-check
-/* shared/website-ask.js — "Open this website in a new tab?"
+/* shared/website-ask.ts — "Open this website in a new tab?"
 
    One question, asked before any web address leaves FullVision for a new
-   tab: a link inside a handout (shared/handout-viewer.js) and a link on a
-   bulletin (s/bulletins.js; docs/plans/bulletins-plan.md, B1d). Nothing
+   tab: a link inside a handout (shared/handout-viewer.ts) and a link on a
+   bulletin (s/bulletins.ts; docs/plans/bulletins-plan.md, B1d). Nothing
    opens until the student presses Open Website, here in FullVision's own
    page, with the address in front of them; then it opens in a new tab with
    no way back to this page and no referrer.

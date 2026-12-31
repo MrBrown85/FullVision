@@ -1,5 +1,5 @@
 // Groups Asking, Change Groups and the Work Wall over the rebuilt Assignments page (features/work-groups/,
-// features/work-wall/). Each test names the lines of docs/plans/assignments-parity.md it holds.
+// features/work-wall/). Each test names the lines of assignments-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

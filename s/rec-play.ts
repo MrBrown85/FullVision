@@ -1,7 +1,7 @@
 // @ts-check
-/* rec-play.js — playing on the student's Your Recording screens: one part,
+/* rec-play.ts — playing on the student's Your Recording screens: one part,
    the whole recording (Play All), a take on Listen Back, or the saved bit of
-   a stopped recording. One player at a time (shared/audio-player.js, which
+   a stopped recording. One player at a time (shared/audio-player.ts, which
    plays the kept ranges of several files as one timeline); starting another
    stops the first.
 

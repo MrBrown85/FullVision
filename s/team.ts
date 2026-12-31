@@ -1,16 +1,16 @@
 // @ts-check
-/* team.js — Work Together on the student's page (docs/plans/audio-submissions-plan.md, slice G2; artboards 69,
+/* team.ts — Work Together on the student's page (artboards 69,
    59, 60, 70). Behind the build flag workTogether: with it off every hook here answers empty and nothing a
    student sees changes.
 
-   Send Your Work asks blockHtml (s/send.js) for the Work Together block. A press opens the `team` screen: the
+   Send Your Work asks blockHtml (s/send.ts) for the Work Together block. A press opens the `team` screen: the
    group's code and people (59), Join Group (60), Waiting for Your Teacher's OK (70), or the line that
-   the teacher said no. The data is TeamData (s/team-data.js); the words and rows are TeamModel, the HTML is
+   the teacher said no. The data is TeamData (s/team-data.ts); the words and rows are TeamModel, the HTML is
    TeamView. While a group's screen is open it asks TeamData.get every few seconds and draws only what changed;
    it stops when the screen closes. No class list is ever shown: only the people who joined with the code.
 
    Demo Mode: #demo-card-team, -team-started, -team-waiting, -team-ok, -team-refused and -team-closed open the
-   sample class with Send Work on and TeamData.demo(preset) (app.js asks demoHash). */
+   sample class with Send Work on and TeamData.demo(preset) (app.ts asks demoHash). */
 /** The Work Together screen open on the page (`S.team`). */
 interface TeamScreen {
   aid: string;
@@ -29,7 +29,7 @@ interface TeamScreen {
   if (!SP || !SP.addScreens) return;
   const W = window;
   const POLL_MS = 3000;
-  let S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.js)
+  let S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.ts)
   let known: Record<string, TeamState> = {}; // what TeamData last said, by piece
   let notes: Record<string, string> = {}; // a refusal to show under the block, by piece
   let asked: Record<string, boolean> = {};
@@ -66,7 +66,7 @@ interface TeamScreen {
     return (p && p.title) || '';
   }
 
-  /** Does this piece take a recording (s/rec.js)? Then the group's big button starts one.*/
+  /** Does this piece take a recording (s/rec.ts)? Then the group's big button starts one.*/
   function takesRecording(aid: string) {
     const R = W.RecStudent;
     return !!(R && R.on && R.on() && R.takes && R.takes(aid));

@@ -203,8 +203,7 @@ export const ADDED_SUPPORT_LINES: CbSupportDef[] = [
     text: 'In class, I will ask the student to reflect on one experience each month.',
     fits: ['connecting', 'self'],
   },
-  // Adapted 2026-11-01 from the school's comment bank (`src` "GHS <code>";
-  // docs/comment-bank-school-codes.md): the codes no gradebook fact can
+  // Adapted 2026-11-01 from the school's comment bank (`src` "GHS <code>"): the codes no gradebook fact can
   // select, rewritten as what the teacher will do in class.
   {
     id: 'sl-ghs-ask',

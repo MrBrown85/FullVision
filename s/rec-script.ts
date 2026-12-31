@@ -1,8 +1,8 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-script.js — "Show Script" while recording (artboards 28 and 11): the
+/* rec-script.ts — "Show Script" while recording (artboards 28 and 11): the
    student's own Write in FullVision writing for this piece, read from the writing
-   already on the device (s/writing-drafts.js), drawn as lines in a card with
+   already on the device (s/writing-drafts.ts), drawn as lines in a card with
    the line being read in a band. A− and A+ change its size; Scroll by Itself
    moves it at Slow, Medium or Fast while the recording runs, and the student's
    own scrolling takes over from where they left it.

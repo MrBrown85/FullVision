@@ -1,7 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-wide.js — Your Recording on a tablet and a computer (artboards 52 and 51;
-   docs/plans/audio-submissions-plan.md, slice A3). From 640 px wide, s/rec-home.js
+/* rec-wide.ts — Your Recording on a tablet and a computer (artboards 52 and 51). From 640 px wide, s/rec-home.ts
    asks `wide()` and `html(R)` draws the screen here instead of the phone's:
 
    - A tablet (640 to 1023 px, an iPad at 744, 820 or 1024 held upright): one
@@ -17,7 +16,7 @@ import type { RecScreen } from './rec.ts';
 
    Everything drawn here is the phone's own pieces (RecHome.list, foot,
    lengthCard) laid out again by s/rec-wide.css, so a press means the same
-   thing on every size. The microphone list and the meter are s/rec-wide-mic.js. */
+   thing on every size. The microphone list and the meter are s/rec-wide-mic.ts. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
@@ -41,7 +40,7 @@ export const RecWide = (function () {
     return matches(DESKTOP);
   }
 
-  /** A part's small waveform, in its row (s/rec-home.js asks; the phone's CSS hides it).*/
+  /** A part's small waveform, in its row (s/rec-home.ts asks; the phone's CSS hides it).*/
   function wave(p: RecPart) {
     return (
       '<span class="sp-rec-wave-small sp-rec-mini-wave" data-pbars="part:' +

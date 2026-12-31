@@ -1,5 +1,5 @@
 // Saves, and who can see what: a quiz a student takes on their page, what they say of their feedback, and the forms they answer.
-// The new database only. The rules are from docs/decisions/2026-12-08-quiz-corrections.md, student_submit's functions in
+// The new database only. The rules are from docs/decisions/topics/quizzes.md, student_submit's functions in
 // migrations/ (a quiz tells nothing of right and wrong before its return; a form is answered once) and shared/constants.ts.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -168,7 +168,7 @@ test('a question changed after it was answered is named, and a teacher gives ano
   }
 });
 
-// save_quiz's own rule: kind_locked and choices_locked (migrations/2026120506_quiz_types.sql).
+// save_quiz's own rule: kind_locked and choices_locked.
 test('once an answer to it is sent, a question keeps its kind and its choices, so the answer is marked as it was given', async () => {
   const [north, south] = [randomUUID(), randomUUID()];
   const choices = [

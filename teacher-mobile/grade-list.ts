@@ -40,13 +40,13 @@ export function renderPicker(cid: string) {
   // Load persisted filters for this course. Cells that don't match are
   // drawn hidden, so the list never flashes unfiltered.
   ListState._filters = _loadFilters(cid);
-  // To Return (S1-F3) is offered only in a class that holds grades. The
+  // To Return is offered only in a class that holds grades. The
   // list stays on it when the tab is drawn again for the same class.
   const holds = !!classId && holdsGrades(classId);
   const onToReturn = holds && ListState._segmentMode === 'toreturn' && ListState._pickerCid === cid;
   ListState._pickerCid = cid;
   // Saved filters cover the whole list; with none, the list opens on
-  // Recent, or on To Grade in a class whose students send work (S7-F1).
+  // Recent, or on To Grade in a class whose students send work.
   const work = !!classId && _listsWork(classId);
   const first = work ? 'tograde' : 'recent';
   ListState._segmentMode = onToReturn ? 'toreturn' : _activeFilterCount() > 0 ? 'all' : first;
@@ -117,7 +117,7 @@ export function renderPicker(cid: string) {
     for (const a of sorted) cells += _rowHtml(a, ctx);
     cells += '</div>';
   }
-  // To Grade with nothing waiting (S7-F1).
+  // To Grade with nothing waiting.
   if (ctx && work) cells += _caughtUpHtml(sorted, ctx);
   // The To Return list has its own box beside the list of assessments;
   // the segment shows one or the other (_showSegment).
@@ -163,10 +163,10 @@ function _showSegment(cid: string) {
   if (seg) (seg as HTMLElement).focus({ preventScroll: true });
 }
 export function filterAssessments(cid: string, mode?: string | null) {
-  // To Return is a segment only in a class that holds grades (S1-F3).
+  // To Return is a segment only in a class that holds grades.
   const classId = cid ? toClassId(cid) : null;
   if (mode === 'toreturn' && !(classId && holdsGrades(classId))) mode = null;
-  // To Grade is a segment only in a class whose students send work (S7-F1).
+  // To Grade is a segment only in a class whose students send work.
   if (mode === 'tograde' && !(classId && _listsWork(classId))) mode = 'recent';
   if (mode) ListState._segmentMode = mode;
   // Recent is itself a date range, so it replaces the sheet's.

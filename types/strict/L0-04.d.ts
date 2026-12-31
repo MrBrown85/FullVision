@@ -68,7 +68,7 @@ export interface WritingDoc {
   blocks: WritingBlock[];
 }
 
-/** One submission's writing as the grader holds it (shared/writing-work.ts). */
+/** One submission's writing as the grader holds it. */
 export interface WrittenWork {
   body?: WritingDoc;
   comments?: unknown[];

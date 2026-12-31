@@ -112,7 +112,7 @@ function _markCritCommentBtn(el: HTMLElement, name: string, has: boolean) {
   btn.classList.toggle('is-on', has);
   btn.setAttribute('aria-label', (has ? 'Edit the comment on ' : 'Comment on ') + name);
 }
-// The Line for One Student (teacher-mobile/crit-own.js) borrows these.
+// The Line for One Student (teacher-mobile/crit-own.ts) borrows these.
 MCritOwn.configure({
   syncReturnBar: _syncReturnBar,
   fit: _fitCritComment,

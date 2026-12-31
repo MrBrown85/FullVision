@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-card-view.js — what a card on Assignments says under its title when the piece takes a recording
-   (docs/plans/audio-submissions-plan.md, slice A4; artboards 18, 20, 23, 24, 25 and the revision card of 22).
+/* rec-card-view.ts — what a card on Assignments says under its title when the piece takes a recording
+   (artboards 18, 20, 23, 24, 25 and the revision card of 22).
    Pure drawing: `c` is { p, rec, now, zone, msg }. Everything from the data goes through esc; the
    dates are RecCardModel's, in the class's zone. */
 import { esc } from '../shared/html.ts';

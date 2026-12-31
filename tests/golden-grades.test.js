@@ -1,6 +1,6 @@
 /**
  * The golden grades: every grade of every student in two classes, as layer/grades/ works them out, against
- * tests/fixtures/golden-grades.json. shared/calc.ts, which graded every class before layer/grades/, wrote that file, and
+ * tests/fixtures/golden-grades.json. The old grade math, which graded every class before layer/grades/, wrote that file, and
  * the two agreed on all of it the day calc.ts was deleted. The classes are in golden-classes.json: Demo Mode's Science 8
  * as it was then (demo-science-8), and a History 12 graded in letters (eval-history-12).
  *

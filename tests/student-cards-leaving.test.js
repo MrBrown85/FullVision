@@ -4,8 +4,7 @@
  *
  * Holds, for who can see what: an answer that comes after the teacher has gone prints nothing over another page and leaves
  * no code on the device, and a Yes said too late makes nothing. For a save: a list read before a press never undoes what
- * the press did, and an unlock the server refuses shows Locked again. It takes the place of tests/student-cards.test.js,
- * which held these on the old computer app (deleted Dec 29, 2026).
+ * the press did, and an unlock the server refuses shows Locked again.
  *
  * Each runs twice: through data-api/cards.ts, and through data-api/cards.ts, which the live site puts in its place. The server
  * is a stand-in over the real teacher-cards handler (tests/helpers/student-cards-server.js).

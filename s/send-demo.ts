@@ -6,14 +6,14 @@
    and is past its due date (late work is taken and marked Late, ruling
    85); the Immune System Quick Check stops taking work on its due day.
    The poster already has a draft grade, so work sent for it is locked at
-   once (ruling 84). */
+   once. */
 const DEMO_TAKES = {
   'demo-fair': { students_send: 'photos_files', after: 'keep' },
   'demo-poster': { students_send: 'photos', after: 'keep', graded: true },
   'demo-quick': { students_send: 'photos', after: 'stop' },
-  // #demo-card-group only (S12-F1): a group piece; a group-mate's pages are in, Cece's are not.
+  // #demo-card-group only: a group piece; a group-mate's pages are in, Cece's are not.
   'demo-cell-model': { students_send: 'photos', after: 'keep' },
-  // #demo-card-rec (s/rec.js): a piece that takes a recording.
+  // #demo-card-rec (s/rec.ts): a piece that takes a recording.
   'demo-rec-1': { students_send: 'photos_files', after: 'keep' },
 } as Record<string, StudentDemoTakes>;
 
@@ -21,12 +21,12 @@ const DEMO_TAKES = {
 export function demoWorkOf(state: StudentPageState, day: string) {
   if (!state.demoSend || !state.reply) return null;
   const sentFor = state.demoSent || {};
-  // #demo-card-revise (S11-F2): the pieces returned for revision (s/feedback.js).
+  // #demo-card-revise: the pieces returned for revision (s/feedback.ts).
   const revs =
     typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
       ? (StudentPage as StudentPageFull).demoRevisions(state)
       : null;
-  // Returned pieces with pages in (s/feedback.js), as the server's `work` lists a returned piece's work.
+  // Returned pieces with pages in (s/feedback.ts), as the server's `work` lists a returned piece's work.
   const handed =
     typeof (StudentPage as StudentPageFull).demoHandedIn === 'function'
       ? (StudentPage as StudentPageFull).demoHandedIn(state)
@@ -108,7 +108,7 @@ function handedWork(a: StudentPageAssessment, h: StudentDemoHandedIn) {
   };
 }
 
-/* A piece returned for revision, in `work`'s shape (S11-F2): it takes
+/* A piece returned for revision, in `work`'s shape: it takes
    photos while the request is open, and what is in is the newest version,
    as the contract's `sent` is: the revision once sent, the first version
    until then. The first version is being graded (it has its grade), so it

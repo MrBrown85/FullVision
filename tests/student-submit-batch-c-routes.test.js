@@ -6,7 +6,7 @@
  * Run through the whole handler with a stand-in database and the send
  * routes' stand-in bucket (tests/helpers/fake-send-world.js).
  *
- * The rules live in SQL (migrations/2026111120_markup_reflect_revise.sql).
+ * The rules live in SQL.
  * This checks what the function adds: the Canada check first; the session
  * and the request's shape checked before the database is asked, so no
  * request the SQL would raise 22023 for is sent; the hashed address last;

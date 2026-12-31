@@ -2,8 +2,8 @@
 /* Your Rubric as printed, where the screen is wide enough (an iPad or a computer; s/fb-rubric.css shows it from
    640 px wide): one row per criterion, a column per level from the highest, the student's level outlined with
    its plus or minus, and the teacher's comment on a row of its own under that criterion, as on the printout
-   (teacher/rubric-print.js; Colin, Dec 5 2026: "put the comment in a row under the criterion row, like it
-   actually is on the printout"). Every word is the view's (shared/student-view.js). */
+   (Colin, Dec 5 2026: "put the comment in a row under the criterion row, like it
+   actually is on the printout"). Every word is the view's (shared/student-view.ts). */
 import { esc } from '../shared/html.ts';
 
 /** What the cards hand the grid: the rows being fixed and the cards' own drawing helpers. */
@@ -18,7 +18,7 @@ export interface FbGridOpts {
 export const FbRubricGrid = (function () {
   'use strict';
 
-  /* Shared with the cards (s/fb-rubric.js), handed over on each call: the level's colour class and the boxes. */
+  /* Shared with the cards (s/fb-rubric.ts), handed over on each call: the level's colour class and the boxes. */
   let lvClass: (level: unknown) => number = (): number => 0;
   let checksHtml: (checks: SvCheck[]) => string = (): string => '';
 

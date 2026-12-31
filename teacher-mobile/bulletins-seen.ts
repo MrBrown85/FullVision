@@ -1,5 +1,5 @@
 // @ts-check
-/* bulletins-seen.js — the markup of the phone's Seen sheet (teacher-mobile/tab-bulletins.js opens it, reads who has
+/* bulletins-seen.ts — the markup of the phone's Seen sheet (teacher-mobile/tab-bulletins.ts opens it, reads who has
    seen the bulletin, handles its taps and puts this in the sheet).
 
    Headings and names, no counts and no grey lines (Colin, Dec 6 2026, the text audit: "Yes, apply all"): the title
@@ -187,7 +187,7 @@ export const MBulletinsSeen = (function () {
     { capture: true, passive: true },
   );
 
-  /** The sheet's frame, empty until tab-bulletins.js draws it.*/
+  /** The sheet's frame, empty until tab-bulletins.ts draws it.*/
   function present(onClose: () => void) {
     W.MComponents.presentSheet('<div class="m-bulletin-sheet" id="m-bulletin-seen-sheet"></div>', { onClose: onClose });
   }

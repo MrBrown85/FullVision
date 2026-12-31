@@ -1,6 +1,5 @@
 // Import Roster in the new Class Settings (features/class-settings/web/ImportRoster.tsx): choosing a class list and how
-// it was read, and what is saved. Each test names the lines of docs/plans/class-settings-parity.md it holds. How a
-// file is read is held by tests/class-list-same-as-today.test.js.
+// it was read, and what is saved. Each test names the lines of class-settings-parity.md (git tag before-lean) it holds.
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';

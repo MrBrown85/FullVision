@@ -1,9 +1,9 @@
 // @ts-check
-/* shared/handout-viewer.js — a teacher's handout file, open on the student's screen
+/* shared/handout-viewer.ts — a teacher's handout file, open on the student's screen
 
    Colin, Nov 17 2026: a teacher can attach a web page (HTML), a text file
    (TXT) or an EPUB to an assessment, and the student opens it from For This
-   Assignment. The student page (s/handouts.js) and Preview as Student
+   Assignment. The student page (s/handouts.ts) and Preview as Student
    (shared/preview-student.ts) both open it here, so the teacher sees what
    the student sees.
 
@@ -90,7 +90,7 @@ export const HandoutViewer = (function () {
     return svg;
   }
 
-  // Text from bytes: UTF-8, or Windows-1252 when it is not (shared/handout-files.js stores UTF-8).
+  // Text from bytes: UTF-8, or Windows-1252 when it is not (shared/handout-files.ts stores UTF-8).
   function decode(bytes: Uint8Array): string {
     if (w.HandoutFiles && typeof w.HandoutFiles.decodeText === 'function') return w.HandoutFiles.decodeText(bytes);
     try {
@@ -390,7 +390,7 @@ export const HandoutViewer = (function () {
        a handout's script could say it too). Nothing opens until the student
        presses Open Website, here in FullVision's own page, with the address
        in front of them; then it opens in a new tab, with no way back. The
-       question is the one Bulletins asks too (shared/website-ask.js). */
+       question is the one Bulletins asks too (shared/website-ask.ts). */
     function askToOpen(url: string) {
       if (w.WebsiteAsk) w.WebsiteAsk.open({ host: layer, url: url, cls: 'hv-ask' });
     }

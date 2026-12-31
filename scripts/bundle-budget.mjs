@@ -1,4 +1,4 @@
-// scripts/bundle-budget.mjs: how much each page of the Vite build downloads to open (docs/plans/vite-plan.md, slice 4).
+// scripts/bundle-budget.mjs: how much each page of the Vite build downloads to open.
 //
 // For each page entry in dist-vite/.vite/manifest.json: the entry file, every file its static `imports` reach (each
 // once) and their `css`, as brotli bytes and a file count. Dynamic imports load on demand and are not counted; source
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const BUDGET_DIR = 'tests/bundle-budget';
 
-/** 'teacher/app.html' -> 'teacher-app': the budget file's name. */
+/** 'teacher-mobile/index.html' -> 'teacher-mobile-index': the budget file's name. */
 export const budgetName = page => page.replace(/\.html$/, '').replace(/\//g, '-');
 
 /** The files a page downloads to open: the entry, its static imports (each once) and their css. */

@@ -1,8 +1,7 @@
 // @ts-check
-/* writing-edit.js — the Write Your Work editor's page, in the DOM (W4;
-   docs/plans/student-writing-plan.md, "The student: Write Your Work").
+/* writing-edit.ts — the Write Your Work editor's page, in the DOM (W4).
 
-   The model owns the document (shared/writing-model.js and its rule). The
+   The model owns the document (shared/writing-model.ts and its rule). The
    browser's own editing is used for what it does well (typing, Bold,
    Italic, Underline, a heading, a list), and after every change to the
    page's shape (a heading, a list, a table, Tab, a paste) the page is
@@ -208,7 +207,7 @@ export const WritingEdit = (function () {
    * Whether the caret's text is bold, italic or underlined.
    **/
   function marked(sheet: HTMLElement, mark: string) {
-    const X = window.WritingMarkEdit; // Superscript and Subscript (s/writing-marks-edit.js)
+    const X = window.WritingMarkEdit; // Superscript and Subscript (s/writing-marks-edit.ts)
     if (X && X.has(mark)) return X.marked(sheet, mark);
     try {
       return !!sheet.ownerDocument.queryCommandState(mark === 'b' ? 'bold' : mark === 'i' ? 'italic' : 'underline');

@@ -1,6 +1,6 @@
 /**
- * Writing marks (W1 of docs/plans/audio-submissions-plan.md): highlight, superscript and subscript in the
- * writing's rule (shared/writing-marks-rule.ts and its hooks in writing-rule.js, writing-html.js and the paste
+ * Writing marks: highlight, superscript and subscript in the
+ * writing's rule (shared/writing-marks-rule.ts and its hooks in writing-rule.ts, writing-html.ts and the paste
  * cleaner), the editor's change to a selection (s/writing-marks-edit.ts markRange), Word's highlights and
  * superscripts, and Word equations as one line of text (shared/word-equations.ts).
  *
@@ -328,8 +328,8 @@ describe('Word equations as one line (WordEquations)', () => {
   });
 });
 
-/* The database's rule with 2026120105_writing_marks.sql applied, written down: migrations/local-test/writing_marks.py
-   checks the same cases against PostgreSQL 17. With the flag off the browser refuses the good ones, as live does
+/* The database's rule with 2026120105_writing_marks.sql applied, written down. With the flag off the browser refuses
+   the good ones, as live does
    before the file. */
 describe('the fixture’s marks, as the database answers them', () => {
   const FIX = JSON.parse(readFileSync(new URL('./fixtures/writing-rule.json', import.meta.url), 'utf-8')).marks;

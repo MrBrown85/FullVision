@@ -1,9 +1,9 @@
 // @ts-check
-/* send-ways.js — the ways in on Check and Send follow the teacher's five ticks (docs/status/
+/* send-ways.ts — the ways in on Check and Send follow the teacher's five ticks (docs/status/
    student-work-card.md, slice P1): Photos, Files, Text Editor, Recording, Link.
 
    The student page's read (`work`, student_submit.work) carries each piece's `takes: { photos, files, writing,
-   recording, link }` (migration 2026120205); shared/student-view.js keeps it on the piece as `send.kinds`. A read
+   recording, link }` (migration 2026120205); shared/student-view.ts keeps it on the piece as `send.kinds`. A read
    without it (an older server, Demo Mode's sample, an old cached page) gives no kinds, and every way in is
    decided exactly as before: Photos and Text Editor on, Files from students_send, Recording and Link from the
    recording list.
@@ -12,8 +12,8 @@
    - Files: PDFs in Choose File (`from: 'pdf'`).
    - Text Editor: Write in FullVision, and everything Word: a .docx as writing with its pictures as pages, the Word file
      kept for the teacher, a .doc or Pages file sent as it is, and that flow's Send a PDF and Choose PDF
-     (every page of it `from: 'word'`; s/send-word*.js, s/send-kept.js). With Text Editor off, no Word file at all.
-   - Recording: Record Here's block (s/rec.js), drawn from the tick without waiting for the recording list, with
+     (every page of it `from: 'word'`; s/send-word*.js, s/send-kept.ts). With Text Editor off, no Word file at all.
+   - Recording: Record Here's block (s/rec.ts), drawn from the tick without waiting for the recording list, with
      Choose Audio File and, with Link, its own Add Link. Choose File that would take only audio is left
      out beside it.
    - Link without Recording: Add Link here.
@@ -25,7 +25,7 @@
      there as the student would see them, but greyed and not pressable (nothing is sent from a preview).
 
    What the page does when the ticks change while it is open (kind_off, pages the piece no longer takes) is
-   s/send-ways-held.js. Loaded before s/send.js on the student page and in the teacher app, so both draw a piece
+   s/send-ways-held.ts. Loaded before s/send.ts on the student page and in the teacher app, so both draw a piece
    through these same functions. */
 import { esc } from '../shared/html.ts';
 import type { StudentPageState } from './student.ts';
@@ -106,7 +106,7 @@ export const SendWays = (function () {
   }
 
   /** The kind a page needs, by where it came from. A page that does not say needs Photos or Files, as the server
-      takes it. @param f a page's `from` (s/send.js) */
+      takes it. @param f a page's `from` (s/send.ts) */
   function needs(f: string | undefined) {
     if (f === 'pdf') return ['files'];
     if (f === 'word') return ['writing'];
@@ -131,7 +131,7 @@ export const SendWays = (function () {
   }
 
   /** The `from` of pages made from a chosen file: PhotoShrink's kind, or 'word' when the file was chosen inside the
-      Word flow (Send a PDF, Choose PDF: s/send-word-view.js marks those choosers, and the change below
+      Word flow (Send a PDF, Choose PDF: s/send-word-view.ts marks those choosers, and the change below
       marks each file as it is chosen, so the mark goes with the file however long it takes to read).
      */
   function pageFrom(file: File | null | undefined, kind: string) {
@@ -144,7 +144,7 @@ export const SendWays = (function () {
   }
 
   /** Whether the piece takes a recording, for this page: the tick when the read carries it, else the recording
-      list (s/rec.js).*/
+      list (s/rec.ts).*/
   function recording(p: SvPiece) {
     const R = window.RecStudent;
     if (!R || !R.on()) return false;
@@ -155,9 +155,9 @@ export const SendWays = (function () {
   function accept(p: SvPiece) {
     const w = window;
     const own = [takes(p, 'photos') ? 'image/*' : '', takes(p, 'files') ? 'application/pdf' : ''].filter(Boolean);
-    const word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.js)
-    const audio = w.RecFile && recording(p) ? ',audio/*' : ''; // a piece that takes a recording (s/rec-file.js)
-    const alone = w.SendKept ? w.SendKept.accept(p) : ''; // PowerPoint, Excel, Keynote, Numbers (s/send-kept.js)
+    const word = w.SendWord ? w.SendWord.accept(p) : ''; // where Text Editor is ticked (s/send-word.ts)
+    const audio = w.RecFile && recording(p) ? ',audio/*' : ''; // a piece that takes a recording (s/rec-file.ts)
+    const alone = w.SendKept ? w.SendKept.accept(p) : ''; // PowerPoint, Excel, Keynote, Numbers (s/send-kept.ts)
     return (own.join(',') + word + alone + audio).replace(/^,/, '');
   }
 
@@ -168,7 +168,7 @@ export const SendWays = (function () {
     return '<button type="button" class="sp-btn ' + cls + ' sp-ways-shown" disabled>' + icon + esc(label) + '</button>';
   }
 
-  /** Record Here, in Preview as Student only: the student page draws its own block (s/rec.js).*/
+  /** Record Here, in Preview as Student only: the student page draws its own block (s/rec.ts).*/
   function previewRecHtml(p: SvPiece) {
     const R = window.RecStudent;
     return !R && S && S.preview && takes(p, 'recording') && kinds(p)
@@ -214,7 +214,7 @@ export const SendWays = (function () {
 
   /**
    * The ways in, before any page is chosen.
-   *@param pick s/send.js's file chooser button
+   *@param pick s/send.ts's file chooser button
    */
   function startHtml(send: StudentSendJob, p: SvPiece, pick: Function) {
     const w = window;
@@ -262,7 +262,7 @@ export const SendWays = (function () {
 
   StudentPage.addScreens({
     file: 'send-ways',
-    // Files chosen inside the Word flow (data-from="word") are marked so, each file, before s/send.js reads them.
+    // Files chosen inside the Word flow (data-from="word") are marked so, each file, before s/send.ts reads them.
     change: function (el: HTMLInputElement | null | undefined) {
       const from = el && el.getAttribute ? el.getAttribute('data-from') : '';
       Array.prototype.forEach.call((from && el!.files) || [], function (f: File) {

@@ -1,7 +1,7 @@
 /**
  * Work that is in another class too, where the copy has Max Points of its own. A change from Points to another scoring is
  * made there as well, so both classes are graded the same way; a change to Max Points alone leaves the copy's own. Both are
- * what the old app did (teacher/assessment-copy.ts, planLinkedEdit).
+ * what the old app did.
  */
 import { beforeAll, expect, it } from 'vitest';
 import { openOnDoor } from './helpers/class-on-door.js';

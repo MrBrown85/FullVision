@@ -1,16 +1,15 @@
 /**
  * The teacher-cards edge function with a stand-in database, for the tests
- * of the teacher's side of student cards (S3-W1): tests/student-cards.test.js
- * and the browser tests through e2e/student-card-fake.js.
+ * of the teacher's side of student cards: the browser tests through e2e/student-card-fake.js.
  *
  * The handler is the real one (supabase/functions/teacher-cards/handler.ts)
  * with a made-up key (tests/helpers/card-key-fake.js) over the stand-in for
- * the database after S3-M1 (tests/helpers/fake-card-database.js), which
+ * the database (tests/helpers/fake-card-database.js), which
  * stores tags and never a code. Only Supabase Auth is replaced: the token
  * the app sends stands for the one teacher, and a well-shaped stand-in
  * token is handed on to the handler in its place.
  *
- * `cardsListed()` is list_student_cards as it answers after S3-M1: no
+ * `cardsListed()` is list_student_cards as it answers: no
  * code, no password; seq, has_password and needs_new. `markPrinted(ids)`
  * is mark_student_cards_printed.
  *

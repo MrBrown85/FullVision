@@ -1,11 +1,11 @@
 // @ts-check
-/* A tab left open across a release (docs/plans/vite-plan.md, "The Service Worker").
+/* A tab left open across a release.
 
    On the Vite build a screen loaded on demand is a file named after its contents, and a new release drops the old
    names. A tab still running the old release then asks for a file that is gone: the import() fails, and Vite's loader
    says so with `vite:preloadError`. It says the same when the connection failed, so this file first asks the site for
    the page again. Only when that page no longer names this page's entry file is the release gone, and then it says
-   `fv:release-gone` on window. The teacher's pages take it from there (shared/auto-update.js, which knows the
+   `fv:release-gone` on window. The teacher's pages take it from there (shared/auto-update.ts, which knows the
    outbox). Nobody does on the student page, which has no worker and no outbox: it reloads here, unless something is
    being typed. The reload brings the new release, whose page names its own entry, so one failure never asks twice.
 

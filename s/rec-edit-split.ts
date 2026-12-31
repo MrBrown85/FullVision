@@ -1,7 +1,7 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecEditState } from './rec-edit.ts';
-/* rec-edit-split.js — saving Edit a Part with Done (s/rec-edit.js): the part's
+/* rec-edit-split.ts — saving Edit a Part with Done (s/rec-edit.ts): the part's
    new kept ranges through RecData.updatePart, and when a Split was asked for,
    the split itself through RecData.splitPart.
 

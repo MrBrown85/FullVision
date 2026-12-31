@@ -1,6 +1,5 @@
 // @ts-check
-/* The questionnaire on the student page (docs/STUDENT-VOICE-PLAN.md, PR 7;
-   canvas screens 2–5): Is This You, one page per part (the questionnaire,
+/* The questionnaire on the student page (canvas screens 2–5): Is This You, one page per part (the questionnaire,
    then its Goal Check-In), and Sent. Moved out of student.js, which holds
    the code box, the identity check, the edge function and drafts, and loads
    first. This file adds its screens with StudentPage.addScreens. */
@@ -25,7 +24,7 @@ import { onlyText } from '../shared/plain-values.ts';
   const clearDraft = StudentPage.clearDraft;
   const paint = StudentPage.paint;
   const grow = StudentPage.grow;
-  // A teacher-built reflection's questions and the new kinds (s/question-kinds.js); a copy of
+  // A teacher-built reflection's questions and the new kinds (s/question-kinds.ts); a copy of
   // index.html from before it draws the ready-made reflections as it always did.
   const Kinds: typeof StudentQuestionKinds | null =
     typeof StudentQuestionKinds !== 'undefined' ? StudentQuestionKinds : null;
@@ -33,7 +32,7 @@ import { onlyText } from '../shared/plain-values.ts';
   const PREVIEW_KEY = 'fv-reflect-preview';
 
   // The page's state and its #app: student.js's own, handed over by share.
-  // Both are set by share() in s/student.js at page start, before any use.
+  // Both are set by share() in s/student.ts at page start, before any use.
   let S: StudentPageState;
   let root: HTMLElement;
 
@@ -154,7 +153,7 @@ import { onlyText } from '../shared/plain-values.ts';
     return false;
   }
 
-  // Answered in full: a likert needs every statement (s/question-kinds.js); the rest as isAnswered.
+  // Answered in full: a likert needs every statement (s/question-kinds.ts); the rest as isAnswered.
   function isComplete(q: SqQuestion, v: SqAnswer): boolean {
     return Kinds && isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
   }
@@ -168,7 +167,7 @@ import { onlyText } from '../shared/plain-values.ts';
   }
 
   /* A teacher-built reflection's choice answers as the questions are now
-     (s/question-kinds.js choiceKept): a draft kept before a choice was
+     (s/question-kinds.ts choiceKept): a draft kept before a choice was
      renamed or removed loses the old text, so what is shown, counted and
      sent agree. The ready-made reflections' choices are left as they are. */
   function tidyChoices(state: StudentPageState) {
@@ -922,8 +921,8 @@ import { onlyText } from '../shared/plain-values.ts';
     return Promise.resolve();
   }
 
-  /* Opened from a real card's page (S4-F4): `answer` through the card's
-     session (app.js's askClass), once. There is no token to renew, so no
+  /* Opened from a real card's page: `answer` through the card's
+     session (app.ts's askClass), once. There is no token to renew, so no
      second try: a refusal says why and the answers stay on screen.
      Answered already (`already_sent`) is as good as sent. */
   function sendFromCard(answers: Record<string, unknown>) {
@@ -1003,7 +1002,7 @@ import { onlyText } from '../shared/plain-values.ts';
     } else if (act === 'back') {
       S.message = '';
       if (S.part > 0) S.part -= 1;
-      // Opened from a card's page (S4-F4): the first part's Back goes back to that page, the draft kept first.
+      // Opened from a card's page: the first part's Back goes back to that page, the draft kept first.
       else if (S.back && (StudentPage as StudentPageFull).pageBack) {
         saveDraft();
         return (StudentPage as StudentPageFull).pageBack();
@@ -1193,7 +1192,7 @@ import { onlyText } from '../shared/plain-values.ts';
     else updateCount();
   }
 
-  /* ── Preview as a Student (docs/plans/reflect-plan.md) ─────── */
+  /* ── Preview as a Student ─────── */
 
   /* The teacher's builder leaves its draft under PREVIEW_KEY and opens
      #preview-reflection. It is read once and removed. A reflection in the
@@ -1277,7 +1276,7 @@ import { onlyText } from '../shared/plain-values.ts';
     description: 'A few questions about how the unit went. About 5 minutes.',
   };
 
-  /* Reflect's list (app.js's demoForms): the ready-made November
+  /* Reflect's list (app.ts's demoForms): the ready-made November
      Reflection, the teacher-built Unit 2 Exit Reflection, About Me sent,
      March coming up. `isoDay(offset)` is the device's day, offset. */
   function demoFormList(isoDay: (offset: number) => string) {

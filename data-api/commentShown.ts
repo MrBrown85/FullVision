@@ -1,12 +1,12 @@
-// A saved comment's words as today's page shows them (teacher/report-questionnaire.ts, _shownText). It changes some
+// A saved comment's words as today's page shows them. It changes some
 // before the teacher sees them, so the words as they are saved could send home a date that has passed.
 import { readToday } from './classObservations.ts';
 import { readTerms } from './classes.ts';
 import type { ClassId } from './ids.ts';
 import { parseLocalDate } from '../shared/names-and-dates.ts';
 
-/** Comments were saved as HTML once. A new line for each block, no tags. As plainComment
-    (teacher/report-questionnaire.ts), an emoji's code read wrongly too. */
+/** Comments were saved as HTML once. A new line for each block, no tags. As plainComment,
+    an emoji's code read wrongly too. */
 export function plainText(saved: string): string {
   if (!/<\/?(p|div|br|ul|ol|li|b|i|u|strong|em|span)\b[^>]*>/i.test(saved)) return saved;
   return saved

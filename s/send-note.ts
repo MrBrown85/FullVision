@@ -1,5 +1,5 @@
 // @ts-check
-/* Check and Send's own parts (s/send.js): the Note for Your Teacher, See the
+/* Check and Send's own parts (s/send.ts): the Note for Your Teacher, See the
    Assignment, and the draft kept when the student goes Back.
 
    The note. Students write a
@@ -19,7 +19,7 @@
    The draft. Back keeps the photos and the note of a send not yet started,
    one for each piece, in this tab's memory only: Hand In Work on that piece
    opens them again. A sign-out (Log Out, another card, another class) lets
-   them go with the rest of the student's sends (s/send.js, share). */
+   them go with the rest of the student's sends (s/send.ts, share). */
 import { esc } from '../shared/html.ts';
 
 export const SendNote = (function () {
@@ -64,7 +64,7 @@ export const SendNote = (function () {
 
   const PLAN_ARROW =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  /** Your Plan From Last Time and Did You Do It? (S10-F2), above the note. Moved here from s/send.js.
+  /** Your Plan From Last Time and Did You Do It?, above the note. Moved here from s/send.ts.
    **/
   function planAsk(send: StudentSendJob, p: SvPiece, FOLLOWED: Record<string, string>) {
     if (!p.plan || !p.plan.text) return '';
@@ -104,7 +104,7 @@ export const SendNote = (function () {
     const rubric = window.StudentRubric;
     const body =
       (p.description ? '<p class="sp-piece-about">' + esc(p.description) + '</p>' : '') +
-      // A handout opens from the Assignments list only: send.js keeps the draft first (send-handout).
+      // A handout opens from the Assignments list only: send.ts keeps the draft first (send-handout).
       (view && view.resourcesHtml
         ? view.resourcesHtml(p, false).replace(/data-act="handout"/g, 'data-act="send-handout"')
         : '') +
@@ -178,7 +178,7 @@ export const SendNote = (function () {
     }
     if (act !== 'send-handout') return false;
     // A handout under View Assignment: the draft kept, then the handout opened as from its card,
-    // before any redraw, so the page's own press (s/app.js, s/handouts.js) opens it. Its Back comes here again (above).
+    // before any redraw, so the page's own press (s/app.ts, s/handouts.ts) opens it. Its Back comes here again (above).
     keep(S.send);
     S.handoutFrom = {
       send: S.send,

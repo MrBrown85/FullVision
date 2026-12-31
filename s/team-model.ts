@@ -1,8 +1,8 @@
 // @ts-check
-/* team-model.js — Work Together on the student's page: the pure parts (docs/plans/audio-submissions-plan.md,
-   "The teams seam"; artboards 59, 60, 69, 70). The four code boxes, the plain sentences for every refusal, the
-   rows of the group, and which screen a group's state draws. No page, no data: s/team-view.js draws them and
-   s/team.js wires them. Behind the build flag workTogether (the callers check it). */
+/* team-model.ts — Work Together on the student's page: the pure parts (artboards 59, 60, 69, 70). The four code
+   boxes, the plain sentences for every refusal, the
+   rows of the group, and which screen a group's state draws. No page, no data: s/team-view.ts draws them and
+   s/team.ts wires them. Behind the build flag workTogether (the callers check it). */
 export type TeamRow = { id: string; name: string; badge: string; when: string; canRemove: boolean };
 
 export const TeamModel = (function () {

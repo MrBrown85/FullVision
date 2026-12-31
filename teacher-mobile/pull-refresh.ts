@@ -1,9 +1,9 @@
 // @ts-check
-/* pull-refresh.js — the phone app's pull to refresh, moved out of shell.js
+/* pull-refresh.ts — the phone app's pull to refresh, moved out of shell.ts
    as it was. On a list at its top, a pull brings the content down with the
    finger (with resistance) and grows the spinner; past the threshold a
    release reloads the class while the content waits, then it springs back.
-   Not on the card stack, which has its own gestures. shell.js starts it
+   Not on the card stack, which has its own gestures. shell.ts starts it
    with the reload to run (init). */
 export const MPullRefresh = (function () {
   'use strict';

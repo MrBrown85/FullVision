@@ -19,7 +19,7 @@ const MC = window.MComponents;
 
 /* ── Filter sheet ───────────────────────────────────────────── */
 
-/* The filter that applies as it is tapped (S7-F1): Status, Date,
+/* The filter that applies as it is tapped: Status, Date,
        Category and Module as short lists, a check on each row picked (not
        outlined capsules: Colin, 2026-11-25), Clear All
        and Done. Each tap changes the list under the sheet at once. */
@@ -119,7 +119,7 @@ export function doneFilterSheet() {
 export function openFilterSheet(cid: string) {
   MC.presentSheet(_renderLiveFilterSheet(cid));
 }
-/* ── Action dispatch from shell.js ──────────────────────────── */
+/* ── Action dispatch from shell.ts ──────────────────────────── */
 
 export function onFilterTogglePill(kind: PhoneFilterKind, value: string) {
   const list = ListState._filters[kind];

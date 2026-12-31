@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-icons.js — the line icons the editing, file, link and wide-screen parts of
-   the recording screens add to s/rec-ui.js's set (artboards 31, 10, 51, 52). The
+/* rec-icons.ts — the line icons the editing, file, link and wide-screen parts of
+   the recording screens add to s/rec-ui.ts's set (artboards 31, 10, 51, 52). The
    same drawing as RecUi.icon (24 px grid, round caps, strokes follow the text
    colour); a name RecUi already has is drawn by RecUi. */
 import { esc } from '../shared/html.ts';

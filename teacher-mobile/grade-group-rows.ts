@@ -1,6 +1,6 @@
 // @ts-check
-/* grade-group-rows.js — the phone grader on a pair or group piece whose rows are graded two ways (G4 of
-   docs/plans/graded-for-plan.md; docs/decisions/2026-12-02-group-rows-and-student-rows.md; Colin approved the
+/* grade-group-rows.ts — the phone grader on a pair or group piece whose rows are graded two ways
+   (docs/decisions/topics/assignments-and-grader.md; Colin approved the
    board Dec 2). The card has a part headed The Group with the group's rows, marked once and copied to every
    member, then a part per member, headed by their name and the grade the piece gives them (layer/grades/),
    with the rows graded for each student and the rows they are marked on their own for. A group row's ⋯ has
@@ -8,8 +8,8 @@
    which asks first
    when a mark would move and offers Undo. A piece with neither key looks as it always has.
 
-   Also here, moved from tab-grade.js: Grade Separately and Back to Group Grade for a whole member, and why
-   Missing and Excused can't be picked. tab-grade.js draws the rows (configure) and calls in. */
+   Also here, moved from tab-grade.ts: Grade Separately and Back to Group Grade for a whole member, and why
+   Missing and Excused can't be picked. tab-grade.ts draws the rows (configure) and calls in. */
 import type { Assessment } from '../data-api/assessments.ts';
 import type { CompetencyRow } from '../data-api/byCompetency.ts';
 import { readCellShown, readKeptText } from '../data-api/grades.ts';
@@ -109,7 +109,7 @@ export const MGroupRows = (function () {
   function _overall(cell: Cell) {
     const shown = readCellShown(cell.classId, cell.studentId, cell.assessmentId);
     if (shown.kind === 'missing' || shown.kind === 'excused') {
-      // A score kept under Missing or Excused follows it (teacher/held-score.js).
+      // A score kept under Missing or Excused follows it.
       const held = readKeptText(cell.classId, cell.studentId, cell.assessmentId);
       return { text: (shown.kind === 'missing' ? 'Missing' : 'Excused') + (held ? ' \u00b7 ' + held : ''), tone: '' };
     }

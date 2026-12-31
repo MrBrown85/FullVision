@@ -1,12 +1,11 @@
 // @ts-check
-/* writing.js — Write Your Work, the student's editor (W4;
-   docs/plans/student-writing-plan.md, "The student: Write Your Work").
-   Behind the build flag studentWriting (shared/build-flags.js) until W9.
+/* writing.ts — Write Your Work, the student's editor (W4).
+   Behind the build flag studentWriting (shared/build-flags.ts) until W9.
 
    The editor fills the screen: ‹ back and the piece's title, a quiet Saved
    at the right; one toolbar (Bold, Italic, Underline | Heading, Smaller
    Heading | Bulleted List, Numbered List | Table); the page under it as a
-   white sheet. writing-edit.js keeps the page in the rule's shape.
+   white sheet. writing-edit.ts keeps the page in the rule's shape.
 
    Saved is the only status: Saving… while a save is out, Saved after, Not
    Saved when the connection is gone (it keeps trying). A draft is saved
@@ -316,7 +315,7 @@ import { writingIsOn } from '../shared/page-helpers.ts';
         });
       }
     });
-    // Done: before app.js signs out and the editor empties (a capturing listener runs ahead of the page's own).
+    // Done: before app.ts signs out and the editor empties (a capturing listener runs ahead of the page's own).
     document.addEventListener(
       'click',
       function (e) {

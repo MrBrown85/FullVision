@@ -16,7 +16,7 @@ import { ratingOf } from './habits.ts';
 import { isNoteSettled, TOO_ALIKE } from './notes.ts';
 
 const NEXT_STEPS = ['nextStep', 'goWords', 'home'];
-/** An IE comment's plan is its next step (docs/decisions/2026-12-24-an-ie-plan-is-the-next-step.md). */
+/** An IE comment's plan is its next step (docs/decisions/topics/reports-and-comments.md). */
 const IE_NEXT_STEPS = ['iePlan'];
 
 /** Each student's classmate with five or more of the same sentences, by first name. */

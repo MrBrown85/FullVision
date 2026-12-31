@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-scale.js — a rubric's own level columns (2026-11-19).
+/* rubric-scale.ts — a rubric's own level columns (2026-11-19).
  *
  * A rubric has the four FullVision levels unless it has columns of its
  * own: rubric.scale, 2 to 6 of them, low to high, each
@@ -16,10 +16,10 @@
  * the stored pair with fromStored (the nearest column, ties to the lower).
  *
  * A level above Extending counts as Extending, stored as 4 with +1, and one below Emerging as Emerging, 1 with −1, so
- * scores given before it stay where they are (docs/decisions/2026-12-25-a-level-above-extending.md).
+ * scores given before it stay where they are (docs/decisions/topics/grades.md).
  *
  * Plain functions over plain data, no DOM. Loaded by the teacher app, the
- * phone and the student page (which loads neither constants.js nor
+ * phone and the student page (which loads neither constants.ts nor
  * calc.js), so it depends on nothing.
  */
 import { ENGLISH_COURSE_TAGS } from './english-courses.ts';

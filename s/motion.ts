@@ -1,23 +1,23 @@
 // @ts-check
-/* motion.js — the student page moves like the apps students already know
+/* motion.ts — the student page moves like the apps students already know
    (Colin, Dec 4 2026: "there needs to be animations on the student app. it's
    really sudden." … "i want slides on the actual screen, like it's a real app
    that they already know how to use … like instagram or snapchat").
 
-   The page draws its whole screen again on every change (s/student.js,
+   The page draws its whole screen again on every change (s/student.ts,
    paint). This file wraps paint and, when what is shown has moved, plays the
    move over the screen already drawn:
      - a tab:      the page slides sideways to the tab's page (280 ms), the
                    way the tab lies in the bar (left or right);
      - a segment:  To Do and Coming Up, the list under the switch slides the
-                   same way (280 ms; the lit segment glides, shared/seg-glide.js);
+                   same way (280 ms; the lit segment glides, shared/seg-glide.ts);
      - a screen opened from a card (Check and Hand In, Write in FullVision, a quiz,
                    a recording, Your Feedback and the rest): it slides in from
                    the right over the page (220 ms); Back slides it out again;
      - a sheet:    it rises from the bottom and its scrim fades in (220 ms).
-   What moves are copies (s/motion-ghost.js): of the screen leaving and of the one coming, drawn in a closed shadow
+   What moves are copies (s/motion-ghost.ts): of the screen leaving and of the one coming, drawn in a closed shadow
    root, inert and hidden from screen readers and tests, and removed when the move ends. The new screen is the real
-   one from the first frame, in its own place: unseen while its copy moves (as shared/open-glide.js does the grader),
+   one from the first frame, in its own place: unseen while its copy moves,
    it takes taps, focus and typing at once and never moves under a finger or a measure, so nothing waits on an
    animation. Each move is an ordinary Element.animate (shared/motion-safety.js finishes it if the page's clock
    stalls). With Reduce Motion nothing slides: the screen leaving fades out and the one coming fades in, over 150 ms,
@@ -25,7 +25,7 @@
 
    Which screen is "deeper" is read from the page's state, not from what a
    screen holds: a screen not seen since the list is opened over it, one
-   already passed on the way is gone back to (`stack`). s/motion-swipe.js
+   already passed on the way is gone back to (`stack`). s/motion-swipe.ts
    moves the page with the finger and hands its place over (`fromDrag`). */
 
 export const StudentMotion = (function () {
@@ -37,7 +37,7 @@ export const StudentMotion = (function () {
   const FADE_MS = 150; // Reduce Motion: --motion-fast
   const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease: no overshoot
   const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)'; // a screen leaving speeds up as it goes
-  // What is open over the list on the Assignments screen (s/student.js, overList), in the order it opens.
+  // What is open over the list on the Assignments screen (s/student.ts, overList), in the order it opens.
   const OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
   // Card and sign-in screens: they change in place.
   const STILL = /^(card|loading$|signedout$|message$|notme$|unreached$|$)/;
@@ -66,7 +66,7 @@ export const StudentMotion = (function () {
   let last: { screen: string; layer: string; tab: string; segment: string; page: boolean } | null = null;
   let stack: string[] = [];
   let run: MotionRun | null = null;
-  // A swipe let go past the line (s/motion-swipe.js): the slide goes on from where the finger left it.
+  // A swipe let go past the line (s/motion-swipe.ts): the slide goes on from where the finger left it.
   const drag = { dx: 0 };
   let sheets: string[] = [];
   const G = window.StudentGhost;
@@ -76,7 +76,7 @@ export const StudentMotion = (function () {
     return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
-  /** The page can play a move: a slide, or with Reduce Motion a fade. A finger moves the page (s/motion-swipe.js)
+  /** The page can play a move: a slide, or with Reduce Motion a fade. A finger moves the page (s/motion-swipe.ts)
    * only when `fade` is not given: not with Reduce Motion.*/
   function motionOK(fade?: boolean): boolean {
     try {
@@ -94,7 +94,7 @@ export const StudentMotion = (function () {
     const over =
       screen === 'assignments'
         ? OVER.filter(function (k) {
-            // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.js).
+            // Your Work under Your Feedback's switch is a half of that screen, not a screen over it (s/fb-rubric.ts).
             return (
               !!s![k] && !(k === 'work' && s!.work === s!.feedback && window.FbRubric && FbRubric.drewTabs(s!.work))
             );
@@ -266,7 +266,7 @@ export const StudentMotion = (function () {
     }, done);
   }
 
-  /** The copy coming stays over its screen when the page scrolls under it (s/student.js puts a tab's page at its
+  /** The copy coming stays over its screen when the page scrolls under it (s/student.ts puts a tab's page at its
    * top after the draw).*/
   function follow(come: HTMLElement | null) {
     if (!come) return;
@@ -388,7 +388,7 @@ export const StudentMotion = (function () {
   return {
     motionOK: motionOK,
     end: end,
-    // s/motion-swipe.js: a swipe let go past the line goes on from here (px, + is right).
+    // s/motion-swipe.ts: a swipe let go past the line goes on from here (px, + is right).
     fromDrag: function (dx: number) {
       drag.dx = dx;
     },

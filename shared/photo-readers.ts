@@ -1,7 +1,7 @@
 // @ts-check
-/* shared/photo-readers.js — what reads a file the browser cannot draw itself
+/* shared/photo-readers.ts — what reads a file the browser cannot draw itself
  *
- * shared/photo-shrink.js takes its PDF reader as a seam (openPdf). This file
+ * shared/photo-shrink.ts takes its PDF reader as a seam (openPdf). This file
  * is that reader, backed by Mozilla's pdf.js in vendor/pdfjs/ (see its
  * README for the version). The library is fetched the first time a PDF is
  * opened, never on page load: a page that loads this file and opens no PDF
@@ -214,7 +214,7 @@ export const PhotoReaders = (function () {
       });
   }
 
-  /* The seam photo-shrink.js asks for. */
+  /* The seam photo-shrink.ts asks for. */
   function openPdf(blob: { arrayBuffer?: () => Promise<ArrayBuffer> }, opts: { longSide?: number } | null) {
     const longSide = (opts && opts.longSide) || LONG_SIDE;
     return library().then(function (lib) {

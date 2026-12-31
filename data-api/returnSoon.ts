@@ -1,5 +1,5 @@
-// A Return pressed on one student's or group's own block: it goes six seconds later, unless it is undone first
-// (teacher/assign-block-return.ts). Another one, or `returnNow`, sends it at once. Closing the page sends nothing, and the
+// A Return pressed on one student's or group's own block: it goes six seconds later, unless it is undone first.
+// Another one, or `returnNow`, sends it at once. Closing the page sends nothing, and the
 // grade stays a draft.
 import { may } from './access.ts';
 import { kept, noteChoice } from './changes.ts';

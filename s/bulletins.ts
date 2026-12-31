@@ -1,13 +1,13 @@
 // @ts-check
 /* Bulletins on the student's page (docs/plans/bulletins-plan.md, slice B1d):
-   the screen. s/bulletins-view.js draws the tab; this file asks the server,
+   the screen. s/bulletins-view.ts draws the tab; this file asks the server,
    keeps what it answered, and sends the student's two writes, Seen and a
    reaction. Everything here is behind the build switch `bulletins`
-   (shared/build-flags.js): with it off nothing here asks, keeps, watches or
+   (shared/build-flags.ts): with it off nothing here asks, keeps, watches or
    draws anything, and the page is the three tabs it was.
 
    The routes (supabase/functions/student-submit/bulletin-routes.ts; the
-   contract is migrations/local-test/bulletins-contract.md, "For B1b"), each
+   contract is bulletins-contract.md (git tag before-lean), "For B1b"), each
    through SP.askClass, which adds the device's session:
      bulletins       { ok, bulletins: [...], new: [ { enrollment_id, count } ] }
      bulletin-seen   { bulletin_ids } -> { ok, seen }
@@ -19,7 +19,7 @@
    server writes its own offset).
 
    When it asks `bulletins` (the plan, "How it is built"): with `page` when
-   a class opens (s/app.js openPage, bulletinsWith), waited for one second
+   a class opens (s/app.ts openPage, bulletinsWith), waited for one second
    at most; when the Bulletins tab is pressed and what is here is over 20
    seconds old (Reflect's rule); when the student comes back to this browser
    tab while Bulletins shows; and every 30 seconds while Bulletins is the tab
@@ -32,7 +32,7 @@
    no answer) leaves the page with no Bulletins tab. A refusal that says the
    session or the class is over is the page's own (SP.sessionRefused).
 
-   Seen is s/seen-watch.js's rule, the one returned work uses: a bulletin the
+   Seen is s/seen-watch.ts's rule, the one returned work uses: a bulletin the
    server said this student has not seen (seen_at null), on screen in a tab
    someone is looking at, for a moment; sent once, never empty, never on a
    timer, never from the preview (which does not load this file) nor in
@@ -48,7 +48,7 @@ import { hasKey } from '../shared/plain-values.ts';
 
 (function () {
   'use strict';
-  /* In bulletins-demo.js (moved 2026-12-06). */
+  /* In bulletins-demo.ts (moved 2026-12-06). */
   const demoAnswer = StudentBulletinsDemo.demoAnswer;
   const demoFile = StudentBulletinsDemo.demoFile;
   StudentBulletinsDemo.configure({ has: hasKey });
@@ -319,7 +319,7 @@ import { hasKey } from '../shared/plain-values.ts';
 
   /* ── The page drawn again ──────────────────────────────────── */
 
-  // Drawn again where the student is (s/app.js keeps the keyboard's place), never under an open sheet.
+  // Drawn again where the student is (s/app.ts keeps the keyboard's place), never under an open sheet.
   function redraw() {
     if (!S || S.settings || S.logout || SP.later(redraw)) return;
     SP.repaintPage();
@@ -691,7 +691,7 @@ import { hasKey } from '../shared/plain-values.ts';
 
   /* ── A link ────────────────────────────────────────────────── */
 
-  /* The card asks before anything opens (shared/website-ask.js), over the
+  /* The card asks before anything opens (shared/website-ask.ts), over the
      page, wholly above or wholly below the card that was tapped (where there
      is room; the larger side when neither has), so Open Website is never
      under the finger that opened the question (StudentBulletinsView.placeAsk). */
@@ -717,7 +717,7 @@ import { hasKey } from '../shared/plain-values.ts';
 
   /* ── The page's hooks ──────────────────────────────────────── */
 
-  /* s/app.js openPage: `bulletins` asked beside `page`, and the page's first
+  /* s/app.ts openPage: `bulletins` asked beside `page`, and the page's first
      draw waits for it one second at most after `page` has answered. Off,
      the page's own ask is handed back as it came. */
   SP.bulletinsWith = function (mine, pageAsked) {
@@ -749,24 +749,24 @@ import { hasKey } from '../shared/plain-values.ts';
   };
 
   /* The opening rule (the plan's, and the board's C1 and C3). Asked once, by
-     s/app.js, when a class is opened afresh, before its first draw: a class
+     s/app.ts, when a class is opened afresh, before its first draw: a class
      with a bulletin opens on Bulletins; a class with none, or whose answer
      has not come (or never will), on Assignments exactly as before. An
      answer that comes after this never moves the tab: the student may
      already be touching the page. Coming back to an open class keeps the tab
-     (app.js never asks again then). */
+     (app.ts never asks again then). */
   SP.openingTab = function (student) {
     if (!on() || !B || B.student !== student) return 'assignments';
     B.decided = true;
     return B.state === 'ok' && B.list.length ? 'bulletins' : 'assignments';
   };
 
-  // s/app.js, once the class's page is drawn: Bulletins opens at the top.
+  // s/app.ts, once the class's page is drawn: Bulletins opens at the top.
   SP.bulletinsPlace = function () {
     if (showing()) place();
   };
 
-  // What s/bulletins-view.js draws from (s/assignments.js puts it on the view), or null: no tab.
+  // What s/bulletins-view.ts draws from (s/assignments.ts puts it on the view), or null: no tab.
   SP.bulletinsOf = function (state) {
     if (!on() || !state || !state.page || !B || B.student !== state.page.student.id || B.state !== 'ok') return null;
     const drawn = B.drawn;
@@ -794,14 +794,14 @@ import { hasKey } from '../shared/plain-values.ts';
   function onClick(act: string, el: Element) {
     if (!S) return;
     /* Sign Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
-       s/app.js openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
+       s/app.ts openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
     if (act === 'card-done') return forgetAll();
     if (!on()) return;
     if (act === 'bulletin-link') return askLink(el);
     if (act === 'bulletin-react') return react(el);
     if (act === 'bulletin-pin-done') return pinDone(el);
     if (act === 'tab' && showing()) {
-      // Bulletins pressed (app.js has drawn it): asked again when what is here is old; opened at the New line.
+      // Bulletins pressed (app.ts has drawn it): asked again when what is here is old; opened at the New line.
       if (Date.now() - B.at >= FRESH_MS && !S.demo) read(B.student);
       place();
     }

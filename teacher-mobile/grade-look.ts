@@ -1,12 +1,11 @@
 // @ts-check
-/* grade-look.js — the phone grader's frame: who is on screen in the top bar,
+/* grade-look.ts — the phone grader's frame: who is on screen in the top bar,
    the class list behind that name (hold a name to peek at the paper), the ⋯
    sheet, a status's chip and its Undo, the return held seven seconds for
    Undo, All Caught Up, and the
-   comment a teacher last wrote on a criterion waiting as a suggestion
-   (docs/status/phone-new-look.md).
+   comment a teacher last wrote on a criterion waiting as a suggestion.
 
-   tab-grade.js draws the screen and asks this file for those pieces as it
+   tab-grade.ts draws the screen and asks this file for those pieces as it
    does; the taps on them are heard here. */
 import type { Student } from '../data-api/students.ts';
 import { _statusCode } from './grade-card-rows.ts';
@@ -378,7 +377,7 @@ export const MGradeLook = (function () {
   }
 
   // Leaving the app sends a held return first ("Yes, send it", Colin,
-  // Nov 24). Leaving the grading screen does too: shell.js calls flush.
+  // Nov 24). Leaving the grading screen does too: shell.ts calls flush.
   if (W.addEventListener) W.addEventListener('pagehide', flush);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) flush();
@@ -415,7 +414,7 @@ export const MGradeLook = (function () {
     if (action === 'm-grade-next-piece') return W.MGrade.gradeNextPiece(target.getAttribute('data-aid')!);
     if (action === 'm-grade-suggest') return W.MGrade.useSuggestion(target as HTMLElement);
     // A choice made in the ⋯ sheet or the class list is done: the sheet goes,
-    // and shell.js acts on the tap as it does on the card's own.
+    // and shell.ts acts on the tap as it does on the card's own.
     if (
       (action === 'm-grade-view' || action === 'm-grade-status' || action === 'm-grade-jump') &&
       target.closest('.m-more-sheet, .m-roster')

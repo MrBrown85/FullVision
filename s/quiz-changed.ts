@@ -1,6 +1,6 @@
 // @ts-check
 /* A question the teacher changed while the student writes (Quiz Answers Board, Stage 3, artboard PhoneChanged;
-   docs/decisions/2026-12-09-quiz-changed-while-writing.md).
+   docs/decisions/topics/quizzes.md).
 
    The server counts what the student sees of each question (its version, migrations/2026120901) and keeps with each
    answer the version the page showed when it was given. The `quiz` route sends `versions` (each question's, by id)
@@ -18,7 +18,7 @@
    changed in place, never the one being typed in (that one waits until focus leaves it), with no repaint, no scroll
    and nothing else said. A question the teacher added or took off is left to the next open, as before.
 
-   Demo Mode: s/quiz-changed-demo.js keeps the sample's versions as the server does, and the demo teacher changes a
+   Demo Mode: s/quiz-changed-demo.ts keeps the sample's versions as the server does, and the demo teacher changes a
    question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
 
    Behind the build switch quizBlocks (Stage 3). The key never comes this way: a key change moves no version. */
@@ -86,7 +86,7 @@ export const StudentQuizChanged = (function () {
     return '[data-qbox="' + String(id).replace(/["\\]/g, '') + '"]';
   }
 
-  /** The page's own ask and checks, once (s/quiz.js).*/
+  /** The page's own ask and checks, once (s/quiz.ts).*/
   function use(e: typeof env) {
     env = e;
   }
@@ -105,13 +105,13 @@ export const StudentQuizChanged = (function () {
   function is(changed: Record<string, true> | undefined, qu: { id: string }) {
     return on() && !!changed && changed[qu.id] === true;
   }
-  /** Where Answered stands on a card (s/quiz-view.js): "Changed" for a changed question.
+  /** Where Answered stands on a card (s/quiz-view.ts): "Changed" for a changed question.
    **/
   function head(changed: Record<string, true> | undefined, qu: { id: string }, done: boolean) {
     if (is(changed, qu)) return CHIP;
     return '<span class="sp-quiz-st" aria-live="off">' + (done ? 'Answered' : 'Not Answered') + '</span>';
   }
-  /** A card's body with its picture under the question's words (s/quiz-picture.js) and, on a changed question, the
+  /** A card's body with its picture under the question's words (s/quiz-picture.ts) and, on a changed question, the
    * note just under the words: every kind's card starts with them in an element of class sp-q, whose text is escaped.
    **/
   function body(changed: Record<string, true> | undefined, qu: QzQuestion, html: string) {

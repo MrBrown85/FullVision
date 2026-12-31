@@ -100,7 +100,7 @@ export function _renderStudentCard(cid: string, piece: Assessment, unit: PhoneGr
   // From Paper (the board "Add Work for a Student").
   const notInCard = MGradePhotos.notInCard(cid, piece, unit.st, unit);
   const chips = _chipsHtml(cid, piece.id, unit);
-  // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.js).
+  // A group's card whose piece has rows graded for each student: its parts (grade-group-rows.ts).
   const marks = MGroupRows.marks(cid, unit.st, piece, unit, _marksHtml(cell, piece, unit, notInCard));
   // The paper, then the marks, each a card; chips ride on the first.
   const status = notInCard ? _statusTrackHtml(cell) : '';
@@ -132,5 +132,5 @@ export function _fitCritComments(root: HTMLElement) {
     if (el.value) _fitCritComment(el);
   });
 }
-// A group's split card draws its rows here (teacher-mobile/grade-group-rows.js).
+// A group's split card draws its rows here (teacher-mobile/grade-group-rows.ts).
 MGroupRows.configure({ critRow: _criterionGroupHtml, tagRow: _tagGroupHtml });

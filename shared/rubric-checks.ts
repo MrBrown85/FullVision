@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-checks.js — the level rule for Advanced Rubrics.
+/* rubric-checks.ts — the level rule for Advanced Rubrics.
  *
  * An Advanced Rubric's level cells hold checkboxes as well as a descriptor
  * (criterion.checks: [{ id, level 1..4, label, displayOrder }]; 1..6 on a
@@ -15,7 +15,7 @@
  * picked that level and it stays until they clear it.
  *
  * Pure functions over the criterion and the ticked ids: no data is read or
- * written here. shared/data.js keeps the ticks (getRubricCheckIds,
+ * written here. The data layer keeps the ticks (getRubricCheckIds,
  * setRubricCheck); the scoring UI writes the level it gets back.
  */
 export type RubricCheck = { id: string; level: number | string; label?: string; displayOrder?: number | string };
@@ -26,7 +26,7 @@ export type RubricTicked = Set<string> | string[] | string | null | undefined;
 export const RubricChecks = (function () {
   'use strict';
 
-  // Six-Point rubrics (shared/rubric-scale.js) use levels 5 and 6 as well; a
+  // Six-Point rubrics (shared/rubric-scale.ts) use levels 5 and 6 as well; a
   // four-level rubric has no boxes there, so it never reaches them.
   const LEVELS = [6, 5, 4, 3, 2, 1];
 

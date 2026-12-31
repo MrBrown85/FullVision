@@ -1,7 +1,6 @@
 // Finding notes on the rebuilt Observations page (features/observations/): its search, Show, the Filter panel, the chips,
 // the class list and a card's own filter buttons. Each test names the lines of
-// docs/plans/observations-bulletins-parity.md it holds. Which notes each filter lets through, set against today's page,
-// is tests/observations-filters-same-as-today.test.js.
+// observations-bulletins-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP, tabKey } from './new-app.js';

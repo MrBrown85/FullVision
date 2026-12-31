@@ -53,7 +53,7 @@ describe('data-dead-bridge-removed', () => {
 
 describe('data-display', () => {
   /**
-   * Display name and sorting tests — shared/data.ts
+   * Display names and sorting
    */
 
   describe('fullName', () => {

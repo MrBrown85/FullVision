@@ -1,8 +1,7 @@
 // @ts-check
-/* A quiz on the student's page: the model (docs/plans/quizzes-plan.md, slice
-   Q3b; the contract is migrations/local-test/quizzes-contract.md, "The
+/* A quiz on the student's page: the model (the contract is quizzes-contract.md, git tag before-lean, "The
    student's side (MQ2)"). No page, no network and no clock of its own here:
-   s/quiz.js asks the routes, s/quiz-view.js draws, and this file knows what a
+   s/quiz.ts asks the routes, s/quiz-view.ts draws, and this file knows what a
    reply means, what an answer is, what is left, and how answers are saved.
 
    A model is the `quiz` route's answer read key by key; anything else in a
@@ -333,7 +332,7 @@ export const StudentQuizModel = (function () {
     return isFinite(n) && Math.abs(n) <= NUMBER_MAX ? { ok: true, value: n } : { ok: false };
   }
 
-  /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.js), nothing when that is
+  /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.ts), nothing when that is
      empty, cut at TEXT_MAX code points as Postgres counts them, never in the middle of an emoji.*/
   function textValue(s: string): string | null {
     const t = Array.from(quizAnswerText(String(s == null ? '' : s)))
@@ -584,13 +583,13 @@ export const StudentQuizModel = (function () {
   }
 
   /* ── What comes back (quiz-result, slice Q5b) ────────────────
-     The `quiz-result` route's answer read key by key
-     (migrations/local-test/quizzes-contract.md, "MQ3, the returned view"). Only
+     The `quiz-result` route's answer read key by key.
+     Only
      `returned: true` with a `shows` this page knows is a result; anything else
      (a missing route, `returned: false`, a reply of another shape) is null and
      the screen shows what it did before. With `grade` no question is read even
      if one was sent; a question's right answer, other accepted answers and
-     "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
+     "why" line are read only with `answers`. Nothing here is kept: s/quiz.ts holds a result in memory
      and lets it go at every way out. */
   const SHOWS = { grade: 1, right: 1, answers: 1 };
   const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1, level: 1 };
@@ -675,10 +674,10 @@ export const StudentQuizModel = (function () {
     // A passage's questions together, numbered as shown.
     questions = quizKeepPassages(questions).map((x, n) => Object.assign(x, { number: n + 1 }));
     const out = { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
-    return window.StudentQuizFix ? window.StudentQuizFix.from(res, out) : out; // Corrections (s/quiz-fix.js)
+    return window.StudentQuizFix ? window.StudentQuizFix.from(res, out) : out; // Corrections (s/quiz-fix.ts)
   }
 
-  /** A quiz total's number as words ("7", "7.5"): as constants.js's formatPoints writes it.*/
+  /** A quiz total's number as words ("7", "7.5"): as constants.ts's formatPoints writes it.*/
   function figure(n: number) {
     return typeof formatPoints === 'function' ? formatPoints(n) : String(n);
   }

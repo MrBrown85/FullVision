@@ -1,5 +1,6 @@
 // The rubric editor and the marks on a rubric: what a change to its criteria and checkboxes leaves on a student, read from
-// the database. The rules are docs/plans/assignments-parity.md's, named by their lines. Each test makes its own rubric and
+// the database. The rules are assignments-parity.md (git tag before-lean)'s, named by their lines. Each test makes
+// its own rubric and
 // work, puts marks on it, and takes the work away after.
 import { expect, test as base } from './saves.js';
 

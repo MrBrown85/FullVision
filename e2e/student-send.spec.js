@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-fake.js';
 import { pagesPdf, lockedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
 
-/* Sending work from the student's page (S5-F2, S5-F3), in Demo Mode with
+/* Sending work from the student's page, in Demo Mode with
    Send Work on (#demo-card-send), against the built site with the live
    site's CSP: a real JPEG chosen, shrunk in the browser by
    shared/photo-shrink.ts (fetched only when the send opens), shown from a
@@ -65,7 +65,7 @@ for (const [where, device] of [
       await expect(page.getByRole('heading', { name: 'Handed In' })).toBeVisible();
       await shot(page, tag + '-s5f2-sent');
       await page.getByRole('button', { name: 'Back to Assignments' }).click();
-      // Handed in, it stays on Coming Up as its Handed In card, not counted (docs/decisions/2026-12-04-handed-in-stays.md).
+      // Handed in, it stays on Coming Up as its Handed In card, not counted (docs/decisions/topics/student-page.md).
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
       await expect(fair).toHaveClass(/sp-piece-handed/);
       await expect(fair.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');

@@ -1,5 +1,5 @@
 // The menu on a student's name in the rebuilt Gradebook (features/gradebook/), in Demo Mode. Each test names the lines
-// of docs/plans/gradebook-parity.md it holds.
+// of gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

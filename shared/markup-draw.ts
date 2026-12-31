@@ -1,10 +1,10 @@
 // @ts-check
-/* markup-draw.js — Mark Up's drawing and hit-testing (S9).
+/* markup-draw.ts — Mark Up's drawing and hit-testing (S9).
  *
  * Plain functions over a page's marks, with no screen of their own, so the
- * desktop's Mark Up (teacher/markup.js) and the phone's (S9-F2) draw and
+ * desktop's Mark Up and the phone's draw and
  * erase the same way. Marks are data over the photo: the photo itself is
- * never changed (shared/data.js, "Mark Up").
+ * never changed.
  *
  * A page's marks are { v: 1, marks: [ … ] }. A place is a fraction of the
  * page from its top left, x and y from 0 to 1, as Demo Mode's sample has

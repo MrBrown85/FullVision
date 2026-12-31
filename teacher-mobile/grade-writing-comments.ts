@@ -1,9 +1,9 @@
 // @ts-check
-/* grade-writing-comments.js — the teacher pins comments to a student's writing on the phone (Write Your Work,
-   W10; the desktop grader's comments, teacher/writing-comments.js, as the artboard "Pinned Comments on Student
+/* grade-writing-comments.ts — the teacher pins comments to a student's writing on the phone (Write Your Work; the
+   computer Grader's comments, as the artboard "Pinned Comments on Student
    Writing" and DECISIONS "How pinned comments work" set them, in the phone's own way).
 
-   On the grading card's writing (teacher-mobile/grade-writing.js):
+   On the grading card's writing (teacher-mobile/grade-writing.ts):
    - tap a sentence, or select words with a long press, and a Comment button shows beside them;
    - Comment opens a sheet in the phone's form style (as Return for Revision's): Cancel and the comment's number
      at the top, the words it is on, the field, From the Bank (the rubric's Comment Bank, most used first, filling

@@ -1,5 +1,5 @@
 // @ts-check
-/* comment-lint.js — the vocabulary lint (plan PR 9), as the app runs it.
+/* comment-lint.ts — the vocabulary lint (plan PR 9), as the app runs it.
    tests/comment-bank-lint.test.js runs it over every word Generate can
    write (the bank, the skill table, the support checklist, the engine's
    phrases); the personal bank (shared/comment-personal.ts, plan PR 10)
@@ -492,7 +492,7 @@ export const CommentLint = (function () {
   /* The best-piece sentence reads "…, where {he} {note}.", so a note is
      used only when it starts with a past-tense verb: a word ending in -ed,
      or one of these irregular past forms. The grader's card
-     (teacher/page-assignments.js) and the comment engine
+     and the comment engine
      (shared/comment-bank/best-piece-sentence.ts) share this one check. */
   const PAST_FORMS = [
     'wrote',

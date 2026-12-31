@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-view.js — what the Write Your Work editor draws (W4; s/writing.js): the nav bar with ‹, the piece and
+/* writing-view.ts — what the Write Your Work editor draws (W4; s/writing.ts): the nav bar with ‹, the piece and
    a quiet Saved; one toolbar (Bold, Italic, Underline | Heading, Smaller Heading | Bulleted List, Numbered List |
    Table); the question when another device saved first; the count from 55,000 characters; and the place the page
-   goes (s/writing.js keeps the page itself, across paints). Every text is escaped. */
+   goes (s/writing.ts keeps the page itself, across paints). Every text is escaped. */
 import { esc } from '../shared/html.ts';
 import type { StudentWriting } from './student.ts';
 

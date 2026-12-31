@@ -10,7 +10,7 @@
  * "competency_ids", "courses", "ministry", "sensitive"?, "bands": { "all" |
  * "8-9" | "10-12": { phrase, next_steps: { emerging, developing,
  * proficient, extending }, strength: [2], next: { developing, proficient,
- * extending }, home } } } ] } } (docs/course-sets/WRITE-BRIEF.md).
+ * extending }, home } } } ] } }.
  *
  * Checks, and fails on any: every competency id in
  * data/bc-curriculum-ican.json lands in exactly one set and no set names an

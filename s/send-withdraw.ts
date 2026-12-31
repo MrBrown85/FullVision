@@ -20,7 +20,7 @@ export function shareSend(parts: SendParts) {
   unsendReal = parts.unsendReal;
 }
 
-/* ── Withdraw and Replace (S5-F3), asked over the card ─────────── */
+/* ── Withdraw and Replace, asked over the card ─────────── */
 
 /* After an Withdraw: the piece is to do again, so the page goes to its card
    on Assignments (Outstanding or Upcoming by its due date), out of the
@@ -87,7 +87,7 @@ export function answer(yes: boolean) {
     return;
   }
   if (!pageState.S.demo) return unsendReal(q.id);
-  // Withdraw My Revision (S11-F2): the revision goes, and the piece needs its revision again.
+  // Withdraw My Revision: the revision goes, and the piece needs its revision again.
   const revs =
     p.revision && typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
       ? (StudentPage as StudentPageFull).demoRevisions(pageState.S)
@@ -99,7 +99,7 @@ export function answer(yes: boolean) {
   }
   const rec = pageState.S.demoSent[q.id];
   if (rec && rec.teacherPages > 0) {
-    // The teacher's pages stay, and the work stays handed in, as the teacher's (ruling 92).
+    // The teacher's pages stay, and the work stays handed in, as the teacher's.
     rec.pages = [];
     rec.teacherOnly = true;
     rec.note = '';

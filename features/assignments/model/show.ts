@@ -1,5 +1,5 @@
 // The Assignments page's Show: All, Submitted, To Grade, To Return and Not In. Each lists only the work it counts, and in
-// each card only the students it counts. The rules and the words are today's (teacher/assign-show.ts).
+// each card only the students it counts. The rules and the words are today's.
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, StudentId } from '../../../data-api/ids.ts';
 import type { ShowLists } from '../../../data-api/showLists.ts';

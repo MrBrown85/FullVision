@@ -1,5 +1,5 @@
 // Grades and saves: work is stored whole, comes back from Recently Deleted with its marks, and a Draft counts toward no
-// grade (docs/decisions/2026-12-23-drafts-count-toward-no-grade.md). Undated work: docs/DECISIONS.md, 2026-11-10, 4.
+// grade (docs/decisions/topics/grades.md). Undated work: docs/DECISIONS.md, 2026-11-10, 4.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

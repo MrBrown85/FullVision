@@ -1,6 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-sheet.js — a part opened (artboard 30): its play button, its sound as
+/* rec-sheet.ts — a part opened (artboard 30): its play button, its sound as
    bars, and what can be done to it: Rename, Edit (Trim and Cut) once the
    editing slice is in, Record Again, Move Up, Move Down, Delete Part.
    Anyone in the group can rename or move a part; only the person who

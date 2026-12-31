@@ -9,7 +9,7 @@ import { Grading } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
-/* ── Revisions on the phone (S11-F1, the board "Phone: Return for
+/* ── Revisions on the phone (the board "Phone: Return for
        Revision") ──────────────────────────────────────────────────────
        In a class whose revisions are on (Demo Mode, the build switch and
        Send Work), on one student's own card: For Revision beside Return and

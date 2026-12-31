@@ -16,7 +16,7 @@ import {
   logOut,
 } from './student-card-fake.js';
 
-/* The rest of the student's sign-in screens (S3-F3), against the built site
+/* The rest of the student's sign-in screens, against the built site
    with the live site's CSP: After Done (Sign Out), Switching Classes (Your Classes and
    Add Another Card), Is This You? on a Chromebook, and Scan the Code With
    the Camera. The student-submit function is answered in the test by its

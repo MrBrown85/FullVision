@@ -1,5 +1,5 @@
 // @ts-check
-/* What AudioPlayer (shared/audio-player.js) needs from the device, kept apart
+/* What AudioPlayer (shared/audio-player.ts) needs from the device, kept apart
    so the player's own file stays small: a playable address for a part, the
    Boost graph, and the lock-screen controls.
 
@@ -79,7 +79,7 @@ export const AudioOutput = (function () {
     return bytesOf(src)
       .then(function (blob) {
         const whole = () => window.AudioPeaks.decode(blob).then(window.AudioPeaks.wav);
-        // Opus goes through the app's own decoder first (shared/audio-squeeze.js, slice A12), then decodeAudioData.
+        // Opus goes through the app's own decoder first (shared/audio-squeeze.ts, slice A12), then decodeAudioData.
         const Q = window.AudioSqueeze;
         if (!Q || !Q.canUnpack(type)) return whole();
         // Too long for this device, or anything on a phone: never a second, whole-file decode.

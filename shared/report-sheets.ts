@@ -1,5 +1,5 @@
 // @ts-check
-/* report-sheets.js — The report form as sides of rows.
+/* report-sheets.ts — The report form as sides of rows.
    A report is a Front and a Back (and any further side the teacher adds).
    Each side is a stack of rows; a row is one block at Row width, or one
    or two blocks at Side by Side width. A block keeps its side for every
@@ -8,8 +8,7 @@
    that is too full for one student carries its last rows onto a continued
    side for that student only; a block taller than a whole side prints
    after the report. Nothing is shrunk, clipped or hidden per student. The
-   same HTML is on screen and on paper.
-   docs/DECISIONS.md "Report forms"; docs/report-forms-plan.md Phase 8. */
+   same HTML is on screen and on paper. docs/decisions/topics/reports-and-comments.md. */
 export const ReportSheets = (function () {
   'use strict';
 
@@ -141,7 +140,7 @@ export const ReportSheets = (function () {
       ],
     },
     // Assignment Grades and Missing Work are One Report's Assessments part
-    // now (report-one.js _fold): kept so a saved form's cell is read, with
+    // now (report-one.ts _fold): kept so a saved form's cell is read, with
     // its options, and becomes that part.
     'grade-table': { label: 'Assignment Grades', group: 'Grades', retired: true },
     'term-glance': { label: 'This Term at a Glance', group: 'Grades', retired: true },

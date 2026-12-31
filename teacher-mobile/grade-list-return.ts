@@ -142,7 +142,7 @@ export function _toReturnHtml(classId: ClassId, rows: readonly ToReturnRow[]) {
 }
 /* The To Return list and its count, drawn again from the class as it is
        now: after a return, and when the Grade tab comes back from a grading
-       screen (shell.js). Nothing is drawn in a class that holds no grades. */
+       screen (shell.ts). Nothing is drawn in a class that holds no grades. */
 export function refreshToReturn(cid: string) {
   const classId = cid ? toClassId(cid) : null;
   if (!classId || !holdsGrades(classId)) return;

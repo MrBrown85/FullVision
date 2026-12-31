@@ -1,7 +1,7 @@
 /// <reference path="../types/comment-bank-shapes.d.ts" />
 /// <reference path="../types/batch17-shapes.d.ts" />
 /* comment-engine.ts: the way the rebuilt Reporting page (data-api/commentEngine.ts) reaches today's comment engine.
-   Everything it reads is loaded here, in the order teacher/entry.js has it: the
+   Everything it reads is loaded here, in the order it runs: the
    engine, its words and the teacher's own sentences.
 
    All of the wording is loaded before any is handed over. Today's page starts without the course sets, and until they land

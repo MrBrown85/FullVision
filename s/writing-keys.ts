@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-keys.js — the Write Your Work page's keys and pastes (W4; s/writing.js).
+/* writing-keys.ts — the Write Your Work page's keys and pastes (W4; s/writing.ts).
 
    - Typing stops at 60,000 characters (the count, near the limit, is exact).
    - A paste from Google Docs, Word or a web page keeps what decision 2 allows and drops the rest, in the

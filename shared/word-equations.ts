@@ -1,6 +1,6 @@
 // @ts-check
-/* word-equations.js — a Word equation as one line of text with superscripts and subscripts (W1 of
- * docs/plans/audio-submissions-plan.md; Colin's ruling on math, Dec 1 2026).
+/* word-equations.ts — a Word equation as one line of text with superscripts and subscripts (Colin's ruling on math,
+ * Dec 1 2026).
  *
  * Word keeps an equation as Office Math (OMML: <m:oMath> in word/document.xml), which mammoth.js leaves out
  * whole. convert(xml) turns each equation that reads well on one line into ordinary Word runs in its place,
@@ -8,7 +8,7 @@
  * (a big fraction, a matrix, stacked lines, a superscript inside a superscript, anything not known here) is
  * left as it was, so mammoth still leaves it out, and is counted: Check Your Writing names it with Send a PDF.
  *
- * shared/word-writing.js fetches this file with mammoth, only with the build flag writingMarks on. Plain
+ * shared/word-writing.ts fetches this file with mammoth, only with the build flag writingMarks on. Plain
  * string work, no DOM: the same in every browser and in the tests.
  *
  *   convert(xml) → { xml, done, left }   done: equations written as text; left: equations that weren't

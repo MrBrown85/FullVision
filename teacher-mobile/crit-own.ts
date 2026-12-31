@@ -1,8 +1,8 @@
 // @ts-check
-/* crit-own.js — the phone's Line for One Student (Nov 24 2026): on a pair or
+/* crit-own.ts — the phone's Line for One Student (Nov 24 2026): on a pair or
    group's card, a line under a rubric criterion's comment for one member
-   alone (rubric_score.own_comment; the desktop's is teacher/crit-comment.js).
-   tab-grade.js draws it through html, and passes its taps, typing and
+   alone (rubric_score.own_comment).
+   tab-grade.ts draws it through html, and passes its taps, typing and
    leaving here. */
 import { readGroupOf } from '../data-api/groupRows.ts';
 import { type RowId, type StudentId, toRowId } from '../data-api/ids.ts';
@@ -20,7 +20,7 @@ const _ownLine = (cell: Cell, rowId: RowId): string => _said(cell, rowId)?.own |
 export const MCritOwn = (function () {
   'use strict';
 
-  // What tab-grade.js lends (configure, at its load).
+  // What tab-grade.ts lends (configure, at its load).
   type CritOwnDeps = {
     syncReturnBar: (scrolled?: boolean) => void;
     fit: (el: HTMLElement) => void;
@@ -44,7 +44,7 @@ export const MCritOwn = (function () {
     const group = readGroupOf(cell.classId, cell.studentId, cell.assessmentId);
     if (!group || group.separate.includes(cell.studentId)) return { group: false, ids: [cell.studentId] };
     // A row that is the member's own (graded for each student, or they are
-    // apart on it; grade-group-rows.js): the line is theirs alone.
+    // apart on it; grade-group-rows.ts): the line is theirs alone.
     if (isOwnRow(cell, rowId)) return { group: false, own: true, ids: [cell.studentId] };
     const separate = group.separate;
     return {
@@ -132,7 +132,7 @@ export const MCritOwn = (function () {
     btn.hidden = true;
     box.focus();
   }
-  /* The comment button on a member's own row (grade-group-rows.js): it opens
+  /* The comment button on a member's own row (grade-group-rows.ts): it opens
      their line, the cursor in it. False on any other row. */
   function openOwnRow(btn: HTMLElement) {
     const group: HTMLElement | null = btn.closest('.m-crit-group');

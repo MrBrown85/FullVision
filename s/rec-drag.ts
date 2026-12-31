@@ -1,7 +1,7 @@
 // @ts-check
-/* rec-drag.js — moving a part by its handle (artboards 29 and 16): the row
+/* rec-drag.ts — moving a part by its handle (artboards 29 and 16): the row
    follows the finger one to one, the rows it passes step aside under it, and
-   on release it glides from where it was let go to its place (s/rec-glide.js;
+   on release it glides from where it was let go to its place (s/rec-glide.ts;
    a gliding row takes no taps). Every drag has a tap way: the handle moves a part with the
    Up and Down arrow keys, and the part's sheet has Move Up and Move Down.
    `onMove(partId, beforeId)` is called once on release; beforeId null is the
@@ -67,7 +67,7 @@ export const RecDrag = (function () {
       const order = rows.map(r => r.dataset.part || '');
       const id = order.splice(from, 1)[0];
       order.splice(to, 0, id);
-      // Moved while still where it was let go: the row glides from there to its place (s/rec-glide.js).
+      // Moved while still where it was let go: the row glides from there to its place (s/rec-glide.ts).
       onMove(id, order[to + 1] || null);
       rows.forEach(r => lift(r, 0));
     }

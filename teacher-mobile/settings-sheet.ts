@@ -1,11 +1,11 @@
 // @ts-check
-/* settings-sheet.js — the phone's Settings sheet from the top bar's ⋯, drawn
+/* settings-sheet.ts — the phone's Settings sheet from the top bar's ⋯, drawn
    in the phone's form style (Nov 26 2026): Done at the right, the account,
    Help and Switch to Desktop as rows, Sign Out as a filled button. The time of
    the last sync is a quiet row, shown only when there is one; the sync dot
    carries every sync problem. App Icon Count (../data-api/iconCount.ts)
    is a row with a switch, only in the installed home-screen app.
-   shell.js opens it. */
+   shell.ts opens it. */
 import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/iconCount.ts';
 
 (function () {
@@ -34,7 +34,7 @@ import { readIconCount, readIconCountLimit, turnIconCount } from '../data-api/ic
     );
   }
 
-  // Heard before today's own listener for the switch (shared/app-badge-teacher.ts), which the desktop app has.
+  // Heard before today's own listener for the switch, which the desktop app has.
   document.addEventListener(
     'change',
     async function (e) {

@@ -6,22 +6,22 @@
 
    dashRow (the Dashboard's middle row) is on since D9, bulletins
    (Bulletins, stage 1) since B1g, quizzes (Quizzes) since Q6 and inboxStacks
-   (the Inbox redrawn, docs/plans/inbox-redesign-plan.md) since I5; nothing
+   (the Inbox redrawn) since I5; nothing
    asks for any of them any more. The names stay so a browser that still has
    'fv-build-dashRow', 'fv-build-bulletins', 'fv-build-quizzes' or
    'fv-build-inboxStacks' set, to '1' or '0', changes nothing: a default that
    is on wins over what the device has.
 
-   phoneLook (the phone's new look, docs/status/phone-new-look.md) is on
+   phoneLook (the phone's new look) is on
    since Nov 25 and nothing asks for it any more: the phone draws the new
    look and nothing else. The name stays for the same reason as the
    others.
 
-   commentBank (the Comment Bank per rubric, docs/plans/comment-bank-plan.md)
+   commentBank (the Comment Bank per rubric)
    is on since Nov 25 2026; the rubric editor and the grader still ask for
    it.
 
-   studentWriting (Write Your Work, docs/plans/student-writing-plan.md) is
+   studentWriting (Write Your Work) is
    on since W9 (Nov 30 2026). The screens still ask for it; a default that is
    on wins over what a device has, as for the others.
 
@@ -29,13 +29,12 @@
    groups), writingMarks (highlight, superscript, subscript and symbols in
    Write It Here) and keepFile (a .pages or older .doc file kept for the
    teacher as a download, and Send Just the File on its card) are on by
-   default since Dec 1 2026, the day the owner said to flip them on
-   (docs/plans/audio-submissions-plan.md,
-   docs/status/word-files.md). Their code paths and off branches
+   default since Dec 1 2026, the day the owner said to flip them on.
+   Their code paths and off branches
    stay: these four are the ones a device can still turn OFF, as the escape
    hatch if one misbehaves in a classroom.
 
-   assignCalendar (the Assignments calendar, docs/plans/assignments-calendar-plan.md)
+   assignCalendar (the Assignments calendar)
    is on since B4 (Dec 2 2026) and nothing asks for it any more; the name
    stays for the same reason as the others.
 
@@ -66,13 +65,12 @@
    quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
    '0'): Stage 3's escape hatch.
 
-   outboxIdb (the outbox of unsent saves in IndexedDB,
-   docs/plans/outbox-indexeddb-plan.md slice 2) is on since that slice. Like
+   outboxIdb (the outbox of unsent saves in IndexedDB) is on since that slice. Like
    quizCreator2, a device can turn it OFF ('fv-build-outboxIdb' is '0'): its
    pages keep the outbox in localStorage again, after moving back what
-   IndexedDB holds (shared/outbox-store.js).
+   IndexedDB holds.
 
-   classCopiesIdb (the saved class copies in IndexedDB, docs/plans/class-copies-indexeddb-plan.md, slice B) is on since
+   classCopiesIdb (the saved class copies in IndexedDB) is on since
    Dec 16 2026. Like outboxIdb, a device can turn it OFF ('fv-build-classCopiesIdb' is '0'): its pages keep the class
    copies in localStorage and download each class that only the cache held. Read once, when a signed-in page starts.
 

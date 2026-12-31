@@ -1,10 +1,10 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-limit.js — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
+/* rec-limit.ts — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
    because of its length. Beside the timer: "Up to 5 min"; in the last 20 seconds "20 seconds left"; past the limit the
    timer turns orange: "You reached 5 min. You can keep going.", then "2 min past 5 min. You can keep going."
 
-   The limit counts what the length card on Your Recording counts (s/rec-home.js): the student's own parts for "Each
+   The limit counts what the length card on Your Recording counts (s/rec-home.ts): the student's own parts for "Each
    Student", everyone's for "In All", plus the parts still going up (until the saved part is in the list), less the part
    being recorded again. The words move
    on RecRecord's own clock (its tick), and a polite live region says the 20-second warning and going over once each.

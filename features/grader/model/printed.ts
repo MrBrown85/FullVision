@@ -1,4 +1,4 @@
-// The mark by the student's name once their rubric has been printed (docs/plans/grader-parity.md, U2).
+// The mark by the student's name once their rubric has been printed.
 import type { Cell } from '../../../data-api/marks.ts';
 import type { GradeUnit } from '../../../data-api/groups.ts';
 import { readPrintMark } from '../../../data-api/rubricPrints.ts';

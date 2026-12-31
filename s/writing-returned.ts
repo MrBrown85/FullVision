@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-returned.js — returned writing with the teacher's comments, on the student's page (Write Your Work, W7;
+/* writing-returned.ts — returned writing with the teacher's comments, on the student's page (Write Your Work, W7;
    the artboard "Pinned Comments on Student Writing", rows 5 and 6). Behind the build flag studentWriting.
 
-   View Work shows the writing first (s/page-work.js asks html here), its passages tinted and numbered
+   View Work shows the writing first (s/page-work.ts asks html here), its passages tinted and numbered
    (shared/writing-marks.ts, the grader's own); on a phone each comment sits under its paragraph, on a
    Chromebook in a column beside the sheet. The comments are the ones the teacher gave, by Mark Up's rule: none
    before Return, none on a piece set not to show Mark Up, or Missing or Excused (student_submit.writing decides).
@@ -127,7 +127,7 @@ export const WritingReturned = (function () {
    * The writing's place on View Work, filled once it is drawn (drawn); '' when the piece has none.
    **/
   function html(ui: (SvUi & { workWriting?: StudentWorkWriting | null }) | null | undefined, p: SvPiece) {
-    // The page's own state: app.js hands the view a fixed list of its fields, and this file keeps its own.
+    // The page's own state: app.ts hands the view a fixed list of its fields, and this file keeps its own.
     const w = (ui && ui.workWriting) || (S && S.workWriting);
     if (!writingIsOn() || !w || !p || w.id !== p.id || w.state !== 'ready') return '';
     return (

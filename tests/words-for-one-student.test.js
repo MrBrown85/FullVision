@@ -2,7 +2,7 @@
  * A comment written for one student alone stays with that student, also when Individual work is made pair or group work
  * again, and never reaches the others or goes home to them. The group's next grade still reaches everyone, and so does a
  * comment written for the group: that student has the group's and then theirs, as a new paragraph (Colin, Dec 29, 2026:
- * "Yes, keep both"; docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md).
+ * "Yes, keep both"; docs/decisions/topics/assignments-and-grader.md).
  */
 import { beforeAll, expect, it } from 'vitest';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';
@@ -356,7 +356,7 @@ it('Graded Separately and back takes the pair’s in place of hers, and Undo giv
 });
 
 /* A score from before the scoring changed doesn't show, so it is no grade of the student's own
-   (docs/decisions/2026-12-29-scores-when-the-scoring-changes.md). */
+   (docs/decisions/topics/grades.md). */
 it('an Incomplete that no longer shows doesn’t keep a student out of the pair’s score', async () => {
   await open({ scoring: 'complete' });
   typed.typeComplete(ANA, true);

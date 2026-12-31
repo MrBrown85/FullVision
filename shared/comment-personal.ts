@@ -1,6 +1,6 @@
 // @ts-check
-/* comment-personal.js — the teacher's own comment sentences (plan PR 10,
-   "The personal bank"; migrations/20261031_comment_template.sql).
+/* comment-personal.ts — the teacher's own comment sentences (plan PR 10,
+   "The personal bank").
 
    After a comment is approved on the Term Questionnaire, each sentence the
    teacher wrote or changed is split out, the student's details are swapped
@@ -48,7 +48,7 @@ export const PersonalBank = (function () {
 
   // Health, designation and support-service words: private to the student,
   // never in a sentence offered for others. With the BC designations' names
-  // (shared/constants.js) added below.
+  // (shared/constants.ts) added below.
   const PRIVATE = [
     'counsellor',
     'counselor',

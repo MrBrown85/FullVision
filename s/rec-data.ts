@@ -1,6 +1,6 @@
 // @ts-check
 /* RecData: the student page's recordings, one small data module the screens are
-   written against (docs/plans/audio-submissions-plan.md, "The seam"). Every call
+   written against. Every call
    returns a Promise.
 
    Demo Mode (RecData.demo(preset) was called, or the address starts #demo-card)
@@ -11,7 +11,7 @@
    window.RecDataLive (the database slice) and rejects Error('not_ready') until
    that exists.
 
-   The shapes and the refusal codes are s/rec-shape.js's (RecShape): every live
+   The shapes and the refusal codes are s/rec-shape.ts's (RecShape): every live
    answer is put in that shape there, and every live refusal named by the seam's
    code, so the screens read one shape whichever half answered. Added to the
    plan's shapes: a Recording and a list row carry `title` and `window` ('open' |
@@ -335,7 +335,7 @@ export const RecData = (function () {
       if (!s.rec.parts.length && !s.rec.link) s.rec.status = 'none';
     },
     /**
-     * Split Here: s/rec-data-split.js.
+     * Split Here: s/rec-data-split.ts.
      **/
     splitPart: function (aid: string, id: string, at: number, key: string) {
       const s = need(aid);

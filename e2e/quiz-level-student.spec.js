@@ -6,7 +6,7 @@ import { openDemo } from './student-screens.js';
    and stays open as the page draws again, at 390 px and 320 px, at each Text Size (a 320 px phone at Larger lays out
    at 246 px), in the page's font and a wide one; then sent, returned,
    and read back with the level it was given, its name and its descriptor. In WebKit too
-   (e2e/webkit/student/quiz-level-student.txt). The teacher's side: e2e/quiz-level.spec.js. QUIZ_SHOTS=<folder> keeps a
+   (e2e/webkit/student/quiz-level-student.txt). QUIZ_SHOTS=<folder> keeps a
    picture of each. */
 
 const WIDE =

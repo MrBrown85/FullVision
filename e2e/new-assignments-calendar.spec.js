@@ -1,5 +1,6 @@
 // The calendar and Bulk Edit on the rebuilt Assignments page (features/assignments/), in Demo Mode. It names the lines of
-// docs/plans/assignments-parity.md it covers. The rules of a move are features/assignments/tests/calendar*.test.ts.
+// assignments-parity.md (git tag before-lean) it covers. The rules of a move are
+// features/assignments/tests/calendar*.test.ts.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import { NEW_APP } from './new-app.js';

@@ -1,5 +1,5 @@
 /**
- * Questionnaires from a real card, on the Reflect tab (S4-F4; s/app.ts's
+ * Questionnaires from a real card, on the Reflect tab (s/app.ts's
  * loadForms and openRealForm, s/questionnaire.ts's sendFromCard), against
  * the routes of supabase/functions/student-submit/forms-routes.ts as
  * phase2-routes-contract.md (Batch E) writes them: `forms` once the page is

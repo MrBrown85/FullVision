@@ -1,11 +1,11 @@
 // @ts-check
-/* The App Icon Count (docs/plans/badge-push-plan.md; DECISIONS, "The App
+/* The App Icon Count (DECISIONS, "The App
    Icon Count"): the number on FullVision's home-screen icon, and the switch
    that turns it on.
 
-   The teacher's number is To Grade over their classes
-   (shared/app-badge-teacher.js); a student's is everything new for them
-   (s/icon-count.js). This file is the part both share: putting the number
+   The teacher's number is To Grade over their classes;
+   a student's is everything new for them
+   (s/icon-count.ts). This file is the part both share: putting the number
    on the icon, and the switch's states.
 
    The icon carries a number only after the person turned the switch on and
@@ -16,8 +16,7 @@
 
    A teacher's number also changes while the app is closed, through push:
    pushSubscription and pushUnsubscribe here are the browser's part (a
-   subscription on the site's worker, sw.js, to the server's key below);
-   shared/app-badge-teacher.js keeps the server told
+   subscription on the site's worker, sw.js, to the server's key below); data-api/iconCount.ts keeps the server told
    (save_push_subscription, delete_push_subscription), and the server's
    badge-push sends. A student's number is never pushed (Colin, Nov 30:
    push is for teachers, and it is not tied to the card):
@@ -213,7 +212,7 @@ export const AppBadge = (function () {
     return { endpoint: j.endpoint, p256dh: String(keys.p256dh), auth: String(keys.auth) };
   }
 
-  /** The tap that turns it on: asks for the permission (shared/app-badge-teacher.js then subscribes a teacher's).
+  /** The tap that turns it on: asks for the permission (a teacher's device is then subscribed).
    * A promise of 'on', 'denied' (the person or the phone said no) or 'off' (closed without an answer). */
   function turnOn() {
     let ask;
@@ -233,7 +232,7 @@ export const AppBadge = (function () {
       });
   }
 
-  // The tap that turns it off: the number goes (shared/app-badge-teacher.js takes a teacher's device off push).
+  // The tap that turns it off: the number goes (a teacher's device is taken off push).
   function turnOff() {
     clear();
     return Promise.resolve();

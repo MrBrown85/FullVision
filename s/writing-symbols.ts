@@ -1,6 +1,6 @@
 // @ts-check
-/* writing-symbols.js — Write in FullVision's Highlight, Superscript, Subscript and Symbols (W1 of
-   docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks: with it off, the
+/* writing-symbols.ts — Write in FullVision's Highlight, Superscript, Subscript and Symbols (artboard 74). Behind the
+   build flag writingMarks: with it off, the
    toolbar is drawn exactly as before (withPanels and toolsHtml give nothing new).
 
    The four buttons sit in the toolbar after the headings. Highlight opens a row of four colours and No
@@ -142,7 +142,7 @@ export const WritingSymbols = (function () {
     );
   }
 
-  /** The four buttons, put in the toolbar after the headings by writing-view.js; '' with the flag off. */
+  /** The four buttons, put in the toolbar after the headings by writing-view.ts; '' with the flag off. */
   function toolsHtml() {
     if (!on()) return '';
     return (

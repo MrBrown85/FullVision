@@ -1,6 +1,6 @@
 // @ts-check
-/* tab-grade.js — the phone's Grade tab: the list of assessments and the speed grader, put together as MGrade, which
-   shell.js and the card widgets use. The tab is two parts:
+/* tab-grade.ts — the phone's Grade tab: the list of assessments and the speed grader, put together as MGrade, which
+   shell.ts and the card widgets use. The tab is two parts:
      - the list (grade-list*.ts): the assessments under Recent, To Return and All, the filter sheet, and the To Return
        lists, the tab's and the student card's;
      - the grader (the other grade-*.ts files here): one assessment's cards, every write, and Return and Next. The
@@ -88,7 +88,7 @@ export const MGrade = (function () {
     gradeSeparately: MGroupMoves.gradeSeparately,
     confirmBackToGroup: MGroupMoves.confirmBackToGroup,
     backToGroup: MGroupMoves.backToGroup,
-    // Draft and Returned (S1-F3)
+    // Draft and Returned
     holdsGrades: _holdsGrades,
     refreshToReturn: refreshToReturn,
     askReturnAll: askReturnAll,
@@ -101,7 +101,7 @@ export const MGrade = (function () {
     readerModel: readerModel,
     readerScore: readerScore,
     readerMod: readerMod,
-    // Revisions (S11-F1)
+    // Revisions
     openRevisionSheet: openRevisionSheet,
     sendRevision: sendRevision,
     takeBackRevision: takeBackRevision,
@@ -143,7 +143,7 @@ export const MGrade = (function () {
         if (top) c.scrollTop = top;
       });
     },
-    // Draw the grading screen again in place, if it shows this piece (Add Work, S7-F3).
+    // Draw the grading screen again in place, if it shows this piece (Add Work).
     refreshSwiper: function (cid: string, aid: string) {
       if (
         Grading._swiperCid === cid &&

@@ -1,7 +1,7 @@
 // @ts-check
-/* shared/handout-pdf.js — one PDF file from a handout's JPEG pages
+/* shared/handout-pdf.ts — one PDF file from a handout's JPEG pages
 
-   A handout's pages are JPEGs (shared/photo-shrink.js turned the teacher's
+   A handout's pages are JPEGs (shared/photo-shrink.ts turned the teacher's
    PDF into them). A PDF can hold a JPEG as it is (/Filter /DCTDecode), so
    this writes a small PDF around the pictures: the bytes of each picture
    go in untouched, one page per picture, the page the picture's own shape

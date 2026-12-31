@@ -1,11 +1,10 @@
 /**
- * The App Icon Count on the student page (docs/plans/badge-push-plan.md,
- * PR 1): s/icon-count.ts puts everything new for the student on the
+ * The App Icon Count on the student page: s/icon-count.ts puts everything new for the student on the
  * home-screen icon, from the numbers the page itself shows, and answers the
  * App Icon Count switch in Settings.
  *
  * The page runs as s/index.html loads it (tests/helpers/student-page-
- * context.js), on a device that says what the browser offers: the installed
+ * context.ts), on a device that says what the browser offers: the installed
  * home-screen app or a browser tab, the notifications permission, and the
  * icon's number (recorded in `icon`).
  */

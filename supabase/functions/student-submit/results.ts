@@ -1,5 +1,4 @@
-// A student's results, worked out here instead of on their device
-// (docs/plans/student-results-on-server-design.md).
+// A student's results, worked out here instead of on their device.
 //
 // A request with `shape: 2` gets the route's reply as it always was, and
 // beside it `results`: what each piece came to, in words ready to show, and
@@ -18,7 +17,7 @@
 
 type Json = Record<string, unknown>;
 
-/** The packed math (supabase/functions/_shared/student-math.gen.js). */
+/** The packed math. */
 export type StudentMath = {
   FINGERPRINT: string;
   StudentData: { fromServer: (reply: Json) => unknown; use: (page: unknown) => void };

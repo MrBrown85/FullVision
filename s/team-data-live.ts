@@ -1,5 +1,5 @@
 // @ts-check
-/* team-data-live.js — Work Together for a real card: TeamData's live half (s/team-data.js asks it whenever the page
+/* team-data-live.ts — Work Together for a real card: TeamData's live half (s/team-data.ts asks it whenever the page
    is not in Demo Mode). Each call is one student-submit route (supabase/functions/student-submit/team-routes.ts:
    team, team-start, team-join, team-leave, team-remove), asked through StudentPage.askClass for the
    student on screen. The reply's team is turned into TeamData.get's shape: camelCase names, isMe and initials made
@@ -53,7 +53,7 @@ export const TeamDataLive = (function () {
   }
 
   return {
-    // The routes s/app.js lets askClass ask (its CLASS_ROUTES takes these when it loads, after this file).
+    // The routes s/app.ts lets askClass ask (its CLASS_ROUTES takes these when it loads, after this file).
     ROUTES: { team: 1, 'team-start': 1, 'team-join': 1, 'team-leave': 1, 'team-remove': 1 },
     get: function (aid: string) {
       return ask('team', aid);

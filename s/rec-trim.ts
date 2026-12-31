@@ -1,16 +1,15 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-trim.js — silence trimmed for you (artboard 42; docs/plans/audio-submissions-plan.md,
-   slice A3). After a take, Listen Back takes off the quiet at its start and
+/* rec-trim.ts — silence trimmed for you (artboard 42). After a take, Listen Back takes off the quiet at its start and
    end that AudioPeaks reported (`lead`, `tail`), says how much in "Trimmed 0:04
    of Silence" with Undo, plays what is left, and saves it as a trim (kept
    ranges, like any edit) when the part is kept. The sound itself is never cut:
    Undo, or Edit a Part afterwards, brings it back. A take recovered after a
-   call is not trimmed unasked (s/rec-flow.js marks it `trimOff`).
+   call is not trimmed unasked (s/rec-flow.ts marks it `trimOff`).
 
    The decision is RecEditMath.silence; this file is where it shows, plays and
-   is saved. Hooks: s/rec-listen.js asks `html`, s/rec-actions.js asks `keepOf`,
-   s/rec-flow.js calls `apply` once a part is up. */
+   is saved. Hooks: s/rec-listen.ts asks `html`, s/rec-actions.ts asks `keepOf`,
+   s/rec-flow.ts calls `apply` once a part is up. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';

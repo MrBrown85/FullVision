@@ -1,9 +1,9 @@
 // @ts-check
-/* send-ways-held.js — when the teacher's ticks change while Check and Send is open (docs/status/
-   student-work-card.md, slice P1; the ticks themselves are s/send-ways.js).
+/* send-ways-held.ts — when the teacher's ticks change while Check and Send is open (docs/status/
+   student-work-card.md, slice P1; the ticks themselves are s/send-ways.ts).
 
    - A send the server refuses because a kind is off (`kind_off`) says one sentence, the same on every screen
-     (KIND_OFF; s/rec-words.js has it too), starts a new send next time, and reads the piece again (`work` and
+     (KIND_OFF; s/rec-words.ts has it too), starts a new send next time, and reads the piece again (`work` and
      the recording list). Once that is in, the line says what the teacher turned off and what to do now.
    - Pages the piece no longer takes (a photo with Photos off, a PDF's page with Files off, a page from a Word
      file with Text Editor off) are held: kept on this screen, under one line saying they won't be sent, and left
@@ -12,7 +12,7 @@
      ask the teacher.
    - Files chosen that the piece does not take are left out as they are chosen, and the line says which and what
      to do instead; the rest are added.
-   s/send.js calls hold, heldHtml, blocked, keep and refusal; s/rec-shape.js calls reread. */
+   s/send.ts calls hold, heldHtml, blocked, keep and refusal; s/rec-shape.ts calls reread. */
 import { esc } from '../shared/html.ts';
 
 export const SendWaysHeld = (function () {
@@ -190,7 +190,7 @@ export const SendWaysHeld = (function () {
     });
   }
 
-  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
+  /** Hand In, at the bottom of Check and Hand In (moved from s/send.ts): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
     const SW = window.SendWriting;

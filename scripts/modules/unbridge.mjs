@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// scripts/modules/unbridge.mjs: takes bridges off (docs/plans/es-modules-plan.md, slice 11), by script and proved.
+// scripts/modules/unbridge.mjs: takes bridges off, by script and proved.
 //
 //   node scripts/modules/unbridge.mjs --unread [--only GLOB]… [--not GLOB]… [--dry | --prove REF]
 //   node scripts/modules/unbridge.mjs --load-time --dry

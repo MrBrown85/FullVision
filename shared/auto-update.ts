@@ -119,7 +119,7 @@ export function _autoUpdateCheck() {
     .catch(function () {});
 }
 
-/* An import() failed because this page's release is gone (shared/stale-release.js): the teacher has just asked for a
+/* An import() failed because this page's release is gone (shared/stale-release.ts): the teacher has just asked for a
    screen that cannot open. The page reloads now, in view, when nothing unsaved is lost; otherwise at the next safe
    moment, like any update. */
 function _autoUpdateReleaseGone(e: Event) {

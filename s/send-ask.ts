@@ -1,7 +1,7 @@
 // @ts-check
-/* send-ask.ts: the question over a card, Withdraw Work? or Replace Photos?, and what a refused Withdraw said (S5-F3;
-   s/send.ts asks and answers it). The words are Colin's (ruling 102, s8-f1-wording-draft.md items 3 and 4); the page
-   never names the teacher (ruling 112). */
+/* send-ask.ts: the question over a card, Withdraw Work? or Replace Photos?, and what a refused Withdraw said
+   (s/send.ts asks and answers it). The words are Colin's; the page
+   never names the teacher. */
 import { html } from '../shared/html.ts';
 
 const TEACHER = 'your teacher';

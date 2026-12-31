@@ -1,18 +1,17 @@
 // @ts-check
-/* Records the microphone for a recording's part (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). No data access and no screens: a screen calls
+/* Records the microphone for a recording's part. No data access and no screens: a screen calls
    AudioRecorder.start and gets the file back from stop().
 
    - The type is the first the device records of MP4 with AAC, audio/webm;codecs=opus,
      audio/ogg;codecs=opus and audio/mp4, at 32 kbps. MP4 with AAC comes first because the students'
      iPhone app plays it as it is, and iOS cannot open WebM at all
-     (docs/decisions/2026-12-19-recordings-are-mp4.md).
+     (docs/decisions/topics/student-page.md).
    - Every 3 s the newest piece goes into IndexedDB (AudioRecStore), so after
      a phone call, a crash or a closed tab AudioRecorder.recover(key) gives
      back what was saved. The pieces stay until discard(key): call it once
      the part is uploaded. start() with a key clears what that key held, so
      call recover(key) first. onPiece(blob, n, ms) is handed each piece once
-     it is on the device (s/rec-safety.js sends it to the server from there);
+     it is on the device (s/rec-safety.ts sends it to the server from there);
      a device that gives no piece within two pieces' time is asked on a timer.
    - The level (0–1, about 15 times a second) comes from an AnalyserNode;
      onSilent fires once after about 8 s under the quiet line, again only

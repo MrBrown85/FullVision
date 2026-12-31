@@ -1,10 +1,9 @@
 /**
- * Ordering (Quiz Answers Board, Stage 4, slice T4; docs/decisions/2026-12-05-quiz-type-storage.md, 5): the items and
- * key as save_quiz checks them (shared/data-quiz-kinds.ts), Count As Right's form, an order in words, how the
+ * Ordering (Quiz Answers Board, Stage 4, slice T4; docs/decisions/topics/quizzes.md, 5): the items and
+ * key as save_quiz checks them, Count As Right's form, an order in words, how the
  * student's page reads, draws and moves it (Move Up and Move Down, the place said, the try's order until the first
- * move), and Demo Mode's sample quizzes with their rows and Class Results' most missed step. The marking:
- * tests/quiz-overrides-golden.test.js. The edge function: tests/student-submit-quiz-routes.test.js. The Quiz Creator:
- * tests/quiz-creator.test.js.
+ * move), and Demo Mode's sample quizzes with their rows and Class Results' most missed step. The edge function:
+ * tests/student-submit-quiz-routes.test.js.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

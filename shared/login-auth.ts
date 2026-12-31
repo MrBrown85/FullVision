@@ -13,7 +13,7 @@
  * and set the corresponding portal value when creating accounts.
  * ─────────────────────────────────────────────────────────────────────────── */
 /* getPortal, startDemoMode, promptRestoreAccount and resetPasswordRedirect
- * live in shared/sign-in.js, which the phone sign-in screen uses too. */
+ * live in shared/sign-in.ts, which the phone sign-in screen uses too. */
 import {
   ACCOUNT_OPEN_FAILED,
   ensureDisplayName,

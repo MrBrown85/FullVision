@@ -1,8 +1,8 @@
 // @ts-check
-/* shared/handout-out.js — print a handout, or keep it as a PDF on the phone
+/* shared/handout-out.ts — print a handout, or keep it as a PDF on the phone
 
    Colin, Nov 24 2026: students could not print or keep a teacher's handout.
-   The pages are already on the device (s/handouts.js keeps them for the
+   The pages are already on the device (s/handouts.ts keeps them for the
    session; Preview as Student opens them the same way), so both are built
    from those pages. Nothing is sent: a printout goes to the student's own
    print sheet, a PDF to the student's own share sheet or download.

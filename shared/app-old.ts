@@ -1,6 +1,5 @@
 // @ts-check
-/* app-old.js — the database refused this copy of the app as too old (shared/app-level.js says `fv:app-old`;
-   docs/plans/old-app-version-check-plan.md).
+/* app-old.ts — the database refused this copy of the app as too old (shared/app-level.ts says `fv:app-old`).
 
    The outbox holds what it has at once: each save stays on the device, and the new app sends it after the reload. A
    tab in the background reloads by itself, once for each number asked for. A tab in use shows one card with Reload,

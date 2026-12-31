@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-flow.js — what happens between the screens of recording on the student
+/* rec-flow.ts — what happens between the screens of recording on the student
    page: start, stop, cancel, listen back and keep, and a recording that was
-   cut short. Pure plumbing between s/rec.js (the screens), shared/audio-recorder.js
-   (the microphone) and s/rec-data.js (where parts are kept).
+   cut short. Pure plumbing between s/rec.ts (the screens), shared/audio-recorder.ts
+   (the microphone) and s/rec-data.ts (where parts are kept).
 
    Each take is kept on the device under a key of its own until its part is up,
    so starting another one never clears one still going up, and a take a phone
@@ -11,7 +11,7 @@ import type { RecScreen } from './rec.ts';
    in memory too, so a failed upload can be tried again.
 
    Behind the same flag, each take is also a safety copy on the server as it is
-   recorded (s/rec-safety.js, s/rec-recover.js): the take's key ends with its
+   recorded (s/rec-safety.ts, s/rec-recover.ts): the take's key ends with its
    TakeSync id, and a take neither the device nor this page holds is brought
    back from there onto the same Recording Stopped screen. */
 export type RecTake = {
@@ -87,7 +87,7 @@ export const RecFlow = (function () {
   function A() {
     return window.AudioRecorder;
   }
-  /** The safety copy (s/rec-safety.js), when it is there.*/
+  /** The safety copy (s/rec-safety.ts), when it is there.*/
   function Safe() {
     return window.RecSafety || null;
   }
@@ -370,7 +370,7 @@ export const RecFlow = (function () {
         ),
       )
       .then(function (part: RecPart) {
-        // Saved: once the page's list has this part, the length limit counts it there, not here (s/rec-limit.js).
+        // Saved: once the page's list has this part, the length limit counts it there, not here (s/rec-limit.ts).
         up.partId = part && part.id;
         return window.RecTrim ? window.RecTrim.apply(R.aid, take, part) : part;
       })

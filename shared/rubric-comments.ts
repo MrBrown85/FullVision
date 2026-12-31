@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-comments.js: the Comment Bank per rubric (docs/plans/comment-bank-plan.md).
+/* rubric-comments.ts: the Comment Bank per rubric.
  *
  * A criterion keeps comments per level (criterion.comments: [{ level, text }]) and a
  * rubric keeps overall comments (rubric.overallComments: [text]). A text may hold the

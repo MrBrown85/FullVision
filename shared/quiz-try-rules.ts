@@ -1,7 +1,7 @@
 // @ts-check
 /* The rules a quiz try follows on the server, written once here for the device, so the student page, Demo Mode and
    the teacher's app say what the server says (migration 2026120702;
-   docs/decisions/2026-12-07-quiz-added-items-and-trim.md). Loaded by the student page and the teacher's app.
+   docs/decisions/topics/quizzes.md). Loaded by the student page and the teacher's app.
 
    quizAnswerText: a typed answer as it is kept. Trimmed at both ends of ASCII white space and of the no-break spaces
    (160 and 8239) a French keyboard puts before punctuation, as fv_private.quiz_answer_of trims a short answer, a
@@ -16,7 +16,7 @@
    order the student saw (quizTryChoices) and Demo Mode's tries follow the same rule.
 
    quizNewQuestionOrder and quizKeepPassages: a passage's questions stay together and in their order (Quiz Answers
-   Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and
+   Board, slice T7; docs/decisions/topics/quizzes.md 7), as _quiz_new_order makes a try's order and
    _quiz_questions lists it (2026120805), and as the student sees it. */
 export function quizAnswerText(v: unknown): string {
   return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r   ]+|[\t\n\v\f\r   ]+$/g, '') : '';

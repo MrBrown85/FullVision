@@ -1,10 +1,10 @@
 // @ts-check
 /* A quiz's Passage on the student page (Quiz Answers Board, Stage 4, slice T7; board Types2): a passage and the
-   questions under it, kept together (quizKeepPassages, shared/quiz-try-rules.js). The passage is drawn once, above
+   questions under it, kept together (quizKeepPassages, shared/quiz-try-rules.ts). The passage is drawn once, above
    its questions, with Hide Passage and Show Passage; the passage and its questions are one group named by the
    passage's title, so a screen reader says which passage a question belongs to. A passage scores nothing.
 
-   s/quiz-model.js reads a question's passage through from; s/quiz-view.js draws a run of questions through group,
+   s/quiz-model.ts reads a question's passage through from; s/quiz-view.ts draws a run of questions through group,
    when answering and when the quiz comes back, on the student page and in Preview as a Student. Hidden passages are
    kept here, by id, while the page is open, so a redraw keeps them hidden. Text reaches the HTML only through esc. */
 import { StudentQuizPicture } from './quiz-picture.ts';
@@ -131,7 +131,7 @@ export const StudentQuizPassage = (function () {
     el.setAttribute('aria-expanded', String(!hid));
   }
 
-  /* Demo Mode's sample quiz asks these two last when the quizTypes switch is on (s/quiz.js): a passage and the two
+  /* Demo Mode's sample quiz asks these two last when the quizTypes switch is on (s/quiz.ts): a passage and the two
      questions under it as the `quiz` route sends them, their keys, the answers its returned try holds (one right, one
      not) and how they were marked. */
   const PASSAGE = {
@@ -175,8 +175,7 @@ export const StudentQuizPassage = (function () {
     marks: { dq11: { earned: 1, result: 'right' }, dq12: { earned: 0, result: 'wrong' } },
   };
 
-  // The passage's icons, drawn the same in the Quiz Creator and the card (teacher/quiz-creator-passage-draw.js,
-  // teacher/quiz-card-question-draw.js).
+  // The passage's icons, drawn the same in the Quiz Creator and the card.
   const ICONS = { book: BOOK, hide: HIDE, show: SHOW };
 
   return { SAMPLE: SAMPLE, ICONS: ICONS, from: passageFrom, group: passageRuns, toggle: passageToggle };

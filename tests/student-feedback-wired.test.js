@@ -1,8 +1,6 @@
 /**
- * Mark Up and Reflect on Feedback from a real card (S9-W1, S10-W1;
- * s/feedback.ts, with s/app.ts's CLASS_ROUTES and s/reflect.ts), against
- * the routes of tests/../migrations/2026111120_markup_reflect_revise.sql as
- * phase2-routes-contract.md writes them: `feedback` once the class's work
+ * Mark Up and Reflect on Feedback from a real card (* s/feedback.ts, with s/app.ts's CLASS_ROUTES and s/reflect.ts), against
+ * the routes of 2026111120_markup_reflect_revise.sql (git tag before-lean): `feedback` once the class's work
  * is in and it takes work, `reflect`, `reply` and `answer-seen` with the
  * session and the student they are for.
  *

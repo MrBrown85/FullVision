@@ -1,10 +1,11 @@
 /**
  * A stand-in for the database and bucket behind the student-submit rec-* routes, for the split contract's live run
  * (tests/rec-split-contract-live.test.js). It answers the statements recording-routes.ts sends the way
- * migrations/2026120102_audio_routes.sql and 2026120203_split_recording_part.sql do, for one piece done by a group of
+ * 2026120102_audio_routes.sql (git tag before-lean) and 2026120203_split_recording_part.sql do, for one piece done by
+ * a group of
  * two (`me` and `partner`): a part's rows, its path <class>/<piece>/<student>/<file>, the order, a change to what is kept, Send, delete with
  * the removal queue (a file queued only when no part plays it), rec_links with each part's `file`, and rec_part_split
- * with its rules. The SQL itself is rehearsed on PostgreSQL 17 (migrations/local-test/split_part.py); this keeps the
+ * with its rules. The SQL itself is rehearsed on PostgreSQL 17; this keeps the
  * edge function and the live half honest about what they send and read.
  */
 import { SQL } from '../../supabase/functions/student-submit/recording-routes.ts';

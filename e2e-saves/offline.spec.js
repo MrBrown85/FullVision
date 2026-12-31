@@ -1,5 +1,5 @@
 // Marks made with no internet. Each test has a class of its own, works the app's own screens, and reads the database once
-// the connection is back. The rule for two devices is docs/decisions/2026-12-18-newer-mark-wins.md.
+// the connection is back. The rule for two devices is docs/decisions/topics/data-and-saving.md.
 import { cell, chooseCell, comment, grader, openGrader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 

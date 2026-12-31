@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-link-check.js — is what a student pasted a link we can take
-   (docs/plans/audio-submissions-plan.md, slice A3, "Add Link")? Pure: no
+/* rec-link-check.ts — is what a student pasted a link we can take
+   ? Pure: no
    page. Only https links; anything else gets a plain sentence that says what
    to do. check(text) gives { ok, url } or { ok: false, why, say }. */
 export const RecLinkCheck = (function () {

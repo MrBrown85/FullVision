@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-card-model.js — the pure parts of the student's recording cards and feedback
-   (docs/plans/audio-submissions-plan.md, slice A4; artboards 18, 20, 22 to 25, 32, 33).
+/* rec-card-model.ts — the pure parts of the student's recording cards and feedback
+   (artboards 18, 20, 22 to 25, 32, 33).
    No page, no data module: state in, words and numbers out, so tests can read them.
 
    - stateOf: which card a recording gets on Assignments.

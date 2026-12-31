@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecLive } from './rec-flow.ts';
-/* rec-ready.js — Get Ready, the screen between Record Here and the recording
+/* rec-ready.ts — Get Ready, the screen between Record Here and the recording
    (Colin, Dec 4 2026: "add a layer before the audio recorder begins, too,
-   because it's too sudden!"; docs/decisions/2026-12-04-record-get-ready.md).
+   because it's too sudden!"; docs/decisions/topics/student-page.md).
 
    The microphone is already open here (the permission question and the
    blocked-microphone screen come first) and its level moves the rings, but the
@@ -12,7 +12,7 @@ import type { RecLive } from './rec-flow.ts';
    then does RecFlow.go start the MediaRecorder on the open stream.
 
    "Microphone Working" turns on once sound is heard; the recorder's own quiet
-   detection (shared/audio-recorder.js, about 8 s) turns it to "We Can’t Hear
+   detection (shared/audio-recorder.ts, about 8 s) turns it to "We Can’t Hear
    You" with the same amber words the recording screen uses.
 
    Once drawn, the rings, the words and the count change in place: the screen

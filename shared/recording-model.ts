@@ -1,6 +1,6 @@
 // @ts-check
-/* Recording model: the pure arithmetic of a recording made of parts
-   (docs/plans/audio-submissions-plan.md, "The seam"). No page, no storage, no
+/* Recording model: the pure arithmetic of a recording made of parts.
+   No page, no storage, no
    network: every function takes plain objects and returns new ones.
 
    A part is one file with `keep` ranges, [startMs, endMs] pairs in the file's

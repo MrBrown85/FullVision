@@ -1,5 +1,5 @@
 // @ts-check
-/* shared/health.js — the owner's page, fullvision.ca/health (health.html).
+/* shared/health.ts — the owner's page, fullvision.ca/health (health.html).
  *
  * Three questions, each answered live when the page opens and every ten
  * minutes while it stays open:
@@ -11,7 +11,7 @@
  *     page holds no Sentry key).
  *   Who uses it: counts across every class from fv_owner_health(), which
  *     answers only to the accounts in public.fv_owner
- *     (migrations/2026112603_owner_health.sql, 2026112604_owner_list_in_public.sql).
+ *     (2026112603_owner_health.sql, git tag before-lean, 2026112604_owner_list_in_public.sql).
  * Text from GitHub goes into the page only as textContent. */
 (function () {
   'use strict';

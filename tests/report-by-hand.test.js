@@ -72,7 +72,7 @@ describe('up to its last day', () => {
 
 describe('where a competency stands', () => {
   // Practice is worth 0%, so its 1 in September is in neither end: October's 3 before, and 3 now. Not as the old page, which
-  // counted it in Start of Term alone and printed a rise (docs/plans/reporting-print-parity.md, "Bugs today, not to copy").
+  // counted it in Start of Term alone and printed a rise.
   it('Start of Term leaves out work in a 0% category, as Now does, and still counts the piece', async () => {
     const kept = handMade({
       categories: [

@@ -237,7 +237,7 @@ interface SqPageExtras {
   demoCustom: () => SqData;
 }
 
-// ── teacher/export-all.ts: Download All My Data ────────────────────────────────────────────────
+// ── Download All My Data ────────────────────────────────────────────────
 // `rows()` returns plain sheets; `workbook()` turns them into an ExcelJS workbook. The sheet and
 // option shapes below are what those two hand each other.
 

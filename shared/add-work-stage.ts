@@ -1,7 +1,6 @@
 // @ts-check
-/* ── add-work-stage.js — Add Work for the Class: the staging model and the run ──
-   Moved out of teacher/add-work-class.js (the screen) on 2026-11-17 so the
-   screen has room for later slices. No HTML and no DOM here: the model is
+/* ── add-work-stage.ts — Add Work for the Class: the staging model and the run ──
+   Apart from the screen, so the screen has room for later slices. No HTML and no DOM here: the model is
    handed pages, however they arrived (a file chosen, Split the Scan, a
    folder matched by name), and answers the writes to run; run() makes them
    one at a time through the data layer's calls, passed in.

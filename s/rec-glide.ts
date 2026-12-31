@@ -1,6 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-glide.js — on Your Recording, a part that changes place glides from
+/* rec-glide.ts — on Your Recording, a part that changes place glides from
    where it was to where it lands (docs/design.md, Motion: FLIP, about 220 ms,
    transform only, the app's ease, nothing fades; artboard 15: "220 ms for a
    part gliding to its new place"). Reduce Motion: the parts take their places

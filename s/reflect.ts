@@ -1,5 +1,5 @@
 // @ts-check
-/* Reflect on Feedback, on the student's page (S10-F1; the artboard's
+/* Reflect on Feedback, on the student's page (the artboard's
    "Reflect on Feedback", "Reflect, Not Sure", "Reflection Sent", "Your
    Teacher Answered" and "Reflect on Feedback on a Chromebook").
 
@@ -12,11 +12,11 @@
    and one more question).
 
    Demo Mode only (#demo-card-reflect): every answer comes from
-   s/feedback.js (StudentPage.feedbackAsk), which answers as Batch C's
+   s/feedback.ts (StudentPage.feedbackAsk), which answers as Batch C's
    `reflect` and `reply` are written to. Nothing is sent anywhere; outside
    Demo Mode nothing is asked. The plan goes on the next piece to do
-   (shared/student-view.js, S10-F2) and Check and Send asks Did You Do It?
-   (s/send.js).
+   (shared/student-view.ts) and Check and Send asks Did You Do It?
+   (s/send.ts).
 
    Every answer draws only if this reflection is still on screen for the
    same student (StudentPage.whileCurrent drops it after Done, a new card
@@ -121,7 +121,7 @@ type RflField = 'plan' | 'went' | 'question' | 'follow';
     if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
-  // A teacher's answer on screen is marked seen (`answer-seen`, a real card only; s/feedback.js).
+  // A teacher's answer on screen is marked seen (`answer-seen`, a real card only; s/feedback.ts).
   function seen(r: RflState) {
     if (r.step === 'answer' && typeof (StudentPage as StudentPageFull).feedbackSeen === 'function')
       (StudentPage as StudentPageFull).feedbackSeen([r.id]);

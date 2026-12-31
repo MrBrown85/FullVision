@@ -1,7 +1,7 @@
-// Shapes for batch 20 of the strict-types work: the data layer's class and term code
-// (shared/data-courses-terms.ts), its server-call wrappers (shared/data-rpc-wrappers.ts), assessments
-// (shared/data-assessments.ts), the class load (shared/data-class-bundle.ts), the server's rows
-// (shared/data-server-rows.ts), the student page's reflections (shared/data-reflect.ts), supabase.js
+// Shapes for batch 20 of the strict-types work: the data layer's class and term code,
+// its server-call wrappers, assessments,
+// the class load, the server's rows,
+// the student page's reflections, supabase.ts
 // and the two small flag and bulletin files. They list the fields those files read, written so they
 // pass `tsc --strict`. The data getters are untyped, so each file casts what it reads to these at
 // the call site. Types only; no running code reads this file.
@@ -35,8 +35,6 @@ interface B20BlockCourse {
   name?: string;
 }
 
-// ── data-rpc-wrappers ──
-
 // ── data-assessments ──
 
 /** A piece of work's collaboration settings as kept on the server (save_collab's p_config). */
@@ -47,7 +45,7 @@ interface B20CollabConfig {
   groupCount?: number;
   gradedSeparately?: string[];
   groupGradeAside?: GroupGradeAside;
-  eachStudent?: string[]; // the rows graded for each student (shared/data-group-rows.ts)
+  eachStudent?: string[]; // the rows graded for each student
   apart?: Record<string, string[]>; // student id → the rows graded apart from the group
 }
 
@@ -59,12 +57,6 @@ interface B20CollabSource extends B20CollabConfig {
   collaboration?: string;
   collabMode?: string;
 }
-
-// ── data-class-bundle ──
-
-// ── data-server-rows ──
-
-// ── data-reflect ──
 
 // ── supabase ──
 

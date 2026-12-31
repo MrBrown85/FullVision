@@ -1,6 +1,6 @@
 // @ts-check
-/* TakeSyncDemo: Demo Mode's half of TakeSync (docs/plans/audio-submissions-plan.md, "A take is saved to the server as
-   it is recorded"). The "server" is this page's memory: a take's pieces, kept the way the live half's storage and
+/* TakeSyncDemo: Demo Mode's half of TakeSync. The "server" is this page's memory: a take's pieces, kept the way the
+   live half's storage and
    database will keep them, under the same limits and refusal codes, so tests/take-contract.test.js holds both to one
    behaviour. Nothing leaves the page and a reload empties it (Demo Mode keeps nothing across a reload).
    `half` is what TakeSync calls: start, links, put, drop, list, read (every call may reject with an Error whose message

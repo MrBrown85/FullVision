@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-paste-lines.js — the line builder writing-paste.js walks markup into.
+/* writing-paste-lines.ts — the line builder writing-paste.ts walks markup into.
  *
  * A Builder gathers text into lines and lines into blocks, the way a browser
  * lays the markup out: spaces and line breaks in the source fold to one

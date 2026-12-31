@@ -1,5 +1,5 @@
 // @ts-check
-/* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
+/* tab-students.ts — the Students tab: the card stack, the All Students sheet and the profile */
 
 import { readClassObservations } from '../data-api/classObservations.ts';
 import { type ClassId, type StudentId, toClassId } from '../data-api/ids.ts';
@@ -146,7 +146,7 @@ export const MStudents = (function () {
     if (_stackInstance) _stackInstance.goTo(idx);
   }
 
-  // The cards drawn again where they are, after a Return on one (S1-F3).
+  // The cards drawn again where they are, after a Return on one.
   function refreshCards() {
     if (_stackInstance) _stackInstance.goTo(_stackInstance.getCurrentIndex());
   }

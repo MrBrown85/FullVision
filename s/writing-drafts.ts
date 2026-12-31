@@ -1,12 +1,12 @@
 import type { StudentWriting, StudentPageState } from './student.ts';
 import type { WritingDoc } from '../types/strict/L0-04'; // @ts-check
-/* writing-drafts.js — a student's Write Your Work drafts (W4; s/writing.js, s/send-writing.js).
+/* writing-drafts.ts — a student's Write Your Work drafts (W4; s/writing.ts, s/send-writing.ts).
 
    A draft lives on the server (the writing and writing-save routes, supabase/functions/student-submit/
    writing-routes.ts), or in Demo Mode in the page's state (S.demoWriting), which every sign-out replaces. This
    file asks for a draft, saves one against the revision it last had, and keeps, in memory only, what Check and
    Send's card shows of the writing on this device: the last draft seen, and whether a save of it is still going
-   in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear).
+   in. Nothing here is put in the device's storage; s/writing.ts empties it at every sign-out (clear).
 
    Writing already handed in is the student's only copy until it is a draft again: Replace hands in the draft in its
    place, and the server deletes what was replaced. keepSent makes it the draft before either Replace or Withdraw. */

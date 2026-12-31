@@ -1,7 +1,6 @@
 // @ts-check
-/* page-work.js — View Work, with Show Marks: a returned piece's pages and the marks given on them. Moved from s/page-view.js
-   on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
-   over what this file uses through configure(). It loads before page-view.js. */
+/* page-work.ts — View Work, with Show Marks: a returned piece's pages and the marks given on them. StudentPageView hands
+   over what this file uses through configure(). It loads before page-view.ts. */
 import { esc } from '../shared/html.ts';
 
 /** What StudentPageView hands over, in two calls (configure). */
@@ -33,7 +32,7 @@ export const StudentPageWork = (function () {
     if ('reflectButtonHtml' in h) reflectButtonHtml = h.reflectButtonHtml!;
   }
 
-  /* ── View Work, with Show Marks (S9-F3) ────────────────────
+  /* ── View Work, with Show Marks ────────────────────
      The artboard's "Student: Returned Photo With Marks" and the See Your
      Work row on Your Feedback ("2 pages · 3 notes on your work"). Since
      Nov 18 (DECISIONS, "View Work from My Learning (2026-11-18)") every
@@ -42,7 +41,7 @@ export const StudentPageWork = (function () {
      it, a row on My Learning with pages and no feedback opens it, and so
      does the card of work sent. Marks are drawn only where the `feedback`
      reply says the student was given some (piece.marks). The pages themselves are fetched by
-     whoever draws the page (s/feedback.js on the student's device, the
+     whoever draws the page (s/feedback.ts on the student's device, the
      preview from the teacher's cache) and handed in as ui.workPages:
      { id, state: 'loading' | 'ready' | 'failed', pages: [ { url, marks } ] },
      the marks being the copy the student was given, never the teacher's
@@ -231,7 +230,7 @@ export const StudentPageWork = (function () {
   function bodyHtml(view: SvView, ui: SvUi, p: SvPiece, inline: boolean) {
     const got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
     const pages = readyPages(ui, p) || [];
-    // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
+    // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.ts).
     const wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
     if (got && got.state === 'failed') {
       return (

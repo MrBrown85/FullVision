@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * A copy of the database's structure on this computer, full of made-up classes. No row comes from the live database,
- * and nothing here can reach it. See docs/database-rebuild.md, "The local copy".
+ * and nothing here can reach it.
  *
  *   npm run local-db -- build [teachers]   a fresh one (1000 teachers unless told), replacing the last
  *   npm run local-db -- load               teachers opening classes and entering marks, 10, 40 and 100 at once

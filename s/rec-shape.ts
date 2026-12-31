@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-shape.js — the one shape and the one set of refusal codes the student page's recording screens read
-   (docs/plans/audio-submissions-plan.md, "The seam"). s/rec-data.js passes every answer from the live half
+/* rec-shape.ts — the one shape and the one set of refusal codes the student page's recording screens read.
+   s/rec-data.ts passes every answer from the live half
    (window.RecDataLive) through here, so a field the live half leaves out reads as its empty value and a server's
    refusal reaches the screens under the seam's name. Demo Mode's answers are already in this shape
    (tests/rec-contract.test.js pins both).
@@ -15,7 +15,7 @@
      and not sent again).
    A list row: { assessmentId, title, window, settings, summary: { status, parts, ms, lastAt, newFromPartner } }.
 
-   Refusals reject with an Error whose message is one of REFUSALS; s/rec-words.js has a sentence for each. */
+   Refusals reject with an Error whose message is one of REFUSALS; s/rec-words.ts has a sentence for each. */
 /** A refusal on its way: an Error that may carry the server's code and when to try again. */
 type RecRefusal = Error & { code?: string; retryAfter?: number };
 
@@ -73,7 +73,7 @@ export const RecShape = (function () {
   /** The refusal as the screens get it: an Error named by the seam's code.*/
   function refusal(err: RecRefusal | string | null | undefined) {
     const e: RecRefusal = new Error(code(err));
-    // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.js).
+    // The ticks changed: Send Your Work and the recording list are read again (s/send-ways.ts).
     const W = window.SendWaysHeld;
     if (e.message === 'kind_off' && W) W.reread();
     e.code = e.message;

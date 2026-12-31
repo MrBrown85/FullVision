@@ -1,18 +1,18 @@
 // @ts-check
-/* RecDataLive: the student page's recordings on the server (docs/plans/audio-submissions-plan.md, slice A9).
-   s/rec-data.js (RecData) sends every call here outside Demo Mode; the method names and answers are RecData's.
+/* RecDataLive: the student page's recordings on the server.
+   s/rec-data.ts (RecData) sends every call here outside Demo Mode; the method names and answers are RecData's.
    Each call goes through StudentPage.askClass (the device's session added) to the student-submit edge function's
    rec-* routes (supabase/functions/student-submit/recording-routes.ts), and the database holds every rule
-   (migrations/2026120101_audio.sql, 2026120102_audio_routes.sql).
+   (2026120101_audio.sql, git tag before-lean, 2026120102_audio_routes.sql).
 
    A part's file goes straight to its one-time upload link (PUT, its type and nothing else), then rec-part-finish
    has the server read it back and check it is audio of that type. Its type is the base type the bucket takes
    (audio/webm, not audio/webm;codecs=opus). A refusal rejects with an Error whose message is the server's code
-   (not_found, already_sent, too_many_parts, work_closed, ...); s/rec-shape.js names each by the seam's code
+   (not_found, already_sent, too_many_parts, work_closed, ...); s/rec-shape.ts names each by the seam's code
    (already_sent → locked, work_closed → closed, no_parts → nothing_to_send, ...) before a screen sees it.
 
    What the routes do not say, and how it is filled here:
-   - title: the routes do not send it; the screens take the page's own piece first (s/rec.js titleOf), so it is ''.
+   - title: the routes do not send it; the screens take the page's own piece first (s/rec.ts titleOf), so it is ''.
    - revise: { sendBy, fix, returnedAt } from the route's revise_by and what_to_fix; returnedAt is not sent (null:
      the line that would say when it came back is left out).
    - closesOn: the piece's last day (settings.closes_on) when it is closed.
@@ -404,7 +404,7 @@ export const RecDataLive = (function () {
       );
     },
     _baseType: baseType,
-    /** The routes this module asks, for the page's allow-list (s/app.js, CLASS_ROUTES). */
+    /** The routes this module asks, for the page's allow-list (s/app.ts, CLASS_ROUTES). */
     ROUTES: {
       'rec-list': 1,
       rec: 1,

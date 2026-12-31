@@ -1,11 +1,10 @@
 // @ts-check
 import type { ScanPageFile as WorkPage, ScanSticker, ScanState } from '../types/strict/L0-05';
-/* ── add-work-split-model.js — Split the Scan's model (B2), no DOM ───────
-   The parts of Split the Scan (teacher/add-work-split.js) that hold no HTML
+/* ── add-work-split-model.ts — Split the Scan's model (B2), no DOM ───────
+   The parts of Split the Scan that hold no HTML
    and touch no page: the scan's pages, which are blank, which are kept,
    where the pieces are cut, and the names on them; and the name box's
-   matching. Kept apart from the screen so it is tested on its own
-   (tests/add-work-split.test.js).
+   matching. Kept apart from the screen so it is tested on its own.
 
    AddWorkSplitModel.model(pages, students)   the model (see below).
    AddWorkSplitModel.matches(list, text, used) the name box's students.
@@ -123,8 +122,7 @@ export const AddWorkSplitModel = (function () {
     });
     const list = (students || []).slice();
     /* stickers (B4): page no → what the sticker read on that page says,
-       { sid, why, code, also } (teacher/add-work-split-stickers.js sets
-       them for the pieces' first pages). Kept against the page, as a typed
+       { sid, why, code, also }. Kept against the page, as a typed
        name is. stickersOn: once stickers are being read, an emptied box is
        kept as "no one" so the piece's sticker does not name it again. */
     const st: ScanState = {

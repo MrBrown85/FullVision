@@ -9,8 +9,7 @@
       `watchForChanges` below, called once by shell.ts. A tab listens for nothing itself, but for news of its own that
       this doesn't bring, as Bulletins has: it hears `onChange` only while it shows, and changes its screen in place.
    6. The sync dot is `paintSyncDot`. A save that can't go says so there and nowhere else.
-   7. The phone's own words and grades stay as they are: a grade is the door's, never worked out here.
-   8. Add the file to CROSSED in tests/phone-crossed-files.test.js, which fails if it asks today's layer again. */
+   7. The phone's own words and grades stay as they are: a grade is the door's, never worked out here. */
 import { onChange, onElsewhere } from '../data-api/changes.ts';
 import { readSaving, trySavingAgain } from '../data-api/saving.ts';
 

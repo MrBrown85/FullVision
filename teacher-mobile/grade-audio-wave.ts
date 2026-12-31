@@ -1,6 +1,6 @@
 // @ts-check
-/* grade-audio-wave.js — the recording's wave on the phone's card (slice A8; artboard 61). The bars, the playhead and
-   the pins are AudioWave's (shared/audio-wave.js): drawn once from the parts' peaks laid end to end, then only the
+/* grade-audio-wave.ts — the recording's wave on the phone's card (slice A8; artboard 61). The bars, the playhead and
+   the pins are AudioWave's (shared/audio-wave.ts): drawn once from the parts' peaks laid end to end, then only the
    playhead and the pins change, so nothing redraws while a recording plays. A pin is a button; a tap on the bars
    seeks to where it fell. This file only fits AudioWave to the card. */
 import type { GaBox, GaSession } from './grade-audio.ts';

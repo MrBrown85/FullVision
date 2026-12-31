@@ -1,9 +1,8 @@
 // @ts-check
-/* shared/scan-label-read.js — finding a FullVision sticker on a scanned page
- * (docs/plans/add-work-for-class-plan.md, B4).
+/* shared/scan-label-read.ts — finding a FullVision sticker on a scanned page.
  *
- * A sticker is a QR code holding FVS + a 12-character sticker code
- * (shared/data-scan-labels.js). It names one student's piece of a scanned
+ * A sticker is a QR code holding FVS + a 12-character sticker code.
+ * It names one student's piece of a scanned
  * pile. Nothing here reads handwriting or calls any service: the picture is
  * looked at in the browser, by jsQR (vendor/jsqr/, Apache-2.0), fetched the
  * first time read() is called and never on page load.
@@ -120,7 +119,7 @@ export const ScanLabelRead = (function () {
     return _lib;
   }
 
-  /* The workers: shared/scan-label-pool.js, loaded by its own tag before this file. */
+  /* The workers: shared/scan-label-pool.ts, loaded by its own tag before this file. */
   function Pool() {
     return window.ScanLabelPool;
   }

@@ -1,6 +1,6 @@
 // Who can see what, and saves: a student has only the marking that was returned to them, and work and its files are never
-// lost or written over. The rules: docs/decisions/2026-12-05-quiz-returned-copy.md, 2026-12-16-take-back-a-return.md, and
-// for Replace, docs/plans/add-work-parity.md ("Faults in Today's Add Work").
+// lost or written over. The rules: docs/decisions/topics/quizzes.md, 2026-12-16-take-back-a-return.md, and
+// for Replace, add-work-parity.md (git tag before-lean) ("Faults in Today's Add Work").
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
@@ -99,7 +99,7 @@ test('Confirm and Update never replace a level given by hand, Update moves one C
   laptop.app.undo(moved);
   await laptop.app.send();
   assert.deepEqual(await stored(mine, mine.ada, 'level', about), { level: 2, sign: 0 });
-  // One the teacher moved before confirming it stays while its answers come to what they did (shared/grader.ts, Confirm).
+  // One the teacher moved before confirming it stays while its answers come to what they did.
   laptop.marks.give(mine.id, [{ ...cell(mine.ada, mine.quiz), part: 'level', competency: mine.competency, put: null }]);
   confirm(2, 'confirm', 1);
   confirm(2, 'update');
@@ -115,7 +115,7 @@ test('Confirm and Update never replace a level given by hand, Update moves one C
 });
 
 test('Confirm gives the score of a quiz changed to Points, where a Complete was given by hand', async () => {
-  // docs/decisions/2026-12-29-scores-when-the-scoring-changes.md: that work has no grade until a score is given.
+  // docs/decisions/topics/grades.md: that work has no grade until a score is given.
   const [device, sent] = [deviceFor(mine.owner, mine), await sentTry(mine.ada)];
   const scoredBy = scoring => device.send([change(fields('assessment', mine.quiz, scoring))]);
   await scoredBy({ scoring: 'complete', outOf: null });

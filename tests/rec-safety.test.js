@@ -1,6 +1,6 @@
 /**
- * The recorder's side of the safety copy (s/rec-safety.ts, s/rec-recover.ts; docs/plans/audio-submissions-plan.md,
- * "A take is saved to the server as it is recorded"): batching the recorder's pieces to about 10 seconds, the page
+ * The recorder's side of the safety copy (s/rec-safety.ts, s/rec-recover.ts): batching the recorder's pieces to about
+ * 10 seconds, the page
  * closing, Keep and the throwing away, which take comes back (device and server), sign-in, sign-out and the 24-hour
  * rule, all against a TakeSync stand-in that records every call. The recorder handing each piece on once it is on the
  * device, and asking for pieces when a device gives none, is shared/audio-rec-session.ts with a stand-in

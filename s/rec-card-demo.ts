@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-card-demo.js — Demo Mode's half of the recording cards and feedback (slice A4), layered on
-   s/rec-data.js and s/rec.js without editing them. Loads after s/rec.js. Only Demo Mode (an address that
+/* rec-card-demo.ts — Demo Mode's half of the recording cards and feedback (slice A4), layered on
+   s/rec-data.ts and s/rec.ts without editing them. Loads after s/rec.ts. Only Demo Mode (an address that
    starts #demo-card) is changed; a signed-in page reads what the database returns.
 
    What it adds, and what the live routes must return for the same screens:

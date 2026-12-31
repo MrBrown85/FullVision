@@ -1,6 +1,6 @@
 // Who can see what, for students' work and its files: only a class's own adults reach them, nobody writes a student's words
 // for them, and a file the server has is never written over. The new database only. The rules are from
-// docs/decisions/2026-12-26-a-new-data-layer-and-database.md.
+// docs/decisions/topics/data-and-saving.md.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

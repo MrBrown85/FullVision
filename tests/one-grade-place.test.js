@@ -1,7 +1,7 @@
 /**
  * @vitest-environment node
  *
- * One place works out a grade: layer/grades/ (docs/decisions/2026-12-30-one-place-for-grade-math.md). What live files still
+ * One place works out a grade: layer/grades/ (docs/decisions/topics/grades.md). What live files still
  * work out or take elsewhere is listed in one-grade-place.json, and the list only gets shorter. When this fails, use
  * layer/grades/. scripts/one-grade-place/ finds it, and sums.mjs says what it can't see.
  */

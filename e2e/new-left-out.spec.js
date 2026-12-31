@@ -1,6 +1,5 @@
-// A student left out by Choose Students, in Demo Mode: what the form says, and what View as Student shows them
-// (docs/plans/assignments-parity.md, L2 L39). Colin's rule: they don't see the work
-// (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 3).
+// A student left out by Choose Students, in Demo Mode: what the form says, and what View as Student shows them.
+// Colin's rule: they don't see the work.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

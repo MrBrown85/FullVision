@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Completes the service worker's precache list when the site is built (run by scripts/build-vite.sh before
- * scripts/sw-fingerprints.mjs; docs/plans/vite-plan.md).
+ * scripts/sw-fingerprints.mjs).
  *
  * sw.js's PRECACHE_URLS names only what the app asks for by address: the pages and the app's routes, the workers and
  * libraries loaded when needed, fonts, icons, the Demo class's pictures. Added here are the files the sign-in page,

@@ -1,5 +1,5 @@
 // The routes a student's phone sends work through (docs/plans/student-page-
-// build-plan.md 1.7, 1.8, slice S5, plan id S5-F4), and the teacher's
+// build-plan.md 1.7, 1.8, slice S5), and the teacher's
 // `sweep`. The database side is Batch B (migrations/2026111101,
 // 2026111102 and 2026111104; its contract is migrations/local-test/
 // batch-b-contract.md on the batch-b branches). Not applied when this was
@@ -29,7 +29,7 @@
 //           student_submit.removal_done: the worker, and nothing else.
 //   {route: 'scheduled-sweep', secret}
 //        -> the database's own timer (pg_cron through pg_net,
-//           migrations/2026111140_photo_lifecycle.sql, section 6) only: the
+//           2026111140_photo_lifecycle.sql, git tag before-lean, section 6) only: the
 //           secret must be PHOTO_SWEEP_SECRET exactly. Then the worker, for
 //           up to 40 seconds, after the answer where the runtime allows it.
 //           Nothing else in the body is read.
@@ -194,7 +194,7 @@ const ERRORS = {
     'expired',
     'work_closed',
     'already_sent',
-    // PR 1095, ruling 107: a send onto the teacher's pages asks these at the start.
+    // A send onto the teacher's pages asks these at the start.
     'grading_started',
     'too_many_pages',
     'too_many',
@@ -391,7 +391,7 @@ function work(r: Json): Json {
               'pages',
               'grading',
               'can_change',
-              // PR 1095, ruling 107: whether a send would be taken now.
+              // Whether a send would be taken now.
               'can_send',
               // 2026112702 (Write Your Work): the writing sent with it, its length, or null.
               'writing',

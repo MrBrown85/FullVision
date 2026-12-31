@@ -1,6 +1,6 @@
 // @ts-check
 /* all-my-data-sheets.ts: Download All My Data's workbook, and the making of the file. What goes in a sheet comes from the
-   data layer the app is on: `ExSource`, today's in shared/all-my-data.ts and the new one's in data-api/allMyDataRows.ts. */
+   data layer the app is on: `ExSource`, data-api/allMyDataRows.ts. */
 
 import { LISTS, SUMMARY } from './all-my-data-lists.ts';
 import type { ListKey } from './all-my-data-lists.ts';
@@ -60,7 +60,7 @@ export function sheetName(name: string, taken: Record<string, boolean>) {
   return out;
 }
 
-/* Photos of student work never go in this file, and nor do the records of what was sent (Colin, Q22; S8-F2). Where a class
+/* Photos of student work never go in this file, and nor do the records of what was sent (Colin, Q22). Where a class
    could hold any, the Contents sheet says so. */
 const PHOTOS_NOTE = 'Photos of student work are not in this file.';
 const NOTES = [
@@ -110,7 +110,7 @@ export function sheetsOf(classes: ClassRows[], about: ExAbout): ExSheet[] {
   return [contents, ...sheets];
 }
 
-// The gradebook's soft level colours (teacher/gradebook.css .gb-grid).
+// The gradebook's soft level colours.
 const LEVEL_FILL: Record<string, string> = { 1: 'FEE2E2', 2: 'F3ECDA', 3: 'DDE9DE', 4: 'DAEAEE' };
 const LEVEL_TEXT: Record<string, string> = { 1: '991B1B', 2: '7A5A1E', 3: '365C3A', 4: '2A5868' };
 

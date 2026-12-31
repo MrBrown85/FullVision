@@ -88,7 +88,7 @@ describe('bc-curriculum-ican', () => {
    * Social Studies, English Language Arts, Science, Mathematics, Physical and
    * Health Education, Career Education, Applied Design, Skills and Technologies,
    * Arts Education and French Immersion (Français langue seconde - immersion,
-   * in English: docs/decisions/2026-12-15-french-immersion-in-the-bank.md). These checks read only the two JSON files and keep their
+   * in English: docs/decisions/topics/reports-and-comments.md). These checks read only the two JSON files and keep their
    * own rules, apart from whatever produced the statements.
    */
 

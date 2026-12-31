@@ -1,8 +1,8 @@
-// The student card's routes (docs/plans/student-page-build-plan.md 1.5, 1.8).
+// The student card's routes.
 //
 // A student scans their card, answers "Is This You?", and reads their page
 // for that class. Each route here calls one student_submit function
-// (migrations/2026110904_student_sessions_page.sql) and nothing else:
+// and nothing else:
 //   {route: 'card', code}                          -> student_submit.card
 //   {route: 'verify', code, birthday | student_number | password, session?}
 //                                    -> student_submit.verify_card, p_add false
@@ -13,7 +13,7 @@
 //                                                  -> student_submit.seen
 //   {route: 'done', session}                       -> student_submit.done
 //
-// The database cannot read a card's code (S3-E1). The first three routes
+// The database cannot read a card's code. The first three routes
 // take the code the phone sent, tidy it, and hand the database its tag: a
 // keyed fingerprint made with STUDENT_CARD_KEY (../_shared/card-key.ts),
 // which the database never has. A card's own four-digit password goes the
@@ -114,8 +114,8 @@ function pick(from: unknown, keys: string[]): Json {
   return out;
 }
 
-/* The S4-M1 keys (migrations/local-test/s4-m1-contract.md). Each is copied
-   only where the database sent it, so a reply from before S4-M1 reads as it
+/* The keys added on November 11 2026. Each is copied
+   only where the database sent it, so a reply from before them reads as it
    did, byte for byte. Each is copied only as the type the contract names: a
    value of any other type is sent as that key's empty value (null, [] or 0),
    never as it came. */
@@ -211,11 +211,11 @@ function classes(v: unknown): Json[] {
   }));
 }
 
-/* A copy of a grade, as student_submit._returned_grade gives it
-   (migrations/2026110902_grade_return.sql, 3): the score, the Overall
+/* A copy of a grade, as student_submit._returned_grade gives it:
+   the score, the Overall
    Comment, a level per competency, a level per rubric criterion with its
    Work On and Went Beyond notes and, on pair or group work, the line for this
-   student alone (own, migrations/2026112410_criterion_own_line.sql), and the
+   student alone (own), and the
    ticked checkboxes. out_of is the score's own total, when a question didn't
    count for this student (2026120504): 8 / 9, not 8 / 10. Only a number
    above 0 is one. */

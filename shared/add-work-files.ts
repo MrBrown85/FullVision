@@ -1,27 +1,24 @@
 // @ts-check
-/* ── add-work-files.js — a teacher's files, made into pages of work ──────
+/* ── add-work-files.ts — a teacher's files, made into pages of work ──────
    Add Work's Choose Files on the teacher's computer: each file shrunk the
    way a student's are (PhotoShrink.prepare), its pages kept in order, then
-   recorded as the teacher's work (addStudentWorkPages and friends, in
-   shared/data-student-work.js). The grader's Add Work, the row's + (Attach
+   recorded as the teacher's work (addStudentWorkPages and friends). The grader's Add Work, the row's + (Attach
    Work) on the Assignments page and Add Work for the Class
-   (teacher/add-work-class.js) all use these. Moved from
-   teacher/page-assignments.js on 2026-11-17, unchanged. The refusals say
-   what the phone's Add Work says (teacher-mobile/add-work.js).
+   all use these. The refusals say
+   what the phone's Add Work says (teacher-mobile/add-work.ts).
 
    AddWorkFiles.prepare(files, opts)  Promise of { pages, said, writing }:
                                 `said` is the first refusal ('' when every
                                 file is used). With opts.word (the grader's
                                 Add Work and the row's +), a Word file becomes
-                                writing (shared/word-writing.js, fetched with
+                                writing (shared/word-writing.ts, fetched with
                                 the paste cleaner the first time one is
-                                chosen; docs/status/word-files.md): its
+                                chosen): its
                                 pictures join the pages, and `writing` is the
                                 document. Without it, "Save it as a PDF first."
    AddWorkFiles.hand(cid, sid, aid, got)   new work for one student from what
                                 prepare gave: the writing first, then the
-                                pages added to it (addStudentWorkWriting,
-                                shared/data-teacher-writing.js); pages alone
+                                pages added to it (addStudentWorkWriting); pages alone
                                 as before.
    AddWorkFiles.refusal(res)    the words for a file PhotoShrink refused.
    AddWorkFiles.answer(res)     the words for a data-layer answer that
@@ -41,7 +38,7 @@ export const AddWorkFiles = (function () {
   function refusal(res: { reason?: unknown; kind?: unknown; locked?: unknown } | null | undefined) {
     const R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (res && res.reason === R.OFFICE) return 'Save it as a PDF first.';
-    // A PDF becomes pages through shared/photo-readers.js (pdf.js, PR 1073).
+    // A PDF becomes pages through shared/photo-readers.ts (pdf.js, PR 1073).
     if (res && res.kind === 'pdf' && res.locked)
       return 'That PDF has a password. Save a copy without one, then add it.';
     if (res && res.kind === 'pdf' && res.reason === R.NO_DECODER)

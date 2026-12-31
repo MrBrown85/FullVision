@@ -1,4 +1,4 @@
-// How a shortcut's keys are named (docs/plans/settings-parity.md, G7). What each key does is tested on its page.
+// How a shortcut's keys are named. What each key does is tested on its page.
 import { expect, test } from 'vitest';
 import { keysOf } from '../model/shortcuts.ts';
 

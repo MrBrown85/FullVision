@@ -5,7 +5,7 @@
 
    Where a picture comes from is the page's own `source` (pid, aid, cid) → Promise of { url, description } or null:
    on the student page the student-submit edge function's quiz-picture route (a link for 10 minutes, fetched and shown
-   from a blob: address), on the teacher's pages shared/data-quiz-pictures.js. A picture is asked for once a page and
+   from a blob: address). A picture is asked for once a page and
    filled into every <img> that names it when it comes, so a redraw does not ask again.
 
    View Full Size opens the picture alone over the page, a dialog with Close; Escape, Close or a press outside the
@@ -16,7 +16,7 @@ import { esc, icon16 } from '../shared/html.ts';
 export const StudentQuizPicture = (function () {
   'use strict';
 
-  // The board's 16 px line icons, hidden from screen readers (shared/html.js icon16).
+  // The board's 16 px line icons, hidden from screen readers (shared/html.ts icon16).
   const ICONS = {
     zoom: icon16('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/>'),
     close: icon16('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'),
@@ -250,7 +250,7 @@ export const StudentQuizPicture = (function () {
 
   /**
    * A question's card with its picture put just under its words: every kind's card starts with its words in an
-   * element of class sp-q (s/question-kinds.js and the kinds' own files), whose text is escaped, so the picture goes
+   * element of class sp-q (s/question-kinds.ts and the kinds' own files), whose text is escaped, so the picture goes
    * after the first tag that closes it. A card with no picture is as it was.
    *
    */

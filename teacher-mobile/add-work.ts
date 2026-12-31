@@ -1,5 +1,5 @@
 // @ts-check
-/* add-work.ts — Add Work on the phone (S7-F3).
+/* add-work.ts — Add Work on the phone.
 
    The teacher photographs a student's paper work and it is filed as that
    student's work for the piece, the way a student's own send is. Two ways in:

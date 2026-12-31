@@ -1,6 +1,6 @@
 // @ts-check
 /* Corrections where no server is asked (quiz slice H3; migration 2026120802): what student_submit.quiz_result and
-   quiz_fix answer, for Demo Mode's sample on the student page (s/quiz.js) and the teacher's Preview as a Student
+   quiz_fix answer, for Demo Mode's sample on the student page (s/quiz.ts) and the teacher's Preview as a Student
    (shared/preview-student.ts). The same rule as the server's and calc.js's (_quizFixed): an answer can be fixed when
    the returned marking has it Not Right, it is of a kind the page takes a fix for, the teacher did not decide it for
    this student (Change Points, Count As Right, an answer given points by hand, Full Points or Dropped for everyone), and fixing has not ended (Show Answers to Everyone). Nothing here knows a right answer it is not given,

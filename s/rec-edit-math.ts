@@ -1,9 +1,9 @@
 // @ts-check
-/* rec-edit-math.js — the arithmetic of Edit a Part and of the silence trimmed
-   after a take (docs/plans/audio-submissions-plan.md, slice A3). Pure: no page,
+/* rec-edit-math.ts — the arithmetic of Edit a Part and of the silence trimmed
+   after a take. Pure: no page,
    no storage. A part's `keep` is its kept [startMs, endMs] ranges in the file's
    own time; editing only ever changes those numbers, the sound is never
-   re-encoded. The model's own cut, trim and split (shared/recording-model.js)
+   re-encoded. The model's own cut, trim and split (shared/recording-model.ts)
    do the work they already do; what is here is what the model leaves out:
    moving the start or the end to a place that was trimmed off before, the span
    a part keeps, the playhead's place on the kept timeline and back, and how

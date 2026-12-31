@@ -1,6 +1,6 @@
 // @ts-check
-/* A typing box grows with what is in it (s/student.js draws every screen,
-   s/questionnaire.js and s/send-note.js grow a box as it is typed in). A box
+/* A typing box grows with what is in it (s/student.ts draws every screen,
+   s/questionnaire.ts and s/send-note.ts grow a box as it is typed in). A box
    is measured by letting its height go, and for that moment the page is
    shorter. Safari keeps no place in a page that shrinks (it has no scroll
    anchoring), so pressing a rating or typing near the bottom of a reflection

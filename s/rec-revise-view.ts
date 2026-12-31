@@ -1,8 +1,8 @@
 // @ts-check
-/* rec-revise-view.js — Returned for Revision (artboard 22), drawn: the send-by date, each part with how
+/* rec-revise-view.ts — Returned for Revision (artboard 22), drawn: the send-by date, each part with how
    many comments it has and the comments on it, Record Again and Edit on the student's own parts, a
-   partner's part marked as theirs, and Send Again. Pure drawing (docs/plans/audio-submissions-plan.md,
-   slice A4): `H` is s/rec-revise.js's state { aid, rec, comments, criteria, sendBy, now, zone, msg }. */
+   partner's part marked as theirs, and Send Again. Pure drawing: `H` is s/rec-revise.ts's state { aid, rec, comments,
+   criteria, sendBy, now, zone, msg }. */
 import { esc } from '../shared/html.ts';
 
 import type { RecReviseState } from './rec-revise.ts';

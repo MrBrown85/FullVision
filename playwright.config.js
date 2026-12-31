@@ -25,7 +25,7 @@ const newAppAlone = !!process.env.FV_NEW_APP_ALONE;
 
 /* The specs each WebKit project runs: one small file a spec in e2e/webkit/<project>/, holding the spec's name on its
    line (a pattern like student-card-[\w-]+ is fine). A new spec adds a file, so no two pull requests edit one line
-   (docs/decisions/2026-12-01-conflict-proof-shared-files.md). tests/webkit-specs.test.js checks each names a spec. */
+   (docs/decisions/topics/how-we-build.md). tests/webkit-specs.test.js checks each names a spec. */
 function webkitSpecs(project) {
   const dir = resolve('e2e/webkit', project);
   const names = readdirSync(dir)

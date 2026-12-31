@@ -1,9 +1,9 @@
 // @ts-check
-/* app-level.js — how old this copy of the app is, for the database (docs/plans/old-app-version-check-plan.md).
+/* app-level.ts — how old this copy of the app is, for the database.
 
    Every call the Supabase client makes goes through appFetch, with this copy's number in a header. A database function
-   whose old shape could not be kept refuses a lower number with a 503 (migrations/2026121720_app_too_old.sql).
-   appFetch sees that answer before the code that asked does, and says `fv:app-old` on window: shared/app-old.js holds
+   whose old shape could not be kept refuses a lower number with a 503.
+   appFetch sees that answer before the code that asked does, and says `fv:app-old` on window: shared/app-old.ts holds
    the outbox and reloads the page at a good moment. A page without that file (sign-in, the owner's health page) has
    nothing to hold and reloads here. */
 
@@ -22,7 +22,7 @@ export const AppLevel = {
   endedAt: 0,
   /** Asks the server. The teacher's app puts one here that doesn't wait for ever (shared/in-time.ts). */
   fetch: (input: RequestInfo | URL, init: RequestInit): Promise<Response> => fetch(input, init),
-  /** Reload, as the card's button does: set by shared/app-old.js. @type {(() => void) | null} */
+  /** Reload, as the card's button does: set by shared/app-old.ts. @type {(() => void) | null} */
   reload: null as (() => void) | null,
 };
 

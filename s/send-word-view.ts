@@ -1,7 +1,7 @@
 // @ts-check
-/* send-word-view.js — what Check and Send draws for a Word file (docs/status/word-files.md; the board's row
+/* send-word-view.ts — what Check and Send draws for a Word file (the board's row
    "Word Files Become Writing", artboards 63 to 67, as Colin approved them after the student review of Dec 1 2026).
-   s/send-word.js keeps the state; every text is escaped.
+   s/send-word.ts keeps the state; every text is escaped.
 
    - hintHtml (63): the line under the ways in.
    - busyHtml (63): the Word file being opened: "Opening <file>", "On this phone. It isn't sent yet."
@@ -10,7 +10,7 @@
    - checkHtml (64): Check Writing, Saved in its header; only what needs doing shows (an equation, a picture
      or highlighting left out, in an amber row above, with Send a PDF); everything else folds into one line, always
      "All 612 words came across. What Changed".
-   - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
+   - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.ts, unchanged). */
 import { esc } from '../shared/html.ts';
 
 /** What PhotoShrink says of a file it refused (the fields the words read). */
@@ -38,7 +38,7 @@ export const SendWordView = (function () {
 
   const icon = window.SendWordFrom.icon;
   /** A PDF chosen inside the Word flow (Send a PDF, Choose PDF): it stands in for the Word file, so its
-      pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
+      pages are the Word file's (`from: 'word'`, s/send-ways.ts) and go where Text Editor is ticked, Files or not.
       @param html a file chooser button */
   function wordPdf(html: string) {
     return html.replace('<input ', '<input data-from="word" ');
@@ -100,7 +100,7 @@ export const SendWordView = (function () {
     if (!c) return '';
     const says = CANT[c.reason as keyof typeof CANT] || NOT_WORD;
     const copy = cantSteps(c.reason);
-    // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.js; behind keepFile, else null).
+    // A Pages or .doc file kept for the teacher, sent as it is (s/send-kept.ts; behind keepFile, else null).
     const kept = window.SendKept ? window.SendKept.card(send, c.reason, window.SendWordFrom.copySteps()) : null;
     const another = pick('Choose Another File', 'sp-btn-tint sp-wd-again', accept, { multiple: true });
     // A PowerPoint, Excel, Keynote or Numbers file (2026121901): handed in as it is, never writing, so no Paste Here.
@@ -301,7 +301,7 @@ export const SendWordView = (function () {
     if (res.kind === 'pdf' && res.reason === R.NO_DECODER) {
       return 'This PDF could not be opened. Check the internet connection and try again.';
     }
-    // A PDF over its own limit (20 pages, ruling 18), when more than that would still fit in the send.
+    // A PDF over its own limit (20 pages), when more than that would still fit in the send.
     if (res.reason === R.TOO_MANY_PAGES && res.kind === 'pdf' && res.limit === at.pdf) {
       return 'The limit for a PDF is ' + at.pdf + ' pages.';
     }

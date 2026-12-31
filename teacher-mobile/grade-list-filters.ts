@@ -155,7 +155,7 @@ export function _matchesAllFilters(a: Assessment, ctx: ListContext) {
   if (ListState._segmentMode === 'recent') {
     if (!a.assigned || _day(a.assigned) < ctx.recentCutoff) return false;
   }
-  // To Grade: only the pieces with work waiting (S7-F1).
+  // To Grade: only the pieces with work waiting.
   if (ListState._segmentMode === 'tograde' && !_sentToGrade(ctx.classId, a.id) && !readQuizToGrade(ctx.classId, a.id))
     return false;
   // Category: '__none' sentinel matches assessments with no categoryId.

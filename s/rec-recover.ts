@@ -1,16 +1,15 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-recover.js — a take found again, and who it belongs to (docs/plans/audio-submissions-plan.md, "A take is saved
-   to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md). The other half of
-   s/rec-safety.js, behind the `recordings` flag; nothing here is ever shown beyond the existing Recording Stopped
+/* rec-recover.ts — a take found again, and who it belongs to (docs/decisions/topics/student-page.md). The other half of
+   s/rec-safety.ts, behind the `recordings` flag; nothing here is ever shown beyond the existing Recording Stopped
    screen it leads to.
 
    restore(S, R)  the take this student left on this piece, when AudioRecorder kept none on the device: TakeSync's
-                  unsent pieces on the device joined with the server's unbroken run (s/rec-safety.js says which wins).
-                  Written to the device under its own key, so s/rec-flow.js shows it as any take a crash left.
+                  unsent pieces on the device joined with the server's unbroken run (s/rec-safety.ts says which wins).
+                  Written to the device under its own key, so s/rec-flow.ts shows it as any take a crash left.
    seen(S)        each draw: a student signed in is told to TakeSync, and carry() runs once per sign-in.
-   signOut(S)     the page's state is replaced (a sign-out): see s/rec-safety.js. Resolves once its pieces are handed
-                  over; s/rec.js then wipes AudioRecorder's own copies, which the server has or TakeSync keeps. */
+   signOut(S)     the page's state is replaced (a sign-out): see s/rec-safety.ts. Resolves once its pieces are handed
+                  over; s/rec.ts then wipes AudioRecorder's own copies, which the server has or TakeSync keeps. */
 import type { StudentPageState } from './student.ts';
 export const RecRecover = (function () {
   'use strict';

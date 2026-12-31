@@ -32,7 +32,7 @@ import {
 const FOLDERS = ['shared', 'teacher-mobile', 's'];
 // No figure is made, and no level compared, by hand there either.
 const NEW_APP = ['data-api', 'features'];
-// s/ loads without constants.js, so s/student.ts keeps its own copy of the words.
+// s/ loads without constants.ts, so s/student.ts keeps its own copy of the words.
 const OWN_WORDS = new Set(['s/student.ts']);
 
 const TO_FIXED_1 = {};

@@ -1,7 +1,7 @@
 // @ts-check
 /* observe-follow-ups.ts: the follow-ups under an observation, on the phone. The strip at the foot of a card in the Observe
    tab, the list in the observation's sheet, and that sheet's second page, where one is written. They are the teacher's
-   alone: never in a report, a grade or a student's page. The computer's are shared/obs-follow-ups.ts.
+   alone: never in a report, a grade or a student's page.
 
    Each control carries data-fu-action and is handled here, in the capture phase, so a tap on the strip never also opens
    the card beneath it. */

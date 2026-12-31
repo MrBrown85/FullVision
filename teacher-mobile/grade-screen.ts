@@ -32,7 +32,7 @@ export function _redrawSwiper(cid: string, aid: string) {
   jumpToStudent(Math.min(idx, total - 1), true);
   MGradePhotos.hydrate(swiper, cid); // after the jump: the cards round the one on screen
 }
-// opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
+// opts.only 'tograde': the students whose work waits, as it is now.
 export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | null) {
   Grading._swiperCid = cid;
   Grading._swiperAid = aid;
@@ -95,7 +95,7 @@ export function renderSwiper(cid: string, aid: string, opts?: PhoneSwiperOpts | 
 
   const stuSt = Grading._student ? students[0] : null;
   // The top bar names the card on screen, its name opens the class list,
-  // and ⋯ holds what a card rarely needs (teacher-mobile/grade-look.js).
+  // and ⋯ holds what a card rarely needs (teacher-mobile/grade-look.ts).
   const bar = MGradeLook.bar(cid, aid, units, !!stuSt);
   const nav = MC.navBar({
     id: 'grade-swiper',

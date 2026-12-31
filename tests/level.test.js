@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 describe('level-order', () => {
   /**
-   * Rubric Levels (migrations/20261022_course_level_order.sql): a class decides
+   * Rubric Levels: a class decides
    * whether the four levels run Extending → Emerging (the default) or Emerging
    * → Extending everywhere it draws them. levelOrder / levelOrderFor in
    * shared/constants.ts are the one source of that order; the setting lives in

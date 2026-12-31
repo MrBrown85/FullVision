@@ -1,5 +1,5 @@
 // Class Settings' Students tab in the new web app (features/class-settings/): the table, its sort and search, typing in a
-// row and designations. Each test names the lines of docs/plans/class-settings-parity.md it holds.
+// row and designations. Each test names the lines of class-settings-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';

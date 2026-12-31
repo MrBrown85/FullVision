@@ -1,23 +1,23 @@
 // @ts-check
-/* tab-slide.js — a tap on another tab slides the page sideways, the way the
-   tab lies in the bar, as the student page does (s/motion.js; Colin, Dec 4
+/* tab-slide.ts — a tap on another tab slides the page sideways, the way the
+   tab lies in the bar, as the student page does (s/motion.ts; Colin, Dec 4
    2026: "like instagram or snapchat"). Only on a tap: a sideways swipe
    already means the next student on the Students card and in the grader.
 
    The top bar stays still when both tabs show it (the student page's header
    does). What moves are copies, drawn over the page in a closed shadow root
-   (as s/motion-ghost.js does), inert, out of reach of screen readers, taps,
+   (as s/motion-ghost.ts does), inert, out of reach of screen readers, taps,
    the page's scripts and tests, and removed when the move ends: the page leaving
    goes out one side while the new page comes in the other. The new page is
    the real one under them from the first frame, in its own place, so a tap
    or a measure never waits on the move. With Reduce Motion the page leaving
-   fades out over 150 ms. shell.js calls take() before it draws the new tab
+   fades out over 150 ms. shell.ts calls take() before it draws the new tab
    and play() after. */
 export const MTabSlide = (function () {
   'use strict';
 
   const ORDER = ['students', 'observe', 'grade', 'bulletins'];
-  const MS = 280; // as the student page's tab (s/motion.js TAB_MS)
+  const MS = 280; // as the student page's tab (s/motion.ts TAB_MS)
   const FADE_MS = 150; // Reduce Motion: --motion-fast
   const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)'; // --motion-ease
   let running: HTMLElement | null = null;

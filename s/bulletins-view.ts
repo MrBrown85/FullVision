@@ -7,17 +7,17 @@
    reminder says until when, carries the status band of the assignment it is
    linked to and opens that card; the active one also stays as a slim bar at
    the top of the tab, and a tap brings it into view. A link is a card with
-   the site's name (a tap asks first: s/bulletins.js, shared/website-ask.js).
+   the site's name (a tap asks first: s/bulletins.ts, shared/website-ask.ts).
    A file's pages swipe sideways in the bubble, and a tap opens a page full
    size. With Reactions on, three words, one tap, the student's own choice
    shown; nothing about classmates is ever in the view.
 
-   One drawing for three places: the student page (s/bulletins.js builds the
+   One drawing for three places: the student page (s/bulletins.ts builds the
    view's `bulletins`), the teacher's Preview as Student
    (shared/preview-student.ts) and the teacher's phone, a bubble at a time
-   (teacher-mobile/bulletins-bubbles.js). Two halves, as s/page-carousel.js:
+   (teacher-mobile/bulletins-bubbles.ts). Two halves, as s/page-carousel.ts:
      body(view, ui)  pure: the tab's HTML, every word through esc
-                     (shared/html.js); a teacher's words are text, never HTML
+                     (shared/html.ts); a teacher's words are text, never HTML
      press(next, view, act, el, ui)  what a press on the tab changes
                      ({ ui, focus, stay }), or null
      attach(root, source)  once the page is drawn: each file's strip follows
@@ -54,9 +54,8 @@ export const StudentBulletinsView = (function () {
   const BACK =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
 
-  /* ── Words for times (the teacher's page words them the same way:
-     teacher/page-bulletins.js dayHeading and timeLabel's time; that file is
-     teacher code and is not loaded here, so the rule is written again, and
+  /* ── Words for times (the teacher's page words them the same way; that page is teacher code and is not loaded here,
+     so the rule is written again, and
      tests/bulletins-student.test.js holds the two to the same words) ── */
 
   function pad(n: number | string): string {
@@ -337,7 +336,7 @@ export const StudentBulletinsView = (function () {
     '<svg class="sp-bulletin-pinbar-tick-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
 
   /* The bar: a press on the words brings the reminder into view; the tick hides it from the bar on this
-     device (s/bulletins.js). Preview as Student shows the bar without the tick: it keeps nothing. */
+     device (s/bulletins.ts). Preview as Student shows the bar without the tick: it keeps nothing. */
   function pinBarHtml(b: SBulletin | null, preview: boolean): string {
     if (!b) return '';
     const d = dayOf(b.pinned_until);
@@ -478,7 +477,7 @@ export const StudentBulletinsView = (function () {
      turned, or closed; the reminder's bar brings the reminder into view.
      `next` is the page's ui with every other open thing closed; `was` the ui
      before the press. A link and a reaction are the student page's own
-     (s/bulletins.js): nothing here sends anything. */
+     (s/bulletins.ts): nothing here sends anything. */
   function press(
     next: SBulletinsUi,
     view: SBulletinsView | null | undefined,
@@ -647,7 +646,7 @@ export const StudentBulletinsView = (function () {
 
   /* ── The link's question, placed ───────────────────────────── */
 
-  /* Puts the question (shared/website-ask.js's box) wholly below the card
+  /* Puts the question (shared/website-ask.ts's box) wholly below the card
      that was tapped, or wholly above it, whichever has room for it; when
      neither has, on the larger side with the address shortened to fit (it
      scrolls inside), and if it is still too tall, inside the screen over the
@@ -744,7 +743,7 @@ export const StudentBulletinsView = (function () {
     dayHeading: dayHeading,
     timeOf: timeOf,
     PAGE_URL: PAGE_URL,
-    // One bubble and the reminder's bar, for the teacher's phone (teacher-mobile/bulletins-bubbles.js).
+    // One bubble and the reminder's bar, for the teacher's phone (teacher-mobile/bulletins-bubbles.ts).
     bubble: bubbleHtml,
     pinBar: pinBarHtml,
     pinned: pinnedReminder,

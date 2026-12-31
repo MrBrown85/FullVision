@@ -1,25 +1,25 @@
 // @ts-check
 /* A teacher-built reflection's questions on the student page
-   (docs/plans/reflect-plan.md, "The data contract"; the mockup's board 5,
-   a student answering). s/questionnaire.js draws every question of a
+   (the mockup's board 5,
+   a student answering). s/questionnaire.ts draws every question of a
    `custom` part through here, and the kinds only a teacher's reflection
    has (rating, date, ranking, likert, section) wherever they are. The
-   ready-made reflections' own kinds stay in questionnaire.js, drawn as
+   ready-made reflections' own kinds stay in questionnaire.ts, drawn as
    they always were.
 
    This file draws and reads answers; it holds no state. What a press
-   changes is questionnaire.js's. What `value` gives is what the page
+   changes is questionnaire.ts's. What `value` gives is what the page
    sends, the contract's "student's answer" column:
-     text     a string (questionnaire.js trims it)
+     text     a string (questionnaire.ts trims it)
      choice   an array of chosen texts; a typed Other is a text not in
-              `choices`, up to 60 (questionnaire.js sends the array)
+              `choices`, up to 60 (questionnaire.ts sends the array)
      rating   a whole number, 1 to `levels`
      date     "YYYY-MM-DD"
      ranking  every choice once, in the student's order; nothing until
               the student moves one
      likert   { statement: choice }, statements not answered left out
      section  nothing: no answer, not counted
-   Every text goes into the HTML through esc (shared/html.js). */
+   Every text goes into the HTML through esc (shared/html.ts). */
 import { esc } from '../shared/html.ts';
 
 export const StudentQuestionKinds = (function () {
@@ -511,7 +511,7 @@ export const StudentQuestionKinds = (function () {
     );
   }
 
-  /* ── A quiz's questions (s/quiz-view.js) ────────────────────
+  /* ── A quiz's questions (s/quiz-view.ts) ────────────────────
      A quiz question is the shape the `quiz` route sends: { id, kind
      (choice, true_false, number, text), prompt, multiple, choices: [ { id,
      text } ] or null }. Its answer is what `quiz-save` takes: a choice an
@@ -519,7 +519,7 @@ export const StudentQuestionKinds = (function () {
      text a string. The choices are drawn in the order given (the server
      keeps each student's own order), a press is `quiz-pick` with the
      choice's id (true or false for true_false), and typing is read by
-     s/quiz.js from the box's data-q. A quiz shows no right answer. */
+     s/quiz.ts from the box's data-q. A quiz shows no right answer. */
   function numberBody(q: QkQuestion, v: unknown): string {
     const id = base(q);
     return (

@@ -1,6 +1,6 @@
 // @ts-check
 /* Transcriber: a transcript of a recording, made on this device only
-   (docs/plans/audio-submissions-plan.md, slice A10; Colin's ruling on the
+   (Colin's ruling on the
    board's transcript note).
 
    Whisper runs in a worker (shared/transcribe-worker.js) from files this

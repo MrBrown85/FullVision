@@ -1,5 +1,5 @@
 // @ts-check
-/* pin-page.js — the phone app's page stays put.
+/* pin-page.ts — the phone app's page stays put.
    The page is pinned to the screen (styles.css, body.mobile-mode) and only
    each screen's content scrolls. iOS can still leave the page itself
    scrolled: it puts a scroll back after a reload, scrolls the page to show a

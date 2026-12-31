@@ -4,7 +4,7 @@
    quoted attribute value; not for a URL, a script or a style. Nothing
    (null, undefined, false, NaN) prints as ''; any other value, 0 included,
    prints as its text.
-   A module (docs/plans/es-modules-plan.md, slice 2): a module imports these; the classic files still read them
+   A module: a module imports these; the classic files still read them
    as globals, which the bridge below sets. */
 export function esc(value: unknown) {
   if (value == null || value === false || (typeof value === 'number' && isNaN(value))) return '';

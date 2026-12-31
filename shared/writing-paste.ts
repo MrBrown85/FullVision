@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-paste.js — HTML into a student's writing (Write Your Work, W2).
+/* writing-paste.ts — HTML into a student's writing (Write Your Work, W2).
  *
  * fromDOM(node) reads any markup into a document: what the editor shows
- * (writing-html.js), a paste from Google Docs or Word, a web page. Only
+ * (writing-html.ts), a paste from Google Docs or Word, a web page. Only
  * what Colin's decision 2 allows comes through: bold, italic, underline,
  * two heading sizes, bulleted and numbered lists, tables, and a link's
  * address (kept as text). Fonts, colours, sizes, pictures, scripts and
@@ -52,7 +52,7 @@ export const WritingPaste = (function () {
     if (/text-decoration(-line)?\s*:[^;]*underline/.test(st)) m.u = true;
     const href = tag === 'a' ? el.getAttribute('href') : el.getAttribute && el.getAttribute('data-wm-link');
     if (href) m.a = String(href).trim();
-    // Highlight, superscript and subscript, with the flag writingMarks on (writing-marks-rule.js).
+    // Highlight, superscript and subscript, with the flag writingMarks on (writing-marks-rule.ts).
     return window.WritingMarkRule ? window.WritingMarkRule.fromElement(el, tag, st, m) : m;
   }
 

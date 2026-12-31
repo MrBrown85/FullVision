@@ -21,7 +21,7 @@ export function openPaperCriterion(cid: string, sid: string, aid: string, idx: n
   const group = card && card.querySelectorAll('.m-crit-group')[idx];
   if (group && group.scrollIntoView) group.scrollIntoView({ block: 'nearest' });
 }
-/* ── Grade From Paper: Set Logan To (S7-F3 follow-up) ──────────
+/* ── Grade From Paper: Set Logan To ──────────
        The not-in card's Set Logan To opens a sheet of the four levels, in
        the class's order. A level sets every criterion (or competency) the
        student has no level for and records the work as handed in on paper:

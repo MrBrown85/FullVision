@@ -1,6 +1,6 @@
 // @ts-check
-/* What a student has told their teacher through questionnaires
-   (docs/STUDENT-VOICE-PLAN.md, PR 8): About Me, the reporting-period
+/* What a student has told their teacher through questionnaires:
+   About Me, the reporting-period
    reflections and the Goal Check-Ins, read for the Learner Profile.
 
    data-api/ gives the student's submissions, newest first, each with
@@ -165,7 +165,7 @@ export const StudentVoice = (function () {
     };
   }
 
-  /* ── An answer in words (docs/plans/reflect-plan.md, the data contract) ──
+  /* ── An answer in words ──
      The reflection a teacher builds asks in kinds the ready-made ones don't:
      a rating, a date, a ranking, a grid of statements. answerText says any
      answer as plain text, one line per part: "4 of 5 (Could Teach It)",

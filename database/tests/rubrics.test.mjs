@@ -170,7 +170,7 @@ test('a rubric deleted for good takes its marks, but not while deleted work or a
   assert.equal(await stored(mine, mine.ada, 'level', { criterion: mine.method }), null);
 });
 
-// docs/decisions/2026-12-25-a-level-above-extending.md, 2 and 3: "The app remembers which of the two was clicked", it counts
+// docs/decisions/topics/grades.md, 2 and 3: "The app remembers which of the two was clicked", it counts
 // as Extending, and one below Emerging works the same way.
 test('a level of the teacher’s own past Extending or Emerging is the one named wherever a mark is read, and counts the same', async () => {
   const own = ['Not Yet', 'Emerging', 'Developing', 'Proficient', 'Extending', 'Beyond'];

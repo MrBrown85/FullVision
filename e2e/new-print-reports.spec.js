@@ -1,5 +1,5 @@
 // Print Reports in the rebuilt Reporting page (features/print-reports/), in Demo Mode: whose report is on each page, what
-// is kept out of it, and what is saved. It names the lines of docs/plans/reporting-print-parity.md it holds.
+// is kept out of it, and what is saved. It names the lines of reporting-print-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NO_WORKER } from './new-app.js';
 import {

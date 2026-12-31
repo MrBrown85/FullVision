@@ -1,12 +1,11 @@
 // @ts-check
-/* grade-group-moves.js — moving a member of a pair or group in and out of the group's grade on the phone: for the
-   whole piece (Grade Separately, Back to Group Grade; moved here from tab-grade.js) and for one row (G4 of
-   docs/plans/graded-for-plan.md, rule 7). A row of the group's has ⋯ with "Grade <Name> Separately on <Row>" for each
+/* grade-group-moves.ts — moving a member of a pair or group in and out of the group's grade on the phone: for the
+   whole piece (Grade Separately, Back to Group Grade; moved here from tab-grade.ts) and for one row. A row of the
+   group's has ⋯ with "Grade <Name> Separately on <Row>" for each
    member; a member's row they are apart on has ⋯ with Back to Group Grade on <Row> (the desktop's words, G3). Putting a member back can move a mark,
    so it asks first, naming what moves, and the toast after it offers Undo (Colin, Nov 16). Taking a member apart
    moves no mark and asks nothing. When the data layer refuses because the piece's rubric is not loaded, a toast
-   says so. The rows themselves are drawn by grade-group-rows.js; the writes go through the Grader
-   (shared/grader.js, Grader.apartOnRow on a row). */
+   says so. The rows themselves are drawn by grade-group-rows.ts; the writes go through data-api/. */
 import type { Assessment } from '../data-api/assessments.ts';
 import {
   backToGroup as rejoin,

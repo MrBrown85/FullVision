@@ -38,7 +38,7 @@ function close(host: HTMLElement, copy: HTMLElement): void {
 }
 
 /** A card or a folder pressed open grows to its height, and one pressed shut folds back into its heading, in today's
-    app's time and way (teacher/expand-motion.ts). What is under it goes with it. It gives back the press:
+    app's time and way. What is under it goes with it. It gives back the press:
     Expand All, a search and a link open it at once. What it holds is marked `data-inside`. */
 export function useFold(host: RefObject<HTMLElement | null>, isOpen: boolean, onPress: () => void): () => void {
   const held = useRef<{ readonly copy: Node | null } | null>(null);

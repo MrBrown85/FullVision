@@ -1,9 +1,6 @@
-// Shapes for teacher/report-questionnaire.ts, the Term Questionnaire's review screen, written so the
-// file passes `tsc --strict`. Each lists the fields that file reads or writes, taken from where the
-// objects are built: shared/comment-bank/ (facts, draft, draftMeta, staleness, context) and this file's
-// own rows, claims and own-sentence box. The data getters (getStudents, getStudentTermRating) are untyped,
-// so their results are cast at the call site to FvStudent and these. A bank object may carry more than
-// is listed (the index signature lets those through). No running code reads this.
+// Shapes for the comment bank's sentences, facts and drafts (shared/comment-bank/) as a report's questionnaire holds
+// them. A bank object may carry more than is listed: the index signature lets those through. Types only: nothing here
+// runs.
 
 /** A bank sentence (COMMENT_BANK.sentences) or one the teacher wrote (My Bank, a course set). */
 interface QnSentence extends CbSentence {

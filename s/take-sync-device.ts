@@ -1,7 +1,7 @@
 // @ts-check
-/* TakeSyncDevice: where TakeSync keeps a take's UNSENT pieces on the device, tied to the student who recorded them
-   (docs/plans/audio-submissions-plan.md, "A take is saved to the server as it is recorded"). It reuses
-   AudioRecStore (shared/audio-rec-store.js) rather than a third store: one row per piece, under the key
+/* TakeSyncDevice: where TakeSync keeps a take's UNSENT pieces on the device, tied to the student who recorded them.
+   It reuses
+   AudioRecStore (shared/audio-rec-store.ts) rather than a third store: one row per piece, under the key
    'take|<student>|<take>|<piece>|<seq>' with n = 0, so one piece can be removed alone (AudioRecStore.clear takes a key).
    A piece is saved before it is sent and removed the moment the server confirms it, so what is here is only what the
    server does not hold. Every call resolves and never throws: without a store (a private window) nothing is kept and

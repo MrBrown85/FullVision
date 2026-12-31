@@ -1,5 +1,5 @@
 // @ts-check
-/* rec-edit-view.js — Edit a Part (artboard 31; measurements from 15 and 16):
+/* rec-edit-view.ts — Edit a Part (artboard 31; measurements from 15 and 16):
    the nav with Cancel, ⋯ and Done, the playhead's time and what the part keeps,
    the tall waveform with its two end handles and the trimmed ends greyed, the
    play row, Start Here, End Here, Cut Selection and Undo; Split and the two
@@ -8,7 +8,7 @@
    `html(E)` draws the screen once. After that nothing is drawn again: `sync`
    puts the numbers, the grey, the handles and the buttons where the state is
    now, so the waveform never redraws while playing or while an end is dragged.
-   The state `E` is s/rec-edit.js's. */
+   The state `E` is s/rec-edit.ts's. */
 import { esc } from '../shared/html.ts';
 import type { RecEditState } from './rec-edit.ts';
 

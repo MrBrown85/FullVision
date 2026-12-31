@@ -1,7 +1,7 @@
 // @ts-check
 /* Where AudioRecorder keeps a recording's pieces while it records, so a
-   phone call, a crash or a closed tab loses at most the last few seconds
-   (docs/plans/audio-submissions-plan.md, "The audio engine"). Its own
+   phone call, a crash or a closed tab loses at most the last few seconds.
+   Its own
    IndexedDB database, 'fv-audio-rec', one store of pieces keyed by
    [key, n]. Nothing here leaves the device; a piece stays until the caller
    discards the key (after the part is safely uploaded). Every call returns

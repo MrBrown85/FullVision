@@ -1,5 +1,5 @@
 // What a press on a level, a mark or a status saves. The one that is on comes off, so the second press of a double click has
-// to count for nothing (docs/decisions/2026-12-24-a-double-click-counts-once.md): on levels and marks ui/isRepeatPress.ts
+// to count for nothing (docs/decisions/topics/assignments-and-grader.md): on levels and marks ui/isRepeatPress.ts
 // tells it, and data-api/gradePresses.ts on a status.
 import type { LevelNumber } from '../../../data-api/marks.ts';
 import type { QuizLevel } from '../../../data-api/quizTries.ts';

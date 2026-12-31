@@ -1,5 +1,5 @@
 // Report a Problem in the rebuilt app (features/report/, app/useReport.tsx). Each test names the lines of
-// docs/plans/settings-parity.md it holds. The server is the stand-in the other signed-in tests use.
+// settings-parity.md (git tag before-lean) it holds. The server is the stand-in the other signed-in tests use.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, seedCourse } from './helpers.js';

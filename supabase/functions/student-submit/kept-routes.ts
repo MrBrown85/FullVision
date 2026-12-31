@@ -2,7 +2,7 @@
 // student can Send Just the File; you can't comment on those in FullVision"). A .doc or Pages file can't become
 // writing; the student hands it in as it is, with no pages and no writing, and it is kept in work-originals for the
 // class's teacher to download (teacher-original-link, original-routes.ts). The database side is
-// migrations/2026120106_keep_pages_doc.sql.
+// 2026120106_keep_pages_doc.sql (git tag before-lean).
 //
 //   {route: 'file-start', session, enrollment_id, assessment_id, intent: new | replace, kind: doc | pages, bytes,
 //    note?, followed_plan?, request_id}
@@ -70,7 +70,7 @@ export const ERRORS = {
     'one_at_a_time',
     'student_full',
     // The piece does not take a Word file (Text Editor off). Passed on by name for when the database says it: not
-    // yet (2026120205 takes a file sent as it is whatever the ticks say; docs/status/student-work-card.md, D2).
+    // yet (2026120205 takes a file sent as it is whatever the ticks say).
     'kind_off',
   ],
   finish: [

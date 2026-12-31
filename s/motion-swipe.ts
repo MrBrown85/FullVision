@@ -1,5 +1,5 @@
 // @ts-check
-/* motion-swipe.js — on a phone, a sideways swipe moves between the tabs, as
+/* motion-swipe.ts — on a phone, a sideways swipe moves between the tabs, as
    in Instagram or Snapchat (Colin, Dec 4 2026; docs/decisions/
    2026-12-04-student-page-motion.md).
 
@@ -8,7 +8,7 @@
    beside it; one that moves up or down first scrolls the page as it always
    has (touch-action: pan-y, s/motion.css). Let go past a fifth of the width,
    or flicked, the page goes on to that tab: the tab's own button is pressed,
-   so the page changes exactly as a tap changes it, and s/motion.js slides it
+   so the page changes exactly as a tap changes it, and s/motion.ts slides it
    on from where the finger left it. Let go short of the line, it slides back.
    The first and last tabs go no further than their edge.
 
@@ -16,7 +16,7 @@
    nothing open over them, and not on a box that scrolls sideways itself (a
    handout's pages on a card), a text box or a button being held to drag.
    The page beside is a picture of that tab's page drawn the same way
-   (StudentPageView.html), in s/motion.js's ghost: nothing in it can be
+   (StudentPageView.html), in s/motion.ts's ghost: nothing in it can be
    tapped, and it goes when the finger lifts. Nothing with Reduce Motion. */
 (function () {
   'use strict';
@@ -44,7 +44,7 @@
     classHold: '',
   };
 
-  // Open over the list: no swipe (s/student.js, overList).
+  // Open over the list: no swipe (s/student.ts, overList).
   const OVER = ['feedback', 'work', 'handout', 'card', 'bulletinFile'];
 
   /** A finger down on a tab's page: where it began, and, once it turns sideways, the pages it drags. */
@@ -111,7 +111,7 @@
     const ui = Object.assign({}, S, CLOSED, { tab: id });
     const view = SP.viewOf(ui);
     if (!view) return;
-    // page-view.js's own page, every name through esc, read into a document of its own (nothing in it runs) and
+    // page-view.ts's own page, every name through esc, read into a document of its own (nothing in it runs) and
     // drawn only into the ghost, which nothing can tap.
     const sv = new DOMParser().parseFromString(PV.html(view, ui), 'text/html').querySelector('.sp-view');
     const main = (sv && sv.querySelector(':scope > main')) as HTMLElement | null;

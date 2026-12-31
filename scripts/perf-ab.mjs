@@ -19,8 +19,8 @@
  * the desktop's 500 files take minutes each that way). Each side builds and serves its own checkout, but both run
  * the branch's copy of the speed spec and its config, so the two are timed by the same instrument (a base from
  * before PERF_NET would otherwise not slow its network at all), and the base's own copies are put back afterwards;
- * the comment says when the pull request changes them. Slice 10 of docs/plans/es-modules-plan.md asks
- * about 20 rounds of each and a median no more than 5% slower.
+ * the comment says when the pull request changes them. A change to how pages load asks for about 20 rounds of each
+ * and a median no more than 5% slower.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

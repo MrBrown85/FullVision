@@ -1,7 +1,6 @@
 // @ts-check
-/* page-reflections.js — Reflections: the questionnaires on the student page. Moved from s/page-view.js
-   on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. StudentPageView hands
-   over what this file uses through configure(). It loads before page-view.js. */
+/* page-reflections.ts — Reflections: the questionnaires on the student page. StudentPageView hands
+   over what this file uses through configure(). It loads before page-view.ts. */
 import { esc } from '../shared/html.ts';
 
 /** What StudentPageView hands over, in two calls (configure). */
@@ -34,7 +33,7 @@ export const StudentPageReflections = (function () {
      a Chromebook"). On a phone: Open Now as cards with Start, then Done
      and Coming Up as lists. On a Chromebook: the list on the left, the one
      picked on the right. Start is the student page's own press
-     (s/app.js); in the preview nothing answers it. ───────── */
+     (s/app.ts); in the preview nothing answers it. ───────── */
 
   const DONE_MARK =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';

@@ -1,6 +1,6 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-listen.js — the screens after a take: Listen Back (artboard 12, a voice
+/* rec-listen.ts — the screens after a take: Listen Back (artboard 12, a voice
    note with 1× and 1.5×, Keep Part, Record Again), and what is shown
    when the recording did not finish: Recording Stopped (artboard 7) and Your
    Microphone Is Blocked (artboard 6). Pure drawing. */

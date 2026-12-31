@@ -1,9 +1,9 @@
 // @ts-check
-/* rec-feedback-play.js — Listen to Recording (artboard 33): the screen, its player and its presses
-   (docs/plans/audio-submissions-plan.md, slice A4). Behind the build flag `recordings`.
+/* rec-feedback-play.ts — Listen to Recording (artboard 33): the screen, its player and its presses.
+   Behind the build flag `recordings`.
 
-   Opened from Your Feedback (s/rec-feedback.js): the whole recording plays as one timeline
-   (shared/audio-player.js). A press on a comment, or on its pin on the waveform, plays from its moment and
+   Opened from Your Feedback (s/rec-feedback.ts): the whole recording plays as one timeline
+   (shared/audio-player.ts). A press on a comment, or on its pin on the waveform, plays from its moment and
    marks it Playing; as playback passes a comment it lights. Everything that moves while it plays, the
    playhead, the time, the lit comment, is changed in place, never by drawing the screen again. A teacher's
    level-click mark is not shown here as a comment (RecCardModel.split); it is that criterion's ▶ moment.

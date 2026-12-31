@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-file-read.js — reading a chosen audio file on the device before it goes
-   up (docs/plans/audio-submissions-plan.md, slice A3): its length and the bars
+/* rec-file-read.ts — reading a chosen audio file on the device before it goes
+   up: its length and the bars
    of its sound from AudioPeaks. A file the device cannot decode still goes up
    with flat bars and the length its media element reports. A video keeps only
    its sound: where the device can decode it the sound becomes a WAV and the

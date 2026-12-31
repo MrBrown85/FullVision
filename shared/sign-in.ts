@@ -1,5 +1,5 @@
 // @ts-check
-/* shared/sign-in.js — what the two sign-in screens share.
+/* shared/sign-in.ts — what the two sign-in screens share.
  *
  * login.html (desktop) and teacher-mobile/index.html (phone) each draw their own
  * sign-in card. The steps behind it live here so the two can't drift:
@@ -7,8 +7,8 @@
  * deleted, where a password reset link lands, Check Your Inbox after
  * Create Account, and the teacher's name after a Google sign-in.
  *
- * Used by shared/login-auth.js. Needs shared/html.js (esc) and
- * shared/supabase.js (getSupabase) at call time. */
+ * Used by shared/login-auth.ts. Needs shared/html.ts (esc) and
+ * shared/supabase.ts (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */
 import { esc } from './html.ts';
@@ -24,7 +24,7 @@ export function getPortal(user: SignInUser | null) {
 
 /* The companion token stored beside gb-demo-mode. It isn't secret; it shows
  * Demo Mode was entered here rather than by setting one flag in DevTools.
- * signOut() in shared/supabase.js wipes every gb-* key, so both go together. */
+ * signOut() in shared/supabase.ts wipes every gb-* key, so both go together. */
 export function _demoToken() {
   try {
     return crypto.randomUUID();
@@ -292,7 +292,7 @@ Object.assign(window, {
 });
 
 /**
- * The user fields sign-in.js reads.
+ * The user fields sign-in.ts reads.
  */
 export type SignInUser = {
   id?: string;
@@ -301,7 +301,7 @@ export type SignInUser = {
 };
 
 /**
- * The Supabase client as sign-in.js uses it.
+ * The Supabase client as sign-in.ts uses it.
  */
 export type SignInClient = {
   auth: {

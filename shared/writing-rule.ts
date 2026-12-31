@@ -1,5 +1,5 @@
 // @ts-check
-/* writing-rule.js — the writing's rule in the browser (Write Your Work, W2).
+/* writing-rule.ts — the writing's rule in the browser (Write Your Work, W2).
  *
  * validate(doc) answers what public._writing_plain would refuse (null when
  * the database accepts it), and normalize(doc) makes any document fit:
@@ -23,7 +23,7 @@ export const WritingRule = (function () {
 
   const M = window.WritingModel;
   const L = M.LIMITS;
-  // Highlight, superscript and subscript, behind the build flag writingMarks (writing-marks-rule.js).
+  // Highlight, superscript and subscript, behind the build flag writingMarks (writing-marks-rule.ts).
   const OFF = {
     runKeys: function () {
       return ['x', 'b', 'i', 'u', 'a'];

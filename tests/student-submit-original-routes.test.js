@@ -1,7 +1,7 @@
 /**
  * The Word file a piece of writing came from, kept for the teacher (Colin, Dec 1 2026), through the student-submit
  * edge function (supabase/functions/student-submit/original-routes.ts, _shared/docx-check.ts; the database side is
- * migrations/2026113001_word_files.sql), with a stand-in database and bucket.
+ * 2026113001_word_files.sql, git tag before-lean), with a stand-in database and bucket.
  *
  * - The server's own look at the bytes: real Word files from Mac and Windows Word pass; a .docm, a macro-enabled
  *   type renamed .docx, a Pages file, an older .doc or an encrypted file (OLE), a cut zip, an empty file and one

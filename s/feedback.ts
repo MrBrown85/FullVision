@@ -1,12 +1,11 @@
 // @ts-check
-/* The teacher's feedback beyond the grade, on the student's page (S9-F3:
-   View Work, with Show Marks; the artboard's "Student: Returned Photo
+/* The teacher's feedback beyond the grade, on the student's page (View Work, with Show Marks; the artboard's
+   "Student: Returned Photo
    With Marks" and the View Work row on Your Feedback).
 
    Demo Mode only, at #demo-card-send (the sample class with Send Work on;
    #demo-card keeps it off, as every class starts). Nothing is asked of the
-   server: Batch C (migrations/local-test/batch-c-contract.md on
-   batch-c-markup-reflect-revise, PR 1043) is built but not reviewed or
+   server: Batch C is built but not reviewed or
    applied, and the routes that will call it are not built. Here Demo Mode
    answers as its functions are written to, each reply's shape made in one
    function below so the wiring PR changes one place:
@@ -24,12 +23,12 @@
    (Students See Your Mark Up off), never returned, or with Missing or
    Excused on it.
 
-   A real student's page (S9-W1, S10-W1) asks the server's routes in their
+   A real student's page asks the server's routes in their
    place (see "A real card" below): `feedback` once the class's work is in
    and it takes work, `markup` and `file-links` for View Work, `reflect`,
    `reply` and `answer-seen`; `feedback`'s revisions with their pages
-   through `file-links` (S11-W1); `group-work` once `feedback` has answered
-   and `group-links` for a group piece's pages (S12-W1). Everything it
+   through `file-links`; `group-work` once `feedback` has answered
+   and `group-links` for a group piece's pages. Everything it
    keeps is on the page's state, so it ends with the session, and every
    request names its own student
    (StudentPage.askClass refuses one made for someone else).
@@ -60,7 +59,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
      Ms. Rivera (Add Work for the Class): two pages, no marks. The Disease
      Research Poster is a draft never returned: its marks are the teacher's
      only. `by` is who handed the pages in; `handedIn` puts a piece's pages
-     in the `work` reply (s/send.js), as the server counts a returned
+     in the `work` reply (s/send.ts), as the server counts a returned
      piece's work (DECISIONS, "View Work from My Learning (2026-11-18)"). */
   const SAMPLE = '../assets/sample-work/';
   const LAB_GIVEN = {
@@ -174,7 +173,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
   }
 
   /* The sample's returned pieces with pages in, in the `work` reply's
-     `sent` shape (s/send.js puts them in the reply): { id: { sent_by,
+     `sent` shape (s/send.ts puts them in the reply): { id: { sent_by,
      pages, sent_at } }. Only a piece on the page that came back: the
      Poster's sample page was never handed in. */
   function demoHandedIn(state: StudentPageState | null | undefined): Record<string, StudentDemoHandedIn> {
@@ -287,16 +286,16 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     return r;
   }
 
-  /* ── Demo Mode's sample: revisions (S11-F2) ────────────────────
+  /* ── Demo Mode's sample: revisions ────────────────────
      At #demo-card-revise (Send Work on, a class graded by both). Ms.
      Rivera returned Cece's Cell Microscope Lab for revision yesterday,
      keeping its grade: Labelled Drawing, by the end of the week. How Vaccines
      Work came back for revision earlier; Cece sent her revision and its
      grade was returned two days ago: Developing + and Proficient before,
-     Proficient and Proficient after (s/app.js has the grade returned, and
+     Proficient and Proficient after (s/app.ts has the grade returned, and
      this keeps the first version's). What Cece sends or unsends is kept in
      memory until Done. The stand-in answers as Batch C's student functions
-     are written to (shared/data.js, "Revisions"): a revision only on an open
+     are written to: a revision only on an open
      request, Withdraw and Replace only until grading starts, Late after
      Revise By. The grade is always kept: there is no Hide in this build
      (Colin, Nov 11). */
@@ -356,7 +355,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
   }
 
   /* The student's revision on piece `id` as the server sends it
-     (`feedback`'s `revision`, shared/data.js's _studentRevisionOf shape),
+     (`feedback`'s `revision`, the shape the pages read),
      or null: none on a piece not on the page, or with Missing or Excused on
      it. A regrade still a draft reads as sent. first_thumbs and thumbs are
      Demo Mode's own (the pages to show). */
@@ -393,10 +392,10 @@ import { fetchPicture } from '../shared/page-helpers.ts';
 
   /* `feedback` (Batch C): { ok, v, reflect_on_feedback, show_my_learning,
      assessments: [ { id, marks: { pages, notes }, revision, reflection } ],
-     last_plan }. Mark Up (S9-F3) with Send Work on; reflections and the
+     last_plan }. Mark Up with Send Work on; reflections and the
      last plan (S10) with Reflect on Feedback on. null outside Demo Mode's
      #demo-card-send and #demo-card-reflect: the server does not send it
-     yet. Revisions (S11-F2) at #demo-card-revise only. */
+     yet. Revisions at #demo-card-revise only. */
   function feedbackOf(state: StudentPageState | null | undefined): FbReply | null {
     if (state && !state.demo) return realFeedbackOf(state);
     if (!demoOn(state)) return null;
@@ -417,7 +416,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
         entry(id).marks = { pages: pages.length, notes: notes };
       });
     }
-    // Revisions (S11-F2), at #demo-card-revise only.
+    // Revisions, at #demo-card-revise only.
     const revs = revisions(state);
     if (revs) {
       Object.keys(revs).forEach(function (id) {
@@ -538,8 +537,8 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     return { ok: false, error: 'not_found' };
   }
 
-  /* ── A real card (S9-W1, S10-W1) ───────────────────────────────
-     The routes of migrations/2026111120_markup_reflect_revise.sql, through
+  /* ── A real card ───────────────────────────────
+     The routes of 2026111120_markup_reflect_revise.sql (git tag before-lean), through
      StudentPage.askClass, which adds the device's session. The reply is
      kept on the page's state (`realFeedback`, with the student it is for),
      so Done, another student or another class leaves nothing behind. */
@@ -550,7 +549,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     reflect: 1,
     reply: 1,
     'answer-seen': 1,
-    // Group work (S12-W1): the group's counts, and the group's pages of one piece.
+    // Group work: the group's counts, and the group's pages of one piece.
     'group-work': 1,
     'group-links': 1,
   };
@@ -571,7 +570,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     return f && state.page && f.student === state.page.student.id ? f : null;
   }
 
-  /* A revision as the page reads it (S11-W1): the contract's `revision`,
+  /* A revision as the page reads it: the contract's `revision`,
      in the shape Demo Mode's revisionReply gives. The server's `grading`
      (the revision in is being graded) reads as sent, as a draft regrade
      does in Demo Mode: a draft is never the student's to see. first_thumbs
@@ -644,7 +643,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     );
   }
 
-  /* ── Group work (S12-W1) ──────────────────────────────────────
+  /* ── Group work ──────────────────────────────────────
      `group-work` once `feedback` has answered (both are Batch C's: a
      function without them is asked nothing more). The reply is kept on the
      page's state with the student it is for, only when it names a piece. */
@@ -683,11 +682,11 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     });
   }
 
-  /* ── A revision's pages (S11-W1) ──────────────────────────────
+  /* ── A revision's pages ──────────────────────────────
      The first version's pages and the revision's, for Needs Revision and
      Compare Versions: `file-links` (`group-links` for a group piece) gives
      every handed-in page with its version; each thumbnail is fetched at
-     once and shown from a blob: address, as s/send.js shows a Sent card's.
+     once and shown from a blob: address, as s/send.ts shows a Sent card's.
      Asked once for each version of a revision, and only for a piece with a
      revision asked for: a class with none is asked nothing. Kept on the
      page's state with the student they are for. */
@@ -797,7 +796,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     });
   }
 
-  /* s/send.js, after a real card's revision went in or came back out, or
+  /* s/send.ts, after a real card's revision went in or came back out, or
      pages were added to a group's work: what the page shows of it is asked
      again. A piece that is neither is asked nothing. `change` is what the
      route answered: the page's copy of the revision follows it at once. */
@@ -835,11 +834,11 @@ import { fetchPicture } from '../shared/page-helpers.ts';
   }
 
   /* `feedback`, once the class's `work` has answered that it takes work
-     (s/send.js's loadWork; Mark Up is a part of Send Work) or that it has
+     (s/send.ts's loadWork; Mark Up is a part of Send Work) or that it has
      Reflect on Feedback on (Batch E, E1). A class with neither, or a
      function without the route, is sent nothing more and the page stays as
      it was drawn. Once `feedback` has answered, the group's counts
-     (`group-work`, S12-W1), then a revision's pages (S11-W1). `again`: only
+     (`group-work`), then a revision's pages. `again`: only
      `feedback` and the pages, after a revision went in or came out. */
   function loadFeedback(again: unknown) {
     const state = S;
@@ -1022,7 +1021,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     S.workPages = { id: id, state: 'loading', pages: [], asked: mine };
     FbRubric.paintWork(id);
     const body = { enrollment_id: student, assessment_id: id };
-    // The group's pages for a piece sent as One per Group (S12-W1); the student's own for any other.
+    // The group's pages for a piece sent as One per Group; the student's own for any other.
     const links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
     StudentPage.whileCurrent(Promise.all([answerOf(links, body), answerOf('markup', body)])).then(function (both) {
       if (!current(id, student, mine)) return;
@@ -1068,7 +1067,7 @@ import { fetchPicture } from '../shared/page-helpers.ts';
       }
       return;
     }
-    // app.js has opened View Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
+    // app.ts has opened View Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
     const have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
     if ((act === 'work' || act === 'feedback') && S.work && !have) return load(S.work);
     if (act === 'work-retry' && S.work && S.work === ((el && el.getAttribute('data-piece')) || '')) {
@@ -1076,13 +1075,13 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     }
   }
 
-  /* `group_work` (Batch C; S12-F1): { ok, assessments: [ { id, members,
+  /* `group_work` (Batch C): { ok, assessments: [ { id, members,
      sent, pages, you_sent, first_sent_at } ] } for each One per Group piece
      the student's group is on. Counts only: the server sends no group-mate's
      name, so neither does this. Demo Mode's (#demo-card-group): Cece's
      group of three on Cell Model Project, where a group-mate sent 4 photos
      yesterday; pages Cece sends are added to the group's. null otherwise.
-     A real card's is what `group-work` answered (S12-W1), or null. */
+     A real card's is what `group-work` answered, or null. */
   function groupOf(state: StudentPageState | null | undefined): FbGroups | null {
     if (state && !state.demo) return realGroupsOf(state);
     if (!state || !state.demo || !state.demoGroup || !rowOf(state, 'demo-cell-model')) return null;
@@ -1103,11 +1102,11 @@ import { fetchPicture } from '../shared/page-helpers.ts';
   }
 
   (StudentPage as StudentPageFull).feedbackOf = feedbackOf;
-  // The sample's returned pieces with pages in, for Demo Mode's `work` reply (s/send.js).
+  // The sample's returned pieces with pages in, for Demo Mode's `work` reply (s/send.ts).
   (StudentPage as StudentPageFull).demoHandedIn = demoHandedIn;
   (StudentPage as StudentPageFull).feedbackSeen = feedbackSeen;
   (StudentPage as StudentPageFull).groupOf = groupOf;
-  // s/send.js, after a real revision or group send went in or came out (S11-W1, S12-W1).
+  // s/send.ts, after a real revision or group send went in or came out.
   (StudentPage as StudentPageFull).workChanged = workChanged;
   // A real card's revision pages of piece `id`, as blob: addresses: { first, revision }, or null.
   (StudentPage as StudentPageFull).revisionPages = function (state: StudentPageState, id: string) {
@@ -1121,15 +1120,15 @@ import { fetchPicture } from '../shared/page-helpers.ts';
     const got = a && a.revision ? ownRevisionPages(state, id, a.revision) : null;
     return got ? { first: got.first.slice(), revision: got.revision.slice() } : null;
   };
-  // A real card's page opening: what the class takes (s/send.js), and then, if it takes work, `feedback`.
+  // A real card's page opening: what the class takes (s/send.ts), and then, if it takes work, `feedback`.
   const openedBefore = (StudentPage as StudentPageFull).pageOpened;
   (StudentPage as StudentPageFull).pageOpened = function () {
     const first = typeof openedBefore === 'function' ? openedBefore() : null;
     return Promise.resolve(first).then(loadFeedback);
   };
-  // The sample's revisions, by piece (s/send.js sends a revision into them), or null off #demo-card-revise.
+  // The sample's revisions, by piece (s/send.ts sends a revision into them), or null off #demo-card-revise.
   (StudentPage as StudentPageFull).demoRevisions = revisions;
-  // The one way s/reflect.js asks `reflect` and `reply` (Demo Mode's answers until Batch C is wired).
+  // The one way s/reflect.ts asks `reflect` and `reply` (Demo Mode's answers until Batch C is wired).
   (StudentPage as StudentPageFull).feedbackAsk = answerOf;
 
   StudentPage.addScreens({

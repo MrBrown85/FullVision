@@ -265,9 +265,9 @@ export const MComponents = (function () {
      A question in a sheet, as Back to Group Grade asks: a title, one line
      that says what will happen, the action and Cancel. It is a dialog to a
      screen reader, the focus starts on Cancel and Tab stays inside. Escape,
-     the handle and a tap outside cancel (shell.js and presentSheet), and
+     the handle and a tap outside cancel (shell.ts and presentSheet), and
      Cancel gives the focus back to `from`, the control that asked. `onOk`
-     runs when the action is pressed. (S1-F3) `cancelLabel` names Cancel
+     runs when the action is pressed. `cancelLabel` names Cancel
      otherwise (Unsubmit's Keep It). */
   // html-safe: title, message, okLabel and cancelLabel go through _esc.
   function confirmSheet(
@@ -399,11 +399,11 @@ export const MComponents = (function () {
     if (mins < 60) return mins + 'm ago';
     const hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
-    // Past a day, the day as every list words it (bulletins-model.js): Yesterday, the weekday, then "Fri, Dec 4".
+    // Past a day, the day as every list words it (bulletins-model.ts): Yesterday, the weekday, then "Fri, Dec 4".
     return window.MBulletinsModel.dayLabel(isoStr);
   }
 
-  /* shared/html.js's esc, under the name the phone code has always used. */
+  /* shared/html.ts's esc, under the name the phone code has always used. */
   function _esc(str: unknown): string {
     return esc(str);
   }

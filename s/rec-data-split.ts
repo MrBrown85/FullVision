@@ -1,9 +1,9 @@
 // @ts-check
-/* RecDataSplit: Split Here in Demo Mode, as the server does it (rec_part_split, migrations/2026120203_split_recording_part.sql),
-   for s/rec-data.js (RecData.splitPart). Loaded before s/rec-data.js.
+/* RecDataSplit: Split Here in Demo Mode, as the server does it (rec_part_split),
+   for s/rec-data.ts (RecData.splitPart). Loaded before s/rec-data.ts.
 
-   A part splits into two parts that play the same file: the sound is never cut, copied or re-encoded
-   (docs/plans/audio-submissions-plan.md). The first keeps its id, name and place, and keeps what was kept up to the
+   A part splits into two parts that play the same file: the sound is never cut, copied or re-encoded.
+   The first keeps its id, name and place, and keeps what was kept up to the
    split; the second is new, unnamed, right after it, and keeps the rest. Only the student who recorded a part splits it
    (not_yours), and only with a second or more of kept sound on each side (bad_split). The same request again (its key)
    answers the same two parts. A file goes only when the last part that plays it goes (`release`). */

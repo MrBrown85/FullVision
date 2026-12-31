@@ -1,15 +1,14 @@
 // @ts-check
-/* report-issues.js — Issued reports: a fixed copy of every report at the
+/* report-issues.ts — Issued reports: a fixed copy of every report at the
    moment it went home. Reprints use the copy, not later scores, and
    "changed since the last issue" compares each student's sheets with it.
    The record is the server row (report_issue and report_issue_student,
-   migrations/20261020_report_issue.sql, through v2.createReportIssue and
+   20261020_report_issue.sql, git tag before-lean, through v2.createReportIssue and
    friends). This device keeps a copy too: the sheets' HTML in IndexedDB
    (too big for localStorage) and an index with each student's hash in
    localStorage, so the list is there before the server answers, Demo Mode
    works, and an issue made offline is kept until it can be sent. Each index
-   entry carries serverId once the server has the issue.
-   docs/DECISIONS.md "Report forms" 9; docs/report-forms-plan.md Phase 2. */
+   entry carries serverId once the server has the issue. docs/decisions/topics/reports-and-comments.md. */
 
 export const ReportIssues = (function () {
   'use strict';

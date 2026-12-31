@@ -1,6 +1,6 @@
 /**
  * What the student sees when a quiz comes back (docs/plans/quizzes-plan.md Q5b): the model reads the `quiz-result`
- * reply (migrations/local-test/quizzes-contract.md, "MQ3, the returned view") and the view draws it. No page, no
+ * reply and the view draws it. No page, no
  * network. Each `shows` value, Add a Total, an unanswered question, a question with no result, a question the
  * marking left out, and what is never read.
  */
@@ -116,7 +116,7 @@ describe('the model reads quiz-result', () => {
     expect(M.resultFrom(reply('right', { total: { earned: -1, possible: 10 } })).total).toBe(null);
     expect(M.figure(7)).toBe('7');
     expect(M.figure(6.5)).toBe('6.5');
-    // Written as constants.js's formatPoints writes a points figure.
+    // Written as constants.ts's formatPoints writes a points figure.
     const real = globalThis.formatPoints;
     globalThis.formatPoints = n => 'pts:' + n;
     expect(M.figure(6.5)).toBe('pts:6.5');

@@ -1,7 +1,7 @@
 // @ts-check
-/* send-kept.js — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
+/* send-kept.ts — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
    artboard 65; Colin, Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send
-   Just the File; you can't comment on those in FullVision"; docs/status/word-files.md). Behind the build flag
+   Just the File; you can't comment on those in FullVision"). Behind the build flag
    keepFile: with it off, card() answers null and the card is as it was.
 
    - card(send, reason): the card's words and its second button for a Pages or .doc file: "Your teacher gets this
@@ -16,7 +16,7 @@
      Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need
      to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In File and
      Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose File adds for them.
-   s/send-word.js and s/send-word-view.js call these; every text is escaped. */
+   s/send-word.ts and s/send-word-view.ts call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
 import { askAgain, uploadSaid } from './send-again.ts';
 
@@ -342,7 +342,7 @@ export const SendKept = (function () {
     return true;
   }
 
-  // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.js's CLASS_ROUTES takes them in,
+  // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.ts's CLASS_ROUTES takes them in,
   // so this file loads before it.
   return {
     on: on,

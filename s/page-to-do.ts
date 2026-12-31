@@ -8,11 +8,11 @@ const NO_RESULTS = 'The results did not load. Check the internet connection and 
 
    Assignments holds what the student still has to hand in. To Do (the id
    'outstanding'): work due today or earlier (or with no due date), work
-   marked Missing, and work returned for revision (S11-F2), a revision
+   marked Missing, and work returned for revision, a revision
    first and then the oldest due date first. Coming Up ('upcoming'): work
    due after today, soonest first. Work handed in stays in its place as a
    Handed In card until it comes back, and is not counted on the segment
-   (docs/decisions/2026-12-04-handed-in-stays.md); work that came back is
+   (docs/decisions/topics/student-page.md); work that came back is
    on My Learning. */
 const SEGMENTS = [
   { id: 'outstanding', label: 'To Do' },

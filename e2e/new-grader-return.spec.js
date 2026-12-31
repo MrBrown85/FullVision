@@ -1,5 +1,5 @@
 // Return, Take Back, Show and a comment on each row in the rebuilt Grader, in Demo Mode, whose class holds each grade until it
-// is returned. Each test names the lines of docs/plans/grader-parity.md it holds.
+// is returned. Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {

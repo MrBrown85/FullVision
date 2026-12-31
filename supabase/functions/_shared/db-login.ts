@@ -1,5 +1,4 @@
-// The database login an edge function signs in with
-// (migrations/2026112402_edge_function_logins.sql).
+// The database login an edge function signs in with.
 //
 // Each function has its own: fv_student_submit for student-submit and
 // fv_teacher_cards for teacher-cards, each able to run only the

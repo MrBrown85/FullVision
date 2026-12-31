@@ -1,16 +1,15 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-edit.js — Edit a Part on the student page (docs/plans/audio-submissions-plan.md,
-   slice A3; artboard 31). Opened from a part's sheet by the person who recorded
+/* rec-edit.ts — Edit a Part on the student page (artboard 31). Opened from a part's sheet by the person who recorded
    the part, and only by them. An edit is only ever a change to the part's kept
    ranges (RecEditMath, RecordingModel.cut and .split): the sound is never
    re-encoded. Nothing is saved until Done; Cancel leaves the part as it was.
 
-   The state is `R.edit` (s/rec.js's R is the screen's state). The screen is
-   drawn once (s/rec-edit-view.js) and then changed in place, so a drag or the
+   The state is `R.edit` (s/rec.ts's R is the screen's state). The screen is
+   drawn once (s/rec-edit-view.ts) and then changed in place, so a drag or the
    playing playhead never redraws the waveform. The pointers and keys are
-   s/rec-edit-wave.js, playing is s/rec-edit-play.js, a split is saved by
-   s/rec-edit-split.js. */
+   s/rec-edit-wave.ts, playing is s/rec-edit-play.ts, a split is saved by
+   s/rec-edit-split.ts. */
 /** Edit a Part's working state: what the part keeps now, what it kept at first, and the undo steps. */
 export interface RecEditState {
   id: string;

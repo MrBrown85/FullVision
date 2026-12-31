@@ -4,7 +4,7 @@
    app, it should look like Instagram — the assignment images they can
    scroll and swipe to see multiple pages").
 
-   A card that is due or Missing (page-view.js's "to do") and has a handout
+   A card that is due or Missing (page-view.ts's "to do") and has a handout
    shows the handout's pages in the card, one page wide, at the page's own
    shape (letter until the first page arrives), no taller than 70% of the
    screen. More than one page: a sideways swipe moves between them (CSS
@@ -14,17 +14,17 @@
    the pages have the keyboard. More than one handout: their pages follow one
    another, in the handouts' order, and the name under the picture is the
    name of the handout showing. A tap opens the page full size in the
-   handout's own pane (data-act="handout", data-page; page-view.js press).
+   handout's own pane (data-act="handout", data-page; page-view.ts press).
 
    Two halves. html(p) is pure: the markup for a piece, from the view alone,
-   every name through esc (shared/html.js). attach(root, source) is the
+   every name through esc (shared/html.ts). attach(root, source) is the
    page's: once the page is drawn it watches each carousel, and asks
    `source` for a page's picture only when it is wanted:
      - a carousel within NEAR of the screen: the page it shows;
      - a carousel on screen, or swiped: the page after it too.
    source: { known(rid, i) -> an address already on this device, or '';
              load(piece, rid, i) -> Promise of an address, or '' }.
-   The student page's source is s/handouts.js (one handout-links call per
+   The student page's source is s/handouts.ts (one handout-links call per
    handout, its 60-second links asked again when they have run out); the
    teacher's Preview as Student's is shared/preview-student.ts. A picture
    that has not come shows a plain grey box, the same size. Nothing here

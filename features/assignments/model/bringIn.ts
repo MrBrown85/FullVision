@@ -1,6 +1,5 @@
 // Add From Another Class: which of its work can be brought here, what is ticked, and adding the copies. No score is
-// ever copied. The rules are today's (teacher/add-from-class.ts); that a copy brings its handouts and links is Colin's
-// (docs/decisions/2026-12-23-how-the-other-pages-work.md, Assignments 1).
+// ever copied. The rules are today's; that a copy brings its handouts and links is Colin's.
 import { storedPiece } from '../../../data-api/assessmentFields.ts';
 import { readCategories } from '../../../data-api/assessments.ts';
 import type { Assignment } from '../../../data-api/classAssignments.ts';

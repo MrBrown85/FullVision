@@ -1,6 +1,6 @@
 // @ts-check
-/* bulletins-model.js — the phone's Bulletins feed as data: each card's kind,
-   day and Seen line, newest first (teacher-mobile/tab-bulletins.js draws
+/* bulletins-model.ts — the phone's Bulletins feed as data: each card's kind,
+   day and Seen line, newest first (teacher-mobile/tab-bulletins.ts draws
    it; slice B1f). No page, no storage; moved here from the tab for its
    size. The class's bulletins come from data-api/ (redraw.ts says how), put
    in the shape the students' page draws, whose bubbles these are. */

@@ -1,5 +1,5 @@
 /**
- * Reflect on the student's page (S4-F4; the artboard's "Questionnaires
+ * Reflect on the student's page (the artboard's "Questionnaires
  * Tab" and "Questions on a Chromebook"; the tab called Questionnaires until
  * Colin's ruling of 2026-11-14). Phone reports are not on the student page
  * any more (Colin, 2026-11-14): no Reports tab, and the reply's `reports`

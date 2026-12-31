@@ -1,5 +1,5 @@
 // @ts-check
-/* tab-room.js — how much of the page's bottom the tab bar covers, measured.
+/* tab-room.ts — how much of the page's bottom the tab bar covers, measured.
 
    Each screen's content leaves --m-tab-under clear at its bottom, so its last card or its buttons end just above
    the tab bar (styles.css). The sum it was (the bar, its gap, and Safari's toolbar as 100lvh − 100svh) came out
@@ -14,7 +14,7 @@
    the scroll smaller (7 px) and Post a Photo and Write a Bulletin sat under the tab bar (Colin, Dec 8 2026, from
    the Home Screen). So the page's own scroll is added back, nothing is measured while a field is being typed in or
    the keyboard is up, the room is never less than the bar and its gap, and it is measured again once the page is
-   back in place (pin-page.js scrolls it back) and the keyboard has gone. */
+   back in place (pin-page.ts scrolls it back) and the keyboard has gone. */
 import { isTyping } from '../shared/page-helpers.ts';
 
 (function () {
@@ -48,7 +48,7 @@ import { isTyping } from '../shared/page-helpers.ts';
     setTimeout(measure, 300);
   });
   window.addEventListener('pageshow', soon);
-  // The page back in place (pin-page.js), and the keyboard gone.
+  // The page back in place (pin-page.ts), and the keyboard gone.
   window.addEventListener('scroll', soon, { passive: true });
   document.addEventListener('focusout', function () {
     setTimeout(soon, 0);

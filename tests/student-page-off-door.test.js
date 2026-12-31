@@ -1,7 +1,6 @@
 /**
  * Who can see what: Class Settings' Student Page tab, for a class whose page is off, only reads. Whatever the class holds for
- * Return Grades, opening it changes nothing, asks for no cards, and offers none of what students see. On the live layer. The
- * old app's was tests/cm-student-page-return-grades.test.js.
+ * Return Grades, opening it changes nothing, asks for no cards, and offers none of what students see. On the live layer.
  */
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { studentNamed } from './helpers/class-on-door.js';

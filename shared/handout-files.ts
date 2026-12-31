@@ -1,10 +1,10 @@
 // @ts-check
-/* shared/handout-files.js — a teacher's files, made ready to attach as handouts
+/* shared/handout-files.ts — a teacher's files, made ready to attach as handouts
 
    Colin, Nov 17 2026: "+ Add a PDF" becomes "+ Add a File". A PDF still
-   becomes pages (shared/photo-shrink.js). A web page (.html, .htm), a text
+   becomes pages (shared/photo-shrink.ts). A web page (.html, .htm), a text
    file (.txt) or an EPUB (.epub) is kept as the teacher chose it, 20 MB at
-   most (the bucket handout-files, migrations/2026111706_handout_files.sql).
+   most (the bucket handout-files).
 
    A web page's pictures often sit beside it on disk (<img src="map.png">).
    The teacher picks the page and its pictures together; each picture the
@@ -18,8 +18,7 @@
    as UTF-8: the student page reads it as UTF-8.
 
    Nothing here draws, sends or keeps anything: HandoutFiles.prepare(files)
-   answers what to attach (shared/data.js addAssessmentHandoutFile keeps
-   it) and what to say. Every window.HandoutFiles.* is its public surface.
+   answers what to attach and what to say. Every window.HandoutFiles.* is its public surface.
 */
 export type HandoutPrepared = {
   ready?: { title: string; missing?: string[]; web?: string[] }[];
@@ -283,7 +282,7 @@ export const HandoutFiles = (function () {
                       missing: [picture names], web: [sites it would load
                       from, which students' screens will not] } ], in the
                   order picked
-         pdfs:    [ File ], for photo-shrink.js
+         pdfs:    [ File ], for photo-shrink.ts
          refused: [ { name, why: 'kind' | 'too_large' | 'empty' | 'not_epub' |
                       'unreadable' } ]
          unused:  [ picture names no page used ]

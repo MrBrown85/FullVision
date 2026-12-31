@@ -1,12 +1,12 @@
 // @ts-check
-/* Writes Later on the student's page (Quiz Answers Board, slice H2; migrations/2026120801_quiz_writes_later.sql).
+/* Writes Later on the student's page (Quiz Answers Board, slice H2).
 
    - A student the teacher gave a later day: `quiz-list` says writes_on (the day) and, while it is still to come,
      opens_on. The card is dated by that day, so it sits in Coming Up until then, and in place of a quiz button it
-     says "Opens Dec 9" (mark, called by s/quiz.js's quizMarks; s/page-view.js draws the line).
+     says "Opens Dec 9" (mark, called by s/quiz.ts's quizMarks; s/page-view.ts draws the line).
    - A quiz given back while a classmate still has to write it: `quiz-result` says wait, with the student's own answers
      and nothing of right or wrong (the board's PhoneHeld). The returned view says so above them (held, called by
-     s/quiz-view.js). Nothing here knows a right answer or works out a grade. Text reaches the HTML only through esc. */
+     s/quiz-view.ts). Nothing here knows a right answer or works out a grade. Text reaches the HTML only through esc. */
 import { esc } from '../shared/html.ts';
 import type { QzBack } from './quiz-model.ts';
 

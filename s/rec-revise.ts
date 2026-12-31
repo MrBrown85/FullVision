@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-revise.js — Returned for Revision on the student's page (artboard 22; docs/plans/audio-submissions-plan.md,
-   slice A4), behind the build flag `recordings`. Opened from the card on Assignments (RecCard, rc-revise).
+/* rec-revise.ts — Returned for Revision on the student's page (artboard 22), behind the build flag `recordings`.
+   Opened from the card on Assignments (RecCard, rc-revise).
 
-   Each part shows its comments. Record Again opens the recording screens (s/rec.js, slice A2) on that part, and
+   Each part shows its comments. Record Again opens the recording screens (s/rec.ts, slice A2) on that part, and
    the take takes its place; leaving them comes back here. Edit opens Edit a Part (RecEdit, slice A3) once that
    exists. Send Again sends the recording as it stands and goes back to Assignments, where the card says
    Sent. A partner's part is theirs to redo. */

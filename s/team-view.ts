@@ -1,6 +1,6 @@
 // @ts-check
-/* team-view.js — Work Together on the student's page: the HTML (artboards 69, 59, 60 and 70). Pure: state in, a
-   string out; every word that is not ours goes through esc. s/team.js wires it to the page. Behind the build flag
+/* team-view.ts — Work Together on the student's page: the HTML (artboards 69, 59, 60 and 70). Pure: state in, a
+   string out; every word that is not ours goes through esc. s/team.ts wires it to the page. Behind the build flag
    workTogether. */
 import { esc } from '../shared/html.ts';
 

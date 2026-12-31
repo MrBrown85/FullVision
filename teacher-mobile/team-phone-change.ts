@@ -1,5 +1,5 @@
 // @ts-check
-/* team-phone-change.js — Change on the phone's Groups Asking sheet: a short list to move one student of the
+/* team-phone-change.ts — Change on the phone's Groups Asking sheet: a short list to move one student of the
    group (artboard 72 has no screen for it, so it is as plain as the phone's other lists). Tap a student, then
    where they go: another group, a new group, or Not in a Group. Saved through saveTeams (data-api/); a
    graded student is held there, so nothing here moves a grade. Back goes to the list of groups asking.

@@ -1,20 +1,18 @@
 // @ts-check
-/* Preview as Student (docs/plans/student-page-build-plan.md S4-F6; board
-   "Teacher: Preview as Student").
+/* Preview as Student (board "Teacher: Preview as Student").
 
    The teacher sees one student's page as that student sees it, on a Phone
    or a Chromebook, in a dialog over the page.
-   Opened from Class Settings › Student Page (teacher/cm-student-page.js),
-   which has the tab only for a class whose student page is on (the build
+   Opened from Class Settings › Student Page, which has the tab only for a class whose student page is on (the build
    switch).
 
-   What the student sees comes from shared/student-view.js alone
+   What the student sees comes from shared/student-view.ts alone
    (StudentView.fromCache): returned grades only, every result worked out by
    calc.js in the class's grading style. Nothing is sent and nothing is
    saved: the preview reads the cache and writes nothing, in Demo Mode or
    signed in.
 
-   The device draws the student page itself: s/page-view.js
+   The device draws the student page itself: s/page-view.ts
    (StudentPageView), the same code the student's phone runs, handed the
    same kind of view. Its three tabs, To Do and Coming Up, My
    Learning's list and each piece's card answer presses here as they do on
@@ -29,8 +27,8 @@
    data layer redraws the page on screen; Class Settings, redrawn, calls
    refresh(cid) and the preview draws again, but only while it is still
    open on that class and student. */
-/* The page's own state: `ui` is the student page's whole state (s/page-view.js owns its shape) and
-   `quiz` the quiz open on the device (s/quiz-view.js and s/quiz-model.js own theirs). */
+/* The page's own state: `ui` is the student page's whole state (s/page-view.ts owns its shape) and
+   `quiz` the quiz open on the device (s/quiz-view.ts and s/quiz-model.ts own theirs). */
 export type PreviewStudentOpen = {
   cid: string;
   sid: string;
@@ -53,7 +51,7 @@ import { quizStudentBody } from './quiz-number.ts';
 import { quizTryChoices } from './quiz-try-rules.ts';
 import { passageOf, previewSource } from './preview-source.ts';
 
-/* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.js). */
+/* What StudentPageView.press answers: the page's new state, and what to load or draw next (s/page-view.ts). */
 type PressOut = {
   ui: SvUi;
   focus?: string;
@@ -82,10 +80,10 @@ export const PreviewStudent = (function () {
   // The class, as the data layer under this page has it.
   const from = () => previewSource();
 
-  // What a student reads when their card does not open their page (s/student.js, card_closed).
+  // What a student reads when their card does not open their page (s/student.ts, card_closed).
   const CLOSED_LINE = 'The student page is turned off for this class. Ask your teacher.';
 
-  /* The view the device draws. Opened by See What They'd See (S13-F1),
+  /* The view the device draws. Opened by See What They'd See,
      My Learning is worked out as if the class showed it, for this preview
      only: nothing is saved, and every other screen reads the class as it is. */
   function _fromCache(cid: string, sid: string) {
@@ -96,7 +94,7 @@ export const PreviewStudent = (function () {
     return built;
   }
 
-  /* Bulletins (docs/plans/bulletins-plan.md B1d): those students are sent, in the shape s/bulletins-view.js draws, with
+  /* Bulletins (docs/plans/bulletins-plan.md B1d): those students are sent, in the shape s/bulletins-view.ts draws, with
      nothing of the class's Seen counts or reactions. The preview sends nothing, a Seen mark included, so every bulletin
      is drawn as seen (no New line) and the reactions as nobody's. */
   function _bulletinsOf(cid: string) {
@@ -145,7 +143,7 @@ export const PreviewStudent = (function () {
   /* ── The student's page ────────────────────────────────────── */
 
   /* The page inside the device: the student page's own drawing
-     (s/page-view.js), the same HTML the student's device draws for this
+     (s/page-view.ts), the same HTML the student's device draws for this
      view and these choices (`ui`: the tab, To Do or Coming Up, the
      piece open). */
   function drawPage(view: SvView, ui: SvUi | undefined) {
@@ -250,7 +248,7 @@ export const PreviewStudent = (function () {
     if (q.add_total && marked) out.total = { earned: marked.earned, possible: marked.possible };
     if (shows !== 'grade') {
       out.questions = all.map(function (qu, i) {
-        // The choices as this try showed them, drawn as _quiz_questions draws them (shared/quiz-try-rules.js).
+        // The choices as this try showed them, drawn as _quiz_questions draws them (shared/quiz-try-rules.ts).
         const choices = quizTryChoices(qu, order);
         const m = marked && marked.questions ? marked.questions[qu.id] : null;
         const item = {
@@ -304,7 +302,7 @@ export const PreviewStudent = (function () {
     };
   }
 
-  // The device's screen: the page, the quiz open on it, or Hand In My Work's own screens (preview-send.js).
+  // The device's screen: the page, the quiz open on it, or Hand In My Work's own screens (preview-send.ts).
   function _screenHtml(built: SvFromCache) {
     if (!_open) return '';
     const quiz = _open.quiz && (_open.quiz.m || _open.quiz.back);
@@ -380,7 +378,8 @@ export const PreviewStudent = (function () {
 
   /* ── The preview ───────────────────────────────────────────── */
 
-  // html-safe: every name goes through esc() (_item and here); drawPage is s/page-view.js, which escapes every title, date line and result; the device and the rest are fixed markup
+  // html-safe: every name goes through esc() (_item and here); drawPage is s/page-view.ts, which escapes every title,
+  // date line and result; the device and the rest are fixed markup
   function _previewHtml() {
     if (!_open) return '';
     const cid = _open.cid;
@@ -389,7 +388,7 @@ export const PreviewStudent = (function () {
     const first = displayNameFirst(st) || 'The student';
     const full = displayNameWithLast(st) || first;
     const built = _fromCache(cid, sid);
-    // A paused student's card opens nothing: the phone shows what the student reads (s/student.js, card_closed).
+    // A paused student's card opens nothing: the phone shows what the student reads (s/student.ts, card_closed).
     const screen = _pausedFor(cid, sid)
       ? '<div class="ps-closed" role="status"><p class="ps-closed-line">' + esc(CLOSED_LINE) + '</p></div>'
       : built.ready
@@ -466,7 +465,7 @@ export const PreviewStudent = (function () {
   /* Opens the preview of student `sid` in class `cid`. `trigger` is the
      control that opened it; the focus goes back to `returnFocusId` (or the
      trigger) when it closes. `opts.tab` is the tab it opens on;
-     `opts.learning` shows My Learning before the class turns it on (S13-F1); `opts.ui` is the page's whole start
+     `opts.learning` shows My Learning before the class turns it on; `opts.ui` is the page's whole start
      (as on the phone, it opens on Assignments, To Do). */
   function open(
     cid: string,
@@ -511,9 +510,9 @@ export const PreviewStudent = (function () {
     _onKey = function (e) {
       if (!_open) return;
       if (e.key === 'Escape') {
-        // Escape over a handout file closes the file (shared/handout-viewer.js), not the preview.
+        // Escape over a handout file closes the file (shared/handout-viewer.ts), not the preview.
         if (typeof HandoutViewer !== 'undefined' && HandoutViewer.isOpen()) return;
-        // Escape over a bulletin link's question closes the question (shared/website-ask.js).
+        // Escape over a bulletin link's question closes the question (shared/website-ask.ts).
         if (document.querySelector('.sp-bulletin-ask')) return;
         e.preventDefault();
         e.stopPropagation();
@@ -611,7 +610,7 @@ export const PreviewStudent = (function () {
     if (el && PreviewSend.press(act, el as HTMLElement, built.view)) return;
     if (act === 'quiz-open') return _openQuiz(el && el.getAttribute('data-piece'));
     if (_open.quiz && /^quiz-/.test(act)) return _pressQuiz(act, el, built);
-    // A bulletin's link asks first, as on the student's phone (shared/website-ask.js); a reaction sends nothing here.
+    // A bulletin's link asks first, as on the student's phone (shared/website-ask.ts); a reaction sends nothing here.
     if (act === 'bulletin-link') return _askLink(built.view, el);
     const out = StudentPageView.press(_open.ui, built.view, act, el as HTMLElement | null) as PressOut | undefined;
     if (!out) return;
@@ -673,7 +672,7 @@ export const PreviewStudent = (function () {
   /* ── A handout file (a web page, a text file or an EPUB) ───── */
 
   /* Opened over the device's screen by the viewer the student page uses
-     (shared/handout-viewer.js), from the class's store
+     (shared/handout-viewer.ts), from the class's store
      (openAssessmentHandoutFile: this device's photo queue in Demo Mode, a
      signed link otherwise). A web page or a book runs sealed, as it does
      for the student. */
@@ -708,7 +707,7 @@ export const PreviewStudent = (function () {
      the class's store (openAssessmentHandoutPage: this device's photo
      queue in Demo Mode, a signed link otherwise). The answer draws only
      while the preview is still open on this student with the handout open. */
-  /* Print or Save to Phone on the open handout (shared/handout-out.js), as on
+  /* Print or Save to Phone on the open handout (shared/handout-out.ts), as on
      the student's phone. The preview holds every page when it shows any. */
   function _handoutOut(print: boolean) {
     const mine = _open;
@@ -781,7 +780,7 @@ export const PreviewStudent = (function () {
     });
   }
 
-  /* ── See Your Work (S9-F3) ─────────────────────────────────── */
+  /* ── See Your Work ─────────────────────────────────── */
 
   // The pictures this preview holds open (a photo still in the photo queue holds its bytes until let go).
   function _letGo(open: PreviewStudentOpen) {
@@ -845,7 +844,7 @@ export const PreviewStudent = (function () {
     if (!screen || !_open) return;
     const built = _fromCache(_open.cid, _open.sid);
     if (!built.ready) return _draw();
-    // html-safe: drawPage is s/page-view.js, which escapes every title, date line and result
+    // html-safe: drawPage is s/page-view.ts, which escapes every title, date line and result
     screen.innerHTML = _screenHtml(built);
     _settle(screen);
     const to = (focus ? screen.querySelector(focus) : null) as HTMLElement | null;
@@ -880,7 +879,7 @@ export const PreviewStudent = (function () {
     }
   }
 
-  /* The pages a card's carousel shows (s/page-carousel.js), as the student
+  /* The pages a card's carousel shows (s/page-carousel.ts), as the student
      sees them: openAssessmentHandoutPage, as the open handout uses. Kept
      while the preview is open on this student, let go when it closes. */
   const _carSource = {

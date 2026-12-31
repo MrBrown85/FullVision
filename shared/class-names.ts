@@ -4,7 +4,7 @@
    A class can name its block: one of a school's lettered blocks ("A"–"E"),
    an X block, or a short label for anything else ("Lunch club"). Two
    sections of one course then read differently in every class picker.
-   Stored on the course row (migrations/20261020_course_block.sql). */
+   Stored on the course row. */
 const COURSE_BLOCK_MAX = 24;
 
 /** Trimmed block text, letters/digits of one or two characters upper-cased.

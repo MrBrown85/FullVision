@@ -1,6 +1,5 @@
 // @ts-check
-/* A student card on the student page (docs/plans/student-page-build-plan.md,
-   S0-F3; the artboard's "Scan or Type Your Card", "Is This You? Birthday or
+/* A student card on the student page (the artboard's "Scan or Type Your Card", "Is This You? Birthday or
    Student Number" and "Is This You? Card Password"): the card's code, the
    identity check, then the student's page for one class, which opens on the
    Assignments list (assignments.ts).
@@ -25,7 +24,7 @@
    on the device in the shapes the function uses, and calls nothing; every
    screen and every step after `ask` is the same code for both.
 
-   S3-F3 adds the rest of the sign-in boards: After Done, Switching Classes
+   The rest of the sign-in boards are here too: After Done, Switching Classes
    (Your Classes and Add Card), and on a Chromebook Is This You? as
    one card and Scan Card. The locks (five wrong in a
    row, fifteen in seven days, too many wrong codes from one address) are
@@ -482,7 +481,7 @@ export interface StudentAppState {
      are in Settings, the gear in the page's header (s/page-view.ts): the
      classes this device's session has opened, the one showing ticked. The
      server sends the list with the page; it holds each class's name and
-     block, the student's first name and, since S4-M1, how many pieces
+     block, the student's first name and how many pieces
      wait there (to_do), nothing else. */
 
   // Which demo is running. Null outside Demo Mode; the demo routes run only after the demo address has set it.
@@ -1158,7 +1157,7 @@ export interface StudentAppState {
     watchRows();
   }
 
-  /* ── Reflections (S4-F4; the Questionnaires tab until 2026-11-14) ── */
+  /* ── Reflections (the Questionnaires tab until 2026-11-14) ── */
 
   /* Demo Mode's samples, in the shape the server's page is to send them
      (s/questionnaire.ts, demoFormList; shared/student-view.ts reads them). */
@@ -1394,7 +1393,7 @@ export interface StudentAppState {
      the next call. whenGradesAreIn(true), on a card's Is This You?, only preloads them: they come down while the
      student types, and nothing runs them until the student is in (the import() made then finds them here).
      student-data.ts comes with the page; it is fetched here only for a copy of index.html from before student cards.
-     Each is a module, fetched by its own import() with a literal path (es-modules-plan, slice 9); the first field is
+     Each is a module, fetched by its own import() with a literal path; the first field is
      that path, for the preload and a retry's address, or on a built page the file vite.config.mjs says it is in. */
   const GRADE_FILES: Array<[string, () => boolean, () => Promise<unknown>]> = [
     [
@@ -1594,17 +1593,17 @@ export interface StudentAppState {
     'send-finish': 1,
     unsend: 1,
     'file-links': 1,
-    // Mark Up and Reflect on Feedback (S9-W1, S10-W1; s/feedback.ts).
+    // Mark Up and Reflect on Feedback (s/feedback.ts).
     feedback: 1,
     markup: 1,
     reflect: 1,
     reply: 1,
     'answer-seen': 1,
-    // Questionnaires from the card (S4-F4; supabase/functions/student-submit/forms-routes.ts).
+    // Questionnaires from the card (supabase/functions/student-submit/forms-routes.ts).
     forms: 1,
     form: 1,
     answer: 1,
-    // Revisions and group work (S11-W1, S12-W1; s/send.ts and s/feedback.ts).
+    // Revisions and group work (s/send.ts and s/feedback.ts).
     'revise-start': 1,
     'revise-finish': 1,
     'revise-unsend': 1,
@@ -1738,7 +1737,7 @@ export interface StudentAppState {
   }
 
   function startDemo(hash: string) {
-    // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
+    // #demo-card and #demo-card-send: the sample class with Send Work on (Colin, Dec 5 2026: the plain
     // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
     // samples keep it off too.
     // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group.

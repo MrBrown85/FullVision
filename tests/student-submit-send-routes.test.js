@@ -1,13 +1,11 @@
 /**
  * The routes a student sends work through, on the student-submit edge
- * function (supabase/functions/student-submit/send-routes.ts, S5-F4): work,
+ * function (supabase/functions/student-submit/send-routes.ts): work,
  * send-start, replace, send-finish, unsend, file-links, and the teacher's
  * sweep. Run through the whole handler with a stand-in database and a
  * stand-in bucket (tests/helpers/fake-send-world.js).
  *
- * The rules of sending live in SQL (Batch B, not applied when this was
- * written; its contract is migrations/local-test/batch-b-contract.md on the
- * batch-b branches). This checks what the function adds, the duties the
+ * The rules of sending live in SQL (database/functions/). This checks what the function adds, the duties the
  * contract leaves to it:
  *   1  every file is read and checked before it is handed in, with the hash
  *      of what is stored, and location data cut out first;
@@ -611,7 +609,7 @@ describe('send-start and replace', () => {
       expired: {},
       work_closed: { closed_on: '2026-11-13' },
       already_sent: {},
-      // PR 1095, ruling 107: a send onto the teacher's pages asks these at the start too.
+      // A send onto the teacher's pages asks these at the start too.
       grading_started: {},
       too_many_pages: { room: 4 },
       too_many: { retry_after_s: 1200 },

@@ -1,7 +1,6 @@
 // @ts-check
-/* rec-file-kind.js — what a chosen file is, and what to say when it cannot be
-   used (docs/plans/audio-submissions-plan.md, slice A3, "Choose an Audio
-   File"; call 5). Pure: no page, no storage. A file is audio (mp3, m4a, wav,
+/* rec-file-kind.ts — what a chosen file is, and what to say when it cannot be
+   used (call 5). Pure: no page, no storage. A file is audio (mp3, m4a, wav,
    ogg, webm, aac, flac), a video (its sound is kept and nothing else, where
    the device can read it), a project of a music program (GarageBand's own
    file is no sound yet: the steps to export one), too big, empty, or

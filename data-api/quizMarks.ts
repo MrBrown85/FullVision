@@ -1,5 +1,5 @@
 // A student's answers on a quiz, each with how it is marked. layer/grades/ marks them. The words for an answer are the
-// ones today's card says (teacher/quiz-results.ts, answerText and rightText).
+// ones today's card says.
 import type { Fields } from './check.ts';
 import { fieldsOf, handBack, listOf, numberOf, oneOf, textOf } from './check.ts';
 import type { AttemptId, QuestionId } from './ids.ts';

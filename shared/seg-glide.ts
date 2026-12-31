@@ -1,5 +1,5 @@
 // @ts-check
-/* seg-glide.js — every slider's lit pill glides to its new place.
+/* seg-glide.ts — every slider's lit pill glides to its new place.
 
    A slider is a row of buttons with one lit: the desktop's .seg-btn (the top
    tabs among them), the phone's .m-seg-btn, the Work Wall's .ww-seg-btn, the
@@ -13,13 +13,13 @@
    (.sp-rec-seg-b), the writing and Word tabs (.sp-wr-tab, .sp-wd-tab), a
    questionnaire's one-of-three answers (.sp-seg-btn) and the phone grader's
    row of a student's work (.m-work-tab). The tabs along the
-   bottom of the student's phone glide too, but s/motion.js plays that, in
+   bottom of the student's phone glide too, but s/motion.ts plays that, in
    step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
-   one in 220 ms, the way the top tabs do (router.js), then the real pill is
+   one in 220 ms, the way the top tabs do (router.ts), then the real pill is
    back. Nothing waits on it: the change itself has already happened.
 
-   run(track, from, to) is the glide itself; segSelect (teacher/ui.js) and the
+   run(track, from, to) is the glide itself; segSelect and the
    router call it. Most sliders draw their whole bar again on a click, so a
    watcher here notes the lit pill on each click or key in a slider and, on
    the next frames before they are painted, finds the bar again (the same

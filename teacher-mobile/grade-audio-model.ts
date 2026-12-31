@@ -1,8 +1,8 @@
 // @ts-check
-/* grade-audio-model.js — the pure parts of grading a recording on the phone (docs/plans/audio-submissions-plan.md,
-   slice A8; artboards 61 and 62). Nothing here touches the page or the data: the words a part row says, where a
+/* grade-audio-model.ts — the pure parts of grading a recording on the phone (artboards 61 and 62). Nothing here
+   touches the page or the data: the words a part row says, where a
    comment at a moment sits on the wave, the five seconds a comment hears again, the nudge, and which comments sit
-   under which criterion. The time words come from RecordingModel (shared/recording-model.js). */
+   under which criterion. The time words come from RecordingModel (shared/recording-model.ts). */
 import { RecordingModel } from '../shared/recording-model.ts';
 
 /** A recording as the card, the sheet and the player need it. */

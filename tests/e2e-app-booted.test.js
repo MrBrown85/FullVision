@@ -4,7 +4,7 @@
  * boot to finish: `await appBooted(page)` (e2e/app-booted.js). Before that the
  * address already reads /dashboard while boot is still loading the class
  * behind its loading screen, and boot's own first draw clears what the spec
- * did. e2e/help-panel.spec.js failed about one run in five that way (#2699);
+ * did. The Help panel's spec failed about one run in five that way (#2699);
  * on main at 9023f3b95, five specs moved pages during boot 316 times in 560
  * slowed runs.
  *

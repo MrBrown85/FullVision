@@ -1,5 +1,5 @@
 // A teacher's comments on a recording that its student then sent again: they are in the new recording once it is graded, and
-// the first one keeps its own (docs/plans/grader-parity.md, J37).
+// the first one keeps its own.
 import { randomUUID } from 'node:crypto';
 import { grader, level, openGrader } from '../e2e/new-grader.js';
 import { ask, quoted } from './local-database.js';

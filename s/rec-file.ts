@@ -1,19 +1,18 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecTake } from './rec-flow.ts';
-/* rec-file.js — Choose Audio File (docs/plans/audio-submissions-plan.md,
-   slice A3; artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
+/* rec-file.ts — Choose Audio File (artboards 27, 29, 6, 9, 51 and 52). Any audio a phone or a
    computer makes goes up as a part, as it is: its length and bars from
-   s/rec-file-read.js, the upload and its row on Your Recording the same as a
-   take's (s/rec-flow.js, artboard 9). A file that cannot be used says why in
-   a plain sentence with the way out (s/rec-file-kind.js), and a GarageBand
+   s/rec-file-read.ts, the upload and its row on Your Recording the same as a
+   take's (s/rec-flow.ts, artboard 9). A file that cannot be used says why in
+   a plain sentence with the way out (s/rec-file-kind.ts), and a GarageBand
    project gets the steps to export it.
 
    The three places s/rec*.js asks (types/rec-student.d.ts): `choiceHtml` on
    Send Your Work, `homeHtml` on Your Recording, `insteadHtml` on the
    microphone screen; and `noticeHtml` where a refusal is said, `accept` and
    `fromSend` for the Choose File button of a piece that takes a recording.
-   A file arrives by a chooser's change, by a drop (s/rec-wide.js) or from
+   A file arrives by a chooser's change, by a drop (s/rec-wide.ts) or from
    Send Your Work; all three end in `take`. */
 import { esc } from '../shared/html.ts';
 
@@ -24,7 +23,7 @@ export const RecFile = (function () {
   let seq = 0;
 
   /**
-   * A button that opens the device's file chooser: a label around a file input, as s/send.js does.
+   * A button that opens the device's file chooser: a label around a file input, as s/send.ts does.
    **/
   function pick(cls: string, aid: string, ic: string, size: number, label: string) {
     return (

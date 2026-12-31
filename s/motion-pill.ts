@@ -1,9 +1,9 @@
 // @ts-check
-/* motion-pill.js — the lit pill in the bar along the bottom glides to the new tab, in step with the page (Colin,
-   Dec 5 2026, after Reddit's bar: "Yes, try the glide"). Moved from s/motion.js, which calls it around each
+/* motion-pill.ts — the lit pill in the bar along the bottom glides to the new tab, in step with the page (Colin,
+   Dec 5 2026, after Reddit's bar: "Yes, try the glide"). Moved from s/motion.ts, which calls it around each
    draw: before() as a tab turns, glide() after. A tap or a swipe both turn the tab, so it is played here and
-   not by shared/seg-glide.js's watcher, which leaves this bar alone. With Reduce Motion the lit tab just
-   changes (SegGlide.run plays nothing then). It loads before motion.js. */
+   not by shared/seg-glide.ts's watcher, which leaves this bar alone. With Reduce Motion the lit tab just
+   changes (SegGlide.run plays nothing then). It loads before motion.ts. */
 export const StudentMotionPill = (function () {
   'use strict';
 

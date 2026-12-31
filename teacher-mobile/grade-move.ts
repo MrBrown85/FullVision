@@ -22,7 +22,7 @@ const MC = window.MComponents;
 const RETURN_SLIDE_MS = 500;
 /* Return and Next: the grade on screen is returned (a group's, to every
        member still graded with it, held seven seconds for Undo,
-       grade-look.js) and the next card comes up. One tap: the card names who
+       grade-look.ts) and the next card comes up. One tap: the card names who
        it is and shows the grade. On the last card, Return and Finish, and
        All Caught Up. */
 export function returnAndNext() {

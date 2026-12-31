@@ -1,17 +1,17 @@
 // @ts-check
-/* writing-marks-rule.js — highlight, superscript and subscript in a student's writing (W1 of
- * docs/plans/audio-submissions-plan.md; artboard 74, Colin's rulings in the board's Word note).
+/* writing-marks-rule.ts — highlight, superscript and subscript in a student's writing (artboard 74, Colin's rulings
+ * in the board's Word note).
  *
  * A run may carry, beside b, i, u and a:
  *   h: 'y' | 'g' | 'b' | 'p'    highlighted yellow, green, blue or pink (the student's own emphasis)
  *   sup: true / sub: true       superscript or subscript, never both on one run
  *
  * Everything here is behind the build flag writingMarks. With it off, the rule is the database's as it is
- * live (public._writing_plain): writing-rule.js refuses the three keys and normalize drops them, the paste
+ * live (public._writing_plain): writing-rule.ts refuses the three keys and normalize drops them, the paste
  * cleaner and Word files keep none, and nothing is drawn. So a browser with the flag off never sends a run
- * the live database would refuse, and no screen changes. writing-rule.js, writing-html.js, the paste
- * cleaner and word-writing.js each ask this file; the database's rule changes with it in
- * migrations/2026120105_writing_marks.sql.
+ * the live database would refuse, and no screen changes. writing-rule.ts, writing-html.ts, the paste
+ * cleaner and word-writing.ts each ask this file; the database's rule changes with it in
+ * 2026120105_writing_marks.sql (git tag before-lean).
  *
  * Symbols (× ÷ ± √ π …) are plain characters: no mark at all.
  */

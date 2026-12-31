@@ -1,12 +1,12 @@
 // @ts-check
-/* grade-audio-comment.js — Comment at a Moment, as a sheet on the phone (docs/plans/audio-submissions-plan.md,
-   slice A8; artboard 62). Opened by "Comment at 5:06" on a recording's card, by a pin or by a criterion's marked
+/* grade-audio-comment.ts — Comment at a Moment, as a sheet on the phone (artboard 62). Opened by "Comment at 5:06" on
+   a recording's card, by a pin or by a criterion's marked
    moment, so a new comment starts where the playhead is and an old one opens to edit.
 
    The sheet: Cancel, "Comment at 5:06", Save; "Hear 5:01 to 5:06 Again" with the part and who spoke it and
    −5s / +5s to move the moment; About (the piece's criteria, and General); the comment field. Editing also offers
    Delete Comment.
-   Every word of a name or a comment goes through MComponents.esc. Playback itself belongs to grade-audio.js. */
+   Every word of a name or a comment goes through MComponents.esc. Playback itself belongs to grade-audio.ts. */
 import { esc } from '../shared/html.ts';
 import { RecordingModel } from '../shared/recording-model.ts';
 import type { GaBox } from './grade-audio.ts';

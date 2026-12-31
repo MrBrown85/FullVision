@@ -1,6 +1,5 @@
 /**
- * Reflect on Feedback on the student's page (S10-F1 and S10-F2;
- * s/reflect.ts, s/feedback.ts, s/send.ts, shared/student-view.ts).
+ * Reflect on Feedback on the student's page (* s/reflect.ts, s/feedback.ts, s/send.ts, shared/student-view.ts).
  *
  * - Only on returned work, only while the class's switch is on, only the
  *   student's own: the stand-in answers as Batch C's `reflect` and `reply`

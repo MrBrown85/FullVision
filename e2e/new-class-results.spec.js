@@ -1,5 +1,6 @@
 // Class Results in the rebuilt Gradebook (features/class-results/), and the card on a Class Average, in Demo Mode. Each
-// test names the lines of docs/plans/class-results-parity.md it holds; "Gradebook" lines are in gradebook-parity.md.
+// test names the lines of class-results-parity.md (git tag before-lean) it holds; "Gradebook" lines are in
+// gradebook-parity.md.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

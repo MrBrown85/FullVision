@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { resolve } from 'node:path';
 import { PHONE, CHROMEBOOK, fits, named, shot } from './student-card-fake.js';
 
-/* Revisions on the student's page (S11-F2), in Demo Mode (#demo-card-revise:
+/* Revisions on the student's page, in Demo Mode (#demo-card-revise:
    Send Work on, a class graded by both), against the built site with the
    live site's CSP: Needs Revision on the card, Hand In My Revision with a real
    JPEG, Sent on My Learning, Unsend; then Before and After on the revision already

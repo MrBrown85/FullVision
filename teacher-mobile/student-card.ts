@@ -1,5 +1,5 @@
 // @ts-check
-/* student-card.js — the Students card (docs/status/phone-new-look.md, L5):
+/* student-card.ts — the Students card:
    the student's My Learning, drawn as the board "Tweak Students" has it.
 
    One card: the name (a tap for All Students), the overall level in words
@@ -7,7 +7,7 @@
    + Observe and Profile, To Grade, To Return, then the five newest pieces
    with a result and All N Pieces. No mark for a piece the student has not
    opened yet (Colin, Nov 27 2026: the blue dots took up attention for nothing
-   the teacher acts on). The card's list scrolls inside it; tab-students.js
+   the teacher acts on). The card's list scrolls inside it; tab-students.ts
    says "More Below" when it runs past the bottom.
 
    Every tap is one the app already answers: m-all-students,
@@ -173,7 +173,8 @@ export const MStudentCard = (function () {
   }
 
   /* The card. */
-  // html-safe: names, titles and results go through esc; ids are escaped; the To Grade box is built (escaped) by grade-photos.js
+  // html-safe: names, titles and results go through esc; ids are escaped; the To Grade box is built (escaped) by
+  // grade-photos.ts
   function render(row: { id: string }, cid: string) {
     const classId = toClassId(cid);
     const st = readStudents(classId, 'lastName').find(function (each) {

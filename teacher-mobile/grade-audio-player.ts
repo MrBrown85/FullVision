@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-audio-player.js — the one recording the phone is playing (docs/plans/audio-submissions-plan.md, slice A8).
+/* grade-audio-player.ts — the one recording the phone is playing.
    The sound itself is the door's player (data-api/recordingPlayer.ts: the kept ranges of several files as one
    timeline, speed with the pitch kept, the lock screen's controls, each file fetched when it is needed). This file
    opens one recording for the card on screen, remembers where it is and what is playing, tells the card when that

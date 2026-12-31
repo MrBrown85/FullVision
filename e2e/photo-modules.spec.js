@@ -1,7 +1,7 @@
 /**
  * shared/photo-shrink.ts and shared/photo-queue.ts in a real browser.
  *
- * The unit tests (tests/photo-shrink.test.js, tests/photo-queue.test.js) run
+ * The unit tests (tests/photo-shrink.test.js) run
  * both modules against fakes. These check what only a browser can: a real
  * decode and redraw, real JPEG sizes, the browser's own handling of a
  * sideways photo, and a real IndexedDB with Web Locks across two tabs.
@@ -130,7 +130,7 @@ async function openBlank(page) {
     route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Photo modules</title>' }),
   );
   await page.goto('/photo-modules-blank');
-  /* Both are modules (docs/plans/es-modules-plan.md): an inline module runs after it is added, so wait for its bridge.
+  /* Both are modules: an inline module runs after it is added, so wait for its bridge.
      They are TypeScript, which a browser cannot run: each goes in with its types taken out (scripts/source-code.mjs). */
   for (const file of [SHRINK, QUEUE])
     await page.addScriptTag({ content: codeOf(file, readFileSync(file, 'utf-8')), type: 'module' });

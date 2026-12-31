@@ -6,7 +6,7 @@
  * These test the function build.sh runs, on the repository's own files:
  * build.sh copies every precached file into dist/ unchanged (only HTML is
  * changed afterwards, by build-e2e.sh and the edge function, and HTML has no
- * fingerprint). e2e/sw-keep-unchanged.spec.js runs it on a real dist/.
+ * fingerprint).
  */
 import { describe, expect, it } from 'vitest';
 import { webcrypto } from 'crypto';

@@ -1,6 +1,6 @@
 // @ts-check
-/* level-sheet.js — press and hold a level on the phone grader (Nov 2
-   mockup, batch 2), moved out of tab-grade.js as it was. Holding a
+/* level-sheet.ts — press and hold a level on the phone grader (Nov 2
+   mockup, batch 2), moved out of tab-grade.ts as it was. Holding a
    competency's 1–4 button for about half a second opens a sheet: the
    competency, the level, its descriptor, what Proficient means (the I Can
    statements) and the next step (CompetencyWording). Letting go doesn't

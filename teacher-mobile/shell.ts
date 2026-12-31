@@ -70,7 +70,7 @@ import { openOrSay } from './not-open.ts';
     MTabBar.paint(_activeTab);
     _renderTab(_activeTab);
     _bindEvents();
-    // Add Work, Then Grade It opens the grader on the work just filed (S7-F3).
+    // Add Work, Then Grade It opens the grader on the work just filed.
     if (window.MAddWork) {
       MAddWork.configure({
         onGrade: function (cid: string, aid: string, sid: string) {
@@ -115,7 +115,7 @@ import { openOrSay } from './not-open.ts';
     history.pushState({ m: 0, guard: true }, '');
   }
 
-  // Pull to refresh's reload (teacher-mobile/pull-refresh.js).
+  // Pull to refresh's reload (teacher-mobile/pull-refresh.ts).
   async function _doRefresh() {
     try {
       const timeout = new Promise(function (_, reject) {
@@ -155,7 +155,7 @@ import { openOrSay } from './not-open.ts';
     _renderTab(tab);
     _restoreTabState(_tabState[tab]);
     _tabState[tab] = null;
-    MTabSlide.play(slide); // the page slides the way the tab lies in the bar (tab-slide.js)
+    MTabSlide.play(slide); // the page slides the way the tab lies in the bar (tab-slide.ts)
   }
 
   // The active tab, drawn again from the data, in the same place.
@@ -203,7 +203,7 @@ import { openOrSay } from './not-open.ts';
     else if (desc.kind === 'swiper')
       html = MGrade.renderSwiper(_cid, desc.aid as string, {
         only: desc.only,
-        pinned: p.keep && p.keep.grade ? p.keep.grade.ids : null, // the students it had (screen-keep.js)
+        pinned: p.keep && p.keep.grade ? p.keep.grade.ids : null, // the students it had (screen-keep.ts)
         ids: desc.ids,
         student: desc.student,
         aids: desc.aids,
@@ -293,7 +293,7 @@ import { openOrSay } from './not-open.ts';
   function _renderTab(tab: string) {
     // Clean up previous tab's resources
     if (MStudents.destroyCardStack) MStudents.destroyCardStack();
-    // The Grade tab's red count follows the class's work waiting (S7-F4).
+    // The Grade tab's red count follows the class's work waiting.
     if (window.MGradePhotos) MGradePhotos.syncTabBadge(_cid);
 
     const stack = document.getElementById('m-nav-stack') as HTMLElement;
@@ -433,8 +433,8 @@ import { openOrSay } from './not-open.ts';
   }
 
   /* The Grade tab's list, about to show again from under a grading screen:
-     its To Return list and count follow what was graded or returned there
-     (S1-F3). Nothing is drawn in a class that holds no grades. */
+     its To Return list and count follow what was graded or returned there.
+     Nothing is drawn in a class that holds no grades. */
   function _refreshUnder(below: HTMLElement | null) {
     if (below && below.id === 'm-screen-grade-picker') MGrade.refreshToReturn(_cid);
   }
@@ -610,7 +610,7 @@ import { openOrSay } from './not-open.ts';
      Grade tab, at that student's card; a row names its own assessment
      (wantAid). Back returns to the page. */
   /* `oneStudent` (Grade on a To Grade row, Save and Grade): the grader on
-     that student's work only, a tab for each piece (S7-F4). */
+     that student's work only, a tab for each piece. */
   function _openWorkWall(cid: string, aid: string) {
     return MWorkWall.open(cid, aid, {
       onGrade: function (sid: string, ids: string[]) {
@@ -688,7 +688,7 @@ import { openOrSay } from './not-open.ts';
         return;
       }
 
-      // Add Work (S7-F3): from a not-in card, the students with nothing in;
+      // Add Work: from a not-in card, the students with nothing in;
       // from a student's To Grade list, that student, then the grader.
       if (action === 'm-add-work') {
         // From the row menu: its sheet goes first.
@@ -745,7 +745,7 @@ import { openOrSay } from './not-open.ts';
         else _switchClass(picked);
         return;
       }
-      // Open Class on a photo warning (shared/photo-expiry.js): opening it keeps the photos.
+      // Open Class on a photo warning: opening it keeps the photos.
       if (action === 'm-photo-expiry-open') return _switchClass(target.getAttribute('data-cid'));
 
       if (action === 'm-demo-menu') {
@@ -753,7 +753,7 @@ import { openOrSay } from './not-open.ts';
         return;
       }
       // Create an Account and Sign In leave Demo Mode first: a teacher who
-      // entered it while signed in is signed out (shared/data.js).
+      // entered it while signed in is signed out.
       if (action === 'm-demo-signup' || action === 'm-demo-signin') {
         const demoHref = action === 'm-demo-signup' ? '/login.html#signup' : '/login.html';
         const leaveSheet = target.closest('.m-demo-sheet');
@@ -1063,7 +1063,7 @@ import { openOrSay } from './not-open.ts';
         );
         return;
       }
-      // Mark Up a page (S9-F2), from the photos full screen.
+      // Mark Up a page, from the photos full screen.
       if (action === 'm-markup-open') {
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
         MMarkUp.open(
@@ -1087,7 +1087,7 @@ import { openOrSay } from './not-open.ts';
       if (action === 'm-grade-assess') {
         const aid = (target.closest('[data-aid]') as HTMLElement).getAttribute('data-aid') as string;
         // A To Grade row, or the row menu's Grade the N Waiting: only the
-        // work waiting (S7-F2). The menu's sheet goes first.
+        // work waiting. The menu's sheet goes first.
         let waitingOnly = target.getAttribute('data-only') || null;
         if (!waitingOnly && target.classList.contains('m-tg-row') && MGrade.segment && MGrade.segment() === 'tograde')
           waitingOnly = 'tograde';
@@ -1100,18 +1100,18 @@ import { openOrSay } from './not-open.ts';
         // Wired at once, as when grading from a student: a score typed or an
         // avatar tapped while the screen slides in is not lost.
         MGrade.setupSwiper(_cid, aid);
-        // A To Return row opens on the first draft (S1-F3).
+        // A To Return row opens on the first draft.
         if (target.getAttribute('data-open') === 'draft') MGrade.jumpToFirstDraft(_cid, aid);
         return;
       }
 
-      // Draft and Returned (S1-F3): Return and Next on the grading screen,
+      // Draft and Returned: Return and Next on the grading screen,
       // Return N on the To Return list, Return on a student card.
       if (action === 'm-grade-return-next') {
         MGrade.returnAndNext();
         return;
       }
-      // Revisions (S11-F1): For Revision, its sheet's Return for Revision, Take Back.
+      // Revisions: For Revision, its sheet's Return for Revision, Take Back.
       if (action === 'm-grade-revision') {
         MGrade.openRevisionSheet(
           _cid,

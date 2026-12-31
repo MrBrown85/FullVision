@@ -1,13 +1,12 @@
 // @ts-check
-/* grade-audio.js — a student's recording on the phone's grading card (docs/plans/audio-submissions-plan.md, slice
-   A8; artboard 61). Behind the build flag recordings.
+/* grade-audio.ts — a student's recording on the phone's grading card (artboard 61). Behind the build flag recordings.
 
-   teacher-mobile/grade-photos.js puts this place on the card (html, one line); this file fills it when it appears
+   teacher-mobile/grade-photos.ts puts this place on the card (html, one line); this file fills it when it appears
    on the page, so no screen has to call it again: the parts as chips (who, how long, the one playing marked), the
    wave with its pins and the playhead, the time and the total, speed, back 10 s, play, forward 10 s, and "Comment
-   at 5:06"; each criterion on the card gets its marked moments (grade-audio-moments.js). Presses are the card's
-   own `data-mga`. The sound and the lock screen's controls are grade-audio-player.js's; the sheet that takes the
-   words is grade-audio-comment.js. Comments are the recording's own (data-api/recordings.ts). Playback stops when the
+   at 5:06"; each criterion on the card gets its marked moments (grade-audio-moments.ts). Presses are the card's
+   own `data-mga`. The sound and the lock screen's controls are grade-audio-player.ts's; the sheet that takes the
+   words is grade-audio-comment.ts. Comments are the recording's own (data-api/recordings.ts). Playback stops when the
    card goes (a swipe to another student, a tab or the grader left) and never when the screen locks. */
 import type { StudentId } from '../data-api/ids.ts';
 import type { Cell } from '../data-api/marks.ts';

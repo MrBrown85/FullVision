@@ -6,7 +6,7 @@ import { openDemo } from './student-screens.js';
    screen reader names by the passage's title; Hide Passage and Show Passage; a long passage (paragraphs and a long
    unbroken word) inside its card with Hide Passage inside its row, at each Text Size in the page's font and a wide one, at 390
    px and the 246 px the largest Text Size lays out at; then sent, returned, and read back under the passage. In WebKit
-   too (e2e/webkit/student/quiz-passage.txt). The Quiz Creator and the card: e2e/quiz-creator-passage.spec.js.
+   too (e2e/webkit/student/quiz-passage.txt).
    QUIZ_SHOTS=<folder> keeps a picture of each. */
 
 const WIDE =

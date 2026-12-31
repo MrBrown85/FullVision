@@ -1,10 +1,10 @@
 // @ts-check
-/* word-writing.js — a Word file turned into a student's writing (docs/status/word-files.md).
+/* word-writing.ts — a Word file turned into a student's writing.
  *
  * convert(file) reads a .docx on the student's own device and answers the
  * same JSON writing Write It Here makes ({v: 1, blocks}), or why it can't.
  * The conversion sends nothing anywhere. (The file itself may then be kept for the teacher, Dec 1 2026:
- * s/send-word.js handedIn and shared/data-teacher-writing.js, through the edge function.)
+ * s/send-word.ts handedIn, through the edge function.)
  *
  *   1. The bytes say what the file is, not its name: a zip with
  *      word/document.xml is a Word document; word/vbaProject.bin or a
@@ -14,7 +14,7 @@
  *   2. mammoth.js (vendor/mammoth) turns the document into HTML; Title and
  *      Subtitle are headings, underline is kept, comments are left out, and
  *      tracked changes come as if accepted. Pictures come as bytes.
- *   3. The paste cleaner (writing-paste.js) keeps only what the writing rule
+ *   3. The paste cleaner (writing-paste.ts) keeps only what the writing rule
  *      allows; footnotes' back-links (↑) go first.
  *   4. The limits the database holds writing to: 60,000 characters, 5,000
  *      blocks, 600,000 bytes; the result passes WritingRule.validate.
@@ -95,7 +95,7 @@ export const WordWriting = (function () {
   const WORDISH = /\.(docx|docm|dotx|dotm|doc|dot|pages)$/i;
   const WORD_TYPES = /wordprocessingml|msword|ms-word|apple\.pages|x-iwork-pages/i;
   const EQUATIONS = '/shared/word-equations.ts';
-  // With the build flag writingMarks on (shared/writing-marks-rule.js): Word's highlights, each colour to the
+  // With the build flag writingMarks on (shared/writing-marks-rule.ts): Word's highlights, each colour to the
   // nearest of four, as <mark class="wm-hl-…">, which the paste cleaner keeps; mammoth already gives <sup>/<sub>.
   const HIGHLIGHTS = [
     ['y', 'yellow darkYellow lightGray darkGray black'],
@@ -307,7 +307,7 @@ export const WordWriting = (function () {
         got.highlight = !marksOn() && /<w:highlight\b/.test(p.body);
         got.notes = (p.body.match(/<w:(footnote|endnote)Reference\b/g) || []).length;
         // Word's equations (OMML): mammoth leaves them out whole, so each is named as not having come across.
-        // With writingMarks on, those that read well on one line came across as text (shared/word-equations.js).
+        // With writingMarks on, those that read well on one line came across as text (shared/word-equations.ts).
         got.equations = eq.left === null ? (p.body.match(/<m:oMath\b/g) || []).length : eq.left;
         return got;
       });

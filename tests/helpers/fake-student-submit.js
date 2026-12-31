@@ -1,6 +1,6 @@
 /**
  * The student-submit edge function with a stand-in database, for the tests
- * of the student's card path (S0-W1): tests/student-card-wired.test.js and
+ * of the student's card path: tests/student-card-wired.test.js and
  * e2e/student-card-wired.spec.js.
  *
  * The handler and its routes are the real ones
@@ -9,7 +9,7 @@
  * into its tag, the reply is copied field by field, and a refusal is passed
  * on or turned into not_found exactly as when deployed. Only Postgres is
  * replaced. The stand-in answers each student_submit function the way the
- * SQL does after S3-M1: a card is found by the tag of its code, five wrong
+ * SQL does: a card is found by the tag of its code, five wrong
  * answers in a row lock it, a replaced card answers card_stopped, a right
  * answer from the start screen starts a new session and ends the one sent,
  * a session ends at its time or on Done, and page() is refused once the
@@ -413,7 +413,7 @@ export function fakeStudentSubmit(opts = {}) {
   const SEND_FNS = ['work', 'send_start', 'replace', 'send_paths', 'send_finish', 'unsend', 'file_links'];
   const WORKER_FNS = ['removal_batch', 'removal_done'];
 
-  /* Batch C's revisions over the send world (S11-W1). A submission there
+  /* Batch C's revisions over the send world. A submission there
      may carry `version` (2 or more for a revision; a first send has none,
      so 1). `work` lists the student's newest send of a piece as `sent`,
      `file_links` and `send_paths` say each send's version, as Batch C's
@@ -628,7 +628,7 @@ export function fakeStudentSubmit(opts = {}) {
         if (world && WORKER_FNS.includes(fn)) return world.db.call(text, params);
         sql.push({ fn, params: params.slice(0, -1), add: add ? add[1] === 'true' : undefined });
         if (world && SEND_FNS.includes(fn)) return versions(fn, params, await world.db.call(text, params));
-        // Batch C's revisions and group work (S11-W1, S12-W1), over the send world's submissions and bucket.
+        // Batch C's revisions and group work, over the send world's submissions and bucket.
         // `markup`: what state.markup holds, else no marks on any page.
         if (fn === 'markup') return clone(state.markup || { ok: true, files: [] });
         if (fn === 'group_work') {

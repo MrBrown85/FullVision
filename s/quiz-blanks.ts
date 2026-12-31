@@ -1,9 +1,9 @@
 // @ts-check
 /* A quiz's Fill in the Blanks on the student page (Quiz Answers Board, Stage 4, slice T2; board Types2): the Word
    Bank, if the teacher turned it on, and the sentence with a box in each blank, every box the same width so none
-   tells the answer's length. The answer is each blank's id to its text (shared/quiz-blanks.js); an empty box is left
-   out, and with every box empty there is no answer. s/quiz-model.js reads the reply through bodyFrom and kept,
-   s/question-kinds.js draws through body, s/quiz-view.js reads the boxes through value. Text reaches the HTML only
+   tells the answer's length. The answer is each blank's id to its text (shared/quiz-blanks.ts); an empty box is left
+   out, and with every box empty there is no answer. s/quiz-model.ts reads the reply through bodyFrom and kept,
+   s/question-kinds.ts draws through body, s/quiz-view.ts reads the boxes through value. Text reaches the HTML only
    through esc. */
 import { esc } from '../shared/html.ts';
 import { quizAnswerText } from '../shared/quiz-try-rules.ts';
@@ -120,7 +120,7 @@ export const StudentQuizBlanks = (function () {
     return kept(q, out) || null;
   }
 
-  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.js): the question as the `quiz`
+  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.ts): the question as the `quiz`
      route sends it, its key, and the answer its returned try holds, one blank right of two. */
   const SAMPLE = {
     question: {

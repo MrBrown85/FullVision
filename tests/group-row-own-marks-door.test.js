@@ -2,7 +2,7 @@
  * A grade: one member's own mark on a row of group work, on a Six-Point and a Single-Point rubric. What is pressed on a
  * member's line is theirs alone, on the group's line it is everyone's still with the group there, and nobody's own mark is
  * written over by the group's. As the Grader and an Assignments card press it, on the new layer the live site runs on. The
- * old computer app's rules (tests/assign-group-lines.test.js, e2e/grader-group-rows.spec.js), until Dec 29, 2026.
+ * old computer app's rules, until Dec 29, 2026.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';

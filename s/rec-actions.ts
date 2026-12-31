@@ -1,17 +1,17 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecTake } from './rec-flow.ts';
-/* rec-actions.js — the presses on Your Recording that change something: open a
+/* rec-actions.ts — the presses on Your Recording that change something: open a
    part's sheet, rename, move up or down (by tap, by arrow key or by the
    handle's drag), record it again, delete, send, unsend, play, change the
-   speed or the script's size. Each asks s/rec-data.js, then draws the screen
+   speed or the script's size. Each asks s/rec-data.ts, then draws the screen
    again from what it answers. A refusal is said in plain words on the screen
    (`R.msg`), never lost. */
 import type { StudentPageState } from './student.ts';
 export const RecActions = (function () {
   'use strict';
   /**
-   * A refusal in plain words (s/rec-words.js).
+   * A refusal in plain words (s/rec-words.ts).
    **/
   function said(R: RecScreen, err: { code?: string; message?: string; retryAfter?: number }) {
     R.msg = window.RecWords.say(err, 'The change was not saved. Try again.');
@@ -53,7 +53,7 @@ export const RecActions = (function () {
   }
 
   /**
-   * Moves a part to just before another (null is the end), at once on the screen (s/rec-glide.js).
+   * Moves a part to just before another (null is the end), at once on the screen (s/rec-glide.ts).
    **/
   function moveTo(R: RecScreen, id: string, before: string | null) {
     if (window.RecGlide) window.RecGlide.moved(R, id, before); // drawn now in the new order; the parts glide
