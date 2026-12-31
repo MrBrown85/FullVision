@@ -123,7 +123,18 @@ function engineCode(file) {
 export function asScript(file) {
   const module = sourceTypeOf(codeOf(String(file), readFileSync(file, 'utf8'))) === 'module';
   const text = withImports(appSource(file), relative(ROOT, file), module);
-  return module ? '{' + engineCode(file) + text + '\n}' : text;
+  return module ? '{' + engineCode(file) + text + '\n' + sharedConstants(file) + '}' : text;
+}
+
+/* A module's exported constants, put on the page's window for the files that import them. Its functions are there
+   already: one declared in a block reaches the window by itself. */
+function sharedConstants(file) {
+  const ast = parse(codeOf(String(file), readFileSync(file, 'utf8')), { ecmaVersion: 'latest', sourceType: 'module' });
+  return ast.body
+    .filter(st => st.type === 'ExportNamedDeclaration' && st.declaration?.type === 'VariableDeclaration')
+    .flatMap(st => st.declaration.declarations.map(d => d.id.name))
+    .map(name => `if (window.${name} === undefined) window.${name} = ${name};\n`)
+    .join('');
 }
 
 /** The scripts s/index.html runs, as paths from the repo root, in the order a browser runs them: its classic tags

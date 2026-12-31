@@ -1397,7 +1397,14 @@ describe('the page sends nothing anywhere else', () => {
       'https://cdn.example.com/x.js',
     ]);
     expect(html).toContain('<meta name="referrer" content="no-referrer" />');
-    for (const f of ['s/app.ts', 's/assignments.ts', 's/student-data.ts', 's/settings.ts', 's/icon-count.ts']) {
+    for (const f of [
+      's/app.ts',
+      's/demo-answers.ts',
+      's/assignments.ts',
+      's/student-data.ts',
+      's/settings.ts',
+      's/icon-count.ts',
+    ]) {
       const src = read(f);
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
@@ -1415,13 +1422,18 @@ describe('the page sends nothing anywhere else', () => {
     // session (`b`, true or false), so Sign Out takes them all.
     const app = read('s/app.ts');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
-    expect(app.match(/sessionStorage\./g)).toHaveLength(3);
+    expect(app).not.toMatch(/sessionStorage/);
+    expect(read('s/demo-answers.ts').match(/sessionStorage\./g)).toHaveLength(3);
     expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.ts')).toContain("return z === 'large' || z === 'larger' ? z : '';");
     expect(
-      read('s/assignments.ts') + read('s/student-data.ts') + read('s/settings.ts') + read('s/icon-count.ts'),
+      read('s/demo-answers.ts').replace('StudentData.demoPaused(localStorage)', '') +
+        read('s/assignments.ts') +
+        read('s/student-data.ts') +
+        read('s/settings.ts') +
+        read('s/icon-count.ts'),
     ).not.toMatch(/localStorage/);
     // The address is only ever set to the page's own path.
     expect(app.match(/replaceState\(/g)).toHaveLength(1);

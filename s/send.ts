@@ -49,7 +49,8 @@ import { esc } from '../shared/html.ts';
 import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
-import { askHtml } from './send-ask.ts';
+import { demoWorkOf } from './send-demo.ts';
+import { answer, ask, askWithdraw, dialogHtml, shareSend, unsent } from './send-withdraw.ts';
 import { askAgain, heldStill, underWay, uploadSaid, waitingLine } from './send-again.ts';
 
 export interface StudentSendState {
@@ -88,23 +89,6 @@ export interface StudentSendState {
     return Date.now();
   };
 
-  /* ── Demo Mode's sample: what each piece takes ───────────────
-     Science 8's three pieces still to do: the Science Fair Proposal takes
-     photos or files and is open; the Disease Research Poster takes photos
-     and is past its due date (late work is taken and marked Late, ruling
-     85); the Immune System Quick Check stops taking work on its due day.
-     The poster already has a draft grade, so work sent for it is locked at
-     once (ruling 84). */
-  var DEMO_TAKES = {
-    'demo-fair': { students_send: 'photos_files', after: 'keep' },
-    'demo-poster': { students_send: 'photos', after: 'keep', graded: true },
-    'demo-quick': { students_send: 'photos', after: 'stop' },
-    // #demo-card-group only (S12-F1): a group piece; a group-mate's pages are in, Cece's are not.
-    'demo-cell-model': { students_send: 'photos', after: 'keep' },
-    // #demo-card-rec (s/rec.js): a piece that takes a recording.
-    'demo-rec-1': { students_send: 'photos_files', after: 'keep' },
-  } as Record<string, StudentDemoTakes>;
-
   function today() {
     var t = new Date(clock());
     return (
@@ -115,139 +99,8 @@ export interface StudentSendState {
   /* The `work` reply for the class on screen, as the contract gives it, or
      null: Demo Mode with Send Work on, or a real card whose class has it on. */
   function workOf(state: StudentPageState | null) {
-    if (state && !state.demo) return realWorkOf(state);
-    if (!state || !state.demo || !state.demoSend || !state.reply) return null;
-    var day = today();
-    var sentFor = state.demoSent || {};
-    // #demo-card-revise (S11-F2): the pieces returned for revision (s/feedback.js).
-    var revs =
-      typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
-        ? (StudentPage as StudentPageFull).demoRevisions(state)
-        : null;
-    // Returned pieces with pages in (s/feedback.js), as the server's `work` lists a returned piece's work.
-    var handed =
-      typeof (StudentPage as StudentPageFull).demoHandedIn === 'function'
-        ? (StudentPage as StudentPageFull).demoHandedIn(state)
-        : {};
-    return {
-      ok: true,
-      v: 1,
-      send_work: true,
-      assessments: (state.reply.assessments || [])
-        .filter(function (a: StudentPageAssessment) {
-          return a && (DEMO_TAKES[a.id] || sentFor[a.id] || (revs && revs[a.id]) || handed[a.id]);
-        })
-        .map(function (a: StudentPageAssessment) {
-          if (revs && revs[a.id]) return revisionWork(a, revs[a.id], day);
-          if (handed[a.id] && !DEMO_TAKES[a.id] && !sentFor[a.id]) return handedWork(a, handed[a.id]);
-          var takes = DEMO_TAKES[a.id] || {};
-          var due = a.due_date ? String(a.due_date).slice(0, 10) : '';
-          var closes = takes.after === 'stop' && due ? due : null;
-          var open = !closes || day <= closes;
-          var rec = sentFor[a.id] || null;
-          return {
-            id: a.id,
-            students_send: takes.students_send || 'nothing',
-            open: open,
-            closes_on: closes,
-            late_now: !!due && day > due,
-            sent: rec
-              ? {
-                  submission_id: rec.id,
-                  sent_at: rec.at,
-                  sent_by: rec.teacherOnly ? 'teacher' : 'student',
-                  on_paper: false,
-                  is_late: rec.late,
-                  note: rec.note,
-                  pages: rec.pages.length + (rec.teacherPages || 0),
-                  grading: !!takes.graded || !!rec.grading,
-                  can_change: open && !takes.graded && !rec.grading && !rec.teacherOnly,
-                  thumbs: rec.pages.map(function (pg: { url: string; thumbUrl: string }) {
-                    return pg.thumbUrl || pg.url;
-                  }),
-                  teacher_pages: rec.teacherPages || 0, // Demo Mode's own, as thumbs are
-                  writing: rec.writing ? rec.writing.chars : 0,
-                }
-              : null,
-            sending: null,
-          };
-        }),
-    };
-  }
-
-  /* A returned piece whose pages are in, in `work`'s shape: it takes no
-     more work, and its work in is being graded (it came back), so nothing
-     of it can be changed. */
-  function handedWork(a: StudentPageAssessment, h: StudentDemoHandedIn) {
-    return {
-      id: a.id,
-      students_send: 'nothing',
-      open: false,
-      closes_on: null,
-      late_now: false,
-      sent: {
-        submission_id: 'demo-in-' + a.id,
-        sent_at: h.sent_at,
-        sent_by: h.sent_by,
-        on_paper: false,
-        is_late: false,
-        note: null,
-        pages: h.pages,
-        grading: true,
-        can_change: false,
-        thumbs: [],
-        teacher_pages: h.sent_by === 'teacher' ? h.pages : 0,
-      },
-      sending: null,
-    };
-  }
-
-  /* A piece returned for revision, in `work`'s shape (S11-F2): it takes
-     photos while the request is open, and what is in is the newest version,
-     as the contract's `sent` is: the revision once sent, the first version
-     until then. The first version is being graded (it has its grade), so it
-     can't be changed; a revision can be until the teacher starts grading it.
-     Late is judged by Revise By. */
-  function revisionWork(a: StudentPageAssessment, r: StudentDemoRevision, day: string) {
-    var rec = r.revision;
-    var open = !r.returned;
-    return {
-      id: a.id,
-      students_send: 'photos',
-      open: open,
-      closes_on: null,
-      late_now: !!r.revise_by && day > r.revise_by,
-      sent: rec
-        ? {
-            submission_id: 'demo-rev-' + a.id,
-            sent_at: rec.at,
-            sent_by: 'student',
-            on_paper: false,
-            is_late: !!rec.late,
-            note: rec.note,
-            pages: rec.pages.length,
-            grading: !!rec.grading || !open,
-            can_change: open && !rec.grading,
-            thumbs: rec.pages.map(function (pg: { url: string; thumbUrl: string }) {
-              return pg.thumbUrl || pg.url;
-            }),
-            teacher_pages: 0,
-          }
-        : {
-            submission_id: 'demo-sub-' + a.id,
-            sent_at: r.first_sent_at,
-            sent_by: 'student',
-            on_paper: false,
-            is_late: false,
-            note: null,
-            pages: r.first_thumbs.length,
-            grading: true,
-            can_change: false,
-            thumbs: [],
-            teacher_pages: 0,
-          },
-      sending: null,
-    };
+    if (!state) return null;
+    return state.demo ? demoWorkOf(state, today()) : realWorkOf(state);
   }
 
   /* ── Helpers ─────────────────────────────────────────────────── */
@@ -1489,101 +1342,7 @@ export interface StudentSendState {
     });
   }
 
-  /* ── Withdraw and Replace (S5-F3), asked over the card ─────────── */
-
-  /* After an Withdraw: the piece is to do again, so the page goes to its card
-     on Assignments (Outstanding or Upcoming by its due date), out of the
-     sent card My Learning had open (Colin, 2026-11-14). A piece that is not
-     to do (the teacher's pages keep it handed in) stays where it is. */
-  function unsent(id: string) {
-    var view =
-      typeof (StudentPage as StudentPageFull).viewOf === 'function'
-        ? (StudentPage as StudentPageFull).viewOf(pageState.S)
-        : null;
-    var p =
-      view &&
-      view.work.filter(function (x) {
-        return x.id === id;
-      })[0];
-    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!);
-    if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
-    pageState.S.tab = 'assignments';
-    pageState.S.segment = seg;
-    pageState.S.pick = id;
-    pageState.S.card = '';
-    StudentPage.paint('[data-piece="' + String(id).replace(/["\\]/g, '') + '"] .sp-piece-title');
-  }
-
-  function ask(kind: string, id: string) {
-    var p = pieceOf(id);
-    if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) return;
-    pageState.S.sendAsk = { kind: kind, id: id };
-    StudentPage.paint('#sp-send-ask-title');
-  }
-
-  /** Withdraw on a recording or a link, from its card or its own screens: the same question, and `run` on Withdraw.
-      `from` is the button's data-act, which the focus goes back to on Cancel. */
-  function askWithdraw(id: string, from: string, run: () => unknown) {
-    if (!pieceOf(id)) return run();
-    pageState.S.sendAsk = { kind: 'unsend', id: id, from: from, run: run };
-    StudentPage.paint('#sp-send-ask-title');
-  }
-
-  function answer(yes: boolean) {
-    var q = pageState.S.sendAsk as StudentSendAsk | null;
-    // An Withdraw on its way to the server: its buttons wait for the answer.
-    if (q && q.busy) return;
-    pageState.S.sendAsk = null;
-    if (q && q.run) {
-      StudentPage.paint(yes ? undefined : '[data-act="' + q.from + '"]');
-      return yes ? q.run() : undefined;
-    }
-    if (!q || !yes || q.kind === 'said') {
-      var piece = q ? '[data-piece="' + String(q.id).replace(/["\\]/g, '') + '"]' : '';
-      StudentPage.paint(
-        !q ? null : q.kind === 'said' ? piece + ' .sp-piece-title' : '[data-act="send-' + q.kind + '"]' + piece,
-      );
-      return;
-    }
-    var p = pieceOf(q.id);
-    // Asked again at the press: grading may have started, or the piece closed, since the card was drawn.
-    if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) {
-      StudentPage.paint();
-      return;
-    }
-    if (q.kind === 'replace') {
-      open(q.id, true);
-      return;
-    }
-    if (!pageState.S.demo) return unsendReal(q.id);
-    // Withdraw My Revision (S11-F2): the revision goes, and the piece needs its revision again.
-    var revs =
-      p.revision && typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
-        ? (StudentPage as StudentPageFull).demoRevisions(pageState.S)
-        : null;
-    if (revs && revs[q.id] && revs[q.id].revision) {
-      revs[q.id].revision = null;
-      unsent(q.id);
-      return;
-    }
-    var rec = pageState.S.demoSent[q.id];
-    if (rec && rec.teacherPages > 0) {
-      // The teacher's pages stay, and the work stays handed in, as the teacher's (ruling 92).
-      rec.pages = [];
-      rec.teacherOnly = true;
-      rec.note = '';
-    } else {
-      SW.demoUnsent(pageState.S, pageState.S.page!.student.id, q.id, rec);
-      delete pageState.S.demoSent[q.id];
-    }
-    unsent(q.id);
-  }
-
-  /* The question over the card (s/send-ask.ts). A recording asks it over its own screens too. */
-  function dialogHtml(state: StudentSendDialogState) {
-    var q = (state && state.sendAsk) as StudentSendAsk | null;
-    return q && (state.screen === 'assignments' || q.run) ? askHtml(q, pieceOf(q.id)) : '';
-  }
+  shareSend({ pageState: pageState, pieceOf: pieceOf, open: open, unsendReal: unsendReal });
 
   /* ── Drawing ─────────────────────────────────────────────────── */
 
