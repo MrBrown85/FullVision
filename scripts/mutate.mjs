@@ -1,6 +1,7 @@
 // scripts/mutate.mjs: mutation testing for the grade math. Reports; never gates (docs/testing.md, "Mutation testing").
 //
 //   npm run mutate                       # shared/calc.ts against the tests in TESTS, report in mutation-report/
+//   node scripts/mutate.mjs --file layer/grades/scale.ts   # one file of the live calculator, against LAYER_TESTS
 //   node scripts/mutate.mjs --lines 1860-1880 --workers 4
 //   node scripts/mutate.mjs --list       # print the mutants and stop
 //   node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/m   # the first 100 mutants only: a quick proof
@@ -12,7 +13,7 @@
 //   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
 //                                        # chosen mutants (ids from --list) against any test files
 //
-// It plants one small bug at a time in shared/calc.ts (scripts/mutate/mutants.mjs has the fixed list: a boundary
+// It plants one small bug at a time in shared/calc.ts, or the --file asked for (scripts/mutate/mutants.mjs has the fixed list: a boundary
 // moved, an operator swapped, a condition negated, a constant moved by one, a return emptied) and runs the tests on
 // the changed text. A mutant some test fails on is killed; one every test passes on survived, and marks a rule no
 // test protects.
@@ -47,7 +48,7 @@ import { parseShard, shardOf, textHash, openRun, mergeRuns } from './mutate/stor
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
-const TARGET = 'shared/calc.ts';
+const CALC = 'shared/calc.ts';
 
 /*
  * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own
@@ -111,13 +112,25 @@ export const TESTS = [
   'tests/report.test.js',
 ];
 
+/* The same for a file of layer/grades/, the calculator the live screens use. The first is worked out on paper; the
+   others hold it to what the app gave before, or one screen to another. */
+export const LAYER_TESTS = [
+  'tests/bc-rules.test.js',
+  'tests/one-grade-percents.test.js',
+  'tests/new-grade-words-same-as-today.test.js',
+  'tests/new-grades-same-as-today.test.js',
+  'tests/new-quiz-scores-same-as-today.test.js',
+  'tests/student-levels-same-as-teacher.test.js',
+];
+
 function parseArgs(argv) {
   const args = {
+    file: CALC,
     workers: Math.max(1, Math.min(6, os.availableParallelism() - 1)),
     out: path.join(ROOT, 'mutation-report'),
     lines: null,
     list: false,
-    tests: TESTS,
+    tests: /** @type {string[] | null} */ (null),
     recycle: 150,
     recheck: null,
     skipFailing: false,
@@ -129,7 +142,8 @@ function parseArgs(argv) {
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--workers') args.workers = Number(argv[++i]);
+    if (a === '--file') args.file = path.relative(ROOT, path.resolve(argv[++i]));
+    else if (a === '--workers') args.workers = Number(argv[++i]);
     else if (a === '--out') args.out = path.resolve(argv[++i]);
     else if (a === '--lines') args.lines = /** @type {[number, number]} */ (argv[++i].split('-').map(Number));
     else if (a === '--tests') {
@@ -148,7 +162,7 @@ function parseArgs(argv) {
     else if (a === '--recheck') args.recheck = path.resolve(argv[++i]);
     else throw new Error('Unknown option ' + a);
   }
-  return args;
+  return { ...args, tests: args.tests ?? (args.file.startsWith('layer/') ? LAYER_TESTS : TESTS) };
 }
 
 /* ---------------------------------------------------------------- worker: one vitest, one file at a time */
@@ -215,8 +229,9 @@ function killGroup(child) {
 }
 
 class Pool {
-  constructor(size, scratch) {
+  constructor(size, scratch, file) {
     this.size = size;
+    this.file = file;
     this.scratch = scratch;
     this.slots = [];
   }
@@ -225,12 +240,12 @@ class Pool {
     const env = {
       ...process.env,
       TZ: 'America/Vancouver',
-      FV_MUTATE_TARGET: path.join(ROOT, TARGET),
+      FV_MUTATE_TARGET: path.join(ROOT, this.file),
       FV_MUTATE_TEXT: path.join(this.scratch, `w${i}.js`),
       FV_MUTATE_READ: path.join(this.scratch, `w${i}-read.js`),
       FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
     };
-    const original = readCode(path.join(ROOT, TARGET));
+    const original = readCode(path.join(ROOT, this.file));
     fs.writeFileSync(env.FV_MUTATE_TEXT, original);
     fs.writeFileSync(env.FV_MUTATE_READ, original);
     // Its own process group, so a stuck worker is stopped with the test processes it started, and nothing else.
@@ -363,7 +378,7 @@ async function prepare(pool, args, text, log) {
   await pool.each(args.tests, async (slot, file) => {
     const a = await pool.ask(slot, { type: 'cover', file, text: probed, read: text }, 10 * 60 * 1000);
     if (a.timeout || a.crashed) await pool.replace(slot);
-    if (!a.ok || !a.hits) refuse(file, `does not pass on ${TARGET} as it is (or ran without it)`);
+    if (!a.ok || !a.hits) refuse(file, `does not pass on ${args.file} as it is (or ran without it)`);
     else cover[file] = { ms: a.ms, hits: new Set(a.hits) };
   });
   const reached = new Set(Object.values(cover).flatMap(c => [...c.hits]));
@@ -383,7 +398,7 @@ async function prepare(pool, args, text, log) {
     const a = await pool.ask(slot, { type: 'mutant', id: 0, text: same, files: [file] }, 60000 + 3 * cover[file].ms);
     if (a.timeout || a.crashed) await pool.replace(slot);
     if (a.status !== 'survived') {
-      refuse(file, `fails when ${TARGET} gains a space at the end of a line, so it would catch every mutant`);
+      refuse(file, `fails when ${args.file} gains a space at the end of a line, so it would catch every mutant`);
       delete cover[file];
     }
   });
@@ -423,7 +438,7 @@ async function runMutant(pool, slot, m, text, { cover, ordered }, args) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.merge) return merge(args);
-  const text = readCode(path.join(ROOT, TARGET));
+  const text = readCode(path.join(ROOT, args.file));
   const mutants = selectMutants(args, text);
   if (args.list) {
     for (const m of mutants)
@@ -436,7 +451,7 @@ async function main() {
   const store = openRun(
     args.out,
     {
-      file: TARGET,
+      file: args.file,
       hash: textHash(text),
       tests: args.tests,
       shard: args.shard,
@@ -453,14 +468,14 @@ async function main() {
   const minutes = () => Math.round(earlierMinutes * 10 + (Date.now() - started) / 6000) / 10;
   const todo = mutants.filter(m => !store.done.has(m.id));
   log(
-    `${mutants.length} mutants in ${TARGET}` +
+    `${mutants.length} mutants in ${args.file}` +
       (todo.length < mutants.length ? ` (${mutants.length - todo.length} done before, carried on)` : '') +
       `, ${args.tests.length} test files, ${args.workers} workers`,
   );
 
   if (todo.length) {
     const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-'));
-    const pool = new Pool(args.workers, scratch);
+    const pool = new Pool(args.workers, scratch, args.file);
     await pool.start();
     const plan = await prepare(pool, args, text, log);
     store.update({ used: plan.ordered.slice().sort(), left: plan.left });
