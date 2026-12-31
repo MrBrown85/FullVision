@@ -60,7 +60,7 @@ What holds now. It replaces 44 older entries; `DECISIONS.md` lists them. **(wait
 5. A score already there stays. While Missing or Excused is on, the score can't change; taking the status off brings it back into the grade. Missing saves only the status, and grades read it as point 2 says.
 6. The Gradebook cell shows only the status (EXC or M), so cells keep one size. The Grader shows the status and the kept score: "Excused · 8 of 10".
 7. A kept grade shows its own percent, the one given: "Missing · Proficient (75%)". Under Missing, only on teachers' screens. Under Excused, on the student's page too. A Proficiency class shows no percent.
-8. Fills (Mark Blank Cells, Set Unmarked To, Mark Missing) pass by scored or commented cells. They never mark a scored student. **The app differs:** Set Unmarked To fills a cell that has a comment and no score (`door/fills.ts`).
+8. Fills (Mark Blank Cells, Set Unmarked To, Mark Missing) pass by scored or commented cells. They never mark a scored student.
 9. The Missing count is the same everywhere on the Student page: every piece marked Missing, work in a 0% category included. That work still counts toward no grade.
 10. A student sees the returned grade kept under Excused; under Missing they see Missing and no result (`student-page.md`).
 

@@ -1,6 +1,6 @@
-// What the teacher has noticed about one student, for their Profile on the iPhone: every note in full, a private one too,
-// as the teacher holds the phone.
-import { coverOf, readClassObservations, readToday } from '../../../data-api/classObservations.ts';
+// What the teacher has noticed about one student, for their Profile on the iPhone: a private note's
+// words wait for Show.
+import { readClassObservations, readToday } from '../../../data-api/classObservations.ts';
 import { readTerms } from '../../../data-api/classes.ts';
 import type { ClassId, StudentId } from '../../../data-api/ids.ts';
 import { readMap } from '../../../data-api/observations.ts';
@@ -26,15 +26,13 @@ interface PhoneNotes {
   readonly kinds: readonly FollowUpNamed[];
 }
 
-export function readPhoneNotes(classId: ClassId, studentId: StudentId): PhoneNotes {
+/** `uncovered`: the private notes showing, by key. */
+export function readPhoneNotes(classId: ClassId, studentId: StudentId, uncovered: readonly string[]): PhoneNotes {
   const [all, today] = [readClassObservations(classId), readToday(classId)];
   const own = all.filter(note => note.studentId === studentId);
   const students = readStudents(classId, 'lastName');
   const about = { notes: all, students, terms: readTerms(classId), map: readMap(classId), today };
-  const toCard = cardMaker(
-    about,
-    own.map(note => coverOf(note, new Set()).key),
-  );
+  const toCard = cardMaker(about, uncovered);
   return {
     notes: own.map(note => {
       const card = toCard(note);

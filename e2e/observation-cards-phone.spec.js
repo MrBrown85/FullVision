@@ -26,7 +26,10 @@ test.describe('Observation cards, phone', () => {
       /^(Today|Yesterday|Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|\w{3}, \w{3} \d{1,2}(, \d{4})?)$/,
     );
 
-    await card.locator('.m-obs-text').click();
+    await card.locator('.m-obs-chev').click();
+    // A private one's words wait for Show in the sheet too.
+    const show = page.locator('#m-obs-edit [data-pw-toggle]');
+    if (await show.count()) await show.click();
     await expect(page.locator('.m-sheet.m-sheet-visible #m-obs-text')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete Observation' })).toBeVisible();
   });
@@ -36,7 +39,7 @@ test.describe('Observation cards, phone', () => {
     await page.locator('.m-tab-item[data-tab="observe"]').click();
     const card = page.locator('#m-obs-cards .m-obs-card').first();
     const obId = await card.getAttribute('data-obid');
-    await card.locator('.m-obs-text').click();
+    await card.locator('.m-obs-chev').click();
     await page.getByRole('button', { name: 'Delete Observation' }).click();
     await expect(page.locator('#m-obs-cards .m-obs-card[data-obid="' + obId + '"]')).toHaveCount(0);
     await expect(page.getByText('Observation deleted')).toBeVisible();
@@ -79,7 +82,7 @@ test.describe('Observation editor (D3), phone', () => {
     await page.locator('.m-tab-item[data-tab="observe"]').click();
     const card = page.locator('#m-obs-cards .m-obs-card').first();
     const obId = await card.getAttribute('data-obid');
-    await card.locator('.m-obs-text').click();
+    await card.locator('.m-obs-chev').click();
     const sheet = page.locator('#m-obs-edit');
     await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeVisible();
     await expect(sheet.getByRole('button', { name: 'Save' })).toBeVisible();

@@ -60,6 +60,18 @@ describe('Duplicate Class', () => {
     expect(parts.things.read(CLASS, 'class', CLASS)).toMatchObject({ studentPage: true, returns });
   });
 
+  it('what students see waits to be turned on again: Send Work, Reflect on Feedback and Show Overall Grade start off', async () => {
+    const parts = await openOnDoor({ id: CLASS, fields: { ...fields, reflect: true }, things });
+    const { classId } = await door.duplicateClass(CLASS, 'D');
+    const off = { sendWork: false, reflect: false, showOverall: false };
+    expect(parts.things.read(classId, 'class', classId)).toMatchObject({ studentPage: false, ...off });
+    expect(parts.things.read(CLASS, 'class', CLASS)).toMatchObject({
+      sendWork: true,
+      reflect: true,
+      showOverall: true,
+    });
+  });
+
   it('it has the settings, categories and competencies, and no terms, students, work, scores or rubrics', async () => {
     const parts = await openOnDoor({ id: CLASS, fields, things, marks: [level] });
     const { classId } = await door.duplicateClass(CLASS, '');

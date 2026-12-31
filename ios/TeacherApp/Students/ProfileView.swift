@@ -31,6 +31,8 @@ struct ProfileView: View {
       profile = await model.profile(teacher, student)
       if !Task.isCancelled { await model.look(teacher) }
     }
+    .onChange(of: model.uncovered) { Task { profile = await model.profile(teacher, student) } }
+    .onDisappear { model.uncovered = [] }
     .sheet(isPresented: $concerns) {
       if let profile { ConcernsSheet(seen: profile.seen, model: model) }
     }

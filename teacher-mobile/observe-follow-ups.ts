@@ -17,6 +17,7 @@ import { deleteQuestion, FOLLOW_UPS, saysSomething } from '../features/observati
 import type { SafeHtml } from '../shared/html.ts';
 import { html, raw, setHtml } from '../shared/html.ts';
 import { MComponents as MC } from './components.ts';
+import { LABELS } from '../ui/labels.ts';
 import { dayWords, findNote, privateLabel, readNotes } from './observe-notes.ts';
 
 /** The one being written. */
@@ -51,10 +52,10 @@ const box = () => document.getElementById('obs-fu-text') as HTMLTextAreaElement 
 
 /* ── What a card and the sheet show ─────────────────────── */
 
-function listHtml({ id: noteId, followUps }: NoteCard): SafeHtml {
+function listHtml({ id: noteId, followUps, isCovered }: NoteCard): SafeHtml {
   const items = followUps.list.map(
     ({ id, kind, name, day, text }) =>
-      html`<li class="obs-fu-item"${kind ? html` data-kind="${kind}"` : ''}><button type="button" class="obs-fu-entry" data-fu-action="edit" data-fu-parent="${noteId}" data-fu-id="${id}" aria-label="Edit follow-up from ${day}"><span class="obs-fu-date">${day}</span>${kind ? html`<span class="obs-fu-kind">${name}</span>` : ''}${text ? html`<span class="obs-fu-text">${text}</span>` : ''}</button></li>`,
+      html`<li class="obs-fu-item"${kind ? html` data-kind="${kind}"` : ''}><button type="button" class="obs-fu-entry" data-fu-action="edit" data-fu-parent="${noteId}" data-fu-id="${id}" aria-label="Edit follow-up from ${day}"><span class="obs-fu-date">${day}</span>${kind ? html`<span class="obs-fu-kind">${name}</span>` : ''}${isCovered || text ? html`<span class="obs-fu-text">${isCovered ? LABELS.hidden : text}</span>` : ''}</button></li>`,
   );
   return html`<ol class="obs-fu-list" aria-label="Follow-ups">${items}</ol>`;
 }
@@ -118,6 +119,12 @@ function redraw(block: HTMLElement, classId: ClassId): void {
   if (note) setHtml(block, (block.dataset['fuBlock'] === 'panel' ? panelHtml : stripHtml)(notes.toCard(note)));
 }
 
+/** Each strip and list of one observation, at once: its words were shown or hidden. */
+export function redrawFollowUps(classId: ClassId, noteId: ObservationId): void {
+  for (const block of document.querySelectorAll<HTMLElement>('[data-fu-block]'))
+    if (block.dataset['fuParent'] === noteId) redraw(block, classId);
+}
+
 /** Each strip and list of one observation, from its old height to its new one. */
 function refresh(classId: ClassId, noteId: ObservationId): void {
   for (const block of document.querySelectorAll<HTMLElement>('[data-fu-block]')) {
@@ -145,9 +152,9 @@ function toggle(classId: ClassId, block: HTMLElement): void {
 
 /* ── Writing one: the sheet's second page ───────────────── */
 
-function aboutHtml(note: ClassObservation, { name, typeName, text }: NoteCard): SafeHtml {
+function aboutHtml(note: ClassObservation, { name, typeName, text, isCovered }: NoteCard): SafeHtml {
   const label = privateLabel(note) && raw(' ' + privateLabel(note)); // html-safe: privateLabel is constant markup
-  return html`<div class="obs-fu-of"><b>${name}</b> · ${typeName || 'Observation'} · ${dayWords(note)}${label}<div class="obs-fu-of-text">${firstLine(text)}</div></div>`;
+  return html`<div class="obs-fu-of"><b>${name}</b> · ${typeName || 'Observation'} · ${dayWords(note)}${label}<div class="obs-fu-of-text">${isCovered ? LABELS.hidden : firstLine(text)}</div></div>`;
 }
 
 function formHtml(kind: FollowUpKind | null, text: string): SafeHtml {

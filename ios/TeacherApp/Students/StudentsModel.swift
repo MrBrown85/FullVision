@@ -26,6 +26,10 @@ final class StudentsModel {
   private(set) var list: Rules.PhoneCards?
   /// The observation deleted a moment ago.
   let undo = ObservationUndo()
+  /// The private notes showing on a Profile, by key.
+  var uncovered: Set<String> = []
+
+  func toggleWords(_ key: String) { uncovered.formSymmetricDifference([key]) }
 
   func read(_ teacher: Teacher) async {
     guard let classId = teacher.openClass else { return }
@@ -35,7 +39,8 @@ final class StudentsModel {
   func profile(_ teacher: Teacher, _ id: Door.StudentId) async -> Profile? {
     guard let classId = teacher.openClass,
       let student = (try? await teacher.door.rules.readPhoneProfile(classId, studentId: id)) ?? nil,
-      let seen = try? await teacher.door.rules.readPhoneNotes(classId, studentId: id)
+      let seen = try? await teacher.door.rules.readPhoneNotes(
+        classId, studentId: id, uncovered: uncovered.sorted())
     else { return nil }
     return Profile(student: student, seen: seen)
   }

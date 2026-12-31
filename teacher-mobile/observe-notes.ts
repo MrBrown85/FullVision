@@ -23,8 +23,24 @@ export const studentsOf = (cid: string | null) => {
 export interface Notes {
   /** The last written first. */
   readonly notes: readonly ClassObservation[];
-  /** What a note's card says: a private one's words too, as the teacher holds the phone. */
+  /** What a note's card says: a private one's words only once Show is pressed. */
   readonly toCard: (note: ClassObservation) => NoteCard;
+}
+
+/** The private notes showing, by key. */
+let showing: ReadonlySet<string> = new Set();
+
+/** Shows a private note's words, or hides them. */
+export function toggleWords(note: ClassObservation): void {
+  const { key } = coverOf(note, showing);
+  const next = new Set(showing);
+  if (!next.delete(key)) next.add(key);
+  showing = next;
+}
+
+/** All of them hidden again, as a screen opens. */
+export function hideWords(): void {
+  showing = new Set();
 }
 
 export function readNotes(cid: string | null): Notes {
@@ -37,9 +53,8 @@ export function readNotes(cid: string | null): Notes {
     map: classId ? readMap(classId) : [],
     today: classId ? readToday(classId) : '',
   };
-  const inFull = all.map(note => coverOf(note, new Set()).key);
   const notes = [...all].sort((a, b) => Date.parse(b.written) - Date.parse(a.written));
-  return { notes, toCard: cardMaker(about, inFull) };
+  return { notes, toCard: cardMaker(about, [...showing]) };
 }
 
 /** One student's copy of a note, by an id that the server may have changed since. */
