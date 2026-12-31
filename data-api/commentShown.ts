@@ -28,7 +28,7 @@ export function plainText(saved: string): string {
 const UNPICKED = '[date]';
 
 /** The first and last days a deadline can be: the class's terms, else September to June. As schoolYear
-    (shared/comment-bank-engine.ts). */
+    (shared/comment-bank/deadline.ts). */
 function schoolYear(classId: ClassId, today: string): { readonly first: string; readonly last: string } {
   const terms = readTerms(classId);
   const first = terms.flatMap(({ starts }) => starts || []).sort()[0];
@@ -41,7 +41,7 @@ function schoolYear(classId: ClassId, today: string): { readonly first: string; 
   return { first: `${fall}-09-01`, last: `${fall + 1}-06-30` };
 }
 
-/** "December 10", '' when it is no day. As deadlineText (shared/comment-bank-engine.ts). */
+/** "December 10", '' when it is no day. As deadlineText (shared/comment-bank/deadline.ts). */
 function dayNamed(deadline: string): string {
   const date = /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? parseLocalDate(deadline) : new Date(Number.NaN);
   return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
@@ -55,7 +55,7 @@ function sentencesOf(text: string): string[] {
 
 /** An unapproved comment's IE deadline: a sentence that still waits for a date says the one picked. With none picked,
     or one that has passed or is after the school year, that sentence is left out, and so is one that names the date.
-    As withDeadline and deadlineOk (shared/comment-bank-engine.ts). */
+    As withDeadline and deadlineOk (shared/comment-bank/deadline.ts). */
 export function withDeadline(classId: ClassId, text: string, deadline: string): string {
   const today = readToday(classId);
   const { first, last } = schoolYear(classId, today);

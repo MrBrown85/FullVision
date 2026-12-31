@@ -38,7 +38,7 @@
  * { name, group, description } }.
  *
  * And shared/bank-sets.js, the per-course-set wording (data/bc-curriculum-sets.json,
- * from scripts/build-course-sets.mjs), loaded late by shared/comment-bank-engine.ts.
+ * from scripts/build-course-sets.mjs), loaded late by shared/comment-bank/skills.ts.
  *
  * Usage: node scripts/build-curriculum-bank.mjs [--check]
  *   --check  fail if the committed files differ from a fresh build. */
@@ -194,7 +194,7 @@ function buildSets() {
 }
 
 /* A bank file is a module (docs/plans/es-modules-plan.md): the data as one exported const, typed for the type
-   check (each row's fields as shared/comment-bank-engine.ts and shared/competency-wording.ts read them), then the bridge
+   check (each row's fields as shared/comment-bank/skills.ts and shared/competency-wording.ts read them), then the bridge
    that keeps window.NAME for the files that read it until they import it. */
 function bankModule(source, name, type, data) {
   return (

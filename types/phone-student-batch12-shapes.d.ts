@@ -404,7 +404,7 @@ interface SdSection {
   outcome: SdTag | null;
 }
 
-/** A competency as the Next Step rule reads it (shared/comment-bank-engine.ts's comps). */
+/** A competency as the Next Step rule reads it (shared/comment-bank/strengths.ts's comps). */
 interface SdComp {
   level: number;
   scores?: unknown[];
