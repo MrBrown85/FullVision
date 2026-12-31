@@ -10,6 +10,7 @@ import { useQuestion } from '../../../ui/useQuestion.tsx';
 import { LABELS } from '../model/labels.ts';
 import { revisionQuestion } from '../model/returning.ts';
 import { reviseChoices } from '../model/revision.ts';
+import { askUnhurried } from './askUnhurried.ts';
 import css from './ReviseBox.module.css';
 
 interface Props {
@@ -31,7 +32,7 @@ function useRevise({ cell, whatToFix: given, onClose }: Props) {
   const { box: question, ask } = useQuestion();
   const send = async () => {
     const asked = revisionQuestion(cell);
-    if (asked && !(await ask(asked))) return;
+    if (asked && !(await askUnhurried(ask, asked))) return;
     setBusy(true);
     const rowId = choices.find(choice => choice.rowId === part)?.rowId ?? null;
     const words = await askForRevision(cell, { whatToFix, reviseBy, rowId });

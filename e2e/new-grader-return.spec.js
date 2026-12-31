@@ -342,6 +342,63 @@ for (const font of FONTS)
     expect((await edges(chip)).right).toBeLessThanOrEqual((await edges(next)).left);
   });
 
+/** In a group's bar: what is over something else, and what is cut with nothing to say so. */
+const barFaults = page =>
+  grader(page)
+    .locator('header')
+    .evaluate(bar => {
+      const box = part => part.getBoundingClientRect();
+      const isSeen = part => getComputedStyle(part).visibility !== 'hidden';
+      const [name, count] = [bar.querySelector('p'), bar.querySelector('p + span')];
+      const line = bar.querySelector('[data-name]').parentElement;
+      const names = [...line.querySelectorAll('[data-name], button')].filter(isSeen);
+      const others = [...bar.querySelectorAll('button')].filter(each => isSeen(each) && !line.contains(each));
+      const parts = [name, count, line, ...others];
+      const faults = [];
+      for (const [at, one] of parts.entries())
+        for (const other of parts.slice(at + 1)) {
+          const [a, b] = [box(one), box(other)];
+          const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (across > 0.5 && down > 0.5) faults.push(`${one.textContent} is over ${other.textContent}`);
+        }
+      for (const each of names) if (box(each).right > box(line).right + 0.5) faults.push(`${each.textContent} is cut`);
+      for (const each of [name, count])
+        if (each.scrollWidth > each.clientWidth) faults.push(`${each.textContent} is cut`);
+      const last = names.at(-1).textContent;
+      const shown = names.filter(each => each.matches('[data-name]')).length;
+      const rest = Number(/\d+/.exec(last)?.[0] ?? 0);
+      if (shown + rest !== 8) faults.push(`${shown} and ${last} are not all 8`);
+      if (box(bar).height !== 48) faults.push(`${box(bar).height} high`);
+      return faults;
+    });
+
+for (const font of FONTS)
+  test(`a group’s students are named at the top at any width, over nothing and not cut, ${font} font`, async ({
+    page,
+  }) => {
+    await (await cell(page, NOOR, GROUP)).click();
+    // Two wait to be returned, so To Return has a count too.
+    await level(page, 'Research Quality', 'Proficient').click();
+    await grader(page).getByRole('button', { name: 'Next', exact: true }).click();
+    await level(page, 'Research Quality', 'Proficient').click();
+    await step(page, 'Previous').click();
+    await expect(nameShown(page)).toHaveText(/^Group/);
+    await useFont(page, font);
+    const look = async showing => {
+      for (const width of [390, 400, 480, 600, 601, 620, 660, 690, 744, 820, 900, 901, 1024, 1280, 1680]) {
+        await page.setViewportSize({ width, height: 720 });
+        await expect.poll(() => barFaults(page), `${width} wide, on ${showing}`).toEqual([]);
+      }
+    };
+    await look('All');
+    // The least room of all.
+    await show(page).click();
+    await page.getByRole('menuitemradio', { name: /^To Return/ }).click();
+    await expect(show(page)).toHaveText(/^To Return/);
+    await look('To Return');
+  });
+
 for (const [width, font] of SIZES)
   test(`a revision not graded yet says so beside the grey Return, once, ${width} wide, ${font} font (Q2)`, async ({
     page,
@@ -549,6 +606,44 @@ test('with a criterion blank every way to return asks first, going back returns 
     await grader(page).getByRole('button', { name: 'Done' }).click();
   }
   expect((await saved(page, HANNAH, RUBRIC)).scores).toEqual(graded);
+});
+
+test('⌘Return pressed again at once doesn’t answer the question it opened, and pressed later it does (Q6 Q11)', async ({
+  page,
+}) => {
+  await openGrader(page, HANNAH, RUBRIC);
+  await card(page, FIRST).getByRole('group', { name: 'Level' }).locator('[aria-pressed=true]').first().click();
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+  const quickly = async key => {
+    for (let press = 0; press < 3; press++) {
+      await page.keyboard.press(key);
+      await page.waitForTimeout(120);
+    }
+  };
+  await quickly('ControlOrMeta+Enter');
+  // Long enough for one that did answer to have gone on to the next student.
+  await page.waitForTimeout(1500);
+  await expect(question(page)).toContainText('Variable Identification isn’t scored yet.');
+  await expect(nameShown(page)).toHaveText(HANNAH);
+  await page.keyboard.press('Escape');
+  await expect(foot(page)).toContainText('Saved. Not returned yet.');
+
+  // From the button itself, by Enter.
+  await returnNext(page).focus();
+  await quickly('Enter');
+  await page.waitForTimeout(1500);
+  await expect(question(page)).toBeVisible();
+  await expect(nameShown(page)).toHaveText(HANNAH);
+  await page.keyboard.press('Enter');
+  await expect(nameShown(page)).toHaveText(SAM);
+
+  await card(page, FIRST).getByRole('group', { name: 'Level' }).locator('[aria-pressed=true]').first().click();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(question(page)).toBeVisible();
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(question(page)).toHaveCount(0);
+  await expect(nameShown(page)).not.toHaveText(SAM);
 });
 
 test('Return N Graded asks, names who gets one, and returns them (Q17 Q18 A18)', async ({ page }) => {
