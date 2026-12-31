@@ -551,7 +551,7 @@ Observations first: its box is built. Each slice is useful by itself.
 ### 6. Bulletins, to Read and Write
 
 - **Lines:** M, N, P, S, T, Q1 to Q7, and R1, R3, R4 and R7 to R11.
-- **Missing from the door:** all of it. There is no bulletins file yet. `shared/data-bulletins.ts` is split here (`docs/plans/data-split-map.md`).
+- **Missing from the door:** all of it. There is no bulletins file yet. `shared/data-bulletins.ts` is split here (`docs/status/removing-old-code.md`).
 - **`ui/`:** New: the bulletin card, a switch, a date field. The Dashboard's card can use the first.
 - **Mac:** write one from any page with ⇧⌘B.
 

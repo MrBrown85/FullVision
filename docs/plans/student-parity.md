@@ -512,7 +512,7 @@ Counted with `wc -l` on 2026-12-23.
 
 ## The Order to Build
 
-The frame comes first because the rest sits in it. After that, what a teacher asks at a desk comes before what is written there. Each slice is useful by itself. `shared/data.ts` is already split (`docs/plans/data-split-map.md`), and no part of it belongs to this page alone; what each slice leans on is named.
+The frame comes first because the rest sits in it. After that, what a teacher asks at a desk comes before what is written there. Each slice is useful by itself. `shared/data.ts` is already split (`docs/status/removing-old-code.md`), and no part of it belongs to this page alone; what each slice leans on is named.
 
 ### 1. The Frame, the Header and Edit Student
 

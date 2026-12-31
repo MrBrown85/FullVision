@@ -28,4 +28,4 @@ Also not built:
 
 The three grade-math calls in `docs/decisions/2026-12-08-quiz-text-by-level.md`: the mixed average or by hand, a blank answer as no evidence or Emerging, and By Level in a Letter class.
 
-The district privacy officer's view of quizzes; the email to teachers is drafted and unsent (`docs/emails/2026-11-24-quizzes.md`).
+The district privacy officer's view of quizzes.

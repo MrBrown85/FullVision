@@ -470,7 +470,7 @@ Counted with `wc -l` on 2026-12-22.
 
 ## The Order to Build
 
-The frame comes first because the rest sits in it. After that, smallest first, by the size of today's code. Each slice is useful by itself. `shared/data.ts` is already split (`docs/plans/data-split-map.md`), and no part of it belongs to the Dashboard alone; what each slice leans on is named. All six use `courseToday`, which stayed in `shared/data.ts`.
+The frame comes first because the rest sits in it. After that, smallest first, by the size of today's code. Each slice is useful by itself. `shared/data.ts` is already split (`docs/status/removing-old-code.md`), and no part of it belongs to the Dashboard alone; what each slice leans on is named. All six use `courseToday`, which stayed in `shared/data.ts`.
 
 ### 1. The Frame and the Top Bar
 

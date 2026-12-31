@@ -55,4 +55,4 @@ Demo Mode (`/login.html?demo=1`) runs with no Supabase. Every feature must work 
 
 ## Where things stand
 
-`docs/STATUS.md` (one file per feature with work left) and `docs/ROADMAP.md` (open work).
+`docs/ROADMAP.md` (what is live and what is open) and `docs/status/` (one page per area with work left; its README says where a removed doc went).

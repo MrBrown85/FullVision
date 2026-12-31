@@ -39,7 +39,7 @@ Colin applies it with the Supabase MCP `apply_migration`, or in the SQL editor f
 
 This is for the old tables' functions. No function in `database/` asks for the app's number.
 
-A tab left open runs the old app; keep what it sends working (a default for a new parameter). Only when that can't be done, refuse it, so its saves wait and the page reloads (`docs/plans/old-app-version-check-plan.md`):
+A tab left open runs the old app; keep what it sends working (a default for a new parameter). Only when that can't be done, refuse it, so its saves wait and the page reloads. No function refuses anything yet. The app sends its number as `x-fv-app-level` (`shared/app-level.ts`); a copy from before that sends nothing and counts as 0. A refused save stays in the outbox with no try counted. A tab in the background reloads by itself, and one in use shows the FullVision Was Updated card (`shared/app-old.ts`). The steps:
 
 1. Raise `FV_APP_LEVEL` in `shared/app-level.ts` to N in the pull request whose app sends the new shape. That app also works before the migration and is released first.
 2. **A signature that goes:** keep the old one as a stub, `perform public.fv_app_too_old(N);`. Never drop it: the outbox drops a save after PostgREST's 404. The new function gets a new name or a required parameter the old call lacks.
@@ -47,7 +47,7 @@ A tab left open runs the old app; keep what it sends working (a default for a ne
 4. **Saves already waiting** go out under the new app's number. Say in the pull request what it does with each changed function's old entries (send as is, or rewrite in the send path), and test one per function.
 5. `tests/app-level.test.js` fails a migration that asks for more than `FV_APP_LEVEL`.
 
-Edge functions and the student page are not covered by this.
+Edge functions, the student page and Storage are not covered by this. A direct save, not through the outbox, is not kept when refused. The refusal is a 503 that says "network", because the app released before this keeps a save only on a 5xx.
 
 ## Edge functions
 

@@ -53,7 +53,7 @@ For a `Type check:` pull request, commit, then run `node scripts/split/same-prog
 
 ### Where a new entry goes
 
-One file per entry, so two pull requests never edit the same lines (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`). No entry goes in `docs/STATUS.md`, `DECISIONS.md` or `migrations/local-test/README.md`:
+One file per entry, so two pull requests never edit the same lines (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`). No entry goes in `DECISIONS.md` or `migrations/local-test/README.md`:
 
 - A decision: `docs/decisions/YYYY-MM-DD-short-name.md`.
 - A feature with work left: `docs/status/short-name.md`, updated in the same pull request as the change.
@@ -184,7 +184,7 @@ A test that fails twice under load is a lead: run it alone and trace what the ap
 
 `real-saves.yml` runs the web app's saves against a real database that is never the live one, after a merge to main, nightly at 11:00 UTC and by hand (`e2e-saves/README.md`). Its two halves run side by side and each has its own issue: `live-app` (`npm run test:saves:new`) is the app fullvision.ca serves, and `old-app` (`npm run test:saves`) the one it replaced. Before a release, read `live-app`; a green `old-app` says nothing about it.
 
-It uses one live test account (`e2e-live/README.md`), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*live"` answers nothing. Never start one at 10:30 UTC.
+It uses one live test account (`e2e-saves/README.md`, "Checks of the Live Site"), so one runs at a time: before a run on the Mac, wait until `pgrep -fl "playwright.*live"` answers nothing. Never start one at 10:30 UTC.
 
 ## Hooks
 
