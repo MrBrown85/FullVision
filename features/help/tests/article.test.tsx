@@ -8,6 +8,7 @@ const ways = {
   slugs: new Set(['print-grades']),
   onArticle: () => {},
   onVideo: () => {},
+  onPicture: () => {},
   todayAt: (path: string) => 'https://today.test' + path,
 };
 const part = (tag: string, attributes: Record<string, string>, ...parts: Part[]): Part => ({ tag, attributes, parts });
