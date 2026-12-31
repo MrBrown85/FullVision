@@ -110,11 +110,11 @@ test('shows the year so far, with no term to pick and none carried over (A3)', a
   await expect(page.getByRole('combobox')).toHaveCount(1);
   await expect(page.locator('main')).not.toContainText(/Term \d/);
 
-  // A term chosen on another page, as Reports does, is not the Gradebook's.
-  await tab(page, 'Dashboard').click();
-  await expect(grid(page)).toHaveCount(0);
-  await page.evaluate(() => window.setActiveTerm('eng', 1));
-  expect(await page.evaluate(() => window.getActiveTerm('eng')?.ordinal)).toBe(1);
+  // A term chosen in Reporting is not the Gradebook's.
+  await tab(page, 'Reporting').click();
+  const report = page.getByLabel('Report', { exact: true }).and(page.locator('select'));
+  await report.selectOption({ label: 'Term 1' });
+  await expect(report).toHaveValue('1');
   await tab(page, 'Gradebook').click();
   await expect(page.getByRole('rowheader').filter({ hasText: 'Ava' })).toContainText('75%');
 });

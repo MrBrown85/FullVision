@@ -13,6 +13,7 @@ const card = (page, title) => cards(page).getByRole('link').filter({ hasText: ti
 const picker = page => page.locator('main').getByLabel('Select course');
 const roster = page => page.getByRole('complementary', { name: 'Student roster' });
 const names = page => page.getByRole('rowheader').filter({ hasNotText: 'Class Average' });
+const reportOn = page => page.getByLabel('Report', { exact: true }).and(page.locator('select'));
 const TODAY = 'https://fullvision.ca';
 
 const pupil = (id, firstName, lastName) => ({ id, firstName, lastName, sortName: `${lastName} ${firstName}` });
@@ -59,25 +60,17 @@ async function openWith(page, made, path = '/dashboard') {
   await page.goto(NEW_APP + path);
 }
 
-/** What GraderWork counts, and the newest stack of work waiting: where grading starts. */
-const waiting = page =>
-  page.evaluate(() => {
-    const { GraderWork: work, GraderQuiz: quizzes } = window;
-    const ids = window.getStudents('sci8').map(({ id }) => id);
-    const { tograde, pieces } = work.classWorkCounts('sci8', ids);
-    const [first] = pieces
-      .filter(({ aid, tograde: n }) => n && !quizzes.work('sci8', aid))
-      .map(({ aid }) => ({ aid, at: work.workCounts('sci8', aid, ids).oldest }))
-      .sort((a, b) => (a.at > b.at ? -1 : 1));
-    return { tograde, title: window.getAssessments('sci8').find(({ id }) => id === first.aid).title };
-  });
+/** Demo Mode's class, counted by hand. Handed in and not graded: Light Refraction Lab 4, Plate Boundaries Explainer 2, and a
+    group's one Conscription Crisis. Quizzes to look over: Plant Growth 18, Growth Journal 5, Plant Words 3. Of the work that
+    is no quiz, the Conscription Crisis came in last (Dec 24, 7:05 p.m.). */
+const TO_GRADE = 4 + 2 + 1 + 18 + 5 + 3;
+const NEWEST = 'The Conscription Crisis';
 
 test('shows the class’s real numbers, each a link, one To Grade everywhere (A13 A18 C1 C2 C7)', async ({ page }) => {
   await openDemo(page);
   await expect(page).toHaveTitle('FullVision — Dashboard');
-  const { tograde } = await waiting(page);
-  await expect(card(page, 'To Grade')).toHaveText(new RegExp(`^To Grade${tograde}\\d+ Not Returned`));
-  await expect(card(page, 'To Grade')).toHaveAccessibleName(new RegExp(`^${tograde} to grade, .*: start grading$`));
+  await expect(card(page, 'To Grade')).toHaveText(new RegExp(`^To Grade${TO_GRADE}\\d+ Not Returned`));
+  await expect(card(page, 'To Grade')).toHaveAccessibleName(new RegExp(`^${TO_GRADE} to grade, .*: start grading$`));
   await expect(card(page, 'Class Average')).toHaveAccessibleName(
     /^Class Average \d\.\d ?(Emerging|Developing|Proficient|Extending) \d+ /,
   );
@@ -94,7 +87,7 @@ test('shows the class’s real numbers, each a link, one To Grade everywhere (A1
   await card(page, 'Class Average').click();
   await expect(page).toHaveURL(NEW_APP + '/gradebook');
   await expect(page.getByRole('group', { name: 'Show' }).getByRole('button', { name: /^To Grade/ })).toContainText(
-    String(tograde),
+    String(TO_GRADE),
   );
 });
 
@@ -102,19 +95,18 @@ test('To Grade opens the Grader on the newest stack, and comes back to its card 
   page,
 }) => {
   await openDemo(page);
-  const { title, tograde } = await waiting(page);
   const link = card(page, 'To Grade');
   await expect(link).toHaveAttribute('href', '/assignments?course=sci8&show=tograde');
   await link.focus();
   await page.keyboard.press('Enter');
   await expect(nameShown(page)).toBeVisible();
-  await expect(grader(page)).toContainText(title);
+  await expect(grader(page)).toContainText(NEWEST);
   await expect(page).toHaveURL(NEW_APP + '/dashboard');
   await comment(page).fill('Seen.');
   await grader(page).getByRole('button', { name: 'Done' }).click();
   await expect(grader(page)).toHaveCount(0);
   await expect(link).toBeFocused();
-  await expect(link).toHaveText(new RegExp(`^To Grade${tograde - 1}\\d`));
+  await expect(link).toHaveText(new RegExp(`^To Grade${TO_GRADE - 1}\\d`));
 });
 
 test('Missing and Late opens the Gradebook on only what is marked so (C11 C12 C13)', async ({ page }) => {
@@ -164,16 +156,17 @@ test('with nothing Missing or Late it opens the whole Gradebook, and says so (C1
 });
 
 test('every figure is the year so far, and changes when a mark does (A6 A14 C2)', async ({ page }) => {
-  await openWith(page, [ENGLISH]);
+  // Nothing of theirs is in Term 1, which ended before it.
+  const reportingTerms = [
+    { ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-01' },
+    { ordinal: 2, label: 'Term 2', starts_on: '2026-10-02', ends_on: '2027-01-31' },
+  ];
+  await openWith(page, [{ ...ENGLISH, parts: { ...ENGLISH.parts, courseconfig: { reportingTerms } } }]);
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
+  // A term is picked in Reporting, and the Dashboard goes back to the year as it opens.
   await page.getByRole('navigation').getByRole('link', { name: 'Reporting' }).click();
-  // Left, or the term would be picked under it: a term is picked in Reporting, and the Dashboard goes back to the year as it opens.
-  await expect(cards(page)).toHaveCount(0);
-  await page.evaluate(() => {
-    const terms = [{ ordinal: 1, label: 'Term 1', starts_on: '2026-09-01', ends_on: '2026-10-01' }];
-    window.saveCourseConfig('eng', { ...window.getCourseConfig('eng'), reportingTerms: terms });
-    window.setActiveTerm('eng', 1);
-  });
+  await reportOn(page).selectOption({ label: 'Term 1' });
+  await expect(reportOn(page)).toHaveValue('1');
   await page.getByRole('navigation').getByRole('link', { name: 'Dashboard' }).click();
   await expect(card(page, 'Class Average')).toContainText('B 77.5%');
   await page.evaluate(() => window.setAssignmentStatus('eng', 'cal', 'one', 'NS'));

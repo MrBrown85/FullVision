@@ -178,7 +178,10 @@ test('a change from another device waits while the teacher types or holds the mo
 
 /** The level set by hand on this student's first competency, as it is kept. */
 const levelKept = (page, id) =>
-  page.evaluate(student => window.getSectionOverride('sci8', student, window.getSections('sci8')[0].id), id);
+  page.evaluate(student => {
+    const [first] = JSON.parse(localStorage.getItem('gb-learningmap-sci8')).sections;
+    return JSON.parse(localStorage.getItem('gb-overrides-sci8') ?? '{}')[student]?.[first.id] ?? null;
+  }, id);
 /** Opens the row, chooses Extending and gives a reason. */
 async function setByHand(page) {
   await panel(page)
@@ -222,11 +225,10 @@ test('a note written in a competency’s row is this student’s, on that compet
 }) => {
   await openTab(page, 'comps', 'st7');
   const row = panel(page).getByRole('button', { name: /^Sustained Inquiry/ });
-  const level = () =>
-    page.evaluate(() => window.getSectionProficiency('sci8', 'st7', window.getSections('sci8')[0].id));
+  const level = async () => /\d\.\d/.exec(await row.innerText())?.[0];
   await row.click();
   const before = await level();
-  expect(before).toBeGreaterThan(0);
+  expect(Number(before)).toBeGreaterThan(0);
   await button(page, 'Add observation').click();
   await panel(page).getByRole('textbox', { name: 'Observation', exact: false }).first().fill('Lost in the lab');
   await button(page, 'Concern').click();
@@ -321,8 +323,9 @@ test('Withdraw and Replace ask first in the preview, and take back nothing the s
     const work = window.getCourseSubmissions('sci8');
     work.course.send_work = true;
     window.saveDemoStudentWork('sci8', work);
-    const isIn = sent =>
-      window.GraderWork.workStateOf('sci8', sent.assessment_id, sent.enrollment_id) === 'tograde' && sent.files.length;
+    const scores = JSON.parse(localStorage.getItem('gb-scores-sci8'));
+    const isIn = ({ state, files, enrollment_id: student, assessment_id: on }) =>
+      state === 'sent' && files.length && !scores[student]?.some(({ assessmentId }) => assessmentId === on);
     const { assessment_id: aid, enrollment_id: sid } = work.submissions.find(isIn);
     return [aid, sid];
   });

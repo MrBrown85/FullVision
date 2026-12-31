@@ -21,9 +21,6 @@ extension Engine {
 /// The web's data layer in Apple's JavaScript engine (Engine): Demo Mode opens, and a mark is kept through a restart.
 @MainActor
 struct EngineTests {
-  static let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-    .deletingLastPathComponent()
-
   func freshStore() -> Store {
     Store(url: FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString)/store.sqlite"))!
   }
@@ -101,56 +98,5 @@ struct EngineTests {
     #expect(engine.picture("/assets/../teacher-pack.js") == nil)
     let size = "fetch('/assets/sample-work/cell-lab-liam-1.jpg').then(r => r.blob()).then(b => b.size)"
     #expect((try await engine.value(Int.self, size) ?? 0) > 1000)
-  }
-
-  /// shared/calc.ts, which the pack still holds and layer/grades/ is held to (tests/new-grades-same-as-today.test.js): the
-  /// app itself shows layer/grades/' answers (StudentsTests).
-  @Test func givesTheGoldenGrades() async throws {
-    let golden =
-      try JSONSerialization.jsonObject(
-        with: Data(contentsOf: Self.repo.appending(path: "tests/fixtures/golden-grades.json"))) as? [String: Any]
-    let classes = try #require(golden?["classes"] as? [String: Any])
-    let demo = try #require(classes["demo-science-8"] as? [String: Any])
-    let year = try #require(((demo["views"] as? [String: Any])?["year"] as? [String: Any])?["levels"] as? [String: Any])
-
-    // The clock fixed where the golden file fixed it (tests/helpers/student-math.js, pinClock).
-    let pin = """
-      Date = (function (Real, fixed) {
-        function D(...a) { return new.target ? new Real(...(a.length ? a : [fixed])) : new Real(fixed).toString(); }
-        D.prototype = Real.prototype; D.now = () => fixed; D.parse = Real.parse; D.UTC = Real.UTC; return D;
-      })(Date, Date.parse('2026-11-09T12:00:00.000Z'));
-      """
-    let engine = Engine(store: freshStore(), host: nil, prelude: pin)
-    try await engine.start()
-    // Seeded as tests/helpers/golden-grades.js seeds it: without the sample quizzes and recordings, year to date.
-    let levels = """
-      (() => {
-        startDemoMode(); CURRICULUM_INDEX = _CURRICULUM_DATA; seedIfNeeded();
-        saveAssessments('sci8', getAssessments('sci8')
-          .filter(a => !/^sci8-quiz-/.test(a.id) && !['sci8a22', 'sci8a23'].includes(a.id)));
-        setActiveTerm('sci8', null); clearProfCache();
-        const out = {};
-        getStudents('sci8').forEach(s => {
-          const tags = {};
-          getAllTags('sci8').forEach(t => (tags[t.id] = getTagProficiency('sci8', s.id, t.id)));
-          out[s.id] = { overall: getOverallProficiency('sci8', s.id), competencies: tags };
-        });
-        return out;
-      })()
-      """
-    let now = try #require(try await engine.value([String: Levels].self, levels))
-    #expect(now.count == year.count)
-    for (sid, want) in year {
-      let want = try #require(want as? [String: Any])
-      #expect(now[sid]?.overall == want["overall"] as? Double, "\(sid) overall")
-      for (tag, level) in (want["competencies"] as? [String: Any]) ?? [:] {
-        #expect(now[sid]?.competencies[tag] == level as? Double, "\(sid) \(tag)")
-      }
-    }
-  }
-
-  struct Levels: Decodable {
-    let overall: Double?
-    let competencies: [String: Double?]
   }
 }
