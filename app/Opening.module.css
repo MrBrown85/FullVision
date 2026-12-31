@@ -1,16 +1,5 @@
-/* Alone in the window, or in place of a page under the top bar. */
-.opening {
-  display: grid;
-  flex: 1;
-  place-content: center;
-  justify-items: center;
-  gap: var(--space-2);
-  min-height: calc(100vh - var(--bar-h));
-  color: var(--text-2);
-  text-align: center;
-}
-
-.opening {
+/* In place of a page under the top bar, or in the sign-in card. The logo itself: shared/loading-screen.css. */
+.inPage {
   animation: appear 0.2s 0.4s backwards;
 }
 
@@ -21,9 +10,8 @@
 }
 
 /* In the page, under the top bar. */
-main > .opening {
+main > .inPage {
   flex: 1;
-  min-height: 0;
 }
 
 @keyframes appear {

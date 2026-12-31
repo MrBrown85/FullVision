@@ -60,7 +60,7 @@ struct StudentsView: View {
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.top }, action: { if $0 > 0 { barTop = $0 } })
       }
     } else {
-      ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+      LoadingScreen("Loading Students", lines: .teacher)
     }
   }
 

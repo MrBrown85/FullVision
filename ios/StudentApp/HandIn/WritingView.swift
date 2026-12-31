@@ -13,7 +13,7 @@ struct WritingView: View {
   var body: some View {
     Group {
       if draft.status == .opening {
-        ProgressView("Loading Writing…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingScreen("Loading Writing", lines: .student)
       } else if draft.status == .unopened {
         DidNotLoad(title: "Writing Not Loaded") { await draft.open() }
       } else {

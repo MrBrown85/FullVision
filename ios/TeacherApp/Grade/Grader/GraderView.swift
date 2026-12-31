@@ -23,7 +23,7 @@ struct GraderView: View {
       if let grading, grading.loaded {
         cards(grading).environment(grading).modifier(Asking(grading: grading))
       } else {
-        ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+        LoadingScreen("Loading Work", lines: .teacher)
       }
     }
     .background(Color.page)

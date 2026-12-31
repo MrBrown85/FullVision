@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components';
 import { continueWithGoogle } from '../../data-api/signIn.ts';
 import { isTrial } from '../../data-api/trial.ts';
+import { Opening } from '../Opening.tsx';
 import { todayAt } from '../pages.ts';
 import { TryDemo } from './TryDemo.tsx';
 import { NewPasswordForm, SignInForm, SignUpForm } from './forms.tsx';
@@ -42,11 +43,7 @@ export function SignIn() {
         {(page.view === 'inbox' || page.view === 'newPassword') && <Said {...page.said} />}
         {page.view === 'inbox' && <Inbox {...steps} email={email} wasRefused={!!page.said.problem} show={page.show} />}
         {page.view === 'newPassword' && <NewPasswordForm {...steps} />}
-        {page.view === 'opening' && (
-          <p className={css['opening']} role="status">
-            Opening your gradebook…
-          </p>
-        )}
+        {page.view === 'opening' && <Opening isInPage />}
         <p className={css['hint']}>
           <a href={todayAt('/privacy.html')}>Privacy Policy</a>
         </p>

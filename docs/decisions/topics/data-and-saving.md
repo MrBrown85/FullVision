@@ -59,6 +59,7 @@ Colin accepted these on December 10: "accept all eight and add the guard test". 
 4. With no answer the check ends by itself, so a teacher with no internet can work.
 5. The class on screen stays open, even if another device has opened a different one since.
 6. A link straight into Demo Mode asks first when saves are waiting to be sent (the lead's call). The app asks only about saves left from before December 29. Newer ones aren't lost: they stay on the device for the next sign-in.
+7. **The wait shows the logo with its bars rising, and a new funny line every couple of seconds** (Colin, Dec 31 2026, who missed it after the rebuild). It is on the computer app, the phone page, the student page and both iPhone apps, for any whole screen on its way; a wait inside a screen keeps a small spinner. Students have their own lines, never about marks. On the web it is in the page itself, so it shows before any code has come.
 
 ### Class Settings on Two Computers
 

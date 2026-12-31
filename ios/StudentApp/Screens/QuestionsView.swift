@@ -11,7 +11,7 @@ struct QuestionsView: View {
     NavigationStack(path: $answering.path) {
       Group {
         switch answering.step {
-        case .opening: ProgressView("Loading Questions…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .opening: LoadingScreen("Loading Questions", lines: .student)
         case .refused(let words):
           ContentUnavailableView {
             Label("Reflection Not Loaded", systemImage: "exclamationmark.bubble")
