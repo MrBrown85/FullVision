@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import type { ClassId, StudentId } from '../data-api/ids.ts';
+import { useDoor } from '../data-api/useDoor.ts';
 import { badgeOf } from '../features/print-reports/model/fit.ts';
 import type { Picks } from '../features/print-reports/model/picking.ts';
 import { PrintBar } from '../features/print-reports/web/PrintBar.tsx';
@@ -11,6 +12,7 @@ import type { PrintReportsPage } from '../features/print-reports/web/usePrintRep
 import { usePrintReports } from '../features/print-reports/web/usePrintReports.ts';
 import type { ReportingTab } from '../features/reporting/web/Reporting.tsx';
 import { Reporting } from '../features/reporting/web/Reporting.tsx';
+import { readGradebookIe } from './gradebookIe.ts';
 import { useFound, useTellList } from './printList.ts';
 import { usePicking } from './usePicked.tsx';
 
@@ -22,7 +24,8 @@ export function PrintTab(props: {
   readonly onWrite: (id: StudentId) => void;
 }) {
   const { classId, onTab, onWrite } = props;
-  const now = usePrintReports(classId, { ...usePicks(classId), found: useFound() });
+  const gradebookIe = useDoor(() => readGradebookIe(classId));
+  const now = usePrintReports(classId, { ...usePicks(classId), found: useFound(), gradebookIe });
   const comments = useComments(now);
   const printing = usePrint(now, comments, onWrite);
   const { page } = printing;

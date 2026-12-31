@@ -19,10 +19,12 @@ beforeAll(async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {} }));
   useDoor();
   app = {
+    ...(await import('../data-api/classes.ts')),
     ...(await import('../data-api/commentSaved.ts')),
     ...(await import('../data-api/overall.ts')),
     ...(await import('../data-api/reportComments.ts')),
-    ...(await import('../data-api/reportRoster.ts')),
+    ...(await import('../app/gradebookIe.ts')),
+    ...(await import('../data-api/returns.ts')),
     ...(await import('../features/print-reports/model/beforePrinting.ts')),
     ...(await import('../features/print-reports/model/report.ts')),
     ...(await import('../features/print-reports/tests/made.ts')),
@@ -37,11 +39,12 @@ const terms = [
   { number: 1, name: 'Fall', starts: '2026-09-08', ends: '2026-11-27' },
   { number: 2, name: 'Winter', starts: '2026-11-30', ends: '2027-01-29' },
 ];
-/** Ash has 9 of 20 on a quiz, 45%, and Bea 16 of 20, 80%. Both are written about in both reports, and nothing is approved. */
-const open = (gradingStyle = 'both') =>
+/** Ash has 9 of 20 on a quiz, 45%, and Bea 16 of 20, 80%. Both are written about in both reports, and nothing is approved. The
+    lab, in Winter and out of 20 too, has no score yet. */
+const open = (gradingStyle = 'both', settings = {}) =>
   openOnDoor({
     id: CLASS,
-    fields: { name: 'Science 8', grade: '8', gradingStyle, method: 'average', terms },
+    fields: { name: 'Science 8', grade: '8', gradingStyle, method: 'average', terms, ...settings },
     things: [
       ['category', 'labs', { name: 'Labs', weight: 100 }],
       ['competency', 'plan', { name: 'Planning' }],
@@ -52,6 +55,11 @@ const open = (gradingStyle = 'both') =>
           ...{ title: 'Seed Quiz', assigned: '2026-10-05', category: 'labs', competencies: ['plan'] },
           ...{ scoring: 'points', outOf: 20 },
         },
+      ],
+      [
+        'assessment',
+        'lab',
+        { title: 'Leaf Lab', assigned: '2026-12-10', category: 'labs', scoring: 'points', outOf: 20 },
       ],
       ...studentNamed(ASH, 'Ash', 'Lake'),
       ...studentNamed(BEA, 'Bea', 'Moss'),
@@ -76,7 +84,7 @@ const NAMES = [
 const reportsOf = (report, setup) =>
   [ASH, BEA].map(id => app.readStudentReport(CLASS, id, report, terms[report - 1].name, setup).report);
 const hearOf = (report, setup) =>
-  app.toHear(reportsOf(report, setup), app.readComments(CLASS, report), app.readEndsFirst(CLASS, report));
+  app.toHear(reportsOf(report, setup), app.readComments(CLASS, report), app.readGradebookIe(CLASS));
 const [grades, card] = ['grades', 'report-card'].map(id => () => app.madeSetup(id));
 const without = (setup, ...keys) => ({ ...setup, parts: setup.parts.filter(key => !keys.includes(key)) });
 const approve = studentId =>
@@ -105,6 +113,37 @@ it('nobody, when the two agree: an earlier report, a Proficiency class, and once
   vi.setSystemTime(new Date('2027-01-10T19:00:00Z'));
   await open('proficiency');
   expect([...hearOf(2, grades()).saysF]).toEqual([]);
+});
+
+const labFor = (student, points) => ({ student, work: 'lab', part: 'score', put: { points, outOf: null } });
+
+it('not a student whose Gradebook grade has a mark the report leaves out, in a class that holds grades', async () => {
+  // The quiz is returned, 9 of 20. The lab, 20 of 20, is not: 29 of 40 is 72.5% in the Gradebook alone.
+  const parts = await open('both', { studentPage: true, returns: 'on_return' });
+  expect(app.returnGrades(CLASS, 'quiz', [ASH, BEA])).toBe(true);
+  expect([...hearOf(2, grades()).saysF]).toEqual([ASH]);
+  parts.marks.give(CLASS, [labFor(ASH, 20)]);
+  expect(JSON.stringify(app.readOverall(CLASS, ASH))).toContain('C+ 72.5%');
+  expect(JSON.stringify(reportsOf(2, grades())[0].parts)).toContain('F 45%');
+  expect([...hearOf(2, grades()).saysF]).toEqual([]);
+});
+
+it('by the term the Gradebook shows: one who has IE there, not one who passed it, and nobody in the last', async () => {
+  const parts = await open();
+  // Bea has 16 of 20 in Fall, 80%, and 0 of 20 in Winter: 40% on the last report.
+  parts.marks.give(CLASS, [labFor(BEA, 0)]);
+  expect([...hearOf(2, grades()).saysF]).toEqual([ASH, BEA]);
+  app.showTerm(CLASS, 1);
+  expect(JSON.stringify(app.readOverall(CLASS, BEA))).toContain('80%');
+  expect(JSON.stringify(reportsOf(2, grades())[1].parts)).toContain('F 40%');
+  expect([...hearOf(2, grades()).saysF]).toEqual([ASH]);
+  // An IE the teacher chose for Fall is no grade under 50% waiting for the course to end.
+  app.saveCommentChange({ classId: CLASS, studentId: ASH, report: 1 }, { basis: 'ie' });
+  expect([...hearOf(2, grades()).saysF]).toEqual([]);
+  app.showTerm(CLASS, 2);
+  expect(JSON.stringify(app.readOverall(CLASS, BEA))).toContain('F 40%');
+  expect([...hearOf(2, grades()).saysF]).toEqual([]);
+  app.showYear(CLASS);
 });
 
 it('each student whose comment prints and is not approved, and nobody when the part is off', async () => {
