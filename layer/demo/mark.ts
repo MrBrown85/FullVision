@@ -133,16 +133,25 @@ export class DemoMark {
     this.#write(this.#giveOver(returned, true, now), Math.max(this.#given?.pressedAt ?? -Infinity, by.madeAt), by);
   }
 
+  #isBy(key: string, changes: readonly string[], { number }: Landed): boolean {
+    const stood = this.#parts.get(key);
+    return stood?.number === number && changes.includes(stood.changeId);
+  }
+
   /** What the student has goes with a level put on a rubric's rows, where each says what they already have on one of the
-      row's competencies and nothing else waits for a Return (database/functions/mark-return.sql). */
-  followRows(by: Landed, isAbout: (criterion: string, competency: string) => boolean): void {
+      row's competencies, stands because one of `wroteIt` put it there, and nothing else waits for a Return (database/functions/mark-return.sql). */
+  followRows(
+    wroteIt: readonly string[],
+    by: Landed,
+    isAbout: (criterion: string, competency: string) => boolean,
+  ): void {
     const given = this.#given?.returned.given;
     const copy = this.#copy();
     if (!this.#given || !given || !copy.length) return;
     const lacks = (held: Held, all: readonly Held[]): boolean => !all.some(each => isAlike([each], [held]));
     const isTheirs = (held: Held, isNew: boolean): boolean =>
       held.criterion !== undefined &&
-      this.#parts.get(partKey(held))?.number === by.number &&
+      this.#isBy(partKey(held), wroteIt, by) &&
       given.some(
         ({ part, competency, put }) =>
           competency !== undefined &&

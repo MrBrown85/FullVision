@@ -1,5 +1,6 @@
 -- Undoes 002-returned-on-a-rubric.sql: fv.land_change as it was, and fv.mark_return_follow gone. Run only on Colin's yes.
 -- Changes no row: a grade that has gone with its work to a rubric's rows stays there. Safe to run twice.
+-- A save being taken in at that moment can fail once ("function does not exist"). The device keeps it and sends it again.
 begin;
 set local lock_timeout = '5s';
 do $guard$ begin
@@ -7,7 +8,7 @@ do $guard$ begin
                       and md5(p.prosrc) in ('2560cdd0cc7612b03cf580c158b39c85', '6ce79e900b3c7f9215b3489198bd852c')) then
         raise exception 'fv.land_change is not the one expected, so nothing changed'; end if;
     if to_regprocedure('fv.mark_return_follow(fv.change)') is not null and not exists (
-        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'dd7e59724e74ddb0f55bf8f3885c5534') then
+        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'b4279bfec62703a64d0d990744f28fc5') then
         raise exception 'another fv.mark_return_follow is there, so nothing changed'; end if;
 end $guard$;
 

@@ -14,18 +14,20 @@ const isIn = (all: Json, id: string): boolean => Array.isArray(all) && all.inclu
 
 /** Remembers which work each change gave another rubric, for its Undo. */
 export function followingRows(): (done: Done) => void {
-  const setBy = new Map<string, readonly string[]>();
+  const setBy = new Map<string, { readonly works: readonly string[]; readonly chain: readonly string[] }>();
   return ({ things, landed, rows, marks }) => {
     const own = things.filter(({ thing, part }) => thing === 'assessment' && part === 'rubric').map(({ id }) => id);
-    const works = own.length ? own : (setBy.get(landed.undoes ?? '') ?? []);
+    const undone = setBy.get(landed.undoes ?? '');
+    const works = own.length ? own : (undone?.works ?? []);
     if (!works.length) return;
-    setBy.set(landed.id, works);
+    const chain = [landed.id, ...(undone?.chain ?? [])];
+    setBy.set(landed.id, { works, chain });
     for (const { work, mark } of [...marks.values()].filter(each => works.includes(each.work))) {
       const rubric = rows('assessment')
         .find(({ id }) => id === work)
         ?.put('rubric');
       const about = rows('criterion').filter(({ put }) => put('rubric') === rubric && put('here') === true);
-      mark.followRows(landed, (criterion, competency) =>
+      mark.followRows(chain, landed, (criterion, competency) =>
         about.some(({ id, put }) => (put('copyOf') ?? id) === criterion && isIn(put('competencies'), competency)),
       );
     }

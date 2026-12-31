@@ -6,7 +6,9 @@
 --   fv.land_change         calls it, before anything else is given
 -- Existing data: running it changes no row. Grades that left a student's page this way before stay as they are until returned again:
 -- part 1 counts them. From then on, a save that gives work a rubric changes two columns (given, number) of that work's returned grades.
--- Nothing not returned is given (database/tests/assessments.test.mjs), and the day returned stays.
+-- Nothing not returned is given or taken away: only a level that save itself put on a row, and that still stands, is followed
+-- (database/tests/assessments.test.mjs). The day returned stays.
+-- Run it before the app that goes with it is released: until it is, that app shows such a grade as Returned, then as a Draft once saved.
 -- LOCKS: none that a teacher or student waits for. If a function can't be had in 5 seconds it stops, and nothing has changed: run it again.
 
 -- ===== PART 1. LOOK ONLY. Changes nothing (the transaction may only read). =====
@@ -30,14 +32,15 @@ do $guard$ begin
                       and md5(p.prosrc) in ('2560cdd0cc7612b03cf580c158b39c85', '6ce79e900b3c7f9215b3489198bd852c')) then
         raise exception 'fv.land_change is not the one expected, so nothing changed'; end if;
     if to_regprocedure('fv.mark_return_follow(fv.change)') is not null and not exists (
-        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'dd7e59724e74ddb0f55bf8f3885c5534') then
+        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'b4279bfec62703a64d0d990744f28fc5') then
         raise exception 'another fv.mark_return_follow is there, so nothing changed'; end if;
 end $guard$;
 
 -- Work given a rubric: the levels on its competencies go on the rubric's rows (layer/assessments.ts), and what a student was
 -- given goes there with them, or it would leave their page. Nothing is returned: every row they get says what they already
--- have on one of its competencies, and anything else not returned leaves the whole mark as it was. So it is still the same
--- grade, returned the same day, and not Updated. Undone, it goes back.
+-- have on one of its competencies, and stands because this change (or the one it undoes or redoes) wrote it, not a newer one.
+-- Anything else not returned leaves the whole mark as it was. So it is still the same grade, returned the same day, and not
+-- Updated. Undone, it goes back.
 create or replace function fv.mark_return_follow(p_change fv.change) returns void
 language sql set search_path = '' as $$
     with recursive undone(id, undoes) as (
@@ -47,6 +50,7 @@ language sql set search_path = '' as $$
         select m.student_id, m.assessment_id, a.rubric_id, jsonb_object_agg(m.part || m.criterion_id, true) as rows
           from fv.mark_part m join fv.assessment a on a.id = m.assessment_id
          where m.class_id = p_change.class_id and m.number = p_change.number and m.criterion_id is not null
+           and m.change_id in (select id from undone)
            and exists (select 1 from fv.field_line l join undone u on u.id = l.change_id
                         where l.thing = 'assessment' and l.field = 'rubric' and l.id = m.assessment_id)
          group by m.student_id, m.assessment_id, a.rubric_id

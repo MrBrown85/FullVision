@@ -302,6 +302,37 @@ test('work given a rubric on one device gives out nothing done on another that i
   assert.ok(markOf(cal).returned.takenBackAt);
 });
 
+test('a rubric save that lands late, or is undone and redone, gives and takes nothing drafted on a row since', async () => {
+  const { ada, ben, competency, method } = mine;
+  const { id, put, markOf } = await returnedTalk([[ada, 3], [ben, 3]]); // prettier-ignore
+  const other = randomUUID();
+  laptop.app.add(mine.id, editsOf('competency', other, { here: true, name: 'Plan' }));
+  laptop.work.set(mine.id, id, { competencies: [competency, other] });
+  const rows = laptop.lab().rows.map(row => ({ ...row, competencies: [competency, other] }));
+  laptop.rubrics.save(mine.id, { ...laptop.lab(), rows });
+  laptop.app.add(mine.id, [ada, ben].map(student => ({ ...put(student, 4), competency: other }))); // prettier-ignore
+  laptop.returns.give(mine.id, id, [ada, ben]);
+  await laptop.app.send();
+  await phone.app.send();
+  // The laptop's waits with no internet, and the phone's comes after it and is in first.
+  const late = laptop.work.set(mine.id, id, { rubric: mine.rubric });
+  phone.work.set(mine.id, id, { rubric: mine.rubric });
+  await phone.app.send();
+  const row = { work: id, criterion: method, part: 'level' };
+  phone.app.add(mine.id, [{ ...row, student: ada, put: { level: 4, sign: 0 } }, { ...row, student: ben, put: null }]); // prettier-ignore
+  await phone.app.send();
+  const onMethod = () =>
+    [ada, ben].map(student => markOf(student).returned.given.find(each => each.criterion === method)?.put.level);
+  await laptop.app.send();
+  assert.deepEqual(onMethod(), [3, 3]);
+  const undone = laptop.app.undo(late);
+  await laptop.app.send();
+  assert.deepEqual(onMethod(), [3, 3]);
+  laptop.app.undo(undone);
+  await laptop.app.send();
+  assert.deepEqual(onMethod(), [3, 3]);
+});
+
 test('a row set back to the group gives its mark to a member with none, but not to one who is Missing; differing marks stay, each apart; Undo takes it all back', async () => {
   const { ada, ben, method, results } = mine;
   const [cal, dee] = [await addStudent(mine, 'Cal'), await addStudent(mine, 'Dee')];

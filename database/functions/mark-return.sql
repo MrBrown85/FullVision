@@ -190,8 +190,9 @@ $$;
 
 -- Work given a rubric: the levels on its competencies go on the rubric's rows (layer/assessments.ts), and what a student was
 -- given goes there with them, or it would leave their page. Nothing is returned: every row they get says what they already
--- have on one of its competencies, and anything else not returned leaves the whole mark as it was. So it is still the same
--- grade, returned the same day, and not Updated. Undone, it goes back.
+-- have on one of its competencies, and stands because this change (or the one it undoes or redoes) wrote it, not a newer one.
+-- Anything else not returned leaves the whole mark as it was. So it is still the same grade, returned the same day, and not
+-- Updated. Undone, it goes back.
 create function fv.mark_return_follow(p_change fv.change) returns void
 language sql set search_path = '' as $$
     with recursive undone(id, undoes) as (
@@ -201,6 +202,7 @@ language sql set search_path = '' as $$
         select m.student_id, m.assessment_id, a.rubric_id, jsonb_object_agg(m.part || m.criterion_id, true) as rows
           from fv.mark_part m join fv.assessment a on a.id = m.assessment_id
          where m.class_id = p_change.class_id and m.number = p_change.number and m.criterion_id is not null
+           and m.change_id in (select id from undone)
            and exists (select 1 from fv.field_line l join undone u on u.id = l.change_id
                         where l.thing = 'assessment' and l.field = 'rubric' and l.id = m.assessment_id)
          group by m.student_id, m.assessment_id, a.rubric_id
