@@ -58,7 +58,7 @@ describe('a change runs the checks of the apps it reaches', () => {
     ['s/bulletins-tabs.ts', false, false],
     ['layer/grades/scale.ts', false, true],
     ['shared/calc.ts', false, false], // the pack has none of it (tests/one-grade-place.test.js)
-    ['tests/fixtures/golden-grades.json', false, true],
+    ['tests/fixtures/golden-grades.json', false, false], // held on the web (tests/golden-grades.test.js)
     ['docs/api/student-app.json', true, true],
     ['ios/TeacherApp.xcodeproj/project.pbxproj', true, true],
     ['ios/FullVisionKit/Sources/FullVisionKeychain/Keychain.swift', true, true],
