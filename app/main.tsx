@@ -80,3 +80,6 @@ if (location.pathname !== SIGN_IN_PAGE && hasPhoneApp()) {
 addEventListener('load', () => {
   navigator.serviceWorker?.register('/sw.js').catch(() => null);
 });
+
+// All of it has run: shared/entry-guard.js finds this and stays out of the way.
+document.documentElement.setAttribute('data-fv-entry-ran', '');
