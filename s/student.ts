@@ -749,9 +749,9 @@ export let StudentPage = (function () {
   function paint(focusSel?: string | null) {
     if (!root) return;
     const y = StudentGrowBox.at();
-    // html-safe: the page's render (the name is shared), over this file's screens and the ones questionnaire.ts,
-    // app.ts and assignments.ts add: every screen escapes server and typed text with esc; q.id is a question uuid; a
-    // result on the Assignments list is calc.js's text, escaped.
+    // The page's render (the name is shared), over this file's screens and the ones questionnaire.ts, app.ts and
+    // assignments.ts add. A question's id is a uuid; a result on the Assignments list is calc.js's text, escaped.
+    // html-safe: every screen escapes server and typed text with esc
     root.innerHTML = render(S);
     if (S.screen === 'loading' && window.FVLoading) window.FVLoading.start(root, 'student');
     StudentGrowBox.growAll(root.querySelectorAll('textarea.sp-text, textarea.sp-send-note'), y);
