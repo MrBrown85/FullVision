@@ -113,6 +113,12 @@ The first ruling said nothing beyond points 1 to 5 is kept. Later features added
 
 A Swift app beside the phone page, not in place of it.
 
+### The Students Tab
+
+1. **The students are a deck of cards, as on the phone page** (Colin, Dec 31 2026: "it was more satisfying to navigate"). One tall card a student: the name row, the level with its four stepped bars, + Observe, Profile, To Grade, To Return and the newest work. The front card goes with the finger and tilts, the next rises under it, and a flick sends it off, left for the next student and right for the one before.
+2. A swipe never waits for the card before it to land.
+3. With Reduce Motion a card slides with the finger without tilting, then fades.
+
 ### Grade Math and Saving
 
 1. **Every grade is worked out by the web's own code,** run on the phone in Apple's JavaScript engine. Grade math is never written in Swift, and the server is not asked for grades. A teacher grades with no connection and expects the summary to change at once. A second copy of the math would drift, "and a drifted grade is the worst bug FullVision can have".
