@@ -23,7 +23,7 @@ export function makeSession(cell: Cell, recording: Recording, isFirst: boolean) 
     failed: '',
     moments,
     earlier,
-    added: first ? null : partAdded(parts, seen),
+    added: first || isFirst ? null : partAdded(parts, seen),
   });
   const playback = makePlayback(opened, store);
   const comments = makeComments(opened, store, playback.time, isMoved);
@@ -37,7 +37,7 @@ export function makeSession(cell: Cell, recording: Recording, isFirst: boolean) 
     open: () => {
       const close = playback.open();
       if (savesNow) comments.saveSoon();
-      if (!seen)
+      if (!seen && !isFirst)
         keepSeenParts(
           cell,
           owner,

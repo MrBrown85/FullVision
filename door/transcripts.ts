@@ -28,8 +28,8 @@ export type {
 } from '../data-api/transcriptMaker.ts';
 export { LANGUAGES } from '../data-api/transcriptMaker.ts';
 
-const rawAt = ({ classId, assessmentId, owner }: RecordingAt): Raw | null =>
-  rawRecording({ classId, assessmentId, studentId: owner });
+const rawAt = ({ classId, assessmentId, owner, isFirst }: RecordingAt): Raw | null =>
+  rawRecording({ classId, assessmentId, studentId: owner }, isFirst);
 
 function sentAt(at: RecordingAt): Raw['sent'] {
   const raw = rawAt(at);
@@ -38,7 +38,7 @@ function sentAt(at: RecordingAt): Raw['sent'] {
 }
 
 const maker = new TranscriptMaker({
-  recordingOf: cell => (may(cell.classId, 'edit') ? rawRecording(cell) : null),
+  recordingOf: (cell, isFirst) => (may(cell.classId, 'edit') ? rawRecording(cell, isFirst) : null),
   soundOf: async (at, part) => soundFile(at.classId, sentAt(at), part.id),
   save: async (at, { lang, lines }) => {
     const own = linesOf({ lines }) ?? [];
@@ -48,14 +48,22 @@ const maker = new TranscriptMaker({
   },
 });
 
-export const readTranscripts = kept((classId: ClassId, owner: StudentId, assessmentId: AssessmentId): Transcripts => {
-  const at = { classId, assessmentId, owner };
+function transcriptsAt(at: RecordingAt): Transcripts {
   const sent = rawAt(at)?.sent;
   return {
     students: linesOf(fieldsOf(sent?.recording)['transcript']),
     own: maker.madeFor(at) ?? linesOf(sent?.transcript),
   };
-});
+}
+
+export const readTranscripts = kept((classId: ClassId, owner: StudentId, assessmentId: AssessmentId) =>
+  transcriptsAt({ classId, assessmentId, owner, isFirst: false }),
+);
+
+/** The first try's, while a second is in. */
+export const readFirstTranscripts = kept((classId: ClassId, owner: StudentId, assessmentId: AssessmentId) =>
+  transcriptsAt({ classId, assessmentId, owner, isFirst: true }),
+);
 
 const languageKey = (classId: ClassId): string => `fv-rec-lang-${classId}`;
 
@@ -82,12 +90,13 @@ export function keepTranscript(cell: Cell, lang: Language, lines: readonly Trans
   const { classId, assessmentId } = cell;
   const raw = may(classId, 'edit') ? rawRecording(cell) : null;
   if (!raw) return Promise.resolve(sayWhy('failed'));
-  return maker.keep({ classId, assessmentId, owner: raw.owner }, { by: 'teacher', lang, lines });
+  return maker.keep({ classId, assessmentId, owner: raw.owner, isFirst: false }, { by: 'teacher', lang, lines });
 }
 
 export const transcriptFailed = (code: string): string => sayWhy(code);
 
 export const readMaking = maker.now;
 /** Makes the teacher's own, in place of any made before. */
-export const makeTranscript = (cell: Cell, language: Language): Promise<TranscriptMade> => maker.make(cell, language);
+export const makeTranscript = (cell: Cell, language: Language, isFirst: boolean): Promise<TranscriptMade> =>
+  maker.make(cell, language, isFirst);
 export const stopTranscript = maker.stop;

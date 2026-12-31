@@ -2,6 +2,13 @@
   composes: bar from '../pane/WorkBar.module.css';
 }
 
+.bar[data-with-work] {
+  position: static;
+  width: fit-content;
+  margin: 0 auto var(--space-3);
+  transform: none;
+}
+
 .track {
   composes: track from '../pane/WorkBar.module.css';
 }

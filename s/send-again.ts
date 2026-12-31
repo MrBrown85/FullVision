@@ -1,6 +1,6 @@
 // @ts-check
-/* send-again.ts: the last call of a hand-in, asked again by itself while the phone is online (s/send.ts), and what Not
-   Handed In Yet says. */
+/* send-again.ts: the last call of a hand-in, asked again by itself while the phone is online (s/send.ts,
+   s/send-kept.ts); what can be changed meanwhile; what an upload's answer means; and what Not Handed In Yet says. */
 
 const WAITS = [2000, 5000, 10000]; // before the second, third and fourth try
 
@@ -31,6 +31,32 @@ export function askAgain(
       }, WAITS[tries]);
     });
   });
+}
+
+/** Whether this send is on its way, its waits between tries among them: nothing of it can be changed until it settles, so
+    what the student sees is what is handed in. `act`: a press that is allowed all the same, leaving the screen. */
+export function underWay(send: StudentSendJob | null, act?: string) {
+  return !!send && send.step === 'sending' && act !== 'send-back' && act !== 'send-done';
+}
+
+/** The parts of Check and Hand In that change the send, switched off while it is on its way. */
+export function heldStill(send: StudentSendJob, parts: string) {
+  return underWay(send) ? '<fieldset class="sp-send-still" disabled>' + parts + '</fieldset>' : parts;
+}
+
+/** An upload's answer: 'up' (the server has the file; one already there is an earlier try that landed), 'refused' or
+    'network'. */
+export function uploadSaid(res: Response): Promise<string> {
+  if (res.ok || res.status === 409) return Promise.resolve('up');
+  if (res.status >= 500) return Promise.resolve('network');
+  // Storage answers a file that is already there with 400 and a body that says 409.
+  return Promise.resolve(res.json()).then(
+    b =>
+      b && (String(b.statusCode) === '409' || /duplicate|already exists/i.test(String(b.error || '')))
+        ? 'up'
+        : 'refused',
+    () => 'refused',
+  );
 }
 
 /** Not Handed In Yet's line. `said`: why it did not go in when the phone was online; '' when it was offline. */

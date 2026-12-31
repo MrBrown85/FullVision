@@ -7,7 +7,7 @@ import type { StudentId } from '../../../data-api/ids.ts';
 import type { Cell } from '../../../data-api/marks.ts';
 import { readMark } from '../../../data-api/marks.ts';
 import { keepsMarks, readWhoSees } from '../../../data-api/pageMarks.ts';
-import { readRecording } from '../../../data-api/recordings.ts';
+import { readFirstRecording, readRecording } from '../../../data-api/recordings.ts';
 import { readRowsApart } from '../../../data-api/rowsApart.ts';
 import type { Student } from '../../../data-api/students.ts';
 import { readStudents } from '../../../data-api/students.ts';
@@ -33,6 +33,7 @@ export const WORK_DOOR = {
   readUnsubmit,
   readWhoSees,
   isListHere,
+  readFirstRecording,
   readRecording,
 };
 type WorkReads = typeof WORK_DOOR;
@@ -83,6 +84,7 @@ export function workOf(
     isSentByOther: isSplit && Boolean(door.readStudentWork(classId, studentId, assessmentId)?.sent),
     addFor,
     recording: work.hasRecording ? door.readRecording(classId, studentId, assessmentId) : null,
+    firstRecording: place.isFirst && work.first ? door.readFirstRecording(classId, studentId, assessmentId) : null,
     markUp: door.keepsMarks(classId) ? markUpOf(door.readWhoSees(classId, assessmentId), addFor) : null,
     // A level here is the whole group's.
     paperLevels: each.length ? [] : door.readPaperLevels(classId, studentId, assessmentId),
