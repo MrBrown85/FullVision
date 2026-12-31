@@ -118,7 +118,7 @@ GitHub runs it in WebKit on main after each merge; a red run there is fixed next
 
 ### Mutation testing
 
-`scripts/mutate.mjs` plants one small bug at a time in `shared/calc.ts`, the old copy of the grade math, and runs its tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut`.
+`scripts/mutate.mjs` plants one small bug at a time in `shared/calc.ts`, the old copy of the grade math, or in a file of the live one (`--file layer/grades/scale.ts`), and runs its tests; a mutant none fails on is a survivor. It never gates; the full run is on GitHub. Prove a change to the script on a sample: `node scripts/mutate.mjs --limit 100 --workers 3 --out /tmp/mut`.
 
 Could a teacher see a survivor's change? If yes, the missing test is grade math: list it for Colin (CLAUDE.md rule 2), do not write it. If no, leave it.
 

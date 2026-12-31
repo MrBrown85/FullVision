@@ -1,6 +1,6 @@
 # BC Rules: Grading Cases to Check by Hand
 
-Each row is one grading case. Its answer was worked out on paper from the rules below, never by running the app. `tests/bc-rules.test.js` feeds every row to `shared/calc.ts`, the old copy of the grade math, and fails on a different answer. Other tests hold `layer/grades/` to that copy.
+Each row is one grading case. Its answer was worked out on paper from the rules below, never by running the app. `tests/bc-rules.test.js` feeds every row to `layer/grades/`, which works out every grade in the app, and to `shared/calc.ts`, the old copy, and fails on a different answer.
 
 ## How to check it
 

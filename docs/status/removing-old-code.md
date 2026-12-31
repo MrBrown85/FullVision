@@ -56,7 +56,7 @@ Every app file is type-checked, and strict mode is at 0 errors. `shared/data.ts`
 | `shared/report-blocks.ts`       |              650 | Curricular Competencies table, Proficiency                               |
 | `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                   |
 
-`s/page-view.ts` (153) has one loose section, which leaves when someone next works in the file. `shared/calc.ts` waits for Colin's review.
+`s/page-view.ts` (153) has one loose section, which leaves when someone next works in the file. `shared/calc.ts` is in no live build; it goes with the old data layer.
 
 **The rules for a cut:**
 
