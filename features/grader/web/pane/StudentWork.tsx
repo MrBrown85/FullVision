@@ -1,4 +1,4 @@
-import type { KeyboardEvent, PointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useLayoutEffect } from 'react';
 import type { StudentId } from '../../../../data-api/ids.ts';
 import type { Cell } from '../../../../data-api/marks.ts';
@@ -34,6 +34,8 @@ export interface StudentWorkProps extends PaneRoom {
   readonly cell: Cell;
   readonly work: GraderWorkSide;
   readonly pictures: Pictures;
+  /** The recording or the link handed in with it. */
+  readonly sound: ReactNode;
   readonly look: Look;
   readonly tools: Tools;
   readonly tell: (told: GraderTold | null) => void;
@@ -47,7 +49,7 @@ export interface StudentWorkProps extends PaneRoom {
 /** What the student handed in, every page at once, under a tool bar for how it is shown. Made afresh for each student, so
     it opens at its top. */
 export function StudentWork(props: StudentWorkProps) {
-  const { cell, work, pictures, look, width, covered, tell, pickWhose } = props;
+  const { cell, work, pictures, sound, look, width, covered, tell, pickWhose } = props;
   const at = useWorkPane(work, look, { width, covered });
   const { pane } = at.refs;
   const marking = useMarking(cell, props.tools, props.alsoLeave);
@@ -76,6 +78,17 @@ export function StudentWork(props: StudentWorkProps) {
         onKeyDown={sideways}
       >
         <Whose {...{ cell, work, pickWhose }} />
+        {/* With no page there is no bar for them. */}
+        {at.count === 0 && work.versions.length > 0 && (
+          <div className={css['whose']}>
+            <Versions {...props} />
+          </div>
+        )}
+        {sound && (
+          <div className={css['sound']} data-own-press>
+            {sound}
+          </div>
+        )}
         {at.room && at.count > 0 && (
           <Pages {...{ cell, work, pictures, look, at, marking, picker, tell }} room={at.room} />
         )}

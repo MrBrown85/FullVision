@@ -10,13 +10,27 @@ import { toEnds } from '../pane/WorkBar.tsx';
 import css from './RecordingBar.module.css';
 import type { Session } from './session.ts';
 
+interface RecordingBarProps {
+  readonly session: Session;
+  readonly onKeys: () => void;
+  /** The pages or the writing have the bar over the pane: this one scrolls with the recording. */
+  readonly isWithWork?: boolean;
+}
+
 /** The tool bar over a recording: how fast, Skip Silence and Voice Boost, kept for the next one, and its keys. */
-export function RecordingBar({ session, onKeys }: { readonly session: Session; readonly onKeys: () => void }) {
+export function RecordingBar({ session, onKeys, isWithWork = false }: RecordingBarProps) {
   const { speed, skipsSilence, hasBoost } = useDoor(readListeningWays);
   const { pill } = useSlide(String(speed), 'speed');
   const set = (ways: Partial<ListeningWays>) => session.listenAt(ways);
   return (
-    <div className={css['bar']} role="toolbar" tabIndex={-1} aria-label={LABELS.workTools} onKeyDown={toEnds}>
+    <div
+      className={css['bar']}
+      data-with-work={isWithWork || undefined}
+      role="toolbar"
+      tabIndex={-1}
+      aria-label={isWithWork ? LABELS.recording : LABELS.workTools}
+      onKeyDown={toEnds}
+    >
       <div role="group" aria-label={LABELS.speed} className={css['track']}>
         {SPEEDS.map(each => (
           <button key={each} type="button" aria-pressed={each === speed} onClick={() => set({ speed: each })}>

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import type { StudentId } from '../../../data-api/ids.ts';
 import type { GraderShown } from '../model/grader.ts';
+import { isAlone } from '../model/studentWork.ts';
 import { Bar } from './Bar.tsx';
 import { Foot } from './Foot.tsx';
 import css from './Grader.module.css';
@@ -10,7 +11,7 @@ import { fadeIn, growFrom } from './motion.ts';
 import type { GraderProps, Grading } from './useGrader.ts';
 import { ReviseBox } from './ReviseBox.tsx';
 import { Said } from './Said.tsx';
-import { RecordingPane } from './audio/RecordingPane.tsx';
+import { RecordingBeside, RecordingPane } from './audio/RecordingPane.tsx';
 import { CaughtUpBox } from './CaughtUpBox.tsx';
 import { EdgeHandle } from './pane/EdgeHandle.tsx';
 import { NoWork, StudentWork } from './pane/StudentWork.tsx';
@@ -173,18 +174,15 @@ function WorkSide(props: {
   if (!shown.work) return <NoWork words={shown.noWork} />;
   const { workCell, work } = shown;
   const { listening } = grading;
-  if (work.recording)
-    return listening ? (
-      <RecordingPane
-        key={workCell.studentId}
-        session={listening}
-        work={work}
-        rows={shown.kind === 'competencies' ? [] : shown.cards}
-        showFirst={grading.showFirst}
-        onRevise={shown.mayRevise ? grading.revise : null}
-        width={room.width}
-        covered={room.covered}
-      />
+  const heard = work.recording && listening ? { session: listening, work } : null;
+  const listens = {
+    rows: shown.kind === 'competencies' ? [] : shown.cards,
+    showFirst: grading.showFirst,
+    onRevise: shown.mayRevise && !work.isFirst ? grading.revise : null,
+  };
+  if (isAlone(work))
+    return heard ? (
+      <RecordingPane key={workCell.studentId} {...heard} {...listens} width={room.width} covered={room.covered} />
     ) : null;
   return (
     <StudentWork
@@ -192,6 +190,7 @@ function WorkSide(props: {
       cell={workCell}
       work={work}
       pictures={pictures}
+      sound={heard && <RecordingBeside {...heard} {...listens} />}
       tell={grading.tell}
       alsoLeave={grading.typed.alsoLeave}
       pickWhose={grading.showWork}

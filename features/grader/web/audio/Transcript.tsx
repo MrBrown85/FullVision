@@ -5,6 +5,7 @@ import {
   keepTranscriptOpen,
   LANGUAGES,
   makeTranscript,
+  readFirstTranscripts,
   readLanguage,
   readMaking,
   readTranscripts,
@@ -33,18 +34,23 @@ interface Props {
 
 /** What it shows, and making one. It goes on when the teacher moves to another student. */
 function useTranscript({ session, card }: Props) {
-  const { cell, recording } = session;
+  const { cell, recording, isFirst } = session;
   const { classId, assessmentId } = cell;
   const { owner, people } = recording;
-  const transcripts = useDoor(() => readTranscripts(classId, owner, assessmentId));
+  const read = isFirst ? readFirstTranscripts : readTranscripts;
+  const transcripts = useDoor(() => read(classId, owner, assessmentId));
   const making = useDoor(readMaking);
   const moments = useSessionNow(session, now => now.moments, []);
   const [picked, setPicked] = useState<TranscriptKind | null>(null);
   const [said, setSaid] = useState('');
-  const isHere = making?.owner === owner && making.assessmentId === assessmentId && making.classId === classId;
+  const isHere =
+    making?.owner === owner &&
+    making.assessmentId === assessmentId &&
+    making.classId === classId &&
+    making.isFirst === isFirst;
   const make = () => {
     setSaid('');
-    makeTranscript(cell, readLanguage(classId))
+    makeTranscript(cell, readLanguage(classId), isFirst)
       .then(({ result, words }) => {
         setSaid(words);
         if (result === 'made') setPicked('own');
