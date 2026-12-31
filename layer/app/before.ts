@@ -6,14 +6,17 @@ import type { OldSave } from '../old-save.ts';
 import { isWork } from '../old-save.ts';
 import { shelf } from './shelf.ts';
 
-/** How many changes and photos of this teacher's signing out would lose. */
-export async function countBefore(teacher: TeacherId | null): Promise<number> {
+/** Nothing: that app had no Report a Problem, the one kind of save still sent (../before.ts). */
+export const takeBefore = async (): Promise<void> => undefined;
+
+/** How many changes, photos and `reports` of this teacher's signing out would lose. */
+export async function countBefore(teacher: TeacherId | null, reports: () => readonly string[]): Promise<number> {
   const kept = teacher ? shelf().read<OldSave>(`fullvision ${teacher} from before`) : [];
   const saves = [...kept.map(([, save]) => save), ...shelf().outboxAtStart<OldSave>()];
   const photos = (await shelf().files.list()).filter(isOfBefore(teacher));
   const isTheirs = ({ owner }: OldSave): boolean => !owner || !teacher || owner === teacher;
   const changes = saves.filter(each => isWork(each) && isTheirs(each));
-  return new Set(changes.map(({ id }) => id)).size + photos.length;
+  return new Set([...changes.map(({ id }) => id), ...reports()]).size + photos.length;
 }
 
 /** Whether a file is a photo of that app's, and this teacher's. Only those have `ids`. */

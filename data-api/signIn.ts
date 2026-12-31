@@ -16,7 +16,7 @@ import {
   startDemoMode,
 } from '../shared/sign-in.ts';
 import { session, signedInTeacher } from './session.ts';
-import { countReports } from './report.ts';
+import { reportIds } from './report.ts';
 
 /** Where a step leaves the teacher: on into the app, away to Google, at Check Your Inbox, on the Sign In form, or where
     they were. */
@@ -238,5 +238,5 @@ export const startDemo = (askFirst: boolean): boolean => startDemoMode({ confirm
 export async function countUnsent(): Promise<number> {
   const teacher = signedInTeacher();
   // What can't be read may hold some: one at least.
-  return countReports(teacher) + (await countBefore(teacher).catch(() => 1));
+  return await countBefore(teacher, () => reportIds(teacher)).catch(() => reportIds(teacher).length + 1);
 }

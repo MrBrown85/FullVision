@@ -3,7 +3,9 @@
 import { fieldsOf, listOf, numberOf, textOf } from './check.ts';
 import { note } from './news.ts';
 import { wasAnswered } from '../layer/change.ts';
+import { takeBefore } from '../layer/before.ts';
 import type { TeacherId } from '../layer/ids.ts';
+import type { OldSave } from '../layer/old-save.ts';
 import { keepHere, readHere } from './device.ts';
 import { Refused, savedTeacher, submitReport } from './session.ts';
 
@@ -58,10 +60,15 @@ function mine(teacher = savedTeacher()?.id): readonly Waiting[] {
   return [...readKept(), ...onThisPage].filter(each => each.teacher === teacher);
 }
 
-function keep(waiting: Waiting): void {
+/** False when this device has no room for it. */
+function isKept(waiting: Waiting): boolean {
   const words = JSON.stringify([...readKept(), waiting]);
   keepHere(KEY, words);
-  if (readHere(KEY) !== words) onThisPage = [...onThisPage, waiting];
+  return readHere(KEY) === words;
+}
+
+function keep(waiting: Waiting): void {
+  if (!isKept(waiting)) onThisPage = [...onThisPage, waiting];
   note({ saving: true });
 }
 
@@ -76,8 +83,9 @@ function change(id: string, to: Waiting | null): void {
 /** Whether one has yet to go. */
 export const isReportWaiting = (): boolean => mine().some(({ isRefused }) => !isRefused);
 
-/** How many of this teacher's signing out would lose. */
-export const countReports = (teacher: TeacherId | null): number => mine(teacher ?? undefined).length;
+/** Those of this teacher's that signing out would lose. */
+export const reportIds = (teacher: TeacherId | null): readonly string[] =>
+  mine(teacher ?? undefined).map(({ id }) => id);
 
 /** Whether the server answered that it won't have it, and isn't only in trouble for now. */
 function isTurnedDown(failure: unknown): boolean {
@@ -132,6 +140,23 @@ function sendAgain(): void {
 }
 window.addEventListener('online', sendAgain);
 document.addEventListener('visibilitychange', () => !document.hidden && sendAgain());
+
+/** A save in the outbox of the app before Dec 29 2026: whether it is a report of this teacher's, now in the list here. */
+function isTaken({ id, owner, endpoint, payload }: OldSave): boolean {
+  const teacher = savedTeacher()?.id;
+  if (endpoint !== 'submit_support_report' || !teacher || owner !== teacher) return false;
+  if (readKept().some(each => each.id === id)) return true;
+  const { p_page: page, p_message: message, p_browser: browser, p_app_version: appVersion } = fieldsOf(payload);
+  return isKept(toWaiting({ id, teacher, report: { page, message, browser, appVersion } }));
+}
+
+/** Sends the reports that app still had. One that can't be moved stays there, counted at Sign Out, for the next time. */
+export async function sendFromBefore(): Promise<void> {
+  await takeBefore(isTaken).catch(() => undefined);
+  if (!isReportWaiting()) return;
+  note({ saving: true });
+  await sendReports();
+}
 
 /** True once the server has it. False when it is kept here, to go later. */
 export async function sendReport(report: Report): Promise<boolean> {

@@ -3,6 +3,7 @@ export interface OldSave {
   readonly id: string;
   readonly owner?: string | null;
   readonly endpoint?: string;
+  readonly payload?: unknown;
 }
 
 /** Whether losing it loses a teacher something. One only says which class was looked at. Another asks where to put photos,

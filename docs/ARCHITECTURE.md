@@ -199,7 +199,7 @@ Errors from `student-submit` and `teacher-cards` go to Sentry ([`decisions/topic
 
 The computer app from before December 29 2026 was in `teacher/`. It is deleted; git history has it (`git log --diff-filter=D -- teacher/app.html`). Its address opens the Dashboard, and a browser that still holds its saved copy moves to the new app (`e2e/old-app-saved.spec.js`, which keeps its last worker in `e2e/old-release/`). What it said of made-up classes is in `tests/fixtures/old-answers/`, for the new app's grades to be held to. `sw.js` and `login.html` at the top of the repo were its worker and sign-in page. No built site has them; `npm run dev` does, and `scripts/new-app-worker.mjs` reads from `sw.js` which files the phone page needs offline.
 
-The data layer from before was `shared/data*.ts`, `shared/offline-queue.ts` and `shared/calc.ts`, over the old tables. It is deleted too (December 31 2026), with the switches that chose it (`FV_LAYER`, `FV_SITE`). What it kept on a device is left there: nothing clears it but Sign Out, as before.
+The data layer from before was `shared/data*.ts`, `shared/offline-queue.ts` and `shared/calc.ts`, over the old tables. It is deleted too (December 31 2026), with the switches that chose it (`FV_LAYER`, `FV_SITE`). What it kept on a device is left there: nothing clears it but Sign Out, as before. Only a problem report still waiting in its outbox is moved out and sent, under its own id (`data-api/report.ts`).
 
 ## Other docs
 

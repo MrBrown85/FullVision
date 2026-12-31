@@ -11,7 +11,7 @@ import { may } from './access.ts';
 import { noteChoice, tellElsewhere, tellPages } from './changes.ts';
 import type { ClassId } from './ids.ts';
 import { layer, openFor, putTogether } from './parts.ts';
-import { sendReports } from './report.ts';
+import { sendFromBefore, sendReports } from './report.ts';
 import { askAfter, files, savedTeacher, server, standFor } from './session.ts';
 import { hasListCome, readLine, sendNow, sendSoon, startSending, stopSending } from './sending.ts';
 
@@ -83,6 +83,7 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   await openLayer(teacher.id, checked);
   const begun = Promise.resolve(checked).then(startSending);
   begun.then(() => sendReports(true)).catch(reportError);
+  begun.then(sendFromBefore).catch(reportError);
   if (!layer().classes.read().length) {
     await begun
       .then(() => sendNow())
