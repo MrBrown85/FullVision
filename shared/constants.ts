@@ -1,5 +1,7 @@
 // @ts-check
-import { oneDecimal, wholeNumber as wholePercent } from '../layer/grades/numbers.ts';
+import { accuracyOf, goalsOf, mazeScore } from '../layer/grades/reading.ts';
+import { BC_PERCENTS, LETTERS, pointsPercent, signOn, STEPS, THIRD, USUAL, valueOf } from '../layer/grades/scale.ts';
+import { codeOf, figure, nameOf, percentText, pointsText, signText } from '../layer/grades/words.ts';
 
 export interface Course {
   id: string;
@@ -179,15 +181,21 @@ export function designationInfo(code: string): Designation | null {
 }
 
 export const PROF_LABELS: Record<number, string> = {
-  0: 'No Evidence',
-  1: 'Emerging',
-  2: 'Developing',
-  3: 'Proficient',
-  4: 'Extending',
+  0: nameOf(0),
+  1: nameOf(1),
+  2: nameOf(2),
+  3: nameOf(3),
+  4: nameOf(4),
 };
 // A level's short code, as the roster beside the names shows it. 0 is IE,
 // Insufficient Evidence, as BC reports say it: nothing scored yet.
-export const PROF_CODES: Record<number, string> = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
+export const PROF_CODES: Record<number, string> = {
+  0: codeOf(0),
+  1: codeOf(1),
+  2: codeOf(2),
+  3: codeOf(3),
+  4: codeOf(4),
+};
 
 export function levelOrder(course: { levelOrder?: string; level_order?: string } | null | undefined): number[] {
   var v = course && (course.levelOrder || course.level_order);
@@ -205,15 +213,14 @@ export function levelOrderFor(cid: string | null | undefined): number[] {
    A score entry keeps its whole-number level in `score` and its + or − in
    `mod` (1 or −1). A + or − is worth a third of a level (3+ = 3.33); 1− and
    4+ don't exist, so values stay within 1–4. */
-export const SCORE_MOD_STEP = 1 / 3;
+export const SCORE_MOD_STEP = THIRD;
 
 // The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+. A rubric's own level past the end is kept as one.
 export function normalizeScoreMod(level: unknown, mod: unknown, onRubric?: boolean): number {
   var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
   var lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
-  if (!onRubric && ((lv === 1 && m < 0) || (lv === 4 && m > 0))) return 0;
-  return m;
+  return onRubric ? m : signOn(lv, m);
 }
 
 // The value an entry counts as in averages. Entries from getTagScores already
@@ -222,11 +229,11 @@ export function scoreModValue(entry: ScoreModEntry | null | undefined): number {
   if (!entry) return 0;
   if (entry.level != null) return Number(entry.score) || 0;
   var level = Number(entry.score) || 0;
-  return level + normalizeScoreMod(level, entry.mod) * SCORE_MOD_STEP;
+  return valueOf(level, normalizeScoreMod(level, entry.mod));
 }
 
 export function scoreModSuffix(mod: number): string {
-  return mod > 0 ? '+' : mod < 0 ? '\u2212' : '';
+  return signText(mod);
 }
 
 // "3+", "2−", "4" — the level as teachers write it.
@@ -310,17 +317,18 @@ export function courseOffersDibels(course: { curriculumTags?: unknown[] } | null
    support level, per window. Above = Blue (core support, negligible risk),
    Core = Green (core support, minimal risk), Strategic = Yellow (some risk);
    anything lower is Intensive = Red (at risk). Maze is the adjusted score. */
+const _goals = (what: 'words' | 'maze', period: 'start' | 'middle' | 'end') => {
+  const [strategic, core, above] = goalsOf(what, period);
+  return { above, core, strategic };
+};
+const _goalsBy = (what: 'words' | 'maze') => ({
+  boy: _goals(what, 'start'),
+  moy: _goals(what, 'middle'),
+  eoy: _goals(what, 'end'),
+});
 export var DIBELS_CUTS: Record<string, Record<string, { above: number; core: number; strategic: number }>> = {
-  orf: {
-    boy: { above: 142, core: 125, strategic: 110 },
-    moy: { above: 156, core: 131, strategic: 116 },
-    eoy: { above: 159, core: 135, strategic: 121 },
-  },
-  maze: {
-    boy: { above: 24.5, core: 20, strategic: 16.5 },
-    moy: { above: 32, core: 26, strategic: 19.5 },
-    eoy: { above: 38, core: 28, strategic: 24.5 },
-  },
+  orf: _goalsBy('words'),
+  maze: _goalsBy('maze'),
 };
 export var DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
 export var DIBELS_LEVELS = {
@@ -333,13 +341,12 @@ export var DIBELS_LEVELS = {
 /* Words read correctly as a percent of words attempted, to one decimal. */
 export function dibelsAccuracy(wordsCorrect: unknown, errors: unknown): number | null {
   if (wordsCorrect == null || errors == null) return null;
-  var total = Number(wordsCorrect) + Number(errors);
-  return total > 0 ? Math.round((Number(wordsCorrect) / total) * 1000) / 10 : null;
+  return accuracyOf(Number(wordsCorrect), Number(errors));
 }
 /* The Maze score the goals use: correct − incorrect ÷ 2, never below 0. */
 export function dibelsMazeAdjusted(correct: unknown, incorrect: unknown): number | null {
   if (correct == null) return null;
-  return Math.max(0, Number(correct) - Number(incorrect || 0) / 2);
+  return mazeScore(Number(correct), Number(incorrect || 0));
 }
 /* The support level for an ORF words-correct or adjusted Maze score in a
    window: 'above' | 'core' | 'strategic' | 'intensive', or null. */
@@ -488,12 +495,12 @@ export function parsePointsInput(text: unknown, max: number, saved?: number | nu
 
 /* The % beside a points input, marked "bonus" above the maximum. `digits`
    1 prints one decimal (85.9%), anything else a whole % (86%), each as
-   calc.js prints a %: on paper, a half rounding up (57.5% is 58%). Returns
+   every % is printed: on paper, a half rounding up (57.5% is 58%). Returns
    HTML; empty when there is no score. */
 export function pointsPctHtml(v: number | null | undefined, max: number, digits: number | boolean): string {
   if (v == null || !(max > 0)) return '';
-  var pct = (v / max) * 100;
-  var html = (digits ? oneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
+  var pct = pointsPercent(v, max);
+  var html = digits ? figure(pct) + '%' : percentText(pct);
   return v > max ? html + '<span class="gb-pts-bonus">bonus</span>' : html;
 }
 
@@ -501,7 +508,7 @@ export function pointsPctHtml(v: number | null | undefined, max: number, digits:
 export function formatPoints(n: unknown): string {
   var v = Number(n);
   if (!isFinite(v)) return '';
-  return String(Math.round(v * 100) / 100);
+  return pointsText(v);
 }
 
 /* An assessment's Factor as the app writes it: 2.3×, 1×, 0.5×. Anything
@@ -700,13 +707,11 @@ export function getCoreCompetency(id: string) {
    As). The default is level ÷ 4, so 3 is 75% (docs/DECISIONS.md,
    "Proficiency percents"). */
 export const DEFAULT_GRADING_SCALE = {
-  boundaries: [
-    { min: 86, proficiency: 4 },
-    { min: 73, proficiency: 3 },
-    { min: 50, proficiency: 2 },
-    { min: 0, proficiency: 1 },
-  ],
-  percents: { 4: 100, 3: 75, 2: 50, 1: 25 },
+  boundaries: USUAL.boundaries.map(({ min, proficiency }) => ({
+    min: min as number,
+    proficiency: proficiency as number,
+  })),
+  percents: { ...USUAL.percents } as Record<1 | 2 | 3 | 4, number>,
   labels: null,
 };
 
@@ -715,50 +720,22 @@ export const DEFAULT_GRADING_SCALE = {
    level, so 3+ is 3.33. Counts As can give each its own percent
    (grading_scale.percents, keyed as here); a step left out sits a third of
    the way between its whole levels. */
-export const COUNTS_AS_STEPS = [
-  { key: '1', at: 1 },
-  { key: '1+', at: 4 / 3 },
-  { key: '2-', at: 5 / 3 },
-  { key: '2', at: 2 },
-  { key: '2+', at: 7 / 3 },
-  { key: '3-', at: 8 / 3 },
-  { key: '3', at: 3 },
-  { key: '3+', at: 10 / 3 },
-  { key: '4-', at: 11 / 3 },
-  { key: '4', at: 4 },
-];
+export const COUNTS_AS_STEPS = STEPS.map((key, at) => ({ key: key as string, at: (3 + at) / 3 }));
 
 /* The BC letter grades and the course % each starts at (DECISIONS: fixed
    cutoffs). Under 50 is F once the course has ended, IE before
    (percentageToLetter). `level` is the colour a % in that band takes:
-   A 4, B 3, C+ and C 2, C- and F 1. calc.js reads every letter cutoff from
+   A 4, B 3, C+ and C 2, C- and F 1. calc.ts reads every letter cutoff from
    here. DEFAULT_GRADING_SCALE is a different thing: the teacher-editable
    points → proficiency scale, where 50–59% is Developing. */
-export const BC_LETTER_BANDS = [
-  { label: 'A', min: 86, level: 4 },
-  { label: 'B', min: 73, level: 3 },
-  { label: 'C+', min: 67, level: 2 },
-  { label: 'C', min: 60, level: 2 },
-  { label: 'C-', min: 50, level: 1 },
-  { label: 'F', min: 0, level: 1 },
-];
+export const BC_LETTER_BANDS = LETTERS.map(({ letter, min, level }) => ({
+  label: letter as string,
+  min: min as number,
+  level: level as number,
+}));
 
-/* Counts As preset: each step on a BC letter band (A 86, B 73, C+ 67, C 60,
-   C- 50). Extending is an A, Proficient a B that reaches A with a +,
-   Developing a passing C range, and only plain Emerging fails (Colin,
-   2026-10-29: 3+ is 86, Emerging 45). */
-export const BC_LETTER_BAND_PERCENTS = {
-  4: 100,
-  '4-': 92,
-  '3+': 86,
-  3: 80,
-  '3-': 73,
-  '2+': 67,
-  2: 63,
-  '2-': 55,
-  '1+': 50,
-  1: 45,
-};
+/* Counts As preset: each step on a BC letter band. */
+export const BC_LETTER_BAND_PERCENTS = { ...BC_PERCENTS };
 
 export const SUBJECT_COLOURS = {
   'Applied Design, Skills and Technologies': '#6366f1',

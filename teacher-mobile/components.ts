@@ -403,7 +403,6 @@ export const MComponents = (function () {
     return window.MBulletinsModel.dayLabel(isoStr);
   }
 
-  /* ── HTML escape ───────────────────────────────────────────── */
   /* shared/html.js's esc, under the name the phone code has always used. */
   function _esc(str: unknown): string {
     return esc(str);
@@ -432,8 +431,7 @@ export const MComponents = (function () {
      level order; the chosen one carries its + or − ("2+"). Under them,
      Fine-tune <level>: − Minus and + Plus, greyed out with no level. Every
      level row of the phone grader is drawn here, the classic grader's and
-     the grader with photos', so they look the same. A level's word is
-     scoreLevelText's and its figure formatScoreLevel's (shared/constants.js).
+     the grader with photos', so they look the same.
      opts: order (levelOrderFor), level (whole, 0 for none), mod, mixed
      (competencies that disagree: the lowest, outlined, no + or −), action,
      attrs (the data attributes every button carries; ids are ours). */

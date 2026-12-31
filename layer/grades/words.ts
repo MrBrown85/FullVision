@@ -13,7 +13,8 @@ const CODES = ['IE', 'EMG', 'DEV', 'PRF', 'EXT'] as const;
 export const nameOf = (level: Level): string => NAMES[level];
 export const codeOf = (level: Level): string => CODES[level];
 
-const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
+/** "+", "−" or nothing. */
+export const signText = (sign: number): string => (sign > 0 ? '+' : sign < 0 ? '−' : '');
 /** "+0.2", "−5%", "0%". */
 const signed = (change: number, amount: string): string => signText(change) + amount;
 

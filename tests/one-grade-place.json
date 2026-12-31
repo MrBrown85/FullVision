@@ -123,12 +123,6 @@
   "s/fb-rubric.ts": { "sums": ["Math.round(Number(level))"] },
   "s/page-view.ts": { "sums": ["Math.round(Number(level))"] },
   "s/rubric-whole.ts": { "sums": ["Math.round(Number(level))"] },
-  "shared/constants.ts": {
-    "sums": [
-      "[ { label: 'A', min: 86, level: 4 }, { label: 'B', min: 73, level: 3 }, { label: 'C+', min: 67, level: 2 }, { label: 'C', min: 60, level: 2 }, { label: 'C-', min: 50, level: 1 }, { label: 'F', min: 0, level: 1 }, ]",
-      "oneDecimal(pct).toFixed(1)"
-    ]
-  },
   "shared/data-course-list.ts": { "calc": ["bumpGradeData"] },
   "shared/data-draft-returned.ts": { "calc": ["bumpGradeData"] },
   "shared/data-landing.ts": { "calc": ["bumpGradeData"] },

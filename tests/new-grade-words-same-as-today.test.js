@@ -7,6 +7,7 @@ import './setup.js';
 import { expect, it } from 'vitest';
 import { dice } from './helpers/odd-graded-class.js';
 import * as calc from '../shared/calc.ts';
+import * as constants from '../shared/constants.ts';
 import { levelAt, letterAt, stepPercents, stored, toScale } from '../data-api/percentScale.ts';
 import { competenciesScored } from '../layer/grades/graded-class.ts';
 import {
@@ -17,8 +18,9 @@ import {
   nextLetter,
   percentOf,
   scaleFrom,
+  THIRD,
 } from '../layer/grades/scale.ts';
-import { codeRead, percentText, shareText, tenthsOf, wordOf } from '../layer/grades/words.ts';
+import { codeRead, percentText, shareText, signText, tenthsOf, wordOf } from '../layer/grades/words.ts';
 
 const NAMES = ['', 'Emerging', 'Developing', 'Proficient', 'Extending'];
 /** Every hundredth, each average of four steps, and a hair either side, as a computer's sums come out. */
@@ -116,4 +118,26 @@ it('says a share of a category, and what a rubric scores, as today', () => {
       calc.rubricScoredTagIds({ criteria: rows.map(tagIds => ({ tagIds })), tagIds: competencies }),
     );
   }
+});
+
+// What the old data layer, the phone and the student page still ask of shared/constants.ts, which has no copy of its own.
+it('keeps the scale, the letters, the reading goals and a + or − as they were', () => {
+  const { DEFAULT_GRADING_SCALE, BC_LETTER_BANDS, COUNTS_AS_STEPS, BC_LETTER_BAND_PERCENTS, DIBELS_CUTS } = constants;
+  const starts = DEFAULT_GRADING_SCALE.boundaries.map(({ min, proficiency }) => `${proficiency} from ${min}`);
+  expect(starts).toEqual(['4 from 86', '3 from 73', '2 from 50', '1 from 0']);
+  expect(DEFAULT_GRADING_SCALE.percents).toEqual({ 1: 25, 2: 50, 3: 75, 4: 100 });
+  const letters = BC_LETTER_BANDS.map(({ label, min, level }) => `${label} ${min} ${level}`);
+  expect(letters).toEqual(['A 86 4', 'B 73 3', 'C+ 67 2', 'C 60 2', 'C- 50 1', 'F 0 1']);
+  expect(COUNTS_AS_STEPS.map(({ key, at }) => [key, at])).toEqual(STEP_KEYS.map((key, at) => [key, STEPS[at]]));
+  const bands = { 1: 45, '1+': 50, '2-': 55, 2: 63, '2+': 67, '3-': 73, 3: 80, '3+': 86, '4-': 92, 4: 100 };
+  expect(BC_LETTER_BAND_PERCENTS).toEqual(bands);
+  const goals = what => ['boy', 'moy', 'eoy'].map(at => Object.values(DIBELS_CUTS[what][at]).join(' '));
+  expect(goals('orf')).toEqual(['142 125 110', '156 131 116', '159 135 121']);
+  expect(goals('maze')).toEqual(['24.5 20 16.5', '32 26 19.5', '38 28 24.5']);
+  expect([THIRD, signText(1), signText(-1), signText(0)]).toEqual([1 / 3, '+', '−', '']);
+  const { scoreModValue, scoreLevelText, normalizeScoreMod } = constants;
+  expect([scoreModValue({ score: 3, mod: 1 }), scoreModValue({ score: 4, mod: 1 })]).toEqual([3 + 1 / 3, 4]);
+  expect([scoreLevelText(3, 1), scoreLevelText(1, -1), scoreLevelText(5)]).toEqual(['Proficient +', 'Emerging', '']);
+  // A rubric's own level past the end keeps its sign (docs/decisions/topics/grades.md, "Rubrics").
+  expect([normalizeScoreMod(4, 1), normalizeScoreMod(4, 1, true), normalizeScoreMod('x', 1)]).toEqual([0, 1, 0]);
 });
