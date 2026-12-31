@@ -50,7 +50,7 @@ import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
 import { askHtml } from './send-ask.ts';
-import { askAgain, waitingLine } from './send-again.ts';
+import { askAgain, heldStill, underWay, uploadSaid, waitingLine } from './send-again.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -317,8 +317,8 @@ export interface StudentSendState {
     var p = pieceOf(id);
     if (!p || !p.send || !p.send.takes) return;
     // A real send of this piece still going up, or waiting: its own screen, as it stands.
-    var going = !pageState.S.demo && !replace ? pageState.running[pageState.S.page!.student.id + ':' + id] : null;
-    if (going) return show(going);
+    var going = !pageState.S.demo ? pageState.running[pageState.S.page!.student.id + ':' + id] : null;
+    if (going && (!replace || underWay(going))) return show(going);
     if (replace ? !(p.send.sent && p.send.sent.canChange) : !p.send.open) return;
     if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.js)
     var draft = window.SendNote.kept(pageState.S.page!.student.id, id, !!replace);
@@ -825,8 +825,7 @@ export interface StudentSendState {
   }
 
   /* One file to its one-time upload link: PUT, the JPEG as the body, its
-     type and nothing else. → 'up' (the server has it; a file already there
-     is an earlier try that landed), 'refused', or 'network'. */
+     type and nothing else. → what uploadSaid makes of the answer. */
   function put(url: string | undefined, blob: Blob) {
     if (typeof fetch !== 'function' || typeof url !== 'string' || !/^https:\/\//.test(url)) {
       return Promise.resolve('refused');
@@ -838,26 +837,9 @@ export interface StudentSendState {
       credentials: 'omit',
       referrerPolicy: 'no-referrer',
       cache: 'no-store',
-    }).then(
-      function (res) {
-        if (res.ok || res.status === 409) return 'up';
-        if (res.status >= 500) return 'network';
-        // Storage answers a file that is already there with 400 and a body that says 409.
-        return Promise.resolve(res.json()).then(
-          function (b) {
-            return b && (String(b.statusCode) === '409' || /duplicate|already exists/i.test(String(b.error || '')))
-              ? 'up'
-              : 'refused';
-          },
-          function () {
-            return 'refused';
-          },
-        );
-      },
-      function () {
-        return 'network';
-      },
-    );
+    }).then(uploadSaid, function () {
+      return 'network';
+    });
   }
 
   /* ── Where a real send's pages wait (IndexedDB) ──
@@ -1770,7 +1752,6 @@ export interface StudentSendState {
     const n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
     var late = (p.send as SvSend).lateNow;
     var accept = Ways.accept(p);
-    var full = n >= send.room;
     var due = send.revision
       ? p.revision && p.revision.reviseBy
         ? 'Revise by ' + fmtDay(p.revision.reviseBy, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -1787,6 +1768,14 @@ export interface StudentSendState {
           (due ? '<p class="sp-send-due">' + esc(due) + '</p>' : '') +
           '</div>'
         : '') +
+      heldStill(send, partsHtml(send, p, n, accept))
+    );
+  }
+
+  // Under its head: what goes in, and Hand In.
+  function partsHtml(send: StudentSendJob, p: SvPiece, n: number, accept: string) {
+    var full = n >= send.room;
+    return (
       (window.RecStudent ? window.RecStudent.chooseHtml(send, p) : '') +
       SW.cardHtml(send, p) +
       Held.heldHtml(send) +
@@ -1801,7 +1790,9 @@ export interface StudentSendState {
           : Ways.startHtml(send, p, pickHtml)) +
       (window.TeamSend ? window.TeamSend.blockHtml(send, p) : '') +
       window.SendNote.planAsk(send, p, FOLLOWED) +
-      (Ways.pagesOff(send, p) ? '' : window.SendNote.html(send.note, NOTE_MAX) + Held.footHtml(send, n, late))
+      (Ways.pagesOff(send, p)
+        ? ''
+        : window.SendNote.html(send.note, NOTE_MAX) + Held.footHtml(send, n, (p.send as SvSend).lateNow))
     );
   }
 
@@ -1973,6 +1964,7 @@ export interface StudentSendState {
   } as unknown as StudentSendHost;
   wordHost.addFiles = addFiles;
   wordHost.go = go.bind(null, false);
+  wordHost.running = () => pageState.running;
   wordHost.state = function () {
     return pageState.S;
   };
@@ -1988,8 +1980,7 @@ export interface StudentSendState {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
     };
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
-      // Leaving the student or the class: the send and its photos go. A real send's pages stay on the
-      // device for the next time this class opens, until Done.
+      // Leaving the student or the class: the send goes. A real one's pages stay on the device until Done.
       pageState.S.send = null;
       pageState.S.sendAsk = null;
       pageState.running = {};
@@ -2000,7 +1991,8 @@ export interface StudentSendState {
     if (act === 'send-replace') return ask('replace', attr('data-piece'));
     if (act === 'send-ask-yes') return answer(true);
     if (act === 'send-ask-no') return answer(false);
-    if (pageState.S.screen !== 'send' || !pageState.S.send || SWD.press(act, pageState.S.send, wordHost)) return;
+    if (pageState.S.screen !== 'send' || !pageState.S.send || underWay(pageState.S.send, act)) return;
+    if (SWD.press(act, pageState.S.send, wordHost)) return;
     if (act === 'send-back' || act === 'send-done') return back();
     if (act === 'send-remove') return remove(attr('data-page'));
     if (act === 'send-go') return go(false);
@@ -2041,7 +2033,7 @@ export interface StudentSendState {
   }
 
   function onInput(el: HTMLInputElement | null | undefined) {
-    if (!el || el.id !== 'sp-send-note' || !pageState.S || !pageState.S.send) return;
+    if (!el || el.id !== 'sp-send-note' || !pageState.S?.send || underWay(pageState.S.send)) return;
     pageState.S.send.note = window.SendNote.input(el as HTMLElement as HTMLTextAreaElement, NOTE_MAX);
   }
 
@@ -2050,6 +2042,7 @@ export interface StudentSendState {
     var files = Array.prototype.slice.call(el.files || []);
     var retake = el.getAttribute('data-retake') || '';
     el.value = '';
+    if (underWay(pageState.S.send)) return;
     if (window.RecFile && window.RecFile.fromSend(pageState.S.send, files)) return; // audio goes to the recording (s/rec-file.js)
     if (!(files = Held.keep(pageState.S.send, files)).length) return; // what the piece does not take is left out
     var word = SWD.onFiles(pageState.S.send, files, retake, wordHost); // a Word file becomes writing

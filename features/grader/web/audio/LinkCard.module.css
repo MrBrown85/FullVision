@@ -109,3 +109,24 @@
   border-radius: var(--radius-lg);
   background: var(--bg);
 }
+
+/* The address is read before it is opened, and the button goes under it. */
+@media (max-width: 600px) {
+  .head,
+  .add {
+    flex-wrap: wrap;
+  }
+
+  .head > div {
+    flex-basis: calc(100% - 64px - var(--space-4));
+  }
+
+  .add > div {
+    flex-basis: 100%;
+  }
+
+  .head p {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

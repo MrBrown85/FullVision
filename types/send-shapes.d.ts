@@ -75,9 +75,10 @@ interface StudentSendJob {
   reading?: string;
   /** The question over a Word file that would replace saved writing. */
   wordAsk?: { file: File; name: string; savedAt?: string } | null;
-  /** The message and request a kept (unsent) send holds (s/send-kept.ts). */
+  /** The message and request a kept (unsent) send holds, and the file that request is for (s/send-kept.ts). */
   keptMessage?: string;
   keptRequest?: string;
+  keptFile?: File;
   /** Pages the piece no longer takes, set aside (s/send-ways-held.ts), and the kinds it took when they were. */
   held?: StudentSendPage[];
   blocked?: string;
@@ -237,6 +238,8 @@ interface StudentSendHost {
   addFiles: (files: File[], at: number) => Promise<unknown>;
   go: () => Promise<unknown>;
   state: () => StudentPageState;
+  /** Each real send on its way or waiting, by 'student:piece'. */
+  running?: () => Record<string, StudentSendJob>;
   prepare: () => StudentPrepareFn | false | null;
 }
 

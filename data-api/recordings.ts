@@ -111,6 +111,17 @@ export const readRecording = kept(
   },
 );
 
+/** The first try's own, to look back at while a second is in. Only the live data layer keeps one that wasn't sent again as a
+    recording. */
+export function readFirstRecording(
+  classId: ClassId,
+  studentId: StudentId,
+  assessmentId: AssessmentId,
+): Recording | null {
+  const recording = readRecording(classId, studentId, assessmentId);
+  return recording?.first ? recording : null;
+}
+
 /* ── Comments at a moment ─────────────────────────────────────── */
 
 const momentOf = (stored: unknown): Moment => {

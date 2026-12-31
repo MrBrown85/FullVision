@@ -22,6 +22,14 @@
 .sp-send-foot .sp-btn {
   width: 100%;
 }
+/* A hand-in on its way: nothing of it can be changed. Its parts stay where they were, dimmed as a button that is off is. */
+.sp-send-still {
+  display: contents;
+}
+.sp-send-still :is(.sp-btn, .sp-choice, .sp-send-add-tile, .sp-send-note) {
+  opacity: 0.6;
+  cursor: default;
+}
 /* Hand It In: the upload icon, then the words. */
 .sp-send-foot .sp-send-go,
 .sp-send-foot .sp-wd-go {

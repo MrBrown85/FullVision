@@ -53,6 +53,17 @@
   content: '';
 }
 
+/* The recording or the link handed in with them, over them. The room to move is over it, not between them. */
+.sound {
+  position: relative;
+  left: var(--across, 0);
+  margin: var(--down, 0) 0 var(--space-3);
+}
+
+.sound ~ .pages {
+  padding-top: 0;
+}
+
 /* Under the pages, where the work starts from as its room to move comes. */
 .under {
   position: relative;
@@ -89,6 +100,10 @@
 @media (prefers-reduced-motion: no-preference) {
   .pane[data-glide] .pages {
     transition: padding 180ms var(--ease-out);
+  }
+
+  .pane[data-glide] .sound {
+    transition: margin 180ms var(--ease-out);
   }
 
   .pane[data-glide]::after {
