@@ -12,6 +12,8 @@
    each new one, with the name and place it was sent with (a checkbox: its level, label and place). Anything
    else means the rubric changed after the save, and no new row is certain. */
 
+import { ClassCopies } from './class-copies.ts';
+
 export type SentCheck = { id?: string | null; level?: number; label?: string; display_order?: number };
 
 export type SentCriterion = { id?: string | null; name?: string; display_order?: number; checks?: SentCheck[] };
