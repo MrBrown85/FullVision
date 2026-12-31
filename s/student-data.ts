@@ -454,10 +454,10 @@ export var StudentData = (function () {
 
   /* Next Step on the card (Batch E, E9): the comment bank's two readers My
      Learning uses (shared/student-view.js), over the class's own sentences
-     `page` sends (learning.next_steps), as shared/comment-bank-engine.ts answers
+     `page` sends (learning.next_steps), as shared/comment-bank/ answers
      them in Preview: bankEntry's steps, and nextStepOf's rule word for word
      (the lowest skill with 2 or more returned pieces, not among the
-     strongest, never a sensitive set's), copied from shared/comment-bank-engine.ts
+     strongest, never a sensitive set's), copied from shared/comment-bank/strengths.ts
      (strongestOf, nextStepOf, with its constants): change both together. */
   var STRONGEST_PIECES = 3;
   var NEXT_STEP_PIECES = 2;

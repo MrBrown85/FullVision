@@ -2,7 +2,7 @@
  * The vocabulary lint (plan PR 9). Reads every word Generate can write:
  * the whole bank (shared/comment-bank.js), the competency-to-skill table,
  * the built-in support checklist, and the habit and evidence phrases the
- * engine puts into sentences (shared/comment-bank-engine.ts). It fails on any
+ * engine puts into sentences (shared/comment-bank/). It fails on any
  * phrasal verb, idiom, person-praise word, comparison with classmates,
  * sentence over 20 words, or evaluative word outside the controlled
  * vocabulary (shared/comment-lint.ts), and on the template rules the

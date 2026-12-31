@@ -40,7 +40,6 @@ const TO_FIXED_1 = {};
 const PROF_LABELS_USES = {
   'teacher-mobile/student-detail.ts': 7,
   'teacher-mobile/tab-grade.ts': 4, // the checklist's level names; the level buttons' words are scoreLevelText's (MComponents.levelButtonsHTML)
-  'shared/comment-bank-engine.ts': 1,
   'shared/comment-personal.ts': 1,
   // The level word as a line's label ("Developing: …").
   'shared/competency-wording.ts': 1,
@@ -54,7 +53,7 @@ const NOT_A_GRADE = {
   'shared/student-view.ts floor r.page_count': 'how many pages a handout has',
   'shared/constants.ts round n * 100': 'a points score as saved, to two decimals',
   'shared/student-view.ts floor v': 'a count or an index',
-  'shared/comment-bank-engine.ts round (nx.min - Number(g.pct)) * 10':
+  'shared/comment-bank/grade.ts round (nx.min - Number(g.pct)) * 10':
     'the gap to the next letter from the shown course %',
   'shared/comment-personal.ts floor Number(v[k])': 'a count',
   'teacher-mobile/grade-list-rows.ts round (gradedCount / total) * 100': 'a share graded',

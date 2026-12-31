@@ -1,6 +1,6 @@
 // Shapes for teacher/report-questionnaire.ts, the Term Questionnaire's review screen, written so the
 // file passes `tsc --strict`. Each lists the fields that file reads or writes, taken from where the
-// objects are built: shared/comment-bank-engine.ts (facts, draft, draftMeta, staleness, context) and this file's
+// objects are built: shared/comment-bank/ (facts, draft, draftMeta, staleness, context) and this file's
 // own rows, claims and own-sentence box. The data getters (getStudents, getStudentTermRating) are untyped,
 // so their results are cast at the call site to FvStudent and these. A bank object may carry more than
 // is listed (the index signature lets those through). No running code reads this.

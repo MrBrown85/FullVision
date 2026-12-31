@@ -2,8 +2,8 @@
 /* Which bank names the Comment Bank cannot use.
 
    The design's name rule says every competency name must route through its
-   family's Comment Bank skill table (CommentBank.skillOf in
-   shared/comment-bank-engine.ts), and the build must list the names that route
+   family's Comment Bank skill table (skillOf in
+   shared/comment-bank/skills.ts), and the build must list the names that route
    nowhere: the Comment Bank leaves those competencies out of every strength
    and next-step sentence. This reads data/bc-curriculum-derived.json and
    reports them. It changes nothing; whether to add skill rows or rename is
@@ -17,30 +17,15 @@
 
    Usage: node scripts/bc-curriculum-routing.mjs [--list] [--routes] */
 import { readFileSync } from 'fs';
-import vm from 'vm';
-import { resolve } from 'path';
-import { appSource } from '../tests/helpers/app-source.js';
+
+globalThis.window = globalThis; // the bank's files put their names on it as they load
+const { skillOf } = await import('../shared/comment-bank/skills.ts');
+const { SKILLS } = await import('../shared/comment-bank/skill-table.ts');
 
 const source = JSON.parse(readFileSync('data/bc-curriculum-source.json', 'utf-8'));
 const derived = JSON.parse(readFileSync('data/bc-curriculum-derived.json', 'utf-8'));
 
-const ctx = { console };
-ctx.window = ctx;
-vm.createContext(ctx);
-for (const f of [
-  'shared/comment-source.ts',
-  'shared/comment-bank.js',
-  'shared/comment-realiser.ts',
-  'shared/comment-bank-families.ts',
-  'shared/comment-bank-habits.ts',
-  'shared/work-habits.ts',
-  'shared/comment-skill-words.ts',
-  'shared/comment-bank-engine.ts',
-])
-  vm.runInContext(appSource(resolve(f)), ctx, { filename: f }); // a module's text without its import and export words
-const CB = ctx.CommentBank;
-
-// The bank's subject strings, as CommentBank's own FAMILIES maps them.
+// The bank's subject strings, as shared/comment-bank-families.ts maps them.
 const FAMILY = {
   'Applied Design, Skills and Technologies': 'adst',
   'Arts Education': 'arts',
@@ -63,7 +48,7 @@ for (const [key, course] of Object.entries(derived)) {
   for (const cat of course.categories)
     for (const c of cat.competencies) {
       rows++;
-      const sk = CB.skillOf(family, c.short_label);
+      const sk = skillOf(family, c.short_label);
       if (sk) {
         routed[family + '|' + c.short_label] = { family, name: c.short_label, sk };
         continue;
@@ -93,7 +78,7 @@ for (const [family, names] of Object.entries(unrouted).sort()) {
 if (process.argv.includes('--routes')) {
   // A row's own pattern, without the bank names withNames added to it.
   const byKeyword = (family, name) =>
-    CB.SKILLS[family].find(r => new RegExp(r.match.source.split('|^(?:')[0], r.match.flags).test(name));
+    SKILLS[family].find(r => new RegExp(r.match.source.split('|^(?:')[0], r.match.flags).test(name));
   const list = Object.values(routed).sort((a, b) => (a.family + a.name).localeCompare(b.family + b.name));
   const keyword = list.filter(r => byKeyword(r.family, r.name)?.key === r.sk.key);
   console.log(`\n${list.length} routed names; ${keyword.length} caught by a keyword (marked *):`);

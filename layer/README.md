@@ -6,6 +6,7 @@ What the screens read and save through, on the new database (`database/`), live 
 - `view.ts`: the server's copy with the waiting changes laid over it.
 - `changes.ts`: the one list of waiting changes and the one sender. Every part of the app saves through it.
 - `things.ts`: everything of a class that isn't a mark: the class and its settings, categories, units, courses, folders and competencies. `fields.ts` lists what each holds, with `work-fields.ts` for students' work; the database's list is `database/tables/095-field.sql`.
+- `kept.ts`: what these work out of a class (a piece of work, a rubric, its groups), kept until anything in the class changes.
 - `no-school.ts`: a class's No School days, and the dates each one moved.
 - `students.ts`: a class's students. Each is a person, kept once for the teacher, in a place in the class.
 - `stickers.ts`: the codes on students' sticker sheets, which name their papers in a scanned pile.

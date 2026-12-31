@@ -42,11 +42,10 @@ A batch changes import lines, bridge lines and declarations, never a body. When 
 
 Every app file is type-checked, and strict mode is at 0 errors. A section leaves a file when it is loosely tied: 150 lines or more, sharing 12 or fewer names with the rest (measured December 2 2026; measure again first).
 
-| File                            | Lines that leave | Sections                                                                 |
-| ------------------------------- | ---------------: | ------------------------------------------------------------------------ |
-| `shared/comment-bank-engine.ts` |            1,894 | Competencies as Skills, The Class's Lines, Generate, the top of the file |
-| `s/app.ts`                      |              745 | Demo Mode's three answers                                                |
-| `s/send.ts`                     |              309 | Demo Mode's sample, Unsend and Replace                                   |
+| File        | Lines that leave | Sections                               |
+| ----------- | ---------------: | -------------------------------------- |
+| `s/app.ts`  |              745 | Demo Mode's three answers              |
+| `s/send.ts` |              309 | Demo Mode's sample, Unsend and Replace |
 
 `s/page-view.ts` (153) has one loose section, which leaves when someone next works in the file.
 

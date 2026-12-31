@@ -1,6 +1,6 @@
 /* The format of the built-in comment bank. The sentences are data/comment-bank/; scripts/build-comment-bank.mjs checks
    each against these lists and writes shared/comment-bank.js. A new condition, slot or claim is added here and in
-   shared/comment-bank-engine.ts, which gives it its meaning. */
+   shared/comment-bank/, which gives it its meaning. */
 
 import { PROF_LABELS } from './constants.ts';
 
@@ -35,7 +35,7 @@ export const HABITS = ['completes', 'ready', 'others', 'part', 'feedback', 'devi
 /** The story of the student's term a sentence was written for. */
 export const STORIES = ['climb', 'hidden', 'newcomer'] as const;
 
-/** The keys of the competency-to-skill table (SKILLS in shared/comment-bank-engine.ts). */
+/** The keys of the competency-to-skill table (SKILLS in shared/comment-bank/skill-table.ts). */
 export const SKILLS = [
   'applying',
   'budgeting',

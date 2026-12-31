@@ -42,11 +42,13 @@ let stopTelling = (): void => undefined;
 async function openLayer(teacher: TeacherId, checked: Promise<unknown> | null): Promise<void> {
   const store = await browserStore(teacher, checked);
   const parts = putTogether({ teacher, server, store, door: files, changed: sendSoon });
-  await parts.changes.open(placeOf(teacher));
-  // The sync dot and Sign Out say what waits from the start, in the classes not shown too.
-  for (const classId of await store.classesWaiting()) await parts.changes.open(classId);
-  await parts.files.waiting();
-  const classes = await openClassList({ teacher, server, store, changes: parts.changes });
+  // Asked for together: one at a time, each is a wait for this device. The class list opens the classes with something
+  // waiting, not shown too, so the sync dot and Sign Out say it from the start.
+  const [classes] = await Promise.all([
+    openClassList({ teacher, server, store, changes: parts.changes }),
+    parts.changes.open(placeOf(teacher)),
+    parts.files.waiting(),
+  ]);
   stopTelling();
   openFor({ ...parts, classes });
   const stops = [
@@ -81,6 +83,13 @@ export async function openFullVision(signInCheck?: Promise<unknown>): Promise<Cl
   const teacher = savedTeacher();
   if (!teacher) throw new Error('Nobody is signed in.');
   await openLayer(teacher.id, checked);
+  // What this device has of the class on screen is read before anything is asked of the server, so no answer comes between
+  // the teacher and their class. A class that can't be read is brought below, and says so.
+  const last = openClassId();
+  if (last && !isHere(last))
+    await layer()
+      .changes.open(last)
+      .catch(() => undefined);
   const begun = Promise.resolve(checked).then(startSending);
   begun.then(() => sendReports(true)).catch(reportError);
   begun.then(sendFromBefore).catch(reportError);
@@ -128,7 +137,7 @@ export async function bring(classId: ClassId): Promise<void> {
   const wasHere = isHere(classId);
   coming.add(classId);
   try {
-    await layer().changes.open(classId);
+    if (!wasHere) await layer().changes.open(classId);
     if (isHere(classId)) {
       broken.delete(classId);
       return sendSoon(classId);

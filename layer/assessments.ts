@@ -6,6 +6,8 @@ import type { Edit, Json, MarkEdit, PartOf } from './change.ts';
 import type { Changes } from './changes.ts';
 import type { Fields } from './fields.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
+import { openKept } from './kept.ts';
+import type { Keep } from './kept.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
 import type { Rubrics } from './rubrics.ts';
@@ -97,21 +99,26 @@ const isBlank = (title: string | undefined): boolean => title !== undefined && !
 
 class OpenAssessments implements Assessments {
   readonly #needs: Needs;
+  readonly #keep: Keep;
 
   constructor(needs: Needs) {
     this.#needs = needs;
+    this.#keep = openKept(needs.changes);
   }
 
   list = (classId: ClassId): readonly Assessment[] =>
-    this.#needs.things
-      .list(classId, 'assessment')
-      .map(work => this.#asItIs(classId, work))
-      .sort((one, other) => one.position - other.position || madeFirst(one, other));
+    this.#keep(classId, 'list', () =>
+      this.#needs.things
+        .list(classId, 'assessment')
+        .map(work => this.#asItIs(classId, work))
+        .sort((one, other) => one.position - other.position || madeFirst(one, other)),
+    );
 
-  read(classId: ClassId, id: AssessmentId): Assessment | null {
-    const work = this.#needs.things.read(classId, 'assessment', id);
-    return work && this.#asItIs(classId, work);
-  }
+  read = (classId: ClassId, id: AssessmentId): Assessment | null =>
+    this.#keep(classId, `read ${id}`, () => {
+      const work = this.#needs.things.read(classId, 'assessment', id);
+      return work && this.#asItIs(classId, work);
+    });
 
   deleted = (classId: ClassId): ReturnType<Assessments['deleted']> =>
     this.#needs.things
@@ -199,10 +206,11 @@ class OpenAssessments implements Assessments {
     return isThere ? this.#needs.changes.add(classId, editsOf('assessment', id, { forever: true })) : null;
   }
 
-  workOf = (classId: ClassId, id: AssessmentId): Work | null => {
-    const work = this.read(classId, id);
-    return work && this.workAs(classId, work);
-  };
+  workOf = (classId: ClassId, id: AssessmentId): Work | null =>
+    this.#keep(classId, `work of ${id}`, () => {
+      const work = this.read(classId, id);
+      return work && this.workAs(classId, work);
+    });
 
   workAs = (classId: ClassId, work: Told): Work => {
     const rubric = work.rubric && this.#needs.rubrics.read(classId, work.rubric);

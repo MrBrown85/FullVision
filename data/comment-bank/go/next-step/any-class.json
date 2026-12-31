@@ -1,6 +1,6 @@
 {
   "group": "Next Step",
-  "note": "One thing to do, never a fault, and never a bare competency label. The skill comes from the competency-to-skill table (SKILLS in shared/comment-bank-engine.ts); `nextSkill` is its key. The sentences for a skill differ in structure, not in a word, and none names the student twice: a student with no pronouns on file gets the name.",
+  "note": "One thing to do, never a fault, and never a bare competency label. The skill comes from the competency-to-skill table (SKILLS in shared/comment-bank/skill-table.ts); `nextSkill` is its key. The sentences for a skill differ in structure, not in a word, and none names the student twice: a student with no pronouns on file gets the name.",
   "sets": {
     "level-step": {
       "note": "{levelStep} is the step to the level above for a competency from the BC bank: a bare verb phrase of 12 words at most.",

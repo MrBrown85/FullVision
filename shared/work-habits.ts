@@ -1,5 +1,5 @@
 // @ts-check
-/* The six work habits' names, as Write Comments (shared/comment-bank-engine.ts) and
+/* The six work habits' names, as Write Comments (shared/comment-bank/habits.ts) and
    Download All My Data (shared/all-my-data.ts) say them. The keys are
    HABIT_KEYS (shared/data-term-ratings.ts). */
 export const WORK_HABIT_NAMES: Record<string, string> = {
