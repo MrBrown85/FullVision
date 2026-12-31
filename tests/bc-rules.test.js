@@ -1,7 +1,9 @@
 /**
  * The BC rules table: tests/bc-rules/cases.md, one grading case a row, each
  * answer worked out by hand from the Ministry's letter bands and the recorded
- * decisions. Every row is run through shared/calc.ts's own functions.
+ * decisions. Every row is run twice: through layer/grades/, as a teacher's screen
+ * on the live site has it (tests/helpers/bc-rules-layer.js), and through
+ * shared/calc.ts's own functions, for as long as the old data layer needs it.
  *
  * tests/golden-grades.test.js pins grades to calc.js's own past output, so a
  * rule that was wrong stays pinned as right. This table doesn't come from
@@ -15,6 +17,7 @@
 import './setup.js';
 import { readFileSync } from 'fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { closeRow, levelOnScreen, levelWords, markName, openRow, overallOn } from './helpers/bc-rules-layer.js';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
 
 const TABLE = readFileSync(new URL('./bc-rules/cases.md', import.meta.url), 'utf-8');
@@ -215,16 +218,22 @@ function setUpClass(classText, workText, terms) {
   clearProfCache();
 }
 
-// The grade as the class shows it, on the day and in the report "Read on" names.
-function gradeShown(classText, workText, readOn) {
+// "Report 1 on Nov 27, marked IE" → the day it is, the report open, and whether its letter is set to IE.
+function readWhen(readOn) {
   const m = readOn.match(/^(?:Report ([12]) on )?(\w+ \d+)(, no terms set)?(, marked IE)?$/);
   if (!m) throw new Error("Can't read the day: " + readOn);
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date(day(m[2]) + 'T12:00:00-07:00'));
-  setUpClass(classText, workText, m[3] ? [] : TERMS);
-  if (m[4]) _cache.termRatings[CID] = { [SID]: { ['term-' + m[1]]: { reportingBasis: 'ie' } } };
-  setActiveTerm(CID, m[1] || null);
-  return studentGradeSummary(CID, SID, m[1] ? 'term-' + m[1] : null).text;
+  return { report: m[1] || null, terms: m[3] ? [] : TERMS, isIE: Boolean(m[4]) };
+}
+
+// The grade as the class shows it, on the day and in the report "Read on" names.
+function gradeShown(classText, workText, readOn) {
+  const { report, terms, isIE } = readWhen(readOn);
+  setUpClass(classText, workText, terms);
+  if (isIE) _cache.termRatings[CID] = { [SID]: { ['term-' + report]: { reportingBasis: 'ie' } } };
+  setActiveTerm(CID, report);
+  return studentGradeSummary(CID, SID, report ? 'term-' + report : null).text;
 }
 
 const gradeRow = row => {
@@ -268,8 +277,63 @@ const RUN = {
   },
 };
 
-describe('BC rules table (tests/bc-rules/cases.md)', () => {
+/* ── The same, on the live site ──────────────────────────────── */
+
+const openLive = (classText, workText, { terms, report, isIE }) =>
+  openRow({ ...readClass(classText), ...readWork(workText), terms, ieOn: isIE ? Number(report) : null });
+
+async function liveGrade(classText, workText, readOn = DEFAULT_DAY) {
+  const when = readWhen(readOn);
+  await openLive(classText, workText, when);
+  return overallOn(when.report && Number(when.report));
+}
+const liveLevel = async (classText, value) => {
+  await openLive(classText, 'Lab blank', readWhen(DEFAULT_DAY));
+  return levelOnScreen(value);
+};
+
+const liveRow = async row => {
+  expect(await liveGrade(row.Class, row.Work, row['Read on'])).toBe(answer(row.Grade));
+};
+// Sections 1 and 3 start from an average, which no one set of marks gives: it is put to the open class to write.
+const RUN_LIVE = {
+  1: async row => {
+    const value = average(row.Average);
+    expect(await liveLevel('Proficiency, Grade 8', value)).toBe(answer(row['Prints as']));
+    expect(levelWords(value)).toEqual({
+      word: answer(row.Word),
+      code: answer(row.Code),
+      step: answer(row['Nearest step']),
+    });
+  },
+  2: async row => {
+    const work = 'Lab ' + row.Mark;
+    expect(await liveGrade('Both, Grade 11', work)).toBe(answer(row['Level ÷ 4']));
+    expect(markName()).toBe(answer(row.Name));
+    expect(await liveGrade('Both, Grade 11, BC Letter Bands', work)).toBe(answer(row['BC Letter Bands']));
+  },
+  3: async row => {
+    const value = average(row.Average);
+    expect(await liveLevel('Proficiency, Grade 11', value)).toBe(answer(row.Proficiency));
+    expect(await liveLevel('Letter, Grade 11', value)).toBe(answer(row.Letter));
+    expect(await liveLevel('Both, Grade 11', value)).toBe(answer(row.Both));
+    expect(await liveLevel('Letter, Grade 11, BC Letter Bands', value)).toBe(answer(row['Letter, BC Letter Bands']));
+  },
+  4: async row => {
+    const work = 'Test ' + row.Score + '/100';
+    expect(await liveGrade('Letter, Grade 11', work)).toBe(answer(row['Whole % class']));
+    expect(await liveGrade('Letter, Grade 11, one decimal', work)).toBe(answer(row['One-decimal class']));
+  },
+};
+
+const MATH = [
+  ['layer/grades/, as a teacher’s screen has it', RUN_LIVE, liveRow],
+  ['shared/calc.ts', RUN, gradeRow],
+];
+
+describe.each(MATH)('BC rules table (tests/bc-rules/cases.md): %s', (_name, special, usual) => {
   afterEach(() => {
+    closeRow();
     setActiveTerm(CID, null);
     clearClass(CID);
     clearProfCache();
@@ -286,11 +350,13 @@ describe('BC rules table (tests/bc-rules/cases.md)', () => {
           .map(([, cell]) => cell.replaceAll('**', ''))
           .join(' | ');
         const run = KNOWN.includes(id) ? it.fails : it;
-        run(id + ': ' + said, () => (RUN[n] || gradeRow)(row));
+        run(id + ': ' + said, () => (special[n] || usual)(row));
       });
     });
   });
+});
 
+describe('The table itself', () => {
   it('every row has its own number, and every known disagreement is a row', () => {
     const ids = Object.values(SECTIONS).flatMap(s => s.rows.map(r => r['#']));
     expect(Object.keys(SECTIONS)).toHaveLength(12);

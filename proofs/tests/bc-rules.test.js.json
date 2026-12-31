@@ -1,0 +1,21 @@
+{
+  "proofs": {
+    "BC rules table (tests/bc-rules/cases.md): layer/grades/, as a teacher’s screen has it > 6. IE during the course, F once it ends > E3: Letter, Grade 11 | Test 49/100 | Jan 29 | F 49%": {
+      "commit": "2ab9b7ee3",
+      "date": "2026-12-30",
+      "failure": "expected 'IE 49%' to be 'F 49%' // Object.is equality",
+      "fault": {
+        "find": "today >= (ends ?? '')",
+        "replace": "today > (ends ?? '')"
+      },
+      "line": 60,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/grades/grades.ts",
+      "sourceHash": "ddc3ec5d8a234a42",
+      "testHash": "edd6fe2659d1df28",
+      "why": "On the last day of the course a teacher would see IE 49%, not F 49%"
+    }
+  },
+  "test": "tests/bc-rules.test.js"
+}

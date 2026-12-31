@@ -1,0 +1,69 @@
+{
+  "proofs": {
+    "keeps the scale, the letters, the reading goals and a + or − as they were": {
+      "commit": "79b9e2edc",
+      "date": "2026-12-30",
+      "failure": "expected { '1': 45, '2': 63, '3': 80, …(7) } to deeply equal { '1': 45, '2': 63, '3': 80, …(7) }",
+      "fault": {
+        "find": "'3+': 86, 3: 80",
+        "replace": "'3+': 85, 3: 80"
+      },
+      "line": 39,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/grades/scale.ts",
+      "sourceHash": "ca3fc7cffefb9301",
+      "testHash": "c6344e908958487e",
+      "why": "A new Letter class would start with Proficient + at 85%, under an A"
+    },
+    "reads a level as today, at every line between two words": {
+      "commit": "79b9e2edc",
+      "date": "2026-12-30",
+      "failure": "expected [ 2.45, 3, false ] to deeply equal [ 2.45, 3, true ]",
+      "fault": {
+        "find": "levelRead(value) >= 3;",
+        "replace": "value >= 3;"
+      },
+      "line": 126,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/grades/scale.ts",
+      "sourceHash": "ca3fc7cffefb9301",
+      "testHash": "c6344e908958487e",
+      "why": "A comment would call a level shown as Proficient not yet there"
+    },
+    "reads a percent as today: its letter, the next one up, and whether it is Proficient": {
+      "commit": "79b9e2edc",
+      "date": "2026-12-30",
+      "failure": "expected [ +0, { letter: 'F', min: +0 } ] to deeply equal [ +0, { letter: 'C-', min: 50 } ]",
+      "fault": {
+        "find": "min > onPaper(percent)",
+        "replace": "min >= onPaper(percent)"
+      },
+      "line": 163,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/grades/scale.ts",
+      "sourceHash": "ca3fc7cffefb9301",
+      "testHash": "c6344e908958487e",
+      "why": "A comment would name the letter a student already has as the next one up"
+    },
+    "says a share of a category, and what a rubric scores, as today": {
+      "commit": "79b9e2edc",
+      "date": "2026-12-30",
+      "failure": "expected [ 0.0005, '0%' ] to deeply equal [ 0.0005, '< 1%' ]",
+      "fault": {
+        "find": "if (!(percent > 0)) return '0%';",
+        "replace": "if (!(percent > 1)) return '0%';"
+      },
+      "line": 116,
+      "result": "proved",
+      "runner": "vitest",
+      "source": "layer/grades/words.ts",
+      "sourceHash": "8caba8604313401a",
+      "testHash": "c6344e908958487e",
+      "why": "Class Settings and an assignment would call a small share of a category 0%"
+    }
+  },
+  "test": "tests/new-grade-words-same-as-today.test.js"
+}
