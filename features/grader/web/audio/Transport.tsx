@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RowId } from '../../../../data-api/ids.ts';
 import { clock, MOST_MOMENTS } from '../../../../data-api/recordings.ts';
 import { PickList } from '../../../../ui/PickList.tsx';
@@ -83,6 +83,12 @@ export function Transport(props: Props) {
 /** Which criterion the comment is about: the one of the last tagged comment is lit. */
 function Criteria(props: Props & { readonly onLeave: () => void }) {
   const { session, rows, asking, onPick, onClose, onLeave } = props;
+  const menu = useRef<HTMLDivElement>(null);
+  const isAsked = asking !== null;
+  // Its key works with the recording scrolled away, over the pages.
+  useEffect(() => {
+    if (isAsked) menu.current?.firstElementChild?.scrollIntoView({ block: 'nearest' });
+  }, [isAsked]);
   if (asking === null) return null;
   const last = lastRow(session.now().moments);
   const lines = [...rows, { rowId: null, name: LABELS.noCriterion }].map(({ rowId, name }) => ({
@@ -93,7 +99,7 @@ function Criteria(props: Props & { readonly onLeave: () => void }) {
     isChosen: rowId ? rowId === last : false,
   }));
   return (
-    <div className={css['criteria']} data-keys="question">
+    <div ref={menu} className={css['criteria']} data-keys="question">
       <PickList
         label={LABELS.tagCriterion}
         at={{ left: 0, top: 0 }}

@@ -78,23 +78,35 @@ function firstOf(cell: Cell, raw: Raw): FirstSending | null {
   };
 }
 
+function recordingOf(cell: Cell, raw: Raw, isFirst: boolean): Omit<Recording, 'first'> {
+  const { owner, parts, sent } = raw;
+  const members = membersOf(cell, raw);
+  return {
+    owner,
+    parts: parts.map(partOf),
+    people: peopleOf(members),
+    link: linkOf(sent.link ?? sentOf(cell, isFirst).find(({ link }) => link)?.link),
+    length: lengthOf(cell, parts, members.length > 1),
+    day: dayOf(cell.classId, sent.at),
+  };
+}
+
 /** Null when there is none. */
 export const readRecording = kept(
   (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Recording | null => {
     const cell = { classId, studentId, assessmentId };
     const raw = rawRecording(cell);
-    if (!raw) return null;
-    const { owner, parts, sent } = raw;
-    const members = membersOf(cell, raw);
-    return {
-      owner,
-      parts: parts.map(partOf),
-      people: peopleOf(members),
-      link: parts.length ? null : linkOf(sent.link),
-      length: lengthOf(cell, parts, members.length > 1),
-      day: dayOf(classId, sent.at),
-      first: parts.length ? firstOf(cell, raw) : null,
-    };
+    return raw && { ...recordingOf(cell, raw, false), first: raw.parts.length ? firstOf(cell, raw) : null };
+  },
+);
+
+/** The first try's own, to look back at while a second is in. Null when it had none. */
+export const readFirstRecording = kept(
+  (classId: ClassId, studentId: StudentId, assessmentId: AssessmentId): Recording | null => {
+    const cell = { classId, studentId, assessmentId };
+    const raw = rawRecording(cell, true);
+    const again = readRecording(classId, studentId, assessmentId)?.first ?? null;
+    return raw && { ...recordingOf(cell, raw, true), first: again };
   },
 );
 
@@ -121,10 +133,10 @@ export function saveMoments(cell: Cell, owner: StudentId, moments: readonly Mome
 
 /** Each sending has its own comments. `sentAt`: when it was sent again. */
 export function readEarlier({ classId, assessmentId }: Cell, owner: StudentId, _sentAt: string): EarlierMoments {
-  const raw = ownRaw(classId, owner, assessmentId);
-  const first = raw && firstFor(classId, assessmentId, raw);
+  const cell = { classId, studentId: owner, assessmentId };
+  const [raw, first] = [rawRecording(cell), rawRecording(cell, true)];
   if (!first) return { moments: readMoments(classId, owner, assessmentId), areMoved: true };
-  return { moments: momentsOn(classId, first, null), areMoved: isBegunOn(classId, raw.sent) };
+  return { moments: momentsOn(classId, first.sent, null), areMoved: !raw || isBegunOn(classId, raw.sent) };
 }
 
 /** Never at once: they wait for the teacher's first change or level. Once a new recording has a comment, its student can't

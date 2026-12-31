@@ -62,7 +62,7 @@ interface PhoneRecording {
   readonly moments: readonly PhoneMoment[];
   /** No more fit. */
   readonly isFull: boolean;
-  /** A link sent in place of a recording. */
+  /** A link sent in place of a recording. Null with a recording in too: the phone shows one or the other. */
   readonly link: PhoneSoundLink | null;
 }
 
@@ -126,7 +126,7 @@ export function readPhoneRecording(cell: Cell): PhoneRecording | null {
       .filter(moment => !isMark(moment))
       .map(({ id, at, rowId, text }) => ({ id, at, time: clock(at), rowId, text })),
     isFull: moments.length >= MOST_MOMENTS,
-    link: link && linkShown(link.url),
+    link: link && !parts.length ? linkShown(link.url) : null,
   };
 }
 
