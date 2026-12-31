@@ -90,7 +90,7 @@ A timing test (motion, drags, typing, frame reads) also runs with the CPU slowed
 
 ### The computer app's speed
 
-`e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments on a class with about 640 pieces of student work in, after each merge (`perf.yml`, the `computer-app` job), and is red when a step is over its limit. To set the limits again after a change that is meant to be slower, run Speed by hand with 10 rounds and set each well above the slowest of them.
+`e2e-perf/new-app.spec.js` times the Gradebook, the Grader and Assignments on a class with about 640 pieces of student work in, after each merge (`perf.yml`, the `computer-app` job), and is red when a step is over its limit. To set the limits again, run Speed by hand with 10 rounds, three times, and set each at about 1.5 times its middle there: the same build has taken 770 ms on one of GitHub's machines and 1,513 on another. To judge a change, time both builds on one machine.
 
 ### The build
 

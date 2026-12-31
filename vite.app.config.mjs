@@ -18,6 +18,7 @@ import {
   settingsFile,
   siteFrom,
 } from './scripts/new-app-site.mjs';
+import { isPagesOwn, stylesFirst } from './scripts/new-app-files.mjs';
 import { buildWorker, fingerprint } from './scripts/new-app-worker.mjs';
 
 const ROOT = import.meta.dirname;
@@ -143,6 +144,7 @@ export default defineConfig({
     onePage,
     site,
     helpArticles,
+    ...stylesFirst(ROOT),
     react(),
     babel({ include: /\/(app|features|ui)\/.*\.tsx?$/, presets: [reactCompilerPreset()] }),
     copyAsWritten,
@@ -153,6 +155,16 @@ export default defineConfig({
     assetsDir: FILES_IN,
     emptyOutDir: true,
     sourcemap: true,
-    rolldownOptions: { input: 'app/index.html' },
+    rolldownOptions: {
+      input: 'app/index.html',
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'start', tags: ['$initial'], priority: 2 },
+            { name: 'pages', test: isPagesOwn(ROOT), minShareCount: 3, priority: 1 },
+          ],
+        },
+      },
+    },
   },
 });

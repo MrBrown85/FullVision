@@ -27,7 +27,7 @@ npm run check:new -- --fast    # all but unused code, as an edit and a commit ru
 Two pages' pull requests never edit the same line, so a page puts its own where only it writes:
 
 - What the iPhone app is given: `features/<page>/mac/rules.ts` and `mac/door.ts`.
-- A page: its row in `app/pages.ts`, its route in `app/routes.tsx`, a file of its own (`app/DashboardPage.tsx`), and its address in `APP_PAGES` in `scripts/new-app-site.mjs`.
+- A page: its row in `app/pages.ts`, its route in `app/routes.tsx` (imported there with `lazyRouteComponent`, so its code comes when it is opened; its styles still come at the start, `scripts/new-app-files.mjs`), a file of its own (`app/DashboardPage.tsx`), and its address in `APP_PAGES` in `scripts/new-app-site.mjs`.
 - An icon (`ui/Icon.tsx`) or a shared word (`ui/labels.ts`): at its place in order of name, never at the end.
 
 ## What Is Checked

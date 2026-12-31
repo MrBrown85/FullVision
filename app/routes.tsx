@@ -7,14 +7,9 @@ import {
   Outlet,
   redirect,
 } from '@tanstack/react-router';
-import { AssignmentsPage } from './AssignmentsPage.tsx';
-import { BulletinsPage } from './BulletinsPage.tsx';
-import { ClassSettingsPage } from './ClassSettingsPage.tsx';
-import { DashboardPage } from './DashboardPage.tsx';
 import { DeletedNote } from './DeletedNote.tsx';
 import { Failed } from './Failed.tsx';
 import { Frame } from './Frame.tsx';
-import { GradebookPage } from './GradebookPage.tsx';
 import {
   addWorkLink,
   assignmentsLink,
@@ -32,8 +27,6 @@ import {
   studentLink,
   writeAsks,
 } from './links.ts';
-import { NewAssessmentPage } from './NewAssessmentPage.tsx';
-import { ObservationsPage } from './ObservationsPage.tsx';
 import {
   ADD_WORK_PAGE,
   CLASS_SETTINGS_PAGE,
@@ -44,12 +37,10 @@ import {
   STARTERS_PAGE,
   STUDENT_PAGE,
 } from './pages.ts';
-import { QuizzesPage } from './QuizzesPage.tsx';
-import { SettingsPage } from './SettingsPage.tsx';
 import { SignIn } from './sign-in/SignIn.tsx';
-import { StartersPage } from './StartersPage.tsx';
-import { StudentPage } from './StudentPage.tsx';
 import { HelpKeeper } from './useHelp.tsx';
+
+// A page's code comes the first time the page is opened. The kept copy has all of it (app/worker.ts), so with no internet too.
 
 const root = createRootRoute({
   component: () => (
@@ -73,32 +64,31 @@ const settings = createRoute({
   getParentRoute: () => root,
   path: SETTINGS_PAGE,
   validateSearch: noLink,
-  component: SettingsPage,
+  component: lazyRouteComponent(() => import('./SettingsPage.tsx'), 'SettingsPage'),
 });
 const classSettings = createRoute({
   getParentRoute: () => root,
   path: CLASS_SETTINGS_PAGE,
   validateSearch: classSettingsLink,
-  component: ClassSettingsPage,
+  component: lazyRouteComponent(() => import('./ClassSettingsPage.tsx'), 'ClassSettingsPage'),
 });
 const quizzes = createRoute({
   getParentRoute: () => root,
   path: QUIZZES_PAGE,
   validateSearch: quizzesLink,
-  component: QuizzesPage,
+  component: lazyRouteComponent(() => import('./QuizzesPage.tsx'), 'QuizzesPage'),
 });
 // Outside the frame too: it has no student list.
 const starters = createRoute({
   getParentRoute: () => root,
   path: STARTERS_PAGE,
   validateSearch: noLink,
-  component: StartersPage,
+  component: lazyRouteComponent(() => import('./StartersPage.tsx'), 'StartersPage'),
 });
 const addWork = createRoute({
   getParentRoute: () => root,
   path: ADD_WORK_PAGE,
   validateSearch: addWorkLink,
-  // Few visits need its scan and photo code.
   component: lazyRouteComponent(() => import('./AddWorkPage.tsx'), 'AddWorkPage'),
 });
 
@@ -129,49 +119,48 @@ const dashboard = createRoute({
   path: '/dashboard',
   validateSearch: dashboardLink,
   beforeLoad: followManage,
-  component: DashboardPage,
+  component: lazyRouteComponent(() => import('./DashboardPage.tsx'), 'DashboardPage'),
 });
 const assignments = createRoute({
   getParentRoute: () => frame,
   path: '/assignments',
   validateSearch: assignmentsLink,
-  component: AssignmentsPage,
+  component: lazyRouteComponent(() => import('./AssignmentsPage.tsx'), 'AssignmentsPage'),
 });
 const bulletins = createRoute({
   getParentRoute: () => frame,
   path: '/bulletins',
   validateSearch: bulletinsLink,
-  component: BulletinsPage,
+  component: lazyRouteComponent(() => import('./BulletinsPage.tsx'), 'BulletinsPage'),
 });
 const observations = createRoute({
   getParentRoute: () => frame,
   path: '/observations',
   validateSearch: observationsLink,
-  component: ObservationsPage,
+  component: lazyRouteComponent(() => import('./ObservationsPage.tsx'), 'ObservationsPage'),
 });
 const gradebook = createRoute({
   getParentRoute: () => frame,
   path: '/gradebook',
   validateSearch: gradebookLink,
-  component: GradebookPage,
+  component: lazyRouteComponent(() => import('./GradebookPage.tsx'), 'GradebookPage'),
 });
 const student = createRoute({
   getParentRoute: () => frame,
   path: STUDENT_PAGE,
   validateSearch: studentLink,
-  component: StudentPage,
+  component: lazyRouteComponent(() => import('./StudentPage.tsx'), 'StudentPage'),
 });
 const reports = createRoute({
   getParentRoute: () => frame,
   path: '/reports',
   validateSearch: reportsLink,
-  // The largest page: its files wait until it is first opened.
   component: lazyRouteComponent(() => import('./ReportingPage.tsx'), 'ReportingPage'),
 });
 const newAssessment = createRoute({
   getParentRoute: () => frame,
   path: NEW_ASSESSMENT_PAGE,
-  component: NewAssessmentPage,
+  component: lazyRouteComponent(() => import('./NewAssessmentPage.tsx'), 'NewAssessmentPage'),
   validateSearch: newAssessmentLink,
 });
 const framed = [dashboard, assignments, bulletins, observations, gradebook, student, reports, newAssessment];
