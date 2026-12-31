@@ -103,13 +103,24 @@ export const readRecording = kept(
       owner,
       parts: parts.map(partOf),
       people: peopleOf(people),
-      link: parts.length ? null : linkOf(fields['link']),
+      link: linkOf(fields['link']),
       length: textOf(RecordingOver.length(classId, assessmentId, handBack({ ...fields, parts, members: people }))),
       day: sent && dayOf(classId, sent),
       first: parts.length ? firstOf(cell, raw) : null,
     };
   },
 );
+
+/** The first try's own, to look back at while a second is in. Only the live data layer keeps one that wasn't sent again as a
+    recording. */
+export function readFirstRecording(
+  classId: ClassId,
+  studentId: StudentId,
+  assessmentId: AssessmentId,
+): Recording | null {
+  const recording = readRecording(classId, studentId, assessmentId);
+  return recording?.first ? recording : null;
+}
 
 /* ── Comments at a moment ─────────────────────────────────────── */
 

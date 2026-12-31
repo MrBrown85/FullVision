@@ -61,6 +61,8 @@ export interface TranscriptMaking {
   readonly classId: ClassId;
   readonly assessmentId: AssessmentId;
   readonly owner: StudentId;
+  /** The first try's, while a second is in. */
+  readonly isFirst: boolean;
   readonly now: Making;
 }
 
@@ -77,15 +79,19 @@ export interface OwnTranscript {
 }
 
 interface Needs {
-  /** The recording a student is graded on. Null when it is gone, or this teacher can't write. */
-  readonly recordingOf: (cell: Cell) => { readonly owner: StudentId; readonly parts: readonly RawPart[] } | null;
+  /** The recording a student is graded on, or was the first time. Null when it is gone, or this teacher can't write. */
+  readonly recordingOf: (
+    cell: Cell,
+    isFirst: boolean,
+  ) => { readonly owner: StudentId; readonly parts: readonly RawPart[] } | null;
   /** A part's sound. Rejects when it doesn't come. */
   readonly soundOf: (at: RecordingAt, part: RawPart) => Promise<Blob>;
   /** Rejects when it couldn't be kept. */
   readonly save: (at: RecordingAt, transcript: OwnTranscript) => Promise<unknown>;
 }
 
-const keyOf = ({ classId, assessmentId, owner }: RecordingAt): string => [classId, assessmentId, owner].join('|');
+const keyOf = ({ classId, assessmentId, owner, isFirst }: RecordingAt): string =>
+  [classId, assessmentId, owner, isFirst].join('|');
 const failure = (code: string, words: string) => Object.assign(new Error(words), { code });
 
 /** One is made at a time, whoever's page is open. */
@@ -122,11 +128,11 @@ export class TranscriptMaker {
 
   /** In place of any made before. It goes on while the teacher plays, grades and moves to another student, and is kept for
       the one it was begun for. */
-  async make(cell: Cell, language: Language): Promise<TranscriptMade> {
-    const recording = this.#needs.recordingOf(cell);
+  async make(cell: Cell, language: Language, isFirst: boolean): Promise<TranscriptMade> {
+    const recording = this.#needs.recordingOf(cell, isFirst);
     if (this.#making) return { result: 'busy', words: '' };
     if (!recording) return { result: 'failed', words: sayWhy('failed') };
-    const at = { classId: cell.classId, assessmentId: cell.assessmentId, owner: recording.owner };
+    const at = { classId: cell.classId, assessmentId: cell.assessmentId, owner: recording.owner, isFirst };
     this.#isStopped = false;
     this.#set({ ...at, now: { stage: 'ready', loaded: 0, total: 0 } });
     try {

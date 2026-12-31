@@ -216,16 +216,20 @@
   color: var(--text);
   font-size: 17px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 .m-kept-icon {
+  flex: none;
   display: inline-flex;
   color: var(--link);
 }
 .m-kept-line {
+  max-width: 100%;
   margin: 0;
   color: var(--text);
   font-size: 16px;
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 .m-kept-get {
   display: inline-flex;
@@ -239,6 +243,9 @@
   color: #fff;
   font: inherit;
   font-weight: 600;
+}
+a.m-kept-get {
+  text-decoration: none;
 }
 .m-kept-get:disabled {
   opacity: 0.6;

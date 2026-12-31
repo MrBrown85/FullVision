@@ -154,6 +154,21 @@ async function openHolding(page, hold) {
   return release;
 }
 
+/* Every file the page names but `held` of them in, before the test moves the page's clock: they come in real time, and
+   one that lands while the clock jumps starts the guard's 45 s again. */
+async function othersIn(page, held) {
+  const waiting = () =>
+    page.evaluate(() => {
+      const path = u => new URL(u, location.href).pathname;
+      const got = new Set(window.__arrived.map(path));
+      const named = document.querySelectorAll(
+        'link[rel="modulepreload"], link[rel="preload"], link[rel="stylesheet"], script[src]',
+      );
+      return new Set([...named].map(el => path(el.href || el.src)).filter(file => !got.has(file))).size;
+    });
+  await expect.poll(waiting, { timeout: 30_000 }).toBe(held);
+}
+
 test('a file that never arrives: the screen after 45 s with nothing, and the page opens when it comes', async ({
   page,
   browserName,
@@ -161,6 +176,8 @@ test('a file that never arrives: the screen after 45 s with nothing, and the pag
   const urls = watchRequests(page);
   const late = chunk();
   const release = await openHolding(page, [late]);
+  // WebKit queues some files behind the held one, so there they never all come.
+  if (browserName !== 'webkit') await othersIn(page, 1);
   await page.clock.runFor(30_000);
   await expect(screenOf(page)).toHaveCount(0);
   await page.clock.runFor(20_000);
