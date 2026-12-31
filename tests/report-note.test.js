@@ -404,7 +404,7 @@ describe('the comment engine', () => {
   it('reads the note from the data layer in facts()', () => {
     const src = appSource(resolve(root, 'shared/comment-bank-engine.ts'));
     const facts = src.slice(src.indexOf('function facts('), src.indexOf('function focusOptions('));
-    expect(facts).toContain('CommentToday.read(cid, student, termId)');
+    expect(facts).toContain('todaysClass().read(cid, student, termId)');
     expect(appSource(resolve(root, 'shared/comment-today.ts'))).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');
   });

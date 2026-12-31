@@ -3,7 +3,7 @@ import type { NewClass } from '../data-api/newClass.ts';
 import { startsOnBands } from '../data-api/newClass.ts';
 import { stored, toScale } from './percentSetup.ts';
 import type { Fields } from '../layer/fields.ts';
-import { BC_LETTER_BAND_PERCENTS, DEFAULT_GRADING_SCALE } from '../shared/constants.ts';
+import { BC_PERCENTS, USUAL } from '../layer/grades/scale.ts';
 import { buildLearningMapFromTags, curriculumGradingDefaults } from '../shared/data-curriculum-index.ts';
 import { keepHere, readHere } from './device.ts';
 import type { NewClassAnswer } from './makeClass.ts';
@@ -30,7 +30,7 @@ function fieldsOf(wanted: NewClass): Partial<Fields<'class'>> {
     terms: numberTerms(terms),
     courses,
     ...(isLetter && {
-      scale: { ...stored(toScale({ ...DEFAULT_GRADING_SCALE, percents: BC_LETTER_BAND_PERCENTS })), labels: null },
+      scale: { ...stored(toScale({ ...USUAL, percents: BC_PERCENTS })), labels: null },
     }),
     ...(courses.length && { foldersAsOne: defaults.foldersCountAsOne, coursesEqual: defaults.coursesCountEqually }),
   };

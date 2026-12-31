@@ -8,7 +8,7 @@ import type {
   Scale,
   WeightedCategory,
 } from '../data-api/percentSetup.ts';
-import { stored, toScale } from '../data-api/percentSetup.ts';
+import { stored, toScale } from '../data-api/percentScale.ts';
 import { editsOf } from '../layer/things.ts';
 import { editsTo } from '../layer/whole.ts';
 import type { Edits } from './asIf.ts';
@@ -22,7 +22,7 @@ import type { CategoryId, ClassId } from './ids.ts';
 import { layer } from './parts.ts';
 import { isSame } from '../data-api/same.ts';
 
-export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from '../data-api/percentSetup.ts';
+export { bcBands, defaultScale, letterAt, levelAt, stepPercents, stored, toScale } from '../data-api/percentScale.ts';
 export type * from '../data-api/percentSetup.ts';
 
 export const readPercentSetup = kept((classId: ClassId): PercentSetup => ({

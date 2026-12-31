@@ -2,7 +2,7 @@
 import type { CompetencyId, StudentId } from '../ids.ts';
 import { cellOf } from './cell.ts';
 import { allCounts } from './column.ts';
-import { hasPoints } from './graded-class.ts';
+import { competenciesScored, hasPoints } from './graded-class.ts';
 import type { Piece, Row } from './graded-class.ts';
 import type { Grades } from './grades.ts';
 import type { Marked } from './marked.ts';
@@ -48,9 +48,7 @@ export const byRow = (grades: Grades, students: readonly StudentId[], piece: Pie
 
 /** The competencies a piece is graded on, each once: a rubric's rows' in their order, then the whole rubric's. */
 function competenciesOn({ rubric, competencies }: Piece): readonly CompetencyId[] {
-  return rubric
-    ? [...new Set([...rubric.rows.flatMap(row => row.competencies), ...rubric.competencies])]
-    : competencies;
+  return rubric ? competenciesScored(rubric) : competencies;
 }
 
 /** By competency, then a rubric's rows that say something of none. One the whole rubric gives a level has no line of its

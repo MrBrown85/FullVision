@@ -5,6 +5,8 @@ import { readClassDetails } from '../data-api/classDetails.ts';
 import { readPicker } from '../data-api/classes.ts';
 import { toClassId } from '../data-api/ids.ts';
 import { isDemo } from '../data-api/open.ts';
+import { levelRead } from '../layer/grades/scale.ts';
+import { codeRead } from '../layer/grades/words.ts';
 
 export const MComponents = (function () {
   'use strict';
@@ -401,7 +403,6 @@ export const MComponents = (function () {
     return window.MBulletinsModel.dayLabel(isoStr);
   }
 
-  /* ── HTML escape ───────────────────────────────────────────── */
   /* shared/html.js's esc, under the name the phone code has always used. */
   function _esc(str: unknown): string {
     return esc(str);
@@ -409,7 +410,7 @@ export const MComponents = (function () {
 
   /* ── Proficiency color (CSS var resolved) ──────────────────── */
   function profBg(level: number): string {
-    return PROF_COLORS[roundLevel(level) as ProfLevel] || PROF_COLORS[0];
+    return PROF_COLORS[levelRead(level)];
   }
 
   /* ── Offline detection ─────────────────────────────────────── */
@@ -430,15 +431,14 @@ export const MComponents = (function () {
      level order; the chosen one carries its + or − ("2+"). Under them,
      Fine-tune <level>: − Minus and + Plus, greyed out with no level. Every
      level row of the phone grader is drawn here, the classic grader's and
-     the grader with photos', so they look the same. A level's word is
-     scoreLevelText's and its figure formatScoreLevel's (shared/constants.js).
+     the grader with photos', so they look the same.
      opts: order (levelOrderFor), level (whole, 0 for none), mod, mixed
      (competencies that disagree: the lowest, outlined, no + or −), action,
      attrs (the data attributes every button carries; ids are ours). */
   // html-safe: levels are numbers, words constants, attrs ours
   // "PRF", and "PRF +" on the chosen level: what the grader's track reads.
   function _levelCode(lv: number, mod: number): string {
-    return levelCode(lv) + (mod ? ' ' + scoreModSuffix(mod) : '');
+    return codeRead(lv) + (mod ? ' ' + scoreModSuffix(mod) : '');
   }
 
   function levelButtonsHTML(opts: McLevelOpts): string {

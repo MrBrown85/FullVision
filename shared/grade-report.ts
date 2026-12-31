@@ -20,7 +20,6 @@
    width and the columns are filled by those heights (packColumns); a
    card never splits, except a rubric taller than a whole column, which
    splits between its criterion rows (splitRows). */
-import './calc.ts';
 
 export const GradeReport = (function () {
   'use strict';

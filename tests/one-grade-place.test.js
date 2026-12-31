@@ -31,8 +31,8 @@ describe('grade math is in one place', () => {
     ],
     [
       'one more name in a file that is listed',
-      withImport('door/categoryShare.ts', "import { formatLevel } from '../shared/calc.ts';"),
-      'door/categoryShare.ts takes formatLevel from shared/calc.ts',
+      withImport('door/ledger.ts', "import { formatLevel } from '../shared/calc.ts';"),
+      'door/ledger.ts takes formatLevel from shared/calc.ts',
     ],
     [
       'one more name off the window',
@@ -42,7 +42,7 @@ describe('grade math is in one place', () => {
     [
       'a name passed on by another file',
       {
-        ...withLine('door/categoryShare.ts', 'export { formatShare };'),
+        ...withLine('door/categoryShare.ts', "export { formatShare } from '../shared/calc.ts';"),
         ...withImport(
           'features/dashboard/model/grid.ts',
           "import { formatShare } from '../../../door/categoryShare.ts';",

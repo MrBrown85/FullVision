@@ -28,7 +28,6 @@ const ctx = { console };
 ctx.window = ctx;
 vm.createContext(ctx);
 for (const f of [
-  'shared/report-scores.ts',
   'shared/comment-source.ts',
   'shared/comment-bank.js',
   'shared/comment-realiser.ts',
@@ -36,7 +35,6 @@ for (const f of [
   'shared/comment-bank-habits.ts',
   'shared/work-habits.ts',
   'shared/comment-skill-words.ts',
-  'shared/comment-today.ts',
   'shared/comment-bank-engine.ts',
 ])
   vm.runInContext(appSource(resolve(f)), ctx, { filename: f }); // a module's text without its import and export words
