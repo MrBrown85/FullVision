@@ -42,36 +42,30 @@ function valueOf({ scoring }: Listed, given: readonly Held[], isOnRows: boolean)
 const isOnRow = ({ criterion, competency }: Held): boolean => Boolean(criterion ?? competency);
 const wholeLevel = (given: readonly Held[]) => whole(given.find(each => each.part === 'level' && !isOnRow(each))?.put);
 
+const tagsShown = ({ competencies }: Listed, given: readonly Held[]): Reply =>
+  entriesOf(
+    competencies.map(id => {
+      const own = given.filter(({ competency }) => competency === id);
+      return [id, entryOf(own, false)] as const;
+    }),
+  );
+/** Kept under the row each was first copied from. */
+const rowsShown = (rubric: Rubric | null, given: readonly Held[]): Reply =>
+  entriesOf(
+    (rubric?.rows ?? []).map(({ id, origin }) => {
+      const own = given.filter(({ criterion }) => criterion === origin);
+      return [id, entryOf(own, true)] as const;
+    }),
+  );
+
 /** Null: nothing to show. */
 export function gradeShown(work: Listed, rubric: Rubric | null, given: readonly Held[]): Reply | null {
   const isByCompetency = !rubric && work.scoring === 'levels';
-  const tags = isByCompetency
-    ? work.competencies.map(
-        id =>
-          [
-            id,
-            entryOf(
-              given.filter(({ competency }) => competency === id),
-              false,
-            ),
-          ] as const,
-      )
-    : [];
-  const rows = (rubric?.rows ?? []).map(
-    ({ id, origin }) =>
-      [
-        id,
-        entryOf(
-          given.filter(({ criterion }) => criterion === origin),
-          true,
-        ),
-      ] as const,
-  );
+  const [byTag, byRow] = [isByCompetency ? tagsShown(work, given) : {}, rowsShown(rubric, given)];
   const ticked = given.flatMap(({ part, checkbox }) => (part === 'tick' && checkbox ? [checkbox] : []));
   const boxes = (rubric?.rows ?? []).flatMap(row => row.boxes).filter(({ origin }) => ticked.includes(origin));
   const checks = boxes.map(({ id }) => text(id)).sort();
   const comment = putIn(given, 'comment') ?? null;
-  const [byTag, byRow] = [entriesOf(tags), entriesOf(rows)];
   // One level for the whole work counts only while it is about no competency (keysOf, ../grades/graded-class.ts), and no row
   // or competency from before has a level.
   const isAboutSome = isByCompetency && work.competencies.length > 0;
