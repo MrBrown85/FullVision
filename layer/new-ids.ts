@@ -1,6 +1,6 @@
 // New ids for what a backup holds, so nothing is written over a class the teacher still has.
 import type { Json } from './change.ts';
-import { madeFirst } from './grades/for-class.ts';
+import { madeFirst } from './grades/set-up.ts';
 import { list, text } from './reads.ts';
 import { slotId } from './slot.ts';
 

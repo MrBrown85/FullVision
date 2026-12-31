@@ -12,11 +12,12 @@ type Cell =
   | { readonly kind: 'none' }
   | { readonly kind: 'missing' | 'excused' }
   | { readonly kind: 'complete' | 'incomplete' }
-  /** `outOf`: the student's own total, when it isn't the piece's. */
+  /** `outOf`: the student's own total, when it isn't the piece's. `percent`: of the total they have. Null: it has none. */
   | {
       readonly kind: 'points';
       readonly points: number;
       readonly outOf: number | null;
+      readonly percent: number | null;
       readonly level: Level;
       readonly text: string;
     }
@@ -37,8 +38,10 @@ export function givenOn(grades: Pick<Grades, 'of' | 'mark'>, student: StudentId,
   if (piece.scoring === 'reading') return { kind: 'none' };
   if (piece.scoring === 'complete' && score !== null) return { kind: score ? 'complete' : 'incomplete' };
   if (piece.scoring === 'points' && score !== null) {
-    const level = levelOfPoints(score, outOfFor(piece, marked), of.scale);
-    return { kind: 'points', points: score, outOf: ownOutOf, level, text: pointsText(score) };
+    const possible = outOfFor(piece, marked);
+    const level = levelOfPoints(score, possible, of.scale);
+    const percent = possible > 0 ? (score / possible) * 100 : null;
+    return { kind: 'points', points: score, outOf: ownOutOf, percent, level, text: pointsText(score) };
   }
   const value = levelGiven(piece, marked, of.scale) ?? 0;
   const points = pointsGiven(piece, marked, of.scale);

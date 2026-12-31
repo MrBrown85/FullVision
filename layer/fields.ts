@@ -56,17 +56,10 @@ import {
   words,
 } from './reads.ts';
 import type { Put } from './reads.ts';
+import { GRADING_FIELDS } from './grading-fields.ts';
 import { NOTE_FIELDS } from './note-fields.ts';
 import { REPORT_FIELDS } from './report-fields.ts';
 import { WORK_FIELDS } from './work-fields.ts';
-
-/** One reporting term. Days are YYYY-MM-DD. */
-interface Term {
-  readonly number: number;
-  readonly name: string;
-  readonly starts: string;
-  readonly ends: string;
-}
 
 /** One of a rubric's own levels, the lowest first. `k` is its place, 1 to 6; `sign`: 1 for +, -1 for −. */
 interface OwnLevel {
@@ -144,40 +137,19 @@ function quiz(put: Put) {
   );
 }
 
-const terms = (put: Put): readonly Term[] | null =>
-  Array.isArray(put)
-    ? put.filter(isFields).map(term => ({
-        number: number(term.number),
-        name: text(term.name),
-        starts: text(term.starts),
-        ends: text(term.ends),
-      }))
-    : null;
-
 export const FIELDS = {
   class: {
+    ...GRADING_FIELDS,
     name: text,
-    grade: words,
     block: words,
     description: words,
     lateWork: words,
     colour: words,
-    timeZone: (put: Put) => text(put) || 'America/Vancouver',
     isArchived: isOn,
     courses: list,
     /** The teacher's own, to tag an observation with. */
     tags: list,
-    terms,
-    gradingStyle: oneOf('proficiency', 'letter', 'both'),
-    method: oneOf('average', 'median', 'mostRecent', 'highest', 'mode', 'decayingAvg'),
-    decay: amount,
-    recentLimit: amount,
     levelOrder: oneOf('desc', 'asc'),
-    foldersAsOne: isOnUnlessOff,
-    coursesEqual: isOn,
-    scale: whole,
-    typeWeights: whole,
-    roundPercent: choice,
     studentPage: isOn,
     /** Null: never chosen, so a grade shows as soon as it is saved. */
     returns: (put: Put) => (put === 'on_return' || put === 'on_save' ? put : null),
