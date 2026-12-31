@@ -8,44 +8,53 @@ struct StudentCardView: View {
   let student: Rules.PhoneCard
   let model: StudentsModel
   let open: (Stop) -> Void
-  /// Room for the top bar, when the cards run up under it.
-  var top: CGFloat = 0
+  @Environment(\.dynamicTypeSize) private var size
+  @State private var hasMore = false
 
   var body: some View {
-    Screen {
-      Card {
-        VStack(alignment: .leading, spacing: 14) {
-          Button {
-            open(.everyone)
-          } label: {
-            who
-          }.buttonStyle(.plain)
-          if let level = student.standing { levelLine(level) }
-          Beside {
-            Button {
-              UserDefaults.standard.set(student.id.rawValue, forKey: "td-observe-for")
-              UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
-            } label: {
-              Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
-            }
-            .buttonStyle(.bordered).tint(.paleButton)
-            Button {
-              open(.profile(student.id))
-            } label: {
-              Text("Profile").frame(maxWidth: .infinity, minHeight: 28)
-            }
-            .buttonStyle(.borderedProminent)
-          }
-          .fontWeight(.semibold)
-          .controlSize(.large)
-        }
+    ScrollView {
+      VStack(alignment: .leading, spacing: 0) {
+        Button {
+          open(.everyone)
+        } label: {
+          who
+        }.buttonStyle(NamePress())
+        if let level = student.standing { levelLine(level).padding(.top, 14) }
+        actions.padding(.top, 16)
+        if !student.toGrade.isEmpty { ToGradeBox(student: student, open: open).padding(.top, 14) }
+        if !student.drafts.isEmpty { ToReturnBox(student: student, model: model).padding(.top, 10) }
+        if !student.results.isEmpty { work.padding(.top, 12) }
       }
-      if !student.toGrade.isEmpty { ToGradeBox(student: student, open: open) }
-      if !student.drafts.isEmpty { ToReturnBox(student: student, model: model) }
-      if !student.results.isEmpty { work }
+      .padding(16)
     }
-    .safeAreaPadding(.top, 12 + top)
-    .contentMargins(.bottom, 80, for: .scrollContent)
+    .scrollIndicators(.hidden)
+    .scrollBounceBehavior(.basedOnSize)
+    .onScrollGeometryChange(for: Bool.self) {
+      $0.contentSize.height - $0.contentOffset.y - $0.containerSize.height > 4
+    } action: {
+      hasMore = $1
+    }
+    .overlay(alignment: .bottom) { if hasMore { MoreBelow() } }
+  }
+
+  private var actions: some View {
+    Beside {
+      Button {
+        UserDefaults.standard.set(student.id.rawValue, forKey: "td-observe-for")
+        UserDefaults.standard.set("observe", forKey: "td-mobile-tab")
+      } label: {
+        Text("+ Observe").frame(maxWidth: .infinity, minHeight: 28)
+      }
+      .buttonStyle(.borderedProminent)
+      Button {
+        open(.profile(student.id))
+      } label: {
+        Text("Profile").frame(minHeight: 28)
+      }
+      .buttonStyle(.bordered).tint(.paleButton)
+    }
+    .fontWeight(.semibold)
+    .controlSize(.large)
   }
 
   private var who: some View {
@@ -57,7 +66,10 @@ struct StudentCardView: View {
       }
       Image(systemName: "chevron.up.chevron.down").foregroundStyle(Color.quietMark).accessibilityHidden(true)
     }
-    .frame(minHeight: 44)
+    .padding(6)
+    .padding(.trailing, 8)
+    .frame(minHeight: 56)
+    .background(Color.inset, in: .rect(cornerRadius: 14))
     .contentShape(.rect)
     .accessibilityElement(children: .combine)
     .accessibilityLabel("\(student.name), All Students")
@@ -65,31 +77,38 @@ struct StudentCardView: View {
   }
 
   private func levelLine(_ level: Rules.PhoneStanding) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
+    // One under the other at the largest text sizes, so the word never breaks.
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .bottom))
+    return layout {
       Text(level.word).font(.largeTitle.bold()).foregroundStyle(LevelLook(Int(level.level)).text)
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .frame(maxWidth: .infinity, alignment: .leading)
       if level.bars > 0 { LevelBars(bars: Int(level.bars), level: Int(level.level)) }
     }
     .accessibilityElement(children: .combine)
   }
 
   private var work: some View {
-    Card(padding: 0) {
+    VStack(spacing: 0) {
       ForEach(student.results) { piece in
+        Divider()
         Button {
           open(.grade(piece.id, student.id))
         } label: {
           HStack(spacing: 12) {
             Text(piece.title).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
             Spacer(minLength: 8)
-            LevelPill(text: piece.text, level: Int(piece.level))
+            Text(piece.text).fontWeight(.semibold).foregroundStyle(LevelLook(Int(piece.level)).text)
             Chevron()
           }
-          .padding(.horizontal, 16).padding(.vertical, 10).frame(minHeight: 52).contentShape(.rect)
+          .padding(.vertical, 10).frame(minHeight: 50).contentShape(.rect)
         }
         .buttonStyle(CellPress())
-        Divider().padding(.leading, 16)
       }
       if Int(student.resultCount) > student.results.count {
+        Divider()
         Button {
           open(.profile(student.id))
         } label: {
@@ -98,11 +117,34 @@ struct StudentCardView: View {
             Spacer()
             Chevron()
           }
-          .padding(.horizontal, 16).frame(minHeight: 52).contentShape(.rect)
+          .frame(minHeight: 50).contentShape(.rect)
         }
         .buttonStyle(CellPress())
       }
     }
+  }
+}
+
+/// A card whose list runs past its bottom says so, until it is scrolled to the end.
+private struct MoreBelow: View {
+  var body: some View {
+    Text("More Below ↓")
+      .font(.caption.weight(.semibold))
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)  // a cue, and VoiceOver skips it: larger, it covers the list
+      .foregroundStyle(Color.ink2)
+      // Clear of the edge that shows when this card is behind another.
+      .padding(.bottom, 14)
+      .frame(maxWidth: .infinity, minHeight: 56, alignment: .bottom)
+      .background(LinearGradient(colors: [.white.opacity(0), .white, .white], startPoint: .top, endPoint: .bottom))
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+  }
+}
+
+/// The name row darkens under the finger.
+private struct NamePress: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.brightness(configuration.isPressed ? -0.07 : 0)
   }
 }
 
@@ -113,6 +155,25 @@ enum Stop: Hashable {
   case everyone
 }
 
+/// A grey box on the card, under a small heading.
+private struct Inset<Content: View>: View {
+  let title: String
+  @ViewBuilder let content: Content
+
+  init(_ title: String, @ViewBuilder content: () -> Content) { (self.title, self.content) = (title, content()) }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(title).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink2)
+        .padding(.horizontal, 12).padding(.top, 10)
+        .accessibilityAddTraits(.isHeader)
+      content
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Color.page, in: .rect(cornerRadius: 12))
+  }
+}
+
 /// Work that came in or is not in, with Grade or Add Work on each piece (teacher-mobile/grade-photos.ts, studentListHtml).
 struct ToGradeBox: View {
   let student: Rules.PhoneCard
@@ -120,8 +181,7 @@ struct ToGradeBox: View {
   @State private var adding: Rules.PhoneToGrade?
 
   var body: some View {
-    Card(padding: 0) {
-      CardTitle("To Grade").padding(.horizontal, 16).padding(.top, 14)
+    Inset("To Grade") {
       ForEach(student.toGrade) { row in
         Beside {
           VStack(alignment: .leading, spacing: 2) {
@@ -139,7 +199,7 @@ struct ToGradeBox: View {
           }
           .modifier(RowAction())
         }
-        .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56)
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 56)
         .accessibilityElement(children: .contain)
       }
     }
@@ -155,8 +215,7 @@ struct ToReturnBox: View {
   @State private var asking: (id: Door.AssessmentId, ask: Rules.PhoneReturn)?
 
   var body: some View {
-    Card(padding: 0) {
-      CardTitle("To Return").padding(.horizontal, 16).padding(.top, 14)
+    Inset("To Return") {
       ForEach(student.drafts) { draft in
         Beside {
           VStack(alignment: .leading, spacing: 2) {
@@ -172,7 +231,7 @@ struct ToReturnBox: View {
             .modifier(RowAction())
             .accessibilityLabel("Return, \(draft.title)")
         }
-        .padding(.horizontal, 16).padding(.vertical, 8).frame(minHeight: 56)
+        .padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 56)
       }
     }
     .alert(asking?.ask.question ?? "", isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil } })) {

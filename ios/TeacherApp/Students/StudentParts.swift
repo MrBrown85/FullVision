@@ -62,16 +62,25 @@ struct DesignationBadges: View {
   }
 }
 
-/// The four bars up to a level.
+/// Four bars, each taller than the last, up to a level. The one they are at has a line round it.
 struct LevelBars: View {
   let bars: Int, level: Int
+  private static let heights: [CGFloat] = [16, 26, 38, 50]
 
   var body: some View {
-    HStack(spacing: 4) {
+    HStack(alignment: .bottom, spacing: 5) {
       ForEach(1...4, id: \.self) { step in
-        Capsule().fill(step <= bars ? LevelLook(level).line : Color.hairline).frame(height: 6)
+        RoundedRectangle(cornerRadius: 4)
+          .fill(step <= bars ? LevelLook(level).text : Color.inset)
+          .frame(width: 24, height: Self.heights[step - 1])
+          .overlay {
+            if step == bars {
+              RoundedRectangle(cornerRadius: 6.5).stroke(LevelLook(level).text, lineWidth: 1.5).padding(-2.75)
+            }
+          }
       }
     }
+    .padding([.top, .trailing], 3)
     .accessibilityHidden(true)
   }
 }
@@ -131,6 +140,8 @@ struct Words: View {
 }
 
 extension Color {
+  /// A row or a bar set into a white card (--surface-2).
+  static let inset = Color(hex: 0xE5E5EA)
   /// The blue of a pale button's words: Apple's own tint on its pale fill passes the contrast audit only just.
   static let paleButton = Color(hex: 0x00509E)
 }
