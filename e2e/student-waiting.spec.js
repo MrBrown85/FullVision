@@ -38,6 +38,12 @@ test('a photo handed in with no internet is sent once', async ({ page }) => {
     const status = fn.world.phoneUpload(request.url(), bytes, request.headers()['content-type']);
     return route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: '{}' });
   });
+  // Playwright can't read a Blob that WebKit sends: it goes up as its bytes.
+  await page.addInitScript(() => {
+    const { fetch } = window;
+    window.fetch = async (url, init) =>
+      fetch(url, init?.body instanceof Blob ? { ...init, body: await init.body.arrayBuffer() } : init);
+  });
   await signIn(page);
   await page.getByRole('button', { name: 'Coming Up 1' }).click();
   const piece = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
