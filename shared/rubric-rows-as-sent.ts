@@ -255,11 +255,14 @@ function readBack(recs: PendingRubricRec[]): Promise<void> {
       const rubric = (canonical || []).find(r => r && r.id === recs[0]._serverRubricId);
       const sentRows: SentCriterion[] | undefined = Array.isArray(recs[0].sent) ? recs[0].sent : undefined;
       const pairs = rubric ? rubricRowsAsSent(sentRows, rubric.criteria) : null;
-      const onDevice = [getRubrics(cid), _readCopy('rubrics', cid, [])];
+      const saved = _readCopy('rubrics', cid, null);
+      const onDevice = [getRubrics(cid), saved || []];
       recs.forEach(rec => {
         const row = newRowAsSent(sentRows, pairs, rec as NewRowRecord);
-        // On the device under its local id, or already under the server's (a class read from the server since).
-        const there = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        // On the device under its local id, or already under the server's (a class read from the server since). The new
+        // app opens no copy of the old classes (door/todaysWaiting.ts): with none to look in, what waits on the row goes.
+        const isHere = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        const there = isHere || !saved;
         if (!there) {
           _unregisterPendingCreate(rec);
           releaseRubricSaves(rec, row ? row.id : null);

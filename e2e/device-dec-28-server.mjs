@@ -3,20 +3,23 @@
 import { randomUUID } from 'node:crypto';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-/** What names a thing the server must have already. A picture's own id is made on the device. */
-const NAMES_A_THING = /^p_(?!picture_id)(?:\w+_)?ids?$/;
+/** What names a thing the server must have already. A picture's own id is made on the device, and a Core Competency's is a word. */
+const NAMES_A_THING = /^p_(?!picture_id|core_id)(?:\w+_)?ids?$/;
 
 /** Every string anywhere in it. */
 const wordsIn = value =>
   typeof value === 'string' ? [value] : value && typeof value === 'object' ? Object.values(value).flatMap(wordsIn) : [];
 
-/** `theirs`: whether the server had this id by Dec 28. `localIds`: the names this device gave to what it made. */
-export function oldTables({ theirs, localIds }) {
+/** `theirs`: whether the server had this id by Dec 28. `localIds`: the names this device gave to what it made. `categories`:
+    what a class has for them there. */
+export function oldTables({ theirs, localIds, categories }) {
   /** What arrived, in order: { name, sent, answer }. */
   const arrived = [];
   /** What was turned down, and why. */
   const refused = [];
   const files = new Map();
+  /** Each file that was sent over one already there. */
+  const again = [];
   const made = new Set();
   const rubrics = new Map();
   const create = () => {
@@ -149,9 +152,11 @@ export function oldTables({ theirs, localIds }) {
     arrived,
     refused,
     files,
+    again,
     /** A read, or a save the way its tables take it. */
     answer(name, sent) {
       if (rows[name]) return { json: rows[name]() };
+      if (name === 'list_categories') return { json: categories(sent.p_course_id) };
       if (/^(?:get|list|bootstrap)_/.test(name)) return { json: null };
       const why = refusal(sent);
       if (why) {
@@ -165,6 +170,7 @@ export function oldTables({ theirs, localIds }) {
     },
     /** A file, as the storage takes it: once, and never over another. */
     file(path, bytes) {
+      if (files.has(path)) again.push(path);
       if (files.has(path)) return { status: 409, json: { statusCode: '409', message: 'The resource already exists' } };
       files.set(path, bytes);
       return { json: { Key: path, Id: randomUUID() } };

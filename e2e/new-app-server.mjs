@@ -38,8 +38,8 @@ export async function newAppServer(secondRelease) {
   /** release: 1 or 2. is: 'up', 'down', 'silent' or 'broken'. supabase: what stands in for it, given a request's last
       part and what it sent: { status, json }, null to cut it off, or a promise that never comes. files: the same for a
       file sent up, given where it goes and its bytes. A real server, as in Playwright's Safari `route` hears nothing a
-      page with a service worker asks for. */
-  const state = { release: 1, is: 'up', supabase: null, files: null };
+      page with a service worker asks for. folder: the build that release 1 is. */
+  const state = { release: 1, is: 'up', supabase: null, files: null, folder: resolve('dist-app') };
   const server = createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://localhost');
     if (state.is === 'down') return void req.socket.destroy();
@@ -53,15 +53,16 @@ export async function newAppServer(secondRelease) {
       if (!answer) return void req.socket.destroy();
       return void send(answer.status ?? 200, 'application/json', JSON.stringify(answer.json));
     }
-    const file = /^\/storage\/v1\/object\/(.+)/.exec(pathname)?.[1];
-    if (state.files && file && req.method === 'POST') {
-      const answer = await state.files(decodeURIComponent(file), await bytesIn(req));
+    const upload = /^\/storage\/v1\/object\/(.+)/.exec(pathname)?.[1];
+    if (state.files && upload && req.method === 'POST') {
+      const answer = await state.files(decodeURIComponent(upload), await bytesIn(req));
       return void send(answer.status ?? 200, 'application/json', JSON.stringify(answer.json));
     }
     if (state.is === 'broken') return void send(503, 'text/html', 'Site not available');
-    const folder = state.release === 2 ? secondRelease : resolve('dist-app');
-    const body = await readFile(join(folder, pathname)).catch(() => null);
-    if (body) return void send(200, KINDS[extname(pathname)] ?? 'application/octet-stream', body);
+    const folder = state.release === 2 ? secondRelease : state.folder;
+    const file = pathname.endsWith('/') ? `${pathname}index.html` : pathname;
+    const body = await readFile(join(folder, file)).catch(() => null);
+    if (body) return void send(200, KINDS[extname(file)] ?? 'application/octet-stream', body);
     if (pathname.startsWith('/assets/')) return void send(404, 'text/html', 'gone');
     send(200, 'text/html', await readFile(join(folder, 'app/index.html')));
   });

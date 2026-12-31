@@ -85,13 +85,6 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       console.warn('Pending-cid replay saveAssessments failed', e);
     }
   }
-  if (userEdits.scores) {
-    try {
-      saveScores(canonicalId, userEdits.scores);
-    } catch (e) {
-      console.warn('Pending-cid replay saveScores failed', e);
-    }
-  }
   if (userEdits.statuses) {
     try {
       saveAssignmentStatuses(canonicalId, userEdits.statuses);
@@ -125,6 +118,14 @@ export function _moveCourseDataLocalToCanonical(localId: string, canonicalId: st
       saveLearningMap(canonicalId, userEdits.learningMaps);
     } catch (e) {
       console.warn('Pending-cid replay saveLearningMap failed', e);
+    }
+  }
+  // After the rubrics and the map: a mark on a row or a standard nothing has asked the server to make yet is not sent.
+  if (userEdits.scores) {
+    try {
+      saveScores(canonicalId, userEdits.scores);
+    } catch (e) {
+      console.warn('Pending-cid replay saveScores failed', e);
     }
   }
   // courseConfigs is captured (and cleared) by step 1 like every other keyed
