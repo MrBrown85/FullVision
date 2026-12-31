@@ -45,10 +45,6 @@ export const worthOf = (question: Asked): number => (isByLevel(question) ? 0 : q
 export const droppedPoints = (questions: readonly Asked[]): number =>
   total(questions.filter(({ forEveryone }) => forEveryone === 'dropped').map(worthOf));
 
-/** A quiz's total, less what is dropped, unless that is all of it. */
-export const totalLess = (all: number, dropped: number): number =>
-  dropped > 0 && dropped < all ? onPaper(all - dropped) : all;
-
 /** Points a teacher gives an answer: the nearest half, and no more than the question is worth. */
 export const pointsToGive = (points: number, worth: number): number => clamp(Math.round(points * 2) / 2, 0, worth);
 
