@@ -20,6 +20,7 @@ public struct LoadingScreen: View {
     }
     .padding(24)
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(opensApp ? Color.page : .clear)
     .opacity(opensApp || shown ? 1 : 0)
     .animation(.easeOut(duration: 0.2), value: shown)
     .task {
@@ -76,6 +77,7 @@ private struct LoadingLogo: View {
 private struct TurningLine: View {
   let lines: [String]
   @State private var at: Int
+  @State private var gone = false
 
   init(lines: [String]) {
     self.lines = lines
@@ -83,16 +85,19 @@ private struct TurningLine: View {
   }
 
   var body: some View {
-    ZStack {
-      Text(lines[at]).id(at).transition(.opacity)
-    }
-    .font(.subheadline.weight(.medium))
-    .foregroundStyle(Color.ink2)
-    .multilineTextAlignment(.center)
-    .task {
-      while (try? await Task.sleep(for: .seconds(2.2))) != nil {
-        withAnimation(.easeInOut(duration: 0.4)) { at = (at + 1) % lines.count }
+    Text(lines[at])
+      .font(.subheadline.weight(.medium))
+      .foregroundStyle(Color.ink2)
+      .multilineTextAlignment(.center)
+      .opacity(gone ? 0 : 1)
+      .animation(.easeInOut(duration: 0.2), value: gone)
+      .task {
+        while (try? await Task.sleep(for: .seconds(2))) != nil {
+          gone = true
+          try? await Task.sleep(for: .milliseconds(200))
+          at = (at + 1) % lines.count
+          gone = false
+        }
       }
-    }
   }
 }
