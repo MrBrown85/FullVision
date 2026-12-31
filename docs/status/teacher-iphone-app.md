@@ -6,7 +6,7 @@ A Swift app beside the phone page (`teacher-mobile/`), not in place of it. Stage
 
 1. **Grade math is the web's own,** run on the phone in Apple's JavaScript engine. It is never written again in Swift (`docs/decisions/2026-12-19-teacher-app-grade-math.md`).
 2. **The web's whole data layer runs on the phone** (`docs/decisions/2026-12-19-teacher-app-web-data-layer.md`). Swift draws the screens and supplies storage, the network and sign-in. A screen reads and saves only through it.
-3. **An installed app keeps working when the server changes.** A teacher's iPhone keeps the app it has until they update. So a call the app uses only gains optional arguments with defaults, and its answer only new fields. Anything else is a new call beside the old one, which stays until no app in use calls it. `tests/teacher-app-contract.test.js` holds the server to this.
+3. **An installed app keeps working when the server changes.** A teacher's iPhone keeps the app it has until they update. So a call the app uses only gains optional arguments with defaults, and its answer only new fields. Anything else is a new call beside the old one, which stays until no app in use calls it. `tests/teacher-app-contract.test.js` holds only the old tables' calls to this. **Not built:** the same check for `exchange` and `my_classes`, which the app now uses.
 4. **Scope:** the phone page's features first. A desktop feature comes later, one at a time, when Colin asks.
 5. **iOS 26 and later.** Apple only: Android teachers use the phone page.
 6. **Two apps, one set of shared parts** in `ios/FullVisionKit`. The students' app's tests must still pass after a change there.
@@ -16,7 +16,7 @@ A Swift app beside the phone page (`teacher-mobile/`), not in place of it. Stage
 
 ## Stage 7: Outside the App
 
-Face ID to open the app, off until turned on. Handoff: each screen says where it is, so the Mac offers fullvision.ca at the same place. New Observation from Control Center, the Lock Screen, the Action Button and Siri ("Observe Cece in FullVision"). A class's pages going up, and Return N, as Live Activities. A handful of help tips, each shown once: they run against "no grey helper text", so no more than that.
+Face ID to open the app, off until turned on. Handoff: each screen says where it is, so the Mac offers fullvision.ca at the same place. New Observation from Control Center, the Lock Screen, the Action Button and Siri ("Observe Cece in FullVision"). A class's pages going up, and Return N, as Live Activities. Uploads that carry on with the app closed. A handful of help tips, each shown once: they run against "no grey helper text", so no more than that.
 
 **Widgets,** drawn from what the app last read and kept in its App Group: To Grade (the count, or the three assessments with the most waiting), Not Observed This Week (a tap opens Sweep on them) and Groups Asking.
 
@@ -26,7 +26,7 @@ Face ID to open the app, off until turned on. Handoff: each screen says where it
 
 What the web has: `badge-push` works out each teacher's To Grade every 2 minutes and sends a count and nothing else. The app keeps that rule. A push carries only an id and a kind. The phone then asks the server for the words with the teacher's own session, so no name passes through Apple. One it can't read shows "New work in FullVision".
 
-Each notice has its own switch, all on: Work Handed In (one an assessment, gathered over 10 minutes), Revision Sent, Short Answers to Assess, Groups Asking, A Question on Feedback. The app has no hours of its own: the iPhone's Focus and Do Not Disturb decide. The web page gets the count alone.
+Each notice has its own switch, all on: Work Handed In (one an assessment, gathered over 10 minutes), Revision Sent, Short Answers to Assess, Groups Asking, A Question on Feedback. A tap opens the screen it is about. The app has no hours of its own: the iPhone's Focus and Do Not Disturb decide. The web page gets the count alone.
 
 **Done when** a student hands in on the web and the locked phone shows it.
 
@@ -69,7 +69,7 @@ node scripts/feature-inventory.mjs --teacher --swift ios/TeacherApp
 
 It prints every server call the phone reaches and every label and sentence each screen shows, marking what the Swift app at `--swift` already names. Until that folder exists, every line is still to do.
 
-This list is the iPhone's screens, and the iPad and Mac get their own (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`); no hiding or blurring names or grades anywhere; grade math runs `shared/calc.ts` on the phone (Colin, Dec 19).
+This list is the iPhone's screens, and the iPad and Mac get their own (`docs/decisions/2026-12-20-one-teacher-app-iphone-ipad-mac.md`); no hiding or blurring names or grades anywhere; grade math is the web's own (`layer/grades/`), run on the phone (Colin, Dec 19). A `teacher/` file named below is in git history.
 
 **Since December 29 2026** the live site runs on a new data layer and new tables. The app does too, with nothing to set (`scripts/build-teacher-pack.mjs`; `tests/phone-new-layer.test.js`). What an app from before then had yet to send goes to the old tables (`tests/phone-update.test.js`), is counted there, and is entered again by hand (`ios/README.md`, On a Real iPhone). The sync dot can stay red until Sign Out though nothing is lost: when a student flag or an assessment edit was refused and then saved again, and when a mark was sent while the phone was full. The server calls and `shared/` files named below are the old layer's.
 
@@ -87,12 +87,12 @@ This list is the iPhone's screens, and the iPad and Mac get their own (`docs/dec
 - [x] **Sign-in kept in the Keychain.** Supabase Auth's session, not a card. Reuse: `StudentApp/Server/SessionStore.swift`. The app opens only once the sign-in and the store can both be read (`TeacherApp/Frame/AppStart.swift`): behind the lock it waits, and a store that won't open shows one screen with Try Again and writes nothing (`docs/decisions/2026-12-29-iphone-store-that-wont-open.md`). To check on a real iPhone, which alone can lock: with App Icon Count on, leave it locked for some hours with a change waiting, then open it.
 - [x] **The offline queue.** Every save kept until the server has it, one `p_idempotency_key` on every try, the time of each change, local ids re-keyed (CLAUDE.md rules 5–7). Web: `shared/offline-queue.ts`, `shared/outbox-*.ts`, `shared/photo-queue.ts`. Reuse: `StudentApp/Server/Outbox.swift`. The web's own, in the engine. Photos and files wait in the app's own store (`ios/TeacherKit/Sources/TeacherKit/Engine/Store+Files.swift`), which it gives `shared/photo-queue.ts` in place of IndexedDB. A screen hands the data layer a picture with `Engine.file` and shows one with `Engine.picture`.
 - [x] **The class copy, opened offline.** Web: `shared/data.ts`, `shared/class-copies*.ts`. RPCs: `get_class_bundle`, `get_gradebook`, `get_observations`, `list_course_student_profiles`, `list_course_grade_returns`, `list_course_submissions_since`, `list_course_feedback`, `list_course_recordings`, `list_assessment_markup`, `list_course_core_self_assessments`, `list_course_goal_dates`. Reuse: `StudentApp/Model/LastPages.swift`, `StudentApp/Model/Session+Background.swift`. The web's own, in the engine.
-- [x] **Grade math.** Every level, average and summary from `shared/calc.ts`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
+- [x] **Grade math.** Every level, average and summary from `layer/grades/`. In JavaScriptCore on the phone (Colin, Dec 19), the copy built with the app; from Stage 9, the current copy fetched from fullvision.ca and checked against the golden grades. Reuse: new.
 - [x] **Demo Mode.** Made from `shared/seed-data.js` by a test. Reuse: `StudentApp/Server/DemoServer.swift` (the pattern). The web's own, in the engine.
 - [x] **The contract's test on the web.** `tests/teacher-app-contract.test.js` fails a web pull request that breaks a call the app uses (What Holds, 3). Reuse: new.
 - [ ] **The version check** (Stage 9). `fullvision.ca/teacher-app.json`; below its minimum, Update FullVision and nothing else, unsent saves kept. Reuse: new.
 - [x] **Crash reports,** scrubbed as the web's (`shared/sentry-init.js`, `tests/sentry-scrub.test.js`). Reuse: new.
-- [x] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets, Apple's audit in each screen's UI test. Reuse: the students' app's labels (the pattern).
+- [x] **Accessibility.** VoiceOver labels, the largest text sizes, Reduce Motion, 44-point targets. The UI tests don't run Apple's accessibility audit (Colin, Dec 19: it failed on GitHub's machines and not on ours). Reuse: the students' app's labels (the pattern).
 - [x] **Shared parts in `ios/FullVisionKit`,** moved from the students' app in one go in Stage 1, the students' tests still passing, so Stages 2 to 6 can be built side by side. Reuse: what each line below names. Moved: the look, cards, buttons, the Keychain, the document camera; marks and the marked page, photos made ready to send, the readers of handouts and PDFs, the word processor, the kinds of kept file, playing a recording and writing out its words, the rubric cards, the bulletin's bubble. A line below that still names a `StudentApp/` file names a pattern to read, not code to share: quizzes, groups, answers, the queue and Demo Mode there are built on the students' own server calls, and the teacher's come from the web's data layer.
 - [x] **The look.** Colours, cards, buttons. Reuse: `FullVisionKit/Design/Look.swift`, `Parts.swift`, `Controls.swift`.
 

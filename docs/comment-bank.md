@@ -2,6 +2,8 @@
 
 Where the words in Generate and Browse come from, how to change them, and the rules they are written and reviewed to.
 
+The wording for each competency is in the course sets, below. The rest of the bank, the school's adapted codes included, is in `data/comment-bank/`, which `scripts/build-comment-bank.mjs` builds into `shared/comment-bank.js`.
+
 ## Course Sets
 
 Every curricular competency's wording comes from its **course set**: the courses whose Ministry wording asks for the same thing. The 773 skill groups are split into 1,777 sets. Each set has, for each grade band (`all`, or `8-9` and `10-12`), a phrase, next steps at four levels, two strength sentences, three next-step sentences and an at-home line: 11,159 sentences in all, as `scripts/check-course-sets.mjs` counts them. Generate drafts from the student's own competency's set first. Browse offers the set sentences under the student's competencies.
@@ -55,7 +57,7 @@ Write the file a group at a time, so work is never lost.
 - **Plain, warm and specific.** Sentence case, one idea a sentence, 20 words or fewer. Nothing stylized or AI-sounding ("delve", "showcase", "journey", "foster"). No "is able to", no comparison with the class, no exclamation marks. Never the name "Kai".
 - **Canadian spelling:** colour, behaviour, centre, modelled; "practise" the verb, "practice" the noun; "program". The Ministry's own -ize spellings stay.
 - **"Indigenous"** except in official names. Oral knowledge from Elders is never framed as something to doubt.
-- **Sensitive topics:** nothing asks a family to probe or judge, and home lines stay gentle and optional.
+- **Sensitive topics** (health, abuse, substance use, identity, bullying, residential schools, genocide, historical wrongs), marked `sensitive` or not: nothing asks a family to probe or judge, and home lines stay gentle and optional.
 - **Slots:** `{He}` `{he}` `{His}` `{his}` `{him}` `{himself}`. A present-tense verb after `{He}` or `{he}` is written `[s-form|plain]`: `{He} [weighs|weigh]`.
 
 ## Reviewing a Batch

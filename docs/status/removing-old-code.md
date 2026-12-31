@@ -11,8 +11,8 @@ Since December 29 2026 no live screen reads or saves a class through the old dat
 These go with it. None is worth doing to the old layer alone, except where a date is given:
 
 - **The outbox** (`shared/outbox-*.ts`; `docs/decisions/2026-12-10-outbox-in-indexeddb.md`). From January 12 2027 the import of the old localStorage value can go (`shared/outbox-old.ts`). While the outbox stays: an entry is sent only once the store says this tab's claim on it was applied, and anything that reads the outbox at start-up waits for `v2Queue.ready()`.
-- **The saved class copies** (`shared/class-copies*.ts`; `docs/decisions/2026-12-14-class-copies-in-indexeddb.md`). The copy is a cache: one that is wrong, missing or unreadable is thrown away and the class downloaded again. The localStorage backend for its 14 parts goes, with one sweep of the old keys.
-- **The send-ups of data only a device held:** `sendUp`, `noSendUp`, `_courseRowNeverUpdated`, `_sendUpCurriculumTags`, the `fv-sent-up:` notes, the `has` notes in `shared/storage-kinds.ts` with `PLAIN_CLASS_COPIES`, and the items set aside as `gb-core-self-held-` and `gb-goal-dates-held-`. The daily count of what devices still hold must have been zero for 30 days first.
+- **The saved class copies** (`shared/class-copies*.ts`; `docs/decisions/2026-12-14-class-copies-in-indexeddb.md`). The copy is a cache: one that is wrong, missing or unreadable is thrown away and the class downloaded again. The localStorage backend for its 14 parts goes after the send-ups do, with one sweep of the old keys.
+- **The send-ups of data only a device held:** `sendUp`, `noSendUp`, `_courseRowNeverUpdated`, `_sendUpCurriculumTags`, the `fv-sent-up:` notes, the `has` notes in `shared/storage-kinds.ts` with `PLAIN_CLASS_COPIES`, the items set aside as `gb-core-self-held-` and `gb-goal-dates-held-`, the term rating send (`shared/term-ratings-load-send.ts`), the report layout kept when the server's is empty, and the first sends in `shared/student-records-sync.ts`. Two things first: 30 days since the last of them was released, and a daily count of what devices still hold (`shared/device-only-held.ts`) at zero for 30 days. **The count is not right yet:** A3 still counts saved Incomplete Evidence choices, F counts Undo Last Marking until that moves, and a student withdrawn before reaching the server is not counted.
 - **The old class load:** `get_gradebook`'s path in `shared/data-class-loading.ts`, with `_classBundleEnabled` and `_cacheFirstEnabled`.
 - **What the old app left saved on each device,** names included, once nothing is waiting there.
 
@@ -61,7 +61,7 @@ Every app file is type-checked, and strict mode is at 0 errors. `shared/data.ts`
 **The rules for a cut:**
 
 1. A type-check pull request changes no running code, and a tool proves it: `scripts/split/same-program.mjs --prove origin/main`.
-2. A cut is its own pull request, made and proved by script: `scripts/split/cut-module.mjs --prove origin/main`. Nothing is retyped. A declaration gains `export` if another file needs it, and that is all.
+2. A cut is its own pull request, made and proved by script: `scripts/split/cut-module.mjs --prove origin/main` (how to run it is at the top of the script). Start the title with `Split:`, or CI doesn't run the proof. Nothing is retyped. A declaration gains `export` if another file needs it, and that is all.
 3. The order parts move in is the order they load in. A new file imports only from files that moved before it, never from the file it left. `node scripts/split/load-order.mjs` and `tests/load-order.test.js` hold it.
 4. Names with a getter and setter are never imported. They are read and set by their bare name.
 5. Bridge lines, type declarations and size limits move with their names, and every import of a moved name points at the new file.
@@ -72,4 +72,4 @@ Every app file is type-checked, and strict mode is at 0 errors. `shared/data.ts`
 ## Also Open
 
 - `claude/missing-counts-as` (built November 30, no pull request, its migration not applied) changes files that have been typed and renamed since. Merging it means keeping their types.
-- Flaky, each seen once on GitHub: `e2e/audio-engine.spec.js:273` and `e2e/grader-recording.spec.js:256`.
+- Flaky, seen once on GitHub: `e2e/audio-engine.spec.js:273`.
