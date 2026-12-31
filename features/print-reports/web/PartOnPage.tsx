@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { saysIe } from '../model/beforePrinting.ts';
 import { LABELS } from '../model/labels.ts';
 import type { PartKey } from '../model/partList.ts';
 import { CommentFrame } from './CommentOnPage.tsx';
@@ -14,7 +15,7 @@ export const PartOnPage: FrameOfPart = ({ part, isFirst, children }) => {
   const { comments, student } = onPage;
   const isComment = part.kind === 'comment';
   return (
-    <Frame onPage={onPage} of={part.key} isFirst={isFirst}>
+    <Frame onPage={onPage} of={part.key} isFirst={isFirst} tip={saysIe(part) ? LABELS.ieInFull : undefined}>
       {isComment && isFirst ? (
         <CommentFrame comments={comments} student={student}>
           {children}
@@ -30,6 +31,7 @@ function Frame(props: {
   readonly onPage: OnPage;
   readonly of: PartKey;
   readonly isFirst: boolean;
+  readonly tip: string | undefined;
   readonly children: ReactNode;
 }) {
   const { onPage, of, isFirst } = props;
@@ -41,6 +43,7 @@ function Frame(props: {
       data-frame
       role="group"
       aria-label={name}
+      title={props.tip}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Tab stops at each part, so Delete can hide it
       tabIndex={isFirst ? 0 : -1}
       onKeyDown={event => {

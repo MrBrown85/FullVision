@@ -1,4 +1,5 @@
 import type { Shown } from '../../../data-api/grades.ts';
+import { inFull } from '../../../ui/inFull.ts';
 import css from './Grade.module.css';
 
 /** A grade beside a name: a line for each one the class shows, or the level's word under it. */
@@ -19,7 +20,7 @@ export function Grade(props: {
   return (
     <span className={css['grade']} data-large={isLarge}>
       {grades.map(({ text, level }) => (
-        <span key={text} data-level={level} title={text}>
+        <span key={text} data-level={level} title={[text, inFull(text)].filter(Boolean).join(' · ')}>
           {text}
         </span>
       ))}

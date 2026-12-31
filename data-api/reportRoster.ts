@@ -6,6 +6,7 @@ import { readToday } from './classObservations.ts';
 import { asOfReport } from './commentFacts.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import './layer.ts';
+import { courseHasEnded, readAsOfTerm } from '../shared/calc.ts';
 import { ReportScores } from '../shared/report-scores.ts';
 import type { RosterBadge, RosterOrder } from './roster.ts';
 import { badgesOf, readRosterOrder } from './roster.ts';
@@ -36,3 +37,11 @@ export const readReportEnd = (classId: ClassId, report: number) => {
   const term = readTerms(classId).find(({ number, ends }) => number === report && ends);
   return term ?? null;
 };
+
+const readFirst = kept(
+  (classId: ClassId, report: string, _today: string): boolean =>
+    readAsOfTerm(classId, report, () => courseHasEnded(classId)) && !courseHasEnded(classId),
+);
+/** Whether the course is over on this report and not yet in the Gradebook: under 50% is F on the one and IE in the other. */
+export const readEndsFirst = (classId: ClassId, report: number): boolean =>
+  readFirst(classId, String(report), readToday(classId));

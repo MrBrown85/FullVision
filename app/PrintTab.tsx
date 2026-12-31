@@ -4,6 +4,7 @@ import { badgeOf } from '../features/print-reports/model/fit.ts';
 import type { Picks } from '../features/print-reports/model/picking.ts';
 import { PrintBar } from '../features/print-reports/web/PrintBar.tsx';
 import { PrintReports } from '../features/print-reports/web/PrintReports.tsx';
+import type { Comments } from '../features/print-reports/web/useComments.ts';
 import { useComments } from '../features/print-reports/web/useComments.ts';
 import { usePrint } from '../features/print-reports/web/usePrint.tsx';
 import type { PrintReportsPage } from '../features/print-reports/web/usePrintReports.ts';
@@ -27,10 +28,7 @@ export function PrintTab(props: {
   const { page } = printing;
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const { isHidden, setIsHidden } = useHidden(page);
-  const step = (by: 1 | -1) => {
-    const to = by > 0 ? page.next : page.previous;
-    if (to) comments.before(() => page.show(to));
-  };
+  const step = (by: 1 | -1) => goTo(by > 0 ? page.next : page.previous, page, comments);
   useClosing(isPanelOpen, () => setIsPanelOpen(false));
   const bar = (
     <PrintBar
@@ -59,10 +57,15 @@ export function PrintTab(props: {
         onHide={() => setIsHidden(!isHidden)}
         onStep={step}
         onView={page.setView}
+        onWrite={onWrite}
       />
       {printing.boxes}
     </Reporting>
   );
+}
+
+function goTo(id: StudentId | null, page: PrintReportsPage, comments: Comments): void {
+  if (id) comments.before(() => page.show(id));
 }
 
 function usePicks(classId: ClassId): { readonly picks: Picks; readonly pick: (picks: Picks) => void } {
@@ -92,7 +95,7 @@ function useHidden(page: PrintReportsPage) {
 
 /** Marks the class list: whose report is on screen, and who has something to see to. */
 function useClassList(
-  { classId, filled, shown, view, picks }: PrintReportsPage,
+  { classId, filled, hear, shown, view, picks }: PrintReportsPage,
   isListHidden: boolean,
   setIsListHidden: (isHidden: boolean) => void,
 ): void {
@@ -109,8 +112,15 @@ function useClassList(
   );
   useTellList(
     useMemo(
-      () => ({ classId, shown: id, badges, isListHidden, showList: () => setIsListHidden(false) }),
-      [classId, id, badges, isListHidden, setIsListHidden],
+      () => ({
+        classId,
+        shown: id,
+        badges,
+        waiting: hear.needsApproval,
+        isListHidden,
+        showList: () => setIsListHidden(false),
+      }),
+      [classId, id, badges, hear, isListHidden, setIsListHidden],
     ),
   );
 }
