@@ -32,15 +32,16 @@ do $guard$ begin
                       and md5(p.prosrc) in ('2560cdd0cc7612b03cf580c158b39c85', '6ce79e900b3c7f9215b3489198bd852c')) then
         raise exception 'fv.land_change is not the one expected, so nothing changed'; end if;
     if to_regprocedure('fv.mark_return_follow(fv.change)') is not null and not exists (
-        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'b4279bfec62703a64d0d990744f28fc5') then
+        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = '8038e600f3f8699d13e5be51d423a31e') then
         raise exception 'another fv.mark_return_follow is there, so nothing changed'; end if;
 end $guard$;
 
 -- Work given a rubric: the levels on its competencies go on the rubric's rows (layer/assessments.ts), and what a student was
--- given goes there with them, or it would leave their page. Nothing is returned: every row they get says what they already
--- have on one of its competencies, and stands because this change (or the one it undoes or redoes) wrote it, not a newer one.
--- Anything else not returned leaves the whole mark as it was. So it is still the same grade, returned the same day, and not
--- Updated. Undone, it goes back.
+-- given goes there with them, or it would leave their page. Nothing is returned, and nothing they have is changed. A row is only
+-- added where they have none, with what they already have on the first of its competencies that has a level, as the save itself
+-- carries it, and only while it stands because this change (or the one it redoes) wrote it. An Undo takes it off again once the
+-- row is off the work. Anything else that differs leaves the whole mark as it was. So it is the same grade, returned the same
+-- day, and not Updated.
 create or replace function fv.mark_return_follow(p_change fv.change) returns void
 language sql set search_path = '' as $$
     with recursive undone(id, undoes) as (
@@ -68,13 +69,24 @@ language sql set search_path = '' as $$
                           (select t, false from jsonb_array_elements(g.given) t
                            except select t, false from jsonb_array_elements(n.copy) t)) d(t, is_new)
             where not coalesce(n.rows ? ((t->>'part') || (t->>'criterion')), false)
-               or not exists (select 1 from jsonb_array_elements(g.given) had
-                               where had->>'part' = t->>'part' and had->'put' = t->'put' and had ? 'competency'
-                                 and (not is_new or exists (
-                                     select 1 from fv.criterion r
-                                      where r.rubric_id = n.rubric_id and r.gone_at is null
-                                        and coalesce(r.copy_of, r.id)::text = t->>'criterion'
-                                        and (had->>'competency')::uuid = any (r.competencies)))))
+               or not case when is_new then
+                      not exists (select 1 from jsonb_array_elements(g.given) had
+                                   where had->>'part' = t->>'part' and had->>'criterion' = t->>'criterion')
+                      and exists (select 1 from fv.criterion r, jsonb_array_elements(g.given) had
+                                   where r.rubric_id = n.rubric_id and r.gone_at is null
+                                     and coalesce(r.copy_of, r.id)::text = t->>'criterion'
+                                     and had->>'part' = t->>'part' and had->'put' = t->'put'
+                                     and had->>'competency' = (
+                                         select x.id::text from unnest(r.competencies) with ordinality x(id, place)
+                                          where exists (select 1 from jsonb_array_elements(g.given) l
+                                                         where l->>'part' = 'level' and l->>'competency' = x.id::text)
+                                          order by x.place limit 1))
+                      else p_change.undoes is not null
+                      and exists (select 1 from jsonb_array_elements(g.given) had
+                                   where had->>'part' = t->>'part' and had->'put' = t->'put' and had ? 'competency')
+                      and not exists (select 1 from fv.criterion r
+                                       where r.rubric_id = n.rubric_id and r.gone_at is null
+                                         and coalesce(r.copy_of, r.id)::text = t->>'criterion') end)
 $$;
 
 create or replace function fv.land_change(p_class uuid, p_device uuid, p_sent jsonb, p_may_edit boolean) returns jsonb

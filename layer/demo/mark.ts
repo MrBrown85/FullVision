@@ -138,30 +138,29 @@ export class DemoMark {
     return stood?.number === number && changes.includes(stood.changeId);
   }
 
-  /** What the student has goes with a level put on a rubric's rows, where each says what they already have on one of the
-      row's competencies, stands because one of `wroteIt` put it there, and nothing else waits for a Return (database/functions/mark-return.sql). */
-  followRows(
-    wroteIt: readonly string[],
-    by: Landed,
-    isAbout: (criterion: string, competency: string) => boolean,
-  ): void {
+  /** What the student has goes with a level put on a rubric's rows (fv.mark_return_follow, database/functions/mark-return.sql).
+      `wroteIt`: the change and those it undoes or redoes. `about`: a row's competencies, or null when it is off the work. */
+  followRows(wroteIt: readonly string[], by: Landed, about: (criterion: string) => readonly string[] | null): void {
     const given = this.#given?.returned.given;
     const copy = this.#copy();
     if (!this.#given || !given || !copy.length) return;
+    const has = (part: Held['part'], competency: string | undefined, put: Json): boolean =>
+      given.some(each => each.part === part && each.competency === competency && isSame(put, each.put));
+    const mayAdd = ({ part, criterion = '', put }: Held): boolean => {
+      const first = about(criterion)?.find(id => given.some(each => each.part === 'level' && each.competency === id));
+      const isThere = given.some(each => each.part === part && each.criterion === criterion);
+      return !isThere && first !== undefined && has(part, first, put);
+    };
+    const mayDrop = ({ part, criterion = '', put }: Held): boolean =>
+      by.undoes !== undefined &&
+      about(criterion) === null &&
+      given.some(({ competency }) => competency !== undefined && has(part, competency, put));
     const lacks = (held: Held, all: readonly Held[]): boolean => !all.some(each => isAlike([each], [held]));
-    const isTheirs = (held: Held, isNew: boolean): boolean =>
-      held.criterion !== undefined &&
-      this.#isBy(partKey(held), wroteIt, by) &&
-      given.some(
-        ({ part, competency, put }) =>
-          competency !== undefined &&
-          part === held.part &&
-          isSame(put, held.put) &&
-          (!isNew || isAbout(held.criterion ?? '', competency)),
-      );
+    const isOurs = (held: Held): boolean => held.criterion !== undefined && this.#isBy(partKey(held), wroteIt, by);
     const [added, dropped] = [copy.filter(held => lacks(held, given)), given.filter(held => lacks(held, copy))];
     if (!added.length && !dropped.length) return;
-    if (!added.every(held => isTheirs(held, true)) || !dropped.every(held => isTheirs(held, false))) return;
+    if (!added.every(held => isOurs(held) && mayAdd(held))) return;
+    if (!dropped.every(held => isOurs(held) && mayDrop(held))) return;
     this.#given = { ...this.#given, returned: { ...this.#given.returned, given: copy }, number: by.number };
   }
 

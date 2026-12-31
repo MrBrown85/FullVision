@@ -8,7 +8,7 @@ do $guard$ begin
                       and md5(p.prosrc) in ('2560cdd0cc7612b03cf580c158b39c85', '6ce79e900b3c7f9215b3489198bd852c')) then
         raise exception 'fv.land_change is not the one expected, so nothing changed'; end if;
     if to_regprocedure('fv.mark_return_follow(fv.change)') is not null and not exists (
-        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = 'b4279bfec62703a64d0d990744f28fc5') then
+        select 1 from pg_proc p where p.oid = to_regprocedure('fv.mark_return_follow(fv.change)') and md5(p.prosrc) = '8038e600f3f8699d13e5be51d423a31e') then
         raise exception 'another fv.mark_return_follow is there, so nothing changed'; end if;
 end $guard$;
 

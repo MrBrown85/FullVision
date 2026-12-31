@@ -10,7 +10,7 @@ interface Done {
   readonly marks: ReadonlyMap<string, { readonly work: string; readonly mark: DemoMark }>;
 }
 
-const isIn = (all: Json, id: string): boolean => Array.isArray(all) && all.includes(id);
+const idsIn = (all: Json): readonly string[] => (Array.isArray(all) ? all.map(String) : []);
 
 /** Remembers which work each change gave another rubric, for its Undo. */
 export function followingRows(): (done: Done) => void {
@@ -27,9 +27,10 @@ export function followingRows(): (done: Done) => void {
         .find(({ id }) => id === work)
         ?.put('rubric');
       const about = rows('criterion').filter(({ put }) => put('rubric') === rubric && put('here') === true);
-      mark.followRows(chain, landed, (criterion, competency) =>
-        about.some(({ id, put }) => (put('copyOf') ?? id) === criterion && isIn(put('competencies'), competency)),
-      );
+      mark.followRows(chain, landed, criterion => {
+        const row = about.find(({ id, put }) => (put('copyOf') ?? id) === criterion);
+        return row ? idsIn(row.put('competencies')) : null;
+      });
     }
   };
 }

@@ -302,27 +302,38 @@ test('work given a rubric on one device gives out nothing done on another that i
   assert.ok(markOf(cal).returned.takenBackAt);
 });
 
-test('a rubric save that lands late, or is undone and redone, gives and takes nothing drafted on a row since', async () => {
-  const { ada, ben, competency, method } = mine;
-  const { id, put, markOf } = await returnedTalk([[ada, 3], [ben, 3]]); // prettier-ignore
+/** The same Talk on two competencies, each row of its rubric about both: each student's levels on them, all returned. */
+async function talkOnTwo(levels) {
+  const { competency, method } = mine;
+  const talk = await returnedTalk(levels.map(([student, first]) => [student, first]));
+  const { id, put, markOf } = talk;
   const other = randomUUID();
   laptop.app.add(mine.id, editsOf('competency', other, { here: true, name: 'Plan' }));
   laptop.work.set(mine.id, id, { competencies: [competency, other] });
   const rows = laptop.lab().rows.map(row => ({ ...row, competencies: [competency, other] }));
   laptop.rubrics.save(mine.id, { ...laptop.lab(), rows });
-  laptop.app.add(mine.id, [ada, ben].map(student => ({ ...put(student, 4), competency: other }))); // prettier-ignore
-  laptop.returns.give(mine.id, id, [ada, ben]);
+  const seconds = levels.map(([student, , second]) => ({ ...put(student, second), competency: other }));
+  laptop.app.add(mine.id, seconds);
+  const students = levels.map(([student]) => student);
+  laptop.returns.give(mine.id, id, students);
   await laptop.app.send();
   await phone.app.send();
+  const onRow = (student, level) => ({ ...put(student, level), competency: undefined, criterion: method });
+  /** The level each student has on the first row. */
+  const onMethod = () =>
+    students.map(student => markOf(student).returned.given.find(each => each.criterion === method)?.put.level ?? null);
+  return { ...talk, onRow, onMethod };
+}
+
+test('a rubric save that lands late, or is undone and redone, gives and takes nothing drafted on a row since', async () => {
+  const { ada, ben } = mine;
+  const { id, onRow, onMethod } = await talkOnTwo([[ada, 3, 4], [ben, 3, 4]]); // prettier-ignore
   // The laptop's waits with no internet, and the phone's comes after it and is in first.
   const late = laptop.work.set(mine.id, id, { rubric: mine.rubric });
   phone.work.set(mine.id, id, { rubric: mine.rubric });
   await phone.app.send();
-  const row = { work: id, criterion: method, part: 'level' };
-  phone.app.add(mine.id, [{ ...row, student: ada, put: { level: 4, sign: 0 } }, { ...row, student: ben, put: null }]); // prettier-ignore
+  phone.app.add(mine.id, [onRow(ada, 4), { ...onRow(ben, 4), put: null }]);
   await phone.app.send();
-  const onMethod = () =>
-    [ada, ben].map(student => markOf(student).returned.given.find(each => each.criterion === method)?.put.level);
   await laptop.app.send();
   assert.deepEqual(onMethod(), [3, 3]);
   const undone = laptop.app.undo(late);
@@ -331,6 +342,32 @@ test('a rubric save that lands late, or is undone and redone, gives and takes no
   laptop.app.undo(undone);
   await laptop.app.send();
   assert.deepEqual(onMethod(), [3, 3]);
+});
+
+test('a rubric save made with no internet gives no level from a draft, though a student has that level on the row’s other competency', async () => {
+  const { ada } = mine;
+  const { id, put, onMethod } = await talkOnTwo([[ada, 2, 4]]);
+  laptop.app.add(mine.id, [put(ada, 4)]);
+  laptop.work.set(mine.id, id, { rubric: mine.rubric });
+  phone.app.add(mine.id, [put(ada, 3)]);
+  phone.returns.give(mine.id, id, [ada]);
+  await phone.app.send();
+  await laptop.app.send();
+  assert.deepEqual(onMethod(), [null]);
+});
+
+test('a rubric given again on another device, later, changes no row a student has', async () => {
+  const { ada, ben } = mine;
+  const { id, put, onRow, onMethod } = await talkOnTwo([[ada, 3, 4], [ben, 2, 4]]); // prettier-ignore
+  phone.work.set(mine.id, id, { rubric: mine.rubric });
+  phone.app.add(mine.id, [onRow(ada, 4)]);
+  phone.returns.give(mine.id, id, [ada]);
+  phone.app.add(mine.id, [put(ben, 3)]);
+  await phone.app.send();
+  laptop.app.add(mine.id, [put(ben, 4)]);
+  laptop.work.set(mine.id, id, { rubric: mine.rubric });
+  await laptop.app.send();
+  assert.deepEqual(onMethod(), [4, 2]);
 });
 
 test('a row set back to the group gives its mark to a member with none, but not to one who is Missing; differing marks stay, each apart; Undo takes it all back', async () => {
