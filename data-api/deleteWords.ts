@@ -1,5 +1,4 @@
-// What deleting an assessment asks first, and what is said after, on every page that offers it. Today's words
-// (teacher/recently-deleted-ui.ts).
+// What deleting an assessment asks first, and what is said after, on every page that offers it. Today's words.
 import { kept } from './changes.ts';
 import { readAssignments } from './classAssignments.ts';
 import type { AssessmentId, ClassId } from './ids.ts';

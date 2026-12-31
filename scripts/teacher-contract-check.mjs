@@ -1,5 +1,5 @@
-// The rules that hold the server to the teacher app's calls (docs/plans/swift-teacher-app-plan.md, Decided First,
-// point 3). An installed iPhone app keeps calling what it called the day it was built, so a call may only gain
+// The rules that hold the server to the teacher app's calls. An installed iPhone app keeps calling what it called the
+// day it was built, so a call may only gain
 // optional arguments and new fields in its answer. `problems` is a pure function so the test can prove it.
 
 const WHY =

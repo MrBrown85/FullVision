@@ -1,6 +1,6 @@
 /**
  * Grade: a class average by rubric row and by competency in Class Results is the Gradebook's Class Average for that row,
- * whoever is Missing. Missing is 0% in a Letter class (docs/decisions/2026-12-18-class-averages-in-percent.md, 2 and 3)
+ * whoever is Missing. Missing is 0% in a Letter class (docs/decisions/topics/grades.md, 2 and 3)
  * and no evidence of a level in a Both class (docs/DECISIONS.md, "Class Averages and statuses" 7). Worked by hand: 4, 3
  * and 2 count as 100%, 80% and 60%.
  */

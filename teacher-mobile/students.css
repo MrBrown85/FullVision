@@ -1,6 +1,6 @@
 /* students.css — the Students card and a student's profile on the phone
-   (docs/status/phone-new-look.md, L5 and L6; the boards "Tweak Students"
-   and "Profile New"). The markup is student-card.js and student-detail.js.
+   (the boards "Tweak Students"
+   and "Profile New"). The markup is student-card.ts and student-detail.ts.
    Colours and sizes are the tokens in shared/styles.css. */
 
 /* ═══════════════════════════════════════════════════════════════
@@ -291,7 +291,7 @@
 /* ═══════════════════════════════════════════════════════════════
    THE PROFILE: the student's own words first
    ═══════════════════════════════════════════════════════════════ */
-/* The bar names the student once the page has scrolled (components.js fades
+/* The bar names the student once the page has scrolled (components.ts fades
    its title in); the way back is the chevron alone. */
 .m-sp-screen .m-nav-bar-back span {
   position: absolute;

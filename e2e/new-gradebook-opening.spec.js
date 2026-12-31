@@ -1,5 +1,5 @@
 // Opening the rebuilt Gradebook (features/gradebook/), and its Class Average. Each test names the lines of
-// docs/plans/gradebook-parity.md it holds.
+// gradebook-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { NEW_APP } from './new-app.js';

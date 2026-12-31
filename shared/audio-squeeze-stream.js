@@ -1,5 +1,5 @@
 // @ts-check
-/* The sound on its way to the encoder (docs/plans/audio-submissions-plan.md, slice A12), pure and unit tested
+/* The sound on its way to the encoder, pure and unit tested
    (tests/audio-squeeze-pcm.test.js):
 
    Framer      cuts the stream into 960-sample (20 ms) frames; the last is filled with silence.

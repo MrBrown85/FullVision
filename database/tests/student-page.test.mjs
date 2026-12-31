@@ -1,5 +1,6 @@
 // Who can see what: a student's page, through the page's own server. The new database only: Demo Mode's student page has its
-// own class. The rules are from docs/plans/student-page-build-plan.md, docs/DECISIONS.md ("Is This You?", five wrong tries, a
+// own class. The rules are from docs/decisions/topics/student-page.md, docs/DECISIONS.md ("Is This You?", five wrong
+// tries, a
 // Draft is never seen) and student_submit's functions in migrations/.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -189,7 +190,7 @@ test('Return waits for a mark turned down before it, so the student never gets t
 });
 
 test('work scored another way after it was returned shows what the teacher sees, and the first score once it is changed back', async () => {
-  // docs/decisions/2026-12-29-scores-when-the-scoring-changes.md
+  // docs/decisions/topics/grades.md
   const page = await openPage(mine, mine.ada, BORN);
   const cell = { student: mine.ada, work: mine.quiz };
   const read = async () => {

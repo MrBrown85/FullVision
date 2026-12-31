@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 // scripts/split/same-program.mjs — proves a type-check pull request changed no
-// running code (docs/status/type-check-the-rest.md, "Rules for Every
-// Pull Request Here", rules 1 and 3).
+// running code.
 //
 //   node scripts/split/same-program.mjs --prove origin/main [--head <commit>] [--list]
-//   node scripts/split/same-program.mjs --compare before.js after.js
+//   node scripts/split/same-program.mjs --compare before.ts after.js
 //
 // --prove proves a commit: HEAD, or --head. Each file that differs between
 // where the commit left the ref (`git merge-base <ref> <commit>`) and the

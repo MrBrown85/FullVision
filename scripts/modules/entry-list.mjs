@@ -17,7 +17,7 @@ const TRAILER = "document.documentElement.setAttribute('data-fv-entry-ran', '');
 /** Whether `text` is a list the entry generator wrote: its second line is the generator's mark, and every other line
     is blank, a `//` comment, an `import './….js';` line (a relative path, nothing else on the line) or the entry's last
     statement. scripts/size-limits.mjs leaves such a file out of the line limit: it holds no code of its own, one line
-    per file its page runs (docs/decisions/2026-12-15-generated-entries-no-line-limit.md). */
+    per file its page runs (docs/decisions/topics/how-we-build.md). */
 export function isGeneratedList(text) {
   const lines = text.split(LINES);
   if (lines[1] !== GENERATED_MARK) return false;

@@ -1,6 +1,6 @@
 /**
  * What the pages' Undo does when something else has happened to the marks since: nothing at all, or only what is still to be
- * taken back (docs/decisions/2026-12-29-undo-after-something-changed.md). And a press that changed nothing has no Undo of
+ * taken back (docs/decisions/topics/assignments-and-grader.md). And a press that changed nothing has no Undo of
  * its own, which would take back the press before it.
  */
 import { beforeAll, expect, it } from 'vitest';

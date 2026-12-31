@@ -1,23 +1,22 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-trim.js — silence trimmed for you (artboard 42; docs/plans/audio-submissions-plan.md,
-   slice A3). After a take, Listen Back takes off the quiet at its start and
+/* rec-trim.ts — silence trimmed for you (artboard 42). After a take, Listen Back takes off the quiet at its start and
    end that AudioPeaks reported (`lead`, `tail`), says how much in "Trimmed 0:04
    of Silence" with Undo, plays what is left, and saves it as a trim (kept
    ranges, like any edit) when the part is kept. The sound itself is never cut:
    Undo, or Edit a Part afterwards, brings it back. A take recovered after a
-   call is not trimmed unasked (s/rec-flow.js marks it `trimOff`).
+   call is not trimmed unasked (s/rec-flow.ts marks it `trimOff`).
 
    The decision is RecEditMath.silence; this file is where it shows, plays and
-   is saved. Hooks: s/rec-listen.js asks `html`, s/rec-actions.js asks `keepOf`,
-   s/rec-flow.js calls `apply` once a part is up. */
+   is saved. Hooks: s/rec-listen.ts asks `html`, s/rec-actions.ts asks `keepOf`,
+   s/rec-flow.ts calls `apply` once a part is up. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
 import type { RecTake, RecPending } from './rec-flow.ts';
 export const RecTrim = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
+  let S: StudentPageState | null = null;
 
   /** What would be trimmed from a take, or null: { keep, gone }.*/
   function of(take: RecTake | RecPending | null) {
@@ -27,19 +26,19 @@ export const RecTrim = (function () {
 
   /** The kept ranges of a take as it will be played and saved.*/
   function keepOf(take: RecTake) {
-    var t = of(take);
+    const t = of(take);
     return t ? t.keep : [[0, take.ms]];
   }
 
   /** The length of a take as it will be kept.*/
   function lengthOf(take: RecTake) {
-    var t = of(take);
+    const t = of(take);
     return t ? Math.max(0, take.ms - t.gone) : take.ms;
   }
 
   /** The notice under the voice note.*/
   function html(R: RecScreen) {
-    var t = of(R.take);
+    const t = of(R.take);
     if (!t) return '';
     return (
       '<div class="sp-rec-trimmed" role="status"><span class="sp-rec-trimmed-ic">' +
@@ -57,7 +56,7 @@ export const RecTrim = (function () {
    * A part has just gone up: its trim is saved. Resolves with the part either way.
    **/
   function apply(aid: string, take: RecTake, part: RecPart) {
-    var t = of(take);
+    const t = of(take);
     if (!t) return Promise.resolve(part);
     return window.RecData.updatePart(aid, part.id, { keep: t.keep }).then(
       () => part,
@@ -68,7 +67,7 @@ export const RecTrim = (function () {
   StudentPage.addScreens({
     file: 'rec-trim',
     click: function (act: string) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (act !== 'rec-trim-undo' || !R || !R.take) return;
       window.RecPlay.stop();
       (R.take as RecTake).trimOff = true;

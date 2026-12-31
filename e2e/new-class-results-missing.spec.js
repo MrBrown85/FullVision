@@ -1,5 +1,5 @@
 // Grade: in a Letter class, Class Results' Average on each row is the Gradebook's Class Average for it, with a student
-// Missing (docs/decisions/2026-12-18-class-averages-in-percent.md, 2 and 3). tests/class-results-missing.test.js has the
+// Missing (docs/decisions/topics/grades.md, 2 and 3). tests/class-results-missing.test.js has the
 // answers worked by hand. In Demo Mode.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';

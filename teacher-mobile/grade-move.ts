@@ -19,27 +19,27 @@ import { showStudentPiece } from './grade-work.ts';
 
 const MC = window.MComponents;
 
-var RETURN_SLIDE_MS = 500;
+const RETURN_SLIDE_MS = 500;
 /* Return and Next: the grade on screen is returned (a group's, to every
        member still graded with it, held seven seconds for Undo,
-       grade-look.js) and the next card comes up. One tap: the card names who
+       grade-look.ts) and the next card comes up. One tap: the card names who
        it is and shows the grade. On the last card, Return and Finish, and
        All Caught Up. */
 export function returnAndNext() {
-  var cid = Grading._swiperCid as string;
+  const cid = Grading._swiperCid as string;
   if (!cid || !_holdsGrades(cid)) return;
   // A second tap while the next card slides in returns nothing: a grade
   // is returned only once its card is on screen.
   if (Grading._returnSliding) return;
-  var a = pieceAt(cid, Grading._swiperAid);
+  const a = pieceAt(cid, Grading._swiperAid);
   if (!a) return;
-  var units = _swiperUnits(cid, a);
-  var unit = units[Grading._currentIdx];
+  const units = _swiperUnits(cid, a);
+  const unit = units[Grading._currentIdx];
   if (!unit) return;
   _saveTyped(cid, unit.st.id);
-  var ids = _cardReturnIds(unit);
-  var classId = toClassId(cid);
-  var aid = a.id;
+  const ids = _cardReturnIds(unit);
+  const classId = toClassId(cid);
+  const aid = a.id;
   if (!draftsAmong(classId, aid, ids).length) return _syncReturnBar();
   MGradeLook.hold(cid, aid, unit, function (late: boolean) {
     giveBack(classId, aid, ids);
@@ -51,10 +51,10 @@ export function returnAndNext() {
 /* Next Student: in a class that returns as it saves there is nothing to
        return, so the button only moves on. */
 export function nextStudent() {
-  var cid = Grading._swiperCid as string;
+  const cid = Grading._swiperCid as string;
   if (Grading._returnSliding) return;
-  var a = pieceAt(cid, Grading._swiperAid);
-  var units = a ? _swiperUnits(cid, a) : [];
+  const a = pieceAt(cid, Grading._swiperAid);
+  const units = a ? _swiperUnits(cid, a) : [];
   if (!a || !units[Grading._currentIdx]) return;
   _saveTyped(cid, units[Grading._currentIdx].st.id);
   _moveOn(cid, a, units);
@@ -62,7 +62,7 @@ export function nextStudent() {
 // On to the next card, or the student's next piece; after the last, All Caught Up.
 function _moveOn(cid: string, a: Assessment, units: PhoneGradeUnit[]) {
   if (Grading._student) {
-    var at = Grading._student.aids.indexOf(a.id);
+    const at = Grading._student.aids.indexOf(a.id);
     if (at >= 0 && at < Grading._student.aids.length - 1) return showStudentPiece(cid, Grading._student.aids[at + 1]);
     return _showCaughtUp(cid, a);
   }
@@ -78,18 +78,18 @@ function _moveOn(cid: string, a: Assessment, units: PhoneGradeUnit[]) {
        with work waiting. Undo on the held return takes the grader back. */
 
 // Each student's own grade: one of a group can have theirs back while another's waits.
-var _isBack = (cell: Cell) => standsAt(cell) === 'returned';
+const _isBack = (cell: Cell) => standsAt(cell) === 'returned';
 function _showCaughtUp(cid: string, a: Assessment) {
-  var screen = document.getElementById('m-screen-grade-swiper');
+  const screen = document.getElementById('m-screen-grade-swiper');
   if (!screen || Grading._caughtUp) return _syncReturnBar();
-  var holds = _holdsGrades(cid);
-  var isDone = holds ? _isBack : _isGraded;
-  var done = readStudents(toClassId(cid), 'lastName').filter(({ id }) => isDone(cellOf(cid, id, a.id))).length;
-  var next = [...readAssessments(toClassId(cid))]
+  const holds = _holdsGrades(cid);
+  const isDone = holds ? _isBack : _isGraded;
+  const done = readStudents(toClassId(cid), 'lastName').filter(({ id }) => isDone(cellOf(cid, id, a.id))).length;
+  const next = [...readAssessments(toClassId(cid))]
     .sort((x, y) => y.assigned.localeCompare(x.assigned))
     .find(b => b.id !== a.id && MGradePhotos.toGradeCount(cid, b) > 0);
   Grading._caughtUp = true;
-  var tmp = document.createElement('div');
+  const tmp = document.createElement('div');
   // html-safe: MGradeLook.caughtUp escapes the titles; counts are numbers
   tmp.innerHTML = MGradeLook.caughtUp({
     done: done,
@@ -98,12 +98,12 @@ function _showCaughtUp(cid: string, a: Assessment) {
     next: next ? { id: next.id, title: next.title } : null,
   });
   screen.appendChild(tmp.firstElementChild as Node);
-  var btn = screen.querySelector('.m-grade-done button') as HTMLElement | null;
+  const btn = screen.querySelector('.m-grade-done button') as HTMLElement | null;
   if (btn) btn.focus({ preventScroll: true });
 }
 // Undo takes the grader back from All Caught Up.
 export function hideCaughtUp() {
-  var el = document.getElementById('m-grade-done');
+  const el = document.getElementById('m-grade-done');
   if (el) el.remove();
   Grading._caughtUp = false;
 }

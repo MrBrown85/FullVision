@@ -5,7 +5,7 @@
    misses. Each is matched whole, so no other label moves to a
    different skill. */
 export function withNames(pattern: RegExp, names: string[]) {
-  var whole = names.map(function (n) {
+  const whole = names.map(function (n) {
     return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   });
   return new RegExp(pattern.source + '|^(?:' + whole.join('|') + ')$', pattern.flags);

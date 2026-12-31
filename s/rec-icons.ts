@@ -1,13 +1,13 @@
 // @ts-check
-/* rec-icons.js — the line icons the editing, file, link and wide-screen parts of
-   the recording screens add to s/rec-ui.js's set (artboards 31, 10, 51, 52). The
+/* rec-icons.ts — the line icons the editing, file, link and wide-screen parts of
+   the recording screens add to s/rec-ui.ts's set (artboards 31, 10, 51, 52). The
    same drawing as RecUi.icon (24 px grid, round caps, strokes follow the text
    colour); a name RecUi already has is drawn by RecUi. */
 import { esc } from '../shared/html.ts';
 
 export const RecIcons = (function () {
   'use strict';
-  var P: Record<string, string> = {
+  const P: Record<string, string> = {
     scissors:
       '<circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4L8.1 15.9"></path><path d="M14.5 14.5L20 20"></path><path d="M8.1 8.1L12 12"></path>',
     startHere: '<path d="M7 4v16"></path><path d="M7 12h13"></path><path d="M15 7l5 5-5 5"></path>',
@@ -24,12 +24,12 @@ export const RecIcons = (function () {
     wave: '<path d="M4 10v4"></path><path d="M8 7v10"></path><path d="M12 4v16"></path><path d="M16 7v10"></path><path d="M20 10v4"></path>',
     warn: '<circle cx="12" cy="12" r="9"></circle><path d="M12 7.5v5.5"></path><path d="M12 16.5h.01"></path>',
   };
-  var DOTS =
+  const DOTS =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>';
 
   function icon(name: string, size: number, stroke: number) {
     if (!P[name]) return window.RecUi.icon(name, size, stroke);
-    var n = size || 18;
+    const n = size || 18;
     return (
       '<svg width="' +
       n +

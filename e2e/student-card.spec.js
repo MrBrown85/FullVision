@@ -3,7 +3,7 @@ import { openLearning } from './student-card-fake.js';
 import { builtFile } from '../scripts/e2e-build.mjs';
 
 /* A student card on the student page, /s/#demo-card (docs/plans/
-   student-page-build-plan.md, S0-F3), against the built site with the live
+   student-page-build-plan.md), against the built site with the live
    site's CSP: the card's code, Is This You?, then Assignments and My
    Learning's list of work, on a phone and on a Chromebook. Demo Mode builds all of it on the device: no
    request goes to the student-submit function, and a grade the teacher has

@@ -1,7 +1,7 @@
 import type { StudentPageState } from './student.ts'; // @ts-check
-/* The App Icon Count on the student page (docs/plans/badge-push-plan.md):
+/* The App Icon Count on the student page:
    everything new for the student on the home-screen icon, and its switch
-   in Settings. shared/app-badge.js puts the number on the icon; this file
+   in Settings. shared/app-badge.ts puts the number on the icon; this file
    works it out and answers the switch.
 
    The number is what the page itself shows, added up:
@@ -9,9 +9,9 @@ import type { StudentPageState } from './student.ts'; // @ts-check
      "3 to do": the server's to_do, Missing and posted work never returned
      and not Excused, which counts work just posted);
    - returned work not opened yet in the class open (the rows marked
-     data-unseen, s/app.js watches them);
+     data-unseen, s/app.ts watches them);
    - bulletins not seen yet in every class (Switch Class's "2 new",
-     s/bulletins.js).
+     s/bulletins.ts).
    The page is told only the open class's returned work; another class's
    returned work counts once that class is opened.
 
@@ -26,34 +26,34 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    The switch follows the permission: once the student has allowed
    notifications in the installed app, it is On and the number is set at
    every sign-in. Turned Off, it stays off for that session only, kept with
-   the session as Text Size is (StudentPage.iconCount, s/app.js), so Log
+   the session as Text Size is (StudentPage.iconCount, s/app.ts), so Log
    Out takes that choice with it. Demo Mode
    keeps it in memory. */
 (function () {
   'use strict';
 
-  var w = window;
-  var SP = w.StudentPage;
+  const w = window;
+  const SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
-  var S: StudentPageState | null = null; // the page's state (student.js)
-  var busy = false; // the permission is being asked
+  let S: StudentPageState | null = null; // the page's state (student.js)
+  let busy = false; // the permission is being asked
 
   /* On unless the student turned it off in this session, or null with
      nobody signed in. A new sign-in starts on: with the permission already
      given, the switch shows On and the number is set without asking again
      (AppBadge.isOn needs the permission too). */
   function kept() {
-    var set = typeof SP.iconCount === 'function' ? SP.iconCount() : null;
+    const set = typeof SP.iconCount === 'function' ? SP.iconCount() : null;
     return set === null ? null : set !== false;
   }
 
   /** Everything new, from what the page shows; null while no class is open.
    **/
   function count(state: StudentPageState) {
-    var page = state && state.page;
+    const page = state && state.page;
     if (!page) return null;
-    var n = 0;
+    let n = 0;
     (Array.isArray(page.classes) ? page.classes : []).forEach(function (c) {
       if (c && c.toDo! > 0) n += c.toDo!;
     });
@@ -61,7 +61,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
       // An Excused piece's grade is never marked New on the page, so it is not counted here either.
       if (a && a.unseen && a.status !== 'EXC') n++;
     });
-    var news = typeof SP.bulletinNews === 'function' ? SP.bulletinNews(state) : null;
+    const news = typeof SP.bulletinNews === 'function' ? SP.bulletinNews(state) : null;
     Object.keys(news || {}).forEach(function (k) {
       if (news![k] > 0) n += news![k];
     });
@@ -71,21 +71,21 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /** The number on the icon, now.
    **/
   function sync(state: StudentPageState) {
-    var AB = w.AppBadge;
+    const AB = w.AppBadge;
     if (!AB) return;
-    var on = kept();
+    const on = kept();
     if (!AB.isOn(!!on)) {
       AB.clear();
       return;
     }
-    var n = count(state);
+    const n = count(state);
     if (n != null) AB.set(n);
   }
 
-  /* What Settings draws (s/settings.js iconCountHtml), or null: not the
+  /* What Settings draws (s/settings.ts iconCountHtml), or null: not the
      installed app, or nobody signed in. */
   SP.iconCountView = function () {
-    var AB = w.AppBadge;
+    const AB = w.AppBadge;
     if (!AB || !AB.offered('student') || kept() === null) return null;
     return { on: AB.isOn(!!kept()), busy: busy, line: AB.line({}) };
   };
@@ -99,7 +99,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   /* The switch tapped. On asks the permission now, inside the tap (iPhone
      asks only then), then counts; off takes the number away. */
   function flip() {
-    var AB = w.AppBadge;
+    const AB = w.AppBadge;
     if (!AB || busy || kept() === null) return;
     if (AB.isOn(!!kept())) {
       SP.iconCount(false);

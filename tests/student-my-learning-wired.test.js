@@ -1,5 +1,5 @@
 /**
- * My Learning on a real card (S13-W1; s/student-data.ts, shared/student-view.ts),
+ * My Learning on a real card (s/student-data.ts, shared/student-view.ts),
  * from `page` as my-learning-contract.md writes it (Batch E, E9): with Show My
  * Learning on, `show_my_learning: true` and `learning` (the class's settings,
  * categories, folders and learning map, in the class bundle's shapes), and
@@ -190,7 +190,7 @@ describe('My Learning on a real card', () => {
   });
 });
 
-/* Per-student options in Demo Mode (docs/plans/per-student-options-plan.md):
+/* Per-student options in Demo Mode:
    the sample card is Cece's, st1 in the teacher's sample class sci8, and the
    page honours the teacher's options kept on this device as the server does. */
 describe('Demo Mode honours the teacher’s per-student options', () => {

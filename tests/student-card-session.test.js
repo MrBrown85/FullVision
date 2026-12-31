@@ -1,6 +1,5 @@
 /**
- * The card session's rules on a shared device (S0-W1, after PR 998's
- * review and the owner's two rulings of Nov 10):
+ * The card session's rules on a shared device (after PR 998's review and the owner's two rulings of Nov 10):
  *
  *  - any recognised card signs the last student out, a card that won't
  *    open included; a code that is no card (a slip, a typo) does not;
@@ -1000,7 +999,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     const page = await signIn(dev);
     expect(unseenRows(page)).toEqual([id(306)]);
     // Only the new result's row is marked: the rest carry no mark. Work never returned is not on My Learning, nor
-    // a comment with no grade, which stays on Assignments (docs/decisions/2026-12-03-comment-only-feedback.md).
+    // a comment with no grade, which stays on Assignments (docs/decisions/topics/assignments-and-grader.md).
     const li = title =>
       [...page.root().querySelectorAll('.sp-ml-work li')].find(
         el => el.querySelector('.sp-row-title').textContent === title,
@@ -1017,7 +1016,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     expect(seenCalls(page)).toEqual([[id(306)]]);
   });
 
-  /* The grade kept under Excused (docs/decisions/2026-12-16-student-sees-excused-score.md): shown, never marked
+  /* The grade kept under Excused (docs/decisions/topics/grades.md): shown, never marked
      New, so not on the icon either; opening its feedback tells the server, as for any returned piece. */
   it('an Excused piece with a grade: no New mark, not counted on the icon, and seen once its feedback is opened', async () => {
     const at = '2026-11-03T20:00:00+00:00';
@@ -1108,7 +1107,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
 });
 
 /* A DIBELS benchmark is a reading record, not work a student gets back
-   (Colin, Nov 9, ruling 15). Since S0-M4b the server lists the piece with
+   (Colin, Nov 9). Since S0-M4b the server lists the piece with
    no grade, reads no row for it and marks none seen. The page leaves it
    off the Assignments list, as it has since PR 965. */
 describe('a DIBELS benchmark on a student’s page', () => {

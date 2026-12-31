@@ -3,8 +3,8 @@ import StudentAPI
 import SwiftUI
 import UIKit
 
-/// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. It opens on Get Ready
-/// (docs/decisions/2026-12-04-record-get-ready.md): the microphone is open and says whether it hears the student, and
+/// Recording a part, as Voice Memos does: the clock, the level, Pause and Done. It opens on Get Ready:
+/// the microphone is open and says whether it hears the student, and
 /// Start Recording counts 3, 2, 1 before anything is kept. Done keeps the part and it starts uploading; Delete
 /// drops it. The sheet can't be swiped away while a part is being made.
 struct RecorderSheet: View {

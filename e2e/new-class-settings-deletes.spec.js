@@ -1,5 +1,5 @@
-// What Class Settings deletes, in the new web app: each asks first, and what is left is still there. What each takes from
-// the data is held by tests/class-settings-deletes.test.js. Each test names the lines of docs/plans/class-settings-parity.md.
+// What Class Settings deletes, in the new web app: each asks first, and what is left is still there.  Each test names
+// the lines of class-settings-parity.md (git tag before-lean).
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

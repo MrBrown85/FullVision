@@ -7,7 +7,7 @@ export const PhotoQueue = (function () {
   'use strict';
 
   // The types a file is kept as beside a photo's JPEG, and nothing else.
-  var FILE_TYPES: Record<string, boolean> = {
+  const FILE_TYPES: Record<string, boolean> = {
     'text/html': true,
     'text/plain': true,
     'application/epub+zip': true,
@@ -33,7 +33,7 @@ export const PhotoQueue = (function () {
   function _buffer(blob: Blob): Promise<ArrayBuffer | string | null> {
     if (blob && typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
     return new Promise(function (resolve, reject) {
-      var reader = new FileReader();
+      const reader = new FileReader();
       reader.onload = function () {
         resolve(reader.result);
       };
@@ -56,7 +56,7 @@ export const PhotoQueue = (function () {
      device rejects putAll with a QuotaExceededError. Photos are kept as
      bytes, not Blobs: Safari has lost Blobs kept in IndexedDB. */
   function indexedDbStore(name: string): PqStore {
-    var opening: Promise<IDBDatabase> | null = null;
+    let opening: Promise<IDBDatabase> | null = null;
 
     function open() {
       if (opening) return opening;
@@ -65,14 +65,14 @@ export const PhotoQueue = (function () {
           reject(new Error('This browser has nowhere to keep photos'));
           return;
         }
-        var req = indexedDB.open(name, 1);
+        const req = indexedDB.open(name, 1);
         req.onupgradeneeded = function () {
-          var db = req.result;
+          const db = req.result;
           if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'id' });
           if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
         };
         req.onsuccess = function () {
-          var db = req.result;
+          const db = req.result;
           db.onversionchange = function () {
             db.close();
             opening = null;
@@ -96,8 +96,8 @@ export const PhotoQueue = (function () {
     ): Promise<T> {
       return open().then(function (db) {
         return new Promise(function (resolve, reject) {
-          var t = db.transaction(stores, mode);
-          var out: T;
+          const t = db.transaction(stores, mode);
+          let out: T;
           t.oncomplete = function () {
             resolve(out);
           };
@@ -118,7 +118,7 @@ export const PhotoQueue = (function () {
     return {
       list: function () {
         return tx(['meta'], 'readonly', function (t: IDBTransaction, done: (rows: PqMeta[]) => void) {
-          var req = t.objectStore('meta').getAll();
+          const req = t.objectStore('meta').getAll();
           req.onsuccess = function () {
             done(req.result || []);
           };
@@ -135,7 +135,7 @@ export const PhotoQueue = (function () {
             items.forEach(function (item, i) {
               t.objectStore('meta').put(item.meta);
               // A handout file keeps its own type; a photo is a JPEG.
-              var type = item.meta && FILE_TYPES[item.meta.mime as string] ? item.meta.mime : null;
+              const type = item.meta && FILE_TYPES[item.meta.mime as string] ? item.meta.mime : null;
               t.objectStore('blobs').put(
                 type
                   ? { photo: bytes[i][0], thumb: bytes[i][1], type: type }
@@ -148,8 +148,8 @@ export const PhotoQueue = (function () {
       },
       update: function (id: string, patch: PqPatch) {
         return tx(['meta'], 'readwrite', function (t) {
-          var store = t.objectStore('meta');
-          var req = store.get(id);
+          const store = t.objectStore('meta');
+          const req = store.get(id);
           req.onsuccess = function () {
             if (req.result) store.put(applyPatch(req.result, patch));
           };
@@ -157,9 +157,9 @@ export const PhotoQueue = (function () {
       },
       blobs: function (id: string) {
         return tx(['blobs'], 'readonly', function (t: IDBTransaction, done: (found: PqBlobs | null) => void) {
-          var req = t.objectStore('blobs').get(id);
+          const req = t.objectStore('blobs').get(id);
           req.onsuccess = function () {
-            var r = req.result;
+            const r = req.result;
             done(
               r
                 ? {

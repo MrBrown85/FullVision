@@ -1,15 +1,14 @@
 // @ts-check
-/* rec.js — recordings on the student's page (docs/plans/audio-submissions-plan.md,
-   slice A2), behind the build flag `recordings`. With it off, nothing here draws
+/* rec.ts — recordings on the student's page, behind the build flag `recordings`. With it off, nothing here draws
    and the send screen is exactly as it was.
 
    A piece whose settings say it takes a recording gets, on Send Your Work, Record
-   Here first (s/send.js asks chooseHtml). A press on it opens the `rec` screen:
+   Here first (s/send.ts asks chooseHtml). A press on it opens the `rec` screen:
    Record Here, Listen Back, Your Recording, a part's sheet, rename, send, Withdraw
    and the screens for things going wrong. When a recording is already started
-   the piece opens on Your Recording (s/send.js asks `open`).
+   the piece opens on Your Recording (s/send.ts asks `open`).
 
-   The data is s/rec-data.js (RecData) and shared/recording-model.js; the sound
+   The data is s/rec-data.ts (RecData) and shared/recording-model.ts; the sound
    is shared/audio-*.js. Choosing an audio file, pasting a link and editing a
    part are other slices: they add themselves at window.RecFile, RecLink and
    RecEdit, and the screens here show their buttons only once those exist.
@@ -68,14 +67,14 @@ export interface RecScreen {
 
 export const RecStudent = (function () {
   'use strict';
-  var S: StudentPageState | null = null; // the page's state (s/student.js)
-  var cache: RecListRow[] | null = null; // RecData.list(): which pieces take a recording
-  var asking = false;
-  var failed = false; // the list could not be read: asked again every five seconds until it is
-  var DEMO_ID = 'demo-rec-1';
+  let S: StudentPageState | null = null; // the page's state (s/student.ts)
+  let cache: RecListRow[] | null = null; // RecData.list(): which pieces take a recording
+  let asking = false;
+  let failed = false; // the list could not be read: asked again every five seconds until it is
+  const DEMO_ID = 'demo-rec-1';
 
   function on() {
-    var w = window;
+    const w = window;
     return !!(w.BuildFlags && w.BuildFlags.on('recordings') && w.RecData && w.RecordingModel);
   }
 
@@ -113,7 +112,7 @@ export const RecStudent = (function () {
   }
 
   function takes(id: string) {
-    var e = entry(id);
+    const e = entry(id);
     return !!(e && e.settings && e.settings.takesRecording);
   }
 
@@ -121,10 +120,10 @@ export const RecStudent = (function () {
     StudentPage.paint(sel || '');
   }
 
-  /** Takes a recording: the tick where the read carries it (s/send-ways.js), else the list.*/
+  /** Takes a recording: the tick where the read carries it (s/send-ways.ts), else the list.*/
   function takesPiece(p: SvPiece) {
-    var W = window.SendWays;
-    var k = W && W.kinds(p);
+    const W = window.SendWays;
+    const k = W && W.kinds(p);
     return k ? on() && k.recording : takes(p.id);
   }
 
@@ -134,9 +133,9 @@ export const RecStudent = (function () {
   function chooseHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !p || !p.send) return '';
     warm();
-    var k = window.SendWays && window.SendWays.kinds(p);
+    const k = window.SendWays && window.SendWays.kinds(p);
     if (!takesPiece(p)) return '';
-    var U = window.RecUi;
+    const U = window.RecUi;
     return (
       '<section class="sp-rec-choose" aria-labelledby="sp-rec-how"><h2 class="sp-rec-ask-h" id="sp-rec-how">Choose How to Hand In</h2>' +
       '<button type="button" class="sp-rec-choice sp-rec-choice-primary" data-act="rec-start" data-piece="' +
@@ -157,8 +156,8 @@ export const RecStudent = (function () {
 
   /** The piece's own words.*/
   function titleOf(id: string) {
-    var v = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
-    var p = v && v.work.filter(x => x.id === id)[0];
+    const v = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(S!) : null;
+    const p = v && v.work.filter(x => x.id === id)[0];
     return (p && p.title) || (entry(id) && entry(id).title) || 'Your Recording';
   }
 
@@ -183,7 +182,7 @@ export const RecStudent = (function () {
    *
    */
   function enter(id: string, from: string, after?: (R: RecScreen) => void) {
-    var R = {
+    const R = {
       aid: id,
       title: titleOf(id),
       from: from,
@@ -215,10 +214,11 @@ export const RecStudent = (function () {
     });
   }
 
-  var through = ''; // a piece s/send.js is opening after this file let it through
+  let through = ''; // a piece s/send.ts is opening after this file let it through
 
   /**
-   * s/send.js opening a piece: a recording already started, or one a call or a reload cut short, opens on its own screen. True when handled here.
+   * s/send.ts opening a piece: a recording already started, or one a call or a reload cut short, opens on its own
+   * screen. True when handled here.
    **/
   function open(id: string, replace: boolean, fallback: () => void) {
     if (!on() || replace) return false;
@@ -230,14 +230,14 @@ export const RecStudent = (function () {
       warm(fallback);
       return true;
     }
-    var e = entry(id);
+    const e = entry(id);
     if (!e || !e.settings.takesRecording) return false;
     if (e.summary && e.summary.parts) {
       enter(id, 'list');
       return true;
     }
-    var back = window.RecRecover;
-    // A take the device kept, or else one the safety copy brings back (s/rec-recover.js).
+    const back = window.RecRecover;
+    // A take the device kept, or else one the safety copy brings back (s/rec-recover.ts).
     window.RecFlow.leftOver(S!, { aid: id, uploads: [] })
       .then((key: string) => key || (back ? back.restore(S!, { aid: id }) : ''))
       .then(function (key: string) {
@@ -248,7 +248,7 @@ export const RecStudent = (function () {
     return true;
   }
 
-  /** The list asked again (the ticks changed, s/send-ways-held.js); Send Your Work is drawn again with it. */
+  /** The list asked again (the ticks changed, s/send-ways-held.ts); Send Your Work is drawn again with it. */
   function refresh() {
     cache = null;
     if (on()) warm();
@@ -256,11 +256,11 @@ export const RecStudent = (function () {
 
   /** Leaves the recording screens: to Send Your Work if it was opened from there, else to the list. */
   function exit(list?: boolean) {
-    var R = S && S.rec;
+    const R = S && S.rec;
     window.RecPlay.stop();
     window.RecScript.stop();
     if (R && R.live) window.RecFlow.cancel(S!, R, true);
-    var back = R && R.from === 'send' && S!.send && !list;
+    const back = R && R.from === 'send' && S!.send && !list;
     S!.rec = null;
     cache = null;
     S!.screen = back ? 'send' : 'assignments';
@@ -270,9 +270,9 @@ export const RecStudent = (function () {
 
   /** The finished screen: sent, with Withdraw while it can still be taken back.*/
   function doneHtml(R: RecScreen) {
-    var U = window.RecUi;
-    var M = window.RecordingModel;
-    var rec = R.rec;
+    const U = window.RecUi;
+    const M = window.RecordingModel;
+    const rec = R.rec;
     return (
       '<section class="sp-send-center"><span class="sp-send-big sp-send-big-done" aria-hidden="true">' +
       U.icon('check', 40, 2.4) +
@@ -289,7 +289,7 @@ export const RecStudent = (function () {
   }
 
   function screen(R: RecScreen) {
-    var L = window.RecListen;
+    const L = window.RecListen;
     if (R.step === 'record') return window.RecRecord.html(R);
     if (R.step === 'listen') return L.listen(R);
     if (R.step === 'stopped') return L.stopped(R);
@@ -298,7 +298,7 @@ export const RecStudent = (function () {
     if (R.step === 'edit' && window.RecEdit) return window.RecEdit.html(R);
     if ((R.step === 'link' || R.step === 'linkdone') && window.RecLink) return window.RecLink.html(R);
     if (R.step === 'home' && R.rec) return window.RecHome.html(R) + window.RecSheet.html(R);
-    var U = window.RecUi;
+    const U = window.RecUi;
     if (R.step === 'error') {
       return (
         U.nav({ back: 'rec-back', title: 'Your Recording' }) +
@@ -316,7 +316,7 @@ export const RecStudent = (function () {
   }
 
   function render(state: StudentPageState) {
-    var R = state.rec;
+    const R = state.rec;
     if (!R) return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     return (
       '<main class="sp-main sp-rec">' +
@@ -333,7 +333,7 @@ export const RecStudent = (function () {
   function click(act: string, el: Element) {
     if (act.indexOf('rec-') !== 0 || !S) return;
     if (act === 'rec-start') return start(el.getAttribute('data-piece') || '');
-    var R = S.rec;
+    const R = S.rec;
     if (!R || S.screen !== 'rec') return;
     window.RecPress(S, R, act, el);
   }
@@ -347,7 +347,7 @@ export const RecStudent = (function () {
 
   /** After every draw of a screen of this file.*/
   function drawn(root: Element) {
-    var R = S && S.rec;
+    const R = S && S.rec;
     if (window.RecGlide) window.RecGlide.drawn(root);
     if (on() && window.RecRecover) window.RecRecover.seen(S!);
     window.RecPlay.apply(S && S.screen === 'rec' ? root : null);
@@ -374,10 +374,10 @@ export const RecStudent = (function () {
 
   /** Demo Mode: #demo-card-rec[-preset] gives the sample class one more piece. `kind`: the hash after demo-card- */
   function demoStart(state: StudentPageState, kind: string) {
-    var m = /^rec(?:-([a-z]+))?$/.exec(kind);
+    const m = /^rec(?:-([a-z]+))?$/.exec(kind);
     state.demoRec = false;
     if (!m || !on()) return false;
-    var preset = m[1] || 'none';
+    const preset = m[1] || 'none';
     window.RecData.demo(window.RecData.presets.indexOf(preset) < 0 ? 'none' : preset);
     state.demoRec = true;
     cache = null;
@@ -399,7 +399,7 @@ export const RecStudent = (function () {
   }
 
   window.addEventListener('keydown', function (e) {
-    var R = S && S.screen === 'rec' && S.rec;
+    const R = S && S.screen === 'rec' && S.rec;
     if (!R || e.key !== 'Escape') return;
     if (R.sheet) window.RecActions.closeSheet(R);
     else if (R.renaming) {

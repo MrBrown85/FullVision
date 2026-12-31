@@ -29,7 +29,7 @@ import { tenths, word } from './words.ts';
 /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
 export function topTieOf(comps: CbComp[] | undefined): CbComp[] {
   if (strongestOf(comps).length) return [];
-  var xs = (comps || [])
+  const xs = (comps || [])
     .filter(function (c: CbComp) {
       return c.level > 0;
     })
@@ -37,13 +37,13 @@ export function topTieOf(comps: CbComp[] | undefined): CbComp[] {
       return b.level - a.level;
     });
   if (xs.length < 3) return [];
-  var band = xs.filter(function (c: CbComp) {
+  const band = xs.filter(function (c: CbComp) {
     return !_atLeast(xs[0].level - c.level, STRONGEST_GAP);
   });
-  var rest = xs.filter(function (c: CbComp) {
+  const rest = xs.filter(function (c: CbComp) {
     return band.indexOf(c) < 0;
   });
-  var tie = band.filter(function (c: CbComp) {
+  const tie = band.filter(function (c: CbComp) {
     return (c.scores || []).length >= STRONGEST_PIECES;
   });
   if (tie.length < 2 || !rest.length) return [];
@@ -56,11 +56,11 @@ export function topTieOf(comps: CbComp[] | undefined): CbComp[] {
    strengths sentence and the next step never name one skill). */
 /** @type {(f: CbFacts) => CbSkill[]} */
 export function topTieSkills(f: CbFacts): CbSkill[] {
-  var out: CbSkill[] = [];
-  var next = nextStepOf(f.comps);
+  const out: CbSkill[] = [];
+  const next = nextStepOf(f.comps);
   topTieOf(f.comps).forEach(function (c) {
     if (c === next) return;
-    var sk = skillFor(f, c);
+    const sk = skillFor(f, c);
     if (
       !sk ||
       out.some(function (x) {
@@ -80,8 +80,8 @@ export function topTieSkills(f: CbFacts): CbSkill[] {
 export const _topTold: Record<string, Record<string, string>> = {};
 
 function _topUsesFor(cid: string, sid: string) {
-  var mine = (cid != null && _topTold[cid]) || {};
-  var out: Record<string, number> = {};
+  const mine = (cid != null && _topTold[cid]) || {};
+  const out: Record<string, number> = {};
   Object.keys(mine).forEach(function (k) {
     if (k !== String(sid)) out[mine[k]] = (out[mine[k]] || 0) + 1;
   });
@@ -94,10 +94,10 @@ function _topUsesFor(cid: string, sid: string) {
    wording, then the highest competency. { comp, key, skill } or null.
    The order is strongest, then the tie, then even results. */
 export function topSkillOf(f: CbFacts) {
-  var strong = strengthSkills(f);
+  const strong = strengthSkills(f);
   if (strong.length) return strong[0];
-  var uses = _topUsesFor(f.cid, f.sid);
-  var xs = topTieSkills(f);
+  const uses = _topUsesFor(f.cid, f.sid);
+  const xs = topTieSkills(f);
   if (!xs.length) return null;
   return xs
     .map(function (x, i) {
@@ -122,18 +122,18 @@ export function topSkillOf(f: CbFacts) {
    so a student with level marks still gets a strengths sentence. */
 export function evenComps(comps: CbComp[] | undefined, overall: number) {
   if (strongestOf(comps).length) return [];
-  var xs = (comps || []).filter(function (c) {
+  const xs = (comps || []).filter(function (c) {
     return c.level > 0;
   });
-  var judged = xs.filter(function (c) {
+  const judged = xs.filter(function (c) {
     return (c.scores || []).length >= STRONGEST_PIECES;
   });
   if (judged.length < 2) return [];
-  var levels = xs.map(function (c) {
+  const levels = xs.map(function (c) {
     return c.level;
   });
   if (_atLeast(Math.max.apply(null, levels) - Math.min.apply(null, levels), STRONGEST_GAP)) return [];
-  var w = overall > 0 ? word(overall) : '';
+  const w = overall > 0 ? word(overall) : '';
   if (
     !w ||
     xs.some(function (c) {
@@ -159,14 +159,14 @@ export function evenComps(comps: CbComp[] | undefined, overall: number) {
    long with the first skill takes the next that fits (ctxFor). */
 /** @type {(f: CbFacts) => CbSkill[]} */
 export function evenSkills(f: CbFacts): CbSkill[] {
-  var out: CbSkill[] = [];
-  var next = nextStepOf(f.comps);
-  var uses = _topUsesFor(f.cid, f.sid);
+  const out: CbSkill[] = [];
+  const next = nextStepOf(f.comps);
+  const uses = _topUsesFor(f.cid, f.sid);
   evenComps(f.comps, f.overall).forEach(function (c) {
     // Only a competency judged on 3+ pieces is named as what the
     // student can do.
     if (c === next || (c.scores || []).length < STRONGEST_PIECES) return;
-    var sk = skillFor(f, c);
+    const sk = skillFor(f, c);
     if (
       !sk ||
       out.some(function (x) {
@@ -192,7 +192,7 @@ export function evenSkills(f: CbFacts): CbSkill[] {
 
 /* "{evenSkill}": the first even skill alone, '' with none. */
 export function evenSkillText(f: CbFacts) {
-  var xs = evenSkills(f);
+  const xs = evenSkills(f);
   return xs.length ? xs[0].skill : '';
 }
 
@@ -207,16 +207,16 @@ export function evenSkillText(f: CbFacts) {
    word, `when.highestWord`). */
 function highestOf(comps: CbComp[] | undefined, overall: number) {
   if (strongestOf(comps).length || topTieOf(comps).length || evenComps(comps, overall).length) return [];
-  var judged = (comps || []).filter(function (c) {
+  const judged = (comps || []).filter(function (c) {
     return c.level > 0 && (c.scores || []).length >= STRONGEST_PIECES;
   });
   if (judged.length < 2) return [];
-  var next = nextStepOf(comps);
-  var pool = judged.filter(function (c) {
+  const next = nextStepOf(comps);
+  const pool = judged.filter(function (c) {
     return c !== next;
   });
   if (!pool.length) return [];
-  var top = Math.max.apply(
+  const top = Math.max.apply(
     null,
     pool.map(function (c) {
       return tenths(c.level);
@@ -235,11 +235,11 @@ function highestOf(comps: CbComp[] | undefined, overall: number) {
    long with the first skill takes the next with the same word (ctxFor). */
 /** @type {(f: CbFacts) => CbSkill[]} */
 export function highestSkills(f: CbFacts): CbSkill[] {
-  var next = nextSkillOf(f);
-  var uses = _topUsesFor(f.cid, f.sid);
-  var out: CbSkill[] = [];
+  const next = nextSkillOf(f);
+  const uses = _topUsesFor(f.cid, f.sid);
+  const out: CbSkill[] = [];
   highestOf(f.comps, f.overall).forEach(function (c) {
-    var sk = skillFor(f, c);
+    const sk = skillFor(f, c);
     if (
       !sk ||
       (next && next.key === sk.key) ||

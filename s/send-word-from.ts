@@ -1,11 +1,11 @@
 // @ts-check
-/* send-word-from.js — the small helpers the Word file's cards share: how to copy every word on this device, whether
+/* send-word-from.ts — the small helpers the Word file's cards share: how to copy every word on this device, whether
    it is a finger or a mouse, and the icons. The Where Is Your Work? sheet that once lived here is gone (Colin,
    Dec 19 2026: "students just want to upload their work… fewest clicks possible"). */
 export const SendWordFrom = (function () {
   'use strict';
   function icon(paths: string, size?: number) {
-    var n = String(size || 18);
+    const n = String(size || 18);
     return (
       '<svg viewBox="0 0 24 24" width="' +
       n +

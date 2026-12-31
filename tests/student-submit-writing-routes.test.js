@@ -1,7 +1,7 @@
 /**
  * Write Your Work through the student-submit edge function
- * (supabase/functions/student-submit/writing-routes.ts; docs/plans/student-writing-plan.md, slice W3; the
- * functions are migrations/2026112702_student_writing.sql), with a stand-in database.
+ * (supabase/functions/student-submit/writing-routes.ts; the
+ * functions are 2026112702_student_writing.sql, git tag before-lean), with a stand-in database.
  *
  * - Each route's one statement and its parameters, the hashed address last.
  * - A request of the wrong shape is refused before the database is asked; so is writing that breaks the

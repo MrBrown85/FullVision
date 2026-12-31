@@ -61,7 +61,7 @@ final class ObsComposing {
   }
 }
 
-/// Where an observation is written, as a text is (docs/decisions/2026-12-20-iphone-observe-composer.md): a
+/// Where an observation is written, as a text is: a
 /// card on the keyboard with who it is about and what is set above the words, and the kind, Starters, Tags, Speak, ⋯
 /// and send below them (teacher-mobile/tab-observe.ts, presentNewObsSheet and presentEditObsSheet).
 struct ObsComposer: View {

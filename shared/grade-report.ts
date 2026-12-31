@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-report.js — the grade parts One Report (report-one.js) prints:
+/* grade-report.ts — the grade parts One Report (report-one.ts) prints:
    the Assessments list (listPart), one row per assessment in the year to
    date as of the report's end; the summary by category (summaryHtml);
    the course grade line, Overall Proficiency in a Proficiency class
@@ -32,7 +32,7 @@ export const GradeReport = (function () {
   // feedback: the Feedback Pages after the grade sheet, off until the
   // teacher turns them on. rubrics and comments say what the assessment
   // cards show; observations and termComment add a card each after them.
-  var DEFAULTS: GradeReportChoices = {
+  const DEFAULTS: GradeReportChoices = {
     summary: true,
     ungraded: true,
     numbers: false,
@@ -48,7 +48,7 @@ export const GradeReport = (function () {
     range: 'all',
     missingOnly: false,
   };
-  var FLAGS: GradeReportFlag[] = [
+  const FLAGS: GradeReportFlag[] = [
     'summary',
     'ungraded',
     'numbers',
@@ -62,7 +62,7 @@ export const GradeReport = (function () {
 
   /* The class's choices, with the defaults filled in. */
   function options(saved: GradeReportListOpts | null | undefined): GradeReportChoices {
-    var o = Object.assign({}, DEFAULTS);
+    const o = Object.assign({}, DEFAULTS);
     if (saved && typeof saved === 'object') {
       FLAGS.forEach(function (k) {
         if (typeof saved[k] === 'boolean') o[k] = saved[k];

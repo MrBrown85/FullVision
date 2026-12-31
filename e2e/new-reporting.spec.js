@@ -1,6 +1,5 @@
 // The rebuilt Reporting page (features/reporting/), Write Comments: reading, writing and approving. Each test names the lines of
-// docs/plans/reporting-parity.md it holds. The words themselves are held to today's page by
-// tests/reporting-read-same-as-today.test.js.
+// reporting-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';

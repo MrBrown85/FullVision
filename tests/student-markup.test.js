@@ -1,5 +1,5 @@
 /**
- * See Your Work, with Show Marks (S9-F3; s/feedback.ts, s/page-view.ts,
+ * See Your Work, with Show Marks (s/feedback.ts, s/page-view.ts,
  * shared/student-view.ts): the teacher's Mark Up on the student's page.
  *
  * - Only on returned work, only the copy given at Return: a mark the

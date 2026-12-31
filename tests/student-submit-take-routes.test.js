@@ -1,6 +1,7 @@
 /**
  * A take saved as it is recorded, through the student-submit edge function (supabase/functions/student-submit/
- * take-routes.ts; the database side is migrations/2026120108_recording_takes.sql), with a stand-in database and bucket.
+ * take-routes.ts; the database side is 2026120108_recording_takes.sql, git tag before-lean), with a stand-in database
+ * and bucket.
  *
  * - The five routes, each one statement with the hashed address last; a request of the wrong shape refused before
  *   the database is asked.

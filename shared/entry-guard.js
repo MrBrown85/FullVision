@@ -25,15 +25,14 @@
 
    The student page's guard tag says data-fv-words="student" (scripts/modules/entry-page.mjs writes it): its
    students get words of their own, and its screen is drawn over the page's first frame, never inside #app, which
-   s/student.js draws over. The student page loads no Sentry (docs/plans/student-page-build-plan.md: its data stays
-   in Canada), so there it reports nothing.
+   s/student.ts draws over. The student page loads no Sentry (its data stays in Canada), so there it reports nothing.
 
    A classic script, not a module: it must run when the entry cannot. No app file reads it; it reads nothing of
    theirs. Styles: shared/loading-screen.css (.app-loading.is-failed). */
 (function () {
   'use strict';
-  /* 45 s with nothing arriving. The phone's files arrive one after another all through a load: its biggest,
-     shared/calc.js (273 KB), alone takes 45 s only below about 50 kbit/s, and the whole 4.6 MB took 32 s on a
+  /* 45 s with nothing arriving. The phone's files arrive one after another all through a load: a file of 273 KB alone
+     takes 45 s only below about 50 kbit/s, and the whole 4.6 MB took 32 s on a
      Fast 3G network (e2e-perf/speed.spec.js, PERF_NET=fast3g, Dec 15 2026). A load slower than that in total, on
      crowded school Wi-Fi, keeps arriving and is left to finish. */
   const STALL_MS = 45000;
@@ -224,7 +223,7 @@
 
   /* The screen covers the page, so the page goes quiet behind it: every element beside the screen and beside each
      of its ancestors up to <body> inert (no Tab, no tap, out of what a screen reader reads) and its live regions off,
-     so nothing drawn under it after a throw (s/student.js draws into #app at DOMContentLoaded; the desktop's
+     so nothing drawn under it after a throw (s/student.ts draws into #app at DOMContentLoaded; the desktop's
      skip link) is reached or read out. One added beside them later is made inert too. This holds for the guard's own
      screen and for a page's loading screen it reuses (the desktop's and the phone's #app-loading). Put back if the
      files arrive after a hang. */
@@ -276,8 +275,7 @@
   }
   /* A key on the screen reaches no app shortcut (the desktop's `?` on document) and still does its default (Tab,
      Enter and Space on Try Again). Added when the screen shows, on window's capture phase, which a key meets before
-     document's or any element's. An app listener added there earlier would run first: none is added as a file loads
-     (two are, while a view is open: teacher/report-one-words.js, teacher/add-work-page-view.js; the test checks). */
+     document's or any element's. An app listener added there earlier would run first: none is added as a file loads. */
   /** @param {KeyboardEvent} e */
   function keysOff(e) {
     e.stopImmediatePropagation();
@@ -294,7 +292,7 @@
   }
 
   /* The screen as it was, to put back if the files arrive after a hang. The page's own first frame carries
-     data-fv-drawn until shared/loading-screen.js fills it; that file may run after this screen is up (the files arrived
+     data-fv-drawn until shared/loading-screen.ts fills it; that file may run after this screen is up (the files arrived
      after a hang), and must not fill it over the screen. */
   /**
    * @param {HTMLElement} el
@@ -313,7 +311,7 @@
   }
 
   /* The page's loading screen, or one of its own when the page's cannot be trusted to stay: on the student page its
-     first frame is inside #app, which s/student.js may draw over; and after a throw the files before the one that
+     first frame is inside #app, which s/student.ts may draw over; and after a throw the files before the one that
      threw have run, and may still be at work (the desktop's router, booted before a later file threw, fades
      #app-loading out and removes it once the app has drawn). After a failed download or a hang no app file has run. */
   /**

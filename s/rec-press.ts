@@ -1,17 +1,17 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-press.js — which press does what on the recording screens
-   (s/rec.js hands every `rec-` press here once the screen is open). One table,
-   act name to a small function; the work is in s/rec-flow.js (the microphone and
-   the takes), s/rec-actions.js (changes to the recording) and s/rec-script.js. */
+/* rec-press.ts — which press does what on the recording screens
+   (s/rec.ts hands every `rec-` press here once the screen is open). One table,
+   act name to a small function; the work is in s/rec-flow.ts (the microphone and
+   the takes), s/rec-actions.ts (changes to the recording) and s/rec-script.ts. */
 import type { StudentPageState } from './student.ts';
 export const RecPress = (function () {
   'use strict';
 
   function table(S: StudentPageState, R: RecScreen, act: string, el: Element) {
-    var F = window.RecFlow;
-    var A = window.RecActions;
-    var T: Record<string, () => unknown> = {
+    const F = window.RecFlow;
+    const A = window.RecActions;
+    const T: Record<string, () => unknown> = {
       'rec-back': () => window.RecStudent.exit(),
       'rec-done': () => window.RecStudent.exit(true),
       'rec-reload': () => window.RecStudent.enter(R.aid, R.from),
@@ -19,7 +19,7 @@ export const RecPress = (function () {
       'rec-cancel': () => F.cancel(S, R, false),
       'rec-cancel-yes': () => F.cancel(S, R, true),
       'rec-cancel-no': () => {
-        var box = document.getElementById('sp-rec-ask');
+        const box = document.getElementById('sp-rec-ask');
         if (box) box.hidden = true;
       },
       'rec-go': () => window.RecReady.start(S, R),
@@ -42,9 +42,9 @@ export const RecPress = (function () {
    * The presses on the list and a part's sheet.
    **/
   function changes(S: StudentPageState, R: RecScreen, act: string, el: Element) {
-    var A = window.RecActions;
-    var id = el.getAttribute('data-part') || R.sheet || '';
-    var T: Record<string, () => unknown> = {
+    const A = window.RecActions;
+    const id = el.getAttribute('data-part') || R.sheet || '';
+    const T: Record<string, () => unknown> = {
       'rec-sheet': () => A.openSheet(R, id),
       'rec-sheet-close': () => A.closeSheet(R),
       'rec-rename': () => A.startRename(R),
@@ -76,7 +76,7 @@ export const RecPress = (function () {
   function press(S: StudentPageState, R: RecScreen, act: string, el: Element) {
     if (act.indexOf('rec-script') === 0) return window.RecScript.control(act, el, R);
     if (act.indexOf('rec-group') === 0 && window.RecGroup) return window.RecGroup.press(S, R, act, el);
-    var fn = table(S, R, act, el) || changes(S, R, act, el);
+    const fn = table(S, R, act, el) || changes(S, R, act, el);
     if (fn) fn();
   }
 

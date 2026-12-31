@@ -1,5 +1,5 @@
-// The rubrics in the class's Recently Deleted, with the scores given on them (docs/decisions/2026-12-23-how-the-other-pages-work.md,
-// Assignments 10). Restoring an assessment there brings its rubric back too (layer/assessments.ts).
+// The rubrics in the class's Recently Deleted, with the scores given on them. Restoring an assessment there brings
+// its rubric back too (layer/assessments.ts).
 import { may } from './access.ts';
 import type { ClassId, RubricId } from './ids.ts';
 import { layer } from './parts.ts';

@@ -1,6 +1,6 @@
 // @ts-check
-/* What a student has told their teacher through questionnaires
-   (docs/STUDENT-VOICE-PLAN.md, PR 8): About Me, the reporting-period
+/* What a student has told their teacher through questionnaires:
+   About Me, the reporting-period
    reflections and the Goal Check-Ins, read for the Learner Profile.
 
    data-api/ gives the student's submissions, newest first, each with
@@ -8,14 +8,14 @@
    out what the Learner Profile places by name: how to say their name, the
    languages, how they learn best, the course goal, the private note. */
 
-export var StudentVoice = (function () {
+export const StudentVoice = (function () {
   'use strict';
 
   function _has(v: import('../types/strict/L1-09').SvAnswer | null | undefined) {
     if (!v) return false;
     if (v.num != null) return true;
     if (v.text != null && String(v.text).trim() !== '') return true;
-    var j = v.json;
+    const j = v.json;
     if (Array.isArray(j))
       return j.some(function (x) {
         return String(x || '').trim() !== '';
@@ -31,8 +31,8 @@ export var StudentVoice = (function () {
     list: import('../types/strict/L1-09').SvEntry[],
     period: number | null | undefined,
   ): Record<string, import('../types/strict/L1-09').SvCoreSelf> {
-    var out: Record<string, import('../types/strict/L1-09').SvCoreSelf> = {};
-    var slot = function (k: string, at: string | undefined) {
+    const out: Record<string, import('../types/strict/L1-09').SvCoreSelf> = {};
+    const slot = function (k: string, at: string | undefined) {
       if (!out[k]) out[k] = { level: null, text: '', goal: '', at: at, fromStudent: true };
       if (String(at || '') > String(out[k].at || '')) out[k].at = at;
       return out[k];
@@ -47,20 +47,20 @@ export var StudentVoice = (function () {
         if (e.kind === 'core_reflection') {
           e.items.forEach(function (it) {
             if (it.q.kind !== 'scale4' || !it.v) return;
-            var j = (it.v.json || {}) as import('../types/strict/L1-09').SvJsonObject;
-            var levels: Record<string, number | string> = j.levels || {};
-            var why: Record<string, string> = j.why && typeof j.why === 'object' ? j.why : {};
+            const j = (it.v.json || {}) as import('../types/strict/L1-09').SvJsonObject;
+            const levels: Record<string, number | string> = j.levels || {};
+            const why: Record<string, string> = j.why && typeof j.why === 'object' ? j.why : {};
             (it.q.core_ids || []).forEach(function (k) {
               if (!levels[k] && !why[k]) return;
-              var o = slot(k, e.at);
+              const o = slot(k, e.at);
               if (levels[k]) o.level = Number(levels[k]);
               if (why[k]) o.text = String(why[k]);
             });
           });
         } else {
-          var c = _checkin(e);
-          var pick = c && c.core && c.core.v ? String(c.core.v.text || '').trim() : '';
-          var goal = c && c.coreGoal && c.coreGoal.v ? String(c.coreGoal.v.text || '').trim() : '';
+          const c = _checkin(e);
+          const pick = c && c.core && c.core.v ? String(c.core.v.text || '').trim() : '';
+          const goal = c && c.coreGoal && c.coreGoal.v ? String(c.coreGoal.v.text || '').trim() : '';
           if (pick && goal) slot(pick, e.at).goal = goal;
         }
       });
@@ -71,7 +71,7 @@ export var StudentVoice = (function () {
     items: import('../types/strict/L1-09').SvEntryItem[],
     pred: (q: import('../types/strict/L1-09').SvQuestion) => unknown,
   ) {
-    for (var i = 0; i < items.length; i++) if (pred(items[i].q)) return items[i];
+    for (let i = 0; i < items.length; i++) if (pred(items[i].q)) return items[i];
     return null;
   }
 
@@ -80,8 +80,8 @@ export var StudentVoice = (function () {
      Competency pick and the two after it (the goal, this week's step). */
   function _checkin(entry: import('../types/strict/L1-09').SvEntry | null | undefined) {
     if (!entry) return null;
-    var items = entry.items;
-    var out = {
+    const items = entry.items;
+    const out = {
       at: entry.at,
       status: null as StudentVoiceItem | null,
       next: null as StudentVoiceItem | null,
@@ -89,8 +89,8 @@ export var StudentVoice = (function () {
       coreGoal: null as StudentVoiceItem | null,
       coreStep: null as StudentVoiceItem | null,
     };
-    for (var i = 0; i < items.length; i++) {
-      var k = items[i].q.kind;
+    for (let i = 0; i < items.length; i++) {
+      const k = items[i].q.kind;
       if (k === 'goal_status') {
         out.status = items[i];
         if (items[i + 1] && items[i + 1].q.kind === 'text') out.next = items[i + 1];
@@ -106,15 +106,15 @@ export var StudentVoice = (function () {
   /* What the Learner Profile places by name. Everything else in About Me
      comes back in `about.rest` so no answer goes unshown. */
   function profile(list: import('../types/strict/L1-09').SvEntry[]) {
-    var about = list.find(function (e) {
+    const about = list.find(function (e) {
       return e.kind === 'about_me';
     });
-    var a: Record<string, unknown> | null = null;
+    let a: Record<string, unknown> | null = null;
     if (about) {
-      var items = about.items;
-      var used: Record<string, boolean> = {};
-      var take = function (pred: (q: import('../types/strict/L1-09').SvQuestion) => unknown) {
-        var it = _find(items, function (q) {
+      const items = about.items;
+      const used: Record<string, boolean> = {};
+      const take = function (pred: (q: import('../types/strict/L1-09').SvQuestion) => unknown) {
+        const it = _find(items, function (q) {
           return !used[q.id] && pred(q);
         });
         if (it) used[it.q.id] = true;
@@ -151,7 +151,7 @@ export var StudentVoice = (function () {
         return !used[it.q.id];
       });
     }
-    var checkins = list.filter(function (e) {
+    const checkins = list.filter(function (e) {
       return e.kind === 'goal_checkin';
     });
     return {
@@ -165,7 +165,7 @@ export var StudentVoice = (function () {
     };
   }
 
-  /* ── An answer in words (docs/plans/reflect-plan.md, the data contract) ──
+  /* ── An answer in words ──
      The reflection a teacher builds asks in kinds the ready-made ones don't:
      a rating, a date, a ranking, a grid of statements. answerText says any
      answer as plain text, one line per part: "4 of 5 (Could Teach It)",
@@ -174,10 +174,10 @@ export var StudentVoice = (function () {
      the student's own words and self-ratings, never a grade. */
 
   function dateWords(iso: unknown) {
-    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim());
     if (!m) return String(iso || '');
-    var t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
-    return isNaN(t as unknown as number)
+    const t = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12);
+    return isNaN(t.getTime())
       ? String(iso)
       : t.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' });
   }
@@ -188,14 +188,14 @@ export var StudentVoice = (function () {
 
   // The levels a rating has: a whole number 2 to 10, 5 when absent.
   function ratingLevels(q: RfQuestion | null | undefined) {
-    var n = Number(((q && q.options) || {}).levels);
+    const n = Number(((q && q.options) || {}).levels);
     return Number.isInteger(n) && n >= 2 && n <= 10 ? n : 5;
   }
 
   // A rating's number: value_num, or the stored text when it is one.
   function ratingOf(v: import('../types/strict/L1-09').SvAnswer | null | undefined) {
     if (!v) return null;
-    var n = v.num != null ? Number(v.num) : Number(_str(v.text));
+    const n = v.num != null ? Number(v.num) : Number(_str(v.text));
     return Number.isInteger(n) && n > 0 ? n : null;
   }
 
@@ -214,13 +214,13 @@ export var StudentVoice = (function () {
   // A grid's answers, {statement: choice}: value_json, or "s: c · …" read back.
   function likertOf(v: import('../types/strict/L1-09').SvAnswer | null | undefined): Record<string, unknown> {
     if (!v) return {};
-    var j = v.json;
+    const j = v.json;
     if (j && typeof j === 'object' && !Array.isArray(j)) return j;
-    var out: Record<string, string> = {};
+    const out: Record<string, string> = {};
     _str(v.text)
       .split(/\s*·\s*/)
       .forEach(function (p) {
-        var at = p.lastIndexOf(':');
+        const at = p.lastIndexOf(':');
         if (at > 0) out[p.slice(0, at).trim()] = p.slice(at + 1).trim();
       });
     return out;
@@ -229,12 +229,12 @@ export var StudentVoice = (function () {
   function _anyText(v: import('../types/strict/L1-09').SvAnswer | null | undefined) {
     if (!v) return '';
     if (v.text != null && _str(v.text)) return String(v.text);
-    var j = v.json;
+    const j = v.json;
     if (Array.isArray(j)) return j.map(_str).filter(Boolean).join(', ');
     if (j && typeof j === 'object')
       return Object.keys(j)
         .map(function (k) {
-          var x = (j as import('../types/strict/L1-09').SvJsonObject)[k];
+          const x = (j as import('../types/strict/L1-09').SvJsonObject)[k];
           return k + ': ' + (x && typeof x === 'object' ? JSON.stringify(x) : _str(x));
         })
         .join('\n');
@@ -246,15 +246,15 @@ export var StudentVoice = (function () {
     v: import('../types/strict/L1-09').SvAnswer | null | undefined,
   ) {
     if (!v || !q) return '';
-    var o = q.options || {};
+    const o = q.options || {};
     switch (q.kind) {
       case 'section':
         return '';
       case 'rating': {
-        var n = ratingOf(v);
+        const n = ratingOf(v);
         if (n == null) return _anyText(v);
-        var levels = ratingLevels(q);
-        var end = n === levels ? _str(o.high) : n === 1 ? _str(o.low) : '';
+        const levels = ratingLevels(q);
+        const end = n === levels ? _str(o.high) : n === 1 ? _str(o.low) : '';
         return n + ' of ' + levels + (end ? ' (' + end + ')' : '');
       }
       case 'date':
@@ -266,8 +266,8 @@ export var StudentVoice = (function () {
           })
           .join('\n');
       case 'likert': {
-        var got = likertOf(v);
-        var order = (Array.isArray(o.statements) ? o.statements : []).filter(function (s) {
+        const got = likertOf(v);
+        const order = (Array.isArray(o.statements) ? o.statements : []).filter(function (s) {
           return Object.prototype.hasOwnProperty.call(got, s);
         });
         Object.keys(got).forEach(function (s) {

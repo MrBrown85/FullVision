@@ -11,7 +11,7 @@ struct FollowUpEdit: Identifiable {
   var id: String { note.card.key + (item?.id.rawValue ?? "new") }
 }
 
-/// Follow Up and Edit Follow-Up (shared/obs-follow-ups.ts): what happened, in one of four choices or in words.
+/// Follow Up and Edit Follow-Up: what happened, in one of four choices or in words.
 struct FollowUpSheet: View {
   @Environment(Teacher.self) private var teacher
   @Environment(\.dismiss) private var dismiss

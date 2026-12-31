@@ -1,8 +1,8 @@
 // @ts-check
-/* shared/handout-out.js — print a handout, or keep it as a PDF on the phone
+/* shared/handout-out.ts — print a handout, or keep it as a PDF on the phone
 
    Colin, Nov 24 2026: students could not print or keep a teacher's handout.
-   The pages are already on the device (s/handouts.js keeps them for the
+   The pages are already on the device (s/handouts.ts keeps them for the
    session; Preview as Student opens them the same way), so both are built
    from those pages. Nothing is sent: a printout goes to the student's own
    print sheet, a PDF to the student's own share sheet or download.
@@ -27,13 +27,13 @@ export type HandoutJpeg = { bytes: Uint8Array; width: number; height: number; co
 export const HandoutOut = (function () {
   'use strict';
 
-  var LONG_SIDE = 2000;
-  var sheet: HTMLElement | null = null; // the print container, while there is one
-  var sheetTimer = 0;
+  const LONG_SIDE = 2000;
+  let sheet: HTMLElement | null = null; // the print container, while there is one
+  let sheetTimer = 0;
 
   // The title as the EPUB viewer's Save to Phone cleans it, plus .pdf.
   function fileName(title: unknown) {
-    var name = String(title || '')
+    const name = String(title || '')
       .replace(/[\\/:*?"<>|]+/g, ' ')
       .replace(/\s+/g, ' ')
       .trim()
@@ -44,7 +44,7 @@ export const HandoutOut = (function () {
   function readBlob(blob: Blob): Promise<ArrayBuffer> {
     if (blob && typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
     return new Promise(function (resolve, reject) {
-      var r = new FileReader();
+      const r = new FileReader();
       r.onload = function () {
         resolve(r.result as ArrayBuffer);
       };
@@ -58,7 +58,7 @@ export const HandoutOut = (function () {
   // A picture at `url`, loaded.
   function loadImage(url: string): Promise<HTMLImageElement> {
     return new Promise(function (resolve, reject) {
-      var img = new Image();
+      const img = new Image();
       img.onload = function () {
         resolve(img);
       };
@@ -72,15 +72,15 @@ export const HandoutOut = (function () {
   // The picture at `url` drawn on white and kept as a JPEG.
   function redraw(url: string): Promise<Blob> {
     return loadImage(url).then(function (img) {
-      var w = img.naturalWidth || img.width || 1000;
-      var h = img.naturalHeight || img.height || 1300;
-      var scale = Math.min(1, LONG_SIDE / Math.max(w, h));
+      const w = img.naturalWidth || img.width || 1000;
+      const h = img.naturalHeight || img.height || 1300;
+      let scale = Math.min(1, LONG_SIDE / Math.max(w, h));
       // A drawing that names no size, or a small one, is drawn larger so it stays sharp on paper.
       if (Math.max(w, h) < 1200) scale = 1200 / Math.max(w, h);
-      var canvas = document.createElement('canvas');
+      const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(w * scale));
       canvas.height = Math.max(1, Math.round(h * scale));
-      var ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext('2d');
       if (!ctx) throw new Error('no canvas');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -100,11 +100,11 @@ export const HandoutOut = (function () {
 
   // One page as { bytes, width, height, components } for the PDF writer.
   function jpegOf(page: HandoutPage): Promise<HandoutJpeg> {
-    var Pdf = window.HandoutPdf;
+    const Pdf = window.HandoutPdf;
     function parse(blob: Blob): Promise<HandoutJpeg | null> {
       return readBlob(blob).then(function (buf) {
-        var bytes = new Uint8Array(buf);
-        var info = Pdf.jpegInfo(bytes);
+        const bytes = new Uint8Array(buf);
+        const info = Pdf.jpegInfo(bytes);
         return info ? { bytes: bytes, width: info.width, height: info.height, components: info.components } : null;
       });
     }
@@ -121,14 +121,14 @@ export const HandoutOut = (function () {
 
   function pdfFile(pages: HandoutPage[], title: unknown) {
     return Promise.all(pages.map(jpegOf)).then(function (list) {
-      var bytes = window.HandoutPdf.build(list);
+      const bytes = window.HandoutPdf.build(list);
       return new File([bytes as Uint8Array<ArrayBuffer>], fileName(title), { type: 'application/pdf' });
     });
   }
 
   function download(file: File) {
-    var url = URL.createObjectURL(file);
-    var a = document.createElement('a');
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
     a.href = url;
     a.download = file.name;
     a.rel = 'noopener';
@@ -152,8 +152,8 @@ export const HandoutOut = (function () {
 
   function shareFile(file: File, title: unknown) {
     return Promise.resolve(file).then(function (file) {
-      var nav = navigator as Partial<Navigator>;
-      var canShare = false;
+      const nav = navigator as Partial<Navigator>;
+      let canShare = false;
       try {
         canShare = !!(nav.canShare && nav.share && nav.canShare({ files: [file] }));
       } catch (e) {
@@ -188,8 +188,8 @@ export const HandoutOut = (function () {
      only download it, so there the share sheet offers the apps that read PDFs. */
   function openPdf(blob: Blob, title: unknown) {
     if (/Android/i.test(navigator.userAgent || '')) return saveBlob(blob, title);
-    var url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
-    var a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+    const a = document.createElement('a');
     a.href = url;
     a.target = '_blank';
     a.rel = 'noopener';
@@ -216,11 +216,11 @@ export const HandoutOut = (function () {
      sheet. Resolves when the container has been taken away. */
   function print(pages: HandoutPage[]) {
     clearSheet();
-    var box = document.createElement('div');
+    const box = document.createElement('div');
     box.className = 'fv-print-sheet';
     box.setAttribute('aria-hidden', 'true');
-    var imgs = pages.map(function (pg) {
-      var img = document.createElement('img');
+    const imgs = pages.map(function (pg) {
+      const img = document.createElement('img');
       img.className = 'fv-print-page';
       img.alt = '';
       img.src = pg.url;
@@ -230,7 +230,7 @@ export const HandoutOut = (function () {
     sheet = box;
     document.body.appendChild(box);
     document.body.classList.add('fv-printing');
-    var ready = Promise.all(
+    const ready = Promise.all(
       imgs.map(function (img) {
         if (img.complete && img.naturalWidth) return Promise.resolve();
         return new Promise(function (resolve) {

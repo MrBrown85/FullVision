@@ -59,7 +59,7 @@ describe('the grade files the student page fetches on demand', () => {
   it('those not in are preloaded together, then run one after the other in order; no script tag', async () => {
     const page = openStudentPage();
     mark(page, [missing(page, '../shared/constants.ts'), missing(page, '../shared/student-grades.ts')]);
-    // What had been fetched when each one ran: calc.js is not asked for until constants.js has run.
+    // What had been fetched when each one ran: calc.js is not asked for until constants.ts has run.
     const seen = [];
     page.net.fail = src => (seen.push([src, page.fetched.slice()]), false);
     const done = page.T.whenGradesAreIn();

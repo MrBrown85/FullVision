@@ -1,10 +1,10 @@
 // @ts-check
-/* rec-words.js — a plain sentence for every refusal the recording seam can give (s/rec-shape.js, RecShape.REFUSALS),
+/* rec-words.ts — a plain sentence for every refusal the recording seam can give (s/rec-shape.ts, RecShape.REFUSALS),
    for Your Recording, its card on Assignments and Returned for Revision. The screens show it in their own
    message line; nothing here is a toast. */
 export const RecWords = (function () {
   'use strict';
-  var WORDS: Record<string, string> = {
+  const WORDS: Record<string, string> = {
     locked: 'This recording is already handed in. Withdraw it to change it.',
     grading_started: 'Grading has started, so this recording cannot be changed now.',
     closed: 'This assignment is closed, so the recording cannot be changed or handed in now.',
@@ -24,15 +24,15 @@ export const RecWords = (function () {
     signed_out: 'You are signed out. Scan or type your card to open your page again.',
     network: 'The change was not saved. Check the internet connection and try again.',
     not_ready: 'Recordings are not ready on this page yet. Try again later.',
-    kind_off: 'Your teacher changed how this assignment is handed in.', // the same as Check and Send's (s/send-ways-held.js)
-    // Not a refusal: Send Your Work could not read which recordings the student has started (s/rec.js).
+    kind_off: 'Your teacher changed how this assignment is handed in.', // the same as Check and Send's (s/send-ways-held.ts)
+    // Not a refusal: Send Your Work could not read which recordings the student has started (s/rec.ts).
     list_failed: 'The recordings did not load. Check the internet connection. The page will try again.',
   };
 
   /** The sentence for a refusal; `fallback` (else the network one) for a lost connection or anything unknown.
    */
   function say(err: { code?: string; message?: string } | null | undefined, fallback?: string) {
-    var code = String((err && (err.code || err.message)) || '');
+    const code = String((err && (err.code || err.message)) || '');
     return (code !== 'network' && WORDS[code]) || fallback || WORDS.network;
   }
 

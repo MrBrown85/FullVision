@@ -6,7 +6,7 @@ import { openDemo } from './student-screens.js';
    for a fraction, "Not a Number" in amber); the box 44 px tall and inside the card with its unit, at each Text Size in
    the page's font and a wide one, at 390 px and the 246 px the largest Text Size lays out at; a decimal comma kept; with
    Fractions the full keyboard, since a decimal pad has no "/"; then sent, returned, and read back. In WebKit too
-   (e2e/webkit/student/quiz-number.txt). The Quiz Creator's side: e2e/quiz-creator-number.spec.js. QUIZ_SHOTS=<folder>
+   (e2e/webkit/student/quiz-number.txt). QUIZ_SHOTS=<folder>
    keeps a picture of each. */
 
 const WIDE =

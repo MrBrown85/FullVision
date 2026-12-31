@@ -11,7 +11,7 @@ const NOT_THE_OWNER = '42501';
 /** Whether whoever is signed in may come in. Throws when the server can't say. */
 export async function mayTry(): Promise<boolean> {
   if (!isTrial()) return true;
-  // The owner's own counts, which the server gives to no one else (migrations/2026112604_owner_list_in_public.sql).
+  // The owner's own counts, which the server gives to no one else.
   const answer = await session.client()?.rpc('fv_owner_health', {});
   if (answer && !answer.error) return true;
   if (fieldsOf(answer?.error)['code'] === NOT_THE_OWNER) return false;

@@ -104,7 +104,7 @@
         location.hostname === 'fullvision.ca' || location.hostname === 'www.fullvision.ca'
           ? 'production'
           : location.hostname === 'app.fullvision.ca'
-            ? 'new-app' // the rebuild, at its own address (docs/plans/new-app-address.md)
+            ? 'new-app' // the rebuild, at its own address
             : /\.netlify\.app$/.test(location.hostname)
               ? 'preview'
               : 'development',
@@ -113,7 +113,7 @@
       replaysOnErrorSampleRate: 0,
       sendDefaultPii: false,
       // No screenshot of the page with an error: it could show a photo of
-      // student work (S8-F2).
+      // student work.
       attachScreenshot: false,
       // Chrome's warning that a layout took more than one frame to settle.
       // Nothing breaks and nobody sees it, but it reached Sentry as an error
@@ -143,7 +143,7 @@
   var TOKEN_RE = /\b(?=[\w-]*\d)(?=[\w-]*[A-Za-z])[\w-]{24,}\b/g;
   var NUMBER_RE = /\b\d{6,}\b/g;
   var URL_RE = /\b(?:https?|wss?):\/\/[^\s"'<>()]+/gi;
-  /* An image never goes to Sentry (S8-F2): a photo of student work can show
+  /* An image never goes to Sentry: a photo of student work can show
      a name, a face, a hand. A data: address carries the whole file in it;
      a long run of base64 is a file's bytes written out. Both go before
      anything else is looked at. */

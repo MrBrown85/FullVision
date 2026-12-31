@@ -1,10 +1,10 @@
 /**
- * Text Assessed by Level (Quiz Answers Board, Stage 4, slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md),
- * everywhere but the grade rules (tests/quiz-level.test.js): the body as save_quiz checks it, the Quiz Creator's
+ * Text Assessed by Level (Quiz Answers Board, Stage 4, slice T8; docs/decisions/topics/quizzes.md),
+ * everywhere but the grade rules: the body as save_quiz checks it, the Quiz Creator's
  * Text question (Long Answer, Assessed By, the Descriptors from the competency's wording, what it saves), the
  * student's page (the box, Levels, the returned level), and Demo Mode's sample quiz in the card (the four levels By
  * Student and By Question, saved at once, the suggestion following) and in Class Results. The edge function:
- * tests/student-submit-quiz-routes.test.js. The migration: migrations/local-test/quiz_level.py.
+ * tests/student-submit-quiz-routes.test.js.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

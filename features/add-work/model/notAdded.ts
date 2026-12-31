@@ -1,5 +1,5 @@
 // What a student's row and the foot say after Add Work, once the server has answered (Colin approved each line, Dec 23
-// 2026: any change needs his yes again). shared/work-refused-words.ts, for today's app, is to have the same.
+// 2026: any change needs his yes again).
 import type { WhyNotAdded } from '../../../data-api/sendWork.ts';
 
 export interface NotAdded {

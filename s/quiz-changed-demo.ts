@@ -1,5 +1,5 @@
 // @ts-check
-/* A question changed while the student writes, in Demo Mode (s/quiz-changed.js; migration 2026120901 on the server).
+/* A question changed while the student writes, in Demo Mode (s/quiz-changed.ts; migration 2026120901 on the server).
    The sample's versions (st.versions, by question), the words the demo teacher gave a question (st.reworded) and each
    open try's first-shown versions (last.shown) are kept with the rest of the sample's progress, each answer's version
    in its try (last.seen), so the `quiz` and `quiz-save` routes answer as the server does. */

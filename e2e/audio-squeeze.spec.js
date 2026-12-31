@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { chromiumArgs } from './chromium-args.js';
 import { execSync } from 'child_process';
 
-/* AudioSqueeze, the engine (docs/plans/audio-submissions-plan.md, slice A12), in Chromium and WebKit, against
+/* AudioSqueeze, the engine, in Chromium and WebKit, against
    the built site with the live site's Content-Security-Policy (scripts/e2e-server.mjs): the worker is a
    same-origin file, libopus compiles in it, and nothing reaches another host.
 

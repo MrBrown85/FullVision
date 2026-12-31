@@ -2,7 +2,7 @@
  * Send Just the File (2026120106; Colin, Dec 1 2026): a .doc or Pages file handed in as it is and kept for the
  * teacher, through the student-submit edge function (supabase/functions/student-submit/kept-routes.ts,
  * _shared/kept-file-check.ts), with a stand-in database and bucket. The database side is
- * migrations/2026120106_keep_pages_doc.sql (migrations/local-test/keep_pages_doc.py).
+ * 2026120106_keep_pages_doc.sql (git tag before-lean).
  *
  * - The server's own look at the bytes: a real .doc (macOS's own Word writer) passes; a .doc holding macros, a
  *   password-protected .docx (OLE, EncryptedPackage), a .docx, a renamed zip, an empty file and one over 20 MB do

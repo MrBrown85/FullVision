@@ -2,8 +2,7 @@
  * Questionnaires from the student's card (Batch E, E2;
  * supabase/functions/student-submit/forms-routes.ts): forms, form and answer,
  * through the whole handler with a stand-in database. The rules
- * are in SQL (migrations/2026111150_student_page_last_changes.sql, proved
- * by migrations/local-test/batch_e.py). This checks what the function
+ * are in SQL (2026111150_student_page_last_changes.sql, git tag before-lean). This checks what the function
  * adds: the session and the request's shape first, the hashed address
  * last, each reply copied field by field, refusals by their code with only
  * the field the SQL gives them, and logs with nothing about the student.

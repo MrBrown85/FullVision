@@ -1,5 +1,4 @@
-// The Rubric Bank's list: the class's rubrics, or every class's, and what a search leaves. Today's rules
-// (teacher/rubric-bank.ts).
+// The Rubric Bank's list: the class's rubrics, or every class's, and what a search leaves. Today's rules.
 import { keptAsked } from '../../../data-api/changes.ts';
 import { readClass } from '../../../data-api/classes.ts';
 import type { ClassId, RubricId } from '../../../data-api/ids.ts';

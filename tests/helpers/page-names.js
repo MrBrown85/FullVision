@@ -4,6 +4,9 @@
  */
 const FILES = [
   'shared/html.ts',
+  'shared/plain-values.ts',
+  'shared/page-helpers.ts',
+  'shared/english-courses.ts',
   'shared/build-flags.ts',
   'shared/loading-screen.ts',
   'shared/app-level.ts',
@@ -58,6 +61,7 @@ const FILES = [
   's/quiz-changed.ts',
   'shared/app-badge.ts',
   'shared/report-response.ts',
+  'shared/number-words.ts',
   'shared/comment-realiser.ts',
   'shared/comment-lint.ts',
   'shared/bank-comment.js',

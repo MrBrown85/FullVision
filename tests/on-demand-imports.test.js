@@ -1,10 +1,9 @@
 /**
- * The app files a page fetches on demand with import() (docs/plans/es-modules-plan.md, slice 9): the curriculum
+ * The app files a page fetches on demand with import(): the curriculum
  * banks, Demo Mode's sample class, Add Work's Word converter and the Word equations. Each loader fetches its file
  * once, keeps nothing after a failed fetch (so the next ask fetches again), and answers as it did with a script tag:
  * false, nothing, or the Word reader's refusal. Each import() is answered here by vi.doMock, standing in for the
- * file: it runs the file's bridge (window.X = X) or fails as a fetch would. The browser specs fetch the real files
- * (e2e/rubric-print-bank-wording.spec.js, e2e/reports-bank-wording-on-demand.spec.js, e2e/add-work-split.spec.js).
+ * file: it runs the file's bridge (window.X = X) or fails as a fetch would. The browser specs fetch the real files.
  */
 import './setup.js';
 import './helpers/page-names.js';
@@ -67,7 +66,7 @@ describe('every on-demand app file is fetched by a literal import()', () => {
     for (const [file, calls] of Object.entries(want)) {
       const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf-8');
       for (const call of calls) expect(text, file).toContain(call);
-      // No app file is fetched by a script tag any more; the vendor readers are (word-writing.js's mammoth, fflate).
+      // No app file is fetched by a script tag any more; the vendor readers are (word-writing.ts's mammoth, fflate).
       expect(text, file).not.toMatch(/type\s*=\s*'module'/);
     }
   });

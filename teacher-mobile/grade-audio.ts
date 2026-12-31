@@ -1,13 +1,12 @@
 // @ts-check
-/* grade-audio.js — a student's recording on the phone's grading card (docs/plans/audio-submissions-plan.md, slice
-   A8; artboard 61). Behind the build flag recordings.
+/* grade-audio.ts — a student's recording on the phone's grading card (artboard 61). Behind the build flag recordings.
 
-   teacher-mobile/grade-photos.js puts this place on the card (html, one line); this file fills it when it appears
+   teacher-mobile/grade-photos.ts puts this place on the card (html, one line); this file fills it when it appears
    on the page, so no screen has to call it again: the parts as chips (who, how long, the one playing marked), the
    wave with its pins and the playhead, the time and the total, speed, back 10 s, play, forward 10 s, and "Comment
-   at 5:06"; each criterion on the card gets its marked moments (grade-audio-moments.js). Presses are the card's
-   own `data-mga`. The sound and the lock screen's controls are grade-audio-player.js's; the sheet that takes the
-   words is grade-audio-comment.js. Comments are the recording's own (data-api/recordings.ts). Playback stops when the
+   at 5:06"; each criterion on the card gets its marked moments (grade-audio-moments.ts). Presses are the card's
+   own `data-mga`. The sound and the lock screen's controls are grade-audio-player.ts's; the sheet that takes the
+   words is grade-audio-comment.ts. Comments are the recording's own (data-api/recordings.ts). Playback stops when the
    card goes (a swipe to another student, a tab or the grader left) and never when the screen locks. */
 import type { StudentId } from '../data-api/ids.ts';
 import type { Cell } from '../data-api/marks.ts';
@@ -43,11 +42,11 @@ export type GaBox = HTMLElement & { _ra?: GaSession; _part?: number };
 export const MGradeAudio = (function () {
   'use strict';
 
-  var M = window.MGradeAudioModel;
-  var P = window.MGradeAudioPlayer;
-  var X = window.MGradeAudioMoments;
+  const M = window.MGradeAudioModel;
+  const P = window.MGradeAudioPlayer;
+  const X = window.MGradeAudioMoments;
 
-  var I = {
+  const I = {
     play: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>',
     pause:
       '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14"/><path d="M15 5v14"/></svg>',
@@ -105,7 +104,7 @@ export const MGradeAudio = (function () {
   }
 
   function colourVars(v: { solid: string; soft: string; text: string } | null) {
-    var c = v && /^#[0-9a-f]{3,8}$/i.test(v.solid) ? v : { solid: '#0066cc', soft: '#e8f1ff', text: '#0058d0' };
+    const c = v && /^#[0-9a-f]{3,8}$/i.test(v.solid) ? v : { solid: '#0066cc', soft: '#e8f1ff', text: '#0058d0' };
     return '--ra-solid:' + c.solid + ';--ra-soft:' + c.soft + ';--ra-text:' + c.text;
   }
 
@@ -113,7 +112,7 @@ export const MGradeAudio = (function () {
   function partsHtml(s: NonNullable<ReturnType<typeof describe>>, playing: number) {
     return M.partRows(s.rec, playing)
       .map(function (r) {
-        var colour = RecordingModel.colour(s.rec.members || [], r.by, '');
+        const colour = RecordingModel.colour(s.rec.members || [], r.by, '');
         return (
           '<button type="button" class="m-ra-part' +
           (r.playing ? ' is-playing' : '') +
@@ -185,9 +184,9 @@ export const MGradeAudio = (function () {
 
   /** The part playing is scrolled into view in the row of chips, moving only that row (never the cards).*/
   function showRinged(row: HTMLElement) {
-    var on = row.querySelector<HTMLElement>('.is-playing');
+    const on = row.querySelector<HTMLElement>('.is-playing');
     if (!on) return;
-    var edge = 16;
+    const edge = 16;
     if (on.offsetLeft < row.scrollLeft + edge) row.scrollLeft = on.offsetLeft - edge;
     else if (on.offsetLeft + on.offsetWidth > row.scrollLeft + row.clientWidth - edge)
       row.scrollLeft = on.offsetLeft + on.offsetWidth - row.clientWidth + edge;
@@ -195,26 +194,26 @@ export const MGradeAudio = (function () {
 
   /** The play button, the time, the speed, the part ringed: what the player says now.*/
   function paint(box: GaBox) {
-    var s = sessionOf(box);
+    const s = sessionOf(box);
     if (!s) return;
-    var st = P.stateOf(s.key);
-    var now = RecordingModel.fmt(st.time);
-    var q = function (sel: string) {
+    const st = P.stateOf(s.key);
+    const now = RecordingModel.fmt(st.time);
+    const q = function (sel: string) {
       return box.querySelector<HTMLElement>(sel)!;
     };
     q('.m-ra-now').textContent = now;
     q('.m-ra-comment-text').textContent = 'Comment at ' + now;
-    var play = q('.m-ra-play');
+    const play = q('.m-ra-play');
     play.setAttribute('aria-label', st.playing ? 'Pause' : 'Play');
     play.innerHTML = st.playing ? I.pause : I.play; // html-safe: fixed icons
-    var sp = q('.m-ra-speed');
+    const sp = q('.m-ra-speed');
     sp.textContent = M.speedText(st.rate);
     sp.setAttribute('aria-label', 'Playback speed ' + M.speedText(st.rate));
     // The chips are drawn again only when the part playing changes, so a press is never lost to a redraw.
-    var ringed = st.open ? st.part : -1;
+    const ringed = st.open ? st.part : -1;
     if (box._part !== ringed) {
       box._part = ringed;
-      var row = q('.m-ra-parts');
+      const row = q('.m-ra-parts');
       row.innerHTML = partsHtml(s, ringed); // html-safe: partsHtml
       showRinged(row);
     }
@@ -224,7 +223,7 @@ export const MGradeAudio = (function () {
   /** One place filled.*/
   function fill(box: GaBox) {
     box.setAttribute('data-drawn', '1');
-    var s = describe(box);
+    const s = describe(box);
     if (!s) return;
     box._ra = s;
     nameCriteria(box, s);
@@ -246,13 +245,13 @@ export const MGradeAudio = (function () {
    * Open the recording for this card, then do `then`.
    **/
   function withOpen(box: GaBox, then: () => void) {
-    var s = sessionOf(box);
+    const s = sessionOf(box);
     if (s && P.open(s.cell, s.rec, { student: s.student, piece: s.piece })) then();
   }
 
   function toggle(box: GaBox) {
-    var s = sessionOf(box);
-    var st = P.stateOf(s!.key);
+    const s = sessionOf(box);
+    const st = P.stateOf(s!.key);
     if (st.open && st.playing) return P.pause();
     withOpen(box, P.play);
   }
@@ -264,8 +263,8 @@ export const MGradeAudio = (function () {
   }
 
   function press(box: GaBox, el: HTMLElement) {
-    var s = sessionOf(box);
-    var w = el.getAttribute('data-mga');
+    const s = sessionOf(box);
+    const w = el.getAttribute('data-mga');
     if (w === 'play') return toggle(box);
     if (w === 'speed') return withOpen(box, P.cycleSpeed);
     if (w === 'back')
@@ -277,7 +276,7 @@ export const MGradeAudio = (function () {
         P.skip(M.SKIP_MS);
       });
     if (w === 'part') {
-      var part = s!.rec.parts[Number(el.getAttribute('data-i'))];
+      const part = s!.rec.parts[Number(el.getAttribute('data-i'))];
       return part ? seekTo(box, RecordingModel.offsetOf(s!.rec.parts, part.id)) : undefined;
     }
     if (w === 'comment') return openComment(box);
@@ -285,14 +284,14 @@ export const MGradeAudio = (function () {
   }
 
   function onClick(e: MouseEvent) {
-    var t = e.target as HTMLElement | null;
-    var pin = t && t.closest && t.closest<HTMLElement>('.aw-pin');
-    var el = pin || (t && t.closest && t.closest<HTMLElement>('[data-mga]'));
+    const t = e.target as HTMLElement | null;
+    const pin = t && t.closest && t.closest<HTMLElement>('.aw-pin');
+    const el = pin || (t && t.closest && t.closest<HTMLElement>('[data-mga]'));
     if (!el || el.closest('.m-ra-sheet')) return;
     // A criterion's moment sits in the card's marks, not in the recording's own box.
-    var box = (el.closest<GaBox>('.m-ra') ||
+    const box = (el.closest<GaBox>('.m-ra') ||
       (el.closest('.m-swiper-card') || document).querySelector<GaBox>('.m-ra[data-drawn]'))!;
-    var s = box && sessionOf(box);
+    const s = box && sessionOf(box);
     if (!s) return;
     if (pin) return openComment(box, pin.getAttribute('data-pin-id')!);
     if (el.getAttribute('data-mga') === 'wave') return seekTo(box, window.MGradeAudioWave.msAt(box, s, e.clientX));
@@ -304,7 +303,7 @@ export const MGradeAudio = (function () {
    *
    */
   function openComment(box: GaBox, id?: string) {
-    var s = sessionOf(box);
+    const s = sessionOf(box);
     window.MGradeAudioComment.openSheet(box, P.stateOf(s!.key).time, id!);
   }
 
@@ -312,12 +311,12 @@ export const MGradeAudio = (function () {
 
   /** The recording playing has no card on screen: gone, or swiped past. */
   function stopIfAway() {
-    var key = P.openKey();
+    const key = P.openKey();
     if (!key) return;
-    var box = document.querySelector('.m-ra[data-key="' + key.replace(/"/g, '') + '"]');
-    var card = box && box.closest('.m-swiper-card');
-    var swiper = card && card.parentElement;
-    var away =
+    const box = document.querySelector('.m-ra[data-key="' + key.replace(/"/g, '') + '"]');
+    const card = box && box.closest('.m-swiper-card');
+    const swiper = card && card.parentElement;
+    const away =
       !box ||
       !card ||
       !swiper ||

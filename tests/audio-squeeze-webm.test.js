@@ -1,5 +1,5 @@
 /**
- * The one stored format (docs/plans/audio-submissions-plan.md, slice A12): the WebM this app writes is one the
+ * The one stored format: the WebM this app writes is one the
  * server takes (supabase/functions/_shared/audio-check.ts), it comes out in pieces that each continue the file,
  * and the player's reader gets the same packets back from it, from a MediaRecorder-shaped WebM and from an Ogg.
  */

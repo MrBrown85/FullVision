@@ -1,7 +1,7 @@
 // @ts-check
-/* shared/scan-label-look.js — the looking half of the sticker reader
- * (docs/plans/add-work-for-class-plan.md, B4): one page's pixels in, the
- * sticker on it out. Moved here unchanged from shared/scan-label-read.js so
+/* shared/scan-label-look.js — the looking half of the sticker reader:
+ * one page's pixels in, the
+ * sticker on it out. Moved here unchanged from shared/scan-label-read.ts so
  * the same code runs in both places a page is read:
  *   - shared/scan-label-worker.js, a background worker, so the page stays
  *     live while a scan is read;
@@ -18,7 +18,7 @@
  *     nothing about what is found, and throwing from it stops the read.
  *   ScanLabelLook.stickerCode(text), turnOf(location), MAX_LOOKS, TILES, SMALL
  *
- * What a read does is described in shared/scan-label-read.js. */
+ * What a read does is described in shared/scan-label-read.ts. */
 /** @type {any} */ (typeof window !== 'undefined' ? window : self).ScanLabelLook = (function () {
   'use strict';
 

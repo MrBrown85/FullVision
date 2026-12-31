@@ -2,8 +2,7 @@
  * Who can see what: a page opened before the class's returned grades have come. Nothing may be called returned, a draft or
  * not handed in until it is known, nothing may be given to a student, and no page may break; and once they come every page
  * has them right. Two moments: this device has nothing of the class yet, and it has the class as it was before another device
- * returned a grade. On the new layer the live site runs on. The old rule is e2e/returned-not-loaded.spec.js's, until Dec 29,
- * 2026.
+ * returned a grade. On the new layer the live site runs on.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 

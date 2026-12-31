@@ -1,6 +1,6 @@
 // Marks as a screen gives them: who else a press reaches, what may not be given, and what Undo puts back. Every answer
 // is read back from the database by a device that has never opened the class. The rules are Colin's: group work
-// (docs/decisions/2026-12-02-group-rows-and-student-rows.md, 2026-12-25-clearing-a-shared-score-clears-the-group.md)
+// (docs/decisions/topics/assignments-and-grader.md, 2026-12-25-clearing-a-shared-score-clears-the-group.md)
 // and Missing and Excused (2026-12-16-status-on-scored-work.md).
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -372,7 +372,7 @@ test('Undo and Redo go one step at a time, a comment typed in bits is one step, 
   assert.equal(changes.read(room.id, markKey(cell(team[2]))).parts[`level/${room.results}`].put.level, 2);
 });
 
-/* Undo after something else has happened (docs/decisions/2026-12-29-undo-after-something-changed.md). */
+/* Undo after something else has happened (docs/decisions/topics/assignments-and-grader.md). */
 /** Grade Separately, which the pages make no step to undo. */
 const alone = ({ room, changes, cell }, student, put = true, about = {}) =>
   changes.add(room.id, [{ ...cell(student), part: 'separate', ...about, put }]);
@@ -550,7 +550,7 @@ test('nothing is undone on work, or for a student, no longer here', async () => 
 });
 
 /* The group's comment and one student's own line are kept side by side (Colin, Dec 29, 2026: "Yes, keep both";
-   docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md). The student has the group's, then theirs as a new
+   docs/decisions/topics/assignments-and-grader.md). The student has the group's, then theirs as a new
    paragraph, and nobody else has theirs. */
 const ownLine = ({ marks, room, cell }, student, put, row = {}) =>
   marks.give(room.id, [{ ...cell(student), part: row.criterion ? 'line' : 'comment', put, whose: 'student', ...row }]);

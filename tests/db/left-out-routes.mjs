@@ -1,5 +1,5 @@
 /*
- * A student left out by Choose Students (migrations/2026122402_left_out_students.sql), run by tests/db/student-routes.mjs
+ * A student left out by Choose Students, run by tests/db/student-routes.mjs
  * through the student-submit handler, as its own login, on the rebuilt database.
  *
  * Two new students of the route class, with nothing handed in: one chosen, one left out of every piece. Each asks every

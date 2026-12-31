@@ -118,7 +118,8 @@ export interface SlipData {
   preview?: SlipPart[];
 }
 
-/** A screen file's hand-over to StudentPage.addScreens (s/app.ts, assignments.js, questionnaire.js and the rest). Methods, so a file's own narrower parameter types are accepted. */
+/** A screen file's hand-over to StudentPage.addScreens (s/app.ts, assignments.ts, questionnaire.ts and the rest).
+ * Methods, so a file's own narrower parameter types are accepted. */
 export interface StudentScreenFile {
   file?: string;
   render?: Record<string, { bivarianceHack(state: StudentPageState): string }['bivarianceHack']>;

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Reflect on Feedback (S10-F1 and S10-F2), in Demo Mode with Send Work and
+/* Reflect on Feedback, in Demo Mode with Send Work and
    Reflect on Feedback on (#demo-card-reflect), against the built site with
    the live site's CSP: the three steps and Reflection Sent, the teacher's
    answer, the plan on the next piece, and Did You Do It? on Check and

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-// scripts/split/cut-module.mjs — moves one part of a module to a new file, as text, and proves a split
-// (docs/plans/data-split-map.md, "How a Move Is Done").
+// scripts/split/cut-module.mjs — moves one part of a module to a new file, as text, and proves a split.
 //
 //   node scripts/split/cut-module.mjs s/send.ts --plan PLAN.json --part data-state.ts --about "What it holds."
 //   node scripts/split/cut-module.mjs --prove REF
@@ -233,7 +232,7 @@ function cutOnce({ root, rel, text, plan, part, own, about }) {
     }
   });
   const importDecls = file.ast.body.filter(st => st.type === 'ImportDeclaration');
-  let head = `// @ts-check\n/* ${part} — ${about}\n   Moved from ${rel} with scripts/split/cut-module.mjs, as text, unchanged (docs/plans/data-split-map.md). */\n`;
+  let head = `// @ts-check\n/* ${part} — ${about}\n   Moved from ${rel} with scripts/split/cut-module.mjs, as text, unchanged. */\n`;
   for (const st of importDecls) {
     const names = st.specifiers.filter(sp => partImports.get(st.source.value)?.has(sp.local.name));
     if (names.length)

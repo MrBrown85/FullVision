@@ -1,18 +1,17 @@
 // @ts-check
-/* rec-file-kind.js — what a chosen file is, and what to say when it cannot be
-   used (docs/plans/audio-submissions-plan.md, slice A3, "Choose an Audio
-   File"; call 5). Pure: no page, no storage. A file is audio (mp3, m4a, wav,
+/* rec-file-kind.ts — what a chosen file is, and what to say when it cannot be
+   used (call 5). Pure: no page, no storage. A file is audio (mp3, m4a, wav,
    ogg, webm, aac, flac), a video (its sound is kept and nothing else, where
    the device can read it), a project of a music program (GarageBand's own
    file is no sound yet: the steps to export one), too big, empty, or
    something else. The words are plain sentences with the way out in them. */
 export const RecFileKind = (function () {
   'use strict';
-  var MAX = 100 * 1024 * 1024; // the most an audio file may be (plan, call 5)
-  var AUDIO = 'mp3 m4a wav wave ogg oga opus webm aac flac aif aiff'.split(' ');
-  var VIDEO = 'mp4 mov m4v mkv avi 3gp mpg mpeg'.split(' ');
-  var PROJECT = 'band logicx logic aup aup3 ptx flp als cpr sesx rpp mmpz'.split(' ');
-  var MIME: Record<string, string> = {
+  const MAX = 100 * 1024 * 1024; // the most an audio file may be (plan, call 5)
+  const AUDIO = 'mp3 m4a wav wave ogg oga opus webm aac flac aif aiff'.split(' ');
+  const VIDEO = 'mp4 mov m4v mkv avi 3gp mpg mpeg'.split(' ');
+  const PROJECT = 'band logicx logic aup aup3 ptx flp als cpr sesx rpp mmpz'.split(' ');
+  const MIME: Record<string, string> = {
     mp3: 'audio/mpeg',
     m4a: 'audio/mp4',
     aac: 'audio/aac',
@@ -27,23 +26,23 @@ export const RecFileKind = (function () {
     aiff: 'audio/aiff',
   };
   /** What a chooser may offer: every audio and video type, and the GarageBand file so its steps can be shown. */
-  var ACCEPT =
+  const ACCEPT =
     'audio/*,video/*,' +
     AUDIO.concat(['mp4', 'mov', 'm4v', 'band'])
       .map(e => '.' + e)
       .join(',');
 
   function extOf(name: string) {
-    var m = /\.([A-Za-z0-9]+)$/.exec(String(name || '').trim());
+    const m = /\.([A-Za-z0-9]+)$/.exec(String(name || '').trim());
     return m ? m[1].toLowerCase() : '';
   }
 
   /** What a file is: { kind: 'audio' | 'video' | 'project' | 'big' | 'empty' | 'other', ext }.*/
   function classify(f: { name?: string; type?: string; size?: number }) {
-    var ext = extOf(f.name || '');
-    var type = String(f.type || '').toLowerCase();
-    var size = Number(f.size) || 0;
-    var kind = 'other';
+    const ext = extOf(f.name || '');
+    const type = String(f.type || '').toLowerCase();
+    const size = Number(f.size) || 0;
+    let kind = 'other';
     if (PROJECT.indexOf(ext) >= 0) kind = 'project';
     else if (type.indexOf('audio/') === 0 || AUDIO.indexOf(ext) >= 0)
       kind = type.indexOf('video/') === 0 ? 'video' : 'audio';
@@ -56,23 +55,23 @@ export const RecFileKind = (function () {
 
   /** The type to store a chosen file under.*/
   function mimeOf(f: { name?: string; type?: string }) {
-    var type = String(f.type || '').toLowerCase();
+    const type = String(f.type || '').toLowerCase();
     if (type.indexOf('audio/') === 0) return type;
     return MIME[extOf(f.name || '')] || 'audio/mpeg';
   }
 
   /** "284 MB", "1.2 MB", "850 KB".*/
   function sizeText(bytes: number) {
-    var mb = bytes / (1024 * 1024);
+    const mb = bytes / (1024 * 1024);
     if (mb >= 10) return Math.round(mb) + ' MB';
     if (mb >= 1) {
-      var tenths = Math.round(mb * 10);
+      const tenths = Math.round(mb * 10);
       return Math.floor(tenths / 10) + '.' + (tenths % 10) + ' MB';
     }
     return Math.max(1, Math.round(bytes / 1024)) + ' KB';
   }
 
-  var WORDS: Record<string, { title: string; text: string; steps?: string[] }> = {
+  const WORDS: Record<string, { title: string; text: string; steps?: string[] }> = {
     project: {
       title: 'Export the Song First',
       text: 'A GarageBand project is not a sound yet. Turn it into one:',

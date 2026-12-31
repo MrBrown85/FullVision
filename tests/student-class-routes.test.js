@@ -17,7 +17,7 @@ import { studentPageScripts } from './helpers/student-page-context.js';
 
 const dir = new URL('../s/', import.meta.url);
 const app = readFileSync(new URL('app.ts', dir), 'utf-8');
-const start = app.indexOf('var CLASS_ROUTES = ');
+const start = app.indexOf('const CLASS_ROUTES = ');
 const block = app.slice(start, app.indexOf('});', start));
 // The recordings' routes are listed beside the module that asks them (s/rec-data-live.ts, RecDataLive.ROUTES), and
 // CLASS_ROUTES takes them in (2026120101).
@@ -45,7 +45,7 @@ for (const f of readdirSync(dir).filter(n => /\.(js|ts)$/.test(n) && !n.endsWith
   // RecDataLive asks through its own ask(route, body), which is askClass.
   if (f === 'rec-data-live.js') for (const m of src.matchAll(/ask\(\s*'([a-z-]+)'/g)) asked.add(m[1]);
 }
-// send-writing.js names the route send.js asks with: writing-send for a send with writing.
+// send-writing.ts names the route send.ts asks with: writing-send for a send with writing.
 asked.add('writing-send');
 
 describe("the student page's class routes", () => {
@@ -66,7 +66,7 @@ describe("the student page's class routes", () => {
   });
 
   it('takes in every recording route (recording-routes.ts), through RecDataLive.ROUTES', () => {
-    expect(app).toContain('var CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {');
+    expect(app).toContain('const CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {');
     expect(Object.keys(RECORDING_ROUTES).filter(r => !listed.has(r))).toEqual([]);
     expect(listed.has('rec-list') && listed.has('original-start')).toBe(true);
   });
@@ -90,7 +90,7 @@ describe("the student page's class routes", () => {
     const named = new Set([...routes.matchAll(/'([a-z-]+)': 1/g)].map(m => m[1]));
     expect([...named].sort()).toEqual(Object.keys(TAKE_ROUTES).sort());
     for (const m of take.matchAll(/ask(?:Class)?\(\s*'([a-z-]+)'/g)) expect(named.has(m[1])).toBe(true);
-    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.js loads before this file.
+    // Added to RecDataLive.ROUTES, which CLASS_ROUTES takes in; rec-data-live.ts loads before this file.
     expect(take).toContain('Object.assign(recLive.ROUTES, TL_ROUTES)');
     expect(app).toContain('window.RecDataLive?.ROUTES');
     const order = studentPageScripts();

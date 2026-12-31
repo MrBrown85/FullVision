@@ -20,14 +20,14 @@ export const Grading = {
   // Advanced Rubric checklists open, keyed sid:aid:critId.
   _rubricView: {} as Record<string, boolean>,
   _openChecks: {} as Record<string, boolean>,
-  /* Grading only the work waiting (S7-F2: the row menu's Grade the N
+  /* Grading only the work waiting (the row menu's Grade the N
      Waiting, a To Grade row): the students are fixed when the screen
      opens, so a card graded on the way stays in the strip and Return and
      Next goes to the next student in it. */
   _onlyAid: null as string | null,
   _onlyIds: null as string[] | null,
   _onlyOrdered: false, // _onlyIds is an order to keep (the Work Wall's), not a filter
-  /* The grader on one student's work (S7-F4: Grade on a To Grade row):
+  /* The grader on one student's work (Grade on a To Grade row):
      { cid, sid, aids, kinds } with the student's pieces fixed when it
      opens, a tab for each, one card at a time. Null otherwise. */
   _student: null as GradeSwiperStudent | null,
@@ -47,7 +47,7 @@ export const Grading = {
 
 export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kinds: string[] };
 
-/* ── Draft and Returned (S1-F3) ───────────────────────────────
+/* ── Draft and Returned ───────────────────────────────
      In a class whose student page is on (the build switch) and that returns
      grades When I Return Them, a grade is a draft until it is returned
      (data-api/returns.ts). The phone then has three more things:
@@ -55,9 +55,9 @@ export type GradeSwiperStudent = { cid: string; sid: string; aids: string[]; kin
        Not returned yet." and Return and Next, or "Returned Nov 3";
      - the Grade tab's To Return list: each assessment with drafts, who is
        waiting, and Return N, which asks first;
-     - the student card's To Return list (teacher-mobile/card-widgets.js).
+     - the student card's To Return list.
      In any other class none of it is drawn and nothing here runs past
-     _holdsGrades (tests/phone-return.test.js). */
+     _holdsGrades. */
 export function _holdsGrades(cid: string) {
   return !!cid && holdsGrades(toClassId(cid));
 }

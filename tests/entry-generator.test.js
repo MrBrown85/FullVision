@@ -1,5 +1,5 @@
 /**
- * The entry generator (scripts/modules/entry.mjs; docs/plans/es-modules-plan.md, "Slice 10, As It Runs"): a page's
+ * The entry generator (scripts/modules/entry.mjs): a page's
  * module tags become one entry module that imports the same files in the same order. Each case shows the whole page
  * and its files, in memory. For every refusal: a page it rewrites, a page it must still refuse, and the proof
  * catching a rewrite that goes wrong. Then the pages themselves (the phone, the student page, the desktop, the sign-in

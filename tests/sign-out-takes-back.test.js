@@ -1,5 +1,5 @@
 // Who can see what: signing out with a grade on its way back, which could still be undone. It is taken back first, so it is
-// sent with everything else (data-api/account.ts; docs/plans/settings-parity.md, B7).
+// sent with everything else (data-api/account.ts).
 import './setup.js';
 import { expect, it, vi } from 'vitest';
 import { signOut } from '../data-api/account.ts';

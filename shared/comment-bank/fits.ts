@@ -8,13 +8,13 @@ import { STORY_SLOTS, provenance } from './steps.ts';
 const GATED = ['strength', 'improved', 'evenResults'];
 
 function passesGates(s: CbSentence, ctx: CbCtx) {
-  var f = ctx && ctx._f;
+  const f = ctx && ctx._f;
   if (!f || !ctx._facts) return true;
-  var cs = (s.claims || []).filter(function (c) {
+  const cs = (s.claims || []).filter(function (c) {
     return GATED.indexOf(c) >= 0;
   });
   if (!cs.length) return true;
-  var pv = provenance(s, ctx);
+  const pv = provenance(s, ctx);
   return cs.every(function (c) {
     return CLAIMS[c](pv, f as CbFacts, ctx);
   });
@@ -41,9 +41,9 @@ export function fits(s: CbSentence, ctx: CbCtx) {
    when the story changes but its words still hold. */
 export function _fitsSlots(s: CbSentence, ctx: CbCtx, opts?: CbOpts) {
   if (!forFamily(s, ctx._family || '')) return false;
-  var needs = s.needs || [];
-  var story = !(opts && opts.story === false);
-  for (var i = 0; i < needs.length; i++) {
+  const needs = s.needs || [];
+  const story = !(opts && opts.story === false);
+  for (let i = 0; i < needs.length; i++) {
     if (!story && STORY_SLOTS.indexOf(needs[i]) >= 0) continue;
     if (!(ctx as Slots<CbCtx>)[needs[i]]) return false;
   }
@@ -65,7 +65,7 @@ export function _fitsSlots(s: CbSentence, ctx: CbCtx, opts?: CbOpts) {
   )
     return false;
   if (!_fitsMine(s, ctx)) return false;
-  var when = s.when || {};
+  const when = s.when || {};
   return Object.keys(when).every(function (k) {
     if (k === 'picture') return ctx.picture === when[k];
     if (k === 'standing') return ctx._standing === when[k];
@@ -89,9 +89,9 @@ export function _fitsSlots(s: CbSentence, ctx: CbCtx, opts?: CbOpts) {
    whether a count was one or more, so "One assignment is" never reads
    "Three assignment is". Shared bank sentences have neither. */
 function _fitsMine(s: CbSentence, ctx: CbCtx) {
-  var comps = s.comps || {};
-  var ok = Object.keys(comps).every(function (k) {
-    var have = ((ctx._compNames || {})[k] || []).map(function (n) {
+  const comps = s.comps || {};
+  const ok = Object.keys(comps).every(function (k) {
+    const have = ((ctx._compNames || {})[k] || []).map(function (n) {
       return String(n).toLowerCase();
     });
     return (comps[k] || []).some(function (n) {
@@ -99,9 +99,9 @@ function _fitsMine(s: CbSentence, ctx: CbCtx) {
     });
   });
   if (!ok) return false;
-  var counts = s.counts || {};
+  const counts = s.counts || {};
   return Object.keys(counts).every(function (k) {
-    var n = Number((ctx as Slots<CbCtx>)[k]) || 0;
+    const n = Number((ctx as Slots<CbCtx>)[k]) || 0;
     return counts[k] === 'one' ? n === 1 : n > 1;
   });
 }

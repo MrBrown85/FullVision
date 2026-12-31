@@ -6,7 +6,7 @@ import { commentSource } from './comment-source.ts';
    course tag), else the class's name. Languages (lane H, Nov 1) are the
    second-language courses: French, Spanish, Punjabi, Japanese, Mandarin,
    Korean, German, Italian, ASL and the like. */
-var FAMILIES: Record<string, string> = {
+const FAMILIES: Record<string, string> = {
   'Applied Design, Skills and Technologies': 'adst',
   'Arts Education': 'arts',
   'Career Education': 'career',
@@ -19,7 +19,7 @@ var FAMILIES: Record<string, string> = {
   Science: 'science',
   'Social Studies': 'socials',
 };
-var TAG_FAMILIES: [RegExp, string][] = [
+const TAG_FAMILIES: [RegExp, string][] = [
   [/^(PHE|AL|FC|ODED)\d/, 'pe'],
   [/^(SCI|ANAT|BIO|CHEM|EARTH|ENVSCI|GEO|LS\d+SCI|PHYS|SFC)/, 'science'],
   [/^(MATH|APPM|CALC|CS\d|FOM|FPC|HOM|PC\d|STAT|WPM)/, 'math'],
@@ -33,7 +33,7 @@ var TAG_FAMILIES: [RegExp, string][] = [
     'arts',
   ],
 ];
-var NAME_FAMILIES: [RegExp, string][] = [
+const NAME_FAMILIES: [RegExp, string][] = [
   [/\b(pe|p\.e\.|phys(ical)?\s*(and health )?ed|fitness|outdoor|active living|health)\b/i, 'pe'],
   [/\b(science|biology|chemistry|physics|earth|geology|environmental)\b/i, 'science'],
   [/\b(math|calculus|pre-?calc|statistics|foundations|workplace math)/i, 'math'],
@@ -57,9 +57,9 @@ function familyOf(cid: string) {
   return familyIn(subject, name);
 }
 function familyIn(tag: string, name: string): string {
-  for (var i = 0; tag && i < TAG_FAMILIES.length; i++)
+  for (let i = 0; tag && i < TAG_FAMILIES.length; i++)
     if ((TAG_FAMILIES[i][0] as RegExp).test(tag)) return TAG_FAMILIES[i][1];
-  for (var k = 0; name && k < NAME_FAMILIES.length; k++)
+  for (let k = 0; name && k < NAME_FAMILIES.length; k++)
     if ((NAME_FAMILIES[k][0] as RegExp).test(name)) return NAME_FAMILIES[k][1];
   return '';
 }

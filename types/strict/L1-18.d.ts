@@ -1,4 +1,4 @@
-// Shapes shared by teacher/student-overview.ts and the files beside it (batch L1-18).
+// Shapes for the feedback shown on a piece of work.
 
 /** One line of the feedback shown on a piece. */
 export interface FeedbackRow {

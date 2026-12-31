@@ -4,7 +4,7 @@
 
 // One criterion of a sample rubric, in the server's shape, with what each of its four levels asks.
 function demoCriterion(id: string, name: string, tagIds: string[], words: string[]) {
-  var c: Record<string, unknown> = { id: id, name: name, weight: 1, tag_ids: tagIds, checks: [] };
+  const c: Record<string, unknown> = { id: id, name: name, weight: 1, tag_ids: tagIds, checks: [] };
   words.forEach(function (w: string, i: number) {
     c['level_' + (i + 1) + '_value'] = i + 1;
     c['level_' + (i + 1) + '_descriptor'] = w;

@@ -1,8 +1,8 @@
 // @ts-check
-/* writing-model.js — a student's typed work as data (Write Your Work, W2).
+/* writing-model.ts — a student's typed work as data (Write Your Work, W2).
  *
  * Writing is a small JSON document, never HTML (DECISIONS, "Students' typed
- * work"; docs/plans/student-writing-plan.md):
+ * work"):
  *
  *   {v: 1, blocks: [...]}                    at most 5,000 blocks
  *     {t: 'p' | 'h1' | 'h2', c: runs}        paragraph, heading, smaller heading
@@ -12,7 +12,7 @@
  *                                            address (shown as text, never a link)
  *
  * The database checks every write against the same rule
- * (public._writing_plain, migrations/2026112702_student_writing.sql). This
+ * (public._writing_plain). This
  * file is its twin in the browser: validate() says what the database would
  * refuse, normalize() makes any document fit the rule, plainText() is the
  * text the 60,000-character limit counts and pinned comments point into.
@@ -20,7 +20,7 @@
  * JavaScript's UTF-16 units: an emoji is one character here and there.
  *
  * Plain functions over plain data, no DOM: the student page, the grader and
- * the phone load it alike. writing-paste.js turns HTML into a document.
+ * the phone load it alike. writing-paste.ts turns HTML into a document.
  */
 export const WritingModel = (function () {
   'use strict';
@@ -30,7 +30,7 @@ export const WritingModel = (function () {
   type Block = { t: string; c?: Run[]; items?: Item[]; rows?: { c: Run[] }[][] };
   type Doc = { v: 1; blocks: Block[] };
 
-  var LIMITS = {
+  const LIMITS = {
     chars: 60000,
     bytes: 600000,
     blocks: 5000,
@@ -44,10 +44,10 @@ export const WritingModel = (function () {
   // The database's [[:cntrl:]] under collate "C" (PostgreSQL 17, measured on live Nov 30 2026): U+0000 to
   // U+001F and U+007F to U+009F. Its [[:space:]] is ASCII only: tab, line feed, vertical tab, form feed,
   // carriage return and space.
-  var CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
+  const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
   // A link's address: http://, https:// or mailto:, then no space or control character.
-  var LINK = /^(https?:\/\/|mailto:)[^\u0000-\u0020\u007f-\u009f]+$/;
-  var MARKS = ['b', 'i', 'u'];
+  const LINK = /^(https?:\/\/|mailto:)[^\u0000-\u0020\u007f-\u009f]+$/;
+  const MARKS = ['b', 'i', 'u'];
 
   /** @typedef {{x: string, b?: true, i?: true, u?: true, a?: string}} Run */
   /** @typedef {{c: Run[], lvl?: number}} Item */
@@ -56,11 +56,11 @@ export const WritingModel = (function () {
 
   /** Characters as PostgreSQL counts them: code points.*/
   function cpLength(s: string) {
-    var n = 0;
-    for (var i = 0; i < s.length; i++) {
-      var c = s.charCodeAt(i);
+    let n = 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
       if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
-        var d = s.charCodeAt(i + 1);
+        const d = s.charCodeAt(i + 1);
         if (d >= 0xdc00 && d <= 0xdfff) i++;
       }
       n++;
@@ -79,10 +79,10 @@ export const WritingModel = (function () {
    * A code point offset in s as a UTF-16 index.
    **/
   function toUtf16(s: string, cp: number) {
-    var i = 0;
-    for (var n = 0; n < cp && i < s.length; n++) {
-      var c = s.charCodeAt(i);
-      var pair = c >= 0xd800 && c <= 0xdbff && i + 1 < s.length;
+    let i = 0;
+    for (let n = 0; n < cp && i < s.length; n++) {
+      const c = s.charCodeAt(i);
+      const pair = c >= 0xd800 && c <= 0xdbff && i + 1 < s.length;
       i += pair && s.charCodeAt(i + 1) >= 0xdc00 && s.charCodeAt(i + 1) <= 0xdfff ? 2 : 1;
     }
     return i;
@@ -94,7 +94,7 @@ export const WritingModel = (function () {
 
   /** Each line's runs, in order: a paragraph or heading, a list item, a table row (its cells).*/
   function lines(doc: Doc) {
-    var out: Run[][][] = [];
+    const out: Run[][][] = [];
     (doc.blocks || []).forEach(function (b: Block) {
       if (b.t === 'ul' || b.t === 'ol') {
         (b.items || []).forEach(function (it: Item) {
@@ -141,14 +141,14 @@ export const WritingModel = (function () {
 
   /** Where each run sits in the plain text, in code points: [{line, cell, run, start, end}].*/
   function spans(doc: Doc) {
-    var out: { line: number; cell: number; run: number; start: number; end: number }[] = [];
-    var at = 0;
+    const out: { line: number; cell: number; run: number; start: number; end: number }[] = [];
+    let at = 0;
     lines(doc).forEach(function (cells, line) {
       if (line > 0) at++;
       cells.forEach(function (runs, cell) {
         if (cell > 0) at++;
         runs.forEach(function (r, run) {
-          var n = cpLength(r.x);
+          const n = cpLength(r.x);
           out.push({ line: line, cell: cell, run: run, start: at, end: at + n });
           at += n;
         });

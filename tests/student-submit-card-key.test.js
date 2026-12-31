@@ -1,5 +1,5 @@
 /**
- * The student-submit function and the card key (S3-E1).
+ * The student-submit function and the card key.
  *
  * The database cannot read a card's code. The function tidies the code the
  * phone sent, makes its tag with STUDENT_CARD_KEY and hands the database
@@ -255,7 +255,8 @@ describe('student-submit: the database is handed a tag, never the code or the ty
   });
 
   it('the statements do not fit the database from before S3-M1, so old and new can never half-work together', () => {
-    // Before S3-E1 card took two values (the code, the address) and verify_card six. Now they take three and
+    // Before the database stopped reading codes, card took two values (the code, the address) and verify_card six.
+    // Now they take three and
     // eight (seven until 2026112401 added the new session's hash). The function from before cannot call the
     // database after either migration, nor this one the database before it: either way the call fails and
     // nothing opens.
@@ -263,7 +264,7 @@ describe('student-submit: the database is handed a tag, never the code or the ty
     expect(values(CARD_ROUTES.card.sql)).toBe(3);
     expect(values(CARD_ROUTES.verify.sql)).toBe(8);
     expect(values(CARD_ROUTES['add-card'].sql)).toBe(8);
-    // page, seen and done are called as they were before S3-E1.
+    // page, seen and done are called as they were before.
     expect(CARD_ROUTES.page.sql).toBe('select student_submit.page($1::text, $2::uuid, $3::text) as r');
     expect(CARD_ROUTES.seen.sql).toBe('select student_submit.seen($1::text, $2::uuid, $3::uuid[], $4::text) as r');
     expect(CARD_ROUTES.done.sql).toBe('select student_submit.done($1::text, $2::text) as r');

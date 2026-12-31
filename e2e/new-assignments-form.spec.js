@@ -1,5 +1,5 @@
 // What the rebuilt form keeps of student work, Drafts, wording and a reading benchmark, in Demo Mode. Each test names the
-// lines of docs/plans/assignments-parity.md it holds, and reads what was stored.
+// lines of assignments-parity.md (git tag before-lean) it holds, and reads what was stored.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

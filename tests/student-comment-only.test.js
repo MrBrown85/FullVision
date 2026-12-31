@@ -1,5 +1,5 @@
 /**
- * A comment with no grade (docs/decisions/2026-12-03-comment-only-feedback.md).
+ * A comment with no grade (docs/decisions/topics/assignments-and-grader.md).
  *
  * The teacher saves an Overall Comment and no level, score or rubric tick: on
  * a class that returns on save, the comment is returned at once. The piece is

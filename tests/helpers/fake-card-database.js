@@ -1,5 +1,5 @@
 /**
- * A stand-in for the database after S3-M1, for the tests of the two edge
+ * A stand-in for the database as card codes are kept (no code it can read), for the tests of the two edge
  * functions together: it stores what it is given and nothing else.
  *
  * It has no key and makes no tag. issue_cards keeps the tags teacher-cards

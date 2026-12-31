@@ -3,8 +3,7 @@
  * reports.css sets it: side by side (1281 px and wider) the right column
  * stays in view while the left scrolls and scrolls on its own when taller
  * than the window, and the left column takes the room a hidden student
- * list leaves; at 1280 px and under the columns stack as before. The
- * measured widths and positions are in e2e/questionnaire-observations.spec.js.
+ * list leaves; at 1280 px and under the columns stack as before.
  */
 import { readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';

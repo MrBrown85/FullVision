@@ -1,7 +1,7 @@
 // @ts-check
-/* send-kept.js — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
+/* send-kept.ts — Send Just the File, on the card for a Pages file or an older Word file (.doc) (the board's
    artboard 65; Colin, Dec 1 2026: "Pages and .doc files are kept for you as downloads too, so a student can Send
-   Just the File; you can't comment on those in FullVision"; docs/status/word-files.md). Behind the build flag
+   Just the File; you can't comment on those in FullVision"). Behind the build flag
    keepFile: with it off, card() answers null and the card is as it was.
 
    - card(send, reason): the card's words and its second button for a Pages or .doc file: "Your teacher gets this
@@ -16,7 +16,7 @@
      Colin, Dec 19 2026: "student should be able to submit powerpoint files and excel docs as well. they don't need
      to convert to anything"): the same card, saying the teacher gets it as it is, with Hand In File and
      Choose Another File, wherever the piece takes files or writing. accept(p) is what Choose File adds for them.
-   s/send-word.js and s/send-word-view.js call these; every text is escaped. */
+   s/send-word.ts and s/send-word-view.ts call these; every text is escaped. */
 import { esc } from '../shared/html.ts';
 import { askAgain, uploadSaid } from './send-again.ts';
 
@@ -29,8 +29,8 @@ interface KeptKind {
 
 export const SendKept = (function () {
   'use strict';
-  var StudentPage = window.StudentPage;
-  var KINDS: Record<string, KeptKind | undefined> = {
+  const StudentPage = window.StudentPage;
+  const KINDS: Record<string, KeptKind | undefined> = {
     pages: { kind: 'pages', app: 'Pages', type: 'application/vnd.apple.pages' },
     old_doc: { kind: 'doc', app: 'Word', type: 'application/msword' },
   };
@@ -58,9 +58,9 @@ export const SendKept = (function () {
       return '.' + k + ',' + ALONE[k]!.type;
     })
     .join(',');
-  var MAX_BYTES = 20 * 1024 * 1024;
-  var SEND_ICON = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>';
-  var SAYS: Record<string, string> = {
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const SEND_ICON = '<path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/>';
+  const SAYS: Record<string, string> = {
     already_sent: 'This work is already handed in.',
     work_closed: 'This assignment is closed. Hand it in on paper.',
     grading_started: 'Grading has started. Ask your teacher.',
@@ -71,11 +71,11 @@ export const SendKept = (function () {
     not_kept: 'This file could not be saved. Choose another file.',
     expired: 'The upload took too long. Try again.',
   };
-  var NOT_SENT = 'The file was not handed in. Check the internet connection, then try again.';
-  var SESSION_OVER = ['signed_out', 'card_stopped', 'card_expired', 'card_locked', 'closed'];
+  const NOT_SENT = 'The file was not handed in. Check the internet connection, then try again.';
+  const SESSION_OVER = ['signed_out', 'card_stopped', 'card_expired', 'card_locked', 'closed'];
 
   function on() {
-    var f = window.BuildFlags;
+    const f = window.BuildFlags;
     return !!(f && f.on('keepFile'));
   }
 
@@ -84,7 +84,7 @@ export const SendKept = (function () {
   }
 
   function takes(send: StudentSendJob, reason: string) {
-    var c = send && send.wordCant;
+    const c = send && send.wordCant;
     const k = kindFor(reason);
     return !!(on() && k && c && c.file && c.file.size <= MAX_BYTES && !send.revision && !send.pages.length);
   }
@@ -157,7 +157,7 @@ export const SendKept = (function () {
       };
     }
     if (!takes(send, reason)) return null;
-    var k = KINDS[reason]!;
+    const k = KINDS[reason]!;
     return {
       alone: false,
       what: '',
@@ -190,7 +190,7 @@ export const SendKept = (function () {
   }
 
   function newId() {
-    var c = typeof crypto !== 'undefined' ? crypto : null;
+    const c = typeof crypto !== 'undefined' ? crypto : null;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () {
       return Math.floor(Math.random() * 16).toString(16);
@@ -202,7 +202,7 @@ export const SendKept = (function () {
 
   /** The device's own day, as YYYY-MM-DD. */
   function today() {
-    var d = new Date();
+    const d = new Date();
     return [d.getFullYear(), ('0' + (d.getMonth() + 1)).slice(-2), ('0' + d.getDate()).slice(-2)].join('-');
   }
 
@@ -223,7 +223,7 @@ export const SendKept = (function () {
    * Not sent: a sentence on the card, which stays.
    **/
   function refused(send: StudentSendJob, res: StudentRouteReply | null) {
-    var e = (res && typeof res.error === 'string' && res.error) || 'network';
+    const e = (res && typeof res.error === 'string' && res.error) || 'network';
     send.busy = false;
     if (SESSION_OVER.indexOf(e) >= 0 && typeof StudentPage.sessionRefused === 'function') {
       return StudentPage.sessionRefused({ ok: false, error: e });
@@ -237,9 +237,9 @@ export const SendKept = (function () {
    * Demo Mode: kept on this device, as Demo Mode's sends are; nothing is sent.
    **/
   function demo(send: StudentSendJob, host: StudentSendHost, kind: string) {
-    var S = host.state();
-    var p = host.pieceOf(send.id);
-    var due = p && p.dueDate ? String(p.dueDate).slice(0, 10) : '';
+    const S = host.state();
+    const p = host.pieceOf(send.id);
+    const due = p && p.dueDate ? String(p.dueDate).slice(0, 10) : '';
     S.demoSent[send.id] = {
       id: 'demo-sub-' + send.id + '-' + Date.now().toString(36),
       at: new Date().toISOString(),
@@ -264,7 +264,7 @@ export const SendKept = (function () {
    * A real card: file-start, the file to its link, file-finish.
    **/
   function real(send: StudentSendJob, file: File, k: KeptKind, host: StudentSendHost, was: StudentSendJob['step']) {
-    var ask = function (route: string, body: StudentRouteBody) {
+    const ask = function (route: string, body: StudentRouteBody) {
       return StudentPage.askClass(route, body, send.student);
     };
     // The same file pressed again is the same request; another file never goes in as the first one.
@@ -342,7 +342,7 @@ export const SendKept = (function () {
     return true;
   }
 
-  // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.js's CLASS_ROUTES takes them in,
+  // The routes this file asks (supabase/functions/student-submit/kept-routes.ts); s/app.ts's CLASS_ROUTES takes them in,
   // so this file loads before it.
   return {
     on: on,

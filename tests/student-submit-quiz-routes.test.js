@@ -1,7 +1,7 @@
 /**
  * Quizzes through the student-submit edge function
  * (supabase/functions/student-submit/quiz-routes.ts; the contract is
- * migrations/local-test/quizzes-contract.md, "The student's side (MQ2)" and
+ * quizzes-contract.md (git tag before-lean), "The student's side (MQ2)" and
  * "MQ3, the returned view"),
  * with a stand-in database.
  *
@@ -1381,7 +1381,7 @@ describe('a Text question assessed by level', () => {
   });
 });
 
-/* Corrections (migrations/2026120802_quiz_corrections.sql, H3): the returned view's corrections, can_fix and fix, the
+/* Corrections: the returned view's corrections, can_fix and fix, the
    key held back while fixes are still to send, and Send Fixes. */
 describe('corrections', () => {
   const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };

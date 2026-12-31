@@ -1,6 +1,5 @@
 /**
- * A teacher-built reflection on the student page (docs/plans/reflect-plan.md,
- * "The data contract"; the mockup's boards 4 and 5): the Reflect tab's name
+ * A teacher-built reflection on the student page (the mockup's boards 4 and 5): the Reflect tab's name
  * and its count, the first card with the title and description, each new
  * kind drawn and answered (s/question-kinds.ts), what Send sends in the
  * contract's "student's answer" shapes, the star that keeps Send back,

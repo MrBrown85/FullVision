@@ -1,9 +1,9 @@
 // @ts-check
-/* send-ways-held.js — when the teacher's ticks change while Check and Send is open (docs/status/
-   student-work-card.md, slice P1; the ticks themselves are s/send-ways.js).
+/* send-ways-held.ts — when the teacher's ticks change while Check and Send is open (docs/status/
+   student-work-card.md, slice P1; the ticks themselves are s/send-ways.ts).
 
    - A send the server refuses because a kind is off (`kind_off`) says one sentence, the same on every screen
-     (KIND_OFF; s/rec-words.js has it too), starts a new send next time, and reads the piece again (`work` and
+     (KIND_OFF; s/rec-words.ts has it too), starts a new send next time, and reads the piece again (`work` and
      the recording list). Once that is in, the line says what the teacher turned off and what to do now.
    - Pages the piece no longer takes (a photo with Photos off, a PDF's page with Files off, a page from a Word
      file with Text Editor off) are held: kept on this screen, under one line saying they won't be sent, and left
@@ -12,18 +12,18 @@
      ask the teacher.
    - Files chosen that the piece does not take are left out as they are chosen, and the line says which and what
      to do instead; the rest are added.
-   s/send.js calls hold, heldHtml, blocked, keep and refusal; s/rec-shape.js calls reread. */
+   s/send.ts calls hold, heldHtml, blocked, keep and refusal; s/rec-shape.ts calls reread. */
 import { esc } from '../shared/html.ts';
 
 export const SendWaysHeld = (function () {
   'use strict';
-  var StudentPage = window.StudentPage;
-  var W = window.SendWays;
+  const StudentPage = window.StudentPage;
+  const W = window.SendWays;
   // The words: one phrase throughout ("is not taking"), "this assignment", no contractions, and what to do next.
-  var KIND_OFF = 'Your teacher changed how this assignment is handed in.';
-  var ASK = ' Ask your teacher what to hand in.';
-  var ANOTHER = ' Choose another way below.';
-  var NAMES: Record<string, string> = {
+  const KIND_OFF = 'Your teacher changed how this assignment is handed in.';
+  const ASK = ' Ask your teacher what to hand in.';
+  const ANOTHER = ' Choose another way below.';
+  const NAMES: Record<string, string> = {
     photos: 'photos',
     files: 'PDFs',
     writing: 'writing',
@@ -39,20 +39,20 @@ export const SendWaysHeld = (function () {
    *
    */
   function list(names: string[], or?: string) {
-    var last = ' ' + (or || 'and') + ' ';
+    const last = ' ' + (or || 'and') + ' ';
     return names.length < 2 ? names.join('') : names.slice(0, -1).join(', ') + last + names[names.length - 1];
   }
 
   /** The send's pages, with those the piece no longer takes moved to `send.held` (and back when it takes them
       again). Only while nothing is going up. → the pages that go.*/
   function hold(send: StudentSendJob, p: SvPiece) {
-    var held = send.held || [];
+    const held = send.held || [];
     if (!W.kinds(p) || send.busy) return send.pages;
-    var ok = function (pg: StudentSendPage) {
+    const ok = function (pg: StudentSendPage) {
       return W.takesPage(p, pg.from);
     };
     if (!held.length && send.pages.every(ok)) return send.pages;
-    var all = send.pages.concat(held);
+    const all = send.pages.concat(held);
     send.pages = all.filter(ok);
     send.held = all.filter(function (pg: StudentSendPage) {
       return !ok(pg);
@@ -62,7 +62,7 @@ export const SendWaysHeld = (function () {
 
   /** "Your teacher is not taking photos or PDFs for this assignment."*/
   function notTaking(kinds: string[]) {
-    var names = kinds.map(function (n) {
+    const names = kinds.map(function (n) {
       return NAMES[n];
     });
     return 'This assignment does not accept ' + list(names, 'or') + '.';
@@ -70,15 +70,15 @@ export const SendWaysHeld = (function () {
 
   /** The held pages, small, under the line that says they won't be sent.*/
   function heldHtml(send: StudentSendJob) {
-    var held = send.held || [];
+    const held = send.held || [];
     if (!held.length) return '';
-    var by: Record<string, number> = {};
+    const by: Record<string, number> = {};
     held.forEach(function (pg: StudentSendPage) {
-      var n = W.needs(W.from(pg))[0];
+      const n = W.needs(W.from(pg))[0];
       by[n] = (by[n] || 0) + 1;
     });
-    var what = Object.keys(by).map(function (n) {
-      var k = by[n];
+    const what = Object.keys(by).map(function (n) {
+      const k = by[n];
       if (n === 'files') return count(k, 'PDF page', 'PDF pages');
       if (n === 'writing') return count(k, 'picture from your Word file', 'pictures from your Word file');
       return count(k, 'photo', 'photos');
@@ -113,8 +113,8 @@ export const SendWaysHeld = (function () {
    * What the line says once the piece is read again after kind_off.
    **/
   function afterWords(send: StudentSendJob, p: SvPiece, before: Record<string, boolean> | null) {
-    var after = W.kinds(p);
-    var off = W.KINDS.filter(function (n) {
+    const after = W.kinds(p);
+    const off = W.KINDS.filter(function (n) {
       return before && after && before[n] && !after[n];
     });
     if (!off.length) {
@@ -122,23 +122,23 @@ export const SendWaysHeld = (function () {
       return KIND_OFF + ASK;
     }
     send.blocked = '';
-    var SW = window.SendWriting;
-    var going = hold(send, p).length > 0 || (SW && SW.has(send));
-    var ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
+    const SW = window.SendWriting;
+    const going = hold(send, p).length > 0 || (SW && SW.has(send));
+    const ways = after && (after.photos || after.files || after.writing || after.recording || after.link);
     return notTaking(off) + (going ? ' You can still hand in your other work.' : ways ? ANOTHER : ASK);
   }
 
   /** `work` and the recording list read again, then the screen drawn again so the buttons match; with `send`, its
       line then says what changed.@param [before] the piece's kinds before */
   function reread(send?: StudentSendJob | null, before?: Record<string, boolean> | null) {
-    var R = window.RecStudent;
+    const R = window.RecStudent;
     if (R && R.refresh) R.refresh();
-    var asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
+    const asked = typeof StudentPage.pageOpened === 'function' ? StudentPage.pageOpened() : null;
     if (!asked || !asked.then) return;
     asked.then(function () {
-      var S = W.state();
+      const S = W.state();
       if (!S || S.screen !== 'send') return;
-      var p = send && S.send === send ? W.piece(send) : null;
+      const p = send && S.send === send ? W.piece(send) : null;
       if (p && !send!.busy) send!.message = afterWords(send!, p, before!);
       StudentPage.paint(p ? '.sp-send-msg' : undefined);
     });
@@ -156,33 +156,33 @@ export const SendWaysHeld = (function () {
   /** The files chosen, without any the piece does not take; the line says which were left out and what to do
       instead. A PDF chosen inside the Word flow is the Word file's and goes with Text Editor.*/
   function keep(send: StudentSendJob, files: File[]) {
-    var p = W.piece(send);
+    const p = W.piece(send);
     if (!p || !W.kinds(p)) return files;
-    var pdf = function (f: File) {
+    const pdf = function (f: File) {
       return /pdf/i.test(String(f.type || '')) || /\.pdf$/i.test(String(f.name || ''));
     };
-    var image = function (f: File) {
+    const image = function (f: File) {
       return /^image\//i.test(String(f.type || '')) || /\.(jpe?g|png|webp|heic|heif)$/i.test(String(f.name || ''));
     };
-    var word = function (f: File) {
+    const word = function (f: File) {
       return f.fvFrom === 'word';
     };
-    var photosOff = files.filter(function (f) {
+    const photosOff = files.filter(function (f) {
       return image(f) && !W.takes(p!, word(f) ? 'writing' : 'photos');
     });
-    var pdfsOff = files.filter(function (f) {
+    const pdfsOff = files.filter(function (f) {
       return pdf(f) && !W.takes(p!, word(f) ? 'writing' : 'files');
     });
     send.leftOut = '';
     if (!photosOff.length && !pdfsOff.length) return files;
-    var says = [];
-    var added = function (k: number, one: string, many: string) {
+    const says = [];
+    const added = function (k: number, one: string, many: string) {
       return count(k, one, many) + (k === 1 ? ' was not added. ' : ' were not added. ');
     };
     if (photosOff.length) says.push(added(photosOff.length, 'photo', 'photos') + notTaking(['photos']));
     if (pdfsOff.length) says.push(added(pdfsOff.length, 'PDF', 'PDFs') + notTaking(['files']));
-    var k = W.kinds(p) || {};
-    var other = k.photos || k.files || k.writing || k.recording || k.link;
+    const k = W.kinds(p) || {};
+    const other = k.photos || k.files || k.writing || k.recording || k.link;
     send.message = send.leftOut = says.join(' ') + (other ? ANOTHER : ASK);
     StudentPage.paint('.sp-send-msg');
     return files.filter(function (f) {
@@ -190,11 +190,11 @@ export const SendWaysHeld = (function () {
     });
   }
 
-  /** Hand In, at the bottom of Check and Hand In (moved from s/send.js): or Handing In…; held while it could only
+  /** Hand In, at the bottom of Check and Hand In (moved from s/send.ts): or Handing In…; held while it could only
       be refused again.@param n the pages that go*/
   function footHtml(send: StudentSendJob, n: number, late: boolean) {
-    var SW = window.SendWriting;
-    var off = (!n && !SW.has(send)) || send.busy || SW.waiting(send) || blocked(send, W.piece(send));
+    const SW = window.SendWriting;
+    const off = (!n && !SW.has(send)) || send.busy || SW.waiting(send) || blocked(send, W.piece(send));
     // A file handed in as it is says Handing In… on its own button (s/send-kept.ts).
     const mine = n > 0 || SW.has(send) || !send.wordCant;
     return (

@@ -1,4 +1,4 @@
-// Whose a file is. That it matches as today's page does is tests/add-work-same.test.js.
+// Whose a file is.
 import { beforeEach, expect, it, vi } from 'vitest';
 import { matchFileName, readReceivers } from '../../../data-api/addWork.ts';
 import { matchIn, whyWords } from '../model/match.ts';

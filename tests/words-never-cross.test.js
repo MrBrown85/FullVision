@@ -1,5 +1,5 @@
 /**
- * Words written for one student never reach another (docs/decisions/2026-12-29-a-comment-for-one-student-stays-theirs.md).
+ * Words written for one student never reach another (docs/decisions/topics/assignments-and-grader.md).
  * A thousand made-up classes: a trio graded, commented on and set apart in any order, with one out and back, blank cells
  * marked, grades returned, the group taken apart and made again, and any of it undone and done again. In half of them the
  * students make the group themselves, joining one by one, and some words are from before it was noted whose they are. After every press, on

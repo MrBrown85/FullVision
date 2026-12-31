@@ -1,7 +1,6 @@
 // The student's side of Mark Up, Reflect on Feedback and group work
-// (Batch C; docs/plans/student-page-build-plan.md, S9 to S12). The database
-// side is migrations/2026111120_markup_reflect_revise.sql (its contract:
-// migrations/local-test/batch-c-contract.md). The routes that move photos
+// (Batch C). The database
+// side is 2026111120_markup_reflect_revise.sql (git tag before-lean). The routes that move photos
 // (a revision's send, the group's page links) are in revision-routes.ts.
 //
 //   {route: 'feedback', session, enrollment_id}

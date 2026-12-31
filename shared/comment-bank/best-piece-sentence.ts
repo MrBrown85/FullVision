@@ -10,7 +10,7 @@ import { workTitle } from './words.ts';
    "clear graphs and a careful method") is left out, so the sentence
    takes its no-note form; the grader's card says why. */
 export function reportNoteText(note: unknown) {
-  var t = String(note || '')
+  let t = String(note || '')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[.\s]+$/, '');
@@ -35,10 +35,10 @@ export function noteSlot(note: unknown) {
    first. o: { title, note }. null with no title. */
 export function bestPieceTokens(o: CbBestPiece) {
   o = o || {};
-  var title = workTitle(o.title);
+  const title = workTitle(o.title);
   if (!title) return null;
-  var note = reportNoteText(o.note);
-  var piece = { value: title, title: true };
+  const note = reportNoteText(o.note);
+  const piece = { value: title, title: true };
   if (!note && o.skill)
     return ([{ ref: 'poss' }, ' best piece was ', piece, ', which shows ', { ref: 'subj' }] as CbTok[]).concat(
       R.tokens(' can ' + o.skill + '.'),
@@ -59,6 +59,6 @@ export function bestPieceTokens(o: CbBestPiece) {
    name, pronouns, onFile }. '' with no title. */
 export function bestPieceSentence(o: CbBestPiece) {
   o = o || {};
-  var toks = bestPieceTokens(o);
+  const toks = bestPieceTokens(o);
   return toks ? R.render(toks, { name: o.name, p: o.pronouns, onFile: !!o.onFile }, { named: true }) : '';
 }

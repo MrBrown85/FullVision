@@ -1,6 +1,5 @@
 // @ts-check
-/* The audio engine's timeline maths (docs/plans/audio-submissions-plan.md,
-   "The audio engine"). Pure: no audio, no DOM. AudioPlayer plays several
+/* The audio engine's timeline maths. Pure: no audio, no DOM. AudioPlayer plays several
    files as one timeline through these.
 
    A segment is { part, from, to, offset }, as RecordingModel.segments gives
@@ -10,7 +9,7 @@
 export type AudioSegment = { part: RecPart; from: number; to: number; offset: number };
 
 export const AudioTimeline = (function () {
-  var CATCH = 1.25; // the clock's pace while it catches up with the sound
+  const CATCH = 1.25; // the clock's pace while it catches up with the sound
 
   /** The id of a segment's part: the part's id, or the part itself when it is a string.*/
   function partId(part: RecPart) {
@@ -19,7 +18,7 @@ export const AudioTimeline = (function () {
 
   /** Length of the whole timeline in ms.*/
   function total(segments: AudioSegment[]) {
-    var end = 0;
+    let end = 0;
     (segments || []).forEach(function (s) {
       end = Math.max(end, s.offset + (s.to - s.from));
     });
@@ -37,10 +36,10 @@ export const AudioTimeline = (function () {
    **/
   function locate(segments: AudioSegment[], ms: number): { index: number; file: number } | null {
     if (!segments || !segments.length) return null;
-    var t = clamp(ms, 0, total(segments));
-    for (var i = 0; i < segments.length; i++) {
-      var s = segments[i];
-      var len = s.to - s.from;
+    const t = clamp(ms, 0, total(segments));
+    for (let i = 0; i < segments.length; i++) {
+      const s = segments[i];
+      const len = s.to - s.from;
       if (t < s.offset + len || i === segments.length - 1) {
         return { index: i, file: s.from + clamp(t - s.offset, 0, len) };
       }
@@ -52,7 +51,7 @@ export const AudioTimeline = (function () {
    * Timeline ms for a time inside segment `index`'s file.
    **/
   function toTimeline(segments: AudioSegment[], index: number, fileMs: number) {
-    var s = segments[index];
+    const s = segments[index];
     if (!s) return 0;
     return s.offset + clamp(fileMs, s.from, s.to) - s.from;
   }
@@ -61,7 +60,7 @@ export const AudioTimeline = (function () {
    * Silences of one part, in file ms, sorted and merged, kept only where they
    * fall inside [from, to).*/
   function silencesIn(silences: number[][], from: number, to: number) {
-    var list = (silences || [])
+    const list = (silences || [])
       .filter(function (r) {
         return r && r[1] > from && r[0] < to && r[1] > r[0];
       })
@@ -71,9 +70,9 @@ export const AudioTimeline = (function () {
       .sort(function (a, b) {
         return a[0] - b[0];
       });
-    var out: number[][] = [];
+    const out: number[][] = [];
     list.forEach(function (r) {
-      var last = out[out.length - 1];
+      const last = out[out.length - 1];
       if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]);
       else out.push([r[0], r[1]]);
     });
@@ -83,7 +82,7 @@ export const AudioTimeline = (function () {
   /* Skip Silence keeps a short breath at each end of a gap, so speech is not
      clipped: a jump lands KEEP ms before the silence ends, and only when at
      least KEEP ms in. */
-  var KEEP = 250;
+  const KEEP = 250;
 
   /**
    * Where playback should jump to, in file ms, when it is at `fileMs` inside
@@ -91,8 +90,8 @@ export const AudioTimeline = (function () {
    * @param silences file-ms ranges, as silencesIn gives them
    **/
   function skipTarget(silences: number[][], fileMs: number) {
-    for (var i = 0; i < (silences || []).length; i++) {
-      var r = silences[i];
+    for (let i = 0; i < (silences || []).length; i++) {
+      const r = silences[i];
       if (fileMs >= r[0] + KEEP && fileMs < r[1] - KEEP) return r[1] - KEEP;
     }
     return null;
@@ -111,8 +110,8 @@ export const AudioTimeline = (function () {
    * A loop or preview range, put in order and inside the timeline; null when it is empty.
    **/
   function range(a: number, b: number, end: number) {
-    var lo = clamp(Math.min(a, b), 0, end);
-    var hi = clamp(Math.max(a, b), 0, end);
+    const lo = clamp(Math.min(a, b), 0, end);
+    const hi = clamp(Math.max(a, b), 0, end);
     return hi - lo >= 50 ? [lo, hi] : null;
   }
 
@@ -125,7 +124,7 @@ export const AudioTimeline = (function () {
    * `drift` ahead, the clock runs a quarter faster until it is level.
    **/
   function pace(clock: number, sound: number, drift: number, was: number) {
-    var gap = sound - clock;
+    const gap = sound - clock;
     if (was === 0 ? gap < 0 : gap < -drift) return 0;
     if (was > 1 ? gap > 0 : gap > drift) return CATCH;
     return 1;

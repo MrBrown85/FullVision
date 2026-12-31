@@ -1,4 +1,4 @@
-// Where the message with its Undo goes in the rebuilt Grader, in Demo Mode (docs/plans/grader-parity.md, U3): off the box being
+// Where the message with its Undo goes in the rebuilt Grader, in Demo Mode: off the box being
 // typed in and the levels just pressed, and still where it appeared until one of those is under it.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';

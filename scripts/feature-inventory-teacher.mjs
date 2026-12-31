@@ -1,6 +1,6 @@
 /*
  * The teacher side of scripts/feature-inventory.mjs: what the teacher phone app (teacher-mobile/) does, by screen,
- * for the Swift teacher app to match (docs/plans/swift-teacher-app-plan.md, Stage 0; Dec 19 2026).
+ * for the Swift teacher app to match (Dec 19 2026).
  *
  *   node scripts/feature-inventory.mjs --teacher [--swift ios/TeacherApp] [--json]
  *

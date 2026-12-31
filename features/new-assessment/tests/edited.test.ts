@@ -1,5 +1,5 @@
 // Changing work that is graded, on the form: what asks first, and the marks stored after. What each expects is the line of
-// docs/plans/assignments-parity.md it names, and the marks are the ones tests/made.ts put there.
+// assignments-parity.md (git tag before-lean) it names, and the marks are the ones tests/made.ts put there.
 import { beforeAll, expect, it } from 'vitest';
 import { fieldsOf, numberOf } from '../../../data-api/check.ts';
 import type { ClassId } from '../../../data-api/ids.ts';

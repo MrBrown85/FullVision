@@ -1,7 +1,6 @@
-// What teacher/add-work-split.ts, assessment-copy.js, cm-reflect-builder.js and cm-questionnaires.js hold, for the type check.
-// Types only: nothing here runs.
+// Shapes for splitting a scan into pieces. Types only: nothing here runs.
 
-/* ── Split the Scan (teacher/add-work-split.ts) ── */
+/* ── Split the Scan ── */
 
 /** A page PhotoShrink made from the scan, renamed page-1.jpg … as it is read. */
 interface AwsPage {
@@ -94,9 +93,7 @@ interface AwsHeld {
   url: string;
 }
 
-/* ── One assessment in several classes (teacher/assessment-copy.ts) ── */
-
-/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.ts, cm-questionnaires.js) ── */
+/* ── Reflections: the builder and the Reflect tab ── */
 
 /** What a question asks for beyond its words; each kind reads the ones it takes. */
 interface RfOptions {
@@ -115,7 +112,7 @@ interface RfOptions {
   labels?: string[];
 }
 
-/** A question as a questionnaire keeps it (the data contract in docs/plans/reflect-plan.md). */
+/** A question as a questionnaire keeps it. */
 interface RfQuestion {
   id?: string;
   kind: string;

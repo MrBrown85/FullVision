@@ -1,16 +1,16 @@
 // @ts-check
-/* team.js — Work Together on the student's page (docs/plans/audio-submissions-plan.md, slice G2; artboards 69,
+/* team.ts — Work Together on the student's page (artboards 69,
    59, 60, 70). Behind the build flag workTogether: with it off every hook here answers empty and nothing a
    student sees changes.
 
-   Send Your Work asks blockHtml (s/send.js) for the Work Together block. A press opens the `team` screen: the
+   Send Your Work asks blockHtml (s/send.ts) for the Work Together block. A press opens the `team` screen: the
    group's code and people (59), Join Group (60), Waiting for Your Teacher's OK (70), or the line that
-   the teacher said no. The data is TeamData (s/team-data.js); the words and rows are TeamModel, the HTML is
+   the teacher said no. The data is TeamData (s/team-data.ts); the words and rows are TeamModel, the HTML is
    TeamView. While a group's screen is open it asks TeamData.get every few seconds and draws only what changed;
    it stops when the screen closes. No class list is ever shown: only the people who joined with the code.
 
    Demo Mode: #demo-card-team, -team-started, -team-waiting, -team-ok, -team-refused and -team-closed open the
-   sample class with Send Work on and TeamData.demo(preset) (app.js asks demoHash). */
+   sample class with Send Work on and TeamData.demo(preset) (app.ts asks demoHash). */
 /** The Work Together screen open on the page (`S.team`). */
 interface TeamScreen {
   aid: string;
@@ -25,21 +25,21 @@ interface TeamScreen {
 (function () {
   'use strict';
 
-  var SP = window.StudentPage;
+  const SP = window.StudentPage;
   if (!SP || !SP.addScreens) return;
-  var W = window;
-  var POLL_MS = 3000;
-  var S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.js)
-  var known: Record<string, TeamState> = {}; // what TeamData last said, by piece
-  var notes: Record<string, string> = {}; // a refusal to show under the block, by piece
-  var asked: Record<string, boolean> = {};
-  var timer = 0;
+  const W = window;
+  const POLL_MS = 3000;
+  let S = null as (AssignmentsUiState & { team?: TeamScreen | null }) | null; // the page's state (s/student.ts)
+  let known: Record<string, TeamState> = {}; // what TeamData last said, by piece
+  let notes: Record<string, string> = {}; // a refusal to show under the block, by piece
+  let asked: Record<string, boolean> = {};
+  let timer = 0;
 
   /**
    * whileCurrent drops a reply for a page that moved on, and never hears a rejection: this hands both to the two functions.
    **/
   function whenCurrent<T>(p: Promise<T>, good: (v: T) => void, bad: (e: unknown) => void) {
-    var settled = p.then(
+    const settled = p.then(
       function (v: T) {
         return { v: v };
       },
@@ -61,14 +61,14 @@ interface TeamScreen {
   }
 
   function titleOf(aid: string) {
-    var v = S && SP.viewOf ? SP.viewOf(S) : null;
-    var p = v && v.work.filter(x => x.id === aid)[0];
+    const v = S && SP.viewOf ? SP.viewOf(S) : null;
+    const p = v && v.work.filter(x => x.id === aid)[0];
     return (p && p.title) || '';
   }
 
-  /** Does this piece take a recording (s/rec.js)? Then the group's big button starts one.*/
+  /** Does this piece take a recording (s/rec.ts)? Then the group's big button starts one.*/
   function takesRecording(aid: string) {
-    var R = W.RecStudent;
+    const R = W.RecStudent;
     return !!(R && R.on && R.on() && R.takes && R.takes(aid));
   }
 
@@ -95,7 +95,7 @@ interface TeamScreen {
    **/
   function blockHtml(send: StudentSendJob, p: SvPiece) {
     if (!on() || !send || !p || send.revision || send.replace) return '';
-    var st = known[p.id];
+    const st = known[p.id];
     if (!st) {
       ask(p.id);
       return '';
@@ -125,14 +125,14 @@ interface TeamScreen {
   }
 
   function render(state: NonNullable<typeof S>) {
-    var T = state.team;
-    var title = T ? titleOf(T.aid) : '';
-    var body = !T
+    const T = state.team;
+    const title = T ? titleOf(T.aid) : '';
+    const body = !T
       ? ''
       : T.view === 'join'
         ? W.TeamView.joinHtml({ title: title, code: T.code, msg: T.msg, parts: T.parts, busy: T.busy })
         : W.TeamView.groupHtml({ aid: T.aid, title: title, st: T.st!, msg: T.msg, rec: takesRecording(T.aid) });
-    var demo = state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '';
+    const demo = state.demo ? '<p class="sp-fine">This is Demo Mode. Nothing is sent anywhere.</p>' : '';
     return '<main class="sp-main sp-send sp-tm">' + body + demo + '</main>';
   }
 
@@ -140,7 +140,7 @@ interface TeamScreen {
   function took(aid: string) {
     return function (st: TeamState) {
       known[aid] = st;
-      var here = S && (S.screen === 'send' || (S.screen === 'team' && S.team && S.team.aid === aid));
+      const here = S && (S.screen === 'send' || (S.screen === 'team' && S.team && S.team.aid === aid));
       if (!here) return;
       if (st.state === 'none') return S!.screen === 'team' ? leaveScreen() : paint('');
       enter(aid, 'group', st);
@@ -150,7 +150,7 @@ interface TeamScreen {
   /** A refusal: said in plain words where the student pressed.*/
   function refused(aid: string) {
     return function (err: unknown) {
-      var text = W.TeamModel.message(err as Error);
+      const text = W.TeamModel.message(err as Error);
       if (S && S.team && S.team.aid === aid) {
         S.team.msg = text;
         S.team.busy = false;
@@ -168,12 +168,12 @@ interface TeamScreen {
 
   /** Reads how many parts the student has already recorded, for Join Group (60).*/
   function countParts(aid: string) {
-    var R = W.RecData;
+    const R = W.RecData;
     if (!R || !W.BuildFlags.on('recordings')) return;
     whenCurrent(
       R.load(aid),
       function (rec: Recording) {
-        var mine = (rec.parts || []).filter(x => x.by === rec.me).length;
+        const mine = (rec.parts || []).filter(x => x.by === rec.me).length;
         if (S && S.team && S.team.aid === aid && S.team.parts !== mine) {
           S.team.parts = mine;
           if (S.screen === 'team' && S.team.view === 'join') SP.whenFree(() => paint(''));
@@ -193,9 +193,9 @@ interface TeamScreen {
   function startPoll() {
     stopPoll();
     timer = setInterval(function () {
-      var T = S && S.screen === 'team' ? S.team : null;
+      const T = S && S.screen === 'team' ? S.team : null;
       if (!T || T.view !== 'group') return stopPoll();
-      var aid = T.aid;
+      const aid = T.aid;
       whenCurrent(
         W.TeamData.get(aid),
         function (st: TeamState) {
@@ -215,7 +215,7 @@ interface TeamScreen {
 
   function onClick(act: string, el: HTMLElement) {
     if (!S || act.indexOf('team-') !== 0 || !on()) return;
-    var aid = el.getAttribute('data-piece') || (S.team && S.team.aid) || (S.send && S.send.id) || '';
+    const aid = el.getAttribute('data-piece') || (S.team && S.team.aid) || (S.send && S.send.id) || '';
     if (act === 'team-start') return run(aid, W.TeamData.start(aid));
     if (act === 'team-join-open') return enter(aid, 'join', known[aid] || null);
     if (act === 'team-open' && known[aid]) return enter(aid, 'group', known[aid]);
@@ -227,7 +227,7 @@ interface TeamScreen {
   }
 
   function joinNow() {
-    var T = S!.team;
+    const T = S!.team;
     if (!T || T.busy || !W.TeamModel.complete(T.code)) return;
     T.busy = true;
     T.msg = '';
@@ -238,26 +238,26 @@ interface TeamScreen {
   /** The code box: letters only, capitals, four at most; the four boxes follow without drawing the screen again. */
   function onInput(el: HTMLInputElement) {
     if (!el || el.id !== 'sp-tm-code' || !S || !S.team) return;
-    var code = W.TeamModel.clean(el.value);
+    const code = W.TeamModel.clean(el.value);
     if (el.value !== code) el.value = code;
     S.team.code = code;
     S.team.msg = '';
-    var boxes = el.parentNode ? el.parentNode.querySelectorAll('.sp-tm-box') : [];
-    var model = W.TeamModel.boxes(code);
+    const boxes = el.parentNode ? el.parentNode.querySelectorAll('.sp-tm-box') : [];
+    const model = W.TeamModel.boxes(code);
     Array.prototype.forEach.call(boxes, function (b: HTMLElement, i: number) {
       b.textContent = model[i].ch;
       b.classList.toggle('sp-tm-box-on', model[i].active);
       if (model[i].active) b.insertAdjacentHTML('beforeend', '<span class="sp-tm-caret"></span>');
     });
-    var go = document.getElementById('sp-tm-join');
+    const go = document.getElementById('sp-tm-join');
     if (go) (go as HTMLButtonElement).disabled = !W.TeamModel.complete(code);
-    var msg = document.querySelector('.sp-tm .sp-tm-msg');
+    const msg = document.querySelector('.sp-tm .sp-tm-msg');
     if (msg) msg.remove();
   }
 
   /** #demo-card-team[-preset] is the sample class with Send Work on and the preset's world: answers the address Send Work already knows.*/
   function demoHash(hash: string) {
-    var m = /^demo-card-team(?:-(started|waiting|ok|refused|closed))?$/i.exec(hash || '');
+    const m = /^demo-card-team(?:-(started|waiting|ok|refused|closed))?$/i.exec(hash || '');
     if (!m || !W.TeamData) return hash;
     W.TeamData.demo((m[1] || 'none').toLowerCase() as Parameters<Window['TeamData']['demo']>[0]);
     return 'demo-card-send';

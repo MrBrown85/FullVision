@@ -1,5 +1,5 @@
 // What Bulk Edit saves: one box of a row, or one change to every ticked row, each with the way back. A change that moves
-// grades is asked about first (`askBulk`). The words are today's (teacher/assign-list.ts, assign-list-bulk.ts).
+// grades is asked about first (`askBulk`). The words are today's.
 import { assignDrafts } from '../../../data-api/drafts.ts';
 import type { GradeQuestion } from '../../../data-api/gradeQuestions.ts';
 import { askDates, countWords } from '../../../data-api/gradeQuestions.ts';

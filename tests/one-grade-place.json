@@ -7,7 +7,6 @@
   "data-api/reportStandings.ts": { "insides": ["mean", "percentOf"] },
   "data-api/scoreSpread.ts": { "sums": ["Math.min(most, points) / most", "points / most"] },
   "features/quizzes/model/kindWords.ts": { "sums": ["(madePoints(question) ?? 0) / Math.max(1, parts)"] },
-  "s/fb-rubric.ts": { "sums": ["Math.round(Number(level))"] },
   "s/page-view.ts": { "sums": ["Math.round(Number(level))"] },
   "s/rubric-whole.ts": { "sums": ["Math.round(Number(level))"] }
 }

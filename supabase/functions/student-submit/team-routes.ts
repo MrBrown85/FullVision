@@ -1,5 +1,5 @@
-// Work Together on the student's page: groups students make with a code (docs/plans/audio-submissions-plan.md,
-// "The teams seam"; the database side is migrations/2026120103_teams.sql).
+// Work Together on the student's page: groups students make with a code (the database side is 2026120103_teams.sql,
+// git tag before-lean).
 //
 //   {route: 'team', session, enrollment_id, assessment_id}
 //        -> student_submit.team: the student's group on the piece. Reads only.

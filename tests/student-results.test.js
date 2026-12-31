@@ -1,6 +1,5 @@
 /**
- * A student's results worked out on the server (supabase/functions/student-submit/results.ts;
- * docs/plans/student-results-on-server-design.md).
+ * A student's results worked out on the server (supabase/functions/student-submit/results.ts).
  *
  * `shape: 2` on `page` and `feedback`, through the function's real handler with a stand-in database and the packed
  * grade math (tests/helpers/student-math.js). The classes are Demo Mode's, sent as a real class is. What the server

@@ -15,25 +15,25 @@ const _patterns: Record<string, RegExp | null> = {};
 const _literals: Record<string, string[]> = {};
 
 export function pattern(s: CbSentence) {
-  var key = s.id + '\u0000' + s.text;
+  const key = s.id + '\u0000' + s.text;
   if (key in _patterns) return _patterns[key];
-  var fixed = String(s.text)
+  const fixed = String(s.text)
     .replace(/\{\w+\}/g, ' ')
     .replace(/\[[^\]]*\]/g, ' ')
     .split(/\s+/)
     .filter(function (w) {
       return /[a-z]{2}/i.test(w);
     });
-  var re = null as RegExp | null;
-  var lits: string[] = [];
+  let re = null as RegExp | null;
+  const lits: string[] = [];
   if (fixed.length >= 4) {
-    var src = String(s.text)
+    const src = String(s.text)
       .split(/(\{\w+\}|\[[^\]]*\])/)
       .map(function (part) {
         if (/^\{\w+\}$/.test(part)) return '.+?';
-        var alt = part.match(/^\[([^|\]]*)\|([^\]]*)\]$/);
+        const alt = part.match(/^\[([^|\]]*)\|([^\]]*)\]$/);
         if (alt) return '(?:' + alt[1] + '|' + alt[2] + ')';
-        var lit = part.trim().toLowerCase();
+        const lit = part.trim().toLowerCase();
         if (lit.length >= 3) lits.push(lit);
         return part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       })
@@ -48,10 +48,10 @@ export function pattern(s: CbSentence) {
 /* Whether a comment holds the sentence: its pattern found in the text.
    lower: the text in lower case, for the quick check of its pieces. */
 export function _holds(s: CbSentence, text: string, lower: string) {
-  var re = pattern(s);
+  const re = pattern(s);
   if (!re) return false;
-  var lits = _literals[s.id + '\u0000' + s.text];
-  for (var i = 0; i < lits.length; i++) if (lower.indexOf(lits[i]) < 0) return false;
+  const lits = _literals[s.id + '\u0000' + s.text];
+  for (let i = 0; i < lits.length; i++) if (lower.indexOf(lits[i]) < 0) return false;
   return re.test(text);
 }
 
@@ -87,30 +87,30 @@ function _skillAsBank(slot: string, text: string) {
 const _anchored: Record<string, { re: RegExp; keys: string[] }> = {};
 
 export function valuesIn(s: CbSentence, text: string | null | undefined) {
-  var t = String(text || '')
+  const t = String(text || '')
     .replace(/\s+/g, ' ')
     .trim();
-  var src = String((s && s.text) || '');
-  var whole = src.match(/^\{(\w+)\}$/);
+  const src = String((s && s.text) || '');
+  const whole = src.match(/^\{(\w+)\}$/);
   if (whole) {
-    var shape = READ_SHAPES[whole[1]];
+    const shape = READ_SHAPES[whole[1]];
     if (!shape || !shape.test(t)) return null;
-    var one: Record<string, string> = {};
+    const one: Record<string, string> = {};
     one[whole[1]] = t;
     return one;
   }
   // The quick check first: the wording's own pieces are in the text.
   if (!_holds(s, t, t.toLowerCase())) return null;
-  var key = s.id + '\u0000' + src;
-  var a = _anchored[key];
+  const key = s.id + '\u0000' + src;
+  let a = _anchored[key];
   if (!a) {
-    var keys: string[] = [];
-    var re = new RegExp(
+    const keys: string[] = [];
+    const re = new RegExp(
       '^' +
         src
           .split(/(\{\w+\}|\[[^\]]*\])/)
           .map(function (part) {
-            var m = part.match(/^\{(\w+)\}$/);
+            const m = part.match(/^\{(\w+)\}$/);
             if (m) {
               keys.push(m[1]);
               // A pronoun or the name is a word or two, never a run of
@@ -119,7 +119,7 @@ export function valuesIn(s: CbSentence, text: string | null | undefined) {
               if (m[1] === 'name') return '([^\\s]+(?: [^\\s]+)?)';
               return '(.+?)';
             }
-            var alt = part.match(/^\[([^|\]]*)\|([^\]]*)\]$/);
+            const alt = part.match(/^\[([^|\]]*)\|([^\]]*)\]$/);
             if (alt) return '(?:' + _reEsc(alt[1]) + '|' + _reEsc(alt[2]) + ')';
             return _reEsc(part);
           })
@@ -131,10 +131,10 @@ export function valuesIn(s: CbSentence, text: string | null | undefined) {
   }
   // A title that ends the sentence carries the period inside its closing
   // quote, or its own ? or ! in place of it (the realiser).
-  var u = t.replace(/\.”$/, '”.').replace(/([?!])”$/, '$1”.');
-  var hit = u.match(a.re) || (u !== t ? t.match(a.re) : null);
+  const u = t.replace(/\.”$/, '”.').replace(/([?!])”$/, '$1”.');
+  const hit = u.match(a.re) || (u !== t ? t.match(a.re) : null);
   if (!hit) return null;
-  var out: Record<string, string> = {};
+  const out: Record<string, string> = {};
   a.keys.forEach(function (k, i) {
     if (PRONOUN_SLOTS[k] || k in out) return;
     out[k] = _skillAsBank(k, (hit as RegExpMatchArray)[i + 1]);
@@ -144,10 +144,10 @@ export function valuesIn(s: CbSentence, text: string | null | undefined) {
 
 /* How many classmates' comments this term hold the sentence. */
 export function usedBy(s: CbSentence, comments: CbCommentIn[] | undefined) {
-  var re = pattern(s);
+  const re = pattern(s);
   if (!re) return 0;
   return (comments || []).filter(function (c) {
-    var t = _comment(c).text;
+    const t = _comment(c).text;
     return _holds(s, t, t.toLowerCase());
   }).length;
 }

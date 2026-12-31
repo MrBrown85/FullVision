@@ -1,5 +1,5 @@
 // Grading with levels in the rebuilt Grader: each kind of rubric, competencies, and Complete/Incomplete, in Demo Mode.
-// Each test names the lines of docs/plans/grader-parity.md it holds.
+// Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {
@@ -215,7 +215,7 @@ test('each level’s words show under it when there is room, and Level Words in 
   await more.click();
   await line.click();
   await expect(words(page)).toHaveCount(0);
-  // Kept on this device, under the name the Assignments page reads (teacher/rubric-words.ts).
+  // Kept on this device, under the name the Assignments page reads.
   expect(await page.evaluate(() => localStorage.getItem('rsg-words'))).toBe('hide');
   await openGradebook(page);
   await openGrader(page, HANNAH, RUBRIC);

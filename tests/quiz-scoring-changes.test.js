@@ -1,6 +1,6 @@
 /**
  * A grade and a save: a quiz changed between Points and Complete/Incomplete, on the new data layer as the pages ask it.
- * docs/decisions/2026-12-29-scores-when-the-scoring-changes.md: points above 0 are Complete, a Complete is no points, and
+ * docs/decisions/topics/grades.md: points above 0 are Complete, a Complete is no points, and
  * changing it back brings the first scores back.
  */
 import { beforeEach, expect, it } from 'vitest';

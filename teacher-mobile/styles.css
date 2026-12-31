@@ -21,7 +21,7 @@ body.mobile-mode {
   overflow: hidden;
   /* The page is the screen's height and never scrolls; only each screen's
      content scrolls (html.m-root and this body hide the overflow, and
-     teacher-mobile/pin-page.js puts back any scroll iOS leaves). It is in
+     teacher-mobile/pin-page.ts puts back any scroll iOS leaves). It is in
      the page's flow, not fixed: Safari cuts a fixed page off at the top of
      its toolbar, but draws the page's own flow on under the toolbar's glass,
      as the student page's is (Colin, Dec 6 2026: "the user sees behind it").
@@ -212,7 +212,7 @@ body.mobile-mode {
 #m-tab-bar .m-tab-item:active {
   transform: scale(1.08);
 }
-/* Turning the tab, the lit pill glides to it (shared/seg-glide.js): while
+/* Turning the tab, the lit pill glides to it: while
    its copy slides, with the same rim, the real pill is hidden. */
 #m-tab-bar.seg-gliding > .m-tab-active::before {
   display: none;
@@ -381,7 +381,7 @@ body.mobile-mode {
 }
 
 /* A tab switch fades the new tab in. */
-/* A tab change: copies of the page leaving and the page coming slide over the real one (tab-slide.js), under the
+/* A tab change: copies of the page leaving and the page coming slide over the real one (tab-slide.ts), under the
    tab bar; the top bar's copy stays still over them. */
 .m-tab-ghosts {
   position: fixed;
@@ -456,7 +456,7 @@ body.mobile-mode {
    box. This strip is: fixed, the full width, 11 px, the bar's colour, above the screens and below every sheet and
    overlay (which then give their own colour). The bar paints nothing above 11 px (the class name's line and the
    Demo pill start there, tabs.css), so it hides nothing.
-   docs/decisions/2026-12-07-top-edge-strip.md. */
+   docs/decisions/topics/phone-and-iphone-apps.md. */
 #m-top-edge {
   position: fixed;
   top: 0;
@@ -1305,7 +1305,7 @@ body.mobile-mode {
   max-height: 50vh;
   max-height: 50dvh;
 }
-/* Over the keyboard (pin-page.js): the sheet's bottom sits on the keyboard's
+/* Over the keyboard (pin-page.ts): the sheet's bottom sits on the keyboard's
    top and it fits in what is left of the screen, its content scrolling. */
 html.m-kb-up .m-sheet {
   bottom: var(--m-kb, 0px);
@@ -1526,7 +1526,7 @@ body.mobile-mode .m-sheet-handle {
 }
 
 /* ── Undo Toast ────────────────────────────────────────────── */
-/* Over the + button: components.js sets bottom to the button's top + 12 px. */
+/* Over the + button: components.ts sets bottom to the button's top + 12 px. */
 .m-toast.m-toast-over-fab {
   position: fixed;
   left: 0;
@@ -2043,7 +2043,7 @@ body.mobile-mode .m-sheet-handle {
   /* The same 16 px above and below the card as at its sides. */
   margin: 16px 0;
 }
-/* A warning before the year runs out (shared/photo-expiry.js): one quiet
+/* A warning before the year runs out: one quiet
    line per class whose photos go within 30 days, above the cards. */
 .photo-expiry[data-where='phone'] {
   display: flex;
@@ -2533,7 +2533,7 @@ body.mobile-mode .m-sheet-handle {
   outline-offset: 2px;
 }
 
-/* ── Student detail tabs (student-detail.js) ─────────────────────────────
+/* ── Student detail tabs (student-detail.ts) ─────────────────────────────
    The desktop student page's five tabs: one segmented track that scrolls
    sideways, each tab with its count. */
 
@@ -2635,7 +2635,7 @@ body.mobile-mode .m-sheet-handle {
   color: var(--text);
 }
 
-/* ── Draft and Returned (S1-F3) ────────────────────────────────
+/* ── Draft and Returned ────────────────────────────────
    Drawn only in a class that holds grades until they are returned. The
    Draft mark is the desktop grader's: a dashed outline in the Proficient
    green, no fill. */
@@ -2960,7 +2960,7 @@ body.mobile-mode .m-sheet-handle {
   margin: -6px 0 18px;
 }
 
-/* A student's To Grade list, on the Students card (S7-F4). */
+/* A student's To Grade list, on the Students card. */
 .m-scard-tograde {
   flex: none;
   border-radius: 10px;
@@ -3380,7 +3380,7 @@ body.mobile-mode .m-sheet-handle {
   pointer-events: none;
   overflow: visible;
 }
-/* A note's pin: shared/markup-draw.js draws it, as on the desktop. */
+/* A note's pin: shared/markup-draw.ts draws it, as on the desktop. */
 .m-markup .markup-pin circle {
   fill: #d93025;
   stroke: #fff;

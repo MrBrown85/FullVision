@@ -1,5 +1,5 @@
 // Every student's answer to one question of a quiz, with the same answers folded into one row. What makes two answers the
-// same, which are right and what a row says are today's card's (teacher/quiz-card-groups.ts). Nothing here saves.
+// same, which are right and what a row says are today's card's. Nothing here saves.
 import type { Fields } from './check.ts';
 import { fieldsOf, listOf, numberOf, oneOf, textOf } from './check.ts';
 import { isByLevel, resultTogether } from '../layer/grades/quiz.ts';

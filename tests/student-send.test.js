@@ -1,5 +1,5 @@
 /**
- * Sending work from the student's page (S5-F2 and S5-F3; s/send.ts): Send
+ * Sending work from the student's page (s/send.ts): Send
  * My Work, Check and Send, Sending Late, Closed, Sent, Not Sent Yet, One
  * Page Didn't Send, the blurry check, Unsend and Replace.
  *
@@ -332,7 +332,7 @@ describe('S5-F2: Hand In Work, Check and Send, Sent, Sending Late, Closed', () =
     expect(text(page, '.sp-send-msg')).toBe('This PDF has a password. Save a copy without one, then choose it here.');
     await choose(page, [{ name: 'long.pdf', kind: 'pdf', refuse: 'too_many_pages', limit: 20 }]);
     expect(text(page, '.sp-send-msg')).toBe('The limit for a PDF is 20 pages.');
-    // A PDF is asked for 20 pages at most, even with 30 to fill (ruling 18).
+    // A PDF is asked for 20 pages at most, even with 30 to fill.
     await choose(page, [{ name: 'big.pdf', kind: 'pdf', pages: 20 }]);
     expect(calls.at(-1).opts.maxPages).toBe(20);
     await choose(page, [{ name: 'more.pdf', kind: 'pdf', pages: 9 }]);

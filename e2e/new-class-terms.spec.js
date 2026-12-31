@@ -1,5 +1,6 @@
 // Reporting Terms in New Class in the new web app, in Demo Mode: Create Class saves what the step shows, and Class Settings'
-// Reporting Terms shows the same dates after it. Each test names the lines of docs/plans/class-settings-parity.md it holds.
+// Reporting Terms shows the same dates after it. Each test names the lines of class-settings-parity.md (git tag
+// before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { button, create, openWizard, toNameYourClass } from './new-class-steps.js';
 import { FONTS, useFont } from './wide-font.js';

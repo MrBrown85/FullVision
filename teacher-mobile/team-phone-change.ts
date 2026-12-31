@@ -1,5 +1,5 @@
 // @ts-check
-/* team-phone-change.js — Change on the phone's Groups Asking sheet: a short list to move one student of the
+/* team-phone-change.ts — Change on the phone's Groups Asking sheet: a short list to move one student of the
    group (artboard 72 has no screen for it, so it is as plain as the phone's other lists). Tap a student, then
    where they go: another group, a new group, or Not in a Group. Saved through saveTeams (data-api/); a
    graded student is held there, so nothing here moves a grade. Back goes to the list of groups asking.
@@ -48,7 +48,7 @@ export const TeamPhoneChange = (function () {
   }
 
   function whoHtml(cid: string, aid: string, members: readonly string[]) {
-    var rows = members
+    const rows = members
       .map(function (sid) {
         return row(nameOf(cid, sid), 'data-team-who="' + esc(sid) + '"');
       })
@@ -57,10 +57,10 @@ export const TeamPhoneChange = (function () {
   }
 
   function whereHtml(cid: string, aid: string, sid: string, cols: Teams) {
-    var rows = cols
+    let rows = cols
       .map(function (g, i) {
         if (g.some(id => id === sid)) return '';
-        var names = g.map(function (x) {
+        const names = g.map(function (x) {
           return nameOf(cid, x).split(' ')[0];
         });
         return row(listed(names), 'data-team-to="' + i + '"');
@@ -71,14 +71,14 @@ export const TeamPhoneChange = (function () {
   }
 
   function open(cid: string, aid: string, teamId: string) {
-    var members = workOn(cid, aid)?.made.find(({ team }) => team === teamId)?.studentIds ?? [];
-    var box = document.querySelector('#m-sheet-container .m-sheet-content') as HTMLElement | null;
+    const members = workOn(cid, aid)?.made.find(({ team }) => team === teamId)?.studentIds ?? [];
+    const box = document.querySelector('#m-sheet-container .m-sheet-content') as HTMLElement | null;
     if (!box || !members.length) return;
     // html-safe: whoHtml and whereHtml escape every name
     box.innerHTML = whoHtml(cid, aid, members);
-    var held = box;
+    const held = box;
     held.addEventListener('click', function handle(e) {
-      var el = (e.target as Element).closest('button') as HTMLElement | null;
+      const el = (e.target as Element).closest('button') as HTMLElement | null;
       if (!el) return;
       if (el.hasAttribute('data-team-back')) {
         held.removeEventListener('click', handle);
@@ -95,9 +95,9 @@ export const TeamPhoneChange = (function () {
   }
 
   function save(cid: string, aid: string, sid: string, to: string) {
-    var work = workOn(cid, aid);
+    const work = workOn(cid, aid);
     if (!work) return void TeamPhone.redraw(cid, aid);
-    var moved = movedTo(draftOf(work), toStudentId(sid), to === 'new' || to === 'none' ? to : Number(to));
+    const moved = movedTo(draftOf(work), toStudentId(sid), to === 'new' || to === 'none' ? to : Number(to));
     void saveTeams(toClassId(cid), toAssessmentId(aid), moved.teams).then(() => TeamPhone.redraw(cid, aid));
   }
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { fits, named } from './student-card-fake.js';
 
-/* Recording on the student's page, the second half (docs/plans/audio-submissions-plan.md, slice A3): Edit a Part,
+/* Recording on the student's page, the second half: Edit a Part,
    silence trimmed for you, Choose an Audio File, Paste a Link, and Your Recording on a computer and an iPad.
    Demo Mode with the `recordings` flag on, against the built site with the live site's CSP. Chromium's fake
    microphone is the microphone (FV_SYNTH_MIC=1, local only, for a Mac whose sandbox keeps that device from

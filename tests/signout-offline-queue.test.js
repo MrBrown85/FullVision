@@ -122,7 +122,7 @@ describe('signOut and unsent offline changes', () => {
   });
 
   // A full or stale device now keeps what is only here and the copies with device-only data
-  // (shared/saved-copy-cleanup.ts, Dec 15 2026); signing out still takes every one (FOIPPA, shared computers).
+  // (Dec 15 2026); signing out still takes every one (FOIPPA, shared computers).
   it('leaves no gb- key, including the ones a full or stale device keeps', async () => {
     loadSupabase({ queued: 0, deadLettered: 0 });
     const cid = '11111111-1111-4111-8111-111111111111';
@@ -166,13 +166,13 @@ describe('signOut and unsent offline changes', () => {
     };
     try {
       await window.signOut();
-      // The outbox's database goes too, and the photo queue's, on a page without photo-queue.js.
+      // The outbox's database goes too, and the photo queue's, on a page without photo-queue.ts.
       expect(deleted.filter(name => name !== 'fv-class-copies')).toEqual([
         'fv-outbox',
         'fv-report-issues',
         'fv-photo-queue',
       ]);
-      // The saved class copies' database goes with them (docs/plans/class-copies-indexeddb-plan.md, slice A).
+      // The saved class copies' database goes with them.
       expect(deleted).toContain('fv-class-copies');
       expect(window.location.href).toBe('/login.html');
     } finally {

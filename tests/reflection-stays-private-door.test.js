@@ -1,6 +1,6 @@
 /**
- * An observation made from what a student wrote in a reflection stays out of every report, whatever it is changed to
- * (Colin's ruling 110, "Keep private"). Its context is what keeps it out.
+ * An observation made from what a student wrote in a reflection stays out of every report, whatever it is changed to.
+ * Its context is what keeps it out.
  */
 import { expect, it } from 'vitest';
 import { layer } from '../data-api/parts.ts';

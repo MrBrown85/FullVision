@@ -1,7 +1,7 @@
 /**
  * TakeSync's contract (tests/helpers/take-contract.js) run against the live half (s/take-sync-live.ts) through the
  * real queue (s/take-sync-queue.ts) and the real student-submit handler (supabase/functions/student-submit/handler.ts,
- * take-routes.ts), whose database and Storage answer as migrations/2026120108_recording_takes.sql and the bucket
+ * take-routes.ts), whose database and Storage answer as 2026120108_recording_takes.sql (git tag before-lean) and the bucket
  * student-takes do (tests/helpers/fake-take-database.js). The same suite the Demo half passes
  * (tests/take-contract.test.js), so a screen written against Demo Mode works live; then what only the live half does.
  *

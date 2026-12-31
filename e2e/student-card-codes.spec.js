@@ -18,7 +18,7 @@ import { OMAR, sampleCard } from '../tests/helpers/fake-student-submit.js';
    says so (S3-F3a; Colin, Nov 10). Slips stay six, shown K7M-4QX.
 
    The function is answered in the test by its own handler and routes
-   (S3-E1) over a stand-in database (e2e/student-card-fake.js): the sample
+   over a stand-in database (e2e/student-card-fake.js): the sample
    card is eight characters, the database is handed its tag, and a replaced
    card answers card_stopped. */
 

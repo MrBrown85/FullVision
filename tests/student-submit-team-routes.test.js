@@ -1,6 +1,6 @@
 /**
  * Work Together through the student-submit edge function (supabase/functions/student-submit/team-routes.ts; the
- * database side is migrations/2026120103_teams.sql), with a stand-in database.
+ * database side is 2026120103_teams.sql, git tag before-lean), with a stand-in database.
  *
  * - Each route's one statement and its parameters, the hashed address in its place.
  * - A request of the wrong shape is refused before the database is asked; a code is cleaned the way the page

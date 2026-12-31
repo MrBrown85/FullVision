@@ -8,7 +8,7 @@
    phone: the class and the assessment, Pages per Student, each piece with
    the top of its first page and a name box, blank pages left out and shown
    dimmed, Turn on a page, then Check the N Pieces and Add Work for N
-   Students (docs/plans/add-work-for-class-plan.md, B2 and B7).
+   Students.
 
    This file holds what is on the screen and what a tap does. Beside it:
    split-scan-model.ts (no DOM), split-scan-view.ts and split-scan-check.ts

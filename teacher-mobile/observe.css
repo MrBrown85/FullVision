@@ -3,7 +3,7 @@
    menu, the follow-up sheet and the observation cards drawn as Write a Bulletin
    is. Filled shapes, never outlined or dashed; no grey lines of explanation.
    Only the phone's index.html loads this file, so the shared pieces it
-   restyles (shared/obs-card.js, shared/obs-follow-ups.js) keep the desktop's
+   restyles keep the desktop's
    look. */
 
 /* ── The sheet: Cancel | title | (nothing), the primary button at the foot ── */

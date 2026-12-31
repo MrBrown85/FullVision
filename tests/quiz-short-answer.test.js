@@ -1,7 +1,7 @@
 /**
- * Short Answer (Quiz Answers Board, Stage 4, slice T1; docs/decisions/2026-12-05-quiz-type-storage.md, 2):
+ * Short Answer (Quiz Answers Board, Stage 4, slice T1; docs/decisions/topics/quizzes.md, 2):
  * how calc.js marks one by its Spelling switches and Other Answers, given points and Count As Right; the
- * key's check (shared/data-quiz-kinds.ts) and Count As Right's form; what the edge function sends a student
+ * key's check and Count As Right's form; what the edge function sends a student
  * once returned (never the rules) and how the page reads it; and Demo Mode's sample quiz. The student's box:
  * tests/quiz-student.test.js.
  */

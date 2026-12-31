@@ -1,5 +1,5 @@
 /**
- * The iPhone teacher app (docs/decisions/2026-12-26-a-new-data-layer-and-database.md),
+ * The iPhone teacher app (docs/decisions/topics/data-and-saving.md),
  * run as the phone runs it, with what the app keeps for it (layer/app/). A teacher marks and adds work with no internet and
  * closes the app; opened again and back online, the server has each once. The server is the one Demo Mode has, which is
  * held to the new database's own tests.

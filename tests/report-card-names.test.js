@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest';
 describe('report-card-name', () => {
   /**
    * The name at the top of a report card (the Letterhead block) and a printed
-   * rubric: the preferred name or the first name, always with the last name
-   * (printedStudentName in shared/data.ts).
+   * rubric: the preferred name or the first name, always with the last name.
    */
 
   const NORA = { id: 'st-nora', firstName: 'Eleanor', preferred: 'Nora', lastName: 'Kim' };

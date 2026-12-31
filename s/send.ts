@@ -1,5 +1,5 @@
 // @ts-check
-/* Sending work from the student's page (S5-F2 and S5-F3; the artboard's
+/* Sending work from the student's page (the artboard's
    "Camera", "Check and Send", "Sent", "Sending Late", "Closed Assignment",
    "Not Handed In", "One Page Didn't Send", "Blurry Photo, Retake", "Sent,
    Being Graded" and "Withdraw or Replace").
@@ -8,16 +8,14 @@
    Send Work, and Students Send on the piece.
 
    Demo Mode (#demo-card-send; Send Work is off at #demo-card, as in every
-   class) answers on the device as the server's functions are written to
-   (migrations/local-test/batch-b-contract.md): what each piece takes
-   (workOf, the shape of `work`), a send that is finished only once every
+   class) answers on the device as the server's functions are written to: what each piece takes (workOf, the shape of `work`), a send that is finished only once every
    page is up, Late judged at the finish, a send that can be finished for
    two hours from its first start, no Withdraw or Replace once grading has
    started. Photos stay on this device, in memory, for as long as the
    sample runs. Nothing is sent anywhere.
 
-   A real card (S5-W1) asks the student-submit function's routes
-   (supabase/functions/student-submit/send-routes.ts) through app.js's
+   A real card asks the student-submit function's routes
+   (supabase/functions/student-submit/send-routes.ts) through app.ts's
    askClass, which adds the device's session: `work` once the page is in,
    and only a class whose `work` says Send Work is on shows anything about
    sending. Any other class's page is drawn exactly as before. A send is
@@ -25,19 +23,19 @@
    one-time upload link the start gave for it, then `send-finish`; Withdraw
    is `unsend`; the student's own pages come through `file-links` and are
    shown from blob: addresses. A send's pages are kept on the device
-   (IndexedDB, through shared/photo-queue.js's store) from the press of
+   (IndexedDB, through shared/photo-queue.ts's store) from the press of
    Send until the server has them, so a reload or a dropped connection
    finishes the send within its two hours; after that the student sends
    again. Every sign-out (Log Out, another tab, another card) empties that
-   store (ruling 138).
+   store.
 
-   A revision (S11-W1) goes the same three steps on its own routes:
+   A revision goes the same three steps on its own routes:
    `revise-start` with a request id of its own (never a `send-start` one),
    the uploads, `revise-finish`; Withdraw My Revision is `revise-unsend`.
-   Adding pages to a group's work (S12-W1) is an ordinary send. After
-   either, s/feedback.js asks again what the page shows of it.
+   Adding pages to a group's work is an ordinary send. After
+   either, s/feedback.ts asks again what the page shows of it.
 
-   Every photo and PDF goes through shared/photo-shrink.js (one path for
+   Every photo and PDF goes through shared/photo-shrink.ts (one path for
    every upload): JPEG pages under 2 MB, a PDF turned into pages (30 pages
    at most in one send), the blurry check.
 
@@ -49,8 +47,11 @@ import { esc } from '../shared/html.ts';
 import { heldWorkOf, workHeld } from './held-work.ts';
 import { mayWipe } from './kept-sign-in.ts';
 import { clockTime, fmtDay, sentWhen } from './send-when.ts';
-import { askHtml } from './send-ask.ts';
+import { demoWorkOf } from './send-demo.ts';
+import { answer, ask, askWithdraw, dialogHtml, shareSend, unsent } from './send-withdraw.ts';
 import { askAgain, heldStill, underWay, uploadSaid, waitingLine } from './send-again.ts';
+import { attributesOf, fetchPicture } from '../shared/page-helpers.ts';
+import { hasKey, listOf } from '../shared/plain-values.ts';
 
 export interface StudentSendState {
   S: StudentPageState;
@@ -71,42 +72,25 @@ export interface StudentSendState {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {} as unknown as StudentSendState; // each field is set below, before the page uses it
+  const pageState = {} as StudentSendState; // each field is set below, before the page uses it
 
-  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.js at page start, before any use
-  var MAX_PAGES = 30; // in one send (Colin's ruling 88)
-  var PDF_PAGES = 20; // in one PDF (ruling 18; PhotoShrink.MAX_PDF_PAGES)
-  var HOLD_MS = 2 * 60 * 60 * 1000; // a started send can be finished for two hours (ruling 93)
-  var NOTE_MAX = 1000;
+  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.ts at page start, before any use
+  const MAX_PAGES = 30; // in one send
+  const PDF_PAGES = 20; // in one PDF (PhotoShrink.MAX_PDF_PAGES)
+  const HOLD_MS = 2 * 60 * 60 * 1000; // a started send can be finished for two hours
+  const NOTE_MAX = 1000;
   pageState.urls = []; // object addresses made for pages on this device, let go after Done
   pageState.prepareFn = null; // tests pass their own PhotoShrink.prepare
-  var SW = window.SendWriting; // Write Your Work (s/send-writing.js): with studentWriting off, its hooks do nothing
-  var SWD = window.SendWord; // a Word file becomes writing (s/send-word.js), wherever writing is taken
-  var Ways = window.SendWays; // the ways in, as the teacher's five ticks allow (s/send-ways.js)
-  var Held = window.SendWaysHeld; // what the page does when the ticks change while it is open (s/send-ways-held.js)
-  var clock = function () {
+  const SW = window.SendWriting; // Write Your Work (s/send-writing.ts): with studentWriting off, its hooks do nothing
+  const SWD = window.SendWord; // a Word file becomes writing (s/send-word.ts), wherever writing is taken
+  const Ways = window.SendWays; // the ways in, as the teacher's five ticks allow (s/send-ways.ts)
+  const Held = window.SendWaysHeld; // what the page does when the ticks change while it is open (s/send-ways-held.ts)
+  let clock = function () {
     return Date.now();
   };
 
-  /* ── Demo Mode's sample: what each piece takes ───────────────
-     Science 8's three pieces still to do: the Science Fair Proposal takes
-     photos or files and is open; the Disease Research Poster takes photos
-     and is past its due date (late work is taken and marked Late, ruling
-     85); the Immune System Quick Check stops taking work on its due day.
-     The poster already has a draft grade, so work sent for it is locked at
-     once (ruling 84). */
-  var DEMO_TAKES = {
-    'demo-fair': { students_send: 'photos_files', after: 'keep' },
-    'demo-poster': { students_send: 'photos', after: 'keep', graded: true },
-    'demo-quick': { students_send: 'photos', after: 'stop' },
-    // #demo-card-group only (S12-F1): a group piece; a group-mate's pages are in, Cece's are not.
-    'demo-cell-model': { students_send: 'photos', after: 'keep' },
-    // #demo-card-rec (s/rec.js): a piece that takes a recording.
-    'demo-rec-1': { students_send: 'photos_files', after: 'keep' },
-  } as Record<string, StudentDemoTakes>;
-
   function today() {
-    var t = new Date(clock());
+    const t = new Date(clock());
     return (
       t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
     );
@@ -115,139 +99,8 @@ export interface StudentSendState {
   /* The `work` reply for the class on screen, as the contract gives it, or
      null: Demo Mode with Send Work on, or a real card whose class has it on. */
   function workOf(state: StudentPageState | null) {
-    if (state && !state.demo) return realWorkOf(state);
-    if (!state || !state.demo || !state.demoSend || !state.reply) return null;
-    var day = today();
-    var sentFor = state.demoSent || {};
-    // #demo-card-revise (S11-F2): the pieces returned for revision (s/feedback.js).
-    var revs =
-      typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
-        ? (StudentPage as StudentPageFull).demoRevisions(state)
-        : null;
-    // Returned pieces with pages in (s/feedback.js), as the server's `work` lists a returned piece's work.
-    var handed =
-      typeof (StudentPage as StudentPageFull).demoHandedIn === 'function'
-        ? (StudentPage as StudentPageFull).demoHandedIn(state)
-        : {};
-    return {
-      ok: true,
-      v: 1,
-      send_work: true,
-      assessments: (state.reply.assessments || [])
-        .filter(function (a: StudentPageAssessment) {
-          return a && (DEMO_TAKES[a.id] || sentFor[a.id] || (revs && revs[a.id]) || handed[a.id]);
-        })
-        .map(function (a: StudentPageAssessment) {
-          if (revs && revs[a.id]) return revisionWork(a, revs[a.id], day);
-          if (handed[a.id] && !DEMO_TAKES[a.id] && !sentFor[a.id]) return handedWork(a, handed[a.id]);
-          var takes = DEMO_TAKES[a.id] || {};
-          var due = a.due_date ? String(a.due_date).slice(0, 10) : '';
-          var closes = takes.after === 'stop' && due ? due : null;
-          var open = !closes || day <= closes;
-          var rec = sentFor[a.id] || null;
-          return {
-            id: a.id,
-            students_send: takes.students_send || 'nothing',
-            open: open,
-            closes_on: closes,
-            late_now: !!due && day > due,
-            sent: rec
-              ? {
-                  submission_id: rec.id,
-                  sent_at: rec.at,
-                  sent_by: rec.teacherOnly ? 'teacher' : 'student',
-                  on_paper: false,
-                  is_late: rec.late,
-                  note: rec.note,
-                  pages: rec.pages.length + (rec.teacherPages || 0),
-                  grading: !!takes.graded || !!rec.grading,
-                  can_change: open && !takes.graded && !rec.grading && !rec.teacherOnly,
-                  thumbs: rec.pages.map(function (pg: { url: string; thumbUrl: string }) {
-                    return pg.thumbUrl || pg.url;
-                  }),
-                  teacher_pages: rec.teacherPages || 0, // Demo Mode's own, as thumbs are
-                  writing: rec.writing ? rec.writing.chars : 0,
-                }
-              : null,
-            sending: null,
-          };
-        }),
-    };
-  }
-
-  /* A returned piece whose pages are in, in `work`'s shape: it takes no
-     more work, and its work in is being graded (it came back), so nothing
-     of it can be changed. */
-  function handedWork(a: StudentPageAssessment, h: StudentDemoHandedIn) {
-    return {
-      id: a.id,
-      students_send: 'nothing',
-      open: false,
-      closes_on: null,
-      late_now: false,
-      sent: {
-        submission_id: 'demo-in-' + a.id,
-        sent_at: h.sent_at,
-        sent_by: h.sent_by,
-        on_paper: false,
-        is_late: false,
-        note: null,
-        pages: h.pages,
-        grading: true,
-        can_change: false,
-        thumbs: [],
-        teacher_pages: h.sent_by === 'teacher' ? h.pages : 0,
-      },
-      sending: null,
-    };
-  }
-
-  /* A piece returned for revision, in `work`'s shape (S11-F2): it takes
-     photos while the request is open, and what is in is the newest version,
-     as the contract's `sent` is: the revision once sent, the first version
-     until then. The first version is being graded (it has its grade), so it
-     can't be changed; a revision can be until the teacher starts grading it.
-     Late is judged by Revise By. */
-  function revisionWork(a: StudentPageAssessment, r: StudentDemoRevision, day: string) {
-    var rec = r.revision;
-    var open = !r.returned;
-    return {
-      id: a.id,
-      students_send: 'photos',
-      open: open,
-      closes_on: null,
-      late_now: !!r.revise_by && day > r.revise_by,
-      sent: rec
-        ? {
-            submission_id: 'demo-rev-' + a.id,
-            sent_at: rec.at,
-            sent_by: 'student',
-            on_paper: false,
-            is_late: !!rec.late,
-            note: rec.note,
-            pages: rec.pages.length,
-            grading: !!rec.grading || !open,
-            can_change: open && !rec.grading,
-            thumbs: rec.pages.map(function (pg: { url: string; thumbUrl: string }) {
-              return pg.thumbUrl || pg.url;
-            }),
-            teacher_pages: 0,
-          }
-        : {
-            submission_id: 'demo-sub-' + a.id,
-            sent_at: r.first_sent_at,
-            sent_by: 'student',
-            on_paper: false,
-            is_late: false,
-            note: null,
-            pages: r.first_thumbs.length,
-            grading: true,
-            can_change: false,
-            thumbs: [],
-            teacher_pages: 0,
-          },
-      sending: null,
-    };
+    if (!state) return null;
+    return state.demo ? demoWorkOf(state, today()) : realWorkOf(state);
   }
 
   /* ── Helpers ─────────────────────────────────────────────────── */
@@ -258,7 +111,7 @@ export interface StudentSendState {
       : null;
   }
   function pieceOf(id: string) {
-    var v = view();
+    const v = view();
     return (
       (v &&
         v.work.filter(function (p) {
@@ -269,7 +122,7 @@ export interface StudentSendState {
   }
   function objectUrl(blob: Blob | null | undefined) {
     try {
-      var u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
+      const u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
       if (u) pageState.urls.push(u);
       return u;
     } catch (e) {
@@ -314,20 +167,20 @@ export interface StudentSendState {
   }
 
   function open(id: string, replace: boolean) {
-    var p = pieceOf(id);
+    const p = pieceOf(id);
     if (!p || !p.send || !p.send.takes) return;
     // A real send of this piece still going up, or waiting: its own screen, as it stands.
-    var going = !pageState.S.demo ? pageState.running[pageState.S.page!.student.id + ':' + id] : null;
+    const going = !pageState.S.demo ? pageState.running[pageState.S.page!.student.id + ':' + id] : null;
     if (going && (!replace || underWay(going))) return show(going);
     if (replace ? !(p.send.sent && p.send.sent.canChange) : !p.send.open) return;
-    if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.js)
-    var draft = window.SendNote.kept(pageState.S.page!.student.id, id, !!replace);
+    if (window.RecStudent && window.RecStudent.open(id, !!replace, () => open(id, replace))) return; // a recording started: Your Recording (s/rec.ts)
+    const draft = window.SendNote.kept(pageState.S.page!.student.id, id, !!replace);
     if (draft) return show(draft);
-    // Send My Revision (S11-F2): a piece returned for revision, or replacing the revision sent.
-    var revision = !!p.revision && (replace ? p.kind === 'sent' : p.kind === 'revise');
+    // Send My Revision: a piece returned for revision, or replacing the revision sent.
+    const revision = !!p.revision && (replace ? p.kind === 'sent' : p.kind === 'revise');
     if (!replace && p.revision && !revision) return;
-    // Sending onto the pages the teacher added (ruling 107): the new pages go first, and 30 fit in all.
-    var joins = !replace && p.send.sent && p.send.sent.byTeacher ? p.send.sent.pages : 0;
+    // Sending onto the pages the teacher added: the new pages go first, and 30 fit in all.
+    const joins = !replace && p.send.sent && p.send.sent.byTeacher ? p.send.sent.pages : 0;
     pageState.S.send = {
       id: p.id,
       student: pageState.S.page!.student.id,
@@ -340,7 +193,7 @@ export interface StudentSendState {
       finishBy: 0, // when the server stops holding it (ms)
       pages: [], // { key, id, blob, thumb, hash, width, height, url, thumbUrl, blurry, from, sent, fileId, landed }
       note: '',
-      followed: '', // Did You Do It? (S10-F2): '' | yes | partly | no (Batch B's followed_plan)
+      followed: '', // Did You Do It?: '' | yes | partly | no (Batch B's followed_plan)
       step: 'check', // check | blurry | sending | notsent | pagefailed | expired | sent
       message: '',
       busy: false,
@@ -364,11 +217,11 @@ export interface StudentSendState {
   // Whether piece `id` is drawn where the student is going back to: a card on Assignments, or the sent card My Learning has open.
   function onScreen(id: string) {
     if (pageState.S.tab === 'learning') return pageState.S.card === id;
-    var view =
+    const view =
       typeof (StudentPage as StudentPageFull).viewOf === 'function'
         ? (StudentPage as StudentPageFull).viewOf(pageState.S)
         : null;
-    var p =
+    const p =
       view &&
       view.work.filter(function (x) {
         return x.id === id;
@@ -377,8 +230,8 @@ export interface StudentSendState {
   }
 
   function back() {
-    var send = pageState.S.send as StudentSendJob | null;
-    var id = send ? send.id : '';
+    const send = pageState.S.send as StudentSendJob | null;
+    const id = send ? send.id : '';
     // A real send the student leaves after it stopped for good is not kept for next time.
     if (send && send.real && send.step === 'expired') forget(send);
     if (send) window.SendNote.keep(send);
@@ -394,13 +247,14 @@ export interface StudentSendState {
 
   /* ── Adding pages ────────────────────────────────────────────── */
 
-  /* shared/photo-shrink.js and shared/photo-readers.js are fetched only
+  /* shared/photo-shrink.ts and shared/photo-readers.ts are fetched only
      when a send opens, so a slip or a page that sends nothing never loads
-     them. photo-readers.js fetches pdf.js (vendor/pdfjs/) itself, and only
+     them. photo-readers.ts fetches pdf.js (vendor/pdfjs/) itself, and only
      when a PDF is chosen. → Promise. */
   pageState.fetching = null;
-  /* Each file (and shared/photo-queue.js, below) by import() with its literal path, so a build that follows imports finds it
-     (docs/plans/es-modules-plan.md, slice 9). A file that fails is let go, as its tag's onerror was: the caller
+  /* Each file (and shared/photo-queue.ts, below) by import() with its literal path, so a build that follows imports
+     finds it.
+     A file that fails is let go, as its tag's onerror was: the caller
      reads the globals its bridge sets, and the next send tries again. → Promise, never rejected. */
   function load(fetched: Promise<unknown>) {
     return fetched.then(
@@ -409,8 +263,8 @@ export interface StudentSendState {
     );
   }
   function whenShrinkIsIn() {
-    var shrink = pageState.prepareFn || typeof PhotoShrink !== 'undefined';
-    var readers = typeof PhotoReaders !== 'undefined';
+    const shrink = pageState.prepareFn || typeof PhotoShrink !== 'undefined';
+    const readers = typeof PhotoReaders !== 'undefined';
     if ((shrink && readers) || typeof document === 'undefined') return Promise.resolve();
     if (pageState.fetching) return pageState.fetching;
     pageState.fetching = Promise.all([
@@ -421,7 +275,7 @@ export interface StudentSendState {
     });
     return pageState.fetching;
   }
-  // What reads a PDF (shared/photo-readers.js), or none while it is not in: PhotoShrink then refuses the PDF.
+  // What reads a PDF (shared/photo-readers.ts), or none while it is not in: PhotoShrink then refuses the PDF.
   function openPdf() {
     return typeof PhotoReaders !== 'undefined' && PhotoReaders.openPdf ? PhotoReaders.openPdf : null;
   }
@@ -429,14 +283,14 @@ export interface StudentSendState {
   /* Shrink each file and keep its pages, in order. `at` puts them in place
      of the page at that index (Retake). → Promise. */
   function addFiles(files: File[], at: number) {
-    var send = (pageState.S && pageState.S.send) as StudentSendJob; // null, guarded below
+    const send = (pageState.S && pageState.S.send) as StudentSendJob; // null, guarded below
     if (!send || !files.length || send.busy) return Promise.resolve();
     send.busy = true;
     send.message = send.leftOut || ''; // files the piece does not take, left out as they were chosen
     StudentPage.paint();
     return StudentPage.whileCurrent(whenShrinkIsIn()).then(function () {
       if (!current(send)) return;
-      var prepare = pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
+      const prepare = pageState.prepareFn || (typeof PhotoShrink !== 'undefined' && PhotoShrink.prepare);
       if (typeof prepare !== 'function') {
         send.busy = false;
         send.message = 'Photos cannot be added on this page.';
@@ -451,16 +305,16 @@ export interface StudentSendState {
      of the Retake, or after the others), while Getting Your Photos Ready
      shows and Send waits for the rest. */
   function shrink(send: StudentSendJob, files: File[], at: number, prepare: StudentPrepareFn) {
-    var room = send.room - send.pages.length + (at >= 0 ? 1 : 0);
-    var retake = at >= 0 && at < send.pages.length;
-    var made = [] as StudentSendPage[];
-    var why = '';
-    var chain = Promise.resolve() as Promise<unknown>;
+    const room = send.room - send.pages.length + (at >= 0 ? 1 : 0);
+    const retake = at >= 0 && at < send.pages.length;
+    let made = [] as StudentSendPage[];
+    let why = '';
+    let chain = Promise.resolve() as Promise<unknown>;
     files.forEach(function (file) {
       chain = chain.then(function () {
         if (why || !current(send)) return null;
         // A PDF is asked for no more pages than fit in the send, and never more than 20.
-        var fit = Math.max(1, Math.min(PDF_PAGES, room - made.length));
+        const fit = Math.max(1, Math.min(PDF_PAGES, room - made.length));
         return StudentPage.whileCurrent(prepare(file, { maxPages: fit, openPdf: openPdf() })).then(function (res) {
           if (!res || !res.ok) {
             why = SWD.refusal(res || {}, { pdf: PDF_PAGES, max: MAX_PAGES });
@@ -472,14 +326,14 @@ export interface StudentSendState {
           }
           // Not drawn if the student left, or another send started, while the file was shrunk.
           if (!current(send)) return;
-          var pages = res.pages.map(function (pg: StudentShrunkPage) {
+          const pages = res.pages.map(function (pg: StudentShrunkPage) {
             return pageOf(send, pg, Ways.pageFrom(file, res.kind!));
           });
           send.pages.splice.apply(
             send.pages,
             ([retake ? at + made.length : send.pages.length, retake && !made.length ? 1 : 0] as unknown[]).concat(
               pages,
-            ) as unknown as [number, number, ...StudentSendPage[]],
+            ) as [number, number, ...StudentSendPage[]],
           );
           made = made.concat(pages);
           StudentPage.paintKeepingCaret();
@@ -495,7 +349,7 @@ export interface StudentSendState {
       send.busy = false;
       send.message = why || send.leftOut || '';
       // A blurry photo is shown before anything else (the Blurry Photo board).
-      var blurry = made.filter(function (m) {
+      const blurry = made.filter(function (m) {
         return m.blurry;
       })[0];
       if (blurry) {
@@ -532,7 +386,7 @@ export interface StudentSendState {
   }
 
   function remove(key: string) {
-    var send = pageState.S.send as StudentSendJob | null;
+    const send = pageState.S.send as StudentSendJob | null;
     if (!send || send.busy) return;
     dropPage(send, key);
     send.message = '';
@@ -541,7 +395,7 @@ export interface StudentSendState {
 
   // A page taken out of the send, and off the device.
   function dropPage(send: StudentSendJob, key: string) {
-    var gone = send.pages.filter(function (pg) {
+    const gone = send.pages.filter(function (pg) {
       return pg.key === key;
     });
     send.pages = send.pages.filter(function (pg) {
@@ -557,17 +411,17 @@ export interface StudentSendState {
   /* ── Sending ─────────────────────────────────────────────────── */
 
   /* Hand the pages in. Demo Mode answers as send_start and send_finish
-     will: nothing is handed in until every page is up (ruling 17); a page
+     will: nothing is handed in until every page is up; a page
      that does not go stops the send there, the pages before it kept up;
-     past two hours from the first start the send is dropped (ruling 93);
-     Late is judged at the finish (ruling 85). Offline, nothing goes: Not
+     past two hours from the first start the send is dropped;
+     Late is judged at the finish. Offline, nothing goes: Not
      Sent Yet, and the pages stay on this device. `again`: carry on from
      the page that didn't send. */
   function go(again: boolean) {
-    var send = pageState.S.send as StudentSendJob; // null, guarded below
+    const send = pageState.S.send as StudentSendJob; // null, guarded below
     if (!send || send.busy || (!send.pages.length && !SW.has(send))) return Promise.resolve();
     if (send.real) return goReal(send);
-    var now = clock();
+    const now = clock();
     if (again && send.startedAt && now > send.startedAt + HOLD_MS) {
       send.step = 'expired';
       StudentPage.paint('#sp-send-title');
@@ -587,8 +441,8 @@ export interface StudentSendState {
     send.busy = true;
     send.step = 'sending';
     StudentPage.paint();
-    var fail = typeof pageState.S.demoFail === 'function' ? pageState.S.demoFail : null;
-    var chain = Promise.resolve(-1) as Promise<number>;
+    const fail = typeof pageState.S.demoFail === 'function' ? pageState.S.demoFail : null;
+    let chain = Promise.resolve(-1) as Promise<number>;
     send.pages.forEach(function (pg, i) {
       chain = chain.then(function (stopped) {
         if (stopped >= 0 || pg.sent) return stopped;
@@ -613,10 +467,10 @@ export interface StudentSendState {
 
   function finish(send: StudentSendJob) {
     if (send.revision) return finishRevision(send);
-    var p = pieceOf(send.id);
-    var due = p && p.dueDate ? p.dueDate : '';
-    var now = clock();
-    var old = pageState.S.demoSent[send.id];
+    const p = pieceOf(send.id);
+    const due = p && p.dueDate ? p.dueDate : '';
+    const now = clock();
+    const old = pageState.S.demoSent[send.id];
     pageState.S.demoSent[send.id] = {
       id: 'demo-sub-' + send.id + '-' + now.toString(36),
       at: new Date(now).toISOString(),
@@ -627,7 +481,7 @@ export interface StudentSendState {
       pages: send.pages.map(function (pg) {
         return { url: pg.url, thumbUrl: pg.thumbUrl };
       }),
-      // A Replace keeps the pages the teacher added (ruling 92).
+      // A Replace keeps the pages the teacher added.
       teacherPages: (old && old.teacherPages) || 0,
       writing: SW.demoTake(send),
     };
@@ -636,22 +490,22 @@ export interface StudentSendState {
     StudentPage.paint('#sp-send-title');
   }
 
-  /* A revision handed in (S11-F2), as revision_finish answers: only on a
+  /* A revision handed in, as revision_finish answers: only on a
      request still open, never once grading of the revision in has started;
      sent after Revise By it is Late (a label). */
   function finishRevision(send: StudentSendJob) {
-    var revs =
+    const revs =
       typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
         ? (StudentPage as StudentPageFull).demoRevisions(pageState.S)
         : null;
-    var r = revs && revs[send.id];
+    const r = revs && revs[send.id];
     if (!r || r.returned || (r.revision && r.revision.grading)) {
       send.step = 'check';
       send.message = 'Grading has started. Ask your teacher.';
       StudentPage.paint('#sp-send-title');
       return;
     }
-    var now = clock();
+    const now = clock();
     r.revision = {
       at: new Date(now).toISOString(),
       note: send.note.slice(0, NOTE_MAX),
@@ -666,36 +520,32 @@ export interface StudentSendState {
     StudentPage.paint('#sp-send-title');
   }
 
-  /* ── A real card (S5-W1) ─────────────────────────────────────── */
+  /* ── A real card ─────────────────────────────────────── */
 
   pageState.running = {}; // 'student:piece' → a real send started and not handed in, on screen or not
   pageState.thumbs = {}; // submission id → the blob: addresses of its pages' thumbnails, in order
   pageState.thumbsAsked = {}; // submission id → true once its links were asked for
   pageState.realSeen = false; // a real card's page has opened in this tab: a sign-out empties the device's store
-  var DAY_MS = 24 * 60 * 60 * 1000;
+  const DAY_MS = 24 * 60 * 60 * 1000;
 
-  // The routes, for the class on screen. app.js adds the session; Demo Mode never comes here. A send's
-  // own calls name its student (enrollment): app.js asks nothing when another student is signed in now.
+  // The routes, for the class on screen. app.ts adds the session; Demo Mode never comes here. A send's
+  // own calls name its student (enrollment): app.ts asks nothing when another student is signed in now.
   function askRoute(route: string, body: StudentRouteBody, enrollment?: string): Promise<StudentRouteReply> {
     return typeof (StudentPage as StudentPageFull).askClass === 'function'
       ? (StudentPage as StudentPageFull).askClass(route, body, enrollment)
       : Promise.resolve({ ok: false, error: 'network' });
   }
 
-  function list<T>(v: T[] | null | undefined): T[] {
-    return Array.isArray(v) ? v : [];
-  }
-
   function newId() {
-    var c = typeof crypto !== 'undefined' && crypto ? crypto : null;
+    const c = typeof crypto !== 'undefined' && crypto ? crypto : null;
     if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-    var b = [];
-    for (var i = 0; i < 16; i++) b.push(Math.floor(Math.random() * 256));
+    let b = [];
+    for (let i = 0; i < 16; i++) b.push(Math.floor(Math.random() * 256));
     if (c && typeof c.getRandomValues === 'function')
       b = Array.prototype.slice.call(c.getRandomValues(new Uint8Array(16)));
     b[6] = (b[6] & 0x0f) | 0x40;
     b[8] = (b[8] & 0x3f) | 0x80;
-    var hex = b
+    const hex = b
       .map(function (x) {
         return (x < 16 ? '0' : '') + x.toString(16);
       })
@@ -713,28 +563,28 @@ export interface StudentSendState {
   function loadWork() {
     if (!pageState.S || pageState.S.demo || !pageState.S.page) return Promise.resolve();
     pageState.realSeen = true;
-    var student = pageState.S.page.student.id;
+    const student = pageState.S.page.student.id;
     // Work left here when a sign-in ended by itself (s/held-work.ts): its own student's again, or nobody's.
     const held = heldWorkOf(student);
     if (held === 'mine') window.Writing?.signedInAgain();
     if (held === 'another') letGoOfWork();
     return askRoute('work', {}).then(function (res) {
       if (!pageState.S || !pageState.S.page || pageState.S.page.student.id !== student) return;
-      // Whether the class has Reflect on Feedback on (Batch E, E1): s/feedback.js asks `feedback` then too.
+      // Whether the class has Reflect on Feedback on (Batch E, E1): s/feedback.ts asks `feedback` then too.
       pageState.S.reflectOn = res && res.ok === true && res.reflect_on_feedback === true ? student : null;
-      var on = !!(res && res.ok === true && res.send_work === true);
+      const on = !!(res && res.ok === true && res.send_work === true);
       /* With Send Work off the reply is kept only when it says pages are in
          (added by the teacher, or sent before it was turned off): My
          Learning opens them (View Work), and nothing of sending shows
-         (shared/student-view.js reads only the page counts from it). */
-      var pagesIn =
+         (shared/student-view.ts reads only the page counts from it). */
+      const pagesIn =
         !on &&
         !!(res && res.ok === true) &&
-        list(res.assessments).some(function (a) {
-          var sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
+        listOf(res.assessments).some(function (a) {
+          const sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
           return !!sent && sent.on_paper !== true && sent.pages! > 0;
         });
-      var had = !!(pageState.S.realWork && pageState.S.realWork.student === student);
+      const had = !!(pageState.S.realWork && pageState.S.realWork.student === student);
       pageState.S.realWork = on || pagesIn ? { student: student, reply: res } : null;
       if (!on && !pagesIn && !had) return;
       (StudentPage as StudentPageFull).repaintPage();
@@ -747,17 +597,17 @@ export interface StudentSendState {
   /* The reply as the route gave it, each piece with work in given the
      thumbnails this device has fetched for it. */
   function realWorkOf(state: StudentPageState) {
-    var w = state && state.realWork;
+    const w = state && state.realWork;
     if (!w || !state.page || w.student !== state.page.student.id) return null;
     return Object.assign({}, w.reply, {
-      assessments: list(w.reply.assessments).map(function (a) {
+      assessments: listOf(w.reply.assessments).map(function (a) {
         if (!a || !a.sent || typeof a.sent !== 'object') return a;
-        // A revision handed in (S11-W1): its pages are the ones s/feedback.js fetched for Compare Versions.
-        var rev =
+        // A revision handed in: its pages are the ones s/feedback.ts fetched for Compare Versions.
+        const rev =
           typeof (StudentPage as StudentPageFull).revisionPages === 'function'
             ? (StudentPage as StudentPageFull).revisionPages(state, a.id)
             : null;
-        var mine = pageState.thumbs[a.sent.submission_id] || (rev && rev.revision.length ? rev.revision : []);
+        const mine = pageState.thumbs[a.sent.submission_id] || (rev && rev.revision.length ? rev.revision : []);
         return Object.assign({}, a, { sent: Object.assign({}, a.sent, { thumbs: mine }) });
       }),
     });
@@ -767,19 +617,19 @@ export interface StudentSendState {
      (the Sent card's pictures): `file-links` gives a link to each page and
      its thumbnail that lives five minutes; each thumbnail is fetched at
      once and shown from a blob: address (the CSP needs nothing more), put
-     into its cards in place (assignments.js). Asked once a submission. */
+     into its cards in place (assignments.ts). Asked once a submission. */
   function loadThumbs(reply: StudentRouteReply, student: string) {
-    var back = {} as Record<string, boolean>;
-    list(pageState.S.reply && pageState.S.reply.assessments).forEach(function (a) {
+    const back = {} as Record<string, boolean>;
+    listOf(pageState.S.reply && pageState.S.reply.assessments).forEach(function (a) {
       if (a && a.returned_at) back[a.id] = true;
     });
-    list(reply.assessments).forEach(function (a) {
-      var sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
-      var sub = sent && typeof sent.submission_id === 'string' ? sent.submission_id : '';
+    listOf(reply.assessments).forEach(function (a) {
+      const sent = a && a.sent && typeof a.sent === 'object' ? a.sent : null;
+      const sub = sent && typeof sent.submission_id === 'string' ? sent.submission_id : '';
       if (!sub || pageState.thumbsAsked[sub] || !(sent!.pages! > 0) || back[a.id]) return;
       pageState.thumbsAsked[sub] = true;
       askRoute('file-links', { assessment_id: a.id }).then(function (res) {
-        var files = res && res.ok === true ? list(res.files) : null;
+        let files = res && res.ok === true ? listOf(res.files) : null;
         if (!files) {
           delete pageState.thumbsAsked[sub];
           return;
@@ -794,7 +644,7 @@ export interface StudentSendState {
         return StudentPage.whileCurrent(
           Promise.all(
             files.map(function (f) {
-              return picture(f.thumb_url!);
+              return fetchPicture(f.thumb_url!);
             }),
           ),
         ).then(function (blobs) {
@@ -812,17 +662,6 @@ export interface StudentSendState {
   }
 
   // One page's picture from its link, or null. The link carries its own key: nothing else is sent.
-  function picture(url: string) {
-    if (typeof fetch !== 'function') return Promise.resolve(null);
-    return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
-      function (res) {
-        return res && res.ok ? res.blob() : null;
-      },
-      function () {
-        return null;
-      },
-    );
-  }
 
   /* One file to its one-time upload link: PUT, the JPEG as the body, its
      type and nothing else. → what uploadSaid makes of the answer. */
@@ -847,19 +686,19 @@ export interface StudentSendState {
      class (its enrollment id), the piece, the request id, the server's
      ids once a start has named them, which of the two files are up, and
      the note. No name, no token, no link. */
-  var DB_NAME = 'fv-s-send';
+  const DB_NAME = 'fv-s-send';
   pageState.storeFn = null; // tests hand in their own
   pageState.device = null; // a promise of the store, or of null where the browser keeps nothing
   function deviceStore(): Promise<StudentSendStore | null> {
     if (pageState.storeFn) return Promise.resolve(pageState.storeFn);
     if (pageState.device) return pageState.device;
-    var have = typeof PhotoQueue !== 'undefined' && PhotoQueue && PhotoQueue.indexedDbStore;
+    const have = typeof PhotoQueue !== 'undefined' && PhotoQueue && PhotoQueue.indexedDbStore;
     pageState.device = (
       have || typeof document === 'undefined' ? Promise.resolve() : load(import('../shared/photo-queue.ts'))
     )
       .then(function () {
         if (typeof PhotoQueue === 'undefined' || !PhotoQueue || !PhotoQueue.indexedDbStore) return null;
-        var st = PhotoQueue.indexedDbStore(DB_NAME);
+        const st = PhotoQueue.indexedDbStore(DB_NAME);
         return st.list().then(
           function () {
             return st;
@@ -927,7 +766,7 @@ export interface StudentSendState {
       return st
         .list()
         .then(function (rows) {
-          var old = list(rows)
+          const old = listOf(rows)
             .filter(function (r) {
               return r && r.kind === 'send' && r.enrollment === send.student && r.piece === send.id;
             })
@@ -952,7 +791,7 @@ export interface StudentSendState {
       return Promise.all(
         send.pages.map(function (pg, i) {
           if (only && only !== pg) return null;
-          var r = recordOf(send, pg, i);
+          const r = recordOf(send, pg, i);
           delete r.id;
           return st.update(pg.id, r);
         }),
@@ -997,18 +836,18 @@ export interface StudentSendState {
       pageState.S.screen !== 'assignments'
     )
       return Promise.resolve();
-    var student = pageState.S.page.student.id;
-    var classes = list(pageState.S.page.classes)
+    const student = pageState.S.page.student.id;
+    const classes = listOf(pageState.S.page.classes)
       .map(function (c) {
         return c && c.enrollmentId;
       })
       .concat([student]);
     return onDevice(function (st) {
       return st.list().then(function (rows) {
-        var sends = list(rows).filter(function (r) {
+        const sends = listOf(rows).filter(function (r) {
           return r && r.kind === 'send';
         });
-        var stale = sends.filter(function (r) {
+        const stale = sends.filter(function (r) {
           return classes.indexOf(r.enrollment) < 0 || clock() - (Number(r.saved_at) || 0) > DAY_MS;
         });
         if (stale.length) {
@@ -1018,7 +857,7 @@ export interface StudentSendState {
             }),
           );
         }
-        var mine = sends
+        const mine = sends
           .filter(function (r) {
             // A send still going in this tab (left on Not Handed In) is not opened twice.
             return stale.indexOf(r) < 0 && r.enrollment === student && !pageState.running[student + ':' + r.piece];
@@ -1027,8 +866,8 @@ export interface StudentSendState {
             return (Number(b.saved_at) || 0) - (Number(a.saved_at) || 0);
           });
         if (!mine.length) return null;
-        var first = mine[0];
-        var pages = mine
+        const first = mine[0];
+        const pages = mine
           .filter(function (r) {
             return r.piece === first.piece && r.request === first.request;
           })
@@ -1053,10 +892,10 @@ export interface StudentSendState {
         pageState.S.screen !== 'assignments'
       )
         return;
-      var first = kept.rows[0];
-      var p = pieceOf(first.piece);
+      const first = kept.rows[0];
+      const p = pieceOf(first.piece);
       if (!p || !p.send || !p.send.takes) return;
-      var send: StudentSendJob = {
+      const send: StudentSendJob = {
         id: first.piece,
         student: student,
         replace: !!first.replace,
@@ -1079,9 +918,9 @@ export interface StudentSendState {
         seq: 0,
       };
       kept.rows.forEach(function (r, i) {
-        var b = kept.blobs[i];
+        const b = kept.blobs[i];
         if (!b || !b.photo || !b.thumb) return;
-        var pg = pageOf(send, { blob: b.photo, thumb: b.thumb, width: r.width, height: r.height }, r.from);
+        const pg = pageOf(send, { blob: b.photo, thumb: b.thumb, width: r.width, height: r.height }, r.from);
         pg.id = r.id;
         pg.fileId = String(r.file_id || '');
         pg.landed = { photo: !!(r.landed && r.landed.photo), thumb: !!(r.landed && r.landed.thumb) };
@@ -1097,9 +936,9 @@ export interface StudentSendState {
 
   // How big each page is, for the start: only what the route takes, and only whole numbers.
   function sizeOf(pg: StudentSendPage) {
-    var out = {} as Record<string, number | string>;
+    const out = {} as Record<string, number | string>;
     // Pixels and bytes, as whole numbers.
-    var put1 = function (k: string, size: unknown) {
+    const put1 = function (k: string, size: unknown) {
       if (typeof size === 'number' && isFinite(size) && size >= 1) out[k] = Math.round(size);
     };
     put1('width', pg.width);
@@ -1131,10 +970,10 @@ export interface StudentSendState {
     pageState.running[send.student + ':' + send.id] = send;
     // A new send: none yet, or a page added since the server named this one's. A start whose answer never
     // came keeps its request id, so the server, if it got it, hands back the same send.
-    var named = send.pages.some(function (pg) {
+    const named = send.pages.some(function (pg) {
       return !!pg.fileId;
     });
-    var fresh =
+    const fresh =
       !send.request ||
       (named &&
         send.pages.some(function (pg) {
@@ -1165,27 +1004,27 @@ export interface StudentSendState {
   }
 
   function startReal(send: StudentSendJob): Promise<unknown> {
-    var p = pieceOf(send.id);
-    var body = {
+    const p = pieceOf(send.id);
+    const body = {
       assessment_id: send.id,
       request_id: send.request,
       pages: send.pages.map(sizeOf),
       note: send.note.slice(0, NOTE_MAX) || null,
     } as StudentRouteBody;
-    // A revision has no plan to answer (S11-W1); its request id is its own, made for this send.
+    // A revision has no plan to answer; its request id is its own, made for this send.
     if (!send.revision) body.followed_plan = p && p.plan && FOLLOWED[send.followed] ? send.followed : null;
-    var route = SW.route(send, body) || (send.revision ? 'revise-start' : send.replace ? 'replace' : 'send-start');
+    const route = SW.route(send, body) || (send.revision ? 'revise-start' : send.replace ? 'replace' : 'send-start');
     return askRoute(route, body, send.student).then(function (res) {
       if (!res || res.ok !== true) return refused(send, res);
       // Handed in already: an earlier try's finish went through and its answer was lost.
       if (res.state === 'sent') return handedIn(send, clock());
-      var by = {} as Record<string, StudentSendFileLink>;
-      list(res.files).forEach(function (f) {
+      const by = {} as Record<string, StudentSendFileLink>;
+      listOf(res.files).forEach(function (f) {
         if (f && typeof f.file_id === 'string') by[f.file_id] = f;
       });
       send.pages.forEach(function (pg, i) {
         if (pg.fileId) return;
-        var named = list(res.files).filter(function (f) {
+        const named = listOf(res.files).filter(function (f) {
           return f && f.page === i + 1;
         })[0];
         pg.fileId = named ? named.file_id : '';
@@ -1200,7 +1039,7 @@ export interface StudentSendState {
         send.request = '';
         return goReal(send);
       }
-      var whole = send.pages.every(function (pg) {
+      const whole = send.pages.every(function (pg) {
         return by[pg.fileId] && by[pg.fileId].upload_url && by[pg.fileId].thumb_upload_url;
       });
       // An answer the page cannot use is a server's trouble: the pages wait here, as offline.
@@ -1220,14 +1059,14 @@ export interface StudentSendState {
   /* The pages three at a time, in order, each with its thumbnail beside it; a file already up is not
      sent again. A page that doesn't go starts no more; the first of them is the one named. */
   function upload(send: StudentSendJob) {
-    var next = 0;
-    var bad = null as { i: number; got: string } | null; // { i, got } of the first page that didn't go
+    let next = 0;
+    let bad = null as { i: number; got: string } | null; // { i, got } of the first page that didn't go
     function lane(): Promise<unknown> | null {
-      var i = next++;
+      const i = next++;
       if (bad || i >= send.pages.length) return null;
-      var pg = send.pages[i];
+      const pg = send.pages[i];
       return Promise.all([part(send, pg, 'photo'), part(send, pg, 'thumb')]).then(function (parts) {
-        var got = parts[0] !== 'up' ? parts[0] : parts[1];
+        const got = parts[0] !== 'up' ? parts[0] : parts[1];
         if (got === 'up') pg.sent = true;
         else if (!bad || i < bad.i) bad = { i: i, got: got };
         return lane();
@@ -1255,7 +1094,7 @@ export interface StudentSendState {
   }
 
   function finishReal(send: StudentSendJob) {
-    var body = {
+    const body = {
       submission_id: send.submission,
       files: send.pages.map(function (pg) {
         return pg.fileId;
@@ -1267,8 +1106,8 @@ export interface StudentSendState {
       if (res && res.ok === true) return handedIn(send, Date.parse(String(res.sent_at || '')) || clock(), res);
       if (res && res.error === 'missing_pages') {
         // The server does not have these yet: they go again.
-        var missing = list(res.missing);
-        var at = -1;
+        const missing = listOf(res.missing);
+        let at = -1;
         send.pages.forEach(function (pg, i) {
           if (missing.indexOf(pg.fileId) < 0) return;
           pg.landed = { photo: false, thumb: false };
@@ -1293,7 +1132,7 @@ export interface StudentSendState {
     send.step = 'sent';
     draw(send, '#sp-send-title');
     loadWork();
-    // A revision in, or pages added to a group's work: s/feedback.js asks again what the page shows of it.
+    // A revision in, or pages added to a group's work: s/feedback.ts asks again what the page shows of it.
     if (typeof (StudentPage as StudentPageFull).workChanged === 'function') {
       (StudentPage as StudentPageFull).workChanged(
         send.id,
@@ -1318,9 +1157,9 @@ export interface StudentSendState {
   /* A start or a finish the server did not take. Words for each, mine.
      A refusal that will not change on a retry lets the device's copy go;
      the pages stay on screen until the student leaves. One that means the
-     session is over is app.js's. Anything else (no answer, a server error)
+     session is over is app.ts's. Anything else (no answer, a server error)
      leaves the pages waiting on the device: Not Handed In. */
-  var FOR_GOOD: Record<string, string> = {
+  const FOR_GOOD: Record<string, string> = {
     send_off: 'Handing in work is turned off for this class.',
     not_taking_work: 'This assignment is not accepting work.',
     already_sent: 'Your work for this assignment is already handed in.',
@@ -1328,14 +1167,14 @@ export interface StudentSendState {
     cannot_change: 'Your teacher added this work, so it cannot be changed here. Ask your teacher.',
     grading_started: 'Grading has started. Ask your teacher.',
     class_full: 'The class has no space for more photos. Ask your teacher.',
-    // A revision (S11-W1): the request was taken back, or it is done.
+    // A revision: the request was taken back, or it is done.
     no_revision: 'A revision of this assignment is not requested now. Ask your teacher if you are unsure.',
   };
   // revise-finish: the teacher took the request back and asked again while the pages went up (the contract's words).
-  var REQUEST_CHANGED = 'Your teacher changed what to fix. Read it again, then hand in your revision.';
-  var SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
-  var NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
-  var NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
+  const REQUEST_CHANGED = 'Your teacher changed what to fix. Read it again, then hand in your revision.';
+  const SESSION_OVER = { signed_out: 1, card_stopped: 1, card_expired: 1, closed: 1 };
+  const NOT_FOUND = 'This assignment cannot accept work now. Ask your teacher.';
+  const NOT_UNDERSTOOD = 'The work was not handed in. Try again later, or ask your teacher.';
   const whyNotIn = (e: string, tried?: boolean) => ((tried || e === 'server') && !offline() ? NOT_UNDERSTOOD : '');
   // The sign-in has ended, not the work: it is back on Check and Hand In, to go in under the student's next one.
   function signInEnded(send: StudentSendJob, e: string) {
@@ -1345,14 +1184,14 @@ export interface StudentSendState {
     (StudentPage as StudentPageFull).sessionRefused?.({ ok: false, error: e });
   }
   function refused(send: StudentSendJob, res: StudentRouteReply, triedAgain?: boolean) {
-    var e = (res && res.ok === false && typeof res.error === 'string' && res.error) || 'network';
+    const e = (res && res.ok === false && typeof res.error === 'string' && res.error) || 'network';
     if (e === 'other_student') {
       // Another student is signed in now: this send is not theirs. Its pages stay on the device.
       send.busy = false;
       delete pageState.running[send.student + ':' + send.id];
       return;
     }
-    if (has(SESSION_OVER, e)) return signInEnded(send, e);
+    if (hasKey(SESSION_OVER, e)) return signInEnded(send, e);
     if (e === 'expired') return expire(send);
     if (e === 'work_closed') {
       forget(send);
@@ -1370,7 +1209,7 @@ export interface StudentSendState {
       stop(send, 'check', REQUEST_CHANGED);
       return reaskRevision(send);
     }
-    if (has(FOR_GOOD, e)) {
+    if (hasKey(FOR_GOOD, e)) {
       forget(send);
       stop(send, 'check', FOR_GOOD[e]);
       if (send.revision) reaskRevision(send);
@@ -1378,7 +1217,7 @@ export interface StudentSendState {
     }
     if (e === 'too_many_pages') {
       // The send keeps its place: with `room` pages left in it, the next press finishes it.
-      var room = typeof res.room === 'number' && res.room >= 0 ? Math.floor(res.room) : 0;
+      const room = typeof res.room === 'number' && res.room >= 0 ? Math.floor(res.room) : 0;
       if (room > 0) send.room = room;
       return stop(
         send,
@@ -1393,7 +1232,7 @@ export interface StudentSendState {
       );
     }
     if (e === 'too_many') {
-      var mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
+      const mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
       return stop(
         send,
         'check',
@@ -1413,18 +1252,14 @@ export interface StudentSendState {
       return loadWork();
     }
     // An answer the page doesn't understand, from a connection that works: not Not Handed In, which waits for one.
-    var words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Held.refusal(send, e); // their own
+    const words = e === 'bad_request' ? NOT_UNDERSTOOD : SW.refusal(send, e) || Held.refusal(send, e); // their own
     return words ? stop(send, 'check', words) : stop(send, 'notsent', whyNotIn(e, triedAgain));
   }
 
-  // What the teacher asks of a revision may have changed: s/feedback.js asks `feedback` again.
+  // What the teacher asks of a revision may have changed: s/feedback.ts asks `feedback` again.
   function reaskRevision(send: StudentSendJob) {
     if (typeof (StudentPage as StudentPageFull).workChanged === 'function')
       (StudentPage as StudentPageFull).workChanged(send.id, null);
-  }
-
-  function has(map: Record<string, unknown>, key: unknown) {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
 
   function askUnsend(p: SvPiece | null, id: string, revision: boolean, student: string) {
@@ -1436,18 +1271,18 @@ export interface StudentSendState {
   function unsendReal(id: string) {
     pageState.S.sendAsk = { kind: 'unsend', id: id, busy: true };
     StudentPage.paint('#sp-send-ask-title');
-    var student = pageState.S.page!.student.id;
-    // Withdraw My Revision (S11-W1): the revision's own route; the first version and its grade stay.
-    var p = pieceOf(id);
-    var revision = !!(p && p.revision && p.revision.state === 'sent');
+    const student = pageState.S.page!.student.id;
+    // Withdraw My Revision: the revision's own route; the first version and its grade stay.
+    const p = pieceOf(id);
+    const revision = !!(p && p.revision && p.revision.state === 'sent');
     return askUnsend(p, id, revision, student).then(function (res) {
       if (!pageState.S || !pageState.S.page || pageState.S.page.student.id !== student) return;
-      var e = res && res.ok === false && typeof res.error === 'string' ? res.error : res && res.ok ? '' : 'network';
+      const e = res && res.ok === false && typeof res.error === 'string' ? res.error : res && res.ok ? '' : 'network';
       if (e === 'other_student') {
         pageState.S.sendAsk = null; // another student is signed in now: nothing of this one's is asked
         return;
       }
-      if (has(SESSION_OVER, e)) {
+      if (hasKey(SESSION_OVER, e)) {
         pageState.S.sendAsk = null;
         if (typeof (StudentPage as StudentPageFull).sessionRefused === 'function')
           (StudentPage as StudentPageFull).sessionRefused({ ok: false, error: e });
@@ -1476,7 +1311,7 @@ export interface StudentSendState {
             ? 'Grading has started. Ask your teacher.'
             : e === 'work_closed'
               ? 'This assignment is closed, so the work stays handed in. Ask your teacher.'
-              : has(FOR_GOOD, e)
+              : hasKey(FOR_GOOD, e)
                 ? FOR_GOOD[e]
                 : e === 'card_locked'
                   ? StudentPage.MESSAGES.card_locked
@@ -1489,105 +1324,11 @@ export interface StudentSendState {
     });
   }
 
-  /* ── Withdraw and Replace (S5-F3), asked over the card ─────────── */
-
-  /* After an Withdraw: the piece is to do again, so the page goes to its card
-     on Assignments (Outstanding or Upcoming by its due date), out of the
-     sent card My Learning had open (Colin, 2026-11-14). A piece that is not
-     to do (the teacher's pages keep it handed in) stays where it is. */
-  function unsent(id: string) {
-    var view =
-      typeof (StudentPage as StudentPageFull).viewOf === 'function'
-        ? (StudentPage as StudentPageFull).viewOf(pageState.S)
-        : null;
-    var p =
-      view &&
-      view.work.filter(function (x) {
-        return x.id === id;
-      })[0];
-    var seg = p && p.kind !== 'sent' && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, view!);
-    if (!seg) return StudentPage.paint(pageState.S.card ? '.sp-piece-title' : '.sp-segment-on');
-    pageState.S.tab = 'assignments';
-    pageState.S.segment = seg;
-    pageState.S.pick = id;
-    pageState.S.card = '';
-    StudentPage.paint('[data-piece="' + String(id).replace(/["\\]/g, '') + '"] .sp-piece-title');
-  }
-
-  function ask(kind: string, id: string) {
-    var p = pieceOf(id);
-    if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) return;
-    pageState.S.sendAsk = { kind: kind, id: id };
-    StudentPage.paint('#sp-send-ask-title');
-  }
-
-  /** Withdraw on a recording or a link, from its card or its own screens: the same question, and `run` on Withdraw.
-      `from` is the button's data-act, which the focus goes back to on Cancel. */
-  function askWithdraw(id: string, from: string, run: () => unknown) {
-    if (!pieceOf(id)) return run();
-    pageState.S.sendAsk = { kind: 'unsend', id: id, from: from, run: run };
-    StudentPage.paint('#sp-send-ask-title');
-  }
-
-  function answer(yes: boolean) {
-    var q = pageState.S.sendAsk as StudentSendAsk | null;
-    // An Withdraw on its way to the server: its buttons wait for the answer.
-    if (q && q.busy) return;
-    pageState.S.sendAsk = null;
-    if (q && q.run) {
-      StudentPage.paint(yes ? undefined : '[data-act="' + q.from + '"]');
-      return yes ? q.run() : undefined;
-    }
-    if (!q || !yes || q.kind === 'said') {
-      var piece = q ? '[data-piece="' + String(q.id).replace(/["\\]/g, '') + '"]' : '';
-      StudentPage.paint(
-        !q ? null : q.kind === 'said' ? piece + ' .sp-piece-title' : '[data-act="send-' + q.kind + '"]' + piece,
-      );
-      return;
-    }
-    var p = pieceOf(q.id);
-    // Asked again at the press: grading may have started, or the piece closed, since the card was drawn.
-    if (!p || !p.send || !p.send.sent || !p.send.sent.canChange) {
-      StudentPage.paint();
-      return;
-    }
-    if (q.kind === 'replace') {
-      open(q.id, true);
-      return;
-    }
-    if (!pageState.S.demo) return unsendReal(q.id);
-    // Withdraw My Revision (S11-F2): the revision goes, and the piece needs its revision again.
-    var revs =
-      p.revision && typeof (StudentPage as StudentPageFull).demoRevisions === 'function'
-        ? (StudentPage as StudentPageFull).demoRevisions(pageState.S)
-        : null;
-    if (revs && revs[q.id] && revs[q.id].revision) {
-      revs[q.id].revision = null;
-      unsent(q.id);
-      return;
-    }
-    var rec = pageState.S.demoSent[q.id];
-    if (rec && rec.teacherPages > 0) {
-      // The teacher's pages stay, and the work stays handed in, as the teacher's (ruling 92).
-      rec.pages = [];
-      rec.teacherOnly = true;
-      rec.note = '';
-    } else {
-      SW.demoUnsent(pageState.S, pageState.S.page!.student.id, q.id, rec);
-      delete pageState.S.demoSent[q.id];
-    }
-    unsent(q.id);
-  }
-
-  /* The question over the card (s/send-ask.ts). A recording asks it over its own screens too. */
-  function dialogHtml(state: StudentSendDialogState) {
-    var q = (state && state.sendAsk) as StudentSendAsk | null;
-    return q && (state.screen === 'assignments' || q.run) ? askHtml(q, pieceOf(q.id)) : '';
-  }
+  shareSend({ pageState: pageState, pieceOf: pieceOf, open: open, unsendReal: unsendReal });
 
   /* ── Drawing ─────────────────────────────────────────────────── */
 
-  var BACK =
+  const BACK =
     '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg>';
   // The boards' icons: a check, no Wi-Fi, a warning, a clock, a plus, a blurry page.
   function icon(paths: string, size: number, width: number) {
@@ -1603,13 +1344,13 @@ export interface StudentSendState {
       '</svg>'
     );
   }
-  var TICK_PATH = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
-  var NO_WIFI =
+  const TICK_PATH = '<path d="M5 12.5l4.5 4.5L19 7.5"/>';
+  const NO_WIFI =
     '<path d="M2 8.5a15 15 0 0 1 20 0M5.5 12a10 10 0 0 1 13 0M9 15.5a5 5 0 0 1 6 0"/><path d="M12 19h.01"/><path d="M3 3l18 18"/>';
-  var WARN = '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>';
-  var CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
-  var PLUS = '<path d="M12 5v14M5 12h14"/>';
-  var BLUR = '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8" opacity="0.4"/>';
+  const WARN = '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/>';
+  const CLOCK = '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>';
+  const PLUS = '<path d="M12 5v14M5 12h14"/>';
+  const BLUR = '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8" opacity="0.4"/>';
 
   /* A button that opens the camera or the file chooser: a label around a
      file input, so the browser's own chooser opens. `capture` asks a phone
@@ -1670,8 +1411,8 @@ export interface StudentSendState {
       send.pages
         .map(function (pg, i) {
           const n = i + 1;
-          var failed = marks && send.failed === i;
-          var sent = marks && pg.sent;
+          const failed = marks && send.failed === i;
+          const sent = marks && pg.sent;
           return (
             '<li class="sp-send-page' +
             (failed ? ' sp-send-page-failed' : '') +
@@ -1739,18 +1480,18 @@ export interface StudentSendState {
     );
   }
 
-  /* Your Plan From Last Time and Did You Do It? on Check and Send (S10-F2,
-     the board "Check and Send, Did You Follow Your Plan?"), when the piece
+  /* Your Plan From Last Time and Did You Do It? on Check and Send (the board "Check and Send, Did You Follow Your
+     Plan?"), when the piece
      carries the student's plan. The answer is the student's word ("Followed
      it" is the student's, Nov 8, decision 11): Yes, Partly or Not This
      Time, or none. */
-  var FOLLOWED: Record<string, string> = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
+  const FOLLOWED: Record<string, string> = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
   // Check and Send, and Sending Late (the boards): the pages, Add Page or File, the note, Send at the bottom.
   function checkHtml(send: StudentSendJob, p: SvPiece) {
     const n = Held.hold(send, p).length; // pages the piece no longer takes are held, not sent
-    var late = (p.send as SvSend).lateNow;
-    var accept = Ways.accept(p);
-    var due = send.revision
+    const late = (p.send as SvSend).lateNow;
+    const accept = Ways.accept(p);
+    const due = send.revision
       ? p.revision && p.revision.reviseBy
         ? 'Revise by ' + fmtDay(p.revision.reviseBy, { weekday: 'short', month: 'short', day: 'numeric' })
         : ''
@@ -1772,7 +1513,7 @@ export interface StudentSendState {
 
   // Under its head: what goes in, and Hand In.
   function partsHtml(send: StudentSendJob, p: SvPiece, n: number, accept: string) {
-    var full = n >= send.room;
+    const full = n >= send.room;
     return (
       (window.RecStudent ? window.RecStudent.chooseHtml(send, p) : '') +
       SW.cardHtml(send, p) +
@@ -1794,14 +1535,14 @@ export interface StudentSendState {
     );
   }
 
-  // Blurry Photo, Retake (the board's words, with "your teacher" for "Mr. Brown": ruling 112): a dark
+  // Blurry Photo, Retake (the board's words, with "your teacher" for "Mr. Brown"): a dark
   // camera screen, the warning in an amber panel, Retake and Use It Anyway one above the other.
   function blurryHtml(send: StudentSendJob, p: SvPiece) {
-    var i = -1;
+    let i = -1;
     send.pages.forEach(function (pg, k) {
       if (pg.key === send.blurryKey) i = k;
     });
-    var pg = send.pages[i];
+    const pg = send.pages[i];
     if (!pg) return checkHtml(send, p);
     return (
       '<header class="sp-send-head sp-send-blurry-head"><button type="button" class="sp-send-blurry-cancel" data-act="send-blur-cancel">Cancel</button>' +
@@ -1825,21 +1566,21 @@ export interface StudentSendState {
     );
   }
 
-  /* One Page Didn't Send. Colin's words (ruling 102, item 5): the pages up
+  /* One Page Didn't Send. Colin's words: the pages up
      are sent, the rest is still on this phone, and the send can be finished
      until two hours after it started. Ruling 17: Try Again or Remove the
      Page. */
   function failedHtml(send: StudentSendJob, p: SvPiece) {
-    var i = send.failed;
+    const i = send.failed;
     const n = i + 1;
-    var who = 'Your teacher';
-    var up = [] as number[];
-    var waiting = [] as number[];
+    const who = 'Your teacher';
+    const up = [] as number[];
+    const waiting = [] as number[];
     send.pages.forEach(function (pg, k) {
       (pg.sent ? up : waiting).push(k + 1);
     });
-    var all = send.pages.length;
-    var line =
+    const all = send.pages.length;
+    const line =
       (up.length ? pagesWord(up) + plural(up.length, ' is', ' are') + ' sent. ' : '') +
       pagesWord(waiting) +
       plural(waiting.length, ' is', ' are') +
@@ -1874,7 +1615,7 @@ export interface StudentSendState {
     );
   }
 
-  // After the two hours (Colin's words, ruling 102, item 5).
+  // After the two hours (Colin's words).
   function expiredHtml(send: StudentSendJob, p: SvPiece) {
     return (
       head('Not Handed In', p.title) +
@@ -1898,7 +1639,7 @@ export interface StudentSendState {
     );
   }
 
-  // Sent (the board's words, with "Your Teacher" for "Mr. Brown": ruling 112).
+  // Sent (the board's words, with "Your Teacher" for "Mr. Brown").
   function sentHtml(send: StudentSendJob, p: SvPiece) {
     return (
       '<section class="sp-send-center">' +
@@ -1923,12 +1664,12 @@ export interface StudentSendState {
   }
 
   function renderSend(state: StudentPageState) {
-    var send = state.send;
-    var p = send && state.page && state.page.student.id === send.student ? pieceOf(send.id) : null;
+    const send = state.send;
+    const p = send && state.page && state.page.student.id === send.student ? pieceOf(send.id) : null;
     if (!p || !p.send) {
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Loading Page…</p></main>';
     }
-    var body =
+    const body =
       send!.step === 'sent'
         ? sentHtml(send!, p)
         : send!.step === 'notsent'
@@ -1952,14 +1693,14 @@ export interface StudentSendState {
     );
   }
 
-  /* What s/send-word.js uses of this file's own. */
-  var wordHost = {
+  /* What s/send-word.ts uses of this file's own. */
+  const wordHost = {
     whenReady: whenShrinkIsIn,
     pageOf: pageOf,
     current: current,
     pieceOf: pieceOf,
     pick: pickHtml,
-  } as unknown as StudentSendHost;
+  } as StudentSendHost;
   wordHost.addFiles = addFiles;
   wordHost.go = go.bind(null, false);
   wordHost.running = () => pageState.running;
@@ -1974,9 +1715,7 @@ export interface StudentSendState {
 
   function onClick(act: string, el: Element | null | undefined) {
     if (!pageState.S || window.SendNote.press(act, el as HTMLElement, pageState.S)) return;
-    var attr = function (n: string) {
-      return (el && el.getAttribute && el.getAttribute(n)) || '';
-    };
+    const attr = attributesOf(el);
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
       // Leaving the student or the class: the send goes. A real one's pages stay on the device until Done.
       pageState.S.send = null;
@@ -2012,7 +1751,7 @@ export interface StudentSendState {
       return go(true);
     }
     if (act === 'send-followed') {
-      var v = attr('data-value');
+      const v = attr('data-value');
       if (!FOLLOWED[v] || pageState.S.send.busy) return;
       pageState.S.send.followed = v;
       return StudentPage.paint('[data-act="send-followed"][data-value="' + v + '"]');
@@ -2037,15 +1776,15 @@ export interface StudentSendState {
 
   function onChange(el: HTMLInputElement | null | undefined) {
     if (!el || !el.classList || !el.classList.contains('sp-send-input') || !pageState.S || !pageState.S.send) return;
-    var files = Array.prototype.slice.call(el.files || []);
-    var retake = el.getAttribute('data-retake') || '';
+    let files = Array.prototype.slice.call(el.files || []);
+    const retake = el.getAttribute('data-retake') || '';
     el.value = '';
     if (underWay(pageState.S.send)) return;
-    if (window.RecFile && window.RecFile.fromSend(pageState.S.send, files)) return; // audio goes to the recording (s/rec-file.js)
+    if (window.RecFile && window.RecFile.fromSend(pageState.S.send, files)) return; // audio goes to the recording (s/rec-file.ts)
     if (!(files = Held.keep(pageState.S.send, files)).length) return; // what the piece does not take is left out
-    var word = SWD.onFiles(pageState.S.send, files, retake, wordHost); // a Word file becomes writing
+    const word = SWD.onFiles(pageState.S.send, files, retake, wordHost); // a Word file becomes writing
     if (word) return word;
-    var at = -1;
+    let at = -1;
     if (retake) {
       pageState.S.send.pages.forEach(function (pg: StudentSendPage, k: number) {
         if (pg.key === retake) at = k;
@@ -2062,7 +1801,7 @@ export interface StudentSendState {
         go(true);
       // A real send the student left on Not Handed In goes too, off screen.
       Object.keys(pageState.running).forEach(function (k) {
-        var send = pageState.running[k];
+        const send = pageState.running[k];
         if (send !== (pageState.S && pageState.S.send) && send.step === 'notsent' && !send.busy) goReal(send);
       });
     });
@@ -2071,7 +1810,7 @@ export interface StudentSendState {
   (StudentPage as StudentPageFull).workOf = workOf;
   (StudentPage as StudentPageFull).sendDialog = dialogHtml;
   (StudentPage as StudentPageFull).askWithdraw = askWithdraw;
-  // app.js, once a real card's page for a class is drawn: ask what the class takes.
+  // app.ts, once a real card's page for a class is drawn: ask what the class takes.
   (StudentPage as StudentPageFull).pageOpened = loadWork;
 
   StudentPage.addScreens({
@@ -2084,7 +1823,7 @@ export interface StudentSendState {
       // A new state is a sign-out (StudentPage.reset: Log Out, Log Out in another tab, another card,
       // signed_out): the last student's unfinished sends and thumbnails go with it, so coming
       // back online sends nothing of theirs under the next student, and so do the photos this device
-      // kept for them (ruling 138, "Yes, wipe them"), never another's (s/kept-sign-in.ts).
+      // kept for them, never another's (s/kept-sign-in.ts).
       if (state !== pageState.S) {
         pageState.running = {};
         pageState.thumbs = {};
@@ -2109,7 +1848,7 @@ export interface StudentSendState {
       madeUrls: function () {
         return pageState.urls.slice();
       },
-      // A store for a real send's pages in place of IndexedDB (shared/photo-queue.js's store's shape).
+      // A store for a real send's pages in place of IndexedDB (shared/photo-queue.ts's store's shape).
       setSendStore: function (store: StudentSendStore) {
         pageState.storeFn = store;
         pageState.device = null;

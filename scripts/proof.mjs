@@ -1,7 +1,7 @@
 // Runs named test files on GitHub, waits, and exits with the result: 0 as expected, 1 not, 2 the tests never ran.
-//   node scripts/proof.mjs unit tests/calc.test.js tests/teacher-pack.test.js
+//   node scripts/proof.mjs unit tests/grade.test.js tests/teacher-pack.test.js
 //   node scripts/proof.mjs browser e2e/new-help.spec.js -g "opens large" --ref my-branch
-//   node scripts/proof.mjs unit tests/calc.test.js --red 1a2b3c4 --fails "a Draft never counts" --fails "nor a blank"
+//   node scripts/proof.mjs unit tests/grade.test.js --red 1a2b3c4 --fails "a Draft never counts" --fails "nor a blank"
 // The commit is this worktree's own unless --ref names one, and must be pushed: never push one that has to stay private
 // until its fix is live. --red names a commit without the fix. Every test whose name holds a --fails text must fail there
 // and pass on the other commit; one failing test in a file says nothing of the rest.

@@ -20,7 +20,7 @@ const SCIENCE = {
   decayWeight: 0.65,
   curriculumTags: ['SCI8'],
 };
-/** What a backup's reader asks today's app of an assessment (shared/data-assessments.ts), which isn't here in Node. */
+/** What a backup's reader asks today's app of an assessment, which isn't here in Node. */
 const WAYS = { pair: 'pairs', pairs: 'pairs', group: 'groups', groups: 'groups' };
 globalThis._canonicalCollabModeFromAssessment ??= each => WAYS[each?.collaboration] ?? 'none';
 globalThis._collabConfigFromAssessment ??= each => {

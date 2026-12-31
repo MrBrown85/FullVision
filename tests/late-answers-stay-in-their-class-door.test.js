@@ -1,7 +1,7 @@
 /**
  * Who can see what: what the server sends late is never under the wrong name. The teacher has gone on to another class, or
  * another quiz or student, by the time the answer comes. On the new layer the live site runs on. The browser tests that held it run on
- * the old layer alone (e2e/new-quizzes.spec.js and e2e/new-bulletins.spec.js, "late"; e2e/new-grader-work-signed-in.spec.js, "after ›").
+ * the old layer alone (e2e/new-quizzes.spec.js and e2e/new-bulletins.spec.js, "late").
  */
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';

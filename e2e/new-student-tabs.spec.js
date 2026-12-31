@@ -1,5 +1,5 @@
 // The rebuilt Student page's tabs in a browser: what they save, and what they keep off the screen. Each test names the
-// lines of docs/plans/student-parity.md it holds. What they say is held by features/student/tests/.
+// lines of student-parity.md (git tag before-lean) it holds. What they say is held by features/student/tests/.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

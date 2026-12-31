@@ -1,5 +1,5 @@
 // The rebuilt Grader's keys, Undo and Redo, and work graded by group, in Demo Mode.
-// Each test names the lines of docs/plans/grader-parity.md it holds.
+// Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {

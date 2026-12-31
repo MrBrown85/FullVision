@@ -1,6 +1,6 @@
 // @ts-check
-/* rec-card-view.js — what a card on Assignments says under its title when the piece takes a recording
-   (docs/plans/audio-submissions-plan.md, slice A4; artboards 18, 20, 23, 24, 25 and the revision card of 22).
+/* rec-card-view.ts — what a card on Assignments says under its title when the piece takes a recording
+   (artboards 18, 20, 23, 24, 25 and the revision card of 22).
    Pure drawing: `c` is { p, rec, now, zone, msg }. Everything from the data goes through esc; the
    dates are RecCardModel's, in the class's zone. */
 import { esc } from '../shared/html.ts';
@@ -16,7 +16,7 @@ export interface RecCardInput {
 
 export const RecCardView = (function () {
   'use strict';
-  var U = window.RecUi;
+  const U = window.RecUi;
   const M = U.M;
   const X = U.X;
 
@@ -45,7 +45,7 @@ export const RecCardView = (function () {
 
   /** The newest part's time, "Last recorded Wed, 7:40 p.m.".*/
   function lastLine(c: RecCardInput) {
-    var at = c.rec.parts.reduce((m: string, p: RecPart) => (p.at > m ? p.at : m), '');
+    const at = c.rec.parts.reduce((m: string, p: RecPart) => (p.at > m ? p.at : m), '');
     return at
       ? 'Last recorded ' +
           X()
@@ -58,7 +58,7 @@ export const RecCardView = (function () {
    * A button that acts on this piece.
    **/
   function btn(kind: string, act: string, icon: string, label: string, c: RecCardInput) {
-    var html = U.btn(kind, act, icon === 'play' ? 'mic' : icon, label, ' data-piece="' + esc(c.p.id) + '"');
+    const html = U.btn(kind, act, icon === 'play' ? 'mic' : icon, label, ' data-piece="' + esc(c.p.id) + '"');
     // The play triangle is filled, not a line icon: RecUi draws it apart from the line icons.
     return icon === 'play' ? html.replace(/<svg[\s\S]*?<\/svg>/, U.play(18)) : html;
   }
@@ -73,7 +73,7 @@ export const RecCardView = (function () {
    *
    */
   function whoWords(rec: Recording, id: string, lower?: boolean) {
-    var w = id === rec.me ? 'You' : rec.members.length === 2 ? 'Your Partner' : U.who(rec, id);
+    const w = id === rec.me ? 'You' : rec.members.length === 2 ? 'Your Partner' : U.who(rec, id);
     return lower ? w.charAt(0) + w.slice(1).toLowerCase() : w;
   }
 
@@ -93,11 +93,11 @@ export const RecCardView = (function () {
 
   /** A partner added a part (artboard 18).*/
   function partner(c: RecCardInput) {
-    var rec = c.rec;
-    var fresh = rec.parts.filter((p: RecPart) => p.isNew && p.by !== rec.me);
-    var last = fresh[fresh.length - 1] || rec.parts[rec.parts.length - 1];
-    var who = whoWords(rec, last.by, true);
-    var head =
+    const rec = c.rec;
+    const fresh = rec.parts.filter((p: RecPart) => p.isNew && p.by !== rec.me);
+    const last = fresh[fresh.length - 1] || rec.parts[rec.parts.length - 1];
+    const who = whoWords(rec, last.by, true);
+    const head =
       fresh.length > 1
         ? who + ' added ' + fresh.length + ' Parts'
         : who + ' added ' + M().label(last, rec.parts.indexOf(last) + 1);
@@ -126,7 +126,7 @@ export const RecCardView = (function () {
    * One part, in the list of what was sent.
    **/
   function partRow(rec: Recording, p: RecPart, i: number) {
-    var name = M().label(p, i + 1);
+    const name = M().label(p, i + 1);
     return (
       '<li class="sp-rc-part">' +
       playBtn('part:' + p.id, name, 14) +
@@ -140,10 +140,10 @@ export const RecCardView = (function () {
 
   /** Sent, waiting to be graded (artboard 20).*/
   function sent(c: RecCardInput) {
-    var rec = c.rec;
-    var by =
+    const rec = c.rec;
+    const by =
       rec.sentBy === rec.me ? 'Handed in by you' : 'Handed in by ' + whoWords(rec, rec.sentBy!, true).toLowerCase();
-    var when = rec.sentAt ? X().whenWords(rec.sentAt, c.now, c.zone) + ' · ' : '';
+    const when = rec.sentAt ? X().whenWords(rec.sentAt, c.now, c.zone) + ' · ' : '';
     return (
       '<button type="button" class="sp-rc-news sp-rc-news-ok" data-act="rc-open" data-piece="' +
       esc(c.p.id) +
@@ -188,8 +188,8 @@ export const RecCardView = (function () {
 
   /** Closed and never sent (artboard 25).*/
   function closed(c: RecCardInput) {
-    var n = c.rec.parts.length;
-    var on = c.rec.closesOn || (c.p.send && c.p.send.closesOn) || '';
+    const n = c.rec.parts.length;
+    const on = c.rec.closesOn || (c.p.send && c.p.send.closesOn) || '';
     return (
       '<div class="sp-rc-box"><span class="sp-rc-lead">' +
       esc(n === 1 ? 'Your saved part was never handed in.' : 'Your ' + n + ' saved parts were never handed in.') +
@@ -205,7 +205,7 @@ export const RecCardView = (function () {
 
   /** Returned for revision: the way into the revision screen (artboard 22).*/
   function revise(c: RecCardInput) {
-    var by = c.rec.revise && c.rec.revise.sendBy;
+    const by = c.rec.revise && c.rec.revise.sendBy;
     return (
       '<div class="sp-rc-late sp-rc-revise">' +
       U.icon('redo', 22, 2) +

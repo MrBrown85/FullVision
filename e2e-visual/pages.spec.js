@@ -114,7 +114,7 @@ async function studentPageTab(page, name) {
 /* ── The states ────────────────────────────────────────────── */
 
 const STATES = [
-  // Desktop, teacher/app.html
+  // The computer app
   {
     name: 'login',
     project: 'desktop',

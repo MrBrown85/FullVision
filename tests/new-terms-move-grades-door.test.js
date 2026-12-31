@@ -1,8 +1,8 @@
 /**
  * A grade: whose grades new term dates would change, by name, on which report, from what to what, worked out by hand. A
  * teacher is asked with this list before the dates are saved; a grade it leaves out would change unseen. In one class, in two
- * saved at once, and with nothing changed when they say no. On the new layer the live site runs on. The old computer app's
- * answers are the same (tests/class-settings-terms-moves.test.js holds the older data layer to them).
+ * saved at once, and with nothing changed when they say no. On the new layer the live site runs on. The old computer
+ * app's answers were the same.
  */
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';

@@ -18,7 +18,7 @@ export const familyOf = CommentBankFamilies.familyOf;
 
 /* The name and pronouns a sentence about this student uses. */
 export function studentRef(student: FvStudent) {
-  var p = getPronouns(student);
+  const p = getPronouns(student);
   return { name: displayNameFirst(student), pronouns: p, onFile: p.onFile };
 }
 
@@ -28,12 +28,12 @@ function _dayOf(v: unknown) {
 
 /* The student's own words. */
 function _voiceOf(entries: unknown[]): CbVoice {
-  var prof = (entries.length
-    ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0])
-    : null) as unknown as CbProfile | null;
-  var about = prof && prof.about;
-  var checkin = prof && prof.checkin;
-  var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
+  const prof = (
+    entries.length ? StudentVoice.profile(entries as Parameters<typeof StudentVoice.profile>[0]) : null
+  ) as CbProfile | null;
+  const about = prof && prof.about;
+  const checkin = prof && prof.checkin;
+  const aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
   return {
     entries: entries,
     profile: prof,
@@ -100,8 +100,8 @@ export function facts(cid: string, student: FvStudent, termId: string): CbFacts 
   const grade = has.letter;
   // The class's support lines, closing sentence and late-work line, and
   // this student's own support pick for this report (plan PR 8).
-  var family = familyOf(cid);
-  var pronouns = getPronouns(student);
+  const family = familyOf(cid);
+  const pronouns = getPronouns(student);
 
   return {
     cid: cid,
@@ -147,7 +147,7 @@ export function facts(cid: string, student: FvStudent, termId: string): CbFacts 
 function ieAllowed(cid: string) {
   const course = commentSource().course(cid);
   if (course.mode === 'proficiency') return false;
-  var grades = String(course.gradeLevel || '').match(/\d+/g);
+  const grades = String(course.gradeLevel || '').match(/\d+/g);
   return (
     !grades ||
     grades.some(function (g) {
@@ -162,22 +162,22 @@ function ieAllowed(cid: string) {
    when it is no longer in the top three), so the comment and the printed
    report never disagree. */
 export function focusOptions(f: CbFacts, picked: string | null | undefined) {
-  var withLevels = f.comps.filter(function (c) {
+  const withLevels = f.comps.filter(function (c) {
     return c.start > 0 && c.now > 0;
   });
-  var sorted = withLevels.slice().sort(function (a, b) {
-    var ca = Math.abs(tenths(a.now) - tenths(a.start));
-    var cb = Math.abs(tenths(b.now) - tenths(b.start));
+  const sorted = withLevels.slice().sort(function (a, b) {
+    const ca = Math.abs(tenths(a.now) - tenths(a.start));
+    const cb = Math.abs(tenths(b.now) - tenths(b.start));
     return cb - ca || a.now - b.now;
   });
-  var first = withLevels.find(function (c) {
+  const first = withLevels.find(function (c) {
     return c.id === (f.defaultFocusId || f.focusId);
   });
-  var out = first ? [first] : [];
+  const out = first ? [first] : [];
   sorted.forEach(function (c) {
     if (out.length < 3 && out.indexOf(c) < 0) out.push(c);
   });
-  var saved =
+  const saved =
     picked &&
     f.comps.find(function (c) {
       return c.id === picked;

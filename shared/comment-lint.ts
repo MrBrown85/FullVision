@@ -1,5 +1,5 @@
 // @ts-check
-/* comment-lint.js — the vocabulary lint (plan PR 9), as the app runs it.
+/* comment-lint.ts — the vocabulary lint (plan PR 9), as the app runs it.
    tests/comment-bank-lint.test.js runs it over every word Generate can
    write (the bank, the skill table, the support checklist, the engine's
    phrases); the personal bank (shared/comment-personal.ts, plan PR 10)
@@ -22,7 +22,7 @@ export const CommentLint = (function () {
 
   // Phrasal verbs: [verb, particle]. Any form of the verb, the particle
   // right after it or after a short object ("talk it through").
-  var PHRASAL = [
+  const PHRASAL = [
     ['act', 'on'],
     ['ask', 'for'],
     ['come', 'from'],
@@ -118,7 +118,7 @@ export const CommentLint = (function () {
     ['write', 'down'],
     ['write', 'up'],
   ];
-  var IRREGULAR: Record<string, string[]> = {
+  const IRREGULAR: Record<string, string[]> = {
     bring: ['brought'],
     build: ['built'],
     catch: ['caught'],
@@ -143,17 +143,17 @@ export const CommentLint = (function () {
     write: ['wrote', 'written'],
   };
   function forms(v: string) {
-    var out = [v];
+    const out = [v];
     if (/e$/.test(v)) out.push(v + 's', v + 'd', v.slice(0, -1) + 'ing');
     else if (/[^aeiou]y$/.test(v)) out.push(v.slice(0, -1) + 'ies', v.slice(0, -1) + 'ied', v + 'ing');
     else if (/(ch|sh|ss|x)$/.test(v)) out.push(v + 'es', v + 'ed', v + 'ing');
     else out.push(v + 's', v + 'ed', v + 'ing');
     return out.concat(IRREGULAR[v] || []);
   }
-  var OBJECT = '(?:\\s+(?:it|them|that|this|X|you|him|her|his|their|work|the work)){0,2}';
-  var PHRASAL_RES = PHRASAL.map(function (pair) {
-    var v = pair[0];
-    var p = pair[1];
+  const OBJECT = '(?:\\s+(?:it|them|that|this|X|you|him|her|his|their|work|the work)){0,2}';
+  const PHRASAL_RES = PHRASAL.map(function (pair) {
+    const v = pair[0];
+    const p = pair[1];
     return {
       name: v + ' ' + p,
       re: new RegExp('\\b(?:' + forms(v).join('|') + ')' + OBJECT + '\\s+' + p + '\\b(?!\\s+time\\b)', 'i'),
@@ -162,7 +162,7 @@ export const CommentLint = (function () {
 
   // Idioms and figures of speech a family reading in a second language
   // would have to decode.
-  var IDIOMS = [
+  const IDIOMS = [
     /\bkeep it up\b/i,
     /\bon (the right )?track\b/i,
     /\broom to grow\b/i,
@@ -212,7 +212,7 @@ export const CommentLint = (function () {
   ];
 
   // Praise of the person, not the work.
-  var PRAISE = [
+  const PRAISE = [
     'bright',
     'talented',
     'gifted',
@@ -252,13 +252,13 @@ export const CommentLint = (function () {
 
   // Words a student reads as shame (the acceptability checklist): one
   // appearing anywhere in a sentence about them.
-  var SHAME = ['finally', 'still', 'again', 'only', 'at least', 'unfortunately'];
-  var SHAME_RES = SHAME.map(function (w) {
+  const SHAME = ['finally', 'still', 'again', 'only', 'at least', 'unfortunately'];
+  const SHAME_RES = SHAME.map(function (w) {
     return { name: w, re: new RegExp('\\b' + w.replace(' ', '\\s+') + '\\b', 'i') };
   });
 
   // Comparisons with classmates.
-  var COMPARISONS = [
+  const COMPARISONS = [
     /\btop of (the|his|her|their) class\b/i,
     /\bbest in (the )?class\b/i,
     /\bthan (others|other students|most|the rest|everyone|anyone|classmates|(his|her|their|X) peers|the class)\b/i,
@@ -277,7 +277,7 @@ export const CommentLint = (function () {
   ];
 
   // Words that judge quality. Only the CONTROLLED ones may appear.
-  var EVALUATIVE = [
+  const EVALUATIVE = [
     'excellent',
     'good',
     'satisfactory',
@@ -376,7 +376,7 @@ export const CommentLint = (function () {
     'brief',
   ];
   // The controlled vocabulary, and why each word is allowed.
-  var CONTROLLED: Record<string, string> = {
+  const CONTROLLED: Record<string, string> = {
     // The Letter Grades Order standing words (plan, Sentence grammar).
     excellent: 'standing word; also "work habits are excellent" (plan PR 7)',
     good: 'standing word ("very good", "good"); also "work habits are good"',
@@ -411,9 +411,9 @@ export const CommentLint = (function () {
   }
   // Compounds whose word is no judgement: "high school" is a place, not a
   // mark ("high" alone is evaluative).
-  var COMPOUNDS: [RegExp, string][] = [[/\bhigh school\b/gi, 'highschool']];
+  const COMPOUNDS: [RegExp, string][] = [[/\bhigh school\b/gi, 'highschool']];
   function words(text: string) {
-    var t = plain(text);
+    let t = plain(text);
     COMPOUNDS.forEach(function (c) {
       t = t.replace(c[0], c[1]);
     });
@@ -432,7 +432,7 @@ export const CommentLint = (function () {
      sentence that does must declare it (claims nextStep, or advises:
      true): tests/comment-bank-lint.test.js fails an undeclared one, and
      the draft holds one such sentence (CommentBank.advises). */
-  var ADVICE_RE =
+  const ADVICE_RE =
     /\bnext step\b|\bto do next\b|\b(one|the) thing to do\b|\bthe aim this (term|year)\b|\bthe change to make\b|\bthe place to start\b|\bcan start with\b|\bthe first thing for \w+ to do\b/i;
   function advisesText(text: string) {
     return ADVICE_RE.test(plain(text));
@@ -449,7 +449,7 @@ export const CommentLint = (function () {
   // each task by its due date", "getting started as soon as class
   // begins". Only these exact phrases pass; any other "hand in" or "get
   // started" stays banned.
-  var PLAN_PHRASES = [
+  const PLAN_PHRASES = [
     /\bnot handed in\b/gi,
     // Colin's missing-work wording (Nov 26, plan slice 3): "still to hand in",
     // "still needs to hand in" and "not yet handed in" before a count or a
@@ -462,9 +462,9 @@ export const CommentLint = (function () {
   ];
 
   function findings(text: string) {
-    var out = [];
-    var p = plain(text);
-    var pp = PLAN_PHRASES.reduce(function (t, re) {
+    const out = [];
+    const p = plain(text);
+    const pp = PLAN_PHRASES.reduce(function (t, re) {
       return t.replace(re, 'not-handed-in');
     }, p);
     PHRASAL_RES.forEach(function (x) {
@@ -473,7 +473,7 @@ export const CommentLint = (function () {
     IDIOMS.forEach(function (re) {
       if (re.test(p)) out.push('idiom: ' + re);
     });
-    var ws = words(text);
+    const ws = words(text);
     PRAISE.forEach(function (w) {
       if (ws.indexOf(w) >= 0) out.push('person praise: ' + w);
     });
@@ -482,7 +482,7 @@ export const CommentLint = (function () {
     ws.forEach(function (w) {
       if (EVALUATIVE.indexOf(w) >= 0 && !CONTROLLED[w]) out.push('evaluative word: ' + w);
     });
-    var n = CommentRealiser.wordCount(p);
+    const n = CommentRealiser.wordCount(p);
     if (n > CommentRealiser.MAX_WORDS) out.push('over 20 words: ' + n);
     return out;
   }
@@ -492,9 +492,9 @@ export const CommentLint = (function () {
   /* The best-piece sentence reads "…, where {he} {note}.", so a note is
      used only when it starts with a past-tense verb: a word ending in -ed,
      or one of these irregular past forms. The grader's card
-     (teacher/page-assignments.js) and the comment engine
+     and the comment engine
      (shared/comment-bank/best-piece-sentence.ts) share this one check. */
-  var PAST_FORMS = [
+  const PAST_FORMS = [
     'wrote',
     'made',
     'built',
@@ -534,12 +534,12 @@ export const CommentLint = (function () {
     'won',
   ];
   function startsPastTense(note: string) {
-    var m = String(note || '')
+    const m = String(note || '')
       .trim()
       .toLowerCase()
       .match(/^[a-z’'-]+/);
     if (!m) return false;
-    var w = m[0].replace(/[’'-]+$/, '');
+    const w = m[0].replace(/[’'-]+$/, '');
     return /ed$/.test(w) || PAST_FORMS.indexOf(w) >= 0;
   }
 

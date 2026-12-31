@@ -1,5 +1,5 @@
 // @ts-check
-/* The ready-made questionnaires (shared/questionnaire-templates.js), and what is said of one's dates. */
+/* The ready-made questionnaires (shared/questionnaire-templates.ts), and what is said of one's dates. */
 import { QUESTIONNAIRE_TEMPLATES } from './questionnaire-templates.ts';
 
 export type QuestionnaireTemplate = {
@@ -10,7 +10,7 @@ export type QuestionnaireTemplate = {
   myed_comment?: string | null;
   questions: RfQuestion[];
 };
-export var Questionnaires = (function () {
+export const Questionnaires = (function () {
   'use strict';
 
   function template(id: string | null | undefined): QuestionnaireTemplate | null {
@@ -25,22 +25,22 @@ export var Questionnaires = (function () {
 
   /* The class's grade as a number 8–12, or null for a range or none. */
   function courseGrade(course: { gradeLevel?: string | number | null } | null | undefined) {
-    var m = /^\s*(\d{1,2})\s*$/.exec(String((course && course.gradeLevel) || ''));
-    var g = m ? Number(m[1]) : null;
+    const m = /^\s*(\d{1,2})\s*$/.exec(String((course && course.gradeLevel) || ''));
+    const g = m ? Number(m[1]) : null;
     return (g as number) >= 8 && (g as number) <= 12 ? g : null;
   }
 
   /* The reporting period a date falls in: September–December November's,
      January–March March's, April onward June's. */
   function periodFor(date: Date) {
-    var m = (date || new Date()).getMonth() + 1;
+    const m = (date || new Date()).getMonth() + 1;
     if (m >= 9) return 1;
     if (m <= 3) return 2;
     return 3;
   }
 
   function _todayIso() {
-    var d = new Date();
+    const d = new Date();
     return (
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     );
@@ -52,10 +52,10 @@ export var Questionnaires = (function () {
     q: { id?: string; is_on?: boolean; opens_on?: string | null; closes_on?: string | null } | null | undefined,
     today?: string,
   ) {
-    var d = today || _todayIso();
-    var fmt = function (iso: string) {
-      var t = new Date(iso + 'T12:00:00');
-      return isNaN(t as unknown as number) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    const d = today || _todayIso();
+    const fmt = function (iso: string) {
+      const t = new Date(iso + 'T12:00:00');
+      return isNaN(t.getTime()) ? iso : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
     };
     if (!q || !q.is_on) return { state: 'off', text: 'Off' };
     if (q.closes_on && q.closes_on < d) return { state: 'closed', text: 'Closed ' + fmt(q.closes_on) };

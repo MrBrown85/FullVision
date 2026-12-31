@@ -1,5 +1,5 @@
 // How the class did on each question of a quiz, for Class Results: the try that counts of each student, less those
-// Excused. The counts and the wrong answer picked most are today's panel's (teacher/class-results-quiz.ts). Nothing here
+// Excused. The counts and the wrong answer picked most are today's panel's. Nothing here
 // saves, and nothing in it names a student.
 import { kept } from './changes.ts';
 import type { Fields } from './check.ts';

@@ -1,6 +1,6 @@
 /**
  * A question the teacher changes while students write (Quiz Answers Board, Stage 3, artboard PhoneChanged;
- * docs/decisions/2026-12-09-quiz-changed-while-writing.md), on the student page as a browser loads it
+ * docs/decisions/topics/quizzes.md), on the student page as a browser loads it
  * (tests/helpers/student-page-context.js), with a stand-in server that keeps versions as migration 2026120901 does:
  * each question's version, each answer's version as the page names it, and `changed`, the questions answered before
  * their latest change. No test waits on real time.

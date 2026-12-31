@@ -242,7 +242,7 @@ describe('storageRest', () => {
   });
 });
 
-/* Handouts and Links (migrations/2026111170_handouts_links.sql): a teacher's
+/* Handouts and Links: a teacher's
    handout page, <course>/handouts/<resource>/<n>.jpg, is signed for a
    student and removed by the removal worker; nothing else takes one. */
 describe('a teacher’s handout page', () => {
@@ -297,7 +297,7 @@ describe('a teacher’s handout page', () => {
   });
 });
 
-/* Handout files (migrations/2026111706_handout_files.sql): a web page, a
+/* Handout files: a web page, a
    text file or an EPUB, <course>/<resource>.<kind> in the bucket
    handout-files, is signed for a student and removed by the worker, told
    that bucket; no other shape goes there, and no file goes to the other. */

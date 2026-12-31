@@ -1,5 +1,5 @@
 // Grade Individually: the rows of pair or group work graded for each student, on the form and as it is saved. The words are
-// today's (teacher/assign-form-each-save.ts).
+// today's.
 import type { Fields } from '../../../data-api/check.ts';
 import { readChoosable } from '../../../data-api/choosable.ts';
 import type { RowSetting, RowsSet } from '../../../data-api/eachStudent.ts';

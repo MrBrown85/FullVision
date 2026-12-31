@@ -9,7 +9,7 @@ import { Grading } from './grade-shared.ts';
 
 const MC = window.MComponents;
 
-/* ── Revisions on the phone (S11-F1, the board "Phone: Return for
+/* ── Revisions on the phone (the board "Phone: Return for
        Revision") ──────────────────────────────────────────────────────
        In a class whose revisions are on (Demo Mode, the build switch and
        Send Work), on one student's own card: For Revision beside Return and
@@ -28,8 +28,8 @@ export function _revisionBarParts(
   where: ReturnState | null,
   parts: PhoneBarParts,
 ) {
-  var classId = toClassId(cid);
-  var ids = ' data-sid="' + unit.st.id + '" data-aid="' + a.id + '"';
+  const classId = toClassId(cid);
+  const ids = ' data-sid="' + unit.st.id + '" data-aid="' + a.id + '"';
   if (mayRevise(classId, unit.st.id, a.id)) {
     return {
       state: parts.state,
@@ -41,11 +41,11 @@ export function _revisionBarParts(
       act: parts.act,
     };
   }
-  var out = !!where && where.stands === 'revising';
-  var r = unit.view ? null : readRevision(classId, unit.st.id, a.id);
-  var open = out || (!!where && (where.stands === 'revised' || (!!r && r.stands === 'grading')));
+  const out = !!where && where.stands === 'revising';
+  const r = unit.view ? null : readRevision(classId, unit.st.id, a.id);
+  const open = out || (!!where && (where.stands === 'revised' || (!!r && r.stands === 'grading')));
   if (!open) return parts;
-  var state = parts.state;
+  let state = parts.state;
   if (out) {
     state =
       '<span class="m-revising-mark">Revising</span><span class="m-grade-return-text">' +

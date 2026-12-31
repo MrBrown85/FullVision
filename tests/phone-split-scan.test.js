@@ -1,8 +1,7 @@
 /**
  * Split a Scan on the phone (Add Work for the Class, B7): the parts with no
  * DOM (teacher-mobile/split-scan-model.ts). The scan's model, the
- * name matching, the staging and the run are the desktop's own modules,
- * tested in tests/add-work-split.test.js and tests/add-work-class.test.js;
+ * name matching, the staging and the run are the desktop's own modules;
  * here, what the phone adds: which assessment comes first, what Return in
  * a name box takes, the named pieces staged on their students, and the
  * pieces that leave the scan once their students' work is added.

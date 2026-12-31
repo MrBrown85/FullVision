@@ -2,9 +2,9 @@
  * The seams' contract (tests/helpers/rec-contract.js) run against the live halves, end to end without a database:
  * the student page's RecData (s/rec-data.ts, s/rec-shape.ts) over s/rec-data-live.ts, asking the real student-submit
  * handler (supabase/functions/student-submit/handler.ts, recording-routes.ts, rec-shape.ts) whose database answers
- * as migrations/2026120102_audio_routes.sql does; and the teacher's RecordingData (shared/data-recordings.ts,
- * shared/data-recordings-shape.ts) over shared/data-recordings-live.ts, with list_course_recordings answered as
- * migrations/2026120104_audio_teacher.sql does. Every field and refusal code the screens read comes back in the
+ * as 2026120102_audio_routes.sql (git tag before-lean) does; and the teacher's RecordingData, with
+ * list_course_recordings answered as
+ * 2026120104_audio_teacher.sql (git tag before-lean) does. Every field and refusal code the screens read comes back in the
  * seam's shape; the audit's Dec 1 findings are each held here (newest version, link-only work, members named,
  * minutes once and not for returned work, a wordless comment left out, revise and closesOn, part files as object
  * URLs, refusals by the seam's names).

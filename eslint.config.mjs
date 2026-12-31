@@ -24,8 +24,8 @@ const perFile = Object.entries(byFile).map(([file, pageNames]) => ({
   languageOptions: { globals: Object.assign({}, ...pageNames.map(p => pages[p].globals)) },
 }));
 
-// Browser files with an import or an export are modules; every other one is a classic script
-// (docs/plans/es-modules-plan.md). None is a module yet.
+// Browser files with an import or an export are modules; every other one is a classic script.
+// None is a module yet.
 const moduleFiles = ['shared', 'teacher-mobile', 's']
   .flatMap(dir =>
     fs

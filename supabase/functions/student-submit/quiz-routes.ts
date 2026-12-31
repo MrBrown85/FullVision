@@ -1,8 +1,8 @@
 // Quizzes on the student's page: open, save each answer, send, and the
 // returned view (docs/plans/quizzes-plan.md, slices Q3a and Q5a; the contract
-// is migrations/local-test/quizzes-contract.md, "The student's side (MQ2)"
+// is quizzes-contract.md (git tag before-lean), "The student's side (MQ2)"
 // and "MQ3, the returned view"; the functions are
-// migrations/2026111806_quizzes_student.sql, 2026111807 and 2026112407).
+// 2026111806_quizzes_student.sql, git tag before-lean, 2026111807 and 2026112407).
 //
 //   {route: 'quiz', session, enrollment_id, assessment_id, new_try?}
 //        -> student_submit.quiz: the student's try (the first open starts
@@ -58,7 +58,7 @@
 //           answers the first sent_at. Refusals: not_fixable, bad_fixes,
 //           bad_answer (with question_id), too_many.
 //
-// Fill in the Blanks (2026120506; docs/decisions/2026-12-05-quiz-type-storage.md
+// Fill in the Blanks (2026120506; docs/decisions/topics/quizzes.md
 // 3): a blanks question also carries body, { parts, bank }, the sentence's
 // text pieces and its blanks' ids and the Word Bank, which hold no key data.
 // Its answer is an object, each blank's id to its text; its key each blank's

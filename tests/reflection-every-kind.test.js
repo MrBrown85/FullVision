@@ -3,7 +3,7 @@
  * saves is read back from the server as another device would have it, and what each student sent is counted from their
  * reply as their page sends it. No answer is a grade, and none is averaged but a ranking's place.
  *
- * The answers are the old builder's and See Answers' (tests/reflect-builder.test.js, reflect-answers.test.js), counted by
+ * The answers are the old builder's and See Answers', counted by
  * hand. One case of theirs is left out by name: "the newest submission" of a student who sent twice. The database takes
  * one reply from a student for a form (fv.reply, unique on form_id and student_id), so there is no older one to count.
  */

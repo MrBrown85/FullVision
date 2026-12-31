@@ -32,7 +32,7 @@ const placed = <K extends Kind>(thing: K, rows: readonly Thing<K>[]): readonly R
     thing,
     id,
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a thing without its id is its fields
-    fields: { ...fields, position } as unknown as Fields<K>,
+    fields: { ...fields, position } as Fields<K>,
   }));
 
 /** To be made or saved: what a competency is in comes before it. */
@@ -65,7 +65,7 @@ export function copyOfRows({ courses, folders, competencies }: MapRows): MapRows
 
 const rowsIn = (map: unknown, name: string) => listOf(fieldsOf(map)[name]).map(fieldsOf);
 
-/** The curriculum bank's courses as shared/data-curriculum-index.ts puts them together. */
+/** The curriculum bank's courses, put together from its rows. */
 export const rowsFromBank = (map: unknown): MapRows =>
   copyOfRows({
     courses: rowsIn(map, 'subjects').map(({ id, name, color }) => ({

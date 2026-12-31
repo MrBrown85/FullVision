@@ -1,4 +1,4 @@
-// Max Points as typed, read as today's form reads it (teacher/assign-form-checks.ts).
+// Max Points as typed, read as today's form reads it.
 
 const MOST_POINTS = 9999;
 

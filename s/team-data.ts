@@ -1,6 +1,6 @@
 import type { StudentPageState } from './student.ts'; // @ts-check
-/* team-data.js — Work Together on the student's page: the student's own group on one piece
-   (docs/plans/audio-submissions-plan.md, "The teams seam"). Behind the build flag workTogether.
+/* team-data.ts — Work Together on the student's page: the student's own group on one piece.
+   Behind the build flag workTogether.
 
    Every call returns a Promise. TeamData.get(aid) answers
      { state: 'none' | 'asking' | 'ok' | 'no', code, members, canStart, needsOk, max, byTeacher, alreadySent }
@@ -11,18 +11,18 @@ import type { StudentPageState } from './student.ts'; // @ts-check
    byTeacher: the student is in a group the teacher made (no code; nothing here changes it).
    A refused call rejects with an Error whose `code` is one of TeamData.REFUSALS.
 
-   A real card asks window.TeamDataLive (s/team-data-live.js, the student-submit routes team,
+   A real card asks window.TeamDataLive (s/team-data-live.ts, the student-submit routes team,
    team-start, team-join, team-leave, team-remove). Demo Mode asks window.TeamDataDemo
-   (s/team-data-demo.js), a small made-up world in memory set by TeamData.demo(preset): none, started,
+   (s/team-data-demo.ts), a small made-up world in memory set by TeamData.demo(preset): none, started,
    waiting, ok, refused, closed, sent (Cece has sent work). Nobody is put in a group without their own act
-   (docs/decisions/2026-12-01-work-together-privacy.md). */
+   (docs/decisions/topics/student-page.md). */
 (function () {
   'use strict';
-  var LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no vowels, no I, O or L: a code nobody misreads
-  var TRIES_PER_HOUR = 10;
-  var HOUR_MS = 60 * 60 * 1000;
-  var MIN_MS = 60 * 1000;
-  var REFUSALS: TeamRefusal[] = [
+  const LETTERS = 'BCDFGHJKMNPQRSTVWXYZ'; // no vowels, no I, O or L: a code nobody misreads
+  const TRIES_PER_HOUR = 10;
+  const HOUR_MS = 60 * 60 * 1000;
+  const MIN_MS = 60 * 1000;
+  const REFUSALS: TeamRefusal[] = [
     'wrong_code',
     'full',
     'closed',
@@ -36,12 +36,12 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     'signed_out',
   ];
 
-  var S: StudentPageState | null = null; // the page's state (s/student.js), when the page is loaded
+  let S: StudentPageState | null = null; // the page's state (s/student.ts), when the page is loaded
 
   /* ── The calls ─────────────────────────────────────────────── */
 
   function flagOn() {
-    var BF = window.BuildFlags;
+    const BF = window.BuildFlags;
     return !!(BF && BF.on('workTogether'));
   }
 
@@ -51,7 +51,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 
   /** The live half for a real card, or null when there is none to ask. */
   function live() {
-    var L = window.TeamDataLive;
+    const L = window.TeamDataLive;
     return !isDemo() && L ? L : null;
   }
 
@@ -61,7 +61,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   }
 
   function refuse(code: string) {
-    var err = new Error(code) as Error & { code: string };
+    const err = new Error(code) as Error & { code: string };
     err.code = code;
     return Promise.reject(err);
   }
@@ -69,7 +69,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   function call(name: 'get' | 'start' | 'join' | 'leave' | 'remove', args: unknown[]) {
     if (!flagOn()) return refuse('off');
     if (!isDemo()) {
-      var L = live();
+      const L = live();
       return L ? (L[name] as (...a: unknown[]) => Promise<TeamState>).apply(L, args) : refuse('signed_out');
     }
     return (D()[name] as (...a: unknown[]) => Promise<TeamState>).apply(null, args);
@@ -77,12 +77,12 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 
   /** Two letters for a name: the first and last words' first letters.*/
   function initials(name: unknown) {
-    var words = String(name || '')
+    const words = String(name || '')
       .trim()
       .split(/\s+/)
       .filter(Boolean);
     if (!words.length) return '?';
-    var last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
+    const last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
     return (words[0].charAt(0) + last).toUpperCase();
   }
 
@@ -101,7 +101,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
 
   /** What a student typed, as a code: capitals, the code's letters only, four at most.*/
   function cleanCode(text: unknown) {
-    var out = '';
+    let out = '';
     String(text || '')
       .toUpperCase()
       .split('')
@@ -111,7 +111,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
     return out;
   }
 
-  var api = {
+  const api = {
     refuse: refuse,
     REFUSALS: REFUSALS,
     LETTERS: LETTERS,
@@ -146,7 +146,7 @@ import type { StudentPageState } from './student.ts'; // @ts-check
   window.TeamData = api;
 
   // The page's state, handed over again at every sign-out: a new student starts from no group.
-  var SP = window.StudentPage;
+  const SP = window.StudentPage;
   if (SP && typeof SP.addScreens === 'function') {
     SP.addScreens({
       file: 'team-data',

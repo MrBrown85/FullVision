@@ -1,5 +1,6 @@
 // Saves: what a student sends from their page, and what their teacher does with it. The new database only. The rules are from
-// docs/plans/student-page-build-plan.md and student_submit's functions in migrations/: nothing is handed in until every page is
+// docs/decisions/topics/student-page.md and student_submit's functions in migrations/: nothing is handed in until
+// every page is
 // stored, a send asked twice is one, a teacher's own pages stay, and nothing changes once marking has begun.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

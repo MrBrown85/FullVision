@@ -1,6 +1,6 @@
 /**
  * Holds the new app's quizzes to what the old computer app said of the same made-up classes, kept in
- * tests/fixtures/old-answers/. Run on both data layers: tests/quizzes-kept-answers.test.js and quizzes-kept-answers-door.
+ * tests/fixtures/old-answers/. Run by tests/quizzes-kept-answers-door.test.js.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

@@ -15,7 +15,7 @@ public final class Store: @unchecked Sendable {
   private var order: [String] = []
   private var listeners: [@Sendable (String?) -> Void] = []
   // SQLite gives this to a file it makes, and to an older one it opens, with the two beside it. Why a Mac's differs:
-  // docs/decisions/2026-12-23-mac-store-while-locked.md.
+  // docs/decisions/topics/phone-and-iphone-apps.md.
   #if os(macOS)
     private static let protection = SQLITE_OPEN_FILEPROTECTION_COMPLETEUNTILFIRSTUSERAUTHENTICATION
   #else

@@ -1,5 +1,5 @@
-// A take saved to the server as it is recorded (docs/plans/audio-submissions-plan.md, "A take is saved to the server
-// as it is recorded"). The database side is migrations/2026120108_recording_takes.sql: the student_submit.rec_take_*
+// A take saved to the server as it is recorded. The database side is 2026120108_recording_takes.sql (git tag
+// before-lean): the student_submit.rec_take_*
 // functions hold every rule (one take per student per piece, who may read it, the limits, 30 days). Every byte of a
 // piece goes straight from the device to Storage through an upload link signed here, and back only through a
 // download link signed here: the bucket student-takes is closed to every role but this function's service key.

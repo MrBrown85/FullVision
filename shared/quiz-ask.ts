@@ -1,5 +1,4 @@
-/* What Confirm asks before it writes a quiz's scores: { title, message, button }. Read by shared/grader.ts and the new data
-   layer (data-api/quizSaves.ts). */
+/* What Confirm asks before it writes a quiz's scores: { title, message, button }. Read by data-api/quizSaves.ts. */
 type Asked = Pick<QuizPlan, 'cells' | 'points' | 'students' | 'replaced' | 'kept' | 'locked' | 'waiting'>;
 
 const _count = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);

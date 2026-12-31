@@ -4,8 +4,8 @@ import Observation
 import StudentAPI
 
 /// Work Together on one piece (s/team.ts, s/team-model.ts): the student's own group, started, or joined with its
-/// four-letter code. Nobody is in a group but by their own act, and nothing here lists the class
-/// (docs/decisions/2026-12-01-work-together-privacy.md). While the group's screen is open it is asked again every few
+/// four-letter code. Nobody is in a group but by their own act, and nothing here lists the class.
+/// While the group's screen is open it is asked again every few
 /// seconds, so a classmate who joins shows up.
 @MainActor @Observable
 final class TeamWork {

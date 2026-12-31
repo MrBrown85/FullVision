@@ -1,5 +1,5 @@
 // Filling many cells at once from an open card: Set Unmarked To, Set Everyone To and a block's Fill Row. The first two ask
-// first. The words are today's (teacher/assign-ledger.ts, assign-rubric-grading.ts).
+// first. The words are today's.
 import type { Scoring } from '../../../data-api/assessments.ts';
 import { markBlankCells } from '../../../data-api/blanks.ts';
 import type { Block } from '../../../data-api/blocks.ts';

@@ -1,6 +1,6 @@
 /**
  * Two rules a quiz try follows on the server, kept once for the device (shared/quiz-try-rules.ts; migration
- * 2026120702; docs/decisions/2026-12-07-quiz-added-items-and-trim.md): one trim for every typed answer, the same on
+ * 2026120702; docs/decisions/topics/quizzes.md): one trim for every typed answer, the same on
  * the student's page, in Demo Mode's Count As Right and on the server; and the fair place an item added during a try
  * takes in a matching or ordering question, drawn with md5 as the server draws it. The server’s side:
  * database/old/30-functions.sql.

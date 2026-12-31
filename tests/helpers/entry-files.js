@@ -1,6 +1,6 @@
 /**
- * The files a page's entry module imports, in order, as repo paths (docs/plans/es-modules-plan.md, slice 10):
- * teacher-mobile/entry.js for the phone, teacher/entry.js for the desktop. The unit tests never import an entry, since
+ * The files a page's entry module imports, in order, as repo paths:
+ * teacher-mobile/entry.js for the phone, s/entry.js for the student page. The unit tests never import an entry, since
  * it starts the app; the setup files load its files one by one instead, from this list (scripts/modules/entry-list.mjs
  * reads it).
  */
@@ -20,7 +20,7 @@ export function entryFiles(entryRel) {
 /** The phone's entry, teacher-mobile/entry.js: the files teacher-mobile/index.html runs, in order. */
 export const PHONE_ENTRY = 'teacher-mobile/entry.js';
 export const phoneFiles = () => entryFiles(PHONE_ENTRY);
-/** What tests/setup-mobile.js loads: the phone's own files (teacher-mobile/) in the entry's order, but shell.js,
+/** What tests/setup-mobile.js loads: the phone's own files (teacher-mobile/) in the entry's order, but shell.ts,
     which boots the app. The shared files the phone runs are tests/setup.js's to load. */
 export const phoneTestFiles = () =>
   phoneFiles().filter(f => f.startsWith('teacher-mobile/') && f !== 'teacher-mobile/shell.ts');

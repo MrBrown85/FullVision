@@ -1,4 +1,4 @@
-// The new web app's build (docs/decisions/2026-12-21-rebuild-in-react-and-swift.md). The app teachers use today is built
+// The new web app's build (docs/decisions/topics/how-we-build.md). The app teachers use today is built
 // by vite.config.mjs, and nothing here ships with it.
 //
 //   npx vite --config vite.app.config.mjs           the new app at http://localhost:8350

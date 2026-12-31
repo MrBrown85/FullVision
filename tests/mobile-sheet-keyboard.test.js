@@ -2,7 +2,7 @@
  * teacher-mobile/pin-page.ts: a sheet stays above the on-screen keyboard. The
  * keyboard shrinks only the visual viewport, so a sheet fixed to the bottom
  * stayed under it with its field (Colin, Dec 6 2026, Write a Bulletin from the
- * Home Screen). pin-page.js sets --m-kb (how much of the bottom the keyboard
+ * Home Screen). pin-page.ts sets --m-kb (how much of the bottom the keyboard
  * covers), --m-vvh (the height left) and html.m-kb-up, which styles.css lifts
  * and fits .m-sheet by, and brings the field being typed in into sight.
  */

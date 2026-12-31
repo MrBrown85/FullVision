@@ -20,20 +20,20 @@ import { TeamPhone } from './team-phone.ts';
 
 const MC = window.MComponents;
 
-/* ── Student work on the list (S7-F1) ────────────────────────
+/* ── Student work on the list ────────────────────────
        In a class whose students send work (takesSentWork: the Student
        Page and Send Work), the list opens on To Grade: the pieces with
        work waiting, each saying how many are waiting and how many are not
        in, with a ⋯ menu. With nothing waiting it says All Caught Up. The
        filter sheet applies as it is tapped. In any other class none of
        this is drawn. */
-var _MORE_ROW_ICON =
+const _MORE_ROW_ICON =
   '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
-var _CAMERA_ICON =
+const _CAMERA_ICON =
   '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 // html-safe: n is a number
 export function _toGradeSegHtml(classId: ClassId, active: boolean, holds: boolean) {
-  var n = _classToGrade(classId);
+  const n = _classToGrade(classId);
   return (
     '<button class="m-seg-btn' +
     (active ? ' m-seg-active' : '') +
@@ -53,22 +53,22 @@ export function _toGradeSegHtml(classId: ClassId, active: boolean, holds: boolea
 // html-safe: the title and category go through MC.esc; ids are ours; counts are numbers; the day is a date
 export function _rowHtml(a: Assessment, ctx: ListContext) {
   const { classId, total } = ctx;
-  var gradedCount = ctx.graded[a.id].length;
-  var pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
-  var takes = takesSentWork(classId);
-  // A group graded together is one to grade; a quiz's are its answers (grade-quiz.js).
+  const gradedCount = ctx.graded[a.id].length;
+  const pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
+  const takes = takesSentWork(classId);
+  // A group graded together is one to grade; a quiz's are its answers (grade-quiz.ts).
   const quiz = readQuizToGrade(classId, a.id);
-  var waiting = quiz || _sentToGrade(classId, a.id);
-  var out = _notIn(classId, a.id).length;
-  var counts = TeamPhone.pill(classId, a.id);
+  const waiting = quiz || _sentToGrade(classId, a.id);
+  const out = _notIn(classId, a.id).length;
+  let counts = TeamPhone.pill(classId, a.id);
   if (waiting) counts += '<span class="m-tg-pill">' + (quiz ? '' : _CAMERA_ICON) + waiting + ' to Grade</span>';
   if (out) counts += '<span class="m-tg-notin">' + out + ' Not In</span>';
   if (!counts && takes && takesWork(classId, a.id) && gradedCount >= total && total > 0)
     counts = '<span class="m-tg-done">All Graded</span>';
-  var line = '';
+  let line = '';
   if (!waiting) {
-    var tagCount = readLinesLinked(classId)[a.id];
-    var category = _categoryName(classId, a);
+    const tagCount = readLinesLinked(classId)[a.id];
+    const category = _categoryName(classId, a);
     line =
       '<div class="m-tg-line">' +
       // A class with no categories shows no "No Category" chip.
@@ -87,7 +87,7 @@ export function _rowHtml(a: Assessment, ctx: ListContext) {
   }
   return (
     '<div class="m-tg-row" data-action="' +
-    (quiz ? 'm-grade-row-menu' : 'm-grade-assess') + // a quiz's sheet says where it is graded (grade-quiz.js)
+    (quiz ? 'm-grade-row-menu' : 'm-grade-assess') + // a quiz's sheet says where it is graded (grade-quiz.ts)
     '" data-aid="' +
     a.id +
     '" data-tg="' +
@@ -116,8 +116,8 @@ export function _rowHtml(a: Assessment, ctx: ListContext) {
 }
 // html-safe: the class name goes through MC.esc
 export function _caughtUpHtml(sorted: Assessment[], ctx: ListContext) {
-  var any = sorted.some(a => _matchesAllFilters(a, ctx));
-  var course = readClassDetails(ctx.classId);
+  const any = sorted.some(a => _matchesAllFilters(a, ctx));
+  const course = readClassDetails(ctx.classId);
   return (
     '<div class="m-empty m-tg-caught" id="m-grade-caught"' +
     (ListState._segmentMode === 'tograde' && !any ? '' : ' hidden') +

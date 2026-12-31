@@ -144,24 +144,24 @@ export const ANGLES: { id: string; tier: number; when: (a: CbAngleFacts) => bool
 
 /* What the stories are told from, all read off the facts. */
 export function angleFacts(f: CbFacts, picks: CbPicks) {
-  var g = f.grade || {};
-  var pieces = g.pieces || [];
-  var work = f.work || [];
-  var rec = f.record || {};
-  var habits = effectiveHabits((picks && picks.habits) || f.habits);
-  var letterMode = g.mode === 'letter' || g.mode === 'both';
-  var level = Number(f.overall) || 0;
+  const g = f.grade || {};
+  const pieces = g.pieces || [];
+  const work = f.work || [];
+  const rec = f.record || {};
+  const habits = effectiveHabits((picks && picks.habits) || f.habits);
+  const letterMode = g.mode === 'letter' || g.mode === 'both';
+  const level = Number(f.overall) || 0;
   // Strong in one skill (the "strongest" gate) and a full proficiency
   // lower in another judged on three or more pieces.
-  var top = strongestOf(f.comps)[0];
-  var split =
+  const top = strongestOf(f.comps)[0];
+  const split =
     !!top &&
     (f.comps || []).some(function (c) {
       return (c.scores || []).length >= THIN && tenths(top.level) - tenths(c.level) >= 10;
     });
   // The handed-in work on its own: its median % (a B or better), else its median level.
-  var workPct = _median(pieces.map(p => Number(p.pct)));
-  var strongWork = pieces.length
+  const workPct = _median(pieces.map(p => Number(p.pct)));
+  const strongWork = pieces.length
     ? pieces.length >= THIN && isProficientPercent(workPct)
     : work.length >= THIN &&
       _median(
@@ -169,7 +169,7 @@ export function angleFacts(f: CbFacts, picks: CbPicks) {
           return Number(w.v);
         }),
       ) >= 3;
-  var joinedLate =
+  const joinedLate =
     !!f.enrolled &&
     !!f.classStart &&
     !!f.termStart &&
@@ -201,10 +201,10 @@ export function angleFacts(f: CbFacts, picks: CbPicks) {
    many classmates' drafts told each story ({ id: n }), for the tie. */
 /* The stories that fit, at the best tier: angle() picks one of them. */
 function _topAngles(a: CbAngleFacts) {
-  var fit = ANGLES.filter(function (x) {
+  const fit = ANGLES.filter(function (x) {
     return x.when(a);
   });
-  var tier = Math.min.apply(
+  const tier = Math.min.apply(
     null,
     fit.map(function (x) {
       return x.tier;
@@ -216,9 +216,9 @@ function _topAngles(a: CbAngleFacts) {
 }
 
 export function angle(f: CbFacts, picks: CbPicks, opts?: CbOpts) {
-  var a = angleFacts(f, picks);
-  var uses = (opts && opts.uses) || {};
-  var pick = _topAngles(a)
+  const a = angleFacts(f, picks);
+  const uses = (opts && opts.uses) || {};
+  const pick = _topAngles(a)
     .slice()
     .sort(function (x, y) {
       return (uses[x.id] || 0) - (uses[y.id] || 0) || ANGLES.indexOf(x) - ANGLES.indexOf(y);
@@ -235,8 +235,8 @@ export function angle(f: CbFacts, picks: CbPicks, opts?: CbOpts) {
 export const _told: Record<string, Record<string, string>> = {};
 
 export function _usesFor(cid: string, sid: string) {
-  var mine = _told[cid] || {};
-  var out: Record<string, number> = {};
+  const mine = _told[cid] || {};
+  const out: Record<string, number> = {};
   Object.keys(mine).forEach(function (k) {
     if (k !== String(sid)) out[mine[k]] = (out[mine[k]] || 0) + 1;
   });

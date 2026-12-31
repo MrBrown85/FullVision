@@ -1,5 +1,5 @@
 // Who can see what, and grades: groups students make with a code. The new database only. The rules are from
-// docs/plans/audio-submissions-plan.md, "The teams seam", and student_submit's team functions in migrations/.
+// docs/decisions/topics/student-page.md and student_submit's team functions in migrations/.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

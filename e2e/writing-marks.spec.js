@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { cancelledSwLoad } from './webkit-sw-cancel.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
-/* Writing marks (W1 of docs/plans/audio-submissions-plan.md; artboard 74): Highlight, Superscript, Subscript and
+/* Writing marks (artboard 74): Highlight, Superscript, Subscript and
    the Symbols panel in Write It Here, behind the build flag writingMarks, in Demo Mode against the built site with
    the live site's CSP. Phone widths 320 to 430, in the page's font and in a wide stand-in; the same spec runs in
    WebKit (the webkit-student project). With the flag off the toolbar is the one before, and nothing with the new

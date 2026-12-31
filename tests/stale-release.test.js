@@ -1,5 +1,5 @@
 /**
- * A tab left open across a release (shared/stale-release.ts; docs/plans/vite-plan.md, slice 3). When an import() fails,
+ * A tab left open across a release (shared/stale-release.ts). When an import() fails,
  * Vite's loader fires vite:preloadError. The page reloads only when the site's page now names another entry file (the
  * release this tab runs is gone), never for a failed connection, and never over something being typed. A page with a
  * check of its own (shared/auto-update.ts) cancels fv:release-gone and reloads itself.

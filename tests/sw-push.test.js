@@ -1,5 +1,5 @@
 /**
- * The App Icon Count's push handlers (docs/plans/badge-push-plan.md, PR 1)
+ * The App Icon Count's push handlers
  * in sw.js. Push is for teachers only (Colin, Nov 30): the student page has
  * no worker.
  *

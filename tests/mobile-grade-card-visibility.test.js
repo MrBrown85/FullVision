@@ -1,6 +1,6 @@
 /**
- * The grader's cards away from the screen are not laid out or painted
- * (docs/plans/speed-assessment.md, section 7, P4). The browser does it from
+ * The grader's cards away from the screen are not laid out or painted.
+ * The browser does it from
  * one rule in teacher-mobile/grade.css; e2e/mobile-grade-card-visibility
  * counts the cards it skips and checks the scroll a card keeps. This pins
  * the rule where it must be: on the card's surface, not on the card, which

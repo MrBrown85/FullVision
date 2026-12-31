@@ -1,5 +1,5 @@
 // Who can see what: the marks on a student's work, what they were asked to do again, and when each is hidden. The rules:
-// docs/decisions/2026-12-16-take-back-a-return.md, and for a group's marks, student_submit.markup in today's database.
+// docs/decisions/topics/assignments-and-grader.md, and for a group's marks, student_submit.markup in today's database.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';

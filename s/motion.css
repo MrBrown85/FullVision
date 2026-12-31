@@ -1,4 +1,4 @@
-/* The student page's motion (s/motion.js, s/motion-swipe.js; docs/decisions/2026-12-04-student-page-motion.md). */
+/* The student page's motion. */
 
 /* The copy of a screen leaving: over or under the page while it moves, never taking a tap. */
 .sp-motion-host {
@@ -25,7 +25,7 @@
   }
 }
 
-/* Every slider's lit pill glides (shared/seg-glide.js; along the bottom of a phone, s/motion.js plays it):
+/* Every slider's lit pill glides (along the bottom of a phone, s/motion.ts plays it):
    while the copy of the pill slides, the real pills are hidden. */
 .sp-app .seg-gliding > :not(.seg-glide) {
   position: relative;

@@ -16,28 +16,28 @@ import { _failed, _retiredClaiming, verify } from './verify.ts';
    with #885), nothing was marked (step 4 batch). Points and
    Complete/Incomplete work's % is its mark. */
 function changedPieces(was: CbMarks | null | undefined, now: CbMarks | null | undefined, cid: string) {
-  var out: string[] = [];
+  const out: string[] = [];
   was = was || {};
   now = now || {};
-  var byId: Record<string, { hasPoints: boolean }> = {};
+  const byId: Record<string, { hasPoints: boolean }> = {};
   if (cid != null) {
     _pieces(cid).forEach(function (a) {
       byId[a.id] = a;
     });
   }
-  var sameMark = function (k: string, a: { m: unknown }, b: { m: unknown }) {
+  const sameMark = function (k: string, a: { m: unknown }, b: { m: unknown }) {
     if (k.indexOf('work:') !== 0) return false;
-    var piece = byId[k.slice(5)];
+    const piece = byId[k.slice(5)];
     if (!piece || piece.hasPoints) return false;
     return String(a.m).split('|')[0] === String(b.m).split('|')[0];
   };
   Object.keys(was)
     .concat(Object.keys(now))
     .forEach(function (k) {
-      var a = was[k];
-      var b = now[k];
+      const a = was[k];
+      const b = now[k];
       if (a && b && (a.m === b.m || sameMark(k, a, b))) return;
-      var t = String((b && b.t) || (a && a.t) || '').trim();
+      const t = String((b && b.t) || (a && a.t) || '').trim();
       if (t && out.indexOf(t) < 0) out.push(t);
     });
   return out;
@@ -50,9 +50,9 @@ function changedPieces(was: CbMarks | null | undefined, now: CbMarks | null | un
    none ({ text: '' }, the step no longer applies). Filled for its place
    (the realiser). Returns { text, id }. */
 function _nowTrue(list: CbMetaSentence[], i: number, s: CbSentence, f: CbFacts, ctx: CbCtx, bank: CbBank) {
-  var x = list[i];
+  const x = list[i];
   if (s && fits(s, ctx) && !_failed(s, provenance(s, ctx), f, ctx).length) {
-    var xs = list.map(function (y, j) {
+    const xs = list.map(function (y, j) {
       return j === i
         ? { id: s.id, part: s.part, step: x.step, text: fill(s, ctx), toks: sentenceTokens(s, ctx), who: whoOf(ctx) }
         : { id: y.id, text: y.text };
@@ -60,15 +60,15 @@ function _nowTrue(list: CbMetaSentence[], i: number, s: CbSentence, f: CbFacts, 
     return { text: R.realise(xs).sentences[i].text, id: s.id };
   }
   if (!x.step) return { text: '', id: null };
-  var kept: Record<string, string> = {};
-  var order: string[] = [];
+  const kept: Record<string, string> = {};
+  const order: string[] = [];
   list.forEach(function (y, j) {
     if (!y.step) return;
     order.push(y.step);
     if (j !== i) kept[y.step] = y.text;
   });
-  var d = draft(ctx, { seed: seedFor(String(f.sid)), kept: kept, order: order, bank: bank, quiet: true });
-  var hit = d.sentences.find(function (y: CbRaw) {
+  const d = draft(ctx, { seed: seedFor(String(f.sid)), kept: kept, order: order, bank: bank, quiet: true });
+  const hit = d.sentences.find(function (y: CbRaw) {
     return y.step === x.step && !y.kept;
   });
   return hit ? { text: hit.text, id: hit.id } : { text: '', id: null };
@@ -90,26 +90,26 @@ function _nowTrue(list: CbMetaSentence[], i: number, s: CbSentence, f: CbFacts, 
 export function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: CbPicks, opts: CbOpts) {
   opts = opts || {};
   if (!meta || !f || !Array.isArray(meta.sentences) || !meta.sentences.length) return null;
-  var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-  var list = meta.sentences;
-  var ctx = context(f, picks);
-  var changes: CbChange[] = [];
+  const bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+  const list = meta.sentences;
+  const ctx = context(f, picks);
+  let changes: CbChange[] = [];
 
   // A class sentence the comment used, edited since (or seen and kept).
-  var seen = meta.class_seen || {};
-  var cls = meta.class_sentences || {};
+  const seen = meta.class_seen || {};
+  const cls = meta.class_sentences || {};
   Object.keys(cls).forEach(function (k) {
-    var step = CLASS_SENTENCE_STEPS[k];
-    var def =
+    const step = CLASS_SENTENCE_STEPS[k];
+    const def =
       step &&
       DRAFT_STEPS.find(function (x) {
         return x.key === step;
       });
     if (!def) return;
-    var was = String(seen[k] != null ? seen[k] : cls[k]).trim();
-    var now = String(ctx[def.line as string] || '').trim();
+    const was = String(seen[k] != null ? seen[k] : cls[k]).trim();
+    const now = String(ctx[def.line as string] || '').trim();
     if (now === was) return;
-    var i = list.findIndex(function (x) {
+    const i = list.findIndex(function (x) {
       return x && x.class_line && x.step === step && !x.edited;
     });
     if (i < 0 || String(list[i].text).trim() === now) return;
@@ -119,17 +119,17 @@ export function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: Cb
   // Marks: every sentence's claim checked against today's facts, also
   // when the facts hash is what it was (a comment approved over a draft
   // the marks had already moved past).
-  var hash = factsHash(f);
-  var moved = !!meta.facts_hash && meta.facts_hash !== hash;
-  var byId: Record<string, CbSentence> = {};
+  const hash = factsHash(f);
+  const moved = !!meta.facts_hash && meta.facts_hash !== hash;
+  const byId: Record<string, CbSentence> = {};
   bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
     byId[s.id] = s;
   });
-  var at: Record<string, number> = {};
-  var d = { sentences: [], provenance: [] } as CbDraftParts;
+  const at: Record<string, number> = {};
+  const d = { sentences: [], provenance: [] } as CbDraftParts;
   list.forEach(function (x, i) {
-    var s = byId[x.id];
-    var check = !!s && !x.edited && !x.kept && !x.class_line && !!x.values;
+    const s = byId[x.id];
+    const check = !!s && !x.edited && !x.kept && !x.class_line && !!x.values;
     if (check && !(x.id in at)) at[x.id] = i;
     d.sentences.push({ id: x.id, part: x.part, step: x.step, text: x.text });
     d.provenance.push(
@@ -145,9 +145,9 @@ export function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: Cb
         : { sentenceId: x.id, kept: true }) as CbProv,
     );
   });
-  var v = verify(d, f, picks, { bank: bank });
+  const v = verify(d, f, picks, { bank: bank });
   (v.replaced || []).forEach(function (r) {
-    var i = at[r.sentenceId];
+    const i = at[r.sentenceId];
     if (i == null) return;
     // Over 20 words is not a mark that changed: a long sentence the
     // teacher picked from Other Wording or Browse Sentences still says
@@ -158,13 +158,13 @@ export function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: Cb
       })
     )
       return;
-    var now = _nowTrue(list, i, byId[r.sentenceId], f, ctx, bank);
+    const now = _nowTrue(list, i, byId[r.sentenceId], f, ctx, bank);
     if (now.text === list[i].text) return;
     changes.push({ i: i, kind: 'marks', before: list[i].text, after: now.text, id: now.id });
   });
 
   if (opts.text != null) {
-    var text = String(opts.text);
+    const text = String(opts.text);
     changes = changes.filter(function (c) {
       return text.indexOf(c.before) >= 0;
     });
@@ -173,7 +173,7 @@ export function staleness(meta: CbMeta | null | undefined, f: CbFacts, picks: Cb
   changes.sort(function (a, b) {
     return (a.i as number) - (b.i as number);
   });
-  var marks = changes.some(function (c) {
+  const marks = changes.some(function (c) {
     return c.kind === 'marks';
   });
   return {

@@ -1,8 +1,8 @@
 // @ts-check
-/* The pure sums of squeezing a recording (docs/plans/audio-submissions-plan.md, slice A12): reading a WAV or
+/* The pure sums of squeezing a recording: reading a WAV or
    AIFF file's header, turning a slice of its bytes into mono sound, changing the sample rate to Opus's 48 kHz,
    cutting the sound into 20 ms frames, the bars of the waveform, and how much memory decoding a whole file
-   would take. No page, no worker, no storage: the page (shared/audio-squeeze.js) and the worker
+   would take. No page, no worker, no storage: the page (shared/audio-squeeze.ts) and the worker
    (shared/audio-squeeze-worker.js) both load it, and tests/audio-squeeze-pcm.test.js runs it.
 
    A WAV or AIFF file is read a slice at a time (SLICE bytes, cut on whole sample frames), so memory stays the

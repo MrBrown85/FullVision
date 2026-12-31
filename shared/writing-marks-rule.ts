@@ -1,34 +1,34 @@
 // @ts-check
-/* writing-marks-rule.js — highlight, superscript and subscript in a student's writing (W1 of
- * docs/plans/audio-submissions-plan.md; artboard 74, Colin's rulings in the board's Word note).
+/* writing-marks-rule.ts — highlight, superscript and subscript in a student's writing (artboard 74, Colin's rulings
+ * in the board's Word note).
  *
  * A run may carry, beside b, i, u and a:
  *   h: 'y' | 'g' | 'b' | 'p'    highlighted yellow, green, blue or pink (the student's own emphasis)
  *   sup: true / sub: true       superscript or subscript, never both on one run
  *
  * Everything here is behind the build flag writingMarks. With it off, the rule is the database's as it is
- * live (public._writing_plain): writing-rule.js refuses the three keys and normalize drops them, the paste
+ * live (public._writing_plain): writing-rule.ts refuses the three keys and normalize drops them, the paste
  * cleaner and Word files keep none, and nothing is drawn. So a browser with the flag off never sends a run
- * the live database would refuse, and no screen changes. writing-rule.js, writing-html.js, the paste
- * cleaner and word-writing.js each ask this file; the database's rule changes with it in
- * migrations/2026120105_writing_marks.sql.
+ * the live database would refuse, and no screen changes. writing-rule.ts, writing-html.ts, the paste
+ * cleaner and word-writing.ts each ask this file; the database's rule changes with it in
+ * 2026120105_writing_marks.sql (git tag before-lean).
  *
  * Symbols (× ÷ ± √ π …) are plain characters: no mark at all.
  */
 export const WritingMarkRule = (function () {
   'use strict';
 
-  var COLOURS = ['y', 'g', 'b', 'p'];
-  var NAMES: Record<string, string> = { y: 'Yellow', g: 'Green', b: 'Blue', p: 'Pink' };
+  const COLOURS = ['y', 'g', 'b', 'p'];
+  const NAMES: Record<string, string> = { y: 'Yellow', g: 'Green', b: 'Blue', p: 'Pink' };
   /** The colour drawn for each (shared/writing-marks.css draws the same). */
-  var HEX: Record<string, string> = { y: '#fff176', g: '#b9f6ca', b: '#b3e5fc', p: '#f8bbd0' };
+  const HEX: Record<string, string> = { y: '#fff176', g: '#b9f6ca', b: '#b3e5fc', p: '#f8bbd0' };
   /** The hue each stands for, for the nearest of four. */
-  var HUE: Record<string, number> = { p: 330, y: 60, g: 120, b: 210 };
-  var KEYS = ['x', 'b', 'i', 'u', 'a'];
-  var KEYS_ON = KEYS.concat(['h', 'sup', 'sub']);
+  const HUE: Record<string, number> = { p: 330, y: 60, g: 120, b: 210 };
+  const KEYS = ['x', 'b', 'i', 'u', 'a'];
+  const KEYS_ON = KEYS.concat(['h', 'sup', 'sub']);
   // Word's highlight colours (w:highlight w:val, and mso-highlight in Word's clipboard), each to the nearest.
   // Grey and black are a highlight with no hue: the student meant to highlight, so yellow, the usual one.
-  var WORD: Record<string, string> = {
+  const WORD: Record<string, string> = {
     yellow: 'y',
     darkyellow: 'y',
     lightgray: 'y',
@@ -45,7 +45,7 @@ export const WritingMarkRule = (function () {
     red: 'p',
     darkred: 'p',
   };
-  var CSS_NAMES: Record<string, number[]> = {
+  const CSS_NAMES: Record<string, number[]> = {
     yellow: [255, 255, 0],
     lime: [0, 255, 0],
     green: [0, 128, 0],
@@ -65,11 +65,11 @@ export const WritingMarkRule = (function () {
     white: [255, 255, 255],
     black: [0, 0, 0],
   };
-  var INLINE = /^(span|mark|font|b|strong|i|em|u|ins|a|sup|sub|small|big|code|q|cite|abbr)$/;
+  const INLINE = /^(span|mark|font|b|strong|i|em|u|ins|a|sup|sub|small|big|code|q|cite|abbr)$/;
 
   function on() {
     try {
-      var F = window.BuildFlags;
+      const F = window.BuildFlags;
       return !!(F && F.on('writingMarks'));
     } catch (e) {
       return false;
@@ -120,17 +120,17 @@ export const WritingMarkRule = (function () {
 
   function fromRgb(r: number, g: number, b: number, alpha?: number) {
     if (alpha === 0) return '';
-    var max = Math.max(r, g, b);
-    var min = Math.min(r, g, b);
+    const max = Math.max(r, g, b);
+    const min = Math.min(r, g, b);
     // Greys, white and black, and the faint tints web pages lay behind text, are no highlight.
     if (!max || (max - min) / max < 0.2 || max - min < 40) return '';
-    var d = max - min;
-    var hue = max === r ? ((g - b) / d) * 60 : max === g ? ((b - r) / d) * 60 + 120 : ((r - g) / d) * 60 + 240;
+    const d = max - min;
+    let hue = max === r ? ((g - b) / d) * 60 : max === g ? ((b - r) / d) * 60 + 120 : ((r - g) / d) * 60 + 240;
     hue = (hue + 360) % 360;
-    var best = '';
-    var gap = 999;
+    let best = '';
+    let gap = 999;
     Object.keys(HUE).forEach(function (k) {
-      var x = Math.abs(hue - HUE[k]);
+      let x = Math.abs(hue - HUE[k]);
       x = Math.min(x, 360 - x);
       if (x < gap) {
         gap = x;
@@ -142,21 +142,21 @@ export const WritingMarkRule = (function () {
 
   /** A CSS colour as the nearest highlight, or '' for none (transparent, white, a grey).*/
   function nearest(css: string) {
-    var s = String(css || '')
+    const s = String(css || '')
       .trim()
       .toLowerCase();
-    var m = /^#([0-9a-f]{3}|[0-9a-f]{6})\b/.exec(s);
+    let m = /^#([0-9a-f]{3}|[0-9a-f]{6})\b/.exec(s);
     if (m) {
-      var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+      const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
       return fromRgb(parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16));
     }
     m = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?/.exec(s);
     if (m) {
-      var a = m[4] === undefined ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
+      const a = m[4] === undefined ? 1 : /%$/.test(m[4]) ? parseFloat(m[4]) / 100 : parseFloat(m[4]);
       return fromRgb(+m[1], +m[2], +m[3], a === 0 ? 0 : 1);
     }
-    var name = /^[a-z]+/.exec(s);
-    var rgb = name && CSS_NAMES[name[0]];
+    const name = /^[a-z]+/.exec(s);
+    const rgb = name && CSS_NAMES[name[0]];
     return rgb ? fromRgb(rgb[0], rgb[1], rgb[2]) : '';
   }
 
@@ -166,7 +166,7 @@ export const WritingMarkRule = (function () {
   }
 
   function styleValue(st: string, prop: string) {
-    var m = new RegExp('(?:^|;)\\s*' + prop + '\\s*:\\s*([^;]+)').exec(st);
+    const m = new RegExp('(?:^|;)\\s*' + prop + '\\s*:\\s*([^;]+)').exec(st);
     return m ? m[1].trim() : null;
   }
 
@@ -174,18 +174,18 @@ export const WritingMarkRule = (function () {
    * The highlight an element asks for: a colour, '' for none, or null when it says nothing.
    **/
   function highlightOf(el: Element, tag: string, st: string) {
-    var cls = String((el.getAttribute && el.getAttribute('class')) || '');
+    const cls = String((el.getAttribute && el.getAttribute('class')) || '');
     if (tag === 'mark' && !/\bwc-(mark|num)\b/.test(cls)) {
-      var named = /\bwm-hl-([ygbp])\b/.exec(cls);
+      const named = /\bwm-hl-([ygbp])\b/.exec(cls);
       if (named) return named[1];
     }
     // Word's clipboard names its highlight by a CSS colour (lime, aqua, silver…): grey is still a highlight.
-    var mso = styleValue(st, 'mso-highlight');
+    const mso = styleValue(st, 'mso-highlight');
     if (mso) return wordColour(mso) || nearest(mso) || (/^(none|white|transparent)$/.test(mso) ? '' : 'y');
     if (!INLINE.test(tag)) return null;
-    var bg = styleValue(st, 'background-color');
+    let bg = styleValue(st, 'background-color');
     if (bg === null) {
-      var short = styleValue(st, 'background');
+      const short = styleValue(st, 'background');
       bg = short === null ? null : short.split(/\s+(?![^(]*\))/)[0];
     }
     if (bg !== null) return nearest(bg);
@@ -196,9 +196,9 @@ export const WritingMarkRule = (function () {
      @param st (its style, lower case) @param m (changed) */
   function fromElement(el: Element, tag: string, st: string, m: import('../types/strict/L0-04').PasteMarks) {
     if (!on()) return m;
-    var h = highlightOf(el, tag, st);
+    const h = highlightOf(el, tag, st);
     if (h !== null) m.h = h || undefined;
-    var va = styleValue(st, 'vertical-align');
+    const va = styleValue(st, 'vertical-align');
     if (tag === 'sup' || va === 'super') {
       m.sup = true;
       m.sub = false;

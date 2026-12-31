@@ -1,5 +1,4 @@
-// One card of the Assignments page: its chips, its dates, its counts, and what an open one says. The words are today's
-// (teacher/assign-dibels.ts, assign-form-tips.ts, assign-draft.ts).
+// One card of the Assignments page: its chips, its dates, its counts, and what an open one says. The words are today's.
 import type { Assignment } from '../../../data-api/classAssignments.ts';
 import { NEEDS_CATEGORY, shortDay } from '../../../data-api/classAssignments.ts';
 import type { AssessmentId, CategoryId, StudentId } from '../../../data-api/ids.ts';

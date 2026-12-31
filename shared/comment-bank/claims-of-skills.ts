@@ -30,14 +30,14 @@ export function _maxTenths<T>(xs: T[], key: keyof T) {
 }
 
 function _setClaim(pv: CbProv, f: CbFacts, prefix: string, want: (c: CbComp, e: CbSetEntry) => string | null) {
-  var slot = Object.keys(pv.values || {}).find(function (k) {
+  const slot = Object.keys(pv.values || {}).find(function (k) {
     return k.indexOf(prefix) === 0;
   });
   if (!slot) return false;
-  var c = _byId(f.comps, slot.slice(prefix.length));
-  var e = c && c.bankId ? setEntry(c.bankId) : null;
+  const c = _byId(f.comps, slot.slice(prefix.length));
+  const e = c && c.bankId ? setEntry(c.bankId) : null;
   if (!e) return false;
-  var w = want(c as CbComp, e);
+  const w = want(c as CbComp, e);
   return !!w && pv.values[slot] === w;
 }
 
@@ -45,9 +45,9 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // The overall standing: the letter, the proficiency word, or what the
   // work shows overall.
   grade: function (pv, f) {
-    var v = pv.values;
-    var now = f.overall > 0 ? word(f.overall) : '';
-    var checks = [];
+    const v = pv.values;
+    const now = f.overall > 0 ? word(f.overall) : '';
+    const checks = [];
     if (_has(pv, 'letterStanding')) checks.push(!!f.letter && v.letterStanding === f.letter);
     if (_has(pv, 'standing')) checks.push(!!now && f.standing === now && v.standing === _article(now) + ' level');
     if (_has(pv, 'when.standing')) checks.push(!!now && f.standing === now && v['when.standing'] === now);
@@ -57,9 +57,9 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     // The grade sentence: the kind it was written for (the letter, C-,
     // close to the next letter, the proficiency word) and each grade
     // slot, against gradeOf on the facts.
-    var gr = gradeOf(f);
+    const gr = gradeOf(f);
     if (_has(pv, 'when.grade')) checks.push(!!gr && v['when.grade'] === gr.kind);
-    var want = gradeSlots(gr);
+    const want = gradeSlots(gr);
     Object.keys(want).forEach(function (k) {
       if (_has(pv, k)) checks.push(!!gr && !!want[k] && v[k] === want[k]);
     });
@@ -68,10 +68,10 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // Results are even: every competency with a start and now is at the
   // same proficiency word now.
   even: function (pv, f) {
-    var withLevels = f.comps.filter(function (c) {
+    const withLevels = f.comps.filter(function (c) {
       return c.start > 0 && c.now > 0;
     });
-    var named = _ids(pv, 'even', 'comp');
+    const named = _ids(pv, 'even', 'comp');
     return (
       withLevels.length > 1 &&
       named.length === withLevels.length &&
@@ -86,8 +86,8 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // A strengths slot must also be the skill wording from the table for
   // those competencies (strengthsText), never a bare competency label.
   strength: function (pv, f) {
-    var v = pv.values || {};
-    var ids = _ids(pv, 'strengths', 'comp')
+    const v = pv.values || {};
+    const ids = _ids(pv, 'strengths', 'comp')
       .concat(_ids(pv, 'strength', 'comp'))
       .concat(_ids(pv, 'strongSkill', 'comp'))
       .concat(_ids(pv, 'strengthNow', 'comp'))
@@ -95,7 +95,7 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     // The first strength at its level now (`when.strengthWord`): still the
     // same competency, phrase and level word.
     if (_has(pv, 'strengthNow') || _has(pv, 'when.strengthWord')) {
-      var sn = strengthNowOf(f);
+      const sn = strengthNowOf(f);
       if (
         !sn ||
         (_has(pv, 'strengthNow') &&
@@ -107,7 +107,7 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     // A frame for one skill (`when.strongSkill`): the first strength is
     // still that skill, from the same competency.
     if (_has(pv, 'when.strongSkill')) {
-      var first = strengthSkills(f)[0];
+      const first = strengthSkills(f)[0];
       if (
         !first ||
         first.key !== v['when.strongSkill'] ||
@@ -116,7 +116,7 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
       )
         return false;
     }
-    var gated = strongestOf(f.comps).map(function (c) {
+    const gated = strongestOf(f.comps).map(function (c) {
       return String(c.id);
     });
     // A frame for a strength, not the strongest (`when.topSkill`): the
@@ -124,11 +124,11 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     // (topTieOf), now, and the key is the table's skill for it. Which of
     // the tie was named is a choice (topSkillOf), not a fact, so a
     // classmate's draft does not make the sentence stale.
-    var tops = _ids(pv, 'topSkill', 'comp');
+    const tops = _ids(pv, 'topSkill', 'comp');
     if (_has(pv, 'when.topSkill')) {
-      var tc = (tops.length ? _byId(f.comps, tops[0]) : null) as CbComp;
-      var tsk = skillFor(f, tc);
-      var tied = topTieOf(f.comps).map(function (c) {
+      const tc = (tops.length ? _byId(f.comps, tops[0]) : null) as CbComp;
+      const tsk = skillFor(f, tc);
+      const tied = topTieOf(f.comps).map(function (c) {
         return String(c.id);
       });
       if (
@@ -146,9 +146,9 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     // own, and "highest" over every competency still holds where the
     // frame needs it (highestTop). Which of a tie was named is a choice,
     // not a fact.
-    var highs = _ids(pv, 'highestSkill', 'comp');
+    const highs = _ids(pv, 'highestSkill', 'comp');
     if (highs.length || _has(pv, 'when.highestSkill') || _has(pv, 'when.highestWord')) {
-      var hx = highs.length
+      const hx = highs.length
         ? highestSkills(f).find(function (x) {
             return String(x.comp.id) === highs[0];
           })
@@ -162,10 +162,10 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
       )
         return false;
     }
-    var labels = (f.comps || []).map(function (c) {
+    const labels = (f.comps || []).map(function (c) {
       return String(c.name || '');
     });
-    var wording = function (k: string, wants: string[]) {
+    const wording = function (k: string, wants: string[]) {
       return !_has(pv, k) || (!!v[k] && wants.indexOf(v[k] as string) >= 0 && labels.indexOf(v[k] as string) < 0);
     };
     return (
@@ -186,14 +186,14 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // even competency rounds to (printed only where the class shows it,
   // f.standing).
   evenResults: function (pv, f) {
-    var v = pv.values || {};
-    var ev = evenComps(f.comps, f.overall);
+    const v = pv.values || {};
+    const ev = evenComps(f.comps, f.overall);
     if (!ev.length) return false;
-    var ids = ev.map(function (c) {
+    const ids = ev.map(function (c) {
       return String(c.id);
     });
-    var among = function (slot: string) {
-      var named = _ids(pv, slot, 'comp');
+    const among = function (slot: string) {
+      const named = _ids(pv, slot, 'comp');
       return (
         named.length > 0 &&
         named.every(function (id) {
@@ -201,14 +201,14 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
         })
       );
     };
-    var checks = [];
+    const checks = [];
     if (_has(pv, 'evenResults'))
       checks.push(_ids(pv, 'evenResults', 'comp').length === ids.length && among('evenResults'));
     // The skill named is a choice (evenSkills), not a fact: any even
     // competency on 3+ pieces, in the table's wording for it, holds.
     if (_has(pv, 'evenSkill')) {
-      var ec = _byId(f.comps, _ids(pv, 'evenSkill', 'comp')[0]) as CbComp;
-      var esk = skillFor(f, ec);
+      const ec = _byId(f.comps, _ids(pv, 'evenSkill', 'comp')[0]) as CbComp;
+      const esk = skillFor(f, ec);
       checks.push(
         among('evenSkill') &&
           !!esk &&
@@ -217,7 +217,7 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
           v.evenSkill === esk.skill,
       );
     }
-    var now = f.overall > 0 ? word(f.overall) : '';
+    const now = f.overall > 0 ? word(f.overall) : '';
     if (_has(pv, 'when.evenWord')) checks.push(!!now && v['when.evenWord'] === now);
     if (_has(pv, 'evenWord')) checks.push(!!now && !!f.standing && f.standing === now && v.evenWord === now);
     return checks.length > 0 && checks.every(Boolean);
@@ -225,8 +225,8 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // The strength said on its own (highestFallbackOf): the same
   // competency, strictly highest now, in its phrase or plain label.
   highest: function (pv, f) {
-    var h = highestFallbackOf(f);
-    var slot = _has(pv, 'hiSkill') ? 'hiSkill' : _has(pv, 'hiComp') ? 'hiComp' : '';
+    const h = highestFallbackOf(f);
+    const slot = _has(pv, 'hiSkill') ? 'hiSkill' : _has(pv, 'hiComp') ? 'hiComp' : '';
     if (!h || !slot || _ids(pv, slot, 'comp')[0] !== String(h.comp.id)) return false;
     return pv.values[slot] === (slot === 'hiSkill' ? h.skill : h.label);
   },
@@ -253,37 +253,37 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
   // Another skill at Proficient or above (altStrengthOf): the same
   // competency, still there, in its phrase or label.
   altStrength: function (pv, f) {
-    var a = altStrengthOf(f);
-    var slot = _has(pv, 'altSkill') ? 'altSkill' : _has(pv, 'altComp') ? 'altComp' : '';
+    const a = altStrengthOf(f);
+    const slot = _has(pv, 'altSkill') ? 'altSkill' : _has(pv, 'altComp') ? 'altComp' : '';
     if (!a || !slot || _ids(pv, slot, 'comp')[0] !== String(a.comp.id)) return false;
     return pv.values[slot] === (slot === 'altSkill' ? a.skill : a.label);
   },
   // The marks spread thinly (spreadOf): three or more competencies with a
   // level, most on one or two scored pieces (every one, for spreadAll).
   spread: function (pv, f) {
-    var sp = spreadOf(f);
+    const sp = spreadOf(f);
     if (!sp || !_has(pv, 'spread')) return false;
     if (_ids(pv, 'spread', 'comp').length !== sp.ids.length) return false;
     return !_has(pv, 'spreadAll') || sp.all;
   },
   // Competencies to build: each below the highest now.
   growthArea: function (pv, f) {
-    var ids = _ids(pv, 'growthAreas', 'comp')
+    const ids = _ids(pv, 'growthAreas', 'comp')
       .concat(_ids(pv, 'focusLow', 'comp'))
       .concat(_ids(pv, 'selfLow', 'confidence'));
-    var top = _maxTenths(f.comps, 'level');
+    const top = _maxTenths(f.comps, 'level');
     return (
       ids.length > 0 &&
       ids.every(function (id) {
-        var c = _byId(f.comps, id);
+        const c = _byId(f.comps, id);
         return !!c && tenths(c.level) < top;
       })
     );
   },
   // A competency that rose: past the "improved" gate (improvedComp).
   improved: function (pv, f) {
-    var checks = [];
-    var ids = _ids(pv, 'rise', 'comp');
+    const checks = [];
+    const ids = _ids(pv, 'rise', 'comp');
     if (ids.length)
       checks.push(
         ids.every(function (id) {
@@ -295,7 +295,7 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     if (_has(pv, 'climb')) checks.push(climbed((f.grade && (f.grade.termPieces || f.grade.pieces)) || []));
     // Progress in levels: the same competency, climb and phrase (progressOf).
     if (_has(pv, 'progressSkill')) {
-      var pg = progressOf(f);
+      const pg = progressOf(f);
       checks.push(
         !!pg &&
           _ids(pv, 'progressSkill', 'comp')[0] === String(pg.comp.id) &&
@@ -318,13 +318,13 @@ export const SKILL_CLAIMS: Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) =
     return _has(pv, 'split') && angleFacts(f, {}).split;
   },
   slipped: function (pv, f) {
-    var checks = [];
+    const checks = [];
     _ids(pv, 'fall', 'comp').forEach(function (id) {
-      var c = _byId(f.comps, id);
+      const c = _byId(f.comps, id);
       checks.push(!!c && c.start > 0 && c.now > 0 && tenths(c.now) < tenths(c.start));
     });
     if (_has(pv, 'fellCount')) {
-      var fell = f.comps.filter(function (c) {
+      const fell = f.comps.filter(function (c) {
         return c.start > 0 && c.now > 0 && word(c.start) === 'Extending' && word(c.now) === 'Proficient';
       });
       checks.push(fell.length > 1 && pv.values.fellCount === (NUM[fell.length] || String(fell.length)));

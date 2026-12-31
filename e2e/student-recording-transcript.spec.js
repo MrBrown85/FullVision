@@ -4,8 +4,8 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { fits, named } from './student-card-fake.js';
 
-/* Check With a Transcript on the student's Your Recording (docs/plans/audio-submissions-plan.md, slice A10c;
-   artboards 35, 36, 37). Demo Mode with the `recordings` flag on, against the built site with the live site's CSP.
+/* Check With a Transcript on the student's Your Recording (artboards 35, 36, 37). Demo Mode with the `recordings`
+   flag on, against the built site with the live site's CSP.
    CI cannot hold the model, so the engine's worker file is answered by a stand-in that replies like
    shared/transcribe-worker.js and can be held, so a screen is read while the work is half done. What is real: the
    engine (shared/transcribe.ts), the page's policy, the sample recording decoded in the browser, the timeline, and

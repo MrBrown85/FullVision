@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# What Netlify runs and publishes from dist/ (netlify.toml): the Vite build, scripts/build-vite.sh, since the switch
-# (docs/plans/vite-plan.md, slice 5). The browser specs run against the same folder (scripts/build-e2e.sh). The one
+# What Netlify runs and publishes from dist/ (netlify.toml): the Vite build, scripts/build-vite.sh, since the switch.
+# The browser specs run against the same folder (scripts/build-e2e.sh). The one
 # argument is the folder to write.
 set -euo pipefail
 cd "$(dirname "$0")/.."

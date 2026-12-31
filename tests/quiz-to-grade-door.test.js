@@ -1,9 +1,9 @@
 /**
  * A grade: who a quiz leaves in To Grade, on the live site's data layer (data-api/quizWaiting.ts). A quiz waits for a student
  * until every answer they sent is assessed and the try that counts is confirmed as it is marked now
- * (docs/decisions/2026-12-05-quiz-board-calls.md, call 2). One left out is work the teacher never hears of.
+ * (docs/decisions/topics/quizzes.md, call 2). One left out is work the teacher never hears of.
  *
- * The answers are the old computer app's: tests/quiz-to-grade.test.js and quiz-to-grade-review.test.js, which went with it.
+ * The answers are the old computer app's, whose own tests went with it.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -104,7 +104,7 @@ describe('a second try', () => {
     await door.sendTry(sent('ava', 2, 2));
     await assess('ava-2', 2);
     expect(toGrade()).toEqual([['ava'], 0]);
-    // Her level stands, so only how the answers are marked is taken (tests/quiz-card-update.test.js).
+    // Her level stands, so only how the answers are marked is taken.
     expect(door.updateQuiz(CID, QUIZ)).toMatchObject({ students: 1, hasMoved: false });
     expect(toGrade()).toEqual([[], 0]);
   });

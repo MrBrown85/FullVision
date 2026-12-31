@@ -204,8 +204,8 @@ describe('quiet reload after a deploy', () => {
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
 
-  // A screen would not open because this page's release is gone: shared/stale-release.ts says so on window
-  // (docs/plans/vite-plan.md, slice 3). The tab's own listener is called as the event would call it.
+  // A screen would not open because this page's release is gone: shared/stale-release.ts says so on window.
+  // The tab's own listener is called as the event would call it.
   let releaseGone;
   function openTabListening() {
     const listen = vi.spyOn(window, 'addEventListener');

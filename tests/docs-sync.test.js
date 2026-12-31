@@ -93,7 +93,7 @@ describe('the work list', () => {
 });
 
 /* Lists that every pull request used to add to, split so two of them never
-   edit the same lines (docs/decisions/2026-12-01-conflict-proof-shared-files.md).
+   edit the same lines (docs/decisions/topics/how-we-build.md).
    Each folder is the list; these hold that nothing is added back to the old
    single file, and that each entry is named and titled the same way. */
 const mdFiles = dir =>

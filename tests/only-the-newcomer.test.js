@@ -1,6 +1,6 @@
 /**
  * A mark typed on one who joined a graded group is theirs alone, and they are the one graded separately, not the others
- * (Colin, Dec 29, 2026: "Only Cal"; docs/decisions/2026-12-29-a-mark-on-one-who-joined-a-group.md).
+ * (Colin, Dec 29, 2026: "Only Cal"; docs/decisions/topics/grades.md).
  */
 import { beforeAll, beforeEach, expect, it } from 'vitest';
 import { openOnDoor, studentNamed } from './helpers/class-on-door.js';

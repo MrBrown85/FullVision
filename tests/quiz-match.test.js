@@ -1,10 +1,10 @@
 /**
- * Matching (Quiz Answers Board, Stage 4, slice T3; docs/decisions/2026-12-05-quiz-type-storage.md, 4): the matches,
- * body and key as save_quiz checks them (shared/data-quiz-kinds.ts), Count As Right's form, Demo Mode's store and a
+ * Matching (Quiz Answers Board, Stage 4, slice T3; docs/decisions/topics/quizzes.md, 4): the matches,
+ * body and key as save_quiz checks them, Count As Right's form, Demo Mode's store and a
  * copied quiz keeping them, an answer in words, how the student's page reads and draws it (Matches Can Repeat off: a
  * match picked twice leaves the first item), and Demo Mode's sample quiz with its rows and Class Results' most missed
- * pair. The marking: tests/quiz-overrides-golden.test.js. The edge function: tests/student-submit-quiz-routes.test.js.
- * The Quiz Creator: tests/quiz-creator.test.js.
+ * pair. The edge function: tests/student-submit-quiz-routes.test.js.
+ *
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';

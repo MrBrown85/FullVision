@@ -1,13 +1,12 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-record.js — Record Here (artboards 8 and 28, the script's controls from
+/* rec-record.ts — Record Here (artboards 8 and 28, the script's controls from
    11): the big timer, the live bars, Pause in the middle, Stop at the top right, Cancel, and
    "Show Script" when the student has Write in FullVision writing for this piece;
    "We Can't Hear You" when the microphone is quiet; the teacher's Maximum
-   Length beside the timer, a warning only (s/rec-limit.js). The microphone is
-   shared/audio-recorder.js, which keeps what it hears on the device every few
-   seconds, so a call or a crash loses only the last moments (s/rec-trouble.js
-   is what the student sees then).
+   Length beside the timer, a warning only (s/rec-limit.ts). The microphone is
+   shared/audio-recorder.ts, which keeps what it hears on the device every few
+   seconds, so a call or a crash loses only the last moments (s/rec-recover.ts finds them again).
 
    Once the screen is drawn, the timer, bars, pause label, warning and script
    change in place: drawing it again would put the script back at the top. */
@@ -17,8 +16,8 @@ import type { RecLive } from './rec-flow.ts';
 import type { StudentPageState } from './student.ts';
 export const RecRecord = (function () {
   'use strict';
-  var U = window.RecUi;
-  var BARS = 60;
+  const U = window.RecUi;
+  const BARS = 60;
 
   function keyOf(S: StudentPageState, R: RecScreen) {
     return 'fvrec:' + S.page!.student.id + ':' + R.aid;
@@ -31,16 +30,16 @@ export const RecRecord = (function () {
   /** The part's place in the list while recording.*/
   function numberOf(R: RecScreen) {
     if (R.replacing) {
-      var i = R.rec.parts.findIndex(p => p.id === R.replacing);
+      const i = R.rec.parts.findIndex(p => p.id === R.replacing);
       if (i >= 0) return i + 1;
     }
     return R.rec.parts.length + (R.uploads || []).length + 1;
   }
 
   function waveHtml(live: RecLive, n: number) {
-    var h = live.hist.slice(-n);
-    var out = '';
-    for (var i = 0; i < n; i++)
+    const h = live.hist.slice(-n);
+    let out = '';
+    for (let i = 0; i < n; i++)
       out +=
         i < h.length ? '<i class="on" style="height:' + Math.max(3, Math.round(h[i] * 116)) + 'px"></i>' : '<i></i>';
     return out;
@@ -114,7 +113,7 @@ export const RecRecord = (function () {
    * The screen with its script showing (artboard 11).
    **/
   function withScript(R: RecScreen, live: RecLive) {
-    var title =
+    const title =
       '<span class="sp-rec-dot"></span><span class="sp-rec-nav-title sp-rec-num" id="sp-rec-title" tabindex="-1">' +
       esc('Part ' + numberOf(R)) +
       ' · <span data-rtime>0:00</span></span>';
@@ -160,7 +159,7 @@ export const RecRecord = (function () {
   }
 
   function html(R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     if (!live || live.state === 'starting') {
       return (
         U.nav({ cancel: 'rec-cancel', title: 'Part ' + numberOf(R), sub: R.title, center: true }) +
@@ -168,7 +167,7 @@ export const RecRecord = (function () {
       );
     }
     if (live.state === 'ready') return window.RecReady.html(R, live);
-    var scripted = live.lines && live.script.on;
+    const scripted = live.lines && live.script.on;
     return (
       '<div class="sp-rec-live' +
       (live.state === 'paused' ? ' is-paused' : '') +
@@ -182,9 +181,9 @@ export const RecRecord = (function () {
 
   /** Puts the time, bars and words where they are now.*/
   function tick(R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     if (!live || !live.handle) return;
-    var t = window.RecordingModel.fmt(live.handle.time());
+    const t = window.RecordingModel.fmt(live.handle.time());
     document.querySelectorAll('[data-rtime]').forEach(function (n) {
       n.textContent = t;
     });
@@ -192,23 +191,23 @@ export const RecRecord = (function () {
   }
 
   function level(R: RecScreen, l: number) {
-    var live = R.live;
+    const live = R.live;
     if (live && live.state === 'ready') return window.RecReady.level(R, l);
     if (!live || live.state !== 'recording') return;
     live.hist.push(l);
     if (live.hist.length > BARS) live.hist.shift();
-    var big = el('sp-rec-wave');
+    const big = el('sp-rec-wave');
     if (big) {
-      for (var i = 0; i < big.children.length; i++) {
-        var c = big.children[i] as HTMLElement;
-        var has = i < live.hist.length;
+      for (let i = 0; i < big.children.length; i++) {
+        const c = big.children[i] as HTMLElement;
+        const has = i < live.hist.length;
         c.className = has ? 'on' : '';
         c.style.height = has ? Math.max(3, Math.round(live.hist[i] * 116)) + 'px' : '';
       }
     }
     if (live.quiet && l > 0.05) {
       live.quiet = false;
-      var q = el('sp-rec-quiet');
+      const q = el('sp-rec-quiet');
       if (q) q.hidden = true;
     }
   }
@@ -217,13 +216,13 @@ export const RecRecord = (function () {
     if (!R.live) return;
     if (R.live.state === 'ready') return window.RecReady.quiet(R);
     R.live.quiet = true;
-    var q = el('sp-rec-quiet');
+    const q = el('sp-rec-quiet');
     if (q) q.hidden = false;
   }
 
   /** Pause or carry on, changed in place.*/
   function togglePause(R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     if (!live || !live.handle) return;
     if (live.state === 'recording') {
       live.handle.pause();
@@ -232,9 +231,9 @@ export const RecRecord = (function () {
       live.handle.resume();
       live.state = 'recording';
     }
-    var box = document.querySelector('.sp-rec-live');
+    const box = document.querySelector('.sp-rec-live');
     if (box) box.classList.toggle('is-paused', live.state === 'paused');
-    var big = document.querySelector('.sp-rec-big');
+    const big = document.querySelector('.sp-rec-big');
     if (big) big.setAttribute('aria-label', live.state === 'paused' ? 'Keep Recording' : 'Pause');
     document.querySelectorAll('[data-rstatus]').forEach(function (n) {
       n.textContent = live!.state === 'paused' ? 'Paused' : 'Recording';
@@ -243,7 +242,7 @@ export const RecRecord = (function () {
 
   /** After a draw: the script starts moving, the timer is put right.*/
   function drawn(R: RecScreen) {
-    var live = R.live;
+    const live = R.live;
     window.RecScript.stop();
     if (R.step !== 'record' || !live || !live.handle) return;
     tick(R);

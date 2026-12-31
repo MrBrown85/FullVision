@@ -1,4 +1,4 @@
-// Globals for the student's Work Together screens (docs/plans/audio-submissions-plan.md, slice G2). Read through types/globals.d.ts.
+// Globals for the student's Work Together screens. Read through types/globals.d.ts.
 
 interface TeamRow {
   id: string;

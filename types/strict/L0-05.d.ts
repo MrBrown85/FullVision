@@ -1,5 +1,5 @@
 /* Shapes shared by Add Work's staging files (shared/add-work-stage.ts, add-work-targets.js,
-   add-work-split-model.js) and the phone's split-scan-model.js. */
+   add-work-split-model.ts) and the phone's split-scan-model.ts. */
 
 /** A page of staged work: PhotoShrink's page, renamed page-N.jpg once placed. */
 export interface WorkPage {

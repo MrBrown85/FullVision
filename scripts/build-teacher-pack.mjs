@@ -1,5 +1,5 @@
 // The teacher's data layer and grade math, packed into one file for the iPhone teacher app
-// (docs/plans/swift-teacher-app-plan.md, Stage 1; docs/decisions/2026-12-19-teacher-app-web-data-layer.md).
+// (docs/decisions/topics/phone-and-iphone-apps.md).
 //
 // The app runs this file in Apple's JavaScript engine, so grades are worked out, read, saved and queued exactly as on the
 // web. It holds the door (data-api/) and the page rules (features/*/model) with all they ask for, and Demo Mode's class.

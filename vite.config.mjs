@@ -1,4 +1,4 @@
-// vite.config.mjs: the Vite build of the site (docs/plans/vite-plan.md; docs/decisions/2026-12-11-vite.md). Run by
+// vite.config.mjs: the Vite build of the site (docs/decisions/topics/how-we-build.md). Run by
 // scripts/build-vite.sh, which then copies the files Vite leaves alone: into dist/ for Netlify (scripts/build.sh), or
 // dist-vite/ (npm run build:vite). The unit tests read vitest.config.js, never this file, and `npm run dev` still
 // serves the source unbuilt.
@@ -81,8 +81,8 @@ export default defineConfig({
     assetsDir: 'bundle', // not Vite's `assets`: the repo has an assets/ folder
     sourcemap: true, // a .map beside each file in bundle/, for Sentry (source code only; the repository is public)
     manifest: true, // dist-vite/.vite/manifest.json: what each page loads (the worker's list and the budgets read it)
-    // The newest syntax the source uses, so the minifier writes nothing newer: `30_000` in
-    // shared/data-profile-summaries.ts is ES2021 (measured Dec 15 2026; tests/vite-build.test.js holds it). The
+    // The newest syntax the source uses, so the minifier writes nothing newer: a number like `30_000` is ES2021
+    // (measured Dec 15 2026; tests/vite-build.test.js holds it). The
     // stylesheets get the first browsers that run ES2021.
     target: 'es2021',
     cssTarget: ['chrome85', 'firefox79', 'safari14'],

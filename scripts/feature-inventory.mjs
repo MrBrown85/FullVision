@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * What a web app does that its Swift app does not yet: a list to check by hand, never a verdict.
- * (docs/plans/swift-teacher-app-plan.md, Stage 0; run first on the student page, Dec 19 2026.)
+ * (run first on the student page, Dec 19 2026.)
  *
  *   node scripts/feature-inventory.mjs --web s --swift ios/StudentApp --edge supabase/functions/student-submit
  *

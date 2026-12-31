@@ -1,4 +1,4 @@
-// The tools that read app files read a module as a module (docs/plans/es-modules-plan.md, slice 1),
+// The tools that read app files read a module as a module,
 // and the test helpers hand a module's text and exports to the tests that need them.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -65,7 +65,8 @@ describe('appSource', () => {
     expect(text).not.toMatch(/^\s*import\b/m);
     expect(text).not.toMatch(/^\s*export\b/m);
     expect(text.split('\n').length).toBe(bridge.split('\n').length);
-    expect(text).toContain('const Doubler = (function () {');
+    expect(text).toContain('var   Doubler = (function () {'); // a global, as a classic script's var is
+    expect(appSource(BRIDGE, { own: true })).toContain('const Doubler = (function () {');
   });
 
   it('gives text that runs where the imports are already globals', () => {

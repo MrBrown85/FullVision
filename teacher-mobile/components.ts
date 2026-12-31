@@ -12,7 +12,7 @@ export const MComponents = (function () {
   'use strict';
 
   /* ── SVG Icons (SF Symbols style) ──────────────────────────── */
-  var ICONS = {
+  const ICONS = {
     chevronLeft:
       '<svg width="13" height="20" viewBox="0 0 13 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2L3 10l8 8"/></svg>',
     chevronRight:
@@ -26,14 +26,14 @@ export const MComponents = (function () {
 
   /* ── Avatar helper ─────────────────────────────────────────── */
   function avatarColor(id: string): string {
-    var hash = 0;
-    for (var i = 0; i < id.length; i++) hash = (hash << 5) - hash + id.charCodeAt(i);
+    let hash = 0;
+    for (let i = 0; i < id.length; i++) hash = (hash << 5) - hash + id.charCodeAt(i);
     return _AVATAR_COLORS[Math.abs(hash) % _AVATAR_COLORS.length];
   }
 
   /* ── Navigation Bar ────────────────────────────────────────── */
   function navBar(opts: McNavOpts): string {
-    var back = '';
+    let back = '';
     if (opts.backLabel) {
       // `backIconOnly`: the chevron alone; the label is what a screen reader says.
       back = opts.backIconOnly
@@ -48,14 +48,14 @@ export const MComponents = (function () {
           _esc(opts.backLabel) +
           '</span></button>';
     }
-    var actions = '';
+    let actions = '';
     if (opts.rightHTML) {
       actions = '<div class="m-nav-bar-actions">' + opts.rightHTML + '</div>';
     }
-    var subtitle = opts.subtitle
+    const subtitle = opts.subtitle
       ? '<div style="font-size:12px;color:var(--text-3);font-weight:400">' + _esc(opts.subtitle) + '</div>'
       : '';
-    var title = _esc(opts.title);
+    let title = _esc(opts.title);
     // `titleAction`: the title is a button (the grader's name opens the class list).
     if (opts.titleAction)
       title =
@@ -89,12 +89,12 @@ export const MComponents = (function () {
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
   function tabBar(cid: string, opts: McTabOpts): string {
     opts = opts || {};
-    var open = cid ? toClassId(cid) : null; // null: a teacher with no class yet
-    var name = (open && readClassDetails(open)?.name) || 'FullVision';
-    var several = !!open && readPicker(open).length > 1;
-    var chevron =
+    const open = cid ? toClassId(cid) : null; // null: a teacher with no class yet
+    const name = (open && readClassDetails(open)?.name) || 'FullVision';
+    const several = !!open && readPicker(open).length > 1;
+    const chevron =
       '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
-    var title = several
+    const title = several
       ? '<button type="button" class="m-tabbar-class" data-action="m-class-switch" aria-label="' +
         _esc(name) +
         ', choose a class"><span class="m-tabbar-name">' +
@@ -132,15 +132,15 @@ export const MComponents = (function () {
   }
 
   /* ── Sheet (present / dismiss) ─────────────────────────────── */
-  var _sheetCloseCallback: (() => void) | null = null;
+  let _sheetCloseCallback: (() => void) | null = null;
 
   function presentSheet(html: string, opts?: McSheetOpts) {
     opts = opts || {};
-    var backdrop = document.getElementById('m-sheet-backdrop') as HTMLElement;
-    var container = document.getElementById('m-sheet-container') as HTMLElement;
+    const backdrop = document.getElementById('m-sheet-backdrop') as HTMLElement;
+    const container = document.getElementById('m-sheet-container') as HTMLElement;
     // opts.action: an action sheet, its cards floating over the screen (the
     // board "Grade Tab, Row Menu"); the content draws its own cards.
-    var halfClass = (opts.half ? ' m-sheet-half' : '') + (opts.action ? ' m-sheet-action' : '');
+    const halfClass = (opts.half ? ' m-sheet-half' : '') + (opts.action ? ' m-sheet-action' : '');
     // html-safe: every presentSheet caller (tab-observe, tab-grade, tab-students, card-widget-editor, card-widgets commentSheetHtml, shell settings) builds html with MC.esc on its text.
     container.innerHTML =
       '<div class="m-sheet' +
@@ -157,7 +157,7 @@ export const MComponents = (function () {
       (container.querySelector('.m-sheet') as HTMLElement).classList.add('m-sheet-visible');
     });
     backdrop.onclick = dismissSheet;
-    var handle = container.querySelector('.m-sheet-handle') as HTMLElement | null;
+    const handle = container.querySelector('.m-sheet-handle') as HTMLElement | null;
     if (handle) {
       handle.onclick = dismissSheet;
       handle.onkeydown = function (e) {
@@ -172,20 +172,20 @@ export const MComponents = (function () {
 
   function _bindSheetSwipe(sheet: HTMLElement | null) {
     if (!sheet) return;
-    var startY = 0,
+    let startY = 0,
       dy = 0,
       dragging = false,
       startT = 0;
-    var DISMISS_THRESHOLD = 80;
-    var FLICK = 0.5; // px/ms
-    var backdrop = document.getElementById('m-sheet-backdrop');
+    const DISMISS_THRESHOLD = 80;
+    const FLICK = 0.5; // px/ms
+    const backdrop = document.getElementById('m-sheet-backdrop');
 
     sheet.addEventListener(
       'touchstart',
       function (e) {
         // Only allow swipe from handle area or when content is scrolled to top
-        var content = sheet.querySelector('.m-sheet-content');
-        var isHandle = (e.target as HTMLElement).closest('.m-sheet-handle');
+        const content = sheet.querySelector('.m-sheet-content');
+        const isHandle = (e.target as HTMLElement).closest('.m-sheet-handle');
         if (!isHandle && content && content.scrollTop > 0) return;
         startY = e.touches[0].clientY;
         startT = Date.now();
@@ -230,7 +230,7 @@ export const MComponents = (function () {
           backdrop.style.transition = '';
           backdrop.style.opacity = '';
         }
-        var velocity = dy / Math.max(Date.now() - startT, 1);
+        const velocity = dy / Math.max(Date.now() - startT, 1);
         if (dy > DISMISS_THRESHOLD || (dy > 20 && velocity > FLICK)) {
           sheet.style.transform = '';
           dismissSheet();
@@ -246,9 +246,9 @@ export const MComponents = (function () {
   }
 
   function dismissSheet() {
-    var backdrop = document.getElementById('m-sheet-backdrop') as HTMLElement;
-    var container = document.getElementById('m-sheet-container') as HTMLElement;
-    var sheet = container.querySelector('.m-sheet');
+    const backdrop = document.getElementById('m-sheet-backdrop') as HTMLElement;
+    const container = document.getElementById('m-sheet-container') as HTMLElement;
+    const sheet = container.querySelector('.m-sheet');
     if (sheet) sheet.classList.remove('m-sheet-visible');
     backdrop.classList.remove('m-sheet-visible');
     setTimeout(function () {
@@ -265,9 +265,9 @@ export const MComponents = (function () {
      A question in a sheet, as Back to Group Grade asks: a title, one line
      that says what will happen, the action and Cancel. It is a dialog to a
      screen reader, the focus starts on Cancel and Tab stays inside. Escape,
-     the handle and a tap outside cancel (shell.js and presentSheet), and
+     the handle and a tap outside cancel (shell.ts and presentSheet), and
      Cancel gives the focus back to `from`, the control that asked. `onOk`
-     runs when the action is pressed. (S1-F3) `cancelLabel` names Cancel
+     runs when the action is pressed. `cancelLabel` names Cancel
      otherwise (Unsubmit's Keep It). */
   // html-safe: title, message, okLabel and cancelLabel go through _esc.
   function confirmSheet(
@@ -278,7 +278,7 @@ export const MComponents = (function () {
     from: HTMLElement | null,
     cancelLabel?: string,
   ) {
-    var done = false;
+    let done = false;
     presentSheet(
       '<div class="m-group-sheet m-confirm-sheet" role="dialog" aria-modal="true" aria-labelledby="m-confirm-title" aria-describedby="m-confirm-text">' +
         '<div class="m-group-sheet-title is-question" id="m-confirm-title">' +
@@ -302,10 +302,10 @@ export const MComponents = (function () {
         },
       },
     );
-    var box = document.querySelector('#m-sheet-container .m-confirm-sheet') as HTMLElement | null;
+    const box = document.querySelector('#m-sheet-container .m-confirm-sheet') as HTMLElement | null;
     if (!box) return;
-    var ok = box.querySelector('.m-confirm-ok') as HTMLElement;
-    var cancel = box.querySelector('.m-group-sheet-cancel') as HTMLElement;
+    const ok = box.querySelector('.m-confirm-ok') as HTMLElement;
+    const cancel = box.querySelector('.m-group-sheet-cancel') as HTMLElement;
     ok.onclick = function () {
       if (done) return;
       done = true;
@@ -322,12 +322,12 @@ export const MComponents = (function () {
   }
 
   /* ── Toast ──────────────────────────────────────────────────── */
-  var _toastTimer = null as number | null;
+  let _toastTimer = null as number | null;
 
   function showToast(message: string, opts?: McToastOpts) {
     opts = opts || {};
-    var el = document.getElementById('m-toast') as HTMLElement;
-    var undoBtn = opts.onUndo ? '<button class="m-toast-undo" data-action="m-toast-undo">Undo</button>' : '';
+    const el = document.getElementById('m-toast') as HTMLElement;
+    const undoBtn = opts.onUndo ? '<button class="m-toast-undo" data-action="m-toast-undo">Undo</button>' : '';
     if (_toastOutTimer) clearTimeout(_toastOutTimer);
     el.innerHTML = '<div class="m-toast-item"><span>' + _esc(message) + '</span>' + undoBtn + '</div>';
     _placeToast(el);
@@ -346,18 +346,18 @@ export const MComponents = (function () {
   /* On a screen with the + button the toast sits 12 px above the button and
      over it, so Undo is never under it. Elsewhere it stays above the tab bar. */
   function _placeToast(el: HTMLElement) {
-    var fab = Array.prototype.find.call(document.querySelectorAll('.m-fab'), function (f) {
+    const fab = Array.prototype.find.call(document.querySelectorAll('.m-fab'), function (f) {
       return f.getBoundingClientRect().width > 0 && getComputedStyle(f).visibility !== 'hidden';
     });
     el.classList.toggle('m-toast-over-fab', !!fab);
     el.style.bottom = fab ? window.innerHeight - fab.getBoundingClientRect().top + 12 + 'px' : '';
   }
 
-  var _toastOutTimer = null as number | null;
+  let _toastOutTimer = null as number | null;
   function hideToast() {
     if (_toastTimer) clearTimeout(_toastTimer);
-    var el = document.getElementById('m-toast') as HTMLElement;
-    var item = el.querySelector('.m-toast-item') as HTMLElement;
+    const el = document.getElementById('m-toast') as HTMLElement;
+    const item = el.querySelector('.m-toast-item') as HTMLElement;
     if (!item) return;
     item.classList.add('m-toast-out');
     if (_toastOutTimer) clearTimeout(_toastOutTimer);
@@ -368,8 +368,8 @@ export const MComponents = (function () {
 
   /* ── Scroll → large title collapse ─────────────────────────── */
   function setupScrollTitle(screenEl: HTMLElement, navBarId: string) {
-    var content = screenEl.querySelector('.m-screen-content') as HTMLElement;
-    var navBar = document.getElementById(navBarId) as HTMLElement;
+    const content = screenEl.querySelector('.m-screen-content') as HTMLElement;
+    const navBar = document.getElementById(navBarId) as HTMLElement;
     if (!content || !navBar) return;
     content.addEventListener(
       'scroll',
@@ -391,19 +391,19 @@ export const MComponents = (function () {
 
   /* ── Relative time ─────────────────────────────────────────── */
   function relativeTime(isoStr: string): string {
-    var d = new Date(isoStr);
-    var now = new Date();
-    var diff = now.getTime() - d.getTime();
-    var mins = Math.floor(diff / 60000);
+    const d = new Date(isoStr);
+    const now = new Date();
+    const diff = now.getTime() - d.getTime();
+    const mins = Math.floor(diff / 60000);
     if (mins < 1) return 'Just now';
     if (mins < 60) return mins + 'm ago';
-    var hrs = Math.floor(mins / 60);
+    const hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
-    // Past a day, the day as every list words it (bulletins-model.js): Yesterday, the weekday, then "Fri, Dec 4".
+    // Past a day, the day as every list words it (bulletins-model.ts): Yesterday, the weekday, then "Fri, Dec 4".
     return window.MBulletinsModel.dayLabel(isoStr);
   }
 
-  /* shared/html.js's esc, under the name the phone code has always used. */
+  /* shared/html.ts's esc, under the name the phone code has always used. */
   function _esc(str: unknown): string {
     return esc(str);
   }
@@ -416,7 +416,7 @@ export const MComponents = (function () {
   /* ── Offline detection ─────────────────────────────────────── */
   function setupOfflineDetection() {
     function update() {
-      var banner = document.getElementById('m-offline-banner');
+      const banner = document.getElementById('m-offline-banner');
       if (banner) banner.style.display = navigator.onLine ? 'none' : '';
     }
     window.addEventListener('online', update);
@@ -442,11 +442,11 @@ export const MComponents = (function () {
   }
 
   function levelButtonsHTML(opts: McLevelOpts): string {
-    var mod = opts.mixed ? 0 : opts.mod;
+    const mod = opts.mixed ? 0 : opts.mod;
     return opts.order
       .map(function (lv) {
-        var on = opts.level === lv;
-        var fig = on ? formatScoreLevel(lv, mod) : String(lv);
+        const on = opts.level === lv;
+        const fig = on ? formatScoreLevel(lv, mod) : String(lv);
         return (
           '<button class="m-score-btn m-level-btn' +
           (on ? ' m-score-active' : '') +
@@ -473,13 +473,13 @@ export const MComponents = (function () {
   function paintLevelButtons(btns: NodeListOf<Element>, level: number, mod: number, mixed?: boolean) {
     if (mixed) mod = 0;
     btns.forEach(function (btn) {
-      var lv = parseInt(btn.getAttribute('data-score') as string, 10);
-      var on = level === lv;
-      var fig = on ? formatScoreLevel(lv, mod) : String(lv);
+      const lv = parseInt(btn.getAttribute('data-score') as string, 10);
+      const on = level === lv;
+      const fig = on ? formatScoreLevel(lv, mod) : String(lv);
       btn.classList.toggle('m-score-active', on);
       btn.classList.toggle('m-score-mixed', on && !!mixed);
       btn.setAttribute('aria-label', fig + ', ' + scoreLevelText(lv));
-      var code = btn.querySelector('.m-level-code');
+      const code = btn.querySelector('.m-level-code');
       if (code) code.textContent = _levelCode(lv, on ? mod : 0);
     });
   }
@@ -494,8 +494,8 @@ export const MComponents = (function () {
   function fineTuneButtonsHTML(level: number, mod: number): string {
     return [-1, 1]
       .map(function (m) {
-        var allowed = level > 0 && normalizeScoreMod(level, m) === m;
-        var on = allowed && mod === m;
+        const allowed = level > 0 && normalizeScoreMod(level, m) === m;
+        const on = allowed && mod === m;
         return (
           '<button class="m-mod-btn' +
           (on ? ' m-mod-active' : '') +

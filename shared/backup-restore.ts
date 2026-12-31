@@ -1,7 +1,7 @@
 // @ts-check
 /* Restore Class from Backup (docs/DECISIONS.md, "Class backups").
 
-   Download Class Backup (cmDownloadBackup in teacher/dash-class-manager.js)
+   Download Class Backup
    writes a class as this device caches it: learningMap.sections[].tags[],
    scores keyed by student, and so on. import_json_restore takes flat server
    rows. This turns one into the other.
@@ -10,13 +10,13 @@
    fresh one first (remapBackup), so nothing is written over a class the
    teacher still has, and the same file restores in another account. The
    server reuses a student the teacher already has, matched on student
-   number, else on the backup's own student id
-   (migrations/20261103_import_json_restore_full_class.sql).
+   number, else on the backup's own student id.
 
    restoreClassFromBackup writes the new class to this device at once and
    sends one import_json_restore through the outbox, keyed for idempotency,
    so it survives going offline and is applied once. Demo Mode keeps it on
    this device only. */
+import { textOf } from './plain-values.ts';
 
 /** A points score's own total: the first entry's that has one, or null for the piece's. */
 const ownTotalIn = (entries: { outOf?: string | number | null }[]): number | null =>
@@ -57,23 +57,23 @@ function collabConfigOf(a: B20CollabSource): B20CollabConfig | null {
 export const FVBackupRestore = (function () {
   'use strict';
 
-  var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
-  var SENTIMENTS: (string | null | undefined)[] = ['strength', 'growth', 'concern', 'note'];
-  var FOLLOW_UP_KINDS: (string | null | undefined)[] = [
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+  const SENTIMENTS: (string | null | undefined)[] = ['strength', 'growth', 'concern', 'note'];
+  const FOLLOW_UP_KINDS: (string | null | undefined)[] = [
     'called_home',
     'spoke_with_student',
     'still_happening',
     'resolved',
   ];
-  var REPORTING_BASES: (string | null | undefined)[] = ['grade', 'ie', 'language_goals', 'iep_goals'];
-  var CORE_IDS = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'];
-  var HABIT_KEYS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
+  const REPORTING_BASES: (string | null | undefined)[] = ['grade', 'ie', 'language_goals', 'iep_goals'];
+  const CORE_IDS = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'];
+  const HABIT_KEYS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
 
   function newUuid() {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
-      var r = (Math.random() * 16) | 0;
+      const r = (Math.random() * 16) | 0;
       return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
     });
   }
@@ -84,33 +84,30 @@ export const FVBackupRestore = (function () {
   function obj<T>(v: T | null | undefined): T {
     return v && typeof v === 'object' && !Array.isArray(v) ? v : ({} as T);
   }
-  function str(v: unknown): string {
-    return v == null ? '' : String(v);
-  }
   function orNull<T>(v: T): T | null {
     return v == null || v === '' ? null : v;
   }
   function num<F>(v: unknown, fallback: F): number | F {
-    var n = Number(v);
+    const n = Number(v);
     return v != null && v !== '' && isFinite(n) ? n : fallback;
   }
   function level14(v: unknown): number | null {
-    var n = Number(v);
+    const n = Number(v);
     return n >= 1 && n <= 4 && Math.floor(n) === n ? n : null;
   }
   // A Six-Point rubric's checkbox level.
   function level16(v: unknown): number | null {
-    var n = Number(v);
+    const n = Number(v);
     return n >= 1 && n <= 6 && Math.floor(n) === n ? n : null;
   }
   function modifierFor(value: number | null, mod: number | null | undefined): number {
     if (typeof normalizeScoreMod === 'function') return normalizeScoreMod(value, mod);
-    var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
+    const m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
     if (!m || !level14(value) || (value === 1 && m < 0) || (value === 4 && m > 0)) return 0;
     return m;
   }
   function pointsScored(a: BackupAssessment | null | undefined): boolean {
-    var mode = a && (a.scoreMode || a.score_mode);
+    const mode = a && (a.scoreMode || a.score_mode);
     return mode === 'points' || mode === 'complete';
   }
   function unlinkedKey(key: string | undefined): boolean {
@@ -119,7 +116,7 @@ export const FVBackupRestore = (function () {
 
   /* The file as read: a backup has a course id, a roster and a learning map. */
   function parseBackup(text: string): BackupFile {
-    var data;
+    let data;
     try {
       data = JSON.parse(text);
     } catch (e) {
@@ -133,12 +130,12 @@ export const FVBackupRestore = (function () {
 
   /* Every record id the backup holds, in the order found. */
   function collectIds(backup: BackupFile): string[] {
-    var ids: string[] = [];
+    const ids: string[] = [];
     function add(id: unknown) {
       if (typeof id === 'string' && id) ids.push(id);
     }
     add(backup.course);
-    var lm = obj(backup.learningMap);
+    const lm = obj(backup.learningMap);
     arr(lm.subjects).forEach(function (s) {
       add(s && s.id);
     });
@@ -191,16 +188,16 @@ export const FVBackupRestore = (function () {
      so a restored class starts without them. */
   function remapBackup(backup: BackupFile, makeId: () => string): BackupRemap {
     makeId = makeId || newUuid;
-    var ids: Record<string, string> = {};
+    const ids: Record<string, string> = {};
     collectIds(backup).forEach(function (id) {
       if (!ids[id]) ids[id] = makeId();
     });
     function mapString(s: string): string {
       if (ids[s]) return ids[s];
       if (s.indexOf(':') < 0) return s;
-      var parts = s.split(':');
-      var changed = false;
-      var out = parts.map(function (p) {
+      const parts = s.split(':');
+      let changed = false;
+      const out = parts.map(function (p) {
         if (ids[p]) {
           changed = true;
           return ids[p];
@@ -213,7 +210,7 @@ export const FVBackupRestore = (function () {
       if (typeof v === 'string') return mapString(v);
       if (Array.isArray(v)) return v.map(walk);
       if (v && typeof v === 'object') {
-        var out: Record<string, unknown> = {};
+        const out: Record<string, unknown> = {};
         Object.keys(v).forEach(function (k) {
           out[mapString(k)] = walk((v as Record<string, unknown>)[k]);
         });
@@ -221,7 +218,7 @@ export const FVBackupRestore = (function () {
       }
       return v;
     }
-    var next = walk(backup) as BackupFile;
+    const next = walk(backup) as BackupFile;
     arr(next.assessments).forEach(function (a) {
       if (a) delete a.copyGroup;
     });
@@ -237,17 +234,16 @@ export const FVBackupRestore = (function () {
 
      The calculation method and decay weight are the ones the backup's
      settings hold (`config`), when it holds them: those are what the class
-     was graded with on the computer that made the backup (shared/calc.js
-     reads the settings first), and what this device grades the restored
+     was graded with on the computer that made the backup, and what this device grades the restored
      class with. The row took them from `courseInfo` alone, so a backup
      with none sent the server Average 65% while the device showed the real
      method; nothing sends it later, and the class's first load from the
      server moved every grade. */
   function restoredCourse(backup: BackupFile, cid: string, name: string | undefined): BackupCourseRow {
-    var info = obj(backup.courseInfo);
-    var config = obj(backup.config);
-    var method = str(config.calcMethod) || str(info.calcMethod) || 'average';
-    var decay = [config.decayWeight, info.decayWeight]
+    const info = obj(backup.courseInfo);
+    const config = obj(backup.config);
+    const method = textOf(config.calcMethod) || textOf(info.calcMethod) || 'average';
+    const decay = [config.decayWeight, info.decayWeight]
       .map(function (v) {
         return v == null || v === '' ? NaN : Number(v);
       })
@@ -256,10 +252,10 @@ export const FVBackupRestore = (function () {
       })[0];
     return {
       id: cid,
-      name: str(name).trim() || str(info.name).trim() || 'Restored Class',
-      description: str(info.description),
-      gradeLevel: str(info.gradeLevel),
-      color: HEX_COLOR_RE.test(str(info.color)) ? info.color : '',
+      name: textOf(name).trim() || textOf(info.name).trim() || 'Restored Class',
+      description: textOf(info.description),
+      gradeLevel: textOf(info.gradeLevel),
+      color: HEX_COLOR_RE.test(textOf(info.color)) ? info.color : '',
       archived: false,
       displayOrder: 0,
       gradingSystem:
@@ -270,7 +266,7 @@ export const FVBackupRestore = (function () {
       decayWeight: decay != null ? decay : 0.65,
       timezone: info.timezone || 'America/Vancouver',
       lateWorkPolicy: info.lateWorkPolicy || null,
-      block: str(info.block).trim().slice(0, 24),
+      block: textOf(info.block).trim().slice(0, 24),
       curriculumTags: arr(info.curriculumTags).slice(),
     };
   }
@@ -280,10 +276,10 @@ export const FVBackupRestore = (function () {
      removed before the backup, a deleted assessment) are left out rather
      than failing the whole restore. */
   function backupToPayload(backup: BackupFile, course: BackupCourseRow): BackupPayload {
-    var cid = course.id;
-    var config = obj(backup.config);
-    var lm = obj(backup.learningMap);
-    var p: BackupPayload = {
+    const cid = course.id;
+    const config = obj(backup.config);
+    const lm = obj(backup.learningMap);
+    const p: BackupPayload = {
       courses: [],
       report_configs: [],
       categories: [],
@@ -314,7 +310,7 @@ export const FVBackupRestore = (function () {
       term_ratings: [],
     };
 
-    var recent = num(config.recentScoreLimit, null);
+    const recent = num(config.recentScoreLimit, null);
     p.courses.push({
       id: cid,
       name: course.name,
@@ -339,7 +335,7 @@ export const FVBackupRestore = (function () {
       level_order: config.levelOrder === 'asc' ? 'asc' : 'desc',
       folders_count_as_one: config.foldersCountAsOne !== false,
       courses_count_equally: config.coursesCountEqually === true,
-      // The student page (docs/plans/student-page-build-plan.md): a restored
+      // The student page: a restored
       // class starts with it off, whatever the backup's class had, as a
       // duplicated class does; its Return Grades choice comes along.
       student_page_enabled: false,
@@ -347,22 +343,22 @@ export const FVBackupRestore = (function () {
         config.return_grades === 'on_return' || config.return_grades === 'on_save' ? config.return_grades : null,
     });
 
-    var rc = backup.reportConfig;
+    const rc = backup.reportConfig;
     if (rc && typeof rc === 'object' && !Array.isArray(rc)) {
-      var blocks = Object.assign({}, rc);
-      var preset = blocks._preset || 'standard';
+      const blocks = Object.assign({}, rc);
+      const preset = blocks._preset || 'standard';
       delete blocks._preset;
       if (Object.keys(blocks).length) p.report_configs.push({ course_id: cid, preset: preset, blocks_config: blocks });
     }
 
-    var categoryIds: Record<string, boolean> = {};
+    const categoryIds: Record<string, boolean> = {};
     arr(backup.categories).forEach(function (c, i) {
       if (!c || !c.id) return;
       categoryIds[c.id] = true;
       p.categories.push({
         id: c.id,
         course_id: cid,
-        name: str(c.name),
+        name: textOf(c.name),
         weight: Math.min(100, Math.max(0, num(c.weight, 0))),
         display_order: num(c.displayOrder, i),
         calc_mode: (c.calcMode || c.calc_mode) === 'percent' ? 'percent' : 'points',
@@ -370,36 +366,36 @@ export const FVBackupRestore = (function () {
     });
 
     // Learning map: subjects, folders, sections, competencies.
-    var subjectIds: Record<string, boolean> = {};
+    const subjectIds: Record<string, boolean> = {};
     arr(lm.subjects).forEach(function (s, i) {
       if (!s || !s.id) return;
       subjectIds[s.id] = true;
       p.subjects.push({
         id: s.id,
         course_id: cid,
-        name: str(s.name),
+        name: textOf(s.name),
         display_order: num(s.sortOrder != null ? s.sortOrder : s.displayOrder, i),
         color: orNull(s.color),
       });
     });
-    var groupIds: Record<string, boolean> = {};
+    const groupIds: Record<string, boolean> = {};
     arr(lm.competencyGroups).forEach(function (g, i) {
       if (!g || !g.id) return;
       groupIds[g.id] = true;
       p.competency_groups.push({
         id: g.id,
         course_id: cid,
-        name: str(g.name),
-        color: HEX_COLOR_RE.test(str(g.color)) ? g.color : null,
+        name: textOf(g.name),
+        color: HEX_COLOR_RE.test(textOf(g.color)) ? g.color : null,
         display_order: num(g.sortOrder != null ? g.sortOrder : g.displayOrder, i),
         counts_as_one: g.countsAsOne !== false,
       });
     });
     // A map with sections but no subject (an old local class) gets one.
-    var sections = arr(lm.sections).filter(function (sec) {
+    const sections = arr(lm.sections).filter(function (sec) {
       return sec && sec.id;
     });
-    var fallbackSubject: string | null = null;
+    let fallbackSubject: string | null = null;
     sections.forEach(function (sec) {
       if (subjectIds[sec.subject as string]) return;
       if (!fallbackSubject) {
@@ -408,17 +404,17 @@ export const FVBackupRestore = (function () {
         p.subjects.push({ id: fallbackSubject, course_id: cid, name: course.name, display_order: p.subjects.length });
       }
     });
-    var sectionIds: Record<string, boolean> = {};
-    var tagIds: Record<string, boolean> = {};
+    const sectionIds: Record<string, boolean> = {};
+    const tagIds: Record<string, boolean> = {};
     sections.forEach(function (sec, i) {
       sectionIds[sec.id] = true;
-      var groupId = sec.groupId || sec.competencyGroupId || null;
+      const groupId = sec.groupId || sec.competencyGroupId || null;
       p.sections.push({
         id: sec.id,
         course_id: cid,
         subject_id: subjectIds[sec.subject as string] ? sec.subject : fallbackSubject,
         competency_group_id: groupIds[groupId as string] ? groupId : null,
-        name: str(sec.name),
+        name: textOf(sec.name),
         display_order: num(sec.sortOrder != null ? sec.sortOrder : sec.displayOrder, i),
         color: orNull(sec.color),
       });
@@ -429,9 +425,9 @@ export const FVBackupRestore = (function () {
           id: t.id,
           section_id: sec.id,
           code: orNull(t.code),
-          label: str(t.label || t.code || sec.name),
+          label: textOf(t.label || t.code || sec.name),
           i_can_text: orNull(t.text),
-          i_can_statements: arr(t.i_can_statements).map(str),
+          i_can_statements: arr(t.i_can_statements).map(textOf),
           source_text: orNull(t.source_text),
           bank_id: orNull(t.bank_id),
           display_order: num(t.sortOrder != null ? t.sortOrder : t.displayOrder, j),
@@ -439,29 +435,29 @@ export const FVBackupRestore = (function () {
       });
     });
 
-    var moduleIds: Record<string, boolean> = {};
+    const moduleIds: Record<string, boolean> = {};
     arr(backup.modules).forEach(function (m, i) {
       if (!m || !m.id) return;
       moduleIds[m.id] = true;
       p.modules.push({
         id: m.id,
         course_id: cid,
-        name: str(m.name),
+        name: textOf(m.name),
         color: orNull(m.color),
         display_order: num(m.sortOrder, i),
       });
     });
 
-    var rubricsById: Record<string, Record<string, boolean>> = {};
-    var checkIds: Record<string, boolean> = {};
+    const rubricsById: Record<string, Record<string, boolean>> = {};
+    const checkIds: Record<string, boolean> = {};
     arr(backup.rubrics).forEach(function (r) {
       if (!r || !r.id) return;
-      var criteria: Record<string, boolean> = {};
+      const criteria: Record<string, boolean> = {};
       rubricsById[r.id] = criteria;
       p.rubrics.push({
         id: r.id,
         course_id: cid,
-        name: str(r.name || r.title),
+        name: textOf(r.name || r.title),
         style: (['advanced', 'single_point'] as (string | undefined)[]).indexOf(r.style) >= 0 ? r.style : 'standard',
       });
       // Its own level columns (2026111901_rubric_levels), only when it has them.
@@ -471,16 +467,16 @@ export const FVBackupRestore = (function () {
       arr(r.tagIds).forEach(function (tid) {
         if (tagIds[tid]) p.rubric_tags.push({ rubric_id: r.id, tag_id: tid });
       });
-      var six = Array.isArray(r.scale) && r.scale.length >= 2;
+      const six = Array.isArray(r.scale) && r.scale.length >= 2;
       arr(r.criteria).forEach(function (c, i) {
         if (!c || !c.id) return;
         criteria[c.id] = true;
-        var levels = obj(c.levels);
-        var values = obj(c.levelValues);
+        const levels = obj(c.levels);
+        const values = obj(c.levelValues);
         p.criteria.push({
           id: c.id,
           rubric_id: r.id,
-          name: str(c.name || c.label),
+          name: textOf(c.name || c.label),
           level_4_descriptor: orNull(levels[4]),
           level_3_descriptor: orNull(levels[3]),
           level_2_descriptor: orNull(levels[2]),
@@ -500,14 +496,14 @@ export const FVBackupRestore = (function () {
           if (tagIds[tid]) p.criterion_tags.push({ criterion_id: c.id, tag_id: tid });
         });
         arr(c.checks).forEach(function (k, j) {
-          var checkLevel = k && (six ? level16(k.level) : level14(k.level));
+          const checkLevel = k && (six ? level16(k.level) : level14(k.level));
           if (!k || !k.id || !checkLevel) return;
           checkIds[k.id] = true;
           p.criterion_checks.push({
             id: k.id,
             criterion_id: c.id,
             level: checkLevel,
-            label: str(k.label),
+            label: textOf(k.label),
             display_order: num(k.displayOrder, j),
           });
         });
@@ -516,48 +512,48 @@ export const FVBackupRestore = (function () {
 
     // Students and their enrolments. `match_id` is the backup's own student
     // record, which the server reuses when it is still the teacher's.
-    var enrollmentIds: Record<string, boolean> = {};
-    var flags = obj(backup.flags);
+    const enrollmentIds: Record<string, boolean> = {};
+    const flags = obj(backup.flags);
     arr(backup.students).forEach(function (s, i) {
       if (!s || !s.id) return;
       enrollmentIds[s.id] = true;
-      var personId = s.personId || newUuid();
+      const personId = s.personId || newUuid();
       p.students.push({
         id: personId,
         match_id: s.originalPersonId || null,
-        first_name: str(s.firstName),
+        first_name: textOf(s.firstName),
         last_name: orNull(s.lastName),
         preferred_name: orNull(s.preferred),
         pronouns: orNull(s.pronouns),
-        student_number: orNull(str(s.studentNumber).trim()),
+        student_number: orNull(textOf(s.studentNumber).trim()),
         email: orNull(s.email),
-        date_of_birth: /^\d{4}-\d{2}-\d{2}/.test(str(s.dateOfBirth)) ? str(s.dateOfBirth).slice(0, 10) : null,
+        date_of_birth: /^\d{4}-\d{2}-\d{2}/.test(textOf(s.dateOfBirth)) ? textOf(s.dateOfBirth).slice(0, 10) : null,
       });
       p.enrollments.push({
         id: s.id,
         student_id: personId,
         course_id: cid,
-        designations: arr(s.designations).map(str),
+        designations: arr(s.designations).map(textOf),
         roster_position: num(s.rosterPosition, i + 1),
         is_flagged: !!(flags[s.id] || s.isFlagged),
-        enrolled_at: /^\d{4}-\d{2}-\d{2}/.test(str(s.enrolledDate)) ? str(s.enrolledDate).slice(0, 10) : null,
+        enrolled_at: /^\d{4}-\d{2}-\d{2}/.test(textOf(s.enrolledDate)) ? textOf(s.enrolledDate).slice(0, 10) : null,
       });
     });
 
-    var assessmentsById: Record<string, BackupAssessment> = {};
+    const assessmentsById: Record<string, BackupAssessment> = {};
     arr(backup.assessments).forEach(function (a, i) {
       if (!a || !a.id) return;
       assessmentsById[a.id] = a;
-      var mode = a.scoreMode || a.score_mode || 'proficiency';
-      var categoryId = a.categoryId || a.category_id || null;
-      var rubricId = a.rubricId || a.rubric_id || null;
-      var moduleId = a.moduleId || null;
-      var maxPoints = mode === 'points' ? num(a.maxPoints != null ? a.maxPoints : a.max_points, null) : null;
+      const mode = a.scoreMode || a.score_mode || 'proficiency';
+      const categoryId = a.categoryId || a.category_id || null;
+      const rubricId = a.rubricId || a.rubric_id || null;
+      const moduleId = a.moduleId || null;
+      const maxPoints = mode === 'points' ? num(a.maxPoints != null ? a.maxPoints : a.max_points, null) : null;
       p.assessments.push({
         id: a.id,
         course_id: cid,
         category_id: categoryIds[categoryId as string] ? categoryId : null,
-        title: str(a.title),
+        title: textOf(a.title),
         description: orNull(a.description),
         date_assigned: orNull(a.date || a.assigned_at),
         due_date: orNull(a.dueDate || a.due_date),
@@ -582,46 +578,46 @@ export const FVBackupRestore = (function () {
     // Scores. One cache entry per score key: a competency (tag_score), a
     // rubric criterion (rubric_score), or the whole piece (score). The
     // overall comment, Note for the Report and status sit on the score row.
-    var statuses = obj(backup.statuses);
-    var statusCells: Record<string, string> = {};
+    const statuses = obj(backup.statuses);
+    const statusCells: Record<string, string> = {};
     Object.keys(statuses).forEach(function (key) {
-      var parts = key.split(':');
+      const parts = key.split(':');
       if (['NS', 'EXC', 'LATE'].indexOf(statuses[key]) >= 0 && parts.length === 2) statusCells[key] = statuses[key];
     });
-    var cells: Record<string, BackupScoreEntry[]> = {};
+    const cells: Record<string, BackupScoreEntry[]> = {};
     Object.keys(obj(backup.scores)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       arr((backup.scores as NonNullable<BackupFile['scores']>)[sid]).forEach(function (e) {
         if (!e || !assessmentsById[e.assessmentId as string]) return;
-        var key = sid + ':' + e.assessmentId;
+        const key = sid + ':' + e.assessmentId;
         (cells[key] = cells[key] || []).push(e);
       });
     });
     Object.keys(statusCells).forEach(function (key) {
-      var parts = key.split(':');
+      const parts = key.split(':');
       if (enrollmentIds[parts[0]] && assessmentsById[parts[1]] && !cells[key]) cells[key] = [];
     });
     Object.keys(cells).forEach(function (key) {
-      var parts = key.split(':');
-      var sid = parts[0];
-      var a = assessmentsById[parts[1]];
-      var entries = cells[key];
-      var linked = arr(a.tagIds || a.tag_ids);
-      var criteria = rubricsById[(a.rubricId || a.rubric_id) as string] || null;
-      var isPoints = pointsScored(a);
-      var cellValue: number | null = null;
-      var cellMod = 0;
-      var comment = '';
-      var reportNote = '';
+      const parts = key.split(':');
+      const sid = parts[0];
+      const a = assessmentsById[parts[1]];
+      const entries = cells[key];
+      const linked = arr(a.tagIds || a.tag_ids);
+      const criteria = rubricsById[(a.rubricId || a.rubric_id) as string] || null;
+      const isPoints = pointsScored(a);
+      let cellValue: number | null = null;
+      let cellMod = 0;
+      let comment = '';
+      let reportNote = '';
       entries.forEach(function (e) {
-        if (!comment && e.note) comment = str(e.note);
-        if (!reportNote && e.reportNote) reportNote = str(e.reportNote).trim().slice(0, 300);
-        var value = e.score == null || e.score === '' ? null : Number(e.score);
+        if (!comment && e.note) comment = textOf(e.note);
+        if (!reportNote && e.reportNote) reportNote = textOf(e.reportNote).trim().slice(0, 300);
+        const value = e.score == null || e.score === '' ? null : Number(e.score);
         if (isPoints) {
           if (cellValue == null && value != null && isFinite(value)) cellValue = value;
           return;
         }
-        var lv = level14(value);
+        const lv = level14(value);
         if (criteria) {
           if (!criteria[e.tagId as string] || !lv) return;
           p.rubric_scores.push({
@@ -649,7 +645,7 @@ export const FVBackupRestore = (function () {
           cellMod = modifierFor(lv, e.mod);
         }
       });
-      var status = statusCells[key] || null;
+      const status = statusCells[key] || null;
       if (cellValue == null && !comment && !reportNote && !status) return;
       p.scores.push({
         enrollment_id: sid,
@@ -663,9 +659,9 @@ export const FVBackupRestore = (function () {
       });
     });
 
-    var ticks = obj(backup.rubricChecks);
+    const ticks = obj(backup.rubricChecks);
     Object.keys(ticks).forEach(function (key) {
-      var parts = key.split(':');
+      const parts = key.split(':');
       if (!enrollmentIds[parts[0]] || !assessmentsById[parts[1]]) return;
       arr(ticks[key]).forEach(function (checkId) {
         if (checkIds[checkId])
@@ -674,13 +670,13 @@ export const FVBackupRestore = (function () {
     });
 
     Object.keys(obj(backup.notes)).forEach(function (sid) {
-      var body = str((backup.notes as NonNullable<BackupFile['notes']>)[sid]).trim();
+      const body = textOf((backup.notes as NonNullable<BackupFile['notes']>)[sid]).trim();
       if (enrollmentIds[sid] && body) p.notes.push({ enrollment_id: sid, body: body });
     });
     Object.keys(obj(backup.goals)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       Object.keys(obj((backup.goals as NonNullable<BackupFile['goals']>)[sid])).forEach(function (sectionId) {
-        var body = str((backup.goals as NonNullable<BackupFile['goals']>)[sid][sectionId]).trim();
+        const body = textOf((backup.goals as NonNullable<BackupFile['goals']>)[sid][sectionId]).trim();
         if (sectionIds[sectionId] && body) p.goals.push({ enrollment_id: sid, section_id: sectionId, body: body });
       });
     });
@@ -688,13 +684,13 @@ export const FVBackupRestore = (function () {
       if (!enrollmentIds[sid]) return;
       Object.keys(obj((backup.reflections as NonNullable<BackupFile['reflections']>)[sid])).forEach(
         function (sectionId) {
-          var r = obj((backup.reflections as NonNullable<BackupFile['reflections']>)[sid][sectionId]);
-          var confidence = num(r.confidence, 0);
+          const r = obj((backup.reflections as NonNullable<BackupFile['reflections']>)[sid][sectionId]);
+          const confidence = num(r.confidence, 0);
           if (!sectionIds[sectionId] || (!r.text && !confidence)) return;
           p.reflections.push({
             enrollment_id: sid,
             section_id: sectionId,
-            body: str(r.text),
+            body: textOf(r.text),
             confidence: confidence >= 1 && confidence <= 5 ? Math.floor(confidence) : null,
           });
         },
@@ -703,8 +699,8 @@ export const FVBackupRestore = (function () {
     Object.keys(obj(backup.overrides)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       Object.keys(obj((backup.overrides as NonNullable<BackupFile['overrides']>)[sid])).forEach(function (sectionId) {
-        var o = obj((backup.overrides as NonNullable<BackupFile['overrides']>)[sid][sectionId]);
-        var lv = level14(o.level);
+        const o = obj((backup.overrides as NonNullable<BackupFile['overrides']>)[sid][sectionId]);
+        const lv = level14(o.level);
         if (sectionIds[sectionId] && lv)
           p.section_overrides.push({
             enrollment_id: sid,
@@ -714,9 +710,9 @@ export const FVBackupRestore = (function () {
           });
       });
     });
-    var labels: Record<string, boolean> = {};
+    const labels: Record<string, boolean> = {};
     arr(backup.customTags).forEach(function (label) {
-      label = str(label).trim();
+      label = textOf(label).trim();
       if (label && !labels[label]) {
         labels[label] = true;
         p.custom_tags.push({ course_id: cid, label: label });
@@ -724,26 +720,26 @@ export const FVBackupRestore = (function () {
     });
 
     // Observations: one per id, with every student it names.
-    var observations: Record<string, BackupRow & { enrollment_ids: string[] }> = {};
-    var observationOrder: string[] = [];
+    const observations: Record<string, BackupRow & { enrollment_ids: string[] }> = {};
+    const observationOrder: string[] = [];
     Object.keys(obj(backup.observations)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       arr((backup.observations as NonNullable<BackupFile['observations']>)[sid]).forEach(function (ob) {
         if (!ob || !ob.id || !UUID_RE.test(ob.id)) return;
-        var row = observations[ob.id];
+        let row = observations[ob.id];
         if (!row) {
-          var ctx = obj(ob.assignmentContext);
+          const ctx = obj(ob.assignmentContext);
           row = observations[ob.id] = {
             id: ob.id,
             course_id: cid,
-            body: str(ob.text),
+            body: textOf(ob.text),
             sentiment: SENTIMENTS.indexOf(ob.sentiment) >= 0 ? ob.sentiment : null,
             context_type: orNull(ob.context),
             assessment_id: assessmentsById[ctx.assessmentId as string] ? ctx.assessmentId : null,
             created_at: orNull(ob.created),
-            dims: arr(ob.dims).map(str),
+            dims: arr(ob.dims).map(textOf),
             level: level14(ob.level),
-            template_id: UUID_RE.test(str(ob.templateId)) ? ob.templateId : null,
+            template_id: UUID_RE.test(textOf(ob.templateId)) ? ob.templateId : null,
             enrollment_ids: [],
             tag_ids: tagIds[ob.competencyId as string] ? [ob.competencyId] : [],
           };
@@ -757,19 +753,19 @@ export const FVBackupRestore = (function () {
     });
     // Follow-ups after every observation, each under one sent above: no
     // students of their own (docs/DECISIONS.md, "Observation follow-ups").
-    var followUpsSent: Record<string, boolean> = {};
+    const followUpsSent: Record<string, boolean> = {};
     Object.keys(obj(backup.observations)).forEach(function (sid) {
       arr((backup.observations as NonNullable<BackupFile['observations']>)[sid]).forEach(function (ob) {
         if (!ob || !observations[ob.id]) return;
         arr(ob.followUps).forEach(function (f) {
-          if (!f || !UUID_RE.test(str(f.id)) || followUpsSent[f.id]) return;
-          var kind = FOLLOW_UP_KINDS.indexOf(f.kind) >= 0 ? f.kind : null;
-          if (!kind && !str(f.text).trim()) return;
+          if (!f || !UUID_RE.test(textOf(f.id)) || followUpsSent[f.id]) return;
+          const kind = FOLLOW_UP_KINDS.indexOf(f.kind) >= 0 ? f.kind : null;
+          if (!kind && !textOf(f.text).trim()) return;
           followUpsSent[f.id] = true;
           p.observations.push({
             id: f.id,
             course_id: cid,
-            body: str(f.text),
+            body: textOf(f.text),
             created_at: orNull(f.created),
             dims: [],
             enrollment_ids: [],
@@ -785,25 +781,25 @@ export const FVBackupRestore = (function () {
     Object.keys(obj(backup.termRatings)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
       Object.keys(obj((backup.termRatings as NonNullable<BackupFile['termRatings']>)[sid])).forEach(function (termId) {
-        var m = /^term-(\d+)$/.exec(termId);
-        var term = m ? Number(m[1]) : 0;
+        const m = /^term-(\d+)$/.exec(termId);
+        const term = m ? Number(m[1]) : 0;
         if (term < 1 || term > 6) return;
-        var t = obj((backup.termRatings as NonNullable<BackupFile['termRatings']>)[sid][termId]);
-        var habits: Record<string, number> = {};
+        const t = obj((backup.termRatings as NonNullable<BackupFile['termRatings']>)[sid][termId]);
+        const habits: Record<string, number> = {};
         HABIT_KEYS.forEach(function (k) {
-          var v = Number(obj(t.habits)[k]);
+          const v = Number(obj(t.habits)[k]);
           if (v >= 1 && v <= 5 && Math.floor(v) === v) habits[k] = v;
         });
-        var basis = REPORTING_BASES.indexOf(t.reportingBasis) >= 0 ? t.reportingBasis : 'grade';
-        var deadline = /^\d{4}-\d{2}-\d{2}/.test(str(t.ieDeadline)) ? str(t.ieDeadline).slice(0, 10) : null;
+        let basis = REPORTING_BASES.indexOf(t.reportingBasis) >= 0 ? t.reportingBasis : 'grade';
+        const deadline = /^\d{4}-\d{2}-\d{2}/.test(textOf(t.ieDeadline)) ? textOf(t.ieDeadline).slice(0, 10) : null;
         if (basis === 'ie' && !deadline) basis = 'grade';
-        var row = {
+        const row = {
           enrollment_id: sid,
           term: term,
           narrative_html: orNull(t.narrative),
           work_habits_rating: level14(t.workHabits),
           participation_rating: level14(t.participation),
-          social_traits: arr(t.socialTraits).map(str),
+          social_traits: arr(t.socialTraits).map(textOf),
           habits: habits,
           approved_at: orNull(t.approvedAt),
           reporting_basis: basis,
@@ -822,7 +818,7 @@ export const FVBackupRestore = (function () {
             return observations[id];
           }),
         };
-        var hasContent =
+        const hasContent =
           row.narrative_html ||
           row.work_habits_rating ||
           row.participation_rating ||
@@ -846,7 +842,7 @@ export const FVBackupRestore = (function () {
   }
 
   /* The cache fields a backup's sections fill, by backup key. */
-  var CACHE_FIELDS: Record<string, string> = {
+  const CACHE_FIELDS: Record<string, string> = {
     students: 'students',
     categories: 'categories',
     assessments: 'assessments',
@@ -873,21 +869,21 @@ export const FVBackupRestore = (function () {
   function planRestore(backup: BackupFile, opts: { makeId?: () => string; name?: string }): BackupPlan {
     opts = opts || {};
     // Each student's own record id, kept for the server to match on.
-    var withOriginals = Object.assign({}, backup, {
+    const withOriginals = Object.assign({}, backup, {
       students: arr(backup.students).map(function (s) {
-        return Object.assign({}, s, { originalPersonId: s && UUID_RE.test(str(s.personId)) ? s.personId : null });
+        return Object.assign({}, s, { originalPersonId: s && UUID_RE.test(textOf(s.personId)) ? s.personId : null });
       }),
     });
-    var remap = remapBackup(withOriginals, opts.makeId!);
-    var remapped = remap.backup;
+    const remap = remapBackup(withOriginals, opts.makeId!);
+    const remapped = remap.backup;
     // remapBackup also rewrote originalPersonId; put the originals back.
     remapped.students.forEach(function (s, i) {
       s.originalPersonId = withOriginals.students[i].originalPersonId;
     });
-    var cid = remapped.course;
-    var course = restoredCourse(remapped, cid, opts.name);
-    var payload = backupToPayload(remapped, course);
-    var cache: Record<string, unknown> = {};
+    const cid = remapped.course;
+    const course = restoredCourse(remapped, cid, opts.name);
+    const payload = backupToPayload(remapped, course);
+    const cache: Record<string, unknown> = {};
     Object.keys(CACHE_FIELDS).forEach(function (key) {
       if (remapped[key as keyof BackupFile] === undefined || remapped[key as keyof BackupFile] === null) return;
       cache[CACHE_FIELDS[key]] =
@@ -903,38 +899,38 @@ export const FVBackupRestore = (function () {
   }
 
   function stripOriginal(s: BackupStudent): BackupStudent {
-    var out = Object.assign({}, s);
+    const out = Object.assign({}, s);
     delete out.originalPersonId;
     return out;
   }
 
   /* Photos of student work are never in a class backup, and nor are the
-     records of what was sent (Colin, Q22; S8-F2): the backup is built from
+     records of what was sent (Colin, Q22): the backup is built from
      the class's own records, and student work is not one of them. Where a
      class could hold any (its student page is on and it takes work, Send
      Work), the file says so, in its `photos` field. Otherwise undefined,
      which leaves the file as it always was. A restore reads nothing from
      the field. */
-  var PHOTOS_NOTE = 'Photos of student work are not in this file.';
+  const PHOTOS_NOTE = 'Photos of student work are not in this file.';
 
   // Restore Class from Backup says the same, once any class takes work.
-  var PHOTOS_NOT_IN_BACKUP = 'Photos of student work are not in a backup.';
+  const PHOTOS_NOT_IN_BACKUP = 'Photos of student work are not in a backup.';
 
   /* Bulletins are never in a class backup either, as handouts are not
      (docs/plans/bulletins-plan.md, B1g): they live on the server with their
      files and what students did on them, and go with the class. Every file
      says so in its `bulletins` field, and Restore Class from Backup says it
      too. A restore reads nothing from the field. */
-  var BULLETINS_NOTE = 'Bulletins are not in this file.';
-  var BULLETINS_NOT_IN_BACKUP = 'Bulletins are not in a backup.';
+  const BULLETINS_NOTE = 'Bulletins are not in this file.';
+  const BULLETINS_NOT_IN_BACKUP = 'Bulletins are not in a backup.';
 
   /* Quizzes are never in a class backup either (docs/plans/quizzes-plan.md,
      Q6): the questions, the answer key, every student's tries and what the
      teacher confirmed live on the server with the class. Every file says so
      in its `quizzes` field, and Restore Class from Backup says it too. A
      restore reads nothing from the field. */
-  var QUIZZES_NOTE = 'Quizzes are not in this file.';
-  var QUIZZES_NOT_IN_BACKUP = 'Quizzes are not in a backup.';
+  const QUIZZES_NOTE = 'Quizzes are not in this file.';
+  const QUIZZES_NOT_IN_BACKUP = 'Quizzes are not in a backup.';
 
   return {
     PHOTOS_NOTE: PHOTOS_NOTE,

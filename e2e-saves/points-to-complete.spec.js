@@ -1,6 +1,6 @@
 // Work scored in points, changed to Complete/Incomplete on the Edit form: a score above 0 is Complete and a 0 is
 // Incomplete. Changed the other way there is no grade until the teacher gives one. Undo, and changing it back, show every
-// first score again (docs/decisions/2026-12-29-scores-when-the-scoring-changes.md).
+// first score again (docs/decisions/topics/grades.md).
 import { cell, chooseCell, grader } from '../e2e/new-grader.js';
 import { expect, test } from './saves.js';
 

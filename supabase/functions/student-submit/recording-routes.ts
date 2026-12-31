@@ -1,5 +1,6 @@
-// Recordings on the student's page (docs/plans/audio-submissions-plan.md, slice A9). The database side is
-// migrations/2026120101_audio.sql and 2026120102_audio_routes.sql: the student_submit.rec_* functions hold every rule
+// Recordings on the student's page. The database side is
+// 2026120101_audio.sql (git tag before-lean) and 2026120102_audio_routes.sql: the student_submit.rec_* functions hold
+// every rule
 // (who may change which part, the piece's dates, Send and Unsend, the limits). Every byte of a part passes through an
 // upload link or a download link made here: the bucket student-audio is closed to every role but this function's
 // service key and a teacher's read of a sent part.

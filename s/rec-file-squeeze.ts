@@ -1,19 +1,19 @@
 // @ts-check
-/* rec-file-squeeze.js — a recording made smaller on the student's device before it goes up
-   (docs/plans/audio-submissions-plan.md, slice A12; the board's call 8; artboard 9's row).
+/* rec-file-squeeze.ts — a recording made smaller on the student's device before it goes up
+   (the board's call 8; artboard 9's row).
 
    Two places use it:
-   - A chosen audio or video file (s/rec-file.js asks `classify` and `read`). A WAV or AIFF is squeezed to Opus
-     by AudioSqueeze (shared/audio-squeeze.js) a slice at a time on any device, so it is no longer held to
+   - A chosen audio or video file (s/rec-file.ts asks `classify` and `read`). A WAV or AIFF is squeezed to Opus
+     by AudioSqueeze (shared/audio-squeeze.ts) a slice at a time on any device, so it is no longer held to
      100 MB (over 3 hours it is refused from its header). Anything else (MP3, M4A, AAC, Ogg, FLAC, a video's
      sound) is squeezed only on a larger device: on a phone or tablet it is never decoded whole, and goes up as
      it is, with flat bars.
    A take the device recorded goes up exactly as it was recorded, MP4 with AAC or Opus: the recorder already made
-   it 32 kbps (docs/decisions/2026-12-19-recordings-are-mp4.md). Nothing stored is squeezed again.
+   it 32 kbps (docs/decisions/topics/student-page.md). Nothing stored is squeezed again.
 
    The student is never held up: if squeezing cannot be done here, fails, stalls, is stopped with Send the
    Original, would need more memory than the device can safely give, or makes the file bigger, the original
-   goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.js).
+   goes up as it is, with flat bars (to 100 MB; over that the plain sentence of s/rec-file-kind.ts).
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
    its bar what is happening: Making It Smaller, with a percentage and Upload Original, then Uploading. */
@@ -24,11 +24,11 @@ import type { RecUpload } from './rec-flow.ts';
 export const RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
-  var STORED =
+  const STORED =
     'audio/webm audio/ogg audio/mp4 audio/x-m4a audio/mpeg audio/wav audio/x-wav audio/wave audio/aac audio/flac audio/x-flac'.split(
       ' ',
     );
-  var S: StudentPageState | null = null;
+  let S: StudentPageState | null = null;
 
   function sqOn() {
     return !!(window.AudioSqueeze && window.AudioSqueeze.supported());
@@ -36,8 +36,8 @@ export const RecFileSqueeze = (function () {
 
   /** What a chosen file is: as RecFileKind says, except that a file this device can squeeze is not too big yet.*/
   function sqClassify(file: File) {
-    var K = window.RecFileKind;
-    var c = K.classify(file);
+    const K = window.RecFileKind;
+    const c = K.classify(file);
     if (c.kind !== 'big' || !sqOn()) return c;
     return K.classify({ name: file.name, type: file.type, size: 1 });
   }
@@ -50,11 +50,11 @@ export const RecFileSqueeze = (function () {
 
   /** The bar and percentage, without a repaint.*/
   function sqMeter(up: RecUpload) {
-    var pct = Math.trunc((up.progress || 0) * 100);
-    var bar = document.querySelector('[data-meter="' + up.id + '"]');
+    const pct = Math.trunc((up.progress || 0) * 100);
+    const bar = document.querySelector('[data-meter="' + up.id + '"]');
     if (bar) (bar as HTMLElement).style.width = pct + '%';
     if (bar && bar.parentElement) bar.parentElement.setAttribute('aria-valuenow', String(pct));
-    var num = document.querySelector('[data-pct="' + up.id + '"]');
+    const num = document.querySelector('[data-pct="' + up.id + '"]');
     if (num) num.textContent = pct + '%';
   }
 
@@ -67,7 +67,7 @@ export const RecFileSqueeze = (function () {
    * Squeezes `blob`; null when the original should go up instead.
    **/
   function sqRun(up: RecUpload, blob: Blob, always: boolean) {
-    var ctl = new AbortController();
+    const ctl = new AbortController();
     sqMark(up, 'squeeze', ctl);
     return window.AudioSqueeze.squeeze(blob, {
       signal: ctl.signal,
@@ -98,7 +98,7 @@ export const RecFileSqueeze = (function () {
    **/
   function sqTooBig(file: File, phone: boolean) {
     if (!phone) return sqNo('big');
-    var Q = window.AudioSqueeze;
+    const Q = window.AudioSqueeze;
     return window.RecFileRead.probe(file, 'audio').then(function (info) {
       return sqNo(!info || !info.ms ? 'big' : Q && Q.isIpad && Q.isIpad() ? 'ipad' : 'phone');
     });
@@ -109,11 +109,11 @@ export const RecFileSqueeze = (function () {
    * element. Over 100 MB it cannot go up: a compressed file on a phone or iPad says to send it from a computer.
    **/
   function sqAsIs(file: File, kind: string, h: SqHeader | null): Promise<SqPrepared> {
-    var K = window.RecFileKind;
-    var Q = window.AudioSqueeze;
-    var small = !Q || !Q.small || Q.small();
+    const K = window.RecFileKind;
+    const Q = window.AudioSqueeze;
+    const small = !Q || !Q.small || Q.small();
     if (file.size > K.MAX) return sqTooBig(file, !h && small);
-    var mime = K.mimeOf(file);
+    const mime = K.mimeOf(file);
     if (h)
       return Promise.resolve({
         blob: file,
@@ -137,24 +137,24 @@ export const RecFileSqueeze = (function () {
    *@param kind audio | video
    */
   function sqRead(up: RecUpload, file: File, kind: string) {
-    var K = window.RecFileKind;
-    var Q = window.AudioSqueeze;
+    const K = window.RecFileKind;
+    const Q = window.AudioSqueeze;
     up.what = file.name + ' · ' + K.sizeText(file.size);
     if (!sqOn()) return sqAsIs(file, kind, null);
     return Q.headerOf(file).then(function (h) {
       if (h && (h.frames / h.rate) * 1000 > Q.MAX_MS) return sqNo('long');
       if (!h && Q.small()) return sqAsIs(file, kind, null);
-      var always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;
+      const always = kind === 'video' || STORED.indexOf(K.mimeOf(file)) < 0;
       return sqRun(up, file, always).then(res => res || sqAsIs(file, kind, h));
     });
   }
 
   /** The row of a part being made smaller, then going up (artboard 9).*/
   function sqRowHtml(u: RecUpload) {
-    var U = window.RecUi;
-    var pct = Math.trunc((u.progress || 0) * 100);
-    var small = u.squeeze!.stage === 'squeeze';
-    var doing = small ? 'Making It Smaller' : 'Uploading';
+    const U = window.RecUi;
+    const pct = Math.trunc((u.progress || 0) * 100);
+    const small = u.squeeze!.stage === 'squeeze';
+    const doing = small ? 'Making It Smaller' : 'Uploading';
     return (
       '<li class="sp-rec-row sp-rec-uploading sp-rec-squeezing" data-up="' +
       esc(u.id) +
@@ -196,8 +196,8 @@ export const RecFileSqueeze = (function () {
 
   /** Upload Original: making it smaller stops, and the file goes up as it is.*/
   function sqStop(id: string) {
-    var R = S && S.rec;
-    var up = R && (R.uploads || []).filter((u: RecUpload) => u.id === id)[0];
+    const R = S && S.rec;
+    const up = R && (R.uploads || []).filter((u: RecUpload) => u.id === id)[0];
     if (up && up.squeeze && up.squeeze.ctl) up.squeeze.ctl.abort();
   }
 

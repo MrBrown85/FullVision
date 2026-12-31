@@ -1,5 +1,4 @@
-// Deleting work and modules: what each asks first, in today's words, and what the page says after
-// (teacher/recently-deleted-ui.ts, teacher/assign-modules.ts).
+// Deleting work and modules: what each asks first, in today's words, and what the page says after.
 import { readAssignments } from '../../../data-api/classAssignments.ts';
 import { readDeleteWords } from '../../../data-api/deleteWords.ts';
 import type { AssessmentId, ClassId, ModuleId } from '../../../data-api/ids.ts';

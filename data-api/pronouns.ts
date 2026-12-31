@@ -1,6 +1,6 @@
 // Whether a draft may say other pronouns than the student has now. Today's page writes such a draft again as it opens.
 
-/** By the first word: whom, whose, whose (alone) and self. As PRONOUN_SETS (shared/report-blocks.ts). */
+/** By the first word: whom, whose, whose (alone) and self. As PRONOUN_SETS. */
 const SETS: Readonly<Record<string, readonly [string, string, string, string]>> = {
   she: ['her', 'her', 'hers', 'herself'],
   he: ['him', 'his', 'his', 'himself'],
@@ -16,7 +16,7 @@ const SETS: Readonly<Record<string, readonly [string, string, string, string]>> 
 const THEY = ['they', 'them', 'their', 'themselves'];
 
 /** The four words a sentence uses for a student with these on file ("she/they" is she, her, her, herself). They, when
-    none are on file or they are no set of pronouns ("not set"). As getPronouns (shared/report-blocks.ts). */
+    none are on file or they are no set of pronouns ("not set"). As getPronouns. */
 function pronounWords(onFile: string): readonly string[] {
   const parts = onFile
     .trim()
@@ -44,7 +44,7 @@ function saysOwn(sentence: string, words: readonly string[]): boolean {
 }
 
 /** True when the draft holds a word of he, she or they, or of the set kept with it, that isn't the student's now: the
-    words writtenWith looks for (teacher/report-questionnaire.ts). It then asks whether the sentence is one of the comment
+    words writtenWith looks for. It then asks whether the sentence is one of the comment
     bank's, and this can't, so it can say yes to a sentence the teacher typed, which today's page leaves as it is. It says
     no to an old "they" in a sentence that has the student's own word too. `kept`: the four words, or none. */
 export function mayHaveOldPronouns(text: string, onFile: string, kept: readonly string[]): boolean {

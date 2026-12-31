@@ -1,4 +1,4 @@
-// The App Icon Count in the new web app (docs/plans/settings-parity.md, I1 to I5): its switch in the account menu, the
+// The App Icon Count in the new web app: its switch in the account menu, the
 // number, and the push that changes it while FullVision is closed. e2e/installed-app.js makes the page the installed app.
 import { expect, test } from '@playwright/test';
 import { installedApp, lastOnIcon } from './installed-app.js';

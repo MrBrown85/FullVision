@@ -1,5 +1,5 @@
 // student-submit: where a student's card opens their page
-// (docs/plans/student-page-build-plan.md 1.8) and a student reads, answers
+// and a student reads, answers
 // and sends. Deployed with verify_jwt off, since the phone holds no key; the
 // card's code is the credential. It is turned into a tag here with
 // STUDENT_CARD_KEY and the tag is checked in SQL: the database never has

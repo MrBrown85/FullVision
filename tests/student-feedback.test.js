@@ -1,11 +1,11 @@
 /**
- * Your Feedback and The Whole Rubric (S4-F3; the artboard's "Your Feedback"
+ * Your Feedback and The Whole Rubric (the artboard's "Your Feedback"
  * boards for a Rubric, an Advanced Rubric, a Single-Point Rubric and Points,
  * "The Whole Rubric" and "Your Feedback on a Chromebook"), drawn by
  * s/page-view.ts from shared/student-view.ts's view.
  *
  * Every level, letter, percent and word on these screens is the view's,
- * which calc.js and constants.js gave it; the tests read them back from the
+ * which calc.js and constants.ts gave it; the tests read them back from the
  * view. A grade never returned has no feedback at all. The page runs as a
  * browser loads it (tests/helpers/student-page-context.js), in Demo Mode and
  * against the student-submit function's real handler over a stand-in

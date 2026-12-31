@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* Your Work, with Show Marks (S9-F3; the Student Feedback Screen board,
+/* Your Work, with Show Marks (the Student Feedback Screen board,
    Dec 2026), in Demo Mode with Send Work on (#demo-card-send), against the
    built site with the live site's CSP: Your Feedback on the lab opens on its
    page, the marks the teacher gave sit over it, a note's number opens the

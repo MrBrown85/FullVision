@@ -9,7 +9,7 @@
  * The worker reads that tag from the page it hands to the browser (sw.js,
  * RELEASE_TAG) and answers a file from its saved copy only for a page that
  * names its own release. A page with no tag, or with another release's name,
- * gets its files from the network (docs/plans/caching-plan.md, option (a)).
+ * gets its files from the network.
  *
  * The pages are the ones the worker saves at install (PRECACHE_URLS), by
  * file. "/" is whatever the host serves there and is not one of them. The

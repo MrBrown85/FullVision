@@ -4,7 +4,7 @@
 /// <reference path="./teams-student.d.ts" />
 /// <reference path="./writing-marks.d.ts" />
 /// <reference path="./transcripts.d.ts" />
-// One file per slice of docs/plans/audio-submissions-plan.md, so two pull requests never edit the same lines here.
+// One file for each part of recordings, group work and writing marks.
 // Globals other files set with window.X = ..., which TypeScript can't see.
 //
 // This file holds only what no one file owns: the server-call types, the
@@ -12,12 +12,12 @@
 // What a file sets is in types/globals/ at that file's own path, with .d.ts
 // for .ts (shared/sign-in.ts: types/globals/shared/sign-in.d.ts), so two pull
 // requests that add or change two files' globals never edit the same lines.
-// Each name there has its module's own type, and goes when its bridge does
-// (docs/plans/es-modules-plan.md, "The Bridge"). tsconfig.json reads types/**/*.d.ts, so
+// Each name there has its module's own type, and goes when its bridge does.
+// tsconfig.json reads types/**/*.d.ts, so
 // a new file there needs no list. Nothing is added here unless no file owns
 // it; tests/globals-split.test.js holds both rules.
 
-// Server calls (shared/data-rpc-wrappers.ts). The database's own functions
+// Server calls. The database's own functions
 // come from types/database.d.ts, which is generated.
 type RpcFunctions = import('./database').Database['public']['Functions'];
 type RpcName = keyof RpcFunctions;

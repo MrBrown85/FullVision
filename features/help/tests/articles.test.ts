@@ -1,4 +1,4 @@
-// Which articles the Help panel lists (docs/plans/settings-parity.md, G2 and G3).
+// Which articles the Help panel lists.
 import { expect, test } from 'vitest';
 import type { Article } from '../model/articles.ts';
 import { forPage, found, foundWords, gettingStarted } from '../model/articles.ts';

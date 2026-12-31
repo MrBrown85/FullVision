@@ -15,7 +15,7 @@ export function strengthsTokens(f: CbFacts, ks: string[] | null) {
 }
 
 export function strengthsSentence(f: CbFacts, ks: string[] | null) {
-  var toks = strengthsTokens(f, ks);
+  const toks = strengthsTokens(f, ks);
   return toks ? R.render(toks, _whoOfFacts(f), { named: true }) : '';
 }
 
@@ -25,7 +25,7 @@ export function strengthsSentence(f: CbFacts, ks: string[] | null) {
    mention before them; the string is the form for this student's
    pronouns. */
 export function strongHabitsTokens(f: CbFacts, ks: string[] | null) {
-  var toks = strengthsTokens(f, ks);
+  const toks = strengthsTokens(f, ks);
   return toks ? toks.slice(2, -1) : null;
 }
 
@@ -82,12 +82,12 @@ function _plainWords(t: string) {
 /* Of some habit keys (the grid's order), the ones a sentence names: at
    most `most`, within `words` words as a list ("A and B", "A, B, and C"). */
 function _habitsThatFit(keys: string[], form: string, family: string, most: number, words: number) {
-  var out: string[] = [];
-  var n = 0;
+  const out: string[] = [];
+  let n = 0;
   keys.forEach(function (k) {
     if (out.length >= most) return;
-    var w = _plainWords(habitSay(k, form, family));
-    var total = n + w + (out.length >= 1 ? 1 : 0);
+    const w = _plainWords(habitSay(k, form, family));
+    const total = n + w + (out.length >= 1 ? 1 : 0);
     if (total > words) return;
     out.push(k);
     n += w;
@@ -117,41 +117,41 @@ export function habitPlan(
   choice?: unknown,
 ) {
   habits = habits || {};
-  var any =
+  const any =
     rated === undefined ||
     HABITS.some(function (h) {
       return rated[h.key] >= 1 && rated[h.key] < NOT_SEEN;
     });
   family = family || '';
-  var sum = habitSummary(habits);
-  var at = function (l: number) {
+  const sum = habitSummary(habits);
+  const at = function (l: number) {
     return HABITS.filter(function (h) {
       return habits[h.key] === l;
     }).map(function (h) {
       return h.key;
     });
   };
-  var l4 = at(CONSISTENTLY);
-  var l3 = at(3);
-  var help = HABITS.map(function (h) {
+  const l4 = at(CONSISTENTLY);
+  const l3 = at(3);
+  const help = HABITS.map(function (h) {
     return h.key;
   }).filter(function (k) {
     return sum.build.indexOf(k) >= 0;
   });
-  var put = function (slot: string, keys: string[]) {
-    var most = slot === 'habitsSomeDays' ? HC.SOME_MOST : 3;
-    var ks = _habitsThatFit(keys, HABIT_SLOTS[slot].form, family, most, HC.LIST_WORDS);
+  const put = function (slot: string, keys: string[]) {
+    const most = slot === 'habitsSomeDays' ? HC.SOME_MOST : 3;
+    const ks = _habitsThatFit(keys, HABIT_SLOTS[slot].form, family, most, HC.LIST_WORDS);
     return ks.length ? { slot: slot, keys: ks } : null;
   };
-  var lead: { slot: string; keys: string[] } | null = null;
-  var more: { slot: string; keys: string[] } | null = null;
+  let lead: { slot: string; keys: string[] } | null = null;
+  let more: { slot: string; keys: string[] } | null = null;
   if (!any) {
     // Nothing the teacher rated: no strength sentence.
   } else if (help.length) {
     if (l4.length) lead = put('habitsStrong', l4);
     else if (l3.length) lead = put('habitsSteady', l3);
     else {
-      var some = at(2).filter(function (k) {
+      const some = at(2).filter(function (k) {
         return help.indexOf(k) < 0;
       });
       if (some.length) lead = put('habitsSomeDays', some);
@@ -160,13 +160,13 @@ export function habitPlan(
     lead = put('habitsStrong', l4);
     more = put('habitsUsuallyMore', l3);
   } else if (l4.length || l3.length) {
-    var one = l4.length ? l4 : l3;
-    var first = l4.length ? 'habitsStrong' : 'habitsUsually';
-    var second = l4.length ? 'habitsStrongMore' : 'habitsUsuallyMore';
-    var done = one.filter(function (k) {
+    const one = l4.length ? l4 : l3;
+    const first = l4.length ? 'habitsStrong' : 'habitsUsually';
+    const second = l4.length ? 'habitsStrongMore' : 'habitsUsuallyMore';
+    const done = one.filter(function (k) {
       return HABIT_GETS_WORK_DONE[k];
     });
-    var rest = one.filter(function (k) {
+    const rest = one.filter(function (k) {
       return !HABIT_GETS_WORK_DONE[k];
     });
     if (one.length >= 4 && done.length && rest.length) {
@@ -174,7 +174,7 @@ export function habitPlan(
       more = put(second, rest);
     } else lead = put(first, one);
   }
-  var plan = {
+  const plan = {
     lead: lead,
     more: more,
     help: help.length <= 2 ? help : help.slice(0, 2),
@@ -196,7 +196,7 @@ export function _planPart(plan: CbHabitPlan, slot: string) {
    approved wording: "A and B", "A, B, and C"; the habits that would help
    "A, and B" (Colin, Nov 4). */
 export function habitListTokens(keys: string[], form: string, family: string) {
-  var out: CbTok[] = [];
+  const out: CbTok[] = [];
   (keys || []).forEach(function (k, i) {
     if (i) out.push(i < keys.length - 1 ? ', ' : keys.length > 2 || form === 'help' ? ', and ' : ' and ');
     out.push.apply(out, R.tokens(habitSay(k, form, family)));

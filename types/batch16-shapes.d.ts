@@ -1,13 +1,7 @@
-// Shapes for teacher/dash-insights.ts, teacher/report-one-panel.ts, teacher/report-one-page.ts,
-// teacher/report-one-words.ts and teacher/report-one-comment.ts, written so those files pass
-// `tsc --strict`. The shared client shapes (FvCourse, FvStudent, FvSection and the rest) are in
-// data-shapes.d.ts. No running code reads this file.
+// Shapes for One Report. The shared client shapes (FvCourse, FvStudent, FvSection and the rest) are in
+// data-shapes.d.ts. Types only: nothing here runs.
 
-// ── One Report: what the Reports page (teacher/page-reports.ts _oneApi) gives the panel and the page ──
-
-// ── teacher/report-one-page.ts: what One Report's page adds to the sheets ──
-
-// ── teacher/report-one-words.ts: the wording edited where it prints ──
+// ── the wording edited where it prints ──
 
 /** The marks report-one-words.js leaves on page elements, to find its controls again. */
 interface HTMLElement {
@@ -26,5 +20,3 @@ interface HTMLElement {
   /** On the preview (report-one-comment.js): its listeners are bound. */
   _oneComment?: boolean;
 }
-
-// ── teacher/report-one-comment.ts: the Teacher Comment edited where it prints ──

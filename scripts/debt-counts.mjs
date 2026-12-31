@@ -222,7 +222,7 @@ export function countBridged(ast) {
   if (ast.sourceType !== 'module') return 0;
   const names = bridgeOf({ ast });
   // bridgeOf reads a getter-and-setter statement only when every entry does nothing but read and set. One entry that
-  // does more (_cache's setter, shared/data-state.ts) hid the whole statement's names; they are on window all the same.
+  // does more (_cache's setter) hid the whole statement's names; they are on window all the same.
   for (const st of ast.body) {
     const e = st.type === 'ExpressionStatement' ? st.expression : null;
     if (!e || e.type !== 'CallExpression' || e.callee.type !== 'MemberExpression' || sharedBridgeNames(e)) continue;

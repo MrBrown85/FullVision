@@ -1,7 +1,7 @@
 // @ts-check
 /* grade-kept.ts — a .doc or Pages file a student handed in as it is, on the phone's grading card (Colin, Dec 1
-   2026: "Pages and .doc files are kept for you as downloads too ... you can't comment on those in FullVision";
-   docs/status/word-files.md). The desktop grader's pane in the phone's card: what it is, a plain line that it
+   2026: "Pages and .doc files are kept for you as downloads too ... you can't comment on those in FullVision"). The
+   desktop grader's pane in the phone's card: what it is, a plain line that it
    can't be marked up, and its download. The file is only ever saved to the device, never shown. Never behind a flag: a
    kept file that exists always shows. teacher-mobile/grade-writing.ts puts it on the card where writing would be (html);
    the card's line says what came in ("Sent Dec 1 · Pages File"). */

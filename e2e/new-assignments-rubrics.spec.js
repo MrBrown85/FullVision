@@ -1,5 +1,5 @@
 // The Rubric Bank over the rebuilt Assignments page (features/rubric-bank/), in Demo Mode. It names the lines of
-// docs/plans/assignments-parity.md it covers. What a save moves is features/rubric-bank/tests/saving.test.ts.
+// assignments-parity.md (git tag before-lean) it covers. What a save moves is features/rubric-bank/tests/saving.test.ts.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

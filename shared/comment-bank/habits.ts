@@ -144,19 +144,19 @@ const HABIT_FAMILY_WORDS: Record<string, Record<string, Record<string, string>>>
 /* A habit's phrase in one form (build, does, do) for a kind of class, with
    {his} filled from the pronouns p. */
 export function habitWords(key: string, form: string, family: string, p: CbPronouns | null | undefined) {
-  var h = HABITS.find(function (x) {
+  const h = HABITS.find(function (x) {
     return x.key === key;
   });
-  var fam = (HABIT_FAMILY_WORDS[family] || {})[key];
-  var t = ((fam && fam[form]) || (h && h[form]) || '') as string;
+  const fam = (HABIT_FAMILY_WORDS[family] || {})[key];
+  const t = ((fam && fam[form]) || (h && h[form]) || '') as string;
   return t.replace(/\{his\}/g, (p && p.poss) || 'their');
 }
 
 export function habitSay(key: string, form: string, family: string) {
-  var h = HABITS.find(function (x) {
+  const h = HABITS.find(function (x) {
     return x.key === key;
   });
-  var fam = (HABIT_FAMILY_WORDS[family] || {})[key];
+  const fam = (HABIT_FAMILY_WORDS[family] || {})[key];
   return (fam && fam[form]) || (h && h.say && h.say[form]) || '';
 }
 
@@ -167,9 +167,9 @@ export function habitSay(key: string, form: string, family: string) {
    stuck; blank means blank, and the comment's Not Handed In part already
    says what the record shows). */
 export function effectiveHabits(stored: Record<string, number> | null | undefined) {
-  var out: Record<string, number> = {};
+  const out: Record<string, number> = {};
   HABITS.forEach(function (h) {
-    var v = (stored && Number(stored[h.key])) as number;
+    const v = (stored && Number(stored[h.key])) as number;
     if (v >= 1 && v <= NOT_SEEN) out[h.key] = v;
   });
   return out;
@@ -188,23 +188,23 @@ export function effectiveHabits(stored: Record<string, number> | null | undefine
    With nothing rated, all are empty and there is no habits sentence. */
 export function habitSummary(habits: Record<string, number> | undefined) {
   habits = habits || {};
-  var key = function (h: CbHabit) {
+  const key = function (h: CbHabit) {
     return h.key;
   };
-  var seen = HABITS.filter(function (h) {
+  const seen = HABITS.filter(function (h) {
     return habits[h.key] >= 1 && habits[h.key] < NOT_SEEN;
   });
-  var weak = seen
+  const weak = seen
     .filter(function (h) {
       return habits[h.key] <= 2;
     })
     .sort(function (a, b) {
       return habits[a.key] - habits[b.key] || HABITS.indexOf(a) - HABITS.indexOf(b);
     });
-  var strong = seen.filter(function (h) {
+  const strong = seen.filter(function (h) {
     return habits[h.key] === CONSISTENTLY;
   });
-  var excellent = seen.length > 0 && strong.length === seen.length;
+  const excellent = seen.length > 0 && strong.length === seen.length;
   return {
     excellent: excellent,
     good: seen.length > 0 && !weak.length && !excellent,

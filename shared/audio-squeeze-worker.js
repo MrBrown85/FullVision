@@ -1,5 +1,5 @@
 // @ts-check
-/* The squeeze worker (docs/plans/audio-submissions-plan.md, slice A12; started by shared/audio-squeeze.js, one
+/* The squeeze worker (started by shared/audio-squeeze.ts, one
    worker per job, ended when the job ends so its memory goes with it).
 
    Messages in:

@@ -3,10 +3,10 @@ import { ctxFor } from './fill.ts';
 
 /* A small repeatable random: the same seed gives the same draft. */
 export function _rng(seed: number) {
-  var x = (Number(seed) || 1) >>> 0;
+  let x = (Number(seed) || 1) >>> 0;
   return function () {
     x = (x + 0x6d2b79f5) >>> 0;
-    var t = x;
+    let t = x;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
@@ -14,7 +14,7 @@ export function _rng(seed: number) {
 }
 
 export function seedFor(text: string | null | undefined) {
-  var h = 2166136261;
+  let h = 2166136261;
   String(text || '')
     .split('')
     .forEach(function (ch) {
@@ -122,7 +122,7 @@ export function advises(s: CbSentence | null | undefined) {
 export const PRONOUN_SLOTS: Record<string, number> = { He: 1, he: 1, him: 1, His: 1, his: 1, himself: 1 };
 
 export function slotsOf(s: CbSentence) {
-  var out: string[] = [];
+  const out: string[] = [];
   String(s.text).replace(/\{(\w+)\}/g, function (m, k) {
     if (!PRONOUN_SLOTS[k] && out.indexOf(k) < 0) out.push(k);
     return m;
@@ -140,23 +140,23 @@ export function slotsOf(s: CbSentence) {
 const CLAIM_FACTS: Record<string, string> = { lateWork: 'record.late', notHandedIn: 'notHandedIn' };
 
 export function provenance(s: CbSentence, ctx: CbCtx) {
-  var own = Object.prototype.hasOwnProperty;
+  const own = Object.prototype.hasOwnProperty;
   // The values as the sentence was filled: one skill in {strengths} when
   // two would run past 20 words (ctxFor).
   ctx = ctxFor(s, ctx);
-  var values: CbValues = {};
-  var sources: Record<string, string[]> = {};
-  var factKeys: string[] = [];
-  var add = function (k: string) {
+  const values: CbValues = {};
+  const sources: Record<string, string[]> = {};
+  const factKeys: string[] = [];
+  const add = function (k: string) {
     if (factKeys.indexOf(k) < 0) factKeys.push(k);
   };
   slotsOf(s).forEach(function (k) {
     values[k] = own.call(ctx, k) && (ctx as Slots<CbCtx>)[k] != null ? String((ctx as Slots<CbCtx>)[k]) : '';
-    var fk = ctx._facts && own.call(ctx._facts, k) ? ctx._facts[k] : k === 'name' || k === 'course' ? [] : [k];
+    const fk = ctx._facts && own.call(ctx._facts, k) ? ctx._facts[k] : k === 'name' || k === 'course' ? [] : [k];
     sources[k] = fk.slice();
     fk.forEach(add);
   });
-  var when = s.when || {};
+  const when = s.when || {};
   Object.keys(when).forEach(function (k) {
     values['when.' + k] = when[k];
     // A frame for one skill rests on the next step's competency, or on
@@ -195,7 +195,7 @@ export function provenance(s: CbSentence, ctx: CbCtx) {
 /* The step a bank sentence belongs to: its part and group, first step in
    DRAFT_STEPS order. */
 export function stepOf(s: CbSentence | null | undefined) {
-  var st = DRAFT_STEPS.find(function (x) {
+  const st = DRAFT_STEPS.find(function (x) {
     return !!s && !x.line && x.part === s.part && (x.groups as string[]).indexOf(s.group) >= 0;
   });
   return st ? st.key : null;

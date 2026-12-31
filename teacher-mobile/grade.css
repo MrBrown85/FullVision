@@ -1589,7 +1589,7 @@ button.m-grade-chip:focus-visible {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   /* The paper runs on under the white bar; its last lines scroll up above it
-     (grade-reader.js _keepRoomForBar). */
+     (grade-reader.ts _keepRoomForBar). */
   padding-bottom: calc(var(--m-reader-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 .m-reader-sheet {
@@ -1617,7 +1617,7 @@ button.m-grade-chip:focus-visible {
   background: var(--surface);
   color: var(--text);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
-  /* A sideways swipe is the bar's own: the next criterion (grade-reader.js _swipeBar). */
+  /* A sideways swipe is the bar's own: the next criterion (grade-reader.ts _swipeBar). */
   touch-action: pan-y;
 }
 .m-reader-bar[hidden] {
@@ -2005,7 +2005,7 @@ button.m-grade-chip:focus-visible {
   opacity: 0.6;
 }
 
-/* ── Work Wall on the phone (shared/work-wall.js; the computer keeps
+/* ── Work Wall on the phone (the computer keeps
    shared/work-wall.css). A full-screen view over the tab bar, like Full
    Screen grading: Back at the left, the title centred, the sort as a
    segmented control, one full-width Grade in This Order, the level chips on

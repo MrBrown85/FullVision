@@ -1,5 +1,4 @@
-// A read-only check of what a repeat visit asks the network for
-// (docs/plans/caching-plan.md, option (a)).
+// A read-only check of what a repeat visit asks the network for.
 //
 //   node scripts/check-repeat-visit.mjs                    # https://fullvision.ca
 //   node scripts/check-repeat-visit.mjs http://localhost:8347

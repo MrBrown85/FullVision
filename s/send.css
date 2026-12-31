@@ -1,4 +1,4 @@
-/* Sending work (S5-F2, S5-F3; s/send.js): Check and Send, the camera and
+/* Sending work: Check and Send, the camera and
    file buttons, Sent, Not Sent Yet, One Page Didn't Send, the blurry check,
    and Unsend or Replace over a card. */
 .sp-send {
@@ -517,7 +517,7 @@ label.sp-btn:focus-within {
   color: var(--active, #007aff);
 }
 
-/* A Word file becomes writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js; the board's row
+/* A Word file becomes writing (the board's row
    "Word Files Become Writing", artboards 63 to 67). */
 .sp-send-head .sp-send-title {
   flex: 1;

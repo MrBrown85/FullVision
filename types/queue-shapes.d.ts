@@ -1,5 +1,4 @@
-// Shapes for shared/offline-queue.ts (window.v2Queue, the outbox every write goes through), written so
-// that file passes `tsc --strict`. No running code reads this file.
+// Shapes for the queue of unsent work and its errors (window.v2Queue). Types only: nothing here runs.
 
 /** A server error, or what the queue makes of one. */
 type QueueError = {

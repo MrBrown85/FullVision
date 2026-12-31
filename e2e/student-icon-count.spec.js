@@ -1,6 +1,5 @@
 /**
- * The App Icon Count on the student page (docs/plans/badge-push-plan.md,
- * PR 1), against the built site with the live site's CSP and the
+ * The App Icon Count on the student page, against the built site with the live site's CSP and the
  * student-submit function answered in the test (e2e/student-card-fake.js).
  *
  * In the installed home-screen app (e2e/installed-app.js) Settings has an

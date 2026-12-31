@@ -1,10 +1,10 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-limit.js — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
+/* rec-limit.ts — the teacher's Maximum Length on Record Here (Colin, Dec 2: "Yes, warn only"). A recording never stops
    because of its length. Beside the timer: "Up to 5 min"; in the last 20 seconds "20 seconds left"; past the limit the
    timer turns orange: "You reached 5 min. You can keep going.", then "2 min past 5 min. You can keep going."
 
-   The limit counts what the length card on Your Recording counts (s/rec-home.js): the student's own parts for "Each
+   The limit counts what the length card on Your Recording counts (s/rec-home.ts): the student's own parts for "Each
    Student", everyone's for "In All", plus the parts still going up (until the saved part is in the list), less the part
    being recorded again. The words move
    on RecRecord's own clock (its tick), and a polite live region says the 20-second warning and going over once each.
@@ -15,17 +15,17 @@ import { esc } from '../shared/html.ts';
 
 export const RecLimit = (function () {
   'use strict';
-  var SOON = 20000;
-  var M = () => window.RecordingModel;
+  const SOON = 20000;
+  const M = () => window.RecordingModel;
 
   function of(R: RecScreen) {
-    var rec = R.rec;
+    const rec = R.rec;
     if (!rec || !rec.targetMs) return null;
-    var each = rec.targetPer === 'each';
-    var ups = R.uploads || [];
-    var gone: (string | null)[] = ups.map(u => u.replaces).concat([R.replacing]);
-    var before = M().total(rec.parts.filter(p => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0));
-    var ids: string[] = rec.parts.map(p => p.id);
+    const each = rec.targetPer === 'each';
+    const ups = R.uploads || [];
+    const gone: (string | null)[] = ups.map(u => u.replaces).concat([R.replacing]);
+    let before = M().total(rec.parts.filter(p => (!each || p.by === rec.me) && gone.indexOf(p.id) < 0));
+    const ids: string[] = rec.parts.map(p => p.id);
     ups.forEach(function (u) {
       // Saved and in the list already: counted there, so not twice.
       if (u.partId && ids.indexOf(u.partId) >= 0) return;
@@ -43,9 +43,9 @@ export const RecLimit = (function () {
    **/
   function upTo(limit: number, before: number) {
     if (!before) return 'Up to ' + mins(limit);
-    var s = Math.floor((limit - before) / 1000);
-    var m = Math.floor(s / 60);
-    var sec = s % 60;
+    const s = Math.floor((limit - before) / 1000);
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
     return (m ? m + ' min' : '') + (m && sec ? ' ' : '') + (sec ? sec + ' sec' : '') + ' left';
   }
 
@@ -53,16 +53,16 @@ export const RecLimit = (function () {
    * What the line says with `ms` recorded in this part. Pure.
    **/
   function words(limit: number, before: number, ms: number) {
-    var left = limit - before - ms;
+    const left = limit - before - ms;
     if (left > SOON) return { kind: 'under', text: upTo(limit, before), say: '' };
     if (left > 0) {
-      var s = Math.ceil(left / 1000);
-      var soon = s + (s === 1 ? ' second left' : ' seconds left');
+      const s = Math.ceil(left / 1000);
+      const soon = s + (s === 1 ? ' second left' : ' seconds left');
       return { kind: 'soon', text: soon, say: soon };
     }
-    var over = Math.floor(-left / 60000);
-    var keep = ' You can continue.';
-    var reached = 'You reached ' + mins(limit) + '.' + keep;
+    const over = Math.floor(-left / 60000);
+    const keep = ' You can continue.';
+    const reached = 'You reached ' + mins(limit) + '.' + keep;
     return {
       kind: 'over',
       text: over ? over + ' min past ' + mins(limit) + '.' + keep : reached,
@@ -71,14 +71,14 @@ export const RecLimit = (function () {
   }
 
   function now(R: RecScreen) {
-    var at = R.live && R.live.handle ? R.live.handle.time() : 0;
-    var o = of(R);
+    const at = R.live && R.live.handle ? R.live.handle.time() : 0;
+    const o = of(R);
     return o ? words(o.limit, o.before, at) : null;
   }
 
   /** The line beside the timer and its live region; '' with no limit.*/
   function html(R: RecScreen) {
-    var w = now(R);
+    const w = now(R);
     if (!w) return '';
     return (
       '<p class="sp-rec-limit" data-rlimit data-kind="' +
@@ -91,10 +91,10 @@ export const RecLimit = (function () {
 
   /** Puts the line and the timer's colour where they are now, and says a warning the first time it comes.*/
   function tick(R: RecScreen) {
-    var live = R.live;
-    var got = now(R);
+    const live = R.live;
+    const got = now(R);
     if (!got || !live) return;
-    var w = got;
+    const w = got;
     document.querySelectorAll('[data-rlimit]').forEach(function (n) {
       if (n.textContent !== w.text) n.textContent = w.text;
       if (n.getAttribute('data-kind') !== w.kind) n.setAttribute('data-kind', w.kind);
@@ -102,12 +102,12 @@ export const RecLimit = (function () {
     document.querySelectorAll('[data-rtime]').forEach(function (n) {
       n.classList.toggle('is-over', w.kind === 'over');
     });
-    var said = live.limitSaid || (live.limitSaid = {});
+    const said = live.limitSaid || (live.limitSaid = {});
     if (!w.say || said[w.kind]) return;
     said[w.kind] = true;
     // Past the limit already, the 20-second warning is not said after it.
     if (w.kind === 'over') said.soon = true;
-    var box = document.querySelector('[data-rlimit-say]');
+    const box = document.querySelector('[data-rlimit-say]');
     if (box) box.textContent = w.say;
   }
 

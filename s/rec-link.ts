@@ -1,35 +1,35 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
-/* rec-link.js — Add Link (docs/plans/audio-submissions-plan.md, slice A3;
-   artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
+/* rec-link.ts — Add Link (artboards 10, 27, 51 and 52), only for a piece that allows it. The field, the
    warning that a OneDrive, Google Drive or private YouTube link often opens
    only for the person who made it ("Can Your Teacher Open It?"), "or Upload the
    File Instead", and Send Link, through RecData.sendLink. Only https links
-   (s/rec-link-check.js says why not, in plain words).
+   (s/rec-link-check.ts says why not, in plain words).
 
    `choiceHtml` is the third choice on Send Your Work (types/rec-student.d.ts).
    The screen is a step of the recording screen, `R.step === 'link'`, drawn by
-   s/rec.js asking `html`; a sent link then shows the same Handed In
+   s/rec.ts asking `html`; a sent link then shows the same Handed In
    screen a recording does, with Withdraw. */
 import { esc } from '../shared/html.ts';
 
 import type { StudentPageState } from './student.ts';
 export const RecLink = (function () {
   'use strict';
-  var S: StudentPageState | null = null;
-  var kept: Record<string, string> = {}; // each piece's link as it was withdrawn
-  var WORDS = {
+  let S: StudentPageState | null = null;
+  let kept: Record<string, string> = {}; // each piece's link as it was withdrawn
+  const WORDS = {
     locked: 'This recording is already handed in. Withdraw it to hand in a link.',
     bad_link: window.RecLinkCheck.SAY.bad,
     kind_off: window.RecWords.WORDS.kind_off,
   };
 
-  var known: Record<string, boolean> = {};
-  var asked: Record<string, boolean> = {};
+  const known: Record<string, boolean> = {};
+  const asked: Record<string, boolean> = {};
 
-  /** Does this piece take a link? s/rec.js's list answers when it has been asked; otherwise the list is asked here, once, and the screen is drawn again when it answers.*/
+  /** Does this piece take a link? s/rec.ts's list answers when it has been asked; otherwise the list is asked here,
+   * once, and the screen is drawn again when it answers.*/
   function allowed(aid: string) {
-    var e = window.RecStudent && window.RecStudent.entry ? window.RecStudent.entry(aid) : null;
+    const e = window.RecStudent && window.RecStudent.entry ? window.RecStudent.entry(aid) : null;
     if (e) return !!(e.settings && e.settings.takesLink);
     if (aid in known) return known[aid];
     if (!asked[aid]) {
@@ -37,7 +37,7 @@ export const RecLink = (function () {
       window.RecData.list().then(
         function (rows: RecListRow[]) {
           (rows || []).forEach(r => (known[r.assessmentId] = !!(r.settings && r.settings.takesLink)));
-          var R = S && S.screen === 'rec' && S.rec;
+          const R = S && S.screen === 'rec' && S.rec;
           if (R && R.step === 'home') window.RecStudent.paint('');
           else if (S && S.screen === 'send') StudentPage.paintKeepingCaret(); // a note may be being typed
         },
@@ -48,7 +48,7 @@ export const RecLink = (function () {
   }
 
   /** Add Link, the third choice on Send Your Work (artboard 27). `kinds`: the teacher's ticks, where the page's
-      read carries them (s/send-ways.js): the Link tick says, and the list is not waited on.
+      read carries them (s/send-ways.ts): the Link tick says, and the list is not waited on.
      */
   function choiceHtml(ctx: { aid: string; kinds?: { link?: boolean } }) {
     if (ctx.kinds ? !ctx.kinds.link : !allowed(ctx.aid)) return '';
@@ -81,8 +81,8 @@ export const RecLink = (function () {
 
   /** The screen.*/
   function html(R: RecScreen) {
-    var U = window.RecUi;
-    var I = window.RecIcons;
+    const U = window.RecUi;
+    const I = window.RecIcons;
     if (R.step === 'linkdone') return done(R);
     return (
       U.nav({ back: 'rec-link-back', title: 'Add Link', sub: R.title }) +
@@ -101,8 +101,8 @@ export const RecLink = (function () {
 
   /** The finished screen, for a link.*/
   function done(R: RecScreen) {
-    var U = window.RecUi;
-    var host = '';
+    const U = window.RecUi;
+    let host = '';
     try {
       host = new URL(R.rec.link!.url).hostname;
     } catch (e) {
@@ -147,7 +147,7 @@ export const RecLink = (function () {
 
   /** Send Link.*/
   function send(R: RecScreen) {
-    var r = window.RecLinkCheck.check(R.linkText || '');
+    const r = window.RecLinkCheck.check(R.linkText || '');
     if (!r.ok) {
       R.linkErr = r.say;
       return window.RecStudent.paint('#sp-rec-link');
@@ -173,27 +173,27 @@ export const RecLink = (function () {
     click: function (act: string, el: Element) {
       if (!S || act.indexOf('rec-link-') !== 0) return;
       if (act === 'rec-link-start') {
-        var id = el.getAttribute('data-piece') || '';
+        const id = el.getAttribute('data-piece') || '';
         return window.RecStudent.enter(id, 'send', (R: RecScreen) => open(R, 'send'));
       }
-      var R = S.screen === 'rec' && S.rec;
+      const R = S.screen === 'rec' && S.rec;
       if (!R) return;
       if (act === 'rec-link-open') open(R, 'home');
       else if (act === 'rec-link-back') back(R);
       else if (act === 'rec-link-send') send(R);
     },
     input: function (el: HTMLInputElement) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (!R || R.step !== 'link' || el.id !== 'sp-rec-link') return;
       R.linkText = el.value;
       if (!R.linkErr) return;
       R.linkErr = ''; // typing again takes the old complaint away, in place
       el.removeAttribute('aria-invalid');
-      var msg = document.getElementById('sp-rec-link-err');
+      const msg = document.getElementById('sp-rec-link-err');
       if (msg) msg.remove();
     },
     submit: function (name: string) {
-      var R = S && S.screen === 'rec' && S.rec;
+      const R = S && S.screen === 'rec' && S.rec;
       if (name === 'rec-link' && R) send(R);
     },
     share: function (state) {

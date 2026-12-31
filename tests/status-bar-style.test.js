@@ -1,5 +1,5 @@
 /**
- * The Home Screen apps start below the clock (Colin, Dec 7 2026; docs/decisions/2026-12-07-status-bar-default.md).
+ * The Home Screen apps start below the clock (Colin, Dec 7 2026; docs/decisions/topics/phone-and-iphone-apps.md).
  * With black-translucent the page runs under the clock and iOS 26 lays a blur over its top edge that no page
  * can turn off, so no page may ask for it.
  */

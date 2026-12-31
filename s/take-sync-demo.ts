@@ -1,6 +1,6 @@
 // @ts-check
-/* TakeSyncDemo: Demo Mode's half of TakeSync (docs/plans/audio-submissions-plan.md, "A take is saved to the server as
-   it is recorded"). The "server" is this page's memory: a take's pieces, kept the way the live half's storage and
+/* TakeSyncDemo: Demo Mode's half of TakeSync. The "server" is this page's memory: a take's pieces, kept the way the
+   live half's storage and
    database will keep them, under the same limits and refusal codes, so tests/take-contract.test.js holds both to one
    behaviour. Nothing leaves the page and a reload empties it (Demo Mode keeps nothing across a reload).
    `half` is what TakeSync calls: start, links, put, drop, list, read (every call may reject with an Error whose message
@@ -20,12 +20,12 @@ interface DemoTake {
 }
 
 export const TakeSyncDemo = (function () {
-  var MAX_PIECE = 262144;
-  var MAX_PIECES = 1100;
-  var LINK_MS = 900000;
-  var ELSEWHERE_MS = 60000;
+  const MAX_PIECE = 262144;
+  const MAX_PIECES = 1100;
+  const LINK_MS = 900000;
+  const ELSEWHERE_MS = 60000;
 
-  var db: {
+  const db: {
     takes: Record<string, DemoTake>;
     gone: Record<string, boolean>;
     epoch: number;
@@ -51,7 +51,7 @@ export const TakeSyncDemo = (function () {
    * The take of a student for a piece, if any.
    **/
   function demoTakeOf(student: string, aid: string) {
-    var id = Object.keys(db.takes).filter(function (k) {
+    const id = Object.keys(db.takes).filter(function (k) {
       return db.takes[k].student === student && db.takes[k].aid === aid;
     })[0];
     return id ? db.takes[id] : null;
@@ -59,7 +59,7 @@ export const TakeSyncDemo = (function () {
 
   /** @param t the unbroken run from piece 0 */
   function demoRun(t: DemoTake) {
-    var out = { n: 0, ms: 0 };
+    const out = { n: 0, ms: 0 };
     while (t.pieces[out.n]) {
       out.ms += t.pieces[out.n].ms;
       out.n++;
@@ -68,21 +68,21 @@ export const TakeSyncDemo = (function () {
   }
 
   function demoNeed(take: TakeSyncTake) {
-    var t = db.takes[take.id];
+    const t = db.takes[take.id];
     if (!t) throw new Error('take_gone');
     return t;
   }
 
   function checkLink(link: string, take: TakeSyncTake, seq: number) {
-    var m = /^demo-link:(.+):(\d+):(\d+):(\d+)$/.exec(String(link));
-    var ok = m && m[1] === take.id && Number(m[2]) === seq && Number(m[3]) === db.epoch;
+    const m = /^demo-link:(.+):(\d+):(\d+):(\d+)$/.exec(String(link));
+    const ok = m && m[1] === take.id && Number(m[2]) === seq && Number(m[3]) === db.epoch;
     if (!ok || Date.now() - Number(m && m[4]) > LINK_MS) throw new Error('link_expired');
   }
 
-  var half = {
+  const half = {
     start: async function (take: TakeSyncTake) {
       demoDown();
-      var old = demoTakeOf(take.student || 'demo', take.aid);
+      const old = demoTakeOf(take.student || 'demo', take.aid);
       // A take replaced or deleted never comes back; a carried take never replaces a newer one (as the server).
       if (db.gone[take.id] || (take.carried && old && old.id !== take.id)) throw new Error('take_gone');
       if (old && old.id !== take.id) {
@@ -102,12 +102,12 @@ export const TakeSyncDemo = (function () {
     links: async function (take: TakeSyncTake, from: number, count: number) {
       demoDown();
       db.linkCalls++;
-      var t = demoNeed(take);
+      const t = demoNeed(take);
       if (from >= MAX_PIECES) throw new Error('too_many_pieces');
-      var links: string[] = [];
-      for (var i = 0; i < Math.min(count, MAX_PIECES - from); i++)
+      const links: string[] = [];
+      for (let i = 0; i < Math.min(count, MAX_PIECES - from); i++)
         links.push('demo-link:' + take.id + ':' + (from + i) + ':' + db.epoch + ':' + Date.now());
-      var landed = Object.keys(t.pieces).map(function (s) {
+      const landed = Object.keys(t.pieces).map(function (s) {
         return { seq: Number(s), bytes: t.pieces[s].bytes };
       });
       return { links: links, landed: landed, expiresAt: new Date(Date.now() + LINK_MS).toISOString() };
@@ -123,10 +123,10 @@ export const TakeSyncDemo = (function () {
       demoDown();
       db.puts.push({ seq: seq, keepalive: !!(opts && opts.keepalive), takeId: take.id });
       checkLink(link, take, seq);
-      var t = demoNeed(take);
+      const t = demoNeed(take);
       if (blob.size > MAX_PIECE) throw new Error('piece_too_big');
       if (seq >= MAX_PIECES) throw new Error('too_many_pieces');
-      var had = t.pieces[seq];
+      const had = t.pieces[seq];
       if (had) {
         if (had.bytes === blob.size) return;
         throw new Error('piece_conflict');
@@ -137,7 +137,7 @@ export const TakeSyncDemo = (function () {
     drop: async function (take: TakeSyncTake) {
       demoDown();
       // Only the student's own take, as the server: a drop for another's changes nothing.
-      var mine = db.takes[take.id];
+      const mine = db.takes[take.id];
       if (!mine || mine.student !== (take.student || 'demo')) return;
       db.gone[take.id] = true;
       delete db.takes[take.id];
@@ -148,10 +148,10 @@ export const TakeSyncDemo = (function () {
      */
     list: async function (aid: string, student: string, device: string) {
       demoDown();
-      var t = demoTakeOf(student || 'demo', aid);
-      var r = t && demoRun(t);
+      const t = demoTakeOf(student || 'demo', aid);
+      const r = t && demoRun(t);
       if (!t || !r || !r.n) return null;
-      var last = Math.max.apply(
+      const last = Math.max.apply(
         null,
         Object.keys(t.pieces).map(function (s) {
           return t!.pieces[s].at;
@@ -168,16 +168,16 @@ export const TakeSyncDemo = (function () {
     },
     read: async function (aid: string, student: string) {
       demoDown();
-      var t = demoTakeOf(student || 'demo', aid);
-      var r = t && demoRun(t);
+      const t = demoTakeOf(student || 'demo', aid);
+      const r = t && demoRun(t);
       if (!t || !r || !r.n) return null;
-      var pieces: Blob[] = [];
-      for (var i = 0; i < r.n; i++) pieces.push(t.pieces[i].blob);
+      const pieces: Blob[] = [];
+      for (let i = 0; i < r.n; i++) pieces.push(t.pieces[i].blob);
       return { mime: t.mime, ms: r.ms, pieces: pieces };
     },
   };
 
-  var sim = {
+  const sim = {
     reset: reset,
     network: function (on: boolean) {
       db.online = on;
@@ -190,19 +190,19 @@ export const TakeSyncDemo = (function () {
       return sync.lose();
     },
     secondDevice: function (student: string) {
-      var w = window;
-      var other = 'demo-device-' + Math.random().toString(36).slice(2);
+      const w = window;
+      const other = 'demo-device-' + Math.random().toString(36).slice(2);
       return w.TakeSyncMake({ demo: true, store: w.TakeSyncDevice.memoryStore(), student: student, deviceId: other });
     },
   };
 
-  var server = {
+  const server = {
     /**
      * The piece numbers on the server for a student's take of a piece.
      *
      */
     pieces: function (aid: string, student: string) {
-      var t = demoTakeOf(student || 'demo', aid);
+      const t = demoTakeOf(student || 'demo', aid);
       return t
         ? Object.keys(t.pieces)
             .map(Number)
@@ -216,7 +216,7 @@ export const TakeSyncDemo = (function () {
      *
      */
     blob: function (aid: string, seq: number, student: string) {
-      var t = demoTakeOf(student || 'demo', aid);
+      const t = demoTakeOf(student || 'demo', aid);
       return t && t.pieces[seq] ? t.pieces[seq].blob : null;
     },
     /** How many unfinished takes the server holds for a student (all pieces). */

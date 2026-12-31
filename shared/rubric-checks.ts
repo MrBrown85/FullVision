@@ -1,5 +1,5 @@
 // @ts-check
-/* rubric-checks.js — the level rule for Advanced Rubrics.
+/* rubric-checks.ts — the level rule for Advanced Rubrics.
  *
  * An Advanced Rubric's level cells hold checkboxes as well as a descriptor
  * (criterion.checks: [{ id, level 1..4, label, displayOrder }]; 1..6 on a
@@ -15,7 +15,7 @@
  * picked that level and it stays until they clear it.
  *
  * Pure functions over the criterion and the ticked ids: no data is read or
- * written here. shared/data.js keeps the ticks (getRubricCheckIds,
+ * written here. The data layer keeps the ticks (getRubricCheckIds,
  * setRubricCheck); the scoring UI writes the level it gets back.
  */
 export type RubricCheck = { id: string; level: number | string; label?: string; displayOrder?: number | string };
@@ -26,9 +26,9 @@ export type RubricTicked = Set<string> | string[] | string | null | undefined;
 export const RubricChecks = (function () {
   'use strict';
 
-  // Six-Point rubrics (shared/rubric-scale.js) use levels 5 and 6 as well; a
+  // Six-Point rubrics (shared/rubric-scale.ts) use levels 5 and 6 as well; a
   // four-level rubric has no boxes there, so it never reaches them.
-  var LEVELS = [6, 5, 4, 3, 2, 1];
+  const LEVELS = [6, 5, 4, 3, 2, 1];
 
   function _ids(ticked: RubricTicked): Set<string> {
     if (!ticked) return new Set();
@@ -55,12 +55,12 @@ export const RubricChecks = (function () {
   /* The level the ticked boxes suggest: the highest level whose boxes are all
      ticked, or 0 when no level is complete. */
   function suggestedLevel(criterion: RubricCheckCriterion | null | undefined, ticked: RubricTicked) {
-    var on = _ids(ticked);
-    for (var i = 0; i < LEVELS.length; i++) {
-      var level = LEVELS[i];
-      var boxes = checksAt(criterion, level);
+    const on = _ids(ticked);
+    for (let i = 0; i < LEVELS.length; i++) {
+      const level = LEVELS[i];
+      const boxes = checksAt(criterion, level);
       if (!boxes.length) continue;
-      var all = boxes.every(function (check) {
+      const all = boxes.every(function (check) {
         return on.has(check.id);
       });
       if (all) return level;
@@ -79,18 +79,18 @@ export const RubricChecks = (function () {
     tickedBefore: RubricTicked,
     tickedAfter: RubricTicked,
   ) {
-    var current = Number(currentLevel) || 0;
-    var before = suggestedLevel(criterion, tickedBefore);
-    var after = suggestedLevel(criterion, tickedAfter);
+    const current = Number(currentLevel) || 0;
+    const before = suggestedLevel(criterion, tickedBefore);
+    const after = suggestedLevel(criterion, tickedAfter);
     if (current === 0 || current === before) return after;
     return current;
   }
 
   /* How many of a criterion's boxes are ticked: { ticked, total }. */
   function tickedCount(criterion: RubricCheckCriterion | null | undefined, ticked: RubricTicked) {
-    var on = _ids(ticked);
-    var checks = (criterion && criterion.checks) || [];
-    var n = 0;
+    const on = _ids(ticked);
+    const checks = (criterion && criterion.checks) || [];
+    let n = 0;
     checks.forEach(function (check) {
       if (check && on.has(check.id)) n++;
     });

@@ -150,7 +150,7 @@
 }
 
 /* "Private" on a Concern or Note observation (obsPrivateLabelHtml in
-   shared/constants.js): an outlined pill in the muted text colour. Concern
+   shared/constants.ts): an outlined pill in the muted text colour. Concern
    and Note observations never print or go home. */
 .obs-private {
   display: inline-flex;

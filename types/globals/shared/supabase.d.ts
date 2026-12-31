@@ -25,12 +25,12 @@ declare var signIn: (email: string, password: string) => Promise<FvAuthResult>;
 declare var signInWithGoogle: () => Promise<void>;
 declare var signUp: (email: string, password: string, displayName: string) => Promise<FvAuthResult>;
 
-// The Supabase client's other members (shared/offline-queue.ts, shared/supabase.ts and the data files call them).
+// The Supabase client's other members (shared/supabase.ts calls them).
 interface FvSupabase {
   rpc<N extends RpcName>(name: N, args?: RpcCallArgs<N>): PromiseLike<RpcResult<N>>;
   // Storage buckets: the student-work, handout, bulletin and quiz-picture files. Absent in a build without it.
   storage?: FvStorage;
-  // Realtime: shared/data.ts listens for class changes.
+  // Realtime: a class's changes, as they happen.
   channel(name: string): FvChannel;
   removeChannel(channel: FvChannel): Promise<'ok' | 'timed out' | 'error'> | void;
 }

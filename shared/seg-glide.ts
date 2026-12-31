@@ -1,5 +1,5 @@
 // @ts-check
-/* seg-glide.js — every slider's lit pill glides to its new place.
+/* seg-glide.ts — every slider's lit pill glides to its new place.
 
    A slider is a row of buttons with one lit: the desktop's .seg-btn (the top
    tabs among them), the phone's .m-seg-btn, the Work Wall's .ww-seg-btn, the
@@ -13,13 +13,13 @@
    (.sp-rec-seg-b), the writing and Word tabs (.sp-wr-tab, .sp-wd-tab), a
    questionnaire's one-of-three answers (.sp-seg-btn) and the phone grader's
    row of a student's work (.m-work-tab). The tabs along the
-   bottom of the student's phone glide too, but s/motion.js plays that, in
+   bottom of the student's phone glide too, but s/motion.ts plays that, in
    step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
-   one in 220 ms, the way the top tabs do (router.js), then the real pill is
+   one in 220 ms, the way the top tabs do (router.ts), then the real pill is
    back. Nothing waits on it: the change itself has already happened.
 
-   run(track, from, to) is the glide itself; segSelect (teacher/ui.js) and the
+   run(track, from, to) is the glide itself; segSelect and the
    router call it. Most sliders draw their whole bar again on a click, so a
    watcher here notes the lit pill on each click or key in a slider and, on
    the next frames before they are painted, finds the bar again (the same
@@ -31,9 +31,9 @@ export const SegGlide = (function () {
   /** A track with the pill sliding in it. */
   type GlideTrack = HTMLElement & { _fvGlide?: HTMLElement | null };
 
-  var MS = 220;
+  const MS = 220;
   // The slider buttons, by the class each kind uses.
-  var KINDS = [
+  const KINDS = [
     'seg-btn',
     'm-seg-btn',
     'ww-seg-btn',
@@ -54,10 +54,10 @@ export const SegGlide = (function () {
     'm-work-tab',
   ];
   const SKIP = '.sp-tabs-bottom';
-  var BTN = KINDS.map(function (k) {
+  const BTN = KINDS.map(function (k) {
     return '.' + k;
   }).join(', ');
-  var LIT =
+  const LIT =
     '.active, .is-on, .is-active, .m-seg-active, .tb-seg-active, [aria-selected="true"], [aria-checked="true"], [aria-pressed="true"], [aria-current="page"]';
 
   function motionOK(): boolean {
@@ -78,7 +78,7 @@ export const SegGlide = (function () {
    * The lit button of a slider, or null.
    **/
   function lit(track: Element): HTMLElement | null {
-    var on = _buttons(track).filter(function (b) {
+    const on = _buttons(track).filter(function (b) {
       return b.matches(LIT);
     });
     return on.length === 1 ? on[0] : null;
@@ -88,15 +88,15 @@ export const SegGlide = (function () {
    * The slider a button sits in, or null.
    **/
   function trackOf(el: Element | null | undefined): HTMLElement | null {
-    var btn = el && el.closest ? el.closest(BTN) : null;
-    var track = btn && btn.parentElement;
+    const btn = el && el.closest ? el.closest(BTN) : null;
+    const track = btn && btn.parentElement;
     return track && !track.matches(SKIP) && _buttons(track).length > 1 ? track : null;
   }
 
   /** Puts the real pills back without letting a fade run on them.
    **/
   function _settle(track: HTMLElement) {
-    var btns = _buttons(track);
+    const btns = _buttons(track);
     btns.forEach(function (b) {
       b.style.transition = 'none';
     });
@@ -159,13 +159,13 @@ export const SegGlide = (function () {
    * */
   function run(track: HTMLElement, from: { left: number; width: number }, to: DOMRect, ms?: number) {
     if (!track.animate || !from.width || !to.width || !motionOK()) return;
-    var on = lit(track);
+    const on = lit(track);
     if (!on) return;
-    var t = track as GlideTrack;
+    const t = track as GlideTrack;
     if (t._fvGlide) t._fvGlide.remove();
-    var cs = _litStyle(track, on);
+    const cs = _litStyle(track, on);
     const at = _place(track, track.getBoundingClientRect(), from, to);
-    var glide = document.createElement('span');
+    const glide = document.createElement('span');
     glide.className = 'seg-glide';
     glide.setAttribute('aria-hidden', 'true');
     glide.style.cssText =
@@ -182,19 +182,19 @@ export const SegGlide = (function () {
       ';box-shadow:' +
       cs.boxShadow +
       ';';
-    var placed = getComputedStyle(track).position === 'static';
+    const placed = getComputedStyle(track).position === 'static';
     if (placed) track.style.position = 'relative';
     t._fvGlide = glide;
     track.classList.add('seg-gliding');
     track.appendChild(glide);
-    var done = function () {
+    const done = function () {
       glide.remove();
       if (t._fvGlide !== glide) return;
       t._fvGlide = null;
       if (placed) track.style.position = '';
       _settle(track);
     };
-    var anim = glide.animate(
+    const anim = glide.animate(
       [
         { transform: 'translateX(' + at.fromX + 'px) scaleX(' + from.width / to.width + ')' },
         { transform: 'translateX(' + at.toX + 'px) scaleX(1)' },
@@ -213,7 +213,7 @@ export const SegGlide = (function () {
   /* ── The watcher ───────────────────────────────────────── */
   /** What a click or key in a slider found, until the lit pill is seen again.
    **/
-  var _was: { track: HTMLElement; names: string; at: DOMRect; from: DOMRect; btn: string; tries: number } | null = null;
+  let _was: { track: HTMLElement; names: string; at: DOMRect; from: DOMRect; btn: string; tries: number } | null = null;
 
   function _names(track: Element) {
     return _buttons(track)
@@ -229,15 +229,15 @@ export const SegGlide = (function () {
    **/
   function _find(w: NonNullable<typeof _was>): HTMLElement | null {
     if (w.track.isConnected) return w.track;
-    var same: HTMLElement[] = [];
+    const same: HTMLElement[] = [];
     document.querySelectorAll(w.btn).forEach(function (b) {
-      var track = b.parentElement;
+      const track = b.parentElement;
       if (track && !track.matches(SKIP) && same.indexOf(track) < 0 && lit(track) === b && _names(track) === w.names)
         same.push(track);
     });
     if (same.length < 2) return same[0] || null;
-    var gap = function (t: HTMLElement) {
-      var r = t.getBoundingClientRect();
+    const gap = function (t: HTMLElement) {
+      const r = t.getBoundingClientRect();
       return Math.abs(r.left - w.at.left) + Math.abs(r.top - w.at.top);
     };
     same.sort(function (a, b) {
@@ -247,20 +247,21 @@ export const SegGlide = (function () {
   }
 
   function _check() {
-    var w = _was;
+    const w = _was;
     if (!w) return;
-    var track = _find(w);
-    var on = track && lit(track);
-    var t = track as GlideTrack | null;
+    const track = _find(w);
+    const on = track && lit(track);
+    const t = track as GlideTrack | null;
     if (track && t!._fvGlide) {
       _was = null;
       return;
     }
     if (on && track) {
-      var to = on.getBoundingClientRect();
-      var box = track.getBoundingClientRect();
+      const to = on.getBoundingClientRect();
+      const box = track.getBoundingClientRect();
       // Measured from the bar, so a bar drawn a little to one side still glides true.
-      var moved = Math.abs(to.left - box.left - (w.from.left - w.at.left)) > 1 || Math.abs(to.width - w.from.width) > 1;
+      const moved =
+        Math.abs(to.left - box.left - (w.from.left - w.at.left)) > 1 || Math.abs(to.width - w.from.width) > 1;
       if (moved) {
         _was = null;
         run(track, { left: box.left + (w.from.left - w.at.left), width: w.from.width }, to);
@@ -273,14 +274,14 @@ export const SegGlide = (function () {
   function _note(e: Event) {
     if (!motionOK()) return;
     if (e.type === 'keydown') {
-      var k = (e as KeyboardEvent).key;
+      const k = (e as KeyboardEvent).key;
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' '].indexOf(k) < 0) return;
     }
-    var track = trackOf(e.target as Element | null);
-    var on = track && lit(track);
+    const track = trackOf(e.target as Element | null);
+    const on = track && lit(track);
     if (!track || !on || (track as GlideTrack)._fvGlide) return;
-    var litBtn = on;
-    var btn = KINDS.filter(function (k) {
+    const litBtn = on;
+    const btn = KINDS.filter(function (k) {
       return litBtn.classList.contains(k);
     })[0];
     _was = {
@@ -297,8 +298,8 @@ export const SegGlide = (function () {
   // Looked at on the next frames, before they are painted: after the event's
   // own work, and a bar drawn a frame or two later.
   function _watch() {
-    var w = _was;
-    var frame = function () {
+    const w = _was;
+    const frame = function () {
       if (_was !== w) return;
       _check();
       if (_was === w) requestAnimationFrame(frame);

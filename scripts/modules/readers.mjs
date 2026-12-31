@@ -65,8 +65,8 @@ export function testSets(repo) {
         else if (k.type === 'Literal' && typeof k.value === 'string') note(k.value, rel);
         else worksOut = setsByName = true;
       }
-      // A test's own helper given the global object and a name, as tests/student-page-draw-once.test.js's
-      // spy(globalThis, 'withMissingLeftOut') (`owner[name] = …` inside it): the name counts as set.
+      // A test's own helper given the global object and a name, as in spy(globalThis, 'withMissingLeftOut')
+      // (`owner[name] = …` inside it): the name counts as set.
       if (
         n.type === 'CallExpression' &&
         n.arguments.length >= 2 &&

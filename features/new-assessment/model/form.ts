@@ -156,7 +156,7 @@ export const goneWords = (gone: readonly string[]): string =>
   gone.length ? `No longer in this class, so taken off here: ${gone.join(', ')}.` : '';
 
 /** What stops a save of it. A rubric deleted meanwhile stops it once: the teacher chooses another, or goes on without one
-    (docs/decisions/2026-12-23-new-assessment-form.md). */
+    (docs/decisions/topics/assignments-and-grader.md). */
 export function stopOfForm(form: AssessmentForm): Stop | null {
   const stop = stopOf(form.classId, form.draft, form.editing && form.first);
   if (!stop && isEachHeld(form)) return { at: 'each', words: NOT_LOADED };

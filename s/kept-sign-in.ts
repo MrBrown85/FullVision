@@ -104,7 +104,7 @@ export function dropAnySignIn(): void {
 }
 
 /** What of the students' work on the device a sign-out may wipe, asked once its own sign-in is gone. `state` is the
-    page's state as it was. With nobody signed in, all of it (ruling 138); once somebody has signed in on another tab,
+    page's state as it was. With nobody signed in, all of it; once somebody has signed in on another tab,
     only the student's own; and nothing when that is the same student. Demo Mode takes only its own sample's. */
 export function mayWipe(state: StudentPageState | null | undefined): (enrollment: string) => boolean {
   const next = readStored()?.enrollment;

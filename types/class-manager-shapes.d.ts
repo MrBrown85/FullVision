@@ -250,14 +250,14 @@ interface SvLearningGiven {
   steps: SvLearning['steps'];
 }
 
-/** A student's grades: layer/student-page/student-grades.ts's, or the old data layer's (shared/student-view-today.ts). */
+/** A student's grades: layer/student-page/student-grades.ts's, or the old data layer's. */
 interface SvGrades {
   result: SvResultOf;
   /** Null: their page doesn't show it. */
   learning: SvLearningGiven | null;
 }
 
-/** A rubric row while student-view.js is still filling it in: its boxes and descriptors are set first. */
+/** A rubric row while student-view.ts is still filling it in: its boxes and descriptors are set first. */
 type SvRowBuilt = SvRow & { checks: SvCheck[]; descriptors: string[] };
 
 /** A student's revision request as revisionOf reads it, before revisionView words it for the page. */
@@ -286,7 +286,7 @@ interface SvSkillGroup {
   skills: SvSkillBuilt[];
 }
 
-/** The page the student page holds (s/student-data.ts): the fields student-view.js reads. */
+/** The page the student page holds (s/student-data.ts): the fields student-view.ts reads. */
 interface SvStudentPage {
   course: { id: string };
   student: { id: string };

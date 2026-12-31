@@ -1,11 +1,10 @@
 // @ts-check
 import type { ScanPageFile as WorkPage, ScanSticker, ScanState } from '../types/strict/L0-05';
-/* ── add-work-split-model.js — Split the Scan's model (B2), no DOM ───────
-   The parts of Split the Scan (teacher/add-work-split.js) that hold no HTML
+/* ── add-work-split-model.ts — Split the Scan's model (B2), no DOM ───────
+   The parts of Split the Scan that hold no HTML
    and touch no page: the scan's pages, which are blank, which are kept,
    where the pieces are cut, and the names on them; and the name box's
-   matching. Kept apart from the screen so it is tested on its own
-   (tests/add-work-split.test.js).
+   matching. Kept apart from the screen so it is tested on its own.
 
    AddWorkSplitModel.model(pages, students)   the model (see below).
    AddWorkSplitModel.matches(list, text, used) the name box's students.
@@ -18,7 +17,7 @@ export type ScanGiven = import('../types/strict/L0-05').ScanGiven;
 export const AddWorkSplitModel = (function () {
   'use strict';
 
-  var MAX_PIECE_PAGES = 30;
+  const MAX_PIECE_PAGES = 30;
   // A page is blank when PhotoShrink.sharpness, measured on the page's
   // thumbnail (400 px, JPEG: the JPEG takes the scanner's noise out), is
   // under this. Made-up scans (Nov 17): blank paper with scanner noise, a
@@ -27,7 +26,7 @@ export const AddWorkSplitModel = (function () {
   // copier scans, read for these numbers only: near-blank pages 0 to 2.4,
   // pages of work in the thousands. A faint mark can still be left out; it
   // stays on screen, dimmed, one click from kept.
-  var BLANK_BELOW = 2.6;
+  const BLANK_BELOW = 2.6;
 
   /** @typedef {import('../types/strict/L0-05').ScanPageFile} WorkPage */
   /** @typedef {import('../types/strict/L0-05').ScanSticker} ScanSticker */
@@ -61,15 +60,15 @@ export const AddWorkSplitModel = (function () {
      (`used`: sid → true), then full-name starts, then first names, then last
      names, then the class list's order. [] for empty text. */
   function matches(list: FvStudent[] | undefined, text: unknown, used: Record<string, unknown>) {
-    var t = fold(text);
+    const t = fold(text);
     if (!t) return [];
     used = used || {};
-    var out: { st: FvStudent; how: number; i: number; used: boolean }[] = [];
+    const out: { st: FvStudent; how: number; i: number; used: boolean }[] = [];
     (list || []).forEach(function (st, i) {
-      var names = [_full(st), _first(st), st.firstName, st.lastName]
+      const names = [_full(st), _first(st), st.firstName, st.lastName]
         .concat(String(st.lastName || '').split(/[\s-]+/))
         .map(fold);
-      var how = -1;
+      let how = -1;
       if (names[0].indexOf(t) === 0) how = 0;
       else if (names[1].indexOf(t) === 0 || names[2].indexOf(t) === 0) how = 1;
       else if (
@@ -92,7 +91,7 @@ export const AddWorkSplitModel = (function () {
      listed, when that is a whole number from 1 to 30; otherwise 1. */
   function startPer(kept: number, students: number) {
     if (!students || kept % students) return 1;
-    var n = kept / students;
+    const n = kept / students;
     return n >= 1 && n <= _maxPiece() ? n : 1;
   }
 
@@ -118,16 +117,15 @@ export const AddWorkSplitModel = (function () {
      piece for each student listed: a pile one paper short would otherwise
      give every piece after the gap to the next student down. */
   function model(given: ScanGiven[] | undefined, students: FvStudent[] | undefined) {
-    var pages = (given || []).map(function (g, i) {
+    let pages = (given || []).map(function (g, i) {
       return { no: i + 1, page: g.page, blank: !!g.blank, kept: false, cut: false };
     });
-    var list = (students || []).slice();
+    const list = (students || []).slice();
     /* stickers (B4): page no → what the sticker read on that page says,
-       { sid, why, code, also } (teacher/add-work-split-stickers.js sets
-       them for the pieces' first pages). Kept against the page, as a typed
+       { sid, why, code, also }. Kept against the page, as a typed
        name is. stickersOn: once stickers are being read, an emptied box is
        kept as "no one" so the piece's sticker does not name it again. */
-    var st: ScanState = {
+    const st: ScanState = {
       per: 1,
       leaveOut: true,
       order: 'typed',
@@ -144,10 +142,10 @@ export const AddWorkSplitModel = (function () {
 
     // Runs of pages from one cut to the next: [{ from, to, kept: [index] }].
     function _runs() {
-      var runs: ScanRun[] = [];
+      const runs: ScanRun[] = [];
       pages.forEach(function (p, i) {
         if (i === 0 || p.cut) runs.push({ from: i, to: i, kept: [] });
-        var r = runs[runs.length - 1];
+        const r = runs[runs.length - 1];
         r.to = i + 1;
         if (!out(p)) r.kept.push(i);
       });
@@ -158,23 +156,23 @@ export const AddWorkSplitModel = (function () {
     // before it (the first, the one after); a run over 30 is cut at 30.
     function _tidy() {
       if (pages.length) pages[0].cut = false;
-      for (var guard = 0; guard < pages.length + 2; guard++) {
-        var runs = _runs();
-        var empty = runs.findIndex(function (r) {
+      for (let guard = 0; guard < pages.length + 2; guard++) {
+        const runs = _runs();
+        const empty = runs.findIndex(function (r) {
           return !r.kept.length;
         });
         if (empty < 0 || runs.length < 2) break;
         if (empty > 0) pages[runs[empty].from].cut = false;
         else pages[runs[1].from].cut = false;
       }
-      var max = _maxPiece();
+      const max = _maxPiece();
       _runs().forEach(function (r) {
-        for (var j = max; j < r.kept.length; j += max) pages[r.kept[j]].cut = true;
+        for (let j = max; j < r.kept.length; j += max) pages[r.kept[j]].cut = true;
       });
     }
 
     function _keptAll() {
-      var k: number[] = [];
+      const k: number[] = [];
       pages.forEach(function (p, i) {
         if (!out(p)) k.push(i);
       });
@@ -187,8 +185,8 @@ export const AddWorkSplitModel = (function () {
       pages.forEach(function (p, i) {
         if (i > after) p.cut = false;
       });
-      var k = _keptAll();
-      for (var j = at; j < k.length; j += st.per) if (k[j] > after) pages[k[j]].cut = true;
+      const k = _keptAll();
+      for (let j = at; j < k.length; j += st.per) if (k[j] > after) pages[k[j]].cut = true;
       _tidy();
     }
 
@@ -211,37 +209,37 @@ export const AddWorkSplitModel = (function () {
        names pieces only when there is one piece for each student). */
     function pieces() {
       if (!_keptAll().length) return [];
-      var runs = _runs();
-      var byList = st.order === 'list' && runs.length === list.length;
-      var has = Object.prototype.hasOwnProperty;
-      var typedAt: Record<string, number> = {};
+      const runs = _runs();
+      const byList = st.order === 'list' && runs.length === list.length;
+      const has = Object.prototype.hasOwnProperty;
+      const typedAt: Record<string, number> = {};
       runs.forEach(function (r, at) {
-        var no = pages[r.kept[0]].no;
+        const no = pages[r.kept[0]].no;
         if (has.call(st.pins, no) && st.pins[no]) typedAt[st.pins[no]] = at;
       });
-      var clashFrom: Record<string, number[]> = {};
-      var out2 = runs.map(function (r, at) {
-        var first = pages[r.kept[0]];
-        var pin = has.call(st.pins, first.no) ? st.pins[first.no] : undefined;
-        var sticker = has.call(st.stickers, first.no) ? st.stickers[first.no] : null;
-        var bySticker = false;
-        var clash = -1;
-        var sid = pin;
+      const clashFrom: Record<string, number[]> = {};
+      const out2 = runs.map(function (r, at) {
+        const first = pages[r.kept[0]];
+        const pin = has.call(st.pins, first.no) ? st.pins[first.no] : undefined;
+        const sticker = has.call(st.stickers, first.no) ? st.stickers[first.no] : null;
+        let bySticker = false;
+        let clash = -1;
+        let sid = pin;
         /* A wrong cut: a later page of this piece carries a sticker that is
            not its own student's (`inside`, page no → sid, '?' for one not
            of the class). The piece is not named by its sticker; a typed
            name stays, and the warning shows. */
-        var own = pin || (sticker && sticker.sid) || '';
-        var wrong: { no: number; pos: number; sid: string } | null = null;
-        for (var w = 1; w < r.kept.length && !wrong; w++) {
-          var later = pages[r.kept[w]].no;
-          var whose = has.call(st.inside, later) ? st.inside[later] : '';
+        const own = pin || (sticker && sticker.sid) || '';
+        let wrong: { no: number; pos: number; sid: string } | null = null;
+        for (let w = 1; w < r.kept.length && !wrong; w++) {
+          const later = pages[r.kept[w]].no;
+          const whose = has.call(st.inside, later) ? st.inside[later] : '';
           if (whose && whose !== own) wrong = { no: later, pos: w + 1, sid: whose };
         }
         /* Named by sticker only once every kept page of the piece has been
            read (a later page may show a wrong cut): until then it is
            pending, and has no name. A typed name never waits. */
-        var pending = false;
+        let pending = false;
         if (wrong && pin === undefined && sticker && sticker.sid) sid = '';
         else if (
           pin === undefined &&
@@ -254,7 +252,7 @@ export const AddWorkSplitModel = (function () {
           pending = true;
           sid = '';
         } else if (pin === undefined && sticker && sticker.sid) {
-          var there = typedAt[sticker.sid];
+          const there = typedAt[sticker.sid];
           if (there !== undefined && there !== at) {
             clash = there;
             (clashFrom[there] = clashFrom[there] || []).push(at);
@@ -297,14 +295,14 @@ export const AddWorkSplitModel = (function () {
        for pages 3 to 5 (a blank page 4 left out between them), [[7, 8],
        [21, 21]] once page 21 was moved onto it. */
     function _spans(r: ScanRun) {
-      var spans: { a: number; b: number }[] = [];
-      var prev: (typeof pages)[number] | null = null;
-      for (var i = r.from; i < r.to; i++) {
-        var p = pages[i];
+      const spans: { a: number; b: number }[] = [];
+      let prev: (typeof pages)[number] | null = null;
+      for (let i = r.from; i < r.to; i++) {
+        const p = pages[i];
         if (!prev || p.no !== prev.no + 1) spans.push({ a: 0, b: 0 });
         prev = p;
         if (out(p)) continue;
-        var sp = spans[spans.length - 1];
+        const sp = spans[spans.length - 1];
         if (!sp.a) sp.a = p.no;
         sp.b = p.no;
       }
@@ -318,7 +316,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     function _index(no: number) {
-      for (var i = 0; i < pages.length; i++) if (pages[i].no === no) return i;
+      for (let i = 0; i < pages.length; i++) if (pages[i].no === no) return i;
       return -1;
     }
 
@@ -331,19 +329,19 @@ export const AddWorkSplitModel = (function () {
 
     // Piece `at` takes the next piece's first page; every piece after is cut again.
     function more(at: number) {
-      var ps = pieces();
-      var p = ps[at];
+      const ps = pieces();
+      const p = ps[at];
       if (!p || at >= ps.length - 1 || p.nos.length >= _maxPiece()) return false;
-      var k = _keptAll();
+      const k = _keptAll();
       _recut(p.from, k.indexOf(_index(ps[at + 1].nos[0])) + 1);
       return true;
     }
 
     // Piece `at` gives its last page to the next piece; every piece after is cut again.
     function fewer(at: number) {
-      var p = pieces()[at];
+      const p = pieces()[at];
       if (!p || p.nos.length < 2) return false;
-      var k = _keptAll();
+      const k = _keptAll();
       _recut(p.from, k.indexOf(_index(p.nos[p.nos.length - 1])));
       return true;
     }
@@ -367,28 +365,28 @@ export const AddWorkSplitModel = (function () {
        A piece holds 30 pages at most: a full piece takes none
        ('too_many_pages'). Only a page in a piece moves (not one left out). */
     function move(no: number, toAt: number, pos: number | null) {
-      var ps = pieces();
-      var src = ps.find(function (p) {
+      const ps = pieces();
+      const src = ps.find(function (p) {
         return p.nos.indexOf(no) >= 0;
       });
-      var dst = ps[toAt];
+      const dst = ps[toAt];
       if (!src || !dst) return { ok: false, reason: 'not_found' };
       if (src.at === dst.at) return { ok: false, reason: 'same' };
       if (dst.nos.length >= _maxPiece()) return { ok: false, reason: 'too_many_pages' };
-      var n = dst.nos.length;
+      const n = dst.nos.length;
       pos = pos === undefined || pos === null ? NaN : Math.round(Number(pos));
       pos = isFinite(pos) ? Math.max(1, Math.min(n, pos)) : n;
-      var wasFirst = src.nos[0] === no;
-      var gone = src.nos.length === 1;
-      var i = _index(no);
-      var p = pages[i];
+      const wasFirst = src.nos[0] === no;
+      const gone = src.nos.length === 1;
+      const i = _index(no);
+      const p = pages[i];
       delete st.pins[no];
       pages.splice(i, 1);
       // The piece it left still starts where it did (a cut moves to its next page).
       if (p.cut && i < src.to - 1) pages[i].cut = true;
       if (wasFirst && !gone) st.pins[src.nos[1]] = '';
       p.cut = false;
-      var at = pos < n ? _index(dst.nos[pos]) : _index(dst.nos[n - 1]) + 1;
+      const at = pos < n ? _index(dst.nos[pos]) : _index(dst.nos[n - 1]) + 1;
       pages.splice(at, 0, p);
       _tidy();
       return {
@@ -401,7 +399,7 @@ export const AddWorkSplitModel = (function () {
 
     // A blank page kept, or left out again. Only a blank page is ever left out.
     function keep(no: number, on: unknown) {
-      var i = _index(no);
+      const i = _index(no);
       if (i < 0 || !pages[i].blank) return false;
       pages[i].kept = !!on;
       _tidy();
@@ -419,7 +417,7 @@ export const AddWorkSplitModel = (function () {
 
     // The name on piece `at`, kept against its first page. '' is no one.
     function name(at: number, sid: string | null | undefined) {
-      var p = pieces()[at];
+      const p = pieces()[at];
       if (!p) return false;
       sid = String(sid || '');
       if (!sid && st.order !== 'list' && !st.stickersOn) delete st.pins[p.first];
@@ -428,20 +426,20 @@ export const AddWorkSplitModel = (function () {
     }
 
     function useSticker(at: number) {
-      var p = pieces()[at];
+      const p = pieces()[at];
       if (!p || !p.sticker || !p.sticker.sid) return false;
       delete st.pins[p.first];
       return true;
     }
 
     function page(no: number) {
-      var i = _index(no);
+      const i = _index(no);
       return i < 0 ? null : pages[i];
     }
 
     // A turned page put back in the same place.
     function setPage(no: number, obj: WorkPage) {
-      var p = page(no);
+      const p = page(no);
       if (!p || !obj) return false;
       p.page = obj;
       return true;
@@ -449,11 +447,11 @@ export const AddWorkSplitModel = (function () {
 
     // Students on more than one piece: sid → [piece at, …].
     function twice() {
-      var on: Record<string, number[]> = {};
+      const on: Record<string, number[]> = {};
       pieces().forEach(function (p) {
         if (p.sid) (on[p.sid] = on[p.sid] || []).push(p.at);
       });
-      var out2: Record<string, number[]> = {};
+      const out2: Record<string, number[]> = {};
       Object.keys(on).forEach(function (sid) {
         if (on[sid].length > 1) out2[sid] = on[sid];
       });
@@ -461,11 +459,11 @@ export const AddWorkSplitModel = (function () {
     }
 
     function counts() {
-      var ps = pieces();
-      var named = ps.filter(function (p) {
+      const ps = pieces();
+      const named = ps.filter(function (p) {
         return p.sid;
       }).length;
-      var left = pages.filter(out).length;
+      const left = pages.filter(out).length;
       return {
         pages: pages.length,
         blank: pages.filter(function (p) {
@@ -481,7 +479,7 @@ export const AddWorkSplitModel = (function () {
     }
 
     function canMatch() {
-      var c = counts();
+      const c = counts();
       return c.named > 0 && !c.twice;
     }
 
@@ -490,16 +488,16 @@ export const AddWorkSplitModel = (function () {
        pages between those pieces (blank backs left out) go with them. */
     function take() {
       if (!canMatch()) return [];
-      var ps = pieces();
-      var gone: Record<number, boolean> = {};
-      var handed: { sid: string; from: string; pages: WorkPage[] }[] = [];
+      const ps = pieces();
+      const gone: Record<number, boolean> = {};
+      const handed: { sid: string; from: string; pages: WorkPage[] }[] = [];
       ps.forEach(function (p) {
         if (!p.sid) return;
         handed.push({
           sid: p.sid,
           from: 'Scan, ' + pagesText(p.spans, false),
           pages: p.nos.map(function (no, i) {
-            var copy = Object.assign({}, (page(no) as NonNullable<ReturnType<typeof page>>).page);
+            const copy = Object.assign({}, (page(no) as NonNullable<ReturnType<typeof page>>).page);
             copy.name = 'page-' + (i + 1) + '.jpg';
             copy.page = i + 1;
             copy.pages = p.nos.length;
@@ -523,27 +521,27 @@ export const AddWorkSplitModel = (function () {
 
     // "56 pages make 28 pieces of 2."
     function line() {
-      var ps = pieces();
-      var c = counts();
+      const ps = pieces();
+      const c = counts();
       if (!ps.length) return c.pages ? 'Every page is left out.' : '';
-      var sizes: Record<number, number> = {};
+      const sizes: Record<number, number> = {};
       ps.forEach(function (p) {
         sizes[p.nos.length] = (sizes[p.nos.length] || 0) + 1;
       });
-      var keys = Object.keys(sizes)
+      const keys = Object.keys(sizes)
         .map(Number)
         .sort(function (a, b) {
           return sizes[b] - sizes[a] || a - b;
         });
-      var pageWord = c.kept === 1 ? ' page makes ' : ' pages make ';
-      var pieceWord = function (n: number) {
+      const pageWord = c.kept === 1 ? ' page makes ' : ' pages make ';
+      const pieceWord = function (n: number) {
         return n === 1 ? ' piece' : ' pieces';
       };
       if (keys.length === 1) return c.kept + pageWord + ps.length + pieceWord(ps.length) + ' of ' + keys[0] + '.';
-      var parts = keys.map(function (k) {
+      const parts = keys.map(function (k) {
         return sizes[k] + ' of ' + k;
       });
-      var last = parts.pop();
+      const last = parts.pop();
       return (
         c.kept +
         pageWord +
@@ -597,9 +595,9 @@ export const AddWorkSplitModel = (function () {
   /* "Pages 3–5", "Page 12", "Pages 7–8, 21" from a piece's spans; small
      letters when `cap` is false. */
   function pagesText(spans: number[][] | null | undefined, cap?: boolean) {
-    var list = spans || [];
-    var one = list.length === 1 && list[0][0] === list[0][1];
-    var word = (cap === false ? 'p' : 'P') + (one ? 'age ' : 'ages ');
+    const list = spans || [];
+    const one = list.length === 1 && list[0][0] === list[0][1];
+    const word = (cap === false ? 'p' : 'P') + (one ? 'age ' : 'ages ');
     return (
       word +
       list

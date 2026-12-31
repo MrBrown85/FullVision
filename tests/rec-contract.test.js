@@ -1,7 +1,7 @@
 /**
  * The seams' contract (tests/helpers/rec-contract.js), run against the Demo halves: every field and refusal code
  * the recording and group screens read, as RecData, RecordingData, TeamData and TeamRequests answer them in Demo
- * Mode. And the seam's own work for a live half (s/rec-shape.ts, shared/data-recordings-shape.ts): a live answer
+ * Mode. And the seam's own work for a live half (s/rec-shape.ts): a live answer
  * missing fields still reaches the screens whole, a server's code reaches them by the seam's name with a sentence
  * of its own, a part made on the page ('<id>~2') never reaches the server, and a comment save that fails is held
  * and tried again.

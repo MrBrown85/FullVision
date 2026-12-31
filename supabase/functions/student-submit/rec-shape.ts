@@ -1,5 +1,6 @@
 // The shapes of the recording routes (recording-routes.ts): each request read and checked before the database is
-// asked, and each answer rebuilt field by field from the keys migrations/2026120102_audio_routes.sql sends, so a key
+// asked, and each answer rebuilt field by field from the keys 2026120102_audio_routes.sql (git tag before-lean)
+// sends, so a key
 // the SQL adds is not passed on until it is named here. The database holds the rules again; a request it would
 // refuse as a wrong shape (22023) is refused here first, as bad_request.
 //

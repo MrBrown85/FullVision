@@ -1,6 +1,6 @@
 // @ts-check
-/* writing-symbols.js — Write in FullVision's Highlight, Superscript, Subscript and Symbols (W1 of
-   docs/plans/audio-submissions-plan.md; artboard 74). Behind the build flag writingMarks: with it off, the
+/* writing-symbols.ts — Write in FullVision's Highlight, Superscript, Subscript and Symbols (artboard 74). Behind the
+   build flag writingMarks: with it off, the
    toolbar is drawn exactly as before (withPanels and toolsHtml give nothing new).
 
    The four buttons sit in the toolbar after the headings. Highlight opens a row of four colours and No
@@ -25,16 +25,16 @@ interface WsSaved {
 
 export const WritingSymbols = (function () {
   'use strict';
-  var MR = window.WritingMarkRule;
-  var RECENT_KEY = 'fv-writing-recent-symbols';
-  var RECENT_MAX = 16;
-  var TABS = [
+  const MR = window.WritingMarkRule;
+  const RECENT_KEY = 'fv-writing-recent-symbols';
+  const RECENT_MAX = 16;
+  const TABS = [
     ['math', 'Math'],
     ['greek', 'Greek'],
     ['arrows', 'Arrows'],
     ['recent', 'Recent'],
   ];
-  var KEYS: Record<string, string[][]> = {
+  const KEYS: Record<string, string[][]> = {
     math: [
       ['×', 'Times'],
       ['÷', 'Divided By'],
@@ -106,7 +106,7 @@ export const WritingSymbols = (function () {
       ['↦', 'Maps To'],
     ],
   };
-  var ICONS = {
+  const ICONS = {
     hl: '<path d="M14.5 4.5l5 5L10 19H5v-5z"/><path d="M12 7l5 5"/><path d="M3 21h18"/>',
     sup: '<path d="M3.5 9l8 10M11.5 9l-8 10"/><path d="M15 5.5a2 2 0 1 1 3.3 1.5L15 10.5h4.5"/>',
     sub: '<path d="M3.5 5l8 10M11.5 5l-8 10"/><path d="M15 14.5a2 2 0 1 1 3.3 1.5L15 19.5h4.5"/>',
@@ -114,11 +114,11 @@ export const WritingSymbols = (function () {
     none: '<circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/>',
   };
 
-  var open = ''; // '' | 'hl' | 'sym'
-  var tab = 'math';
-  var S: StudentPageState | null = null;
-  var root: HTMLElement | null = null;
-  var saved: WsSaved | null = null; // the page's last selection, as two {line, offset} points
+  let open = ''; // '' | 'hl' | 'sym'
+  let tab = 'math';
+  let S: StudentPageState | null = null;
+  let root: HTMLElement | null = null;
+  let saved: WsSaved | null = null; // the page's last selection, as two {line, offset} points
 
   function on() {
     return MR.on();
@@ -142,7 +142,7 @@ export const WritingSymbols = (function () {
     );
   }
 
-  /** The four buttons, put in the toolbar after the headings by writing-view.js; '' with the flag off. */
+  /** The four buttons, put in the toolbar after the headings by writing-view.ts; '' with the flag off. */
   function toolsHtml() {
     if (!on()) return '';
     return (
@@ -189,7 +189,7 @@ export const WritingSymbols = (function () {
 
   /** The symbols of a tab, each a button with its name.*/
   function keysHtml(t: string) {
-    var list = t === 'recent' ? recent() : KEYS[t] || [];
+    const list = t === 'recent' ? recent() : KEYS[t] || [];
     if (!list.length) return '<p class="sp-wr-sym-none">No Recent Symbols</p>';
     return list
       .map(function (k) {
@@ -215,7 +215,7 @@ export const WritingSymbols = (function () {
       (open === 'sym' ? '' : ' hidden') +
       '><div class="sp-wr-tabs" role="tablist" aria-label="Kinds of Symbols">' +
       TABS.map(function (t) {
-        var sel = t[0] === tab;
+        const sel = t[0] === tab;
         return (
           '<button type="button" class="sp-wr-tab" role="tab" id="sp-wr-tab-' +
           t[0] +
@@ -253,13 +253,13 @@ export const WritingSymbols = (function () {
   /* ── Recent, on this device ──────────────────────────────────── */
 
   function recent(): string[][] {
-    var names: Record<string, string> = {};
+    const names: Record<string, string> = {};
     Object.keys(KEYS).forEach(function (t) {
       KEYS[t].forEach(function (k) {
         names[k[0]] = k[1];
       });
     });
-    var got = [];
+    let got = [];
     try {
       got = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
     } catch (e) {
@@ -276,7 +276,7 @@ export const WritingSymbols = (function () {
   }
 
   function remember(c: string) {
-    var list = recent()
+    const list = recent()
       .map(function (k) {
         return k[0];
       })
@@ -318,7 +318,7 @@ export const WritingSymbols = (function () {
       if ('saved' in o) saved = o.saved as typeof saved;
     },
     say: function (words: string) {
-      var el = root && root.querySelector('.sp-wr-say');
+      const el = root && root.querySelector('.sp-wr-say');
       if (!el || !words) return;
       el.textContent = '';
       window.setTimeout(function () {

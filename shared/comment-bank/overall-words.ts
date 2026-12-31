@@ -8,11 +8,11 @@ import { tenths, word } from './words.ts';
    compare; challenge when any competency is Developing or Emerging now;
    strong when one is Extending or more rose than fell; else steady. */
 export function pictureOf(comps: CbComp[]) {
-  var withLevels = comps.filter(function (c) {
+  const withLevels = comps.filter(function (c) {
     return c.start > 0 && c.now > 0;
   });
   if (!withLevels.length) return 'early';
-  var nowWords = withLevels.map(function (c) {
+  const nowWords = withLevels.map(function (c) {
     return word(c.now);
   });
   if (
@@ -21,10 +21,10 @@ export function pictureOf(comps: CbComp[]) {
     })
   )
     return 'challenge';
-  var rises = withLevels.filter(function (c) {
+  const rises = withLevels.filter(function (c) {
     return tenths(c.now) > tenths(c.start);
   }).length;
-  var drops = withLevels.filter(function (c) {
+  const drops = withLevels.filter(function (c) {
     return tenths(c.now) < tenths(c.start);
   }).length;
   return nowWords.indexOf('Extending') >= 0 || rises > drops ? 'strong' : 'steady';

@@ -54,8 +54,8 @@ describe('Content-Security-Policy', () => {
     expect(directives['frame-ancestors']).toBe("'none'");
   });
 
-  /* Recordings play object URLs the page fetched itself (shared/audio-player.ts;
-     docs/plans/audio-submissions-plan.md): media from 'self' and blob:, nothing else. */
+  /* Recordings play object URLs the page fetched itself (shared/audio-player.ts): media from 'self' and blob:,
+     nothing else. */
   it("lets pages play media only from 'self', blob: and the Help videos' own site, and the Student Page not that", async () => {
     const d = directivesOf(await cspFor('<html></html>'));
     expect(d['media-src']).toBe("'self' blob: https://fullvision-help-video.netlify.app");

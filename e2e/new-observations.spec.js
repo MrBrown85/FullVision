@@ -1,5 +1,5 @@
 // The rebuilt Observations page (features/observations/), what it lists and adding to it. Each test names the lines of
-// docs/plans/observations-bulletins-parity.md it holds. The box itself is new-add-observation.spec.js.
+// observations-bulletins-parity.md (git tag before-lean) it holds. The box itself is new-add-observation.spec.js.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';

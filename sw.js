@@ -75,10 +75,10 @@ const PRECACHE_URLS = [
   '/vendor/sentry/bundle.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
-  // The Word converter's library, fetched the first time a Word file is chosen (docs/status/word-files.md), so one
+  // The Word converter's library, fetched the first time a Word file is chosen, so one
   // chosen offline still becomes writing.
   '/vendor/mammoth/mammoth.browser.min.js',
-  // The class's Excel export needs its library (shared/export-all.ts).
+  // The class's Excel export needs its library.
   '/vendor/exceljs.min.js',
   '/vendor/qrcode.js',
   // Sticker sheets (B4): jsQR and the worker that reads with it, fetched only when a scan is read.
@@ -334,7 +334,7 @@ function cacheIfGood(request, response) {
   }
 }
 
-// ── The saved copy first, with a guard (docs/plans/caching-plan.md, (a)) ──
+// ── The saved copy first, with a guard ──
 //
 // A file this release's install saved is answered from that copy without
 // asking the network, but only for a page known to belong to this release.
@@ -595,7 +595,7 @@ self.addEventListener('message', event => {
   }
 });
 
-// ── The App Icon Count: push (docs/plans/badge-push-plan.md) ──
+// ── The App Icon Count: push ──
 // Teachers only (Colin, Nov 30): a student's icon number is set when they
 // open their page, and the student page has no worker.
 //
@@ -661,8 +661,7 @@ pushScope.addEventListener('notificationclick', (/** @type {any} */ event) => {
 
 // The browser replaced or ended this device's subscription (it expired, or
 // the push service rotated it): subscribe again with the same server key. The
-// server is told the next time the app opens (shared/app-badge-teacher.ts
-// connect), and the old address is deleted when the push service refuses it.
+// server is told the next time the app opens, and the old address is deleted when the push service refuses it.
 async function resubscribe(event) {
   const old = event.oldSubscription;
   const key = old && old.options ? old.options.applicationServerKey : null;

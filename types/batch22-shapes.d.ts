@@ -1,6 +1,5 @@
-// Shapes for the strict-typing batch 22: teacher-mobile/sweep.ts, split-scan.js, add-work.js,
-// teacher/add-work-tray.ts, gradebook-chrome.js, dash-student-cards.js, grader-view.js,
-// s/assignments.ts, s/reflect.ts and shared/obs-card.ts.
+// Shapes for teacher-mobile/sweep.ts, split-scan.ts and add-work.ts, s/assignments.ts and s/reflect.ts. Types only:
+// nothing here runs.
 
 /** Options for MSweep.refresh. */
 interface SweepRefreshOpts {
@@ -15,14 +14,6 @@ interface SweepRenderOpts {
 
 /** A set of student ids, true for each member. */
 type SweepIdMap = Record<string, boolean>;
-
-/* ── Waiting for a Student tray (teacher/add-work-tray.ts) ── */
-
-/* ── The Gradebook grid's chrome (teacher/gradebook-chrome.ts) ── */
-
-/* ── Dashboard student cards (teacher/dash-student-cards.ts) ── */
-
-/* ── The grader's work pane (teacher/grader-view.ts) ── */
 
 /* ── The Assignments screen of the student page (s/assignments.ts) ── */
 

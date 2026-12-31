@@ -1,5 +1,5 @@
 /**
- * The pure sums of squeezing a recording (docs/plans/audio-submissions-plan.md, slice A12): WAV and AIFF headers,
+ * The pure sums of squeezing a recording: WAV and AIFF headers,
  * odd ones included; every sample size; the slices a file is read in; downmixing; 20 ms frames (the rate change is
  * tests/audio-squeeze-resample.test.js);
  * the bars; the memory a whole-file decode needs; and the rule that a bigger result keeps the original.

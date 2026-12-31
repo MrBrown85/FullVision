@@ -1,5 +1,5 @@
 // @ts-check
-/* grade-audio-player.js — the one recording the phone is playing (docs/plans/audio-submissions-plan.md, slice A8).
+/* grade-audio-player.ts — the one recording the phone is playing.
    The sound itself is the door's player (data-api/recordingPlayer.ts: the kept ranges of several files as one
    timeline, speed with the pitch kept, the lock screen's controls, each file fetched when it is needed). This file
    opens one recording for the card on screen, remembers where it is and what is playing, tells the card when that
@@ -27,9 +27,9 @@ interface GaCurrent {
 export const MGradeAudioPlayer = (function () {
   'use strict';
 
-  var M = window.MGradeAudioModel;
-  var cur: GaCurrent | null = null;
-  var listeners: Array<() => void> = [];
+  const M = window.MGradeAudioModel;
+  let cur: GaCurrent | null = null;
+  const listeners: Array<() => void> = [];
 
   function keyOf(cid: string, aid: string, sid: string) {
     return cid + '|' + aid + '|' + sid;
@@ -67,7 +67,7 @@ export const MGradeAudioPlayer = (function () {
 
   /** The lock screen's next button goes to the next part (artboard 13); AudioPlayer's own are play, pause and back 10 s. */
   function nextPartKey() {
-    var ms = navigator.mediaSession;
+    const ms = navigator.mediaSession;
     if (!ms || !ms.setActionHandler) return;
     try {
       ms.setActionHandler('nexttrack', nextPart);
@@ -78,7 +78,7 @@ export const MGradeAudioPlayer = (function () {
 
   function nextPart() {
     if (!cur) return;
-    var next = cur.rec.parts[cur.part + 1];
+    const next = cur.rec.parts[cur.part + 1];
     if (next) seekNow(RecordingModel.offsetOf(cur.rec.parts, next.id));
   }
 
@@ -92,8 +92,8 @@ export const MGradeAudioPlayer = (function () {
     if (!cur) return;
     cur.time = ms;
     cur.playing = cur.p.isPlaying();
-    var loc = RecordingModel.locate(cur.rec.parts, ms);
-    var part = loc ? loc.index : -1;
+    const loc = RecordingModel.locate(cur.rec.parts, ms);
+    const part = loc ? loc.index : -1;
     if (part !== cur.part) {
       cur.part = part;
       titles();
@@ -104,10 +104,10 @@ export const MGradeAudioPlayer = (function () {
   /** Let go of the player and its files. */
   function release() {
     if (!cur) return;
-    var c = cur;
+    const c = cur;
     cur = null;
     try {
-      var ms = navigator.mediaSession;
+      const ms = navigator.mediaSession;
       if (ms && ms.setActionHandler) ms.setActionHandler('nexttrack', null);
     } catch (e) {
       /* nothing to clear */
@@ -128,10 +128,10 @@ export const MGradeAudioPlayer = (function () {
    * Open a recording for playing (or find it open already). `meta`: { student, piece }. Null when it is gone.
    **/
   function open(cell: Cell, rec: GaRec, meta: { student: string; piece: string }) {
-    var key = keyOf(cell.classId, cell.assessmentId, cell.studentId);
+    const key = keyOf(cell.classId, cell.assessmentId, cell.studentId);
     if (cur && cur.key === key) return cur;
     release();
-    var p = openPlayer(cell, false, {
+    const p = openPlayer(cell, false, {
       onTime: onTime,
       onEnd: function () {
         if (cur) cur.playing = false;
@@ -140,7 +140,7 @@ export const MGradeAudioPlayer = (function () {
       onFail: failed,
     });
     if (!p) return null;
-    var total = RecordingModel.total(rec.parts);
+    const total = RecordingModel.total(rec.parts);
     cur = { key: key, rec: rec, p: p, total: total, time: 0, rate: 1, playing: false, part: 0, meta: meta };
     titles();
     return cur;

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* The student's group card (S12-F1), in Demo Mode with a piece sent as One
+/* The student's group card, in Demo Mode with a piece sent as One
    per Group (#demo-card-group), against the built site with the live
    site's CSP: counts only, and Add a Page opens Check and Send. Nothing
    leaves the browser. */

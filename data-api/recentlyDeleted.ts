@@ -1,5 +1,5 @@
 // Deleting an assessment into the class's Recently Deleted, and putting it back with every score, comment, hand-in and
-// linked observation it had (docs/decisions/2026-12-17-recently-deleted.md).
+// linked observation it had (docs/decisions/topics/data-and-saving.md).
 import { remember } from './undo.ts';
 import { may } from './access.ts';
 import { kept } from './changes.ts';

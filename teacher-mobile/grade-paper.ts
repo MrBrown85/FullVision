@@ -17,11 +17,11 @@ const MC = window.MComponents;
 export function openPaperCriterion(cid: string, sid: string, aid: string, idx: number) {
   Grading._paperOpen[sid + ':' + aid] = true;
   _refreshCard(cid, sid, aid);
-  var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
-  var group = card && card.querySelectorAll('.m-crit-group')[idx];
+  const card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
+  const group = card && card.querySelectorAll('.m-crit-group')[idx];
   if (group && group.scrollIntoView) group.scrollIntoView({ block: 'nearest' });
 }
-/* ── Grade From Paper: Set Logan To (S7-F3 follow-up) ──────────
+/* ── Grade From Paper: Set Logan To ──────────
        The not-in card's Set Logan To opens a sheet of the four levels, in
        the class's order. A level sets every criterion (or competency) the
        student has no level for and records the work as handed in on paper:
@@ -37,14 +37,14 @@ function _onScreen(cid: string, aid: string, sid: string) {
 }
 // html-safe: the name and title go through MC.esc; ids are ours; levels are numbers
 export function openSetTo(cid: string, aid: string, sid: string) {
-  var a = pieceAt(cid, aid);
-  var st = studentAt(cid, sid);
+  const a = pieceAt(cid, aid);
+  const st = studentAt(cid, sid);
   if (!a || !st || !MGradePhotos.takes(cid, a)) return;
   // None on work that is Missing or Excused.
-  var cell = cellOf(cid, sid, aid);
-  var levels = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId);
+  const cell = cellOf(cid, sid, aid);
+  const levels = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId);
   if (!levels.length || !_onScreen(cid, aid, sid)) return;
-  var title = 'Set ' + firstNameOf(st) + ' To';
+  const title = 'Set ' + firstNameOf(st) + ' To';
   MC.presentSheet(
     '<div class="m-tg-menu m-setto-menu" role="dialog" aria-label="' +
       MC.esc(title) +
@@ -79,9 +79,9 @@ export function openSetTo(cid: string, aid: string, sid: string) {
 }
 /* Calls `then` once the work is down as handed in: at once, or when the paper mark is kept. */
 function _onceIn(cell: Cell, then: () => void) {
-  var isIn = () => !!readCellWaiting(cell.classId, cell.studentId, cell.assessmentId).cameIn;
+  const isIn = () => !!readCellWaiting(cell.classId, cell.studentId, cell.assessmentId).cameIn;
   if (isIn()) return then();
-  var stop = onChange(function () {
+  const stop = onChange(function () {
     if (!isIn()) return;
     stop();
     then();
@@ -91,17 +91,17 @@ export function setToFromPaper(cid: string, aid: string, sid: string, level: num
   MC.dismissSheet();
   // The grader moved on (another piece, another screen) while the sheet was up.
   if (!_onScreen(cid, aid, sid)) return null;
-  var cell = cellOf(cid, sid, aid);
-  var before = lastChange(cell.classId);
-  var name = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId).find(one => one.level === level)?.name;
-  var draw = function () {
+  const cell = cellOf(cid, sid, aid);
+  const before = lastChange(cell.classId);
+  const name = readPaperLevels(cell.classId, cell.studentId, cell.assessmentId).find(one => one.level === level)?.name;
+  const draw = function () {
     if (!_onScreen(cid, aid, sid)) return;
     _refreshCard(cid, sid, aid);
     _updateGraded(cid, aid, sid);
     _syncReturnBar();
   };
-  var done = setFromPaper(cell, level as LevelNumber);
-  var change = lastChange(cell.classId);
+  const done = setFromPaper(cell, level as LevelNumber);
+  const change = lastChange(cell.classId);
   draw();
   // Once the paper mark is kept, the card says Handed in on paper.
   _onceIn(cell, function () {

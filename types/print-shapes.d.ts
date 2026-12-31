@@ -1,5 +1,5 @@
 // Shapes for the print and report files (shared/grade-report.ts, rubric-print.js, grades-print.js,
-// report-sheets.js), written so those files pass `tsc --strict`. Students, assessments, sections and
+// report-sheets.ts), written so those files pass `tsc --strict`. Students, assessments, sections and
 // tags are the shapes in data-shapes.d.ts. These are what the print files pass between their own
 // functions. No running code reads this file.
 
@@ -46,7 +46,3 @@ interface GradeReportListOpts extends Partial<GradeReportChoices> {
   word?: boolean;
   percent?: boolean;
 }
-
-// ── teacher/rubric-print.ts ──────────────────────────────────
-
-// ── teacher/grades-print.ts ──────────────────────────────────

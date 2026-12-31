@@ -1,12 +1,11 @@
 // @ts-check
-/* The teacher's feedback beyond the grade, on the student's page (S9-F3:
-   View Work, with Show Marks; the artboard's "Student: Returned Photo
+/* The teacher's feedback beyond the grade, on the student's page (View Work, with Show Marks; the artboard's
+   "Student: Returned Photo
    With Marks" and the View Work row on Your Feedback).
 
    Demo Mode only, at #demo-card-send (the sample class with Send Work on;
    #demo-card keeps it off, as every class starts). Nothing is asked of the
-   server: Batch C (migrations/local-test/batch-c-contract.md on
-   batch-c-markup-reflect-revise, PR 1043) is built but not reviewed or
+   server: Batch C is built but not reviewed or
    applied, and the routes that will call it are not built. Here Demo Mode
    answers as its functions are written to, each reply's shape made in one
    function below so the wiring PR changes one place:
@@ -24,12 +23,12 @@
    (Students See Your Mark Up off), never returned, or with Missing or
    Excused on it.
 
-   A real student's page (S9-W1, S10-W1) asks the server's routes in their
+   A real student's page asks the server's routes in their
    place (see "A real card" below): `feedback` once the class's work is in
    and it takes work, `markup` and `file-links` for View Work, `reflect`,
    `reply` and `answer-seen`; `feedback`'s revisions with their pages
-   through `file-links` (S11-W1); `group-work` once `feedback` has answered
-   and `group-links` for a group piece's pages (S12-W1). Everything it
+   through `file-links`; `group-work` once `feedback` has answered
+   and `group-links` for a group piece's pages. Everything it
    keeps is on the page's state, so it ends with the session, and every
    request names its own student
    (StudentPage.askClass refuses one made for someone else).
@@ -39,15 +38,16 @@
    class, and View Work must still be open on the same piece, for the
    same student, from the same ask. */
 import { FbRubric } from './fb-rubric.ts';
+import { fetchPicture } from '../shared/page-helpers.ts';
 
 (function () {
   'use strict';
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var S = null as unknown as StudentPageState; // the page's state (student.js); set by share() before any use
-  var asked = 0; // each fetch of a piece's pages, so an older answer never draws over a newer one
-  var answerFn = null as
+  let S: StudentPageState; // the page's state (student.js); set by share() before any use
+  let asked = 0; // each fetch of a piece's pages, so an older answer never draws over a newer one
+  let answerFn = null as
     ((route: string, body: FbBody | undefined | null) => StudentRouteReply | Promise<StudentRouteReply>) | null; // tests answer the routes themselves, to hold or fail them
 
   /* ── Demo Mode's sample: Cece's pages and the marks on them ────
@@ -59,10 +59,10 @@ import { FbRubric } from './fb-rubric.ts';
      Ms. Rivera (Add Work for the Class): two pages, no marks. The Disease
      Research Poster is a draft never returned: its marks are the teacher's
      only. `by` is who handed the pages in; `handedIn` puts a piece's pages
-     in the `work` reply (s/send.js), as the server counts a returned
+     in the `work` reply (s/send.ts), as the server counts a returned
      piece's work (DECISIONS, "View Work from My Learning (2026-11-18)"). */
-  var SAMPLE = '../assets/sample-work/';
-  var LAB_GIVEN = {
+  const SAMPLE = '../assets/sample-work/';
+  const LAB_GIVEN = {
     v: 1,
     marks: [
       { id: 'm1', type: 'tick', x: 0.08, y: 0.25, color: 'green' },
@@ -93,7 +93,7 @@ import { FbRubric } from './fb-rubric.ts';
     ],
   };
   function labWorking() {
-    var marks = LAB_GIVEN.marks.filter(function (m) {
+    const marks = LAB_GIVEN.marks.filter(function (m) {
       return m.id !== 'm5';
     });
     return {
@@ -101,7 +101,7 @@ import { FbRubric } from './fb-rubric.ts';
       marks: marks.concat([{ id: 'm7', type: 'note', x: 0.8, y: 0.09, text: 'Add the date you did the lab.' }]),
     };
   }
-  var DEMO_MARKUP: Record<string, FbSample> = {
+  const DEMO_MARKUP: Record<string, FbSample> = {
     'demo-lab': {
       see: true,
       handedIn: 'student',
@@ -153,8 +153,8 @@ import { FbRubric } from './fb-rubric.ts';
 
   // The page's row for piece `id`, or null.
   function rowOf(state: StudentPageState | null | undefined, id: string): SvReplyAssessment | null {
-    var list = (state && state.reply && state.reply.assessments) || [];
-    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
+    const list = (state && state.reply && state.reply.assessments) || [];
+    for (let i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
     return null;
   }
 
@@ -163,8 +163,8 @@ import { FbRubric } from './fb-rubric.ts';
      when the piece hides its marks, was never returned, or has Missing or
      Excused on it. */
   function givenPages(state: StudentPageState | null | undefined, id: string): FbSamplePage[] {
-    var sample = DEMO_MARKUP[id];
-    var row = rowOf(state, id);
+    const sample = DEMO_MARKUP[id];
+    const row = rowOf(state, id);
     if (!sample || !row || !sample.see || !row.returned_at) return [];
     if (row.status === 'NS' || row.status === 'EXC') return [];
     return sample.pages.filter(function (pg) {
@@ -173,14 +173,14 @@ import { FbRubric } from './fb-rubric.ts';
   }
 
   /* The sample's returned pieces with pages in, in the `work` reply's
-     `sent` shape (s/send.js puts them in the reply): { id: { sent_by,
+     `sent` shape (s/send.ts puts them in the reply): { id: { sent_by,
      pages, sent_at } }. Only a piece on the page that came back: the
      Poster's sample page was never handed in. */
   function demoHandedIn(state: StudentPageState | null | undefined): Record<string, StudentDemoHandedIn> {
-    var out: Record<string, StudentDemoHandedIn> = {};
+    const out: Record<string, StudentDemoHandedIn> = {};
     Object.keys(DEMO_MARKUP).forEach(function (id) {
-      var sample = DEMO_MARKUP[id];
-      var row = rowOf(state, id);
+      const sample = DEMO_MARKUP[id];
+      const row = rowOf(state, id);
       if (!sample.handedIn || !row || !row.returned_at) return;
       out[id] = {
         sent_by: sample.handedIn,
@@ -203,7 +203,7 @@ import { FbRubric } from './fb-rubric.ts';
      hers alone and never sent. Cell Microscope Lab is hers to reflect on.
      What she sends is kept in memory until Done. */
   function at(days: number, hour?: number) {
-    var t = new Date(Date.now() + days * 864e5);
+    const t = new Date(Date.now() + days * 864e5);
     t.setHours(hour || 15, 10, 0, 0);
     return t.toISOString();
   }
@@ -262,7 +262,7 @@ import { FbRubric } from './fb-rubric.ts';
      `reflection`): their own words, and the teacher's answers once sent.
      An answer the teacher kept for herself is never sent. */
   function reflectionReply(r: FbReflection) {
-    var mine = !r.only_me;
+    const mine = !r.only_me;
     return {
       makes_sense: r.makes_sense,
       question: r.question,
@@ -280,27 +280,27 @@ import { FbRubric } from './fb-rubric.ts';
 
   // A reflection the student can see: Reflect on Feedback on, and the piece on the page and returned.
   function reflectionSeen(state: StudentPageState, id: string): FbReflection | null {
-    var row = rowOf(state, id);
-    var r = state.demoReflect ? reflections(state)[id] : null;
+    const row = rowOf(state, id);
+    const r = state.demoReflect ? reflections(state)[id] : null;
     if (!r || !row || !row.returned_at || row.status === 'NS' || row.status === 'EXC') return null;
     return r;
   }
 
-  /* ── Demo Mode's sample: revisions (S11-F2) ────────────────────
+  /* ── Demo Mode's sample: revisions ────────────────────
      At #demo-card-revise (Send Work on, a class graded by both). Ms.
      Rivera returned Cece's Cell Microscope Lab for revision yesterday,
      keeping its grade: Labelled Drawing, by the end of the week. How Vaccines
      Work came back for revision earlier; Cece sent her revision and its
      grade was returned two days ago: Developing + and Proficient before,
-     Proficient and Proficient after (s/app.js has the grade returned, and
+     Proficient and Proficient after (s/app.ts has the grade returned, and
      this keeps the first version's). What Cece sends or unsends is kept in
      memory until Done. The stand-in answers as Batch C's student functions
-     are written to (shared/data.js, "Revisions"): a revision only on an open
+     are written to: a revision only on an open
      request, Withdraw and Replace only until grading starts, Late after
      Revise By. The grade is always kept: there is no Hide in this build
      (Colin, Nov 11). */
   function isoDay(offset: number) {
-    var t = new Date(Date.now() + offset * 864e5);
+    const t = new Date(Date.now() + offset * 864e5);
     return (
       t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
     );
@@ -355,15 +355,15 @@ import { FbRubric } from './fb-rubric.ts';
   }
 
   /* The student's revision on piece `id` as the server sends it
-     (`feedback`'s `revision`, shared/data.js's _studentRevisionOf shape),
+     (`feedback`'s `revision`, the shape the pages read),
      or null: none on a piece not on the page, or with Missing or Excused on
      it. A regrade still a draft reads as sent. first_thumbs and thumbs are
      Demo Mode's own (the pages to show). */
   function revisionReply(state: StudentPageState, id: string, r: FbDemoRevision): FbRevisionReply | null {
-    var row = rowOf(state, id);
+    const row = rowOf(state, id);
     if (!row || row.status === 'NS' || row.status === 'EXC') return null;
-    var rec = r.revision;
-    var stateNow = r.returned && rec ? 'returned' : rec ? 'sent' : 'open';
+    const rec = r.revision;
+    const stateNow = r.returned && rec ? 'returned' : rec ? 'sent' : 'open';
     return {
       state: stateNow,
       what_to_fix: r.what_to_fix,
@@ -392,22 +392,22 @@ import { FbRubric } from './fb-rubric.ts';
 
   /* `feedback` (Batch C): { ok, v, reflect_on_feedback, show_my_learning,
      assessments: [ { id, marks: { pages, notes }, revision, reflection } ],
-     last_plan }. Mark Up (S9-F3) with Send Work on; reflections and the
+     last_plan }. Mark Up with Send Work on; reflections and the
      last plan (S10) with Reflect on Feedback on. null outside Demo Mode's
      #demo-card-send and #demo-card-reflect: the server does not send it
-     yet. Revisions (S11-F2) at #demo-card-revise only. */
+     yet. Revisions at #demo-card-revise only. */
   function feedbackOf(state: StudentPageState | null | undefined): FbReply | null {
     if (state && !state.demo) return realFeedbackOf(state);
     if (!demoOn(state)) return null;
-    var byId: Record<string, FbEntry> = {};
-    var entry = function (id: string) {
+    const byId: Record<string, FbEntry> = {};
+    const entry = function (id: string) {
       return (byId[id] = byId[id] || { id: id, marks: null, revision: null, reflection: null });
     };
     if (state.demoSend) {
       Object.keys(DEMO_MARKUP).forEach(function (id) {
-        var pages = givenPages(state, id);
+        const pages = givenPages(state, id);
         if (!pages.length) return;
-        var notes = 0;
+        let notes = 0;
         pages.forEach(function (pg) {
           (pg.given as FbMarks).marks.forEach(function (m) {
             if (m.type === 'note') notes += 1;
@@ -416,19 +416,19 @@ import { FbRubric } from './fb-rubric.ts';
         entry(id).marks = { pages: pages.length, notes: notes };
       });
     }
-    // Revisions (S11-F2), at #demo-card-revise only.
-    var revs = revisions(state);
+    // Revisions, at #demo-card-revise only.
+    const revs = revisions(state);
     if (revs) {
       Object.keys(revs).forEach(function (id) {
-        var r = revisionReply(state, id, (revs as Record<string, FbDemoRevision>)[id]);
+        const r = revisionReply(state, id, (revs as Record<string, FbDemoRevision>)[id]);
         if (r) entry(id).revision = r;
       });
     }
-    var lastPlan = null as { assessment_id: string; plan: string | null; sent_at: string | null } | null;
+    let lastPlan = null as { assessment_id: string; plan: string | null; sent_at: string | null } | null;
     if (state.demoReflect) {
-      var all = reflections(state);
+      const all = reflections(state);
       Object.keys(all).forEach(function (id) {
-        var r = reflectionSeen(state, id);
+        const r = reflectionSeen(state, id);
         if (!r) return;
         entry(id).reflection = reflectionReply(r);
         if (r.plan && (!lastPlan || (r.sent_at as string) > lastPlan.sent_at!)) {
@@ -454,26 +454,26 @@ import { FbRubric } from './fb-rubric.ts';
      until the teacher answers it (sent again before then, it takes the
      place of the first); "Does It Make Sense Now?" only once answered, and
      a follow-up question once. The student's words go in as typed. */
-  var LIMIT = 1000;
+  const LIMIT = 1000;
   function words(v: unknown): string | null {
     return typeof v === 'string' && v.trim() && v.length <= LIMIT ? v : null;
   }
   function demoReflect(body: FbBody | null | undefined): StudentRouteReply {
-    var id = (body && body.assessment_id) as string;
-    var row = rowOf(S, id);
-    var r = (body && body.reflection) as FbSent;
+    const id = (body && body.assessment_id) as string;
+    const row = rowOf(S, id);
+    const r = (body && body.reflection) as FbSent;
     if (!S.demoReflect) return { ok: false, error: 'reflect_off' };
     if (!row) return { ok: false, error: 'not_found' };
     if (!row.returned_at) return { ok: false, error: 'not_returned' };
-    var sense = r && (r.makes_sense === 'yes' || r.makes_sense === 'not_sure') ? r.makes_sense : '';
-    var bad =
+    const sense = r && (r.makes_sense === 'yes' || r.makes_sense === 'not_sure') ? r.makes_sense : '';
+    const bad =
       !sense ||
       (sense === 'not_sure' && !words(r.question)) ||
       (sense === 'yes' && !words(r.plan)) ||
       (r.went_well != null && r.went_well !== '' && !words(r.went_well));
     if (bad) return { ok: false, error: 'bad_shape' }; // the server RAISES 22023: the caller's bug
-    var all = reflections(S);
-    var had = all[id];
+    const all = reflections(S);
+    const had = all[id];
     if (had && (had.answer || had.answered_at)) return { ok: false, error: 'already_answered' };
     all[id] = blank({
       makes_sense: sense,
@@ -485,13 +485,13 @@ import { FbRubric } from './fb-rubric.ts';
     return { ok: true, reflection: reflectionReply(all[id]) };
   }
   function demoReply(body: FbBody | null | undefined): StudentRouteReply {
-    var id = (body && body.assessment_id) as string;
-    var r = reflectionSeen(S, id);
-    var a = (body && body.reply) as FbSent;
+    const id = (body && body.assessment_id) as string;
+    const r = reflectionSeen(S, id);
+    const a = (body && body.reply) as FbSent;
     if (!r) return { ok: false, error: 'not_found' };
     if (!r.answer || r.only_me) return { ok: false, error: 'not_answered' };
     if (r.follow_up) return { ok: false, error: 'already_asked' };
-    var sense = a && (a.sense_now === 'yes' || a.sense_now === 'not_sure') ? a.sense_now : '';
+    const sense = a && (a.sense_now === 'yes' || a.sense_now === 'not_sure') ? a.sense_now : '';
     if (!sense || (sense === 'not_sure' && !words(a.follow_up)) || (sense === 'yes' && a.follow_up)) {
       return { ok: false, error: 'bad_shape' };
     }
@@ -509,8 +509,8 @@ import { FbRubric } from './fb-rubric.ts';
      the page reads, with url a link the page can fetch. Demo Mode's are
      the shipped sample pages. */
   function demoAnswer(route: string, body: FbBody | null | undefined): StudentRouteReply {
-    var id = (body && body.assessment_id) as string;
-    var sample = DEMO_MARKUP[id];
+    const id = (body && body.assessment_id) as string;
+    const sample = DEMO_MARKUP[id];
     if (route === 'reflect') return demoReflect(body);
     if (route === 'reply') return demoReply(body);
     if (!rowOf(S, id)) return { ok: false, error: 'not_found' };
@@ -537,27 +537,27 @@ import { FbRubric } from './fb-rubric.ts';
     return { ok: false, error: 'not_found' };
   }
 
-  /* ── A real card (S9-W1, S10-W1) ───────────────────────────────
-     The routes of migrations/2026111120_markup_reflect_revise.sql, through
+  /* ── A real card ───────────────────────────────
+     The routes of 2026111120_markup_reflect_revise.sql (git tag before-lean), through
      StudentPage.askClass, which adds the device's session. The reply is
      kept on the page's state (`realFeedback`, with the student it is for),
      so Done, another student or another class leaves nothing behind. */
-  var REAL_ROUTES = {
+  const REAL_ROUTES = {
     feedback: 1,
     markup: 1,
     'file-links': 1,
     reflect: 1,
     reply: 1,
     'answer-seen': 1,
-    // Group work (S12-W1): the group's counts, and the group's pages of one piece.
+    // Group work: the group's counts, and the group's pages of one piece.
     'group-work': 1,
     'group-links': 1,
   };
-  var urls: string[] = []; // blob: addresses made here for a revision's pages, let go when the session ends
+  let urls: string[] = []; // blob: addresses made here for a revision's pages, let go when the session ends
 
   function realAsk(route: string, body: FbBody | null | undefined): Promise<StudentRouteReply> {
-    var ask = (StudentPage as StudentPageFull).askClass;
-    var student = body && typeof body.enrollment_id === 'string' ? body.enrollment_id : '';
+    const ask = (StudentPage as StudentPageFull).askClass;
+    const student = body && typeof body.enrollment_id === 'string' ? body.enrollment_id : '';
     if (typeof ask !== 'function' || !student || !Object.prototype.hasOwnProperty.call(REAL_ROUTES, route)) {
       return Promise.resolve({ ok: false, error: 'network' });
     }
@@ -566,24 +566,24 @@ import { FbRubric } from './fb-rubric.ts';
   }
 
   function ownFeedback(state: StudentPageState): FbHeld | null {
-    var f = state && state.realFeedback;
+    const f = state && state.realFeedback;
     return f && state.page && f.student === state.page.student.id ? f : null;
   }
 
-  /* A revision as the page reads it (S11-W1): the contract's `revision`,
+  /* A revision as the page reads it: the contract's `revision`,
      in the shape Demo Mode's revisionReply gives. The server's `grading`
      (the revision in is being graded) reads as sent, as a draft regrade
      does in Demo Mode: a draft is never the student's to see. first_thumbs
      and thumbs are this device's blob: addresses of the two versions'
      pages (revisionPages), empty until they are fetched. */
-  var REVISION_STATE: Record<string, string> = { open: 'open', sent: 'sent', grading: 'sent', returned: 'returned' };
+  const REVISION_STATE: Record<string, string> = { open: 'open', sent: 'sent', grading: 'sent', returned: 'returned' };
   function realRevision(
     state: StudentPageState,
     id: string,
     rv: FbRevisionReply | null | undefined,
   ): FbRevisionReply | null {
     if (!rv || typeof rv !== 'object' || !REVISION_STATE[rv.state]) return null;
-    var pages = ownRevisionPages(state, id, rv);
+    const pages = ownRevisionPages(state, id, rv);
     return {
       state: REVISION_STATE[rv.state],
       what_to_fix: rv.what_to_fix,
@@ -609,17 +609,17 @@ import { FbRubric } from './fb-rubric.ts';
      show: a class with no marks, no reflections and no revision asked for
      is drawn exactly as it was. */
   function realFeedbackOf(state: StudentPageState): FbReply | null {
-    var f = ownFeedback(state);
+    const f = ownFeedback(state);
     if (!f) return null;
-    var r = f.reply;
-    var assessments: FbEntry[] = [];
+    const r = f.reply;
+    const assessments: FbEntry[] = [];
     (Array.isArray(r.assessments) ? r.assessments : []).forEach(function (a) {
       if (!a || typeof a.id !== 'string') return;
-      var marks =
+      const marks =
         a.marks && typeof a.marks === 'object' ? { pages: a.marks.pages | 0, notes: a.marks.notes | 0 } : null;
-      var reflection =
+      const reflection =
         r.reflect_on_feedback === true && a.reflection && typeof a.reflection === 'object' ? a.reflection : null;
-      var revision = realRevision(state, a.id, a.revision);
+      const revision = realRevision(state, a.id, a.revision);
       if (!marks && !reflection && !revision) return;
       assessments.push({ id: a.id, marks: marks, revision: revision, reflection: reflection });
     });
@@ -643,21 +643,21 @@ import { FbRubric } from './fb-rubric.ts';
     );
   }
 
-  /* ── Group work (S12-W1) ──────────────────────────────────────
+  /* ── Group work ──────────────────────────────────────
      `group-work` once `feedback` has answered (both are Batch C's: a
      function without them is asked nothing more). The reply is kept on the
      page's state with the student it is for, only when it names a piece. */
   function ownGroups(state: StudentPageState): { student: string; reply: FbGroups } | null {
-    var g = state && state.realGroups;
+    const g = state && state.realGroups;
     return g && state.page && g.student === state.page.student.id ? g : null;
   }
   function realGroupsOf(state: StudentPageState): FbGroups | null {
-    var g = ownGroups(state);
+    const g = ownGroups(state);
     return g ? g.reply : null;
   }
   // Is piece `id` One per Group for this student? Its pages then come through `group-links`.
   function groupPiece(state: StudentPageState, id: string) {
-    var g = ownGroups(state);
+    const g = ownGroups(state);
     return !!(
       g &&
       g.reply.assessments.some(function (a) {
@@ -668,7 +668,7 @@ import { FbRubric } from './fb-rubric.ts';
   function loadGroups(state: StudentPageState, student: string) {
     return StudentPage.whileCurrent(answerOf('group-work', { enrollment_id: student })).then(function (res) {
       if (S !== state || !state.page || state.page.student.id !== student) return;
-      var on = !!(
+      const on = !!(
         res &&
         res.ok === true &&
         Array.isArray(res.assessments) &&
@@ -676,17 +676,17 @@ import { FbRubric } from './fb-rubric.ts';
           return a && typeof a.id === 'string';
         })
       );
-      var had = !!ownGroups(state);
+      const had = !!ownGroups(state);
       state.realGroups = on ? { student: student, reply: res as FbGroups } : null;
       if (on || had) (StudentPage as StudentPageFull).repaintPage();
     });
   }
 
-  /* ── A revision's pages (S11-W1) ──────────────────────────────
+  /* ── A revision's pages ──────────────────────────────
      The first version's pages and the revision's, for Needs Revision and
      Compare Versions: `file-links` (`group-links` for a group piece) gives
      every handed-in page with its version; each thumbnail is fetched at
-     once and shown from a blob: address, as s/send.js shows a Sent card's.
+     once and shown from a blob: address, as s/send.ts shows a Sent card's.
      Asked once for each version of a revision, and only for a piece with a
      revision asked for: a class with none is asked nothing. Kept on the
      page's state with the student they are for. */
@@ -694,14 +694,14 @@ import { FbRubric } from './fb-rubric.ts';
     return [rv.first_version || 1, rv.revision_version || '', rv.revision_sent_at || ''].join('|');
   }
   function ownRevisionPages(state: StudentPageState, id: string, rv: FbRevisionReply): FbPages | null {
-    var all = (state && state.realRevisionPages) as FbPagesHeld | null | undefined;
+    const all = (state && state.realRevisionPages) as FbPagesHeld | null | undefined;
     if (!all || !state.page || all.student !== state.page.student.id) return null;
-    var got = all.byId[id];
+    const got = all.byId[id];
     return got && got.ready && got.key === revisionKey(rv) ? got : null;
   }
   function objectUrl(blob: Blob | null | undefined): string {
     try {
-      var u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
+      const u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
       if (u) urls.push(u);
       return u;
     } catch (e) {
@@ -719,49 +719,38 @@ import { FbRubric } from './fb-rubric.ts';
     urls = [];
   }
   // One page's picture from its link, or null. The link carries its own key: nothing else is sent.
-  function picture(url: string): Promise<Blob | null> {
-    if (typeof fetch !== 'function') return Promise.resolve(null);
-    return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
-      function (res) {
-        return res && res.ok ? res.blob() : null;
-      },
-      function () {
-        return null;
-      },
-    );
-  }
   function loadRevisionPages(state: StudentPageState, student: string) {
-    var f = ownFeedback(state);
+    const f = ownFeedback(state);
     if (!f) return Promise.resolve();
     if (!state.realRevisionPages || state.realRevisionPages.student !== student) {
       state.realRevisionPages = { student: student, byId: {} };
     }
-    var byId = state.realRevisionPages.byId as Record<string, FbPages>;
-    var asks: Promise<boolean | undefined>[] = [];
+    const byId = state.realRevisionPages.byId as Record<string, FbPages>;
+    const asks: Promise<boolean | undefined>[] = [];
     (Array.isArray(f.reply.assessments) ? f.reply.assessments : []).forEach(function (a) {
-      var rv = a && typeof a.id === 'string' && a.revision && typeof a.revision === 'object' ? a.revision : null;
+      const rv = a && typeof a.id === 'string' && a.revision && typeof a.revision === 'object' ? a.revision : null;
       if (!rv || !REVISION_STATE[rv.state]) return;
-      var key = revisionKey(rv);
+      const key = revisionKey(rv);
       if (byId[a.id] && byId[a.id].key === key) return;
-      var mine = {
+      const mine = {
         key: key,
         ready: false,
         first: [] as string[],
         revision: [] as string[],
       };
       byId[a.id] = mine;
-      var route = groupPiece(state, a.id) ? 'group-links' : 'file-links';
+      const route = groupPiece(state, a.id) ? 'group-links' : 'file-links';
       asks.push(
         StudentPage.whileCurrent(answerOf(route, { enrollment_id: student, assessment_id: a.id })).then(function (res) {
           if (byId[a.id] !== mine) return;
-          var files = (res && res.ok === true && Array.isArray(res.files) ? res.files : null) as FbLink[] | null;
+          const files = (res && res.ok === true && Array.isArray(res.files) ? res.files : null) as FbLink[] | null;
           if (!files) {
             delete byId[a.id]; // asked again the next time
             return;
           }
-          var first = Number((rv as FbRevisionReply).first_version) || 1;
-          var again = Number((rv as FbRevisionReply).revision_version) || 0;
-          var of = function (version: number) {
+          const first = Number((rv as FbRevisionReply).first_version) || 1;
+          const again = Number((rv as FbRevisionReply).revision_version) || 0;
+          const of = function (version: number) {
             return (files as FbLink[])
               .filter(function (x) {
                 return (
@@ -775,17 +764,17 @@ import { FbRubric } from './fb-rubric.ts';
                 return (Number(x.page) || 0) - (Number(y.page) || 0);
               });
           };
-          var pick = of(first).concat(again ? of(again) : []);
+          const pick = of(first).concat(again ? of(again) : []);
           return StudentPage.whileCurrent(
             Promise.all(
               pick.map(function (x) {
-                return picture(x.thumb_url as string);
+                return fetchPicture(x.thumb_url as string);
               }),
             ),
           ).then(function (blobs) {
             if (byId[a.id] !== mine) return;
             pick.forEach(function (x, i) {
-              var u = blobs[i] ? objectUrl(blobs[i]) : '';
+              const u = blobs[i] ? objectUrl(blobs[i]) : '';
               if (u) (Number(x.version) === first ? mine.first : mine.revision).push(u);
             });
             mine.ready = true;
@@ -807,23 +796,23 @@ import { FbRubric } from './fb-rubric.ts';
     });
   }
 
-  /* s/send.js, after a real card's revision went in or came back out, or
+  /* s/send.ts, after a real card's revision went in or came back out, or
      pages were added to a group's work: what the page shows of it is asked
      again. A piece that is neither is asked nothing. `change` is what the
      route answered: the page's copy of the revision follows it at once. */
   function workChanged(id: string, change: FbChange | null) {
-    var state = S;
+    const state = S;
     if (!state || state.demo || !state.page) return Promise.resolve();
-    var student = state.page.student.id;
-    var f = ownFeedback(state);
-    var a =
+    const student = state.page.student.id;
+    const f = ownFeedback(state);
+    const a =
       f && Array.isArray(f.reply.assessments)
         ? f.reply.assessments.filter(function (x) {
             return x && x.id === id;
           })[0]
         : null;
-    var rv = a && a.revision && typeof a.revision === 'object' ? a.revision : null;
-    var asks: Promise<unknown>[] = [];
+    const rv = a && a.revision && typeof a.revision === 'object' ? a.revision : null;
+    const asks: Promise<unknown>[] = [];
     if (rv) {
       if (change && change.sent) {
         rv.state = 'sent';
@@ -845,23 +834,23 @@ import { FbRubric } from './fb-rubric.ts';
   }
 
   /* `feedback`, once the class's `work` has answered that it takes work
-     (s/send.js's loadWork; Mark Up is a part of Send Work) or that it has
+     (s/send.ts's loadWork; Mark Up is a part of Send Work) or that it has
      Reflect on Feedback on (Batch E, E1). A class with neither, or a
      function without the route, is sent nothing more and the page stays as
      it was drawn. Once `feedback` has answered, the group's counts
-     (`group-work`, S12-W1), then a revision's pages (S11-W1). `again`: only
+     (`group-work`), then a revision's pages. `again`: only
      `feedback` and the pages, after a revision went in or came out. */
   function loadFeedback(again: unknown) {
-    var state = S;
+    const state = S;
     if (!state || state.demo || !state.page) return Promise.resolve();
-    var student = state.page.student.id;
-    var work = state.realWork;
-    var takesWork = !!(work && work.student === student);
+    const student = state.page.student.id;
+    const work = state.realWork;
+    const takesWork = !!(work && work.student === student);
     if (!takesWork && state.reflectOn !== student) return Promise.resolve();
     return StudentPage.whileCurrent(answerOf('feedback', { enrollment_id: student })).then(function (res) {
       if (S !== state || !state.page || state.page.student.id !== student) return;
-      var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res as FbReply));
-      var had = !!ownFeedback(state);
+      const on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res as FbReply));
+      const had = !!ownFeedback(state);
       state.realFeedback = on ? { student: student, reply: res as FbReply } : null;
       if (on || had) (StudentPage as StudentPageFull).repaintPage();
       // A function from before Batch C (bad_request), or no answer: nothing more is asked.
@@ -876,12 +865,12 @@ import { FbRubric } from './fb-rubric.ts';
      answer stops counting as new. Quiet: a failed ask is tried again the
      next time the answer is opened. */
   function feedbackSeen(ids: string[]) {
-    var state = S;
-    var f = ownFeedback(state);
+    const state = S;
+    const f = ownFeedback(state);
     if (!f) return Promise.resolve();
-    var student = f.student;
-    var fresh = (Array.isArray(ids) ? ids : []).filter(function (id) {
-      var a = (((f as FbHeld).reply.assessments || []) as FbEntry[]).filter(function (x) {
+    const student = f.student;
+    const fresh = (Array.isArray(ids) ? ids : []).filter(function (id) {
+      const a = (((f as FbHeld).reply.assessments || []) as FbEntry[]).filter(function (x) {
         return x && x.id === id;
       })[0];
       return !!(a && a.reflection && a.reflection.answer_new === true);
@@ -901,14 +890,14 @@ import { FbRubric } from './fb-rubric.ts';
      screen shows it without asking again. Only while the page still
      belongs to the student the answer is for. */
   function keepReflection(state: StudentPageState, student: string, id: string, route: string, res: StudentRouteReply) {
-    var f = ownFeedback(state);
+    const f = ownFeedback(state);
     if (!f || f.student !== student || !res || res.ok !== true || !res.reflection) return;
-    var list = f.reply.assessments;
-    var a = list.filter(function (x) {
+    const list = f.reply.assessments;
+    let a = list.filter(function (x) {
       return x && x.id === id;
     })[0];
     if (!a) list.push((a = { id: id, marks: null, revision: null, reflection: null }));
-    var blank = {
+    const blank = {
       makes_sense: null,
       question: null,
       plan: null,
@@ -937,9 +926,9 @@ import { FbRubric } from './fb-rubric.ts';
     if (answerFn) return Promise.resolve(answerFn(route, body));
     if (!S) return Promise.resolve({ ok: false, error: 'network' });
     if (S.demo) return Promise.resolve(demoAnswer(route, body));
-    var state = S;
-    var student = (body && body.enrollment_id) as string;
-    var id = (body && body.assessment_id) as string;
+    const state = S;
+    const student = (body && body.enrollment_id) as string;
+    const id = (body && body.assessment_id) as string;
     return Promise.resolve(realAsk(route, body)).then(
       function (res) {
         if (route === 'reflect' || route === 'reply') keepReflection(state, student, id, route, res);
@@ -959,17 +948,17 @@ import { FbRubric } from './fb-rubric.ts';
      A group's pages (`group-links`) come in the order the server sends,
      each member's work in turn, the student's own newest version only. */
   function pagesFrom(links: FbLinksReply | null | undefined, marks: FbMarkupReply | null | undefined): FbShownPage[] {
-    var byFile: Record<string, FbMarks | null> = {};
+    const byFile: Record<string, FbMarks | null> = {};
     ((marks && marks.files) || []).forEach(function (f) {
       if (f && typeof f.file_id === 'string') byFile[f.file_id] = f.marks || null;
     });
-    var files = ((links && links.files) || []).filter(function (f) {
+    const files = ((links && links.files) || []).filter(function (f) {
       return f && typeof f.file_id === 'string' && typeof f.url === 'string';
     });
-    var own = function (f: FbLink) {
+    const own = function (f: FbLink) {
       return f.mine !== false;
     };
-    var newest = files.filter(own).reduce(function (n, f) {
+    const newest = files.filter(own).reduce(function (n, f) {
       return Math.max(n, Number(f.version) || 1);
     }, 0);
     return files
@@ -999,12 +988,12 @@ import { FbRubric } from './fb-rubric.ts';
     if (S && S.demo) return Promise.resolve(pages);
     return Promise.all(
       pages.map(function (pg) {
-        return /^https:\/\//.test(pg.url) ? picture(pg.url) : Promise.resolve(null);
+        return /^https:\/\//.test(pg.url) ? fetchPicture(pg.url) : Promise.resolve(null);
       }),
     ).then(function (blobs) {
-      var out: FbShownPage[] = [];
+      const out: FbShownPage[] = [];
       blobs.forEach(function (b, i) {
-        var u = b ? objectUrl(b) : '';
+        const u = b ? objectUrl(b) : '';
         if (u) out.push({ url: u, marks: pages[i].marks });
       });
       return out;
@@ -1027,19 +1016,19 @@ import { FbRubric } from './fb-rubric.ts';
   function load(id: string) {
     if (!S || !S.page || !id) return;
     asked += 1;
-    var mine = asked;
-    var student = S.page.student.id;
+    const mine = asked;
+    const student = S.page.student.id;
     S.workPages = { id: id, state: 'loading', pages: [], asked: mine };
     FbRubric.paintWork(id);
-    var body = { enrollment_id: student, assessment_id: id };
-    // The group's pages for a piece sent as One per Group (S12-W1); the student's own for any other.
-    var links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
+    const body = { enrollment_id: student, assessment_id: id };
+    // The group's pages for a piece sent as One per Group; the student's own for any other.
+    const links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
     StudentPage.whileCurrent(Promise.all([answerOf(links, body), answerOf('markup', body)])).then(function (both) {
       if (!current(id, student, mine)) return;
-      var links = both[0];
-      var marks = both[1];
+      const links = both[0];
+      const marks = both[1];
       // A reply of the wrong kind is a failed fetch, never a stuck screen.
-      var ok =
+      const ok =
         links &&
         links.ok === true &&
         Array.isArray(links.files) &&
@@ -1050,7 +1039,7 @@ import { FbRubric } from './fb-rubric.ts';
         S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
         return FbRubric.paintWork(id);
       }
-      var want = pagesFrom(links as FbLinksReply, marks);
+      const want = pagesFrom(links as FbLinksReply, marks);
       return StudentPage.whileCurrent(picturesOf(want)).then(function (pages) {
         if (!current(id, student, mine)) return;
         // Every page's picture failed to come: Try Again, never an empty screen.
@@ -1078,25 +1067,25 @@ import { FbRubric } from './fb-rubric.ts';
       }
       return;
     }
-    // app.js has opened View Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
-    let have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
+    // app.ts has opened View Work, or Your Feedback on Your Work (StudentPageView.press): fetch the pages unless here.
+    const have = S.workPages && S.workPages.id === S.work && S.workPages.state === 'ready';
     if ((act === 'work' || act === 'feedback') && S.work && !have) return load(S.work);
     if (act === 'work-retry' && S.work && S.work === ((el && el.getAttribute('data-piece')) || '')) {
       return load(S.work);
     }
   }
 
-  /* `group_work` (Batch C; S12-F1): { ok, assessments: [ { id, members,
+  /* `group_work` (Batch C): { ok, assessments: [ { id, members,
      sent, pages, you_sent, first_sent_at } ] } for each One per Group piece
      the student's group is on. Counts only: the server sends no group-mate's
      name, so neither does this. Demo Mode's (#demo-card-group): Cece's
      group of three on Cell Model Project, where a group-mate sent 4 photos
      yesterday; pages Cece sends are added to the group's. null otherwise.
-     A real card's is what `group-work` answered (S12-W1), or null. */
+     A real card's is what `group-work` answered, or null. */
   function groupOf(state: StudentPageState | null | undefined): FbGroups | null {
     if (state && !state.demo) return realGroupsOf(state);
     if (!state || !state.demo || !state.demoGroup || !rowOf(state, 'demo-cell-model')) return null;
-    var mine = state.demoSent && state.demoSent['demo-cell-model'];
+    const mine = state.demoSent && state.demoSent['demo-cell-model'];
     return {
       ok: true,
       assessments: [
@@ -1113,33 +1102,33 @@ import { FbRubric } from './fb-rubric.ts';
   }
 
   (StudentPage as StudentPageFull).feedbackOf = feedbackOf;
-  // The sample's returned pieces with pages in, for Demo Mode's `work` reply (s/send.js).
+  // The sample's returned pieces with pages in, for Demo Mode's `work` reply (s/send.ts).
   (StudentPage as StudentPageFull).demoHandedIn = demoHandedIn;
   (StudentPage as StudentPageFull).feedbackSeen = feedbackSeen;
   (StudentPage as StudentPageFull).groupOf = groupOf;
-  // s/send.js, after a real revision or group send went in or came out (S11-W1, S12-W1).
+  // s/send.ts, after a real revision or group send went in or came out.
   (StudentPage as StudentPageFull).workChanged = workChanged;
   // A real card's revision pages of piece `id`, as blob: addresses: { first, revision }, or null.
   (StudentPage as StudentPageFull).revisionPages = function (state: StudentPageState, id: string) {
-    var f = ownFeedback(state);
-    var a =
+    const f = ownFeedback(state);
+    const a =
       f && Array.isArray(f.reply.assessments)
         ? f.reply.assessments.filter(function (x) {
             return x && x.id === id;
           })[0]
         : null;
-    var got = a && a.revision ? ownRevisionPages(state, id, a.revision) : null;
+    const got = a && a.revision ? ownRevisionPages(state, id, a.revision) : null;
     return got ? { first: got.first.slice(), revision: got.revision.slice() } : null;
   };
-  // A real card's page opening: what the class takes (s/send.js), and then, if it takes work, `feedback`.
-  var openedBefore = (StudentPage as StudentPageFull).pageOpened;
+  // A real card's page opening: what the class takes (s/send.ts), and then, if it takes work, `feedback`.
+  const openedBefore = (StudentPage as StudentPageFull).pageOpened;
   (StudentPage as StudentPageFull).pageOpened = function () {
-    var first = typeof openedBefore === 'function' ? openedBefore() : null;
+    const first = typeof openedBefore === 'function' ? openedBefore() : null;
     return Promise.resolve(first).then(loadFeedback);
   };
-  // The sample's revisions, by piece (s/send.js sends a revision into them), or null off #demo-card-revise.
+  // The sample's revisions, by piece (s/send.ts sends a revision into them), or null off #demo-card-revise.
   (StudentPage as StudentPageFull).demoRevisions = revisions;
-  // The one way s/reflect.js asks `reflect` and `reply` (Demo Mode's answers until Batch C is wired).
+  // The one way s/reflect.ts asks `reflect` and `reply` (Demo Mode's answers until Batch C is wired).
   (StudentPage as StudentPageFull).feedbackAsk = answerOf;
 
   StudentPage.addScreens({

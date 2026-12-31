@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, fits, named, contrast, shot } from './student-card-fake.js';
 
-/* A teacher-built reflection on the student page (docs/plans/reflect-plan.md;
-   the mockup's boards 4 and 5), in Demo Mode, against the built site with
+/* A teacher-built reflection on the student page (the mockup's boards 4 and 5), in Demo Mode, against the built site with
    the live site's CSP: Reflect's count, Unit 2 Exit Reflection opened from
    it, every new kind answered by touch-sized buttons, the star that keeps
    Send back, and Sent. Then Preview as a Student. Nothing is sent. */

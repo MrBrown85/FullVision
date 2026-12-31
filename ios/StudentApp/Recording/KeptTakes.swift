@@ -1,14 +1,13 @@
 import Foundation
 import StudentAPI
 
-/// Takes kept on the server as they are recorded (docs/plans/audio-submissions-plan.md, "A take is saved to the server
-/// as it is recorded"; the web page's s/take-sync.ts). Each 10-second piece is written to the phone first and sent from
+/// Takes kept on the server as they are recorded (the web page's s/take-sync.ts). Each 10-second piece is written to the phone first and sent from
 /// there, so a piece waits through no signal, a closed app or a dead battery. The phone keeps every piece until the
 /// take ends (kept as a part, started over or thrown away), so it can always join what it has into one file; what
 /// landed stays on the server 30 days, for another phone or computer signed in as the same student.
 ///
 /// Only the student who recorded a take sends it or is shown it. A take the phone has not touched for a day is wiped
-/// from it, as the web page wipes unsent pieces (docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md).
+/// from it, as the web page wipes unsent pieces.
 @MainActor
 final class KeptTakes {
   /// One take as the phone keeps it, beside its pieces.

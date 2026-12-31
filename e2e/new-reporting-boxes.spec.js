@@ -1,5 +1,5 @@
 // The rebuilt Write Comments: its boxes, its menus and the sheets over it, pressed in Demo Mode's class. Each test names the
-// lines of docs/plans/reporting-parity.md it holds. Writing and approving are in new-reporting-write.spec.js.
+// lines of reporting-parity.md (git tag before-lean) it holds. Writing and approving are in new-reporting-write.spec.js.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

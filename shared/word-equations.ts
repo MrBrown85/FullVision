@@ -1,6 +1,6 @@
 // @ts-check
-/* word-equations.js — a Word equation as one line of text with superscripts and subscripts (W1 of
- * docs/plans/audio-submissions-plan.md; Colin's ruling on math, Dec 1 2026).
+/* word-equations.ts — a Word equation as one line of text with superscripts and subscripts (Colin's ruling on math,
+ * Dec 1 2026).
  *
  * Word keeps an equation as Office Math (OMML: <m:oMath> in word/document.xml), which mammoth.js leaves out
  * whole. convert(xml) turns each equation that reads well on one line into ordinary Word runs in its place,
@@ -8,7 +8,7 @@
  * (a big fraction, a matrix, stacked lines, a superscript inside a superscript, anything not known here) is
  * left as it was, so mammoth still leaves it out, and is counted: Check Your Writing names it with Send a PDF.
  *
- * shared/word-writing.js fetches this file with mammoth, only with the build flag writingMarks on. Plain
+ * shared/word-writing.ts fetches this file with mammoth, only with the build flag writingMarks on. Plain
  * string work, no DOM: the same in every browser and in the tests.
  *
  *   convert(xml) → { xml, done, left }   done: equations written as text; left: equations that weren't
@@ -32,14 +32,14 @@ interface EqRun {
 export const WordEquations = (function () {
   'use strict';
 
-  var NO = { no: true }; // thrown when an equation can't be one line
-  var FRACTION_MAX = 8; // characters on each side of a fraction written a/b
+  const NO = { no: true }; // thrown when an equation can't be one line
+  const FRACTION_MAX = 8; // characters on each side of a fraction written a/b
 
   /* ── Reading an equation's XML ───────────────────────────────── */
 
   function decode(s: string) {
     return s.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|apos);/gi, function (_m, e: string) {
-      var k = e.toLowerCase();
+      const k = e.toLowerCase();
       if (k[0] === '#') return String.fromCodePoint(k[1] === 'x' ? parseInt(k.slice(2), 16) : parseInt(k.slice(1), 10));
       return ({ lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" } as Record<string, string>)[k];
     });
@@ -47,17 +47,17 @@ export const WordEquations = (function () {
 
   /** An XML fragment as a tree: { n, at, k } elements and { t } texts.*/
   function parse(xml: string) {
-    var root: XmlNode = { n: '#root', at: '', k: [] };
-    var stack = [root];
-    var re = /<(\/?)([\w:.-]+)([^>]*?)(\/?)>|([^<]+)/g;
-    var m;
+    const root: XmlNode = { n: '#root', at: '', k: [] };
+    const stack = [root];
+    const re = /<(\/?)([\w:.-]+)([^>]*?)(\/?)>|([^<]+)/g;
+    let m;
     while ((m = re.exec(xml))) {
-      var top = stack[stack.length - 1];
+      const top = stack[stack.length - 1];
       if (m[5] !== undefined) top.k.push({ t: decode(m[5]) } as XmlNode);
       else if (m[1]) {
         if (stack.length > 1) stack.pop();
       } else {
-        var el: XmlNode = { n: m[2], at: m[3] || '', k: [] };
+        const el: XmlNode = { n: m[2], at: m[3] || '', k: [] };
         top.k.push(el);
         if (!m[4]) stack.push(el);
       }
@@ -66,7 +66,7 @@ export const WordEquations = (function () {
   }
 
   function kid(el: XmlNode, name: string) {
-    for (var i = 0; i < el.k.length; i++) if (el.k[i].n === name) return el.k[i];
+    for (let i = 0; i < el.k.length; i++) if (el.k[i].n === name) return el.k[i];
     return null;
   }
 
@@ -74,10 +74,10 @@ export const WordEquations = (function () {
    * A property's m:val (a character, or a word): from el's <m:…Pr><m:name m:val="…"/>.
    **/
   function prop(el: XmlNode, pr: string, name: string) {
-    var p = kid(el, pr);
-    var v = p && kid(p, name);
+    const p = kid(el, pr);
+    const v = p && kid(p, name);
     if (!v) return null;
-    var m = /\bm:val\s*=\s*"([^"]*)"/.exec(v.at);
+    const m = /\bm:val\s*=\s*"([^"]*)"/.exec(v.at);
     return m ? decode(m[1]) : '';
   }
 
@@ -96,7 +96,7 @@ export const WordEquations = (function () {
    */
   function as(runs: EqRun[], mode: string) {
     return runs.map(function (r) {
-      var o: EqRun = { x: r.x };
+      const o: EqRun = { x: r.x };
       if (mode) o[mode] = true;
       return o;
     });
@@ -106,7 +106,7 @@ export const WordEquations = (function () {
    * The children of el, in order, as runs.
    **/
   function kids(el: XmlNode | null, mode: string) {
-    var out: EqRun[] = [];
+    let out: EqRun[] = [];
     (el ? el.k : []).forEach(function (c) {
       out = out.concat(lin(c, mode));
     });
@@ -124,17 +124,17 @@ export const WordEquations = (function () {
   /** Words that need brackets when written beside something: more than one character with an operator or space.
    */
   function grouped(runs: EqRun[], mode: string) {
-    var t = text(runs);
+    const t = text(runs);
     return Array.from(t).length > 1 && /[\s+\-−±×·÷=<>≤≥]/.test(t) ? bracket(runs, mode) : runs;
   }
 
   function fraction(el: XmlNode, mode: string) {
-    var type = prop(el, 'm:fPr', 'm:type');
+    const type = prop(el, 'm:fPr', 'm:type');
     if (type === 'noBar') throw NO;
-    var num = kids(kid(el, 'm:num'), mode);
-    var den = kids(kid(el, 'm:den'), mode);
+    const num = kids(kid(el, 'm:num'), mode);
+    const den = kids(kid(el, 'm:den'), mode);
     [num, den].forEach(function (side) {
-      var n = Array.from(text(side)).length;
+      const n = Array.from(text(side)).length;
       if (!n || n > FRACTION_MAX || side.some(isRaised)) throw NO;
     });
     return grouped(num, mode).concat(as([{ x: '/' }], mode), grouped(den, mode));
@@ -145,10 +145,10 @@ export const WordEquations = (function () {
   }
 
   function radical(el: XmlNode, mode: string) {
-    var deg = text(kids(kid(el, 'm:deg'), mode)).trim();
-    var sign = !deg || prop(el, 'm:radPr', 'm:degHide') === '1' ? '√' : deg === '3' ? '∛' : deg === '4' ? '∜' : '';
+    const deg = text(kids(kid(el, 'm:deg'), mode)).trim();
+    const sign = !deg || prop(el, 'm:radPr', 'm:degHide') === '1' ? '√' : deg === '3' ? '∛' : deg === '4' ? '∜' : '';
     if (!sign) throw NO;
-    var inside = kids(kid(el, 'm:e'), mode);
+    const inside = kids(kid(el, 'm:e'), mode);
     return as([{ x: sign }], mode).concat(Array.from(text(inside)).length > 1 ? bracket(inside, mode) : inside);
   }
 
@@ -157,13 +157,13 @@ export const WordEquations = (function () {
   }
 
   function delimited(el: XmlNode, mode: string) {
-    var beg = prop(el, 'm:dPr', 'm:begChr');
-    var end = prop(el, 'm:dPr', 'm:endChr');
-    var sep = prop(el, 'm:dPr', 'm:sepChr');
-    var parts = el.k.filter(function (c) {
+    const beg = prop(el, 'm:dPr', 'm:begChr');
+    const end = prop(el, 'm:dPr', 'm:endChr');
+    const sep = prop(el, 'm:dPr', 'm:sepChr');
+    const parts = el.k.filter(function (c) {
       return c.n === 'm:e';
     });
-    var out = as([{ x: beg === null ? '(' : beg }], mode);
+    let out = as([{ x: beg === null ? '(' : beg }], mode);
     parts.forEach(function (p, i: number) {
       if (i) out.push(as([{ x: sep === null ? '|' : sep }], mode)[0]);
       out = out.concat(kids(p, mode));
@@ -175,8 +175,8 @@ export const WordEquations = (function () {
    * ∑, ∫ and their kind: the sign, its limits lowered and raised, then what it applies to.
    **/
   function nary(el: XmlNode, mode: string) {
-    var sign = prop(el, 'm:naryPr', 'm:chr');
-    var out = as([{ x: sign || '∫' }], mode);
+    const sign = prop(el, 'm:naryPr', 'm:chr');
+    let out = as([{ x: sign || '∫' }], mode);
     if (prop(el, 'm:naryPr', 'm:subHide') !== '1') out = out.concat(script(kid(el, 'm:sub'), mode, 'sub'));
     if (prop(el, 'm:naryPr', 'm:supHide') !== '1') out = out.concat(script(kid(el, 'm:sup'), mode, 'sup'));
     return out.concat(kids(kid(el, 'm:e'), mode));
@@ -186,7 +186,7 @@ export const WordEquations = (function () {
    * An accent or a bar over one letter: the letter and the combining mark.
    **/
   function accent(el: XmlNode, mode: string, mark: string) {
-    var base = kids(kid(el, 'm:e'), mode);
+    const base = kids(kid(el, 'm:e'), mode);
     if (Array.from(text(base)).length !== 1) throw NO;
     return as([{ x: text(base) + mark }], mode);
   }
@@ -196,9 +196,9 @@ export const WordEquations = (function () {
    **/
   function lin(el: XmlNode, mode: string): EqRun[] {
     if (el.t !== undefined) return [];
-    var n = el.n;
+    const n = el.n;
     if (n === 'm:t' || n === 'w:t') {
-      var words = el.k
+      const words = el.k
         .map(function (c) {
           return c.t || '';
         })
@@ -221,8 +221,8 @@ export const WordEquations = (function () {
     if (n === 'm:d') return delimited(el, mode);
     if (n === 'm:nary') return nary(el, mode);
     if (n === 'm:func') {
-      var name = kids(kid(el, 'm:fName'), mode);
-      var arg = kids(kid(el, 'm:e'), mode);
+      const name = kids(kid(el, 'm:fName'), mode);
+      const arg = kids(kid(el, 'm:e'), mode);
       return name.concat(/^[(\[{|]/.test(text(arg)) ? [] : as([{ x: ' ' }], mode), arg);
     }
     if (n === 'm:acc') return accent(el, mode, prop(el, 'm:accPr', 'm:chr') || '̂');
@@ -237,8 +237,8 @@ export const WordEquations = (function () {
         return r.x;
       })
       .map(function (r) {
-        var x = r.x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        var va = r.sup ? 'superscript' : r.sub ? 'subscript' : '';
+        const x = r.x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        const va = r.sup ? 'superscript' : r.sub ? 'subscript' : '';
         return (
           '<w:r>' +
           (va ? '<w:rPr><w:vertAlign w:val="' + va + '"/></w:rPr>' : '') +
@@ -250,20 +250,20 @@ export const WordEquations = (function () {
       .join('');
   }
 
-  var OPERATOR = /[=+\-−±×÷<>≤≥≈≠→⇌]/;
+  const OPERATOR = /[=+\-−±×÷<>≤≥≈≠→⇌]/;
 
   /** Spaces around the operators between terms, as the equation is laid out (x² + 3x − 4 = 0); none after a
       sign that starts a term (−4, (−b), x = −1), none inside raised or lowered text.*/
   function spaced(runs: EqRun[]) {
-    var prev = ''; // the last character written, spaces aside
-    var space = true; // whether a space was just written (or nothing yet)
+    let prev = ''; // the last character written, spaces aside
+    let space = true; // whether a space was just written (or nothing yet)
     return runs.map(function (r) {
       if (isRaised(r)) {
         prev = 'x';
         space = false;
         return r;
       }
-      var out = '';
+      let out = '';
       Array.from<string>(r.x).forEach(function (ch) {
         if (/\s/.test(ch) || (OPERATOR.test(ch) && prev && !/[([{|]/.test(prev) && !OPERATOR.test(prev))) {
           if (!space) out += ' ';
@@ -283,7 +283,7 @@ export const WordEquations = (function () {
   /** One equation's XML as Word runs, or null when it can't be one line.*/
   function one(xml: string) {
     try {
-      var runs = spaced(lin(parse(xml), ''));
+      const runs = spaced(lin(parse(xml), ''));
       return text(runs).trim() ? wordRuns(runs) : null;
     } catch (e) {
       if (e === NO) return null;
@@ -293,10 +293,10 @@ export const WordEquations = (function () {
 
   /** The document's equations written as text where they can be. @param xml (word/document.xml) */
   function convert(xml: string) {
-    var done = 0;
-    var left = 0;
-    var out = String(xml).replace(/<m:oMath\b[^>]*\/>|<m:oMath\b[^>]*>[\s\S]*?<\/m:oMath>/g, function (eq) {
-      var runs = /\/>$/.test(eq) && eq.indexOf('</m:oMath>') < 0 ? null : one(eq);
+    let done = 0;
+    let left = 0;
+    let out = String(xml).replace(/<m:oMath\b[^>]*\/>|<m:oMath\b[^>]*>[\s\S]*?<\/m:oMath>/g, function (eq) {
+      const runs = /\/>$/.test(eq) && eq.indexOf('</m:oMath>') < 0 ? null : one(eq);
       if (runs === null) {
         left++;
         return eq;

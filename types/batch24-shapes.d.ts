@@ -1,7 +1,4 @@
-// Shapes for the strict-typing batch 24: shared/obs-card.ts, teacher/competency-evidence.ts,
-// teacher/markup.ts, shared/photo-shrink.ts, shared/data-student-cards.ts, shared/data-feedback-live.ts,
-// teacher/student-page-students.ts and teacher/report-scores.ts.
-// Types only; no running code reads this.
+// Shapes for shared/photo-shrink.ts. Types only: nothing here runs.
 
 /** An error PhotoShrink throws: the refusal reason it ends as, and extra facts for the refusal. */
 interface PsFail extends Error {

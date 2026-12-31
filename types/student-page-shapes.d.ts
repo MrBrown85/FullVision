@@ -4,7 +4,7 @@ type StudentAppSession = import('../s/app.ts').StudentAppSession;
 // `tsc --strict`. The student page gets its data from the student-submit edge function, not
 // from the teacher's cache, so these differ from data-shapes.d.ts: a `page` reply is read by
 // s/student-data.ts, and shared/student-view.ts turns it into the view s/page-view.ts draws
-// (SvView below; the field list is in student-view.js's build()). Where a server payload is
+// (SvView below; the field list is in student-view.ts's build()). Where a server payload is
 // open-ended it keeps `any`. No running code reads this file.
 
 /** The writing model's own document (shared/writing-model.ts): its marks are only ever true, so it fits the model's functions and WritingDoc fits it only by a cast. */
@@ -321,7 +321,7 @@ interface SvResult {
   was?: string;
 }
 
-/** A handout, link or file on a piece (student-view.js resourcesOf). */
+/** A handout, link or file on a piece (student-view.ts resourcesOf). */
 interface SvResource {
   id: string;
   kind: 'handout' | 'link' | 'file';
@@ -332,7 +332,7 @@ interface SvResource {
   type?: string;
 }
 
-/** What a piece takes and what is in (student-view.js sendOf). */
+/** What a piece takes and what is in (student-view.ts sendOf). */
 interface SvSend {
   takes: string;
   kinds: Record<string, unknown> | null;
@@ -355,7 +355,7 @@ interface SvSend {
   } | null;
 }
 
-/** A revision asked for on a piece (student-view.js revisionView). */
+/** A revision asked for on a piece (student-view.ts revisionView). */
 interface SvRevision {
   state: string;
   whatToFix: string;
@@ -448,7 +448,7 @@ interface SvSkill {
   next: { top: boolean; text: string } | null;
 }
 
-/** My Learning, as student-view.js learning() builds it. */
+/** My Learning, as student-view.ts learning() builds it. */
 interface SvLearning {
   mode: string;
   empty: boolean;
@@ -463,7 +463,7 @@ interface SvLearning {
   steps: Array<{ level: number; name: string; code: string }>;
 }
 
-/** What the student page draws: student-view.js's build(). */
+/** What the student page draws: student-view.ts's build(). */
 interface SvView {
   student: { id: string; firstName: string };
   course: { name: string; block: string; gradingSystem: string; teacherName: string };

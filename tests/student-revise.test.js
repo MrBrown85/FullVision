@@ -1,5 +1,5 @@
 /**
- * Revisions on the student's page (S11-F2; s/page-view.ts, s/send.ts,
+ * Revisions on the student's page (s/page-view.ts, s/send.ts,
  * s/feedback.ts, shared/student-view.ts): Needs Revision on its card, first
  * in To Do, and on Your Feedback; Hand In My Revision through the send
  * screens, then a Sent row on My Learning whose card has Unsend and Replace

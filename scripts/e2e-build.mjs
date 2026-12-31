@@ -1,4 +1,4 @@
-/* Where the build under test serves a source file, for the browser specs (docs/plans/vite-plan.md): Vite gives each
+/* Where the build under test serves a source file, for the browser specs: Vite gives each
    file an address made from its contents, so a spec asks here. Read by scripts/e2e-server.mjs and the specs. Never call
    builtFile or entryFile as a spec loads: the tests are listed before any build exists. tests/e2e-build.test.js. */
 import { existsSync, readFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ export function distFolder(env = process.env) {
   return env.FV_DIST || 'dist';
 }
 
-/** Where the build serves the source file a spec holds, blocks or watches for ('teacher/rubric-bank.ts', or with a
+/** Where the build serves the source file a spec holds, blocks or watches for ('s/feedback.ts', or with a
     leading slash): the same address for a file copied as written, else the chunk Vite's manifest gives it, its own (a
     file loaded on demand) or the one named for it. null where it has none, so it is inside a bigger chunk.
     @param {string} src @param {string} [dir] @returns {string | null} */

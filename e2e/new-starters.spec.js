@@ -1,5 +1,5 @@
 // My Sentence Starters in the new web app (features/observations/web/MyStarters.tsx). Each test names the lines of
-// docs/plans/observations-bulletins-parity.md it holds. What is stored is held by tests/starters-same-as-today.test.js.
+// observations-bulletins-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE } from './helpers.js';

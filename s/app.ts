@@ -1,9 +1,8 @@
 // @ts-check
-/* A student card on the student page (docs/plans/student-page-build-plan.md,
-   S0-F3; the artboard's "Scan or Type Your Card", "Is This You? Birthday or
+/* A student card on the student page (the artboard's "Scan or Type Your Card", "Is This You? Birthday or
    Student Number" and "Is This You? Card Password"): the card's code, the
    identity check, then the student's page for one class, which opens on the
-   Assignments list (assignments.js).
+   Assignments list (assignments.ts).
 
    A card is not a slip. A slip opens one questionnaire or one report; a card
    opens the student's page for the course. A card's code is eight
@@ -25,7 +24,7 @@
    on the device in the shapes the function uses, and calls nothing; every
    screen and every step after `ask` is the same code for both.
 
-   S3-F3 adds the rest of the sign-in boards: After Done, Switching Classes
+   The rest of the sign-in boards are here too: After Done, Switching Classes
    (Your Classes and Add Card), and on a Chromebook Is This You? as
    one card and Scan Card. The locks (five wrong in a
    row, fifteen in seven days, too many wrong codes from one address) are
@@ -36,7 +35,7 @@
    the device (localStorage, with the id of the class it opens and any end
    the server gave it: no name, code, birthday or grade). It lasts until
    the student taps Log Out (Colin, Dec 7: students use their own phones
-   and laptops; docs/decisions/2026-12-07-card-stays-signed-in.md). While
+   and laptops; docs/decisions/topics/student-page.md). While
    it lasts, opening the page again opens the student's page without the
    card. Any card recognised on the device signs the last student out
    first (Colin, Nov 9: "start fresh"), so two students on one device
@@ -47,12 +46,28 @@
    lock messages, and loads first. This file adds its screens with
    StudentPage.addScreens. */
 import { StudentDemoLearning } from './demo-learning.ts';
-import { demoScienceRubrics } from './demo-rubrics.ts';
+import {
+  DEMO,
+  DEMO_ANSWERS,
+  DEMO_TAGS,
+  demoBirthday,
+  demoCard,
+  demoCategoryId,
+  demoClass,
+  demoKept,
+  demoPage,
+  demoVerify,
+  isoDay,
+  keepDemo,
+  returnedGrade,
+  shareDemoState,
+} from './demo-answers.ts';
 import { esc } from '../shared/html.ts';
 import { cardWord, pageWord } from './card-words.ts';
 import { holdWork } from './held-work.ts';
 import { dropAnySignIn, dropSignIn, endedHere, endsAt, forgetEnd, goesOn, over, readStored } from './kept-sign-in.ts';
 import { screenKind } from './screen-kind.ts';
+import { hasKey } from '../shared/plain-values.ts';
 
 export type StudentAppDemo = {
   hash: string;
@@ -108,38 +123,37 @@ export interface StudentAppState {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {} as unknown as StudentAppState; // each field is set below, before the page uses it
-  /* In demo-learning.js (moved 2026-12-06). */
-  var demoLearning = StudentDemoLearning.demoLearning;
-  StudentDemoLearning.configure({ demoCategoryId: demoCategoryId });
+  const pageState = {} as StudentAppState; // each field is set below, before the page uses it
+  shareDemoState(pageState);
+  StudentDemoLearning.configure({ demoCategoryId: demoCategoryId, DEMO_TAGS: DEMO_TAGS });
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
-  var MESSAGES = StudentPage.MESSAGES as Record<string, string>;
-  var className = StudentPage.className;
-  var fmtDate = StudentPage.fmtDate;
-  var header = StudentPage.header;
-  var codeBox = StudentPage.codeBox;
-  var cleanCode = StudentPage.cleanCode;
-  var prettyCode = StudentPage.prettyCode;
-  var isCode = StudentPage.isCode;
-  var identityFields = StudentPage.identityFields;
-  var verifyIdentity = StudentPage.verifyIdentity;
-  var paint = StudentPage.paint;
-  // Text Size's words, and the classes that draw the page at a size (s/settings.js).
-  var sizeOf = StudentSettings.sizeOf;
-  var sizeClasses = StudentSettings.apply;
+  const MESSAGES = StudentPage.MESSAGES as Record<string, string>;
+  const className = StudentPage.className;
+  const fmtDate = StudentPage.fmtDate;
+  const header = StudentPage.header;
+  const codeBox = StudentPage.codeBox;
+  const cleanCode = StudentPage.cleanCode;
+  const prettyCode = StudentPage.prettyCode;
+  const isCode = StudentPage.isCode;
+  const identityFields = StudentPage.identityFields;
+  const verifyIdentity = StudentPage.verifyIdentity;
+  const paint = StudentPage.paint;
+  // Text Size's words, and the classes that draw the page at a size (s/settings.ts).
+  const sizeOf = StudentSettings.sizeOf;
+  const sizeClasses = StudentSettings.apply;
 
   // The page's state: student.js's own, handed over by share.
-  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.js at page start, before any use
+  pageState.S = null as unknown as StudentPageState; // set by share() in s/student.ts at page start, before any use
 
-  var TITLE = 'Student Page';
+  const TITLE = 'Student Page';
 
   /* ── Scan or Type Your Card ────────────────────────────────── */
 
   // A picture of a code in a camera's frame. The phone's own camera does
   // the scanning; this page has no camera.
-  var SCAN_PICTURE =
+  const SCAN_PICTURE =
     '<svg class="sp-scan" viewBox="0 0 120 120" aria-hidden="true" focusable="false">' +
     '<rect width="120" height="120" rx="14" fill="#2c2c2e"/>' +
     '<rect x="30" y="30" width="60" height="60" rx="4" fill="#fff"/>' +
@@ -157,7 +171,7 @@ export interface StudentAppState {
      the start, which signs the student out first (Colin, Nov 9). So the
      code is typed, or on a Chromebook scanned with this page's camera. */
   function renderCardStart(state: StudentPageState) {
-    var add = !!pageState.adding;
+    const add = !!pageState.adding;
     return (
       '<main class="sp-main sp-main-center sp-card-start' +
       (add ? ' sp-card-add' : '') +
@@ -229,13 +243,13 @@ export interface StudentAppState {
     );
   }
 
-  var CAMERA_FAILED = 'The camera did not open. Type the code on your card.';
-  var SCAN_EVERY_MS = 250;
+  const CAMERA_FAILED = 'The camera did not open. Type the code on your card.';
+  const SCAN_EVERY_MS = 250;
   // The camera that is on: { stream, timer }. Null when it is off.
   pageState.scanning = null;
 
   function stopCamera() {
-    var s = pageState.scanning;
+    const s = pageState.scanning;
     pageState.scanning = null;
     if (!s) return;
     if (s.timer) clearTimeout(s.timer);
@@ -258,9 +272,9 @@ export interface StudentAppState {
   /* A code from what the camera read: a card's address
      (fullvision.ca/s/#P3R8WDK4) or the code alone. */
   function codeFrom(raw: unknown) {
-    var text = String(raw || '');
-    var at = text.indexOf('#');
-    var c = cleanCode(at >= 0 ? decodeURIComponent(text.slice(at + 1)) : text);
+    const text = String(raw || '');
+    const at = text.indexOf('#');
+    const c = cleanCode(at >= 0 ? decodeURIComponent(text.slice(at + 1)) : text);
     return isCode(c) ? c : '';
   }
 
@@ -270,12 +284,12 @@ export interface StudentAppState {
      off, and whatever arrives after that is dropped. */
   function startCamera() {
     stopCamera();
-    var mine = { stream: null as MediaStream | null, timer: 0 };
+    const mine = { stream: null as MediaStream | null, timer: 0 };
     pageState.scanning = mine;
     pageState.S.message = '';
     pageState.S.screen = 'cardscan';
     paint('.sp-big');
-    var detector: StudentQrReader;
+    let detector: StudentQrReader;
     try {
       detector = new BarcodeDetector({ formats: ['qr_code'] });
     } catch (e) {
@@ -291,13 +305,13 @@ export interface StudentAppState {
           return;
         }
         mine.stream = stream;
-        var video = (
+        const video = (
           typeof document !== 'undefined' ? document.querySelector('.sp-scan-video') : null
         ) as HTMLVideoElement | null;
         if (!video) return cameraOff(CAMERA_FAILED);
         video.srcObject = stream;
         if (typeof video.play === 'function') {
-          var played = video.play();
+          const played = video.play();
           if (played && typeof played.catch === 'function') played.catch(function () {});
         }
         read(mine, detector, video);
@@ -320,7 +334,7 @@ export interface StudentAppState {
         .then(
           function (found) {
             if (pageState.scanning !== mine || pageState.S.screen !== 'cardscan') return;
-            var c = '';
+            let c = '';
             (found || []).some(function (b: { rawValue?: unknown } | null) {
               c = codeFrom(b && b.rawValue);
               return !!c;
@@ -358,8 +372,8 @@ export interface StudentAppState {
      class, the student, the check and both buttons. The code box under it
      is the phone's ("No camera?"); a Chromebook typed its code already. */
   function renderCardCheck(state: StudentPageState) {
-    var d = state.data;
-    var first = (d!.student && d!.student.first_name) || '';
+    const d = state.data;
+    const first = (d!.student && d!.student.first_name) || '';
     return (
       '<div class="sp-narrow-block">' +
       header(className(d!.course), TITLE) +
@@ -440,7 +454,7 @@ export interface StudentAppState {
 
   /* After Done (the artboard's "After Done"). Nothing of the student is on
      it. A phone and a Chromebook each say what they are. */
-  var CHECK_MARK =
+  const CHECK_MARK =
     '<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
   function renderSignedOut() {
@@ -461,626 +475,17 @@ export interface StudentAppState {
 
   /* The frame every tab of the page sits in: the class and the gear
      (Settings), which stay in reach as the page scrolls, then the tab's
-     own body. assignments.js draws the first tab.
+     own body. assignments.ts draws the first tab.
 
      Switch Class and Add Card (the artboard's "Switching Classes")
-     are in Settings, the gear in the page's header (s/page-view.js): the
+     are in Settings, the gear in the page's header (s/page-view.ts): the
      classes this device's session has opened, the one showing ticked. The
      server sends the list with the page; it holds each class's name and
-     block, the student's first name and, since S4-M1, how many pieces
+     block, the student's first name and how many pieces
      wait there (to_do), nothing else. */
 
-  /* ── Demo Mode: the three answers, built on the device ─────── */
-
-  // The sample card's code is a card's eight characters, shown P3R8-WDK4.
-  var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
-  /* Demo Mode stays signed in across a refresh until Sign Out (Colin, Dec 5 2026: "it should stay logged in
-     until we manually log out of it"): the sample’s address is kept in this tab only, and opening
-     that address again goes straight to Cece's page. Only the address: what was seen, reacted or sent starts
-     again, and the device's own storage keeps nothing, as Demo Mode always has. Closing the tab ends it. */
-  var DEMO_IN_KEY = 'fv-s-demo-in';
-  function demoKept() {
-    try {
-      return sessionStorage.getItem(DEMO_IN_KEY) || '';
-    } catch (e) {
-      return '';
-    }
-  }
-  function keepDemo(hash: string) {
-    try {
-      if (hash) sessionStorage.setItem(DEMO_IN_KEY, hash);
-      else sessionStorage.removeItem(DEMO_IN_KEY);
-    } catch (e) {
-      /* storage off: the sample signs in again after a refresh */
-    }
-  }
-  // Which demo is running: { hash, check, system, wrong, seen }. Null outside Demo Mode.
-  // Null outside Demo Mode; the demo routes run only after the demo address has set it.
+  // Which demo is running. Null outside Demo Mode; the demo routes run only after the demo address has set it.
   pageState.demo = null as unknown as StudentAppDemo;
-
-  function isoDay(offset: number) {
-    var t = new Date();
-    t.setDate(t.getDate() + offset);
-    return (
-      t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
-    );
-  }
-
-  // Cece is in Grade 8.
-  function demoBirthday() {
-    return new Date().getFullYear() - 13 + '-03-14';
-  }
-
-  /* The sample class as the server holds it: each piece of work with the
-     teacher's working copy and its Draft or Returned record (grade_return,
-     plan 1.2). Some work is returned, some is a draft, one returned grade
-     has a newer draft over it, and some is not graded. */
-  function demoClass() {
-    var cls = demoScience();
-    // #demo-card-group: one more piece, sent by Cece's group (S12-F1); every other demo is as it was.
-    if (pageState.demo && pageState.demo.group) {
-      cls.work.unshift({
-        id: 'demo-cell-model',
-        title: 'Cell Model Project',
-        date: isoDay(-3),
-        due_date: isoDay(5),
-        tag_ids: ['demo-com'],
-        unit: 'Unit 1: Cells',
-        category: 'Projects',
-        about: 'With your group, build a model of a plant or animal cell. Label every part.',
-      } as (typeof cls.work)[number]);
-    }
-    /* #demo-card-revise (S11-F2): one more piece, whose revision has come
-       back: its first version was Developing + and Proficient, the revision
-       is Proficient and Proficient (s/feedback.js keeps the request and the
-       first version's grade). The Cell Microscope Lab is returned for
-       revision there too. */
-    if (pageState.S && pageState.S.demoRec && window.RecStudent) cls.work.unshift(window.RecStudent.demoPiece(isoDay));
-    // #demo-card-feed: a long list still to do, the last with a handout (s/handouts.js demoFeed).
-    if (pageState.demo && pageState.demo.feed && (StudentPage as StudentPageFull).demoFeed)
-      cls.work = cls.work.concat((StudentPage as StudentPageFull).demoFeed(isoDay));
-    // The sample quiz (s/quiz.js), only with the quizzes switch on.
-    if ((StudentPage as StudentPageFull).demoQuiz)
-      cls.work = cls.work.concat((StudentPage as StudentPageFull).demoQuiz(isoDay));
-    if (pageState.demo && pageState.demo.revise) {
-      cls.work.unshift({
-        id: 'demo-vaccine',
-        title: 'How Vaccines Work',
-        date: isoDay(-15),
-        due_date: isoDay(-10),
-        tag_ids: ['demo-com', 'demo-qp'],
-        unit: 'Unit 2: Body Systems',
-        category: 'Projects',
-        working: {
-          score: { value: null, comment: 'Your third example makes the explainer complete.' },
-          tag_scores: [
-            { tag_id: 'demo-com', value: 3, modifier: 0, comment: null },
-            { tag_id: 'demo-qp', value: 3, modifier: 0, comment: null },
-          ],
-        },
-        ret: { is_draft: false, returned_at: isoDay(-2) + 'T20:15:00Z', returned_copy: null },
-      });
-    }
-    return cls;
-  }
-  function demoScience(): StudentDemoClass {
-    function level(tagId: string, value: number, modifier?: number) {
-      return { tag_id: tagId, value: value, modifier: modifier || 0, comment: null };
-    }
-    function criterion(id: string, value: number, modifier: number, comment: string) {
-      return { criterion_id: id, value: value, modifier: modifier || 0, comment: comment || null };
-    }
-    function at(offset: number) {
-      return isoDay(offset) + 'T20:15:00Z';
-    }
-    return {
-      student: { enrollment_id: 'demo-cece', first_name: 'Cece' },
-      // teacher_name as the server sends it: named over bulletins (Dec 5 2026).
-      course: { id: 'demo-science-8', name: 'Science 8', block: 'B', grading_scale: null, teacher_name: 'Ms. Rivera' },
-      // The class's categories and what each weighs (category_percent is worked out from them as the server does).
-      categories: [
-        { name: 'Labs and Investigations', weight: 50 },
-        { name: 'Quizzes', weight: 30 },
-        { name: 'Projects', weight: 20 },
-        { name: 'Practice', weight: 0 },
-      ],
-      rubrics: demoScienceRubrics(),
-      work: [
-        {
-          id: 'demo-fair',
-          title: 'Science Fair Proposal',
-          date: isoDay(-1),
-          due_date: isoDay(4),
-          tag_ids: ['demo-qp', 'demo-pc'],
-          rubric_id: 'demo-rubric-proposal',
-          unit: 'Unit 2: Body Systems',
-          category: 'Projects',
-          about:
-            'Choose a question you can test. Write your question, what you predict, and the steps you will follow.',
-          core: ['CT', 'CRT'],
-          // Two handouts, so the card's carousel shows one after the other (s/page-carousel.js);
-          // their pages are the site's own pictures (s/handouts.js). No link: the sample names no other host.
-          resources: [
-            { id: 'demo-res-planner', kind: 'pdf', title: 'Proposal Planner', url: null, page_count: 2 },
-            { id: 'demo-res-safety', kind: 'pdf', title: 'Lab Safety Checklist', url: null, page_count: 1 },
-          ],
-        },
-        {
-          // A draft, never returned: the student sees the piece and its date only.
-          id: 'demo-poster',
-          title: 'Disease Research Poster',
-          date: isoDay(-9),
-          due_date: isoDay(-2),
-          tag_ids: ['demo-pa', 'demo-com'],
-          unit: 'Unit 2: Body Systems',
-          category: 'Projects',
-          about: 'Make a poster about one disease: what causes it, how it spreads, and how the body fights it.',
-          core: ['COM', 'CRT'],
-          // A handout the teacher attached (Handouts and Links): its pages are the site's own pictures (s/handouts.js).
-          resources: [{ id: 'demo-res-checklist', kind: 'pdf', title: 'Poster Checklist', url: null, page_count: 2 }],
-          working: {
-            score: { value: null, comment: 'Draft: two of your sources are missing.' },
-            tag_scores: [level('demo-pa', 1), level('demo-com', 1)],
-          },
-          ret: { is_draft: true, returned_at: null, returned_copy: null },
-        },
-        {
-          id: 'demo-quick',
-          title: 'Immune System Quick Check',
-          date: isoDay(-7),
-          due_date: isoDay(-5),
-          unit: 'Unit 2: Body Systems',
-          category: 'Quizzes',
-          score_mode: 'points',
-          max_points: 12,
-          status: 'NS',
-          // Missing, with the teacher's handout: its pages show on the card to swipe through.
-          resources: [{ id: 'demo-res-study', kind: 'pdf', title: 'Study Guide', url: null, page_count: 2 }],
-        },
-        {
-          id: 'demo-energy',
-          title: 'Energy Transfer Investigation',
-          date: isoDay(-13),
-          due_date: isoDay(-8),
-          tag_ids: ['demo-pa'],
-          unit: 'Unit 1: Cells',
-          category: 'Labs and Investigations',
-          working: {
-            score: { value: null, comment: 'Your data table shows every transfer. Well done.' },
-            tag_scores: [level('demo-pa', 4)],
-          },
-          ret: { is_draft: false, returned_at: at(-6), returned_copy: null },
-        },
-        {
-          id: 'demo-quiz',
-          title: 'Cell Structure Quiz',
-          date: isoDay(-11),
-          due_date: isoDay(-11),
-          unit: 'Unit 1: Cells',
-          category: 'Quizzes',
-          score_mode: 'points',
-          max_points: 10,
-          working: { score: { value: 8, comment: '' } },
-          ret: { is_draft: false, returned_at: at(-9), returned_copy: null },
-        },
-        {
-          id: 'demo-lab',
-          title: 'Cell Microscope Lab',
-          date: isoDay(-18),
-          due_date: isoDay(-14),
-          rubric_id: 'demo-rubric-lab',
-          tag_ids: ['demo-qp', 'demo-pc'],
-          unit: 'Unit 1: Cells',
-          category: 'Labs and Investigations',
-          working: {
-            score: { value: null, comment: 'Careful focusing. Label the nucleus next time.' },
-            // The teacher's comment on each criterion, as Your Rubric shows it under the level.
-            rubric_scores: [
-              criterion('demo-crit-method', 3, 0, 'Every step is there, in order.'),
-              criterion('demo-crit-drawing', 2, 1, 'Label the nucleus and the cell wall.'),
-            ],
-          },
-          ret: { is_draft: false, returned_at: at(-10), returned_copy: null },
-        },
-        {
-          // Returned, then changed: the change waits as a draft and the
-          // student keeps the grade that was returned.
-          id: 'demo-essay',
-          title: 'Ecosystem Connections Essay',
-          date: isoDay(-24),
-          due_date: isoDay(-17),
-          tag_ids: ['demo-com'],
-          category: 'Projects',
-          working: {
-            score: { value: null, comment: 'Draft: much clearer after your rewrite.' },
-            tag_scores: [level('demo-com', 3, 1)],
-          },
-          ret: {
-            is_draft: true,
-            returned_at: at(-14),
-            returned_copy: {
-              score: { value: null, comment: 'Explain how the food web changes when one species goes.' },
-              tag_scores: [level('demo-com', 2)],
-            },
-          },
-        },
-        {
-          id: 'demo-kmt',
-          title: 'KMT & States of Matter Lab',
-          date: isoDay(-27),
-          due_date: isoDay(-22),
-          tag_ids: ['demo-pc'],
-          category: 'Labs and Investigations',
-          status: 'LATE',
-          working: { score: { value: null, comment: '' }, tag_scores: [level('demo-pc', 3)] },
-          ret: { is_draft: false, returned_at: at(-19), returned_copy: null },
-        },
-        {
-          // Returned as Incomplete, then changed and returned again: Updated,
-          // until the student has opened it.
-          id: 'demo-contract',
-          title: 'Lab Safety Contract',
-          date: isoDay(-32),
-          due_date: isoDay(-30),
-          category: 'Practice',
-          score_mode: 'complete',
-          working: { score: { value: 1, comment: '' } },
-          ret: {
-            is_draft: false,
-            returned_at: at(-3),
-            returned_copy: null,
-            previous_copy: { score: { value: 0, comment: '' } },
-            updated_at: at(-3),
-            seen_at: at(-20),
-          },
-        },
-      ],
-    };
-  }
-
-  var DEMO_TAGS = {
-    'demo-qp': {
-      label: 'Questioning and Predicting',
-      code: 'QP',
-      i_can: ['I can ask a question that can be tested and say what I expect to happen.'],
-    },
-    'demo-pc': {
-      label: 'Planning and Conducting',
-      code: 'PC',
-      i_can: ['I can plan a fair test and carry it out safely.'],
-    },
-    'demo-pa': {
-      label: 'Processing and Analyzing Data',
-      code: 'PA',
-      i_can: ['I can find patterns in my data and explain what they show.'],
-    },
-    'demo-com': { label: 'Communicating', code: 'COM', i_can: ['I can share what I found in words and diagrams.'] },
-    'demo-hum-evidence': {
-      label: 'Evidence',
-      code: 'EV',
-      i_can: ['I can use evidence from sources to back up what I say.'],
-    },
-  };
-  StudentDemoLearning.configure({ DEMO_TAGS: DEMO_TAGS });
-
-  // The Core Competencies by the names the server sends (shared/constants.js's labels, in its order).
-  var DEMO_CORE = [
-    ['COM', 'Communicating'],
-    ['COL', 'Collaborating'],
-    ['CT', 'Creative Thinking'],
-    ['CRT', 'Critical & Reflective Thinking'],
-    ['PPI', 'Personal & Cultural Identity'],
-    ['PAR', 'Personal Awareness & Responsibility'],
-    ['SAR', 'Social Awareness & Responsibility'],
-  ];
-  function demoCore(ids: string[] | undefined) {
-    return DEMO_CORE.filter(function (c) {
-      return (ids || []).indexOf(c[0]) >= 0;
-    }).map(function (c) {
-      return { id: c[0], name: c[1] };
-    });
-  }
-
-  /* What a sample piece's category counts, by the server's rule
-     (migrations/local-test/s4-m1-contract.md, "category_percent"). */
-  function demoPercent(cls: StudentDemoClass, w: StudentDemoWork, system: string) {
-    var cats = cls.categories || [];
-    var k = cats.filter(function (c: { name: string; weight: number }) {
-      return c.name === w.category;
-    })[0];
-    if (!k || w.score_mode === 'dibels') return null;
-    if (k.weight === 0) return 0;
-    var total = cats.reduce(function (sum: number, c: { name: string; weight: number }) {
-      return sum + c.weight;
-    }, 0);
-    return system !== 'proficiency' && total === 100 ? k.weight : null;
-  }
-
-  /* How many pieces wait for the student in a sample class, by the
-     server's rule (to_do): not a reading benchmark, and Missing, or not
-     Excused and never returned. */
-  function demoToDo(cls: StudentDemoClass) {
-    return cls.work.filter(function (w: StudentDemoWork) {
-      if (w.score_mode === 'dibels') return false;
-      return w.status === 'NS' || (w.status !== 'EXC' && !returnedGrade(w));
-    }).length;
-  }
-
-  /* The second sample class, for Add Card (Switching Classes): one
-     piece returned, one a draft, one not graded yet. */
-  var DEMO_SECOND = 'demo-cece-hum';
-  function demoSecondClass(): StudentDemoClass {
-    return {
-      student: { enrollment_id: DEMO_SECOND, first_name: 'Cece' },
-      course: {
-        id: 'demo-humanities-8',
-        name: 'Humanities 8',
-        block: 'A',
-        grading_scale: null,
-        teacher_name: 'Mr. Okafor',
-      },
-      rubrics: [],
-      work: [
-        {
-          id: 'demo-hum-worldview',
-          title: 'Thinking It Through: A Changing Worldview',
-          date: isoDay(-2),
-          due_date: isoDay(3),
-          tag_ids: ['demo-hum-evidence'],
-          unit: 'Unit 1: Medieval Europe',
-        },
-        {
-          // A draft, never returned: the date only.
-          id: 'demo-hum-feudal',
-          title: 'Feudalism Paragraph',
-          date: isoDay(-8),
-          due_date: isoDay(-4),
-          tag_ids: ['demo-hum-evidence'],
-          working: {
-            score: { value: null, comment: 'Draft: add one more piece of evidence.' },
-            tag_scores: [{ tag_id: 'demo-hum-evidence', value: 2, modifier: 0, comment: null }],
-          },
-          ret: { is_draft: true, returned_at: null, returned_copy: null },
-        },
-        {
-          id: 'demo-hum-map',
-          title: 'Medieval Europe Map',
-          date: isoDay(-15),
-          due_date: isoDay(-12),
-          tag_ids: ['demo-hum-evidence'],
-          working: {
-            score: { value: null, comment: 'Clear labels and a careful key.' },
-            tag_scores: [{ tag_id: 'demo-hum-evidence', value: 3, modifier: 0, comment: null }],
-          },
-          ret: { is_draft: false, returned_at: isoDay(-10) + 'T20:15:00Z', returned_copy: null },
-        },
-      ],
-    };
-  }
-
-  // The sample class an enrollment opens.
-  function demoClassFor(enrollment: string) {
-    return enrollment === DEMO_SECOND ? demoSecondClass() : demoClass();
-  }
-
-  /* Demo Mode's stand-in for the server's one reader of a student's grade
-     (student_submit._returned_grade, plan 1.2): nothing for a grade never
-     returned, the returned copy while a newer draft waits, the working copy
-     otherwise. */
-  function returnedGrade(work: StudentDemoWork) {
-    var ret = work.ret;
-    if (!ret || !ret.returned_at || !work.working) return null;
-    var grade = ret.is_draft ? ret.returned_copy : work.working;
-    if (!grade) return null;
-    return demoRows(grade);
-  }
-
-  /* A grade's rows as the copy the server sends (migrations/
-     2026110902_grade_return.sql, 3): the score, its + or −, the Overall
-     Comment, a level per competency, a level per criterion, the ticks. */
-  function copyOf(rows: StudentDemoGrade | null) {
-    if (!rows) return null;
-    var score = rows.score || {};
-    function level(r: StudentDemoScoreRow, criterion: boolean) {
-      var out: StudentDemoLevel = { value: r.value, modifier: r.modifier || 0, comment: r.comment || null };
-      if (criterion) out.beyond = r.beyond || null;
-      // The line for this student alone on group work, only when there is one.
-      if (criterion && r.own) out.own = r.own;
-      return out;
-    }
-    var copy = {
-      v: 1,
-      value: score.value == null ? null : score.value,
-      modifier: score.value == null ? 0 : score.modifier || 0,
-      comment: score.comment || null,
-      tags: {} as Record<string, StudentDemoLevel>,
-      criteria: {} as Record<string, StudentDemoLevel>,
-      checks: [],
-    };
-    (rows.tag_scores || []).forEach(function (r: StudentDemoScoreRow & { tag_id: string }) {
-      copy.tags[r.tag_id] = level(r, false);
-    });
-    (rows.rubric_scores || []).forEach(function (r: StudentDemoScoreRow & { criterion_id: string }) {
-      copy.criteria[r.criterion_id] = level(r, true);
-    });
-    return copy;
-  }
-
-  function demoRows(grade: StudentDemoGrade) {
-    return {
-      score: grade.score || { value: null, comment: '' },
-      tag_scores: grade.tag_scores || [],
-      rubric_scores: grade.rubric_scores || [],
-    };
-  }
-
-  function demoKlass(cls: StudentDemoClass) {
-    return {
-      enrollment_id: cls.student.enrollment_id,
-      student: { first_name: cls.student.first_name },
-      course: { name: cls.course.name, block: cls.course.block },
-      to_do: demoToDo(cls),
-    };
-  }
-
-  // A sample category's id, from its name: "Labs and Investigations" is demo-cat-labs-and-investigations.
-  function demoCategoryId(name: string) {
-    return (
-      'demo-cat-' +
-      String(name)
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-    );
-  }
-
-  /* The `page` reply for the sample class, in the server's shape
-     (student_submit.page). A draft is in none of it. `system`:
-     proficiency, letter or both. The one thing here the server does not
-     send is the class's id; the page needs none and gives a real class a
-     key of its own. */
-  function demoPage(system: string | undefined, enrollment: string) {
-    if (enrollment !== DEMO_SECOND && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' };
-    var cls = demoClassFor(enrollment);
-    var seen = (pageState.demo && pageState.demo.seen) || {};
-    var learning = StudentData.demoShowsGrade(
-      !(pageState.demo && pageState.demo.noLearning),
-      enrollment === DEMO_SECOND,
-      localStorage,
-    );
-    return {
-      ok: true,
-      v: 1,
-      // Show My Learning is on in Demo Mode (#demo-card-no-learning: off), so My Learning shows the grade.
-      show_my_learning: learning,
-      learning: learning ? demoLearning(cls, system || 'proficiency') : null,
-      expires_at: null, // no end, as a live session (2026120701)
-      student: cls.student,
-      course: Object.assign({}, cls.course, {
-        grading_system: system || 'proficiency',
-        level_order: 'desc',
-        round_percent: null,
-      }),
-      classes: demoClasses(),
-      // The sample classes' competencies, by the names a card shows beside each level.
-      tags: DEMO_TAGS,
-      rubrics: cls.rubrics,
-      assessments: cls.work.map(function (w) {
-        var rows = returnedGrade(w);
-        // Missing and Excused win at once: no grade is sent under either.
-        var hidden = w.status === 'NS' || w.status === 'EXC';
-        var back = rows ? w.ret : null;
-        return {
-          id: w.id,
-          title: w.title,
-          date: w.date,
-          due_date: w.due_date || null,
-          // When the teacher made it: the morning of its date.
-          created_at: w.date + 'T16:00:00+00:00',
-          score_mode: w.score_mode || 'proficiency',
-          max_points: w.max_points || null,
-          weight: 1,
-          rubric_id: w.rubric_id || null,
-          tag_ids: w.tag_ids || [],
-          description: w.about || null,
-          module_name: w.unit || null,
-          category_name: w.category || null,
-          // My Learning's What Makes Up Your Grade groups pieces by it.
-          category_id: w.category ? demoCategoryId(w.category) : null,
-          category_percent: demoPercent(cls, w, system || 'proficiency'),
-          core_competencies: demoCore(w.core),
-          resources: w.resources || [],
-          // Missing, Excused and Late are never drafts: they show at once.
-          status: w.status || null,
-          returned_at: back ? back.returned_at : null,
-          updated_at: (back && back.updated_at) || null,
-          seen_at: seen[w.id] || (back && back.seen_at) || null,
-          grade: hidden ? null : copyOf(rows),
-          previous: hidden || !back || !back.previous_copy ? null : copyOf(demoRows(back.previous_copy)),
-        };
-      }),
-    };
-  }
-
-  // The classes the sample session has opened, as the server lists them.
-  function demoClasses() {
-    var opened =
-      pageState.demo && pageState.demo.classes && pageState.demo.classes.length
-        ? pageState.demo.classes
-        : [demoClass().student.enrollment_id];
-    return opened.map(function (e) {
-      return demoKlass(demoClassFor(e));
-    });
-  }
-
-  /* The sample card, or, while a card is being added, the second sample
-     class's card: HTMLElement code opens it. */
-  function demoCard() {
-    if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
-    if (!pageState.adding && StudentData.demoPaused(localStorage)) return { ok: false, error: 'closed' }; // paused by the teacher
-    var cls = pageState.adding ? demoSecondClass() : demoClass();
-    return {
-      ok: true,
-      kind: 'card',
-      student: { first_name: 'Cece' },
-      course: { name: cls.course.name, block: cls.course.block },
-      check: pageState.demo.check,
-      also_password: false,
-    };
-  }
-
-  /* Nothing typed goes in: Demo Mode skips the check. Five wrong tries
-     lock the card, as the server does. From the start
-     screen a right answer starts a new session; Add Card (`add`)
-     joins the one sent and gives back no new token. */
-  function demoVerify(body: StudentRouteBody, add: boolean) {
-    var right =
-      pageState.demo.check === 'password'
-        ? body.password === DEMO.password
-        : (!body.birthday && !body.student_number) ||
-          body.birthday === demoBirthday() ||
-          body.student_number === DEMO.number;
-    if (right) {
-      var cls = add ? demoSecondClass() : demoClass();
-      var e = cls.student.enrollment_id;
-      if (!add) pageState.demo.classes = [];
-      if (pageState.demo.classes.indexOf(e) < 0) pageState.demo.classes.push(e);
-      return {
-        ok: true,
-        session_token: add ? null : 'demo',
-        expires_at: null,
-        enrollment_id: e,
-        classes: demoClasses(),
-      };
-    }
-    pageState.demo.wrong += 1;
-    if (pageState.demo.wrong >= DEMO.tries) return { ok: false, error: 'card_locked' };
-    return { ok: false, error: 'wrong_identity', tries_left: DEMO.tries - pageState.demo.wrong };
-  }
-
-  var DEMO_ANSWERS: Record<string, (body: StudentRouteBody) => StudentRouteReply> = {
-    card: demoCard,
-    verify: function (body: StudentRouteBody) {
-      return demoVerify(body, false);
-    },
-    'add-card': function (body: StudentRouteBody) {
-      return demoVerify(body, true);
-    },
-    page: function (body: StudentRouteBody) {
-      // Only a class the sample session has opened, as the server answers.
-      if (pageState.demo.classes.indexOf(body.enrollment_id as string) < 0) return { ok: false, error: 'not_found' };
-      return window.RowOwnerDemo.page(demoPage(pageState.demo.system, body.enrollment_id as string), pageState.demo);
-    },
-    seen: function (body: StudentRouteBody) {
-      var ids = body.assessment_ids || [];
-      ids.forEach(function (id: string) {
-        pageState.demo.seen[id] = new Date().toISOString();
-      });
-      return { ok: true, seen: ids.length };
-    },
-    done: function () {
-      return { ok: true };
-    },
-  };
 
   /* ── Asking ────────────────────────────────────────────────── */
 
@@ -1095,7 +500,7 @@ export interface StudentAppState {
      (`whileCurrent`): an answer that lands after the page has moved on to
      another code or session is dropped, and nothing below sees it. */
   function ask(route: string, body: StudentRouteBody): Promise<StudentRouteReply> {
-    var reply = fromFunction(route, body);
+    let reply = fromFunction(route, body);
     if (route === 'page') {
       reply = Promise.all([reply, whenGradesAreIn()]).then(function (both) {
         return both[0];
@@ -1106,15 +511,12 @@ export interface StudentAppState {
 
   function fromFunction(route: string, body: StudentRouteBody | undefined): Promise<StudentRouteReply> {
     if (pageState.S.demo) {
-      var answer = pageState.demo ? DEMO_ANSWERS[route] : null;
+      const answer = pageState.demo ? DEMO_ANSWERS[route] : null;
       return Promise.resolve(answer ? answer(body || {}) : { ok: false, error: 'not_found' });
     }
     return StudentPage.call(Object.assign({ route: route }, body));
   }
 
-  function has(map: object, key: unknown) {
-    return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
-  }
   function cardMessage(res: StudentRouteReply) {
     return MESSAGES[cardWord(res && !res.ok ? res.error : '') || 'card_network'];
   }
@@ -1129,11 +531,11 @@ export interface StudentAppState {
 
   /* { token, expires, enrollment, size, badge, kept }: the session this tab is showing. `expires` is
      its end as the server gave it, or '' for none: a card stays signed in until the student taps Log Out
-     (Colin, Dec 7; docs/decisions/2026-12-07-card-stays-signed-in.md). An end comes only from a server
+     (Colin, Dec 7; docs/decisions/topics/student-page.md). An end comes only from a server
      from before that. `size` is the Text Size and `badge` the App Icon Count chosen in Settings, which
      go with the session. `kept` is true once it is in localStorage, where the next visit and the
      device's other tabs read it (s/kept-sign-in.ts). Nothing else of the card path is stored. */
-  var SESSION_KEY = 'fv-s-session';
+  const SESSION_KEY = 'fv-s-session';
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
   pageState.ending = '';
@@ -1150,7 +552,7 @@ export interface StudentAppState {
      once a second, while a card's page is up, the real time is compared
      with the session's end, and the list comes down the moment it has
      passed. A session with no end needs neither. */
-  var TICK_MS = 1000;
+  const TICK_MS = 1000;
   pageState.tick = 0;
 
   function clock(now?: number) {
@@ -1159,7 +561,7 @@ export interface StudentAppState {
 
   // Kept with no end, or with one this page can read that is still ahead.
   function keep(s: StudentAppSession) {
-    var end = endsAt(s);
+    const end = endsAt(s);
     s.kept = false;
     if (end == null || end <= Date.now()) return;
     try {
@@ -1178,8 +580,8 @@ export interface StudentAppState {
   // The one thing this page writes to the device, and the one place it does.
   function write(s: StudentAppSession) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
-    var z = sizeOf(s.size) || undefined;
-    var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };
+    const z = sizeOf(s.size) || undefined;
+    const kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
   }
 
@@ -1188,7 +590,7 @@ export interface StudentAppState {
     // Demo Mode has none, and a real student may have left theirs: it takes nothing (live-faults.md, G47).
     if (!pageState.S.demo) {
       dropSignIn(pageState.session, ended);
-      // Theirs too: a questionnaire's draft (student.js), and quiz answers still waiting to be saved (s/quiz.js).
+      // Theirs too: a questionnaire's draft (student.js), and quiz answers still waiting to be saved (s/quiz.ts).
       StudentPage.wipeCardDrafts();
       (StudentPage as StudentPageFull).quizLetGo?.();
     }
@@ -1213,7 +615,7 @@ export interface StudentAppState {
      the others, finding it taken, say nothing. A browser without locks
      tells the server from each tab, which the server takes as one. */
   function endOnce(token: string) {
-    var locks = !pageState.S.demo && typeof navigator !== 'undefined' && navigator.locks;
+    const locks = !pageState.S.demo && typeof navigator !== 'undefined' && navigator.locks;
     if (!token || !locks || typeof locks.request !== 'function') {
       endOnServer(token);
       return;
@@ -1239,8 +641,8 @@ export interface StudentAppState {
      The token also goes with the check, in case this Done never arrived. */
   function leaveLast() {
     if (pageState.S.demo) return;
-    var shown = pageState.session;
-    var stored = readStored();
+    const shown = pageState.session;
+    const stored = readStored();
     if (!shown && !stored) return forget(true); // signed out on another tab: what they left on this one goes
     pageState.ending = ((stored || shown) as StudentAppSession).token;
     endOnServer(pageState.ending);
@@ -1257,7 +659,7 @@ export interface StudentAppState {
      ask for it. Demo Mode starts the sample again. `done` (the student
      pressed Done) draws After Done instead, in Demo Mode too. */
   function leave(message: string, done?: boolean) {
-    var hash = pageState.demo && pageState.demo.hash;
+    const hash = pageState.demo && pageState.demo.hash;
     if (pageState.S.demo) keepDemo('');
     if (!pageState.S.demo) holdWork(done ? null : pageState.session);
     forget(!done);
@@ -1282,9 +684,9 @@ export interface StudentAppState {
      the page open in two tabs, the tab that still finds the token on the
      device is the one that tells the server, so it is told once. */
   function signOut(message: string, done: boolean) {
-    var s = pageState.session;
-    var stored = s && s.kept ? readStored() : null;
-    var others = !!(stored && stored.token !== (s as StudentAppSession).token);
+    const s = pageState.session;
+    const stored = s && s.kept ? readStored() : null;
+    const others = !!(stored && stored.token !== (s as StudentAppSession).token);
     if (s && (!s.kept || (stored && !others))) endOnce(s.token);
     leave(message, done);
   }
@@ -1300,7 +702,7 @@ export interface StudentAppState {
     const shown = kind();
     if (!pageState.session || pageState.S.demo || shown === 'code') return;
     if (pageState.session.kept) {
-      var stored = readStored();
+      const stored = readStored();
       const ended = endedHere(pageState.session);
       if (ended) pageState.session.ended = true; // for goesOn, once a new sign-in has taken the mark away
       const next = shown === 'work' && goesOn(pageState.session, stored, clock(now));
@@ -1321,7 +723,7 @@ export interface StudentAppState {
 
   // The server has ended the sign-in of a student at work: the page says so and stays, unless they signed out elsewhere.
   function staysOnWork(e: unknown) {
-    var words = e === 'signed_out' ? 'signed_out' : pageWord(e);
+    const words = e === 'signed_out' ? 'signed_out' : pageWord(e);
     if (!words || !pageState.session || kind() !== 'work') return false;
     checkSession();
     if (!pageState.session) return true;
@@ -1346,14 +748,14 @@ export interface StudentAppState {
     if (pageState.timer) clearTimeout(pageState.timer);
     pageState.timer = 0;
     if (!pageState.session || pageState.S.demo) return;
-    var end = endsAt(pageState.session);
+    const end = endsAt(pageState.session);
     if (end === Infinity) return stopClocks();
     if (!pageState.tick && typeof setInterval === 'function') {
       pageState.tick = setInterval(function () {
         checkSession();
       }, TICK_MS);
     }
-    var due = (end == null ? 0 : end) - clock(now);
+    const due = (end == null ? 0 : end) - clock(now);
     pageState.timer = setTimeout(
       function () {
         pageState.timer = 0;
@@ -1387,7 +789,7 @@ export interface StudentAppState {
 
   /* A returned piece counts as opened once its row has been on screen in a
      visible tab, and stayed there (Colin, Nov 10): the rule is
-     s/seen-watch.js's, which bulletins use too. assignments.js marks the
+     s/seen-watch.ts's, which bulletins use too. assignments.ts marks the
      rows that could be opened (data-unseen: returned, a result drawn, not
      opened since it came back). They are watched here; the ones read are
      told to the server in one call, once each in a session whatever the
@@ -1404,7 +806,7 @@ export interface StudentAppState {
   function watchRows() {
     stopWatchingRows();
     if (!pageState.S.page || !pageState.session || pageState.S.screen !== 'assignments') return;
-    var page = pageState.S.page;
+    const page = pageState.S.page;
     pageState.watching = StudentSeenWatch.watch({
       attr: 'data-unseen',
       max: 500,
@@ -1429,7 +831,7 @@ export interface StudentAppState {
         });
       },
       send: function (ids: string[]) {
-        var body = {
+        const body = {
           session: (pageState.session as StudentAppSession).token,
           enrollment_id: (pageState.session as StudentAppSession).enrollment,
           assessment_ids: ids,
@@ -1463,11 +865,11 @@ export interface StudentAppState {
        'unreached'  anything else (no internet, a server error, an answer
                     with no meaning here): not known. */
   // card_stopped: the card was replaced by a new one (Colin, Nov 10).
-  var WONT_OPEN = { closed: 1, card_locked: 1, card_expired: 1, reprint: 1, card_stopped: 1 };
+  const WONT_OPEN = { closed: 1, card_locked: 1, card_expired: 1, reprint: 1, card_stopped: 1 };
   function cardSaid(res: StudentRouteReply) {
-    var isCard = !!(res && res.ok === true && res.kind === 'card');
-    var e = res && res.ok === false ? res.error : '';
-    if (!isCard && !has(WONT_OPEN, e)) {
+    const isCard = !!(res && res.ok === true && res.kind === 'card');
+    const e = res && res.ok === false ? res.error : '';
+    if (!isCard && !hasKey(WONT_OPEN, e)) {
       if (e === 'locked') return 'locked';
       return e === 'not_found' || e === 'bad_request' ? false : 'unreached';
     }
@@ -1513,7 +915,7 @@ export interface StudentAppState {
      said here, in the card's words. A slip's own answer (used, closed, not
      open yet) is left to the slip's screen. */
   function refused(res: StudentRouteReply) {
-    var e = (res && !res.ok && res.error) || 'network';
+    const e = (res && !res.ok && res.error) || 'network';
     if (e !== 'not_found' && e !== 'locked' && e !== 'network' && MESSAGES[e]) return false;
     pageState.S.message = cardMessage({ ok: false, error: e });
     pageState.S.calm = false;
@@ -1526,7 +928,7 @@ export interface StudentAppState {
   // The code typed (or scanned with this page's camera) on a card's screen.
   function openCard(typed: string) {
     stopCamera();
-    var c = cleanCode(typed);
+    const c = cleanCode(typed);
     pageState.S.typed = prettyCode(c);
     if (!isCode(c)) {
       pageState.S.message = MESSAGES.card_not_found;
@@ -1627,11 +1029,11 @@ export interface StudentAppState {
      stays as it is; only which class it opens changes, here and in what
      the device keeps. The class showing closes Settings and nothing else. */
   function openClass(enrollment: string) {
-    var known = ((pageState.S.page && pageState.S.page.classes) || []).some(function (c: StudentClassEntry) {
+    const known = ((pageState.S.page && pageState.S.page.classes) || []).some(function (c: StudentClassEntry) {
       return c.enrollmentId === enrollment;
     });
     if (!pageState.session || !known) return Promise.resolve();
-    // An answer on a quiz still waiting to be saved: asked about first (s/quiz.js).
+    // An answer on a quiz still waiting to be saved: asked about first (s/quiz.ts).
     if (
       enrollment !== pageState.session.enrollment &&
       (StudentPage as StudentPageFull).quizHeld &&
@@ -1661,8 +1063,8 @@ export interface StudentAppState {
   /* A tab, one of To Do, Sent and Back, or All Assignments. The page's data
      is already here: nothing is asked. The rows on screen change, so what
      is watched for "opened" starts again. */
-  /* What the student looks at on the page, as s/page-view.js reads it. */
-  var UI_KEYS = [
+  /* What the student looks at on the page, as s/page-view.ts reads it. */
+  const UI_KEYS = [
     'tab',
     'segment',
     'pick',
@@ -1677,22 +1079,22 @@ export interface StudentAppState {
     'marksOff',
     'workPages',
     'compare',
-    // A handout open in the page (Handouts and Links; s/handouts.js fetches its pages).
+    // A handout open in the page (Handouts and Links; s/handouts.ts fetches its pages).
     'handout',
     'handoutPiece',
     'handoutPage',
     'handoutPages',
-    // Save or Print, the sheet over an open handout (s/handouts.js).
+    // Save or Print, the sheet over an open handout (s/handouts.ts).
     'handoutMenu',
     // Settings (the gear) open, and the Text Size chosen there.
     'settings',
     'textSize',
-    // A bulletin's file open full size, and its page (s/bulletins-view.js).
+    // A bulletin's file open full size, and its page (s/bulletins-view.ts).
     'bulletinFile',
     'bulletinPage',
   ];
   function uiOf() {
-    var ui: Record<string, unknown> = {};
+    const ui: Record<string, unknown> = {};
     UI_KEYS.forEach(function (k) {
       ui[k] = (pageState.S as unknown as Record<string, unknown>)[k];
     });
@@ -1704,7 +1106,7 @@ export interface StudentAppState {
     if (!pageState.session) return;
     pageState.session.size = sizeOf(pageState.S.textSize);
     if (pageState.S.demo || !pageState.session.kept) return;
-    var stored = readStored();
+    const stored = readStored();
     if (!stored || stored.token !== pageState.session.token) return;
     try {
       write(pageState.session);
@@ -1727,20 +1129,20 @@ export interface StudentAppState {
   }
 
   // Sign Out? ignores presses at first: a double tap on Settings' Sign Out is not a yes.
-  var LOGOUT_SETTLE_MS = 400;
+  const LOGOUT_SETTLE_MS = 400;
   pageState.logoutAt = 0;
 
   /* A tab, one of To Do, Sent and Back, All Assignments, a filter, or a
-     piece's card. s/page-view.js says what each press changes (the preview
+     piece's card. s/page-view.ts says what each press changes (the preview
      answers the same presses the same way); the page's data is already
      here, so nothing is asked. The rows and cards on screen change, so
      what is watched for "opened" starts again. */
   function showPart(act: string, el: HTMLElement | null | undefined) {
     if (!pageState.S.page || pageState.S.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
-    var view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(pageState.S) : null;
-    var out = StudentPageView.press(uiOf(), view!, act, el) as PressOut | null;
+    const view = (StudentPage as StudentPageFull).viewOf ? (StudentPage as StudentPageFull).viewOf(pageState.S) : null;
+    const out = StudentPageView.press(uiOf(), view!, act, el) as PressOut | null;
     if (!out) return;
-    var was = StudentPage.listScroll.before(pageState.S);
+    const was = StudentPage.listScroll.before(pageState.S);
     UI_KEYS.forEach(function (k) {
       (pageState.S as unknown as Record<string, unknown>)[k] = out!.ui[k];
     });
@@ -1748,17 +1150,17 @@ export interface StudentAppState {
     if (act === 'logout-ask') pageState.logoutAt = Date.now();
     stopWatchingRows();
     paint(out.focus);
-    // Settings slides in on the drawing that opens it (page-view.js).
+    // Settings slides in on the drawing that opens it (page-view.ts).
     if (out.slide && typeof document !== 'undefined') StudentPageView.slideIn(document);
-    // To the top for a move; something closed goes back to where its list was (s/student.js).
+    // To the top for a move; something closed goes back to where its list was (s/student.ts).
     StudentPage.listScroll.after(was, pageState.S, !out.piece && !out.stay);
     watchRows();
   }
 
-  /* ── Reflections (S4-F4; the Questionnaires tab until 2026-11-14) ── */
+  /* ── Reflections (the Questionnaires tab until 2026-11-14) ── */
 
   /* Demo Mode's samples, in the shape the server's page is to send them
-     (s/questionnaire.js, demoFormList; shared/student-view.js reads them). */
+     (s/questionnaire.ts, demoFormList; shared/student-view.ts reads them). */
   function demoForms() {
     return (StudentPage as StudentPageFull).demoFormList(isoDay);
   }
@@ -1768,9 +1170,9 @@ export interface StudentAppState {
      a real card what `form` answers (openRealForm). */
   function openForm(act: string, id: string) {
     if (!pageState.S.page || pageState.S.screen !== 'assignments') return;
-    var forms = pageState.S.demo ? demoForms() : formsOf(pageState.S);
+    const forms = pageState.S.demo ? demoForms() : formsOf(pageState.S);
     if (!forms || act !== 'q-start') return;
-    var known = forms.questionnaires.some(function (x: { id?: string } | null) {
+    const known = forms.questionnaires.some(function (x: { id?: string } | null) {
       return x && x.id === id;
     });
     if (!known) return;
@@ -1781,7 +1183,7 @@ export interface StudentAppState {
     pageState.S.settings = false;
     pageState.S.screen = 'loading';
     paint();
-    var mine = pageState.S;
+    const mine = pageState.S;
     StudentPage.loadDemoTemplates(function () {
       if (pageState.S !== mine || pageState.S.screen !== 'loading' || !pageState.S.back) return;
       pageState.S.data = StudentPage.demoData((StudentPage as StudentPageFull).demoFormKind(id)) as StudentSlip;
@@ -1792,10 +1194,10 @@ export interface StudentAppState {
     });
   }
 
-  /* ── A real card's questionnaires (S4-F4) ──────────
+  /* ── A real card's questionnaires ──────────
      The routes of supabase/functions/student-submit/forms-routes.ts, through
      askClass: `forms` once the page is up (Reflections' list), `form` to
-     open one, `answer` to send (questionnaire.js).
+     open one, `answer` to send (questionnaire.ts).
      What `forms` answers is kept on the page's state with the student it is for, so
      Done, another student or another class leaves nothing behind. A
      function without these routes (bad_request) or a failed ask leaves the
@@ -1810,7 +1212,7 @@ export interface StudentAppState {
 
   // The `forms` lists for the page showing, or null.
   function formsOf(state: StudentPageState) {
-    var f = state && state.realForms;
+    const f = state && state.realForms;
     return f && state.page && f.student === state.page.student.id ? { questionnaires: f.questionnaires } : null;
   }
 
@@ -1822,13 +1224,13 @@ export interface StudentAppState {
   function repaintPage() {
     if (!pageState.S || pageState.S.screen !== 'assignments' || pageState.S.sendAsk || StudentPage.later(repaintPage))
       return;
-    var el = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null;
-    var sel = Array.from(el?.attributes ?? [])
+    const el = (typeof document !== 'undefined' ? document.activeElement : null) as HTMLElement | null;
+    let sel = Array.from(el?.attributes ?? [])
       .filter(a => NAMES.test(a.name))
       .map(a => '[' + a.name + '="' + a.value.replace(/["\\]/g, '') + '"]')
       .join('');
     if (!sel && el?.classList?.contains('sp-page-title')) sel = '.sp-page-title';
-    var nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
+    const nth = sel ? Array.prototype.indexOf.call(document.querySelectorAll('#app ' + sel), el) : -1;
     StudentPage.paint();
     if (sel)
       (document.querySelectorAll('#app ' + sel)[Math.max(0, nth)] as HTMLElement | undefined)?.focus({
@@ -1838,10 +1240,10 @@ export interface StudentAppState {
   }
 
   function loadForms() {
-    var state = pageState.S;
+    const state = pageState.S;
     if (!state || state.demo || !state.page) return Promise.resolve();
-    var student = state.page.student.id;
-    var mine = ++pageState.formsAsked;
+    const student = state.page.student.id;
+    const mine = ++pageState.formsAsked;
     pageState.formsAt = Date.now();
     return askClass('forms', {}, student).then(function (res) {
       if (pageState.S !== state || mine !== pageState.formsAsked || !state.page || state.page.student.id !== student)
@@ -1858,7 +1260,7 @@ export interface StudentAppState {
   /* A questionnaire sent (or already in): its row reads Sent at once, and
      `forms` is asked again for the server's own list. */
   function formSent(form: { student: string; id: string }, res: StudentRouteReply) {
-    var f = pageState.S && pageState.S.realForms;
+    const f = pageState.S && pageState.S.realForms;
     if (f && form && f.student === form.student) {
       f.questionnaires.forEach(function (q: StudentFormRow) {
         if (q && q.id === form.id && q.state !== 'sent') {
@@ -1874,28 +1276,28 @@ export interface StudentAppState {
   /* What `form` and `answer` refuse with, in words. The slip's
      words where they fit (MESSAGES); a card has no slip or link, so the
      rest say it plainly. `answer` keeps the answers on screen, and says so. */
-  var FORM_WORDS: Record<string, string> = {
+  const FORM_WORDS: Record<string, string> = {
     already_sent: 'Your answers to these questions are already submitted.',
     not_found: 'These questions are no longer open. Ask your teacher.',
     bad_request: 'Something went wrong. Try again later, or ask your teacher.',
   };
-  var FORM_SLIP_WORDS = { closed: 1, not_open_yet: 1, invalid: 1, empty: 1 };
+  const FORM_SLIP_WORDS = { closed: 1, not_open_yet: 1, invalid: 1, empty: 1 };
   function formMessage(route: string, res: StudentRouteReply) {
-    var e = res && res.ok === false && typeof res.error === 'string' ? res.error : 'network';
-    if (has(FORM_SLIP_WORDS, e)) return StudentPage.messageFor(res);
+    const e = res && res.ok === false && typeof res.error === 'string' ? res.error : 'network';
+    if (hasKey(FORM_SLIP_WORDS, e)) return StudentPage.messageFor(res);
     if (e === 'card_locked') return MESSAGES.card_locked;
     if (e === 'too_many') {
-      var mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
+      const mins = Math.max(1, Math.ceil((Number(res.retry_after_s) || 60) / 60));
       return 'Hourly limit reached. Try again in ' + mins + ' ' + (mins === 1 ? 'minute' : 'minutes') + '.';
     }
-    if (has(FORM_WORDS, e)) return FORM_WORDS[e];
+    if (hasKey(FORM_WORDS, e)) return FORM_WORDS[e];
     return route === 'answer' ? MESSAGES.network : MESSAGES.card_network;
   }
 
   /* A refusal that says the session is over, as `page` saying it. `form`
      and `answer` say `closed` of the questionnaire, not of the class. */
   function formSessionOver(route: string, res: StudentRouteReply) {
-    var e = res && res.ok === false ? res.error : '';
+    const e = res && res.ok === false ? res.error : '';
     return e === 'signed_out' || e === 'card_stopped' || e === 'card_expired';
   }
 
@@ -1916,10 +1318,10 @@ export interface StudentAppState {
      answered. The page's other asks
      (`work`, `feedback`) are left to land: nothing here starts a new turn. */
   function openRealForm(act: string, id: string) {
-    var state = pageState.S;
-    var student = pageState.S.page!.student.id;
-    var route = 'form';
-    var mine = ++pageState.formAsked;
+    const state = pageState.S;
+    const student = pageState.S.page!.student.id;
+    const route = 'form';
+    const mine = ++pageState.formAsked;
     stopWatchingRows();
     pageState.S.back = pageState.S.tab;
     pageState.S.settings = false;
@@ -1927,7 +1329,7 @@ export interface StudentAppState {
     pageState.S.heading = TITLE;
     pageState.S.screen = 'loading';
     paint();
-    var body = { questionnaire_id: id };
+    const body = { questionnaire_id: id };
     return askClass(route, body, student).then(function (res) {
       if (
         pageState.S !== state ||
@@ -1938,8 +1340,8 @@ export interface StudentAppState {
         return;
       if (!pageState.S.page || pageState.S.page.student.id !== student) return;
       if (formSessionOver(route, res)) return pageRefused(res);
-      var course = { name: pageState.S.page.course.name, block: pageState.S.page.course.block };
-      var who = { first_name: pageState.S.page.student.firstName };
+      const course = { name: pageState.S.page.course.name, block: pageState.S.page.course.block };
+      const who = { first_name: pageState.S.page.student.firstName };
       if (route === 'form' && res && res.ok === true && Array.isArray(res.parts) && res.parts.length) {
         pageState.S.data = {
           ok: true,
@@ -1957,7 +1359,7 @@ export interface StudentAppState {
         paint('h1');
         return;
       }
-      var refused = res && res.ok === false ? res : { ok: false, error: 'network' };
+      const refused = res && res.ok === false ? res : { ok: false, error: 'network' };
       pageState.S.message = formMessage(route, refused);
       pageState.S.screen = 'formmessage';
       paint('[data-act="page-back"]');
@@ -1985,15 +1387,15 @@ export interface StudentAppState {
     watchRows();
   }
 
-  /* shared/student-grades.ts works out a result, and shared/constants.js names a rubric's levels. They are fetched here, when a screen that
+  /* shared/student-grades.ts works out a result, and shared/constants.ts names a rubric's levels. They are fetched here, when a screen that
      shows a grade is about to open, so a questionnaire or report slip never loads them (plan, section 5: the page
      stays light on a school Chromebook). A file already in is not fetched again; one that failed is tried again on
      the next call. whenGradesAreIn(true), on a card's Is This You?, only preloads them: they come down while the
      student types, and nothing runs them until the student is in (the import() made then finds them here).
-     student-data.js comes with the page; it is fetched here only for a copy of index.html from before student cards.
-     Each is a module, fetched by its own import() with a literal path (es-modules-plan, slice 9); the first field is
+     student-data.ts comes with the page; it is fetched here only for a copy of index.html from before student cards.
+     Each is a module, fetched by its own import() with a literal path; the first field is
      that path, for the preload and a retry's address, or on a built page the file vite.config.mjs says it is in. */
-  var GRADE_FILES: Array<[string, () => boolean, () => Promise<unknown>]> = [
+  const GRADE_FILES: Array<[string, () => boolean, () => Promise<unknown>]> = [
     [
       './student-data.ts',
       function () {
@@ -2015,7 +1417,7 @@ export interface StudentAppState {
       },
       () => import('../shared/student-grades.ts'),
     ],
-    // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
+    // What the page draws from; index.html names it, so it is fetched only for an older copy.
     [
       '../shared/student-view.ts',
       function () {
@@ -2038,7 +1440,7 @@ export interface StudentAppState {
 
   function whenGradesAreIn(warm?: boolean) {
     if (pageState.fetching) return pageState.fetching;
-    var need = GRADE_FILES.filter(function (f) {
+    const need = GRADE_FILES.filter(function (f) {
       return !f[1]();
     });
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
@@ -2047,14 +1449,14 @@ export interface StudentAppState {
     const built = JSON.parse(document.documentElement.getAttribute('data-fv-grade-files') || 'null');
     const address = (f: (typeof GRADE_FILES)[number]) => (built && built[f[0]]) || f[0];
     if (warm) return Promise.resolve(need.forEach(f => preload(address(f))));
-    var tries = pageState.gradeTries++;
-    var retry = tries && !built ? '?retry=' + tries : '';
+    const tries = pageState.gradeTries++;
+    const retry = tries && !built ? '?retry=' + tries : '';
     // All fetched at once (the preload, a retry's address too), then run one after the other, in this order.
     need.forEach(f => preload(address(f) + retry));
     pageState.fetching = need
       .reduce(function (before: Promise<unknown>, f) {
         return before.then(function () {
-          var got = retry ? import(address(f) + retry) : f[2]();
+          const got = retry ? import(address(f) + retry) : f[2]();
           return got.catch(function () {});
         });
       }, Promise.resolve())
@@ -2066,7 +1468,7 @@ export interface StudentAppState {
 
   function preload(href: string) {
     if (document.querySelector('link[rel="modulepreload"][href="' + href + '"]')) return; // once each
-    var link = document.createElement('link');
+    const link = document.createElement('link');
     link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');
     link.setAttribute('href', href);
@@ -2077,13 +1479,13 @@ export interface StudentAppState {
      no longer open says why, and the session is dropped; a call that never arrived keeps the session and offers
      Try Again. */
   function pageRefused(res: StudentRouteReply) {
-    var e = res && !res.ok ? res.error : '';
+    const e = res && !res.ok ? res.error : '';
     if (staysOnWork(e)) return;
     if (e === 'signed_out') {
       leave(MESSAGES.signed_out);
       return;
     }
-    var words = pageWord(e);
+    const words = pageWord(e);
     if (words && pageState.session) {
       endOnServer(pageState.session.token);
       forget(true);
@@ -2101,22 +1503,22 @@ export interface StudentAppState {
      up (Is This You? with its button reading Checking, or the loading
      screen) until the page's data and calc.js are both in (`ask` waits for
      both), so the list is drawn once, with its results. If calc.js can't be
-     fetched the list still opens, without results (assignments.js says so
+     fetched the list still opens, without results (assignments.ts says so
      and offers Try Again). */
   function openPage() {
     if (!pageState.session) {
       leave('');
       return Promise.resolve();
     }
-    var mine = pageState.session;
+    const mine = pageState.session;
     pageState.S.sending = true;
     pageState.S.message = '';
     paint();
-    var asked = ask('page', { session: mine.token, enrollment_id: mine.enrollment });
-    // With Bulletins on, `bulletins` is asked beside it and waited for a second at most (s/bulletins.js).
+    let asked = ask('page', { session: mine.token, enrollment_id: mine.enrollment });
+    // With Bulletins on, `bulletins` is asked beside it and waited for a second at most (s/bulletins.ts).
     if ((StudentPage as StudentPageFull).bulletinsWith)
       asked = (StudentPage as StudentPageFull).bulletinsWith(mine, asked);
-    // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.js).
+    // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.ts).
     if ((StudentPage as StudentPageFull).quizzesWith) asked = (StudentPage as StudentPageFull).quizzesWith(mine, asked);
     return asked.then(function (res) {
       pageState.S.sending = false;
@@ -2130,7 +1532,7 @@ export interface StudentAppState {
         keepAgain(mine);
       }
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
-         class has one (s/bulletins.js, openingTab). The only place the opening tab is chosen: an answer
+         class has one (s/bulletins.ts, openingTab). The only place the opening tab is chosen: an answer
          that comes later never moves it, so the page never changes tab under the student's finger. */
       if (!pageState.S.page) {
         pageState.S.tab = (StudentPage as StudentPageFull).openingTab
@@ -2146,7 +1548,7 @@ export interface StudentAppState {
       }
       // A reply the page cannot read (a list that is not a list) is a
       // failed page: the plain message with Try Again, never a throw.
-      var read;
+      let read;
       try {
         read = StudentData.fromServer(res as SdSrvReply);
         StudentData.use(read);
@@ -2169,13 +1571,13 @@ export interface StudentAppState {
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') cover();
       arm();
       watchRows();
-      // What the class takes, asked once the page is up (s/send.js): a class that takes no work stays as drawn.
+      // What the class takes, asked once the page is up (s/send.ts): a class that takes no work stays as drawn.
       if (!pageState.S.demo && typeof (StudentPage as StudentPageFull).pageOpened === 'function')
         (StudentPage as StudentPageFull).pageOpened();
-      // The handouts on the student's cards, fetched ahead so a tap opens them at once (s/handouts.js).
+      // The handouts on the student's cards, fetched ahead so a tap opens them at once (s/handouts.ts).
       if (!pageState.S.demo && typeof (StudentPage as StudentPageFull).warmHandouts === 'function')
         (StudentPage as StudentPageFull).warmHandouts();
-      // Its questionnaires (S4-F4): a function without the route leaves Reflections as drawn.
+      // Its questionnaires: a function without the route leaves Reflections as drawn.
       if (!pageState.S.demo) loadForms();
     });
   }
@@ -2183,51 +1585,51 @@ export interface StudentAppState {
   /* Every route a screen asks for the class on screen; any other is refused here as signed_out. The session is
      added here and goes nowhere else. A real card only. A call that names its student (`enrollment`) asks
      nothing when someone else is signed in now (tests/student-class-routes.test.js holds the list whole). */
-  var CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {
-    page: 1, // read again when the student looks back (s/page-reread.js); its first read is openPage's
+  const CLASS_ROUTES = Object.assign({}, window.RecDataLive?.ROUTES, {
+    page: 1, // read again when the student looks back (s/page-reread.ts); its first read is openPage's
     work: 1,
     'send-start': 1,
     replace: 1,
     'send-finish': 1,
     unsend: 1,
     'file-links': 1,
-    // Mark Up and Reflect on Feedback (S9-W1, S10-W1; s/feedback.js).
+    // Mark Up and Reflect on Feedback (s/feedback.ts).
     feedback: 1,
     markup: 1,
     reflect: 1,
     reply: 1,
     'answer-seen': 1,
-    // Questionnaires from the card (S4-F4; supabase/functions/student-submit/forms-routes.ts).
+    // Questionnaires from the card (supabase/functions/student-submit/forms-routes.ts).
     forms: 1,
     form: 1,
     answer: 1,
-    // Revisions and group work (S11-W1, S12-W1; s/send.js and s/feedback.js).
+    // Revisions and group work (s/send.ts and s/feedback.ts).
     'revise-start': 1,
     'revise-finish': 1,
     'revise-unsend': 1,
     'group-work': 1,
     'group-links': 1,
-    // Handouts (s/handouts.js): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
+    // Handouts (s/handouts.ts): a handout's pages, a file or web page (2026111706), a PDF's original (2026112408).
     'handout-links': 1,
     'handout-file': 1,
     'handout-original': 1,
-    // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.js).
+    // Bulletins: the class's feed, Seen, a reaction, a file's pages (docs/plans/bulletins-plan.md B1d; s/bulletins.ts).
     bulletins: 1,
     'bulletin-seen': 1,
     'bulletin-react': 1,
     'bulletin-files': 1,
-    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.js), and once returned what came back (Q5b).
+    // Quizzes: which are quizzes, open, save, send (quizzes-plan.md Q3b; s/quiz.ts), and once returned what came back (Q5b).
     quiz: 1,
     'quiz-save': 1,
     'quiz-send': 1,
     'quiz-list': 1,
     'quiz-result': 1,
-    'quiz-fix': 1, // Send Fixes (Corrections, 2026120802; s/quiz-fix.js)
-    // Write Your Work (2026112702; s/writing-drafts.js, s/send-writing.js): missing until Dec 1 2026.
+    'quiz-fix': 1, // Send Fixes (Corrections, 2026120802; s/quiz-fix.ts)
+    // Write Your Work (2026112702; s/writing-drafts.ts, s/send-writing.ts): missing until Dec 1 2026.
     writing: 1,
     'writing-save': 1,
     'writing-send': 1,
-    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.js)
+    'original-start': 1, // the Word file the writing came from, kept for the teacher (2026113001; s/send-word-keep.ts)
     'original-finish': 1,
   });
   Object.assign(CLASS_ROUTES, (window.TeamDataLive || {}).ROUTES, (window.SendKept || {}).ROUTES); // their own lists
@@ -2236,7 +1638,7 @@ export interface StudentAppState {
     body: StudentRouteBody | undefined,
     enrollment?: string,
   ): Promise<StudentRouteReply> {
-    if (pageState.S.demo || !pageState.session || !has(CLASS_ROUTES, route))
+    if (pageState.S.demo || !pageState.session || !hasKey(CLASS_ROUTES, route))
       return Promise.resolve({ ok: false, error: 'signed_out' });
     if (enrollment && enrollment !== pageState.session.enrollment)
       return Promise.resolve({ ok: false, error: 'other_student' });
@@ -2286,7 +1688,7 @@ export interface StudentAppState {
      a joined session; if the session had ended meanwhile it started a new
      one, and gives back that one's token. */
   function added(res: StudentRouteReply) {
-    var e = String(res.enrollment_id || '');
+    const e = String(res.enrollment_id || '');
     if (!pageState.session || !e) {
       pageState.adding = null;
       pageRefused({ ok: false, error: 'network' });
@@ -2295,7 +1697,7 @@ export interface StudentAppState {
     pageState.adding = null;
     if (res.session_token) {
       // The same student, so the Text Size and the App Icon Count they chose stay.
-      var chose = { size: pageState.session.size, badge: pageState.session.badge };
+      const chose = { size: pageState.session.size, badge: pageState.session.badge };
       pageState.session = {
         token: String(res.session_token),
         expires: '',
@@ -2318,10 +1720,10 @@ export interface StudentAppState {
      no token between `card` and `verify`. Adding a card, it goes to
      `add-card` with this device's session, which the class joins. */
   function checkCard() {
-    var code = pageState.S.code;
+    const code = pageState.S.code;
     return verifyIdentity({
       send: function (ident: Record<string, string>) {
-        var body = Object.assign({ code: code }, ident);
+        const body = Object.assign({ code: code }, ident);
         if (pageState.adding && pageState.session)
           return ask('add-card', Object.assign(body, { session: pageState.session.token }));
         if (pageState.ending) body.session = pageState.ending;
@@ -2335,21 +1737,21 @@ export interface StudentAppState {
   }
 
   function startDemo(hash: string) {
-    // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
+    // #demo-card and #demo-card-send: the sample class with Send Work on (Colin, Dec 5 2026: the plain
     // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
     // samples keep it off too.
-    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
-    // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
+    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group.
+    // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned,
     // in a class graded by both, so Compare Versions shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
-    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js). #demo-card-fix: the
-    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.js).
-    var m =
+    // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.ts). #demo-card-fix: the
+    // sample quiz, returned with Corrections on (s/quiz.ts). #demo-card-split: a returned pair piece (s/row-owner-demo.ts).
+    const m =
       /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|fix|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
       );
     if (!m) return false;
-    var kind = (m[1] || '').toLowerCase();
+    const kind = (m[1] || '').toLowerCase();
     pageState.demo = {
       hash: hash,
       check: kind === 'password' ? 'password' : 'identity',
@@ -2365,7 +1767,7 @@ export interface StudentAppState {
     pageState.adding = null;
     pageState.S.demo = true;
     pageState.S.demoSend = ['', 'send', 'reflect', 'group', 'revise', 'fix'].includes(kind);
-    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
+    // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.ts).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
     pageState.S.demoGroup = kind === 'group';
@@ -2391,7 +1793,7 @@ export interface StudentAppState {
      card's first screen, and the list is never drawn. Anything else is
      left to student.js (the slip's first screen). */
   function resume() {
-    var stored = readStored();
+    const stored = readStored();
     if (!stored) {
       // No session on the device: a card's draft left in this tab (a tab reopened) is nobody's now.
       StudentPage.wipeCardDrafts();
@@ -2413,7 +1815,7 @@ export interface StudentAppState {
 
   // Back to the card's code, with nothing kept from the last student.
   function restartCard() {
-    var hash = pageState.demo && pageState.demo.hash;
+    const hash = pageState.demo && pageState.demo.hash;
     pageState.adding = null;
     stopCamera();
     StudentPage.reset();
@@ -2426,18 +1828,18 @@ export interface StudentAppState {
   }
 
   function onClick(act: string, el: HTMLElement) {
-    var since = Date.now() - pageState.logoutAt;
-    var settling = pageState.S.logout && pageState.S.screen === 'assignments' && since >= 0 && since < LOGOUT_SETTLE_MS;
+    const since = Date.now() - pageState.logoutAt;
+    const settling =
+      pageState.S.logout && pageState.S.screen === 'assignments' && since >= 0 && since < LOGOUT_SETTLE_MS;
     if (settling && (act === 'card-done' || act === 'logout-cancel')) return;
     if (act === 'card-yes') {
       checkCard();
     } else if (act === 'card-notme') {
       // An answer still on its way is for a card this student has handed back.
       StudentPage.newTurn();
-      // The check may already have passed and kept a session (its page
-      // still on the way): that student is signed out, as Done does, so
-      // the next person on this device never opens their page. Adding a
-      // card, the session is the student already signed in, and stays.
+      // The check may already have passed and kept a session (its page still on the way): that student is signed
+      // out, as Done does, so the next person on this device never opens their page. While adding a card, the
+      // session is the student already signed in, and stays.
       if (pageState.session && !pageState.adding) {
         endOnServer(pageState.session.token);
         forget();
@@ -2489,7 +1891,7 @@ export interface StudentAppState {
 
   function onSubmit(name: string, form: HTMLFormElement) {
     if (name !== 'card') return;
-    var input = form.querySelector('#sp-code') as HTMLInputElement | null;
+    const input = form.querySelector('#sp-code') as HTMLInputElement | null;
     openCard(input ? input.value : '');
   }
 
@@ -2516,7 +1918,7 @@ export interface StudentAppState {
     });
     window.addEventListener('pagehide', cover);
     window.addEventListener('storage', () => checkSession());
-    // Escape and Tab over Settings and Sign Out? (s/settings.js).
+    // Escape and Tab over Settings and Sign Out? (s/settings.ts).
     StudentSettings.keys(
       function () {
         return pageState.S;
@@ -2538,7 +1940,7 @@ export interface StudentAppState {
   // A send route that says the session or the class is over: as `page` saying it.
   (StudentPage as StudentPageFull).sessionRefused = pageRefused;
   (StudentPage as StudentPageFull).reread = { forms: loadForms, formsAt: () => pageState.formsAt };
-  // The App Icon Count's switch as set in this session (s/icon-count.js): true, false, undefined if not; null with nobody.
+  // The App Icon Count's switch as set in this session (s/icon-count.ts): true, false, undefined if not; null with nobody.
   (StudentPage as StudentPageFull).iconCount = function (on: boolean | undefined) {
     if (pageState.session && typeof on === 'boolean') {
       pageState.session.badge = on;

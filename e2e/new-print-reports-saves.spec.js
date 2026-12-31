@@ -1,6 +1,6 @@
 // What Print Reports saves (features/print-reports/), read back from where it is kept: the class's setup, its words here and in
 // the teacher's other classes, and a comment. And what the Print box returns, and doesn't. It names the lines of
-// docs/plans/reporting-print-parity.md it holds.
+// reporting-print-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import {
   roster,

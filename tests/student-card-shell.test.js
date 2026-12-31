@@ -1,5 +1,5 @@
 /**
- * The student page's shell (S4-F1; redesigned 2026-11-14): the three tabs,
+ * The student page's shell (redesigned 2026-11-14): the three tabs,
  * To Do and Coming Up with their counts, My Learning's list of work,
  * and Sign Out, drawn from shared/student-view.ts.
  *

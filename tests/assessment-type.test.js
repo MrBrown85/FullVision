@@ -2,8 +2,8 @@
  * An assessment's Type (Colin, Nov 17: "There's no oral or presentation,
  * but there are media types ... maybe the teacher can just add more?").
  * The list in shared/constants.ts, how stored words read (Audio as Oral,
- * nothing rewritten), the form's field (teacher/assessment-type-field.ts)
- * and the Student page's Group By Type (teacher/student-groups.ts).
+ * nothing rewritten), the form's field
+ * and the Student page's Group By Type.
  */
 import './setup.js';
 import './helpers/page-names.js';

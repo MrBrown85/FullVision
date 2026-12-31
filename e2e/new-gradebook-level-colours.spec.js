@@ -1,5 +1,5 @@
 // The four level colours in the rebuilt Gradebook (features/gradebook/), read off the page in Demo Mode, light and dark:
-// line C14 of docs/plans/gradebook-parity.md.
+// line C14 of gradebook-parity.md (git tag before-lean).
 import { expect, test } from '@playwright/test';
 import { findLowContrastText } from './contrast-check.js';
 import { NEW_APP } from './new-app.js';

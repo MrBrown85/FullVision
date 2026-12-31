@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 /* The student page's motion (s/motion.ts, s/motion-swipe.ts, s/motion.css;
-   docs/decisions/2026-12-04-student-page-motion.md), in Demo Mode with Send
+   docs/decisions/topics/student-page.md), in Demo Mode with Send
    Work on. A tab slides the page, a segment slides the list, a screen opened
    from a card slides in and Back slides it out, a sheet rises; a sideways swipe
    on a phone moves between tabs. The new screen is the real one from the first
@@ -84,7 +84,7 @@ test.describe('the student page moves (phone)', () => {
     await expect(page.locator('.sp-ml-work')).toBeVisible();
     // The copy of Assignments is in no locator's reach while it slides away.
     await expect(page.locator('.sp-deck')).toHaveCount(0);
-    // The lit pill in the bar along the bottom glides with it (docs/decisions/2026-12-05-tab-bar-glide.md).
+    // The lit pill in the bar along the bottom glides with it (docs/decisions/topics/student-page.md).
     expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page', 'span.seg-glide']));
     await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(1);
     await settled(page);

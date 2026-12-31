@@ -1,6 +1,6 @@
 /**
- * Write Your Work, W2: the writing model (shared/writing-model.ts, writing-rule.js, writing-html.js,
- * writing-paste-lines.js, writing-paste.js).
+ * Write Your Work, W2: the writing model (shared/writing-model.ts, writing-rule.ts, writing-html.ts,
+ * writing-paste-lines.ts, writing-paste.ts).
  *
  * The fixtures in tests/fixtures/writing-rule.json are the database's rule (public._writing_plain,
  * public._writing_comment_list) written down: every one was checked against PostgreSQL 17 with the

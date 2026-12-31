@@ -1,6 +1,6 @@
 /**
  * The teacher-cards edge function (supabase/functions/teacher-cards/handler.ts):
- * a signed-in teacher's browser has student cards made (S3-E2).
+ * a signed-in teacher's browser has student cards made.
  *
  * The function draws each code and password, hands the database their tags
  * and returns each code once. This checks what it must never get wrong:

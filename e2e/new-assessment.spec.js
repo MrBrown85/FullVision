@@ -1,6 +1,5 @@
 // Making an assessment in the rebuilt web app (features/new-assessment/), from the Gradebook's + and back. Each test
-// names the lines of docs/plans/assignments-parity.md it holds. What is stored is held to today's form by
-// tests/new-assessment-same-as-today.test.js.
+// names the lines of assignments-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
@@ -301,7 +300,7 @@ test('Create stops once at a rubric deleted elsewhere, then goes on without one'
   await expect(start(page, /^Blank Rubric/)).toBeFocused();
   await expect(title(page)).toHaveValue('Pond Life Study');
   expect(await works(page)).toHaveLength(before);
-  await page.waitForTimeout(600); // a press sooner is part of the first (tests/new-assessment-loading.test.js)
+  await page.waitForTimeout(600); // a press sooner is part of the first
   await create(page).click();
   await expect(column(page, 'Pond Life Study')).toBeVisible();
   expect(await madeNow(page)).not.toHaveProperty('rubricId');

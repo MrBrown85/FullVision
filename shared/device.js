@@ -24,10 +24,7 @@ function teacherAppPath() {
   return prefersMobileApp() ? '/teacher-mobile/' : '/dashboard';
 }
 
-/* An iPad gets the desktop app with a touch layer on top: html.fv-tablet.
- * teacher/tablet.css styles only under that class, and only below 1100
- * points wide (an iPad held upright), so a computer never sees a change,
- * even in a narrow window or on a touch screen.
+/* An iPad gets the desktop app, with the class html.fv-tablet.
  *
  * iPadOS asks for desktop sites with a Mac's user agent, so an iPad is a
  * "Macintosh" with more than one touch point; a real Mac has none. An

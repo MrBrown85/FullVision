@@ -1,6 +1,5 @@
 // The rebuilt Bulletins page (features/bulletins/), to read. Writing is new-bulletins-write.spec.js. Each test names the lines of
-// docs/plans/observations-bulletins-parity.md it holds. That its words and counts are today's own is
-// tests/bulletins-same-as-today.test.js.
+// observations-bulletins-parity.md (git tag before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockAuth, TEST_COURSE, TEST_STUDENTS } from './helpers.js';

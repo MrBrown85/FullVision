@@ -1,6 +1,6 @@
 // @ts-check
 /* Corrections on the student's page (Quiz Answers Board, slice H3; the board's PhoneFix; migration 2026120802;
-   docs/decisions/2026-12-08-quiz-corrections.md).
+   docs/decisions/topics/quizzes.md).
 
    A quiz that comes back with Corrections on (`quiz-result` says corrections { back, sent }) lets the student fix each
    answer marked Not Right that can_fix names: under it, Fix It (the same controls the quiz has: choices, True or
@@ -10,9 +10,9 @@
 
    - from: quiz-result's corrections read onto the returned view (StudentQuizModel.resultFrom calls it).
    - What quiz_result and quiz_fix answer where no server is asked (Demo Mode, Preview as a Student) is
-     s/quiz-fix-demo.js's.
-   - lead, item, foot: drawn into the returned view by s/quiz-view.js.
-   - The presses and typing are this file's own screen file on the student page; s/quiz.js hands over the quiz open
+     s/quiz-fix-demo.ts's.
+   - lead, item, foot: drawn into the returned view by s/quiz-view.ts.
+   - The presses and typing are this file's own screen file on the student page; s/quiz.ts hands over the quiz open
      (StudentPage.quizHost). A fix being written is kept on the returned view in memory only, and goes with it.
 
    Nothing here knows a right answer before the server sends it, or works out a grade. Text reaches the HTML only
@@ -84,7 +84,7 @@ export const StudentQuizFix = (function () {
   }
 
   /**
-   * One option of Fix It, as the quiz draws one (s/question-kinds.js optionRow).
+   * One option of Fix It, as the quiz draws one (s/question-kinds.ts optionRow).
    **/
   function option(q: QzReturnedQuestion, single: boolean, value: string, label: string, on: boolean) {
     return (
@@ -151,7 +151,7 @@ export const StudentQuizFix = (function () {
     );
   }
 
-  /** A Number With a Unit's Fix It, as the quiz draws its box (s/quiz-number.js): the unit beside it, and under it what
+  /** A Number With a Unit's Fix It, as the quiz draws its box (s/quiz-number.ts): the unit beside it, and under it what
    * the box reads as ("= 2.25", or "Not a Number"). The full keyboard: a decimal pad has no "/", space or letters, and
    * a fix may be typed with its unit ("2.25 cups").
    *@param id the label's id*/
@@ -287,7 +287,7 @@ export const StudentQuizFix = (function () {
       const on =
         q.kind === 'true_false' ? String(d.answer) === id : Array.isArray(d.answer) && d.answer.indexOf(id) >= 0;
       x.setAttribute('aria-checked', String(on));
-      // One Tab stop for a set of radios (s/student.js rovingRadios), on the one chosen; an arrow key moves the focus.
+      // One Tab stop for a set of radios (s/student.ts rovingRadios), on the one chosen; an arrow key moves the focus.
       if (x.getAttribute('role') === 'radio') x.setAttribute('tabindex', on ? '0' : '-1');
     });
     if (box && box.contains(document.activeElement) && el instanceof HTMLElement) el.focus();

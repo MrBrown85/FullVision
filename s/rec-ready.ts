@@ -1,9 +1,9 @@
 // @ts-check
 import type { RecScreen } from './rec.ts';
 import type { RecLive } from './rec-flow.ts';
-/* rec-ready.js — Get Ready, the screen between Record Here and the recording
+/* rec-ready.ts — Get Ready, the screen between Record Here and the recording
    (Colin, Dec 4 2026: "add a layer before the audio recorder begins, too,
-   because it's too sudden!"; docs/decisions/2026-12-04-record-get-ready.md).
+   because it's too sudden!"; docs/decisions/topics/student-page.md).
 
    The microphone is already open here (the permission question and the
    blocked-microphone screen come first) and its level moves the rings, but the
@@ -12,7 +12,7 @@ import type { RecLive } from './rec-flow.ts';
    then does RecFlow.go start the MediaRecorder on the open stream.
 
    "Microphone Working" turns on once sound is heard; the recorder's own quiet
-   detection (shared/audio-recorder.js, about 8 s) turns it to "We Can’t Hear
+   detection (shared/audio-recorder.ts, about 8 s) turns it to "We Can’t Hear
    You" with the same amber words the recording screen uses.
 
    Once drawn, the rings, the words and the count change in place: the screen
@@ -21,9 +21,9 @@ import type { RecLive } from './rec-flow.ts';
 import type { StudentPageState } from './student.ts';
 export const RecReady = (function () {
   'use strict';
-  let U = window.RecUi;
-  let HEARD = 0.05;
-  let STEP_MS = 1000;
+  const U = window.RecUi;
+  const HEARD = 0.05;
+  const STEP_MS = 1000;
 
   /** Which words show under the rings, from what has been heard.*/
   function readyLine(live: RecLive) {
@@ -35,7 +35,7 @@ export const RecReady = (function () {
 
   /** The words and the tick or the crossed-out microphone. Both icons are drawn once; paintStatus shows one.*/
   function readyLineHtml(live: RecLive) {
-    let st = readyLine(live);
+    const st = readyLine(live);
     return (
       '<span class="sp-rdy-' +
       st.kind +
@@ -67,7 +67,7 @@ export const RecReady = (function () {
    * The Get Ready screen.
    **/
   function html(R: RecScreen, live: RecLive) {
-    let counting = !!live.count;
+    const counting = !!live.count;
     return (
       '<div class="sp-rec-live sp-rdy' +
       (live.heard ? ' is-heard' : '') +
@@ -104,19 +104,19 @@ export const RecReady = (function () {
 
   /** The words and the tick, changed in place.*/
   function paintStatus(live: RecLive) {
-    let st = readyLine(live);
-    let line = document.getElementById('sp-rdy-st');
+    const st = readyLine(live);
+    const line = document.getElementById('sp-rdy-st');
     if (line) {
       line.className = 'sp-rdy-' + st.kind;
       line.querySelectorAll('[data-rdy-ico]').forEach(function (i) {
         (i as HTMLElement).hidden = i.getAttribute('data-rdy-ico') !== st.kind;
       });
     }
-    let words = document.getElementById('sp-rdy-words');
+    const words = document.getElementById('sp-rdy-words');
     if (words) words.textContent = st.words;
-    let box = document.querySelector('.sp-rdy');
+    const box = document.querySelector('.sp-rdy');
     if (box) box.classList.toggle('is-heard', !!live.heard);
-    let q = document.getElementById('sp-rec-quiet');
+    const q = document.getElementById('sp-rec-quiet');
     if (q) q.hidden = !(live.quiet && !live.heard);
   }
 
@@ -124,10 +124,10 @@ export const RecReady = (function () {
    * The microphone's level, 0–1: the rings follow it; sound heard turns the tick on.
    **/
   function level(R: RecScreen, l: number) {
-    let live = R.live;
+    const live = R.live;
     if (!live || live.state !== 'ready') return;
     live.lv = Math.min(1, Math.round(l * 25) / 10);
-    let mic = document.getElementById('sp-rdy-mic');
+    const mic = document.getElementById('sp-rdy-mic');
     if (mic) mic.style.setProperty('--lv', String(live.lv));
     if (l > HEARD) {
       live.quietAsk = false;
@@ -141,7 +141,7 @@ export const RecReady = (function () {
 
   /** The recorder heard nothing for a while.*/
   function quiet(R: RecScreen) {
-    let live = R.live;
+    const live = R.live;
     if (!live || live.state !== 'ready') return;
     live.quiet = true;
     live.heard = false;
@@ -152,7 +152,7 @@ export const RecReady = (function () {
    * Start Recording was pressed: 3, 2, 1, then recording.
    **/
   function start(S: StudentPageState, R: RecScreen) {
-    let live = R.live;
+    const live = R.live;
     if (!live || live.state !== 'ready' || live.count) return;
     live.count = 3;
     window.RecStudent.paint('#sp-rdy-go');
@@ -168,14 +168,14 @@ export const RecReady = (function () {
 
   /** The number in the button, changed in place.*/
   function show(live: RecLive) {
-    let n = document.getElementById('sp-rdy-n');
+    const n = document.getElementById('sp-rdy-n');
     if (n) {
       n.textContent = String(live.count);
       n.style.animation = 'none'; // so the new number comes in again
       void n.offsetWidth;
       n.style.animation = '';
     }
-    let b = document.getElementById('sp-rdy-go');
+    const b = document.getElementById('sp-rdy-go');
     if (b) b.setAttribute('aria-label', 'Starting in ' + live.count);
   }
 

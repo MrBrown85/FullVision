@@ -1,5 +1,5 @@
 // The toolbar of the rebuilt Gradebook (features/gradebook/), in Demo Mode. Each test names the lines of
-// docs/plans/gradebook-parity.md it holds.
+// gradebook-parity.md (git tag before-lean) it holds.
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';

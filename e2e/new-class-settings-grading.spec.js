@@ -1,4 +1,5 @@
-// Class Settings' Grading tab in the new web app. Each test names the lines of docs/plans/class-settings-parity.md it holds.
+// Class Settings' Grading tab in the new web app. Each test names the lines of class-settings-parity.md (git tag
+// before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

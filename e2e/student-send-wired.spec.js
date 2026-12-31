@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { PHONE, KEY, TODAY, serve, fits, stored } from './student-card-fake.js';
 import { WORK, fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
 
-/* Sending work from a real card (S5-W1), on a phone, against the built
+/* Sending work from a real card, on a phone, against the built
    site with the live site's CSP: the student-submit function answered by
    its own handler and send routes over a stand-in database and bucket
    (tests/helpers/fake-student-submit.js with fake-send-world.js), and the

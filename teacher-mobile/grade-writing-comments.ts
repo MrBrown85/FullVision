@@ -1,9 +1,9 @@
 // @ts-check
-/* grade-writing-comments.js — the teacher pins comments to a student's writing on the phone (Write Your Work,
-   W10; the desktop grader's comments, teacher/writing-comments.js, as the artboard "Pinned Comments on Student
+/* grade-writing-comments.ts — the teacher pins comments to a student's writing on the phone (Write Your Work; the
+   computer Grader's comments, as the artboard "Pinned Comments on Student
    Writing" and DECISIONS "How pinned comments work" set them, in the phone's own way).
 
-   On the grading card's writing (teacher-mobile/grade-writing.js):
+   On the grading card's writing (teacher-mobile/grade-writing.ts):
    - tap a sentence, or select words with a long press, and a Comment button shows beside them;
    - Comment opens a sheet in the phone's form style (as Return for Revision's): Cancel and the comment's number
      at the top, the words it is on, the field, From the Bank (the rubric's Comment Bank, most used first, filling
@@ -21,6 +21,7 @@ import { BuildFlags } from '../shared/build-flags.ts';
 import { scoreLevelText } from '../shared/constants.ts';
 import { cellOf, firstNameOf, studentAt } from './grade-shared.ts';
 import { writingOf } from './grade-writing.ts';
+import { writingIsOn } from '../shared/page-helpers.ts';
 
 /** A stretch of the writing. */
 interface WcRange {
@@ -43,12 +44,9 @@ interface WcOpen {
 
 export const MGradeWritingComments = (function () {
   'use strict';
-  var open: WcOpen | null = null;
-  var pending: { box: HTMLElement; at: WcRange } | null = null; // while the Comment button shows
+  let open: WcOpen | null = null;
+  let pending: { box: HTMLElement; at: WcRange } | null = null; // while the Comment button shows
 
-  function on() {
-    return typeof BuildFlags !== 'undefined' && BuildFlags.on('studentWriting');
-  }
   function esc(s: string) {
     return window.WritingHtml.esc(s);
   }
@@ -57,8 +55,8 @@ export const MGradeWritingComments = (function () {
    * The words [start, end) of the box's writing, as plain text.
    **/
   function quoteOf(sheet: WcSheet, at: WcRange) {
-    var plain = Array.from(window.WritingModel.plainText(sheet._writingBody || { v: 1, blocks: [] }));
-    var q = plain.slice(at.start, at.end).join('').replace(/\s+/g, ' ').trim();
+    const plain = Array.from(window.WritingModel.plainText(sheet._writingBody || { v: 1, blocks: [] }));
+    const q = plain.slice(at.start, at.end).join('').replace(/\s+/g, ' ').trim();
     return q.length > 140 ? q.slice(0, 139) + '…' : q;
   }
 
@@ -68,15 +66,15 @@ export const MGradeWritingComments = (function () {
     clearOffer();
     if (!at || !range) return;
     pending = { box: box, at: at };
-    var sheet = box.querySelector<HTMLElement>('.m-wr-sheet')!;
-    var rects = range.getClientRects();
+    const sheet = box.querySelector<HTMLElement>('.m-wr-sheet')!;
+    const rects = range.getClientRects();
     if (!rects.length) return;
-    var marks = sheet.ownerDocument.createElement('div');
+    const marks = sheet.ownerDocument.createElement('div');
     marks.className = 'm-wr-hover-layer';
     marks.setAttribute('aria-hidden', 'true');
-    var top0 = box.getBoundingClientRect();
+    const top0 = box.getBoundingClientRect();
     Array.prototype.forEach.call(rects, function (r: DOMRect) {
-      var h = sheet.ownerDocument.createElement('span');
+      const h = sheet.ownerDocument.createElement('span');
       h.className = 'm-wr-hover';
       h.style.left = r.left - top0.left + 'px';
       h.style.top = r.top - top0.top + 'px';
@@ -85,15 +83,15 @@ export const MGradeWritingComments = (function () {
       marks.appendChild(h);
     });
     box.appendChild(marks);
-    var btn = sheet.ownerDocument.createElement('button');
+    const btn = sheet.ownerDocument.createElement('button');
     btn.type = 'button';
     btn.className = 'm-wr-comment-btn';
     btn.setAttribute('data-mwc', 'new');
     btn.textContent = 'Comment';
-    var last = rects[rects.length - 1];
+    const last = rects[rects.length - 1];
     btn.style.top = Math.round(last.bottom - top0.top + 6) + 'px';
     box.appendChild(btn);
-    var left = Math.min(Math.max(0, last.right - top0.left - btn.offsetWidth), box.clientWidth - btn.offsetWidth);
+    const left = Math.min(Math.max(0, last.right - top0.left - btn.offsetWidth), box.clientWidth - btn.offsetWidth);
     btn.style.left = Math.round(Math.max(0, left)) + 'px';
   }
 
@@ -232,19 +230,19 @@ export const MGradeWritingComments = (function () {
   /* ── Presses ───────────────────────────────────────────────────── */
 
   function onClick(e: MouseEvent) {
-    if (!on()) return;
-    var t = e.target as HTMLElement;
-    var act = t.closest && t.closest('[data-mwc]');
-    var w = act ? act.getAttribute('data-mwc') : '';
+    if (!writingIsOn()) return;
+    const t = e.target as HTMLElement;
+    const act = t.closest && t.closest('[data-mwc]');
+    const w = act ? act.getAttribute('data-mwc') : '';
     if (w === 'new' && pending) return openSheet(pending.box, pending.at, '');
     if (w === 'save') {
-      var f = document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
-      var text = f ? String(f.value || '').trim() : '';
+      const f = document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
+      const text = f ? String(f.value || '').trim() : '';
       return text ? save(text) : open && open.was !== null ? save(null) : MComponents.dismissSheet();
     }
     if (w === 'delete') return save(null);
     if (w === 'bank') {
-      var list = document.querySelector<HTMLElement>('.m-wc-bank');
+      const list = document.querySelector<HTMLElement>('.m-wc-bank');
       if (list) {
         list.hidden = !list.hidden;
         act!.setAttribute('aria-expanded', String(!list.hidden));
@@ -252,46 +250,46 @@ export const MGradeWritingComments = (function () {
       return;
     }
     if (w === 'bank-item') {
-      var field = document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
+      const field = document.getElementById('m-wc-text') as HTMLTextAreaElement | null;
       if (field) field.value = act!.getAttribute('data-text') || '';
-      var bl = document.querySelector<HTMLElement>('.m-wc-bank');
+      const bl = document.querySelector<HTMLElement>('.m-wc-bank');
       if (bl) bl.hidden = true;
       if (field) field.focus({ preventScroll: true });
       return;
     }
-    var box = t.closest && t.closest<HTMLElement>('.m-wr');
+    const box = t.closest && t.closest<HTMLElement>('.m-wr');
     if (!box || !box.getAttribute('data-drawn')) return clearOffer();
     // A comment under its paragraph, or a tinted passage: its sheet.
-    var note = t.closest('.m-wr-c[data-id]');
-    var mark = !note && t.closest('.wc-mark, .wc-num');
-    var id = note
+    const note = t.closest('.m-wr-c[data-id]');
+    const mark = !note && t.closest('.wc-mark, .wc-num');
+    const id = note
       ? note.getAttribute('data-id')
       : mark
         ? (mark.getAttribute('data-wc-ids') || mark.getAttribute('data-wc-id') || '').split(' ')[0]
         : '';
     if (id) return openSheet(box, null, id);
     // A tap on the writing: its sentence, with Comment beside it.
-    var sheet = box.querySelector<HTMLElement>('.m-wr-sheet');
-    var sel = document.getSelection();
+    const sheet = box.querySelector<HTMLElement>('.m-wr-sheet');
+    const sel = document.getSelection();
     if (sel && !sel.isCollapsed) return;
-    var at = sheet && window.WritingMarks.sentenceAt(sheet, e.clientX, e.clientY);
+    const at = sheet && window.WritingMarks.sentenceAt(sheet, e.clientX, e.clientY);
     offer(box, at, at ? window.WritingMarks.rangeOf(sheet!, at.start, at.end) : null);
   }
 
   // Words selected with a long press: Comment beside them.
   function onSelection() {
-    if (!on()) return;
-    var sel = document.getSelection();
+    if (!writingIsOn()) return;
+    const sel = document.getSelection();
     if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-    var r = sel.getRangeAt(0);
-    var sheet =
+    const r = sel.getRangeAt(0);
+    const sheet =
       r.commonAncestorContainer &&
       ((r.commonAncestorContainer.nodeType === 1
         ? r.commonAncestorContainer
         : r.commonAncestorContainer.parentNode) as Element | null);
-    var inSheet = sheet && sheet.closest && sheet.closest<HTMLElement>('.m-wr-sheet');
+    const inSheet = sheet && sheet.closest && sheet.closest<HTMLElement>('.m-wr-sheet');
     if (!inSheet) return;
-    var at = window.WritingMarks.offsetsOf(inSheet, r);
+    const at = window.WritingMarks.offsetsOf(inSheet, r);
     if (at) offer(inSheet.closest('.m-wr') as HTMLElement, at, r);
   }
 

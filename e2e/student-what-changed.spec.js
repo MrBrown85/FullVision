@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
 
-/* What changed since the student last looked (S4-F5), in Demo Mode,
+/* What changed since the student last looked, in Demo Mode,
    against the built site with the live site's CSP: the count on My
    Learning, the New dot on each row of Your Work not yet opened, and
    Updated with what it was on a changed grade. Nothing is sent. Set

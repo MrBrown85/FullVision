@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { PHONE, TODAY, serve } from './student-card-fake.js';
 import { fakeStudentSubmit, sampleCard } from '../tests/helpers/fake-student-submit.js';
 
-/* My Learning from a real card (S13-W1), on a phone, against the built site
+/* My Learning from a real card, on a phone, against the built site
    with the live site's CSP: the student-submit function's own handler over a
    stand-in database, with `page` answering as my-learning-contract.md writes
    it once Show My Learning is on (Batch E, E9): `show_my_learning` and

@@ -32,7 +32,7 @@ import {
 const FOLDERS = ['shared', 'teacher-mobile', 's'];
 // No figure is made, and no level compared, by hand there either.
 const NEW_APP = ['data-api', 'features'];
-// s/ loads without constants.js, so s/student.ts keeps its own copy of the words.
+// s/ loads without constants.ts, so s/student.ts keeps its own copy of the words.
 const OWN_WORDS = new Set(['s/student.ts']);
 
 const TO_FIXED_1 = {};
@@ -60,7 +60,6 @@ const NOT_A_GRADE = {
   's/page-view.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
   's/work-marks.ts round v * 10000': 'a share',
   's/rubric-whole.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
-  's/fb-rubric.ts round Number(level)': 'a level the student view gives, already whole (layer/grades/)',
   's/student-data.ts floor v': 'a whole-number check',
 };
 

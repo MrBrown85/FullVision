@@ -1,4 +1,4 @@
-// Globals for the transcripts slice (docs/plans/audio-submissions-plan.md). Declared here, read through types/globals.d.ts.
+// Globals for the transcripts slice. Declared here, read through types/globals.d.ts.
 
 type TranscribePart = import('../s/rec-transcript-run.ts').RecTrPart;
 type TranscribeProgress =

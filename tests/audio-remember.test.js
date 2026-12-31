@@ -1,9 +1,8 @@
 /**
  * A device that cannot play a part's type gets it decoded to a WAV, and the page's policy lets no script
  * fetch a blob: address back. So the data modules that make a part's object URL tell the player which file
- * it stands for (AudioPlayer.remember), and the player's fallback decodes that file
- * (docs/plans/audio-submissions-plan.md, "The audio engine"). The fallback on a real page, through the
- * grader: e2e/audio-fallback.spec.js.
+ * it stands for (AudioPlayer.remember), and the player's fallback decodes that file.
+ *
  */
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';

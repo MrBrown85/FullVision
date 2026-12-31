@@ -19,8 +19,8 @@ const STORY_LEADS = ['climb', 'hidden', 'newcomer'];
    newcomer), so a sentence written for the student's story comes before
    a general one. Each step keeps only the sentences at its top score. */
 export function specificity(s: CbSentence, ctx: CbCtx) {
-  var needs = s.needs || [];
-  var n = Object.keys(s.when || {}).length;
+  const needs = s.needs || [];
+  let n = Object.keys(s.when || {}).length;
   if (ctx._bestNote && (needs.indexOf('bestPiece') >= 0 || needs.indexOf('bestNote') >= 0)) n++;
   // Progress in levels is as specific as the where-now frames
   // (`when.strengthWord`): the two share the Overall step's tier.
@@ -66,7 +66,7 @@ export function _stepFits(s: CbSentence, step: CbStepDef, ctx: CbCtx) {
   // of another step that claims either cannot fill its step (_compose
   // leaves it out); the pool a step draws from (stepPool, bankStrength)
   // says the same.
-  var says: Record<string, boolean> = {};
+  const says: Record<string, boolean> = {};
   if (ctx._grade) says.grade = true;
   if (ctx.missingWork && ctx._path !== 'ie') says.notHandedIn = true;
   if (
@@ -80,12 +80,12 @@ export function _stepFits(s: CbSentence, step: CbStepDef, ctx: CbCtx) {
   // Other Wording and Browse Sentences still offer it.
   if (step.key === 'habits' && s.habit && !s.mine) return false;
   // The first preferred slot the context has: a sentence must use it.
-  var pref = ([] as string[]).concat(step.prefer || []).find(function (k) {
+  const pref = ([] as string[]).concat(step.prefer || []).find(function (k) {
     return !!(ctx as Slots<CbCtx>)[k];
   });
   // A step whose preference is soft (`preferSoft`) still takes the
   // teacher's own sentences and the ones bound to the term's story.
-  var soft =
+  const soft =
     step.preferSoft &&
     (s.mine ||
       // A course set's own sentence (Nov 4) stays in too.
@@ -107,7 +107,7 @@ export function _stepFits(s: CbSentence, step: CbStepDef, ctx: CbCtx) {
 /* Of some sentences, the ones at the top specificity. */
 export function _topTier(list: CbSentence[], ctx: CbCtx) {
   if (!list.length) return [];
-  var top = Math.max.apply(
+  const top = Math.max.apply(
     null,
     list.map(function (s) {
       return specificity(s, ctx);
@@ -129,7 +129,7 @@ export function _standIns(
   taken: Record<string, boolean>,
   exclude: Record<string, boolean>,
 ) {
-  var ok = bank.sentences.filter(function (s) {
+  const ok = bank.sentences.filter(function (s) {
     return (
       s.generate !== false &&
       s.part === step.part &&
@@ -140,7 +140,7 @@ export function _standIns(
       fits(s, ctx)
     );
   });
-  var own = ok.filter(function (s) {
+  const own = ok.filter(function (s) {
     return step.groups && step.groups.indexOf(s.group) >= 0;
   });
   return own.length ? own : ok;
@@ -152,8 +152,8 @@ export function _standIns(
 const HABIT_FRAME_WORDS = /\b(usually|most days|often|always|each day|this term|some days|also)\b/gi;
 
 export function _sameHabitWords(s: CbSentence, out: string[]) {
-  var prev = String((out && out[out.length - 1]) || '').toLowerCase();
-  var mine = String(s.text).toLowerCase().match(HABIT_FRAME_WORDS) || [];
+  const prev = String((out && out[out.length - 1]) || '').toLowerCase();
+  const mine = String(s.text).toLowerCase().match(HABIT_FRAME_WORDS) || [];
   return mine.some(function (w) {
     return w !== 'also' && prev.indexOf(w) >= 0;
   });
@@ -189,15 +189,15 @@ export function _oldHabitDraws(
   exclude: Record<string, boolean>,
   advising: boolean,
 ) {
-  var h = ctx._habits || {};
-  var sum = habitSummary(h);
-  var allRated = HABITS.every(function (x) {
+  const h = ctx._habits || {};
+  const sum = habitSummary(h);
+  const allRated = HABITS.every(function (x) {
     return h[x.key] >= 1 && h[x.key] <= NOT_SEEN;
   });
-  var excellent = allRated && sum.excellent;
-  var good = allRated && sum.good;
-  var allSeen = sum.seen.length === HABITS.length;
-  var ids: string[] = [];
+  const excellent = allRated && sum.excellent;
+  const good = allRated && sum.good;
+  const allSeen = sum.seen.length === HABITS.length;
+  let ids: string[] = [];
   if (key === 'strongHabits') {
     if (excellent) ids = OLD_HABIT_FRAMES.strongAll;
     else if (sum.strong.length) ids = OLD_HABIT_FRAMES.strong;
@@ -205,7 +205,7 @@ export function _oldHabitDraws(
   else if (good) ids = OLD_HABIT_FRAMES.good.concat(allSeen ? OLD_HABIT_FRAMES.goodAll : []);
   else if (sum.build.length === 1) ids = OLD_HABIT_FRAMES.one;
   else if (sum.build.length === 2) ids = OLD_HABIT_FRAMES.two;
-  var n = ids.filter(function (id) {
+  let n = ids.filter(function (id) {
     return !exclude[id];
   }).length;
   if (key === 'habits' && sum.build.length === 1 && !advising) {
@@ -245,13 +245,13 @@ const REQUIRED_PARTS = {
 
 export function requiredParts(ctx: CbCtx, bank?: CbBank) {
   bank = bank || (globalThis.COMMENT_BANK as CbBank);
-  var path = ctx && ctx._path;
-  var list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
-  var parts = list.map(function (p) {
-    var step = DRAFT_STEPS.find(function (x) {
+  const path = ctx && ctx._path;
+  const list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
+  const parts = list.map(function (p) {
+    const step = DRAFT_STEPS.find(function (x) {
       return x.key === p[0];
     }) as { part: string; groups: string[] };
-    var s = bank.sentences.find(function (x) {
+    const s = bank.sentences.find(function (x) {
       return x.part === step.part && step.groups.indexOf(x.group) >= 0 && fits(x, ctx);
     });
     return {
@@ -273,7 +273,7 @@ export function requiredParts(ctx: CbCtx, bank?: CbBank) {
    fill it (_stepFits), at the top specificity, before the rest of the
    draft is chosen. */
 export function stepPool(step: string | CbStepDef, ctx: CbCtx, bank?: CbBank) {
-  var def =
+  const def =
     typeof step === 'string'
       ? DRAFT_STEPS.find(function (x) {
           return x.key === step;

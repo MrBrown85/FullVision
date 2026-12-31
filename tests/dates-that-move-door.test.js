@@ -1,8 +1,8 @@
 /**
  * A save and a grade: what a No School day moves, and a due date moved on its own, on the live layer (data-api/noSchool.ts,
- * data-api/workDates.ts), read back from the server. A date assigned never moves: it decides the term, and so the grade. The old
- * app's were tests/assign-calendar-days.test.js and tests/assign-calendar-save-order.test.js. The rules:
- * docs/plans/assignments-parity.md, Z16 and Z17. December 9, 2026 is a Wednesday.
+ * data-api/workDates.ts), read back from the server. A date assigned never moves: it decides the term, and so the
+ * grade. The rules:
+ * assignments-parity.md (git tag before-lean), Z16 and Z17. December 9, 2026 is a Wednesday.
  */
 import { beforeAll, expect, it } from 'vitest';
 import { startLive, useLive } from './helpers/live-start.js';

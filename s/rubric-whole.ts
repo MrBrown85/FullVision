@@ -1,24 +1,18 @@
 // @ts-check
 /* Rubric's cards: every criterion with each of its levels, the
    level given outlined ("You" for a screen reader); a Single-Point Rubric has only its goal. Drawn
-   on Rubric (s/page-view.js) and under View Assignment on
-   Check and Send (s/send-note.js), so a student sending work can read the
+   on Rubric (s/page-view.ts) and under View Assignment on
+   Check and Send (s/send-note.ts), so a student sending work can read the
    criteria without leaving it (Philosophy 12, Nov 26 2026). Moved here
-   unchanged from s/page-view.js. */
+   unchanged from s/page-view.ts. */
 import { esc } from '../shared/html.ts';
 
 export const StudentRubric = (function () {
   'use strict';
-  var TICKED =
+  const TICKED =
     '<svg class="sp-fb-box" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  var NOT_YET =
+  const NOT_YET =
     '<svg class="sp-fb-box sp-fb-box-open" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
-
-  // A level number, 1 to 4, for a class name; 0 for anything else.
-  function lvClass(level: unknown) {
-    var lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
 
   function wordsHtml(text: string) {
     return '<span class="sp-fb-words">' + esc(text) + '</span>';
@@ -35,12 +29,12 @@ export const StudentRubric = (function () {
       .join('');
   }
 
-  /** @param p a piece with a rubric (shared/student-view.js) */
+  /** @param p a piece with a rubric (shared/student-view.ts) */
   function cards(p: SvPiece) {
-    var style = p.rubric!.style;
+    const style = p.rubric!.style;
     return (p.rubric!.rows as import('../types/strict/L1-09').SvWholeRow[])
       .map(function (row) {
-        var levels = row.whole.filter(function (l) {
+        const levels = row.whole.filter(function (l) {
           if (style === 'single_point') return l.level === 3;
           return l.you || l.descriptor || l.checks.length;
         });
@@ -50,7 +44,7 @@ export const StudentRubric = (function () {
           '</h2><ul class="sp-fb-whole-levels">' +
           levels
             .map(function (l) {
-              var you = l.you && row.text;
+              const you = l.you && row.text;
               return (
                 '<li class="sp-fb-whole-level' +
                 (you ? ' sp-fb-you sp-lv-' + lvClass(l.level) : '') +
@@ -68,6 +62,12 @@ export const StudentRubric = (function () {
         );
       })
       .join('');
+  }
+
+  // A level number, 1 to 4, for a class name; 0 for anything else.
+  function lvClass(level: unknown) {
+    const lv = Math.round(Number(level));
+    return lv >= 1 && lv <= 4 ? lv : 0;
   }
 
   return { cards: cards, lvClass: lvClass, wordsHtml: wordsHtml };

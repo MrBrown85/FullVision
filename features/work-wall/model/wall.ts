@@ -1,5 +1,4 @@
-// The Work Wall's cards: which students show, in what order, and under what headings. The rules are today's
-// (shared/work-wall.ts).
+// The Work Wall's cards: which students show, in what order, and under what headings. The rules are today's.
 import { kept } from '../../../data-api/changes.ts';
 import type { AssessmentId, ClassId, StudentId } from '../../../data-api/ids.ts';
 import type { HandedInWork } from '../../../data-api/studentHandIns.ts';

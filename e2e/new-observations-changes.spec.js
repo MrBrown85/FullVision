@@ -1,5 +1,6 @@
 // Changing what the rebuilt Observations page lists (features/observations/): the class list's days, the edit window,
-// Delete with Undo, follow-ups and links. Each test names the lines of docs/plans/observations-bulletins-parity.md it holds.
+// Delete with Undo, follow-ups and links. Each test names the lines of observations-bulletins-parity.md (git tag
+// before-lean) it holds.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { NEW_APP } from './new-app.js';

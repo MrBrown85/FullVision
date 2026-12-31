@@ -56,8 +56,8 @@ export function _pieces(cid: string) {
    level and % }, and 'missing:<title>' for work labelled Missing. What
    names the pieces that changed ("“Lab 3” was marked …"). */
 export function marksOf(f: CbFacts) {
-  var out: CbMarks = {};
-  var titles: Record<string, string> = {};
+  const out: CbMarks = {};
+  const titles: Record<string, string> = {};
   (f ? _pieces(f.cid) : []).forEach(function (a) {
     titles[a.id] = a.title;
   });
@@ -65,7 +65,7 @@ export function marksOf(f: CbFacts) {
     out['work:' + w.id] = { t: w.title || '', m: [w.v, w.pct == null ? '' : w.pct].join('|') };
   });
   ((f && f.grade && f.grade.pieces) || []).forEach(function (p) {
-    var k = 'work:' + p.id;
+    const k = 'work:' + p.id;
     if (out[k]) out[k].m += '|' + p.pct;
     else out[k] = { t: titles[p.id] || '', m: '|' + p.pct };
   });
@@ -81,8 +81,8 @@ export function marksOf(f: CbFacts) {
    answers, the habit ratings and the class settings are not in it. */
 export function factsHash(f: CbFacts) {
   if (!f) return '';
-  var g = f.grade || {};
-  var text = _stable({
+  const g = f.grade || {};
+  const text = _stable({
     marks: marksOf(f),
     notes: (f.work || []).map(function (w) {
       return [w.id, w.note || ''];
@@ -102,11 +102,11 @@ export function factsHash(f: CbFacts) {
 /* The attendance in the facts' hash: this term's share (as before the year's
    totals), and the year's totals too when they differ. */
 function _attendanceFacts(f: CbFacts) {
-  var nn = function (v: unknown) {
+  const nn = function (v: unknown) {
     return v == null ? null : v;
   };
-  var term = f.absentTerm === undefined ? [f.absent, f.late] : [f.absentTerm, f.lateTerm];
-  var out = [nn(term[0]), nn(term[1])];
+  const term = f.absentTerm === undefined ? [f.absent, f.late] : [f.absentTerm, f.lateTerm];
+  const out = [nn(term[0]), nn(term[1])];
   if (f.absentTerm !== undefined && (nn(f.absent) !== out[0] || nn(f.late) !== out[1]))
     out.push(nn(f.absent), nn(f.late));
   return out;
@@ -124,21 +124,21 @@ function _clone<T>(v: T): T {
    bank }. */
 export function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
   opts = opts || {};
-  var bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
-  var inBank: Record<string, boolean> = {};
+  const bank = opts.bank || (globalThis.COMMENT_BANK as CbBank);
+  const inBank: Record<string, boolean> = {};
   bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
     inBank[s.id] = true;
   });
-  var sentences: CbMetaSentence[] = [];
-  var slots: CbValues = {};
-  var used: Record<string, string> = {};
-  var keptBefore: Record<string, boolean> = {};
+  const sentences: CbMetaSentence[] = [];
+  const slots: CbValues = {};
+  const used: Record<string, string> = {};
+  const keptBefore: Record<string, boolean> = {};
   ((opts.prev && opts.prev.sentences) || []).forEach(function (x) {
     if (x && x.kept) keptBefore[x.id + '\u0000' + x.text] = true;
   });
   (rows || []).forEach(function (r) {
     if (!r || !String(r.text || '').trim()) return;
-    var x: CbMetaSentence = {
+    const x: CbMetaSentence = {
       id: String(r.id),
       part: (r.raw && r.raw.part) || (r.prov && r.prov.part) || null,
       step: r.step || null,
@@ -150,7 +150,7 @@ export function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
     if (r.earlier) x.earlier = true;
     if (r.classLine) {
       x.class_line = true;
-      var k = STEP_CLASS_SENTENCE[r.step as string];
+      const k = STEP_CLASS_SENTENCE[r.step as string];
       if (k && !r.edited) used[k] = String(r.text);
     } else if (!r.edited && r.prov && inBank[r.id as string]) {
       x.values = _clone(r.prov.values || {});
@@ -161,7 +161,7 @@ export function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
     }
     sentences.push(x);
   });
-  var out: CbMeta = {
+  const out: CbMeta = {
     v: 1,
     sentences: sentences,
     slots: slots,
@@ -172,7 +172,7 @@ export function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
   };
   // The pronouns the comment was written with, so a later change to the
   // student's pronouns is found when the comment is next opened.
-  var p = f && f.pronouns;
+  const p = f && f.pronouns;
   if (p && p.subj) {
     out.pronouns = {} as CbPronouns; // filled below from the facts' own pronouns
     ['subj', 'obj', 'poss', 'refl', 'verb', 'capSubj'].forEach(function (k) {
@@ -182,8 +182,8 @@ export function draftMeta(rows: CbRow[] | undefined, f: CbFacts, opts: CbOpts) {
   // The name it calls the student by, so a later change (a preferred
   // name set in Edit Student) is found the same way.
   if (f && f.name) out.name = String(f.name);
-  var prev = opts.prev || {};
-  var seen: Record<string, string> = {};
+  const prev = opts.prev || {};
+  const seen: Record<string, string> = {};
   Object.keys(prev.class_seen || {}).forEach(function (k) {
     if (used[k] != null && (prev.class_sentences || {})[k] === used[k])
       seen[k] = (prev.class_seen as Record<string, string>)[k];

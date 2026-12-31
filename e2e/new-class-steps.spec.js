@@ -1,5 +1,5 @@
 // New Class's two steps in the new web app, in Demo Mode: Choose Courses, and Name Your Class. Each test names the lines of
-// docs/plans/class-settings-parity.md it holds.
+// class-settings-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { NEW_APP, tabKey } from './new-app.js';
 import { openDemo } from './new-app-demo.js';

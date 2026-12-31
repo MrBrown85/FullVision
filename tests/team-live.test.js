@@ -1,6 +1,6 @@
 /**
- * Work Together's live halves (s/team-data-live.ts, shared/data-teams-live.ts): what each sends and how the answers
- * are read, with the server stood in. The SQL itself is proven in migrations/local-test/teams.py.
+ * Work Together's live halves (s/team-data-live.ts): what each sends and how the answers
+ * are read, with the server stood in.
  */
 import './setup.js';
 import { describe, expect, it } from 'vitest';

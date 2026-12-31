@@ -1,6 +1,6 @@
 // Two presses on a level in the rebuilt Grader, where its − and + come up by the pointer. In Demo Mode. A double click
-// counts once (docs/decisions/2026-12-24-a-double-click-counts-once.md); a second press of its own clears the level.
-// Each test names the lines of docs/plans/grader-parity.md it holds.
+// counts once (docs/decisions/topics/assignments-and-grader.md); a second press of its own clears the level.
+// Each test names the lines of grader-parity.md (git tag before-lean) it holds.
 import { expect, test } from '@playwright/test';
 import { openDemo } from './new-app-demo.js';
 import {

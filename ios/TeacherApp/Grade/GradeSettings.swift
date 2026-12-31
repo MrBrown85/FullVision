@@ -31,7 +31,7 @@ struct GradeSettings: View {
   }
 }
 
-/// The number on the icon: the web page's own count (shared/app-badge-teacher.ts), none while the switch is off.
+/// The number on the icon: the web page's own count, none while the switch is off.
 @MainActor enum IconCount {
   static let key = "fv-app-badge"
   /// A few times a day iOS wakes the app for a moment; the class is read again so the number is current.
