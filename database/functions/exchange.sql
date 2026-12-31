@@ -47,6 +47,7 @@ begin
             end if;
         end loop;
         if _held and not fv.class_holds(p_class) then perform fv.mark_return_all(_c); end if;
+        perform fv.mark_return_follow(_c);
         perform fv.mark_return_on_save(_c);
         perform fv.mark_return_note(_c);
         if _passed <> '[]' then

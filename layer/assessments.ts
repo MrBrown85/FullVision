@@ -8,11 +8,9 @@ import type { Fields } from './fields.ts';
 import type { AssessmentId, ClassId, StudentId } from './ids.ts';
 import { openKept } from './kept.ts';
 import type { Keep } from './kept.ts';
-import { openMarkups } from './markups.ts';
 import { questionEdits, questionsOf } from './quizzes.ts';
 import type { Questions } from './quizzes.ts';
 import type { Rubrics } from './rubrics.ts';
-import { holdsGrades } from './returns.ts';
 import type { Teams } from './teams.ts';
 import { editsOf } from './things.ts';
 import type { Thing, Things } from './things.ts';
@@ -158,13 +156,13 @@ class OpenAssessments implements Assessments {
     const after = { ...before, ...puts };
     const isUndated = puts.assigned !== undefined && !puts.assigned;
     const carried = this.#carried(classId, before, after);
-    return this.#needs.changes.add(classId, [
+    const edits = [
       ...editsOf('assessment', id, { ...puts, ...(isUndated && { assigned: this.#needs.today(classId) }) }),
       ...(quiz ? questionEdits(this.#needs, classId, id, quiz, after.competencies) : []),
       ...carried,
       ...this.#kept(classId, before, after, carried),
-      ...this.#stillGiven(classId, id, carried),
-    ]);
+    ];
+    return this.#needs.changes.add(classId, edits, { also: this.#stillGiven(classId, id, carried) });
   }
 
   assign(classId: ClassId, ids: readonly AssessmentId[]): string | null {
@@ -321,17 +319,12 @@ class OpenAssessments implements Assessments {
     });
   }
 
-  /** What a student was given goes by the row it was on. Where all of a mark was returned and is `carried` to a rubric's rows,
-      they are given it there too, or it would leave their page and be a Draft. Not with marks on their work still to be
-      returned: those would go with it. */
+  /** Where all of a mark was returned and is `carried` to a rubric's rows, its student has it there too. Only shown: the
+      server settles it by what it holds (database/functions/mark-return.sql). */
   #stillGiven(classId: ClassId, work: AssessmentId, carried: readonly MarkEdit[]): readonly MarkEdit[] {
-    const { changes, things } = this.#needs;
-    if (!holdsGrades(things, classId)) return [];
-    const markups = openMarkups({ changes, things });
     const isGiven = (student: StudentId): boolean => {
-      const mark = changes.read(classId, markKey({ student, work }));
-      const all = mark.returned.given;
-      return all !== undefined && isAlike(all, copyOf(mark)) && !markups.isWaiting(classId, work, student);
+      const mark = this.#needs.changes.read(classId, markKey({ student, work }));
+      return mark.returned.given !== undefined && isAlike(mark.returned.given, copyOf(mark));
     };
     const students = new Set(carried.flatMap(({ student, criterion }) => (criterion ? student : [])));
     return [...students].filter(isGiven).map(student => ({ student, work, part: 'return', put: true }));

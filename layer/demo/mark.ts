@@ -1,6 +1,6 @@
 // One mark as the database settles it, for Demo Mode: every edit is kept, and the newest whose change is not undone
 // stands, unless a newer Clear that covers it does (database/functions/mark-stand.sql, mark-return.sql).
-import { isAlike, partKey } from '../change.ts';
+import { isAlike, isSame, partKey } from '../change.ts';
 import type { Held, Json, MarkState } from '../change.ts';
 import { copyOf, isCleared, isEverGiven, openRevision, withNote } from '../view.ts';
 
@@ -131,6 +131,29 @@ export class DemoMark {
     const isGiven = !returned.takenBackAt && isAlike(returned.given ?? [], this.#copy());
     if (isGiven) return;
     this.#write(this.#giveOver(returned, true, now), Math.max(this.#given?.pressedAt ?? -Infinity, by.madeAt), by);
+  }
+
+  /** What the student has goes with a level put on a rubric's rows, where each says what they already have on one of the
+      row's competencies and nothing else waits for a Return (database/functions/mark-return.sql). */
+  followRows(by: Landed, isAbout: (criterion: string, competency: string) => boolean): void {
+    const given = this.#given?.returned.given;
+    const copy = this.#copy();
+    if (!this.#given || !given || !copy.length) return;
+    const lacks = (held: Held, all: readonly Held[]): boolean => !all.some(each => isAlike([each], [held]));
+    const isTheirs = (held: Held, isNew: boolean): boolean =>
+      held.criterion !== undefined &&
+      this.#parts.get(partKey(held))?.number === by.number &&
+      given.some(
+        ({ part, competency, put }) =>
+          competency !== undefined &&
+          part === held.part &&
+          isSame(put, held.put) &&
+          (!isNew || isAbout(held.criterion ?? '', competency)),
+      );
+    const [added, dropped] = [copy.filter(held => lacks(held, given)), given.filter(held => lacks(held, copy))];
+    if (!added.length && !dropped.length) return;
+    if (!added.every(held => isTheirs(held, true)) || !dropped.every(held => isTheirs(held, false))) return;
+    this.#given = { ...this.#given, returned: { ...this.#given.returned, given: copy }, number: by.number };
   }
 
   /** A Note for the Report typed while the student has the grade as it is now goes with that grade. */

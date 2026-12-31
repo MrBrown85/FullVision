@@ -17,13 +17,12 @@ import type { AssessmentId, BulletinId, ClassId, StudentId } from '../ids.ts';
 import { DemoReaders, studentReads } from './notes.ts';
 import { isFixed } from '../report-fields.ts';
 import { keptFrom, namedIn, Refused } from './kept.ts';
-import { DemoMark } from './mark.ts';
-import type { Landed } from './mark.ts';
+import { followingRows } from './follow-rows.ts';
+import { DemoMark, type Landed } from './mark.ts';
 import { groupsOn } from '../teams.ts';
 import { fieldsFrom } from '../things.ts';
 import { checkThing, DemoThings, SAMPLE } from './things.ts';
-import type { Others } from './people.ts';
-import { comingIn, tellPeople } from './people.ts';
+import { comingIn, tellPeople, type Others } from './people.ts';
 import type { DemoServer, StudentHas } from './shapes.ts';
 import { checkWork, demoFiles } from './work.ts';
 import type { Shelf } from './work.ts';
@@ -85,6 +84,7 @@ class HeldClass {
   #clock = 0;
   readonly #marks = new Map<string, Placed>();
   readonly #changes = new Map<string, { readonly landed: Landed; readonly outcome: Outcome }>();
+  readonly #follow = followingRows();
   readonly #lastMadeAt = new Map<string, number>();
 
   constructor(classId: ClassId, needs: Needs & Others) {
@@ -203,6 +203,7 @@ class HeldClass {
         return why ? [{ ...named, why }] : [];
       }),
     ];
+    this.#follow({ things, landed, rows: this.#things.rows, marks: this.#marks });
     if (!this.#things.isHeld(this.#classId)) this.#giveAll(wasHeld, landed, now);
     for (const { mark } of this.#marks.values()) mark.noteReturned(landed);
     return passedOver;

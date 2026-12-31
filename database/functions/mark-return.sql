@@ -188,6 +188,45 @@ language sql set search_path = '' as $$
        and g.given = fv.mark_copy(g.student_id, g.assessment_id)
 $$;
 
+-- Work given a rubric: the levels on its competencies go on the rubric's rows (layer/assessments.ts), and what a student was
+-- given goes there with them, or it would leave their page. Nothing is returned: every row they get says what they already
+-- have on one of its competencies, and anything else not returned leaves the whole mark as it was. So it is still the same
+-- grade, returned the same day, and not Updated. Undone, it goes back.
+create function fv.mark_return_follow(p_change fv.change) returns void
+language sql set search_path = '' as $$
+    with recursive undone(id, undoes) as (
+        select p_change.id, p_change.undoes
+        union all select c.id, c.undoes from fv.change c join undone u on c.id = u.undoes where c.class_id = p_change.class_id
+    ), touched as (
+        select m.student_id, m.assessment_id, a.rubric_id, jsonb_object_agg(m.part || m.criterion_id, true) as rows
+          from fv.mark_part m join fv.assessment a on a.id = m.assessment_id
+         where m.class_id = p_change.class_id and m.number = p_change.number and m.criterion_id is not null
+           and exists (select 1 from fv.field_line l join undone u on u.id = l.change_id
+                        where l.thing = 'assessment' and l.field = 'rubric' and l.id = m.assessment_id)
+         group by m.student_id, m.assessment_id, a.rubric_id
+    ), now as (
+        select t.*, fv.mark_copy(t.student_id, t.assessment_id) as copy from touched t
+    )
+    update fv.mark_return g set given = n.copy, number = p_change.number
+      from now n
+     where g.student_id = n.student_id and g.assessment_id = n.assessment_id and n.copy is distinct from g.given
+       and g.given is not null and n.copy is not null
+       and not exists (
+           select 1 from ((select t, true from jsonb_array_elements(n.copy) t
+                           except select t, true from jsonb_array_elements(g.given) t)
+                          union all
+                          (select t, false from jsonb_array_elements(g.given) t
+                           except select t, false from jsonb_array_elements(n.copy) t)) d(t, is_new)
+            where not coalesce(n.rows ? ((t->>'part') || (t->>'criterion')), false)
+               or not exists (select 1 from jsonb_array_elements(g.given) had
+                               where had->>'part' = t->>'part' and had->'put' = t->'put' and had ? 'competency'
+                                 and (not is_new or exists (
+                                     select 1 from fv.criterion r
+                                      where r.rubric_id = n.rubric_id and r.gone_at is null
+                                        and coalesce(r.copy_of, r.id)::text = t->>'criterion'
+                                        and (had->>'competency')::uuid = any (r.competencies)))))
+$$;
+
 create function fv.returns_since(p_class uuid, p_since bigint) returns jsonb
 language sql stable set search_path = '' as $$
     select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(

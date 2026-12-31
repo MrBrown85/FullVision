@@ -117,7 +117,7 @@ Both read the same grade. Colin, December 30 2026: "For grade math, go with what
 6. **A level added above Extending counts as Extending, full marks.** Scores already on Extending stay there, no grade moves, and the app remembers which was clicked. A level added below Emerging counts as Emerging the same way. Only one can be added past each end like this; a second spreads what every level counts as. Rubrics given one before December 25 2026 keep what their levels count as.
 7. Any rubric change that moves past grades shows a note with how many students' grades change. Changing a scored rubric's levels asks first with the number of students, and offers a copy for new work.
 8. A Fill in the Blanks, Matching or Ordering question worth 0 points reads as it was answered, not always Right. No grade changes.
-9. **A returned grade stays returned when its work is given a rubric (December 31 2026).** The levels go on the rubric's rows, and the save returns them again there, so the student keeps them. They see Updated, and the day returned is that day. A grade changed since its Return, or with marks on the student's pages still to be returned, waits for the teacher, and until then the student sees no grade on that work.
+9. **A returned grade stays returned when its work is given a rubric (December 31 2026).** The levels go on the rubric's rows, and the student has them there too: the same grade, returned the same day, and not Updated. The server decides, and only where each row says what the student already has on one of its competencies. Where anything on the work isn't returned, the grade is a Draft, and the student sees none on that work until the next Return. Marks on their pages not returned yet stay the teacher's.
 
 ## Groups
 

@@ -21,7 +21,6 @@ import { openNoSchool } from '../layer/no-school.ts';
 import { openOwn } from '../layer/own.ts';
 import { openPrinted } from '../layer/printed.ts';
 import { openProgress } from '../layer/progress.ts';
-import { holdsGrades } from '../layer/returns.ts';
 import { openReports } from '../layer/reports.ts';
 import { openRubrics } from '../layer/rubrics.ts';
 import type { Store } from '../layer/store.ts';
@@ -113,6 +112,10 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
   const work = openAssessments({ changes, things, rubrics, teams, newId, today });
   const isOnRoster = (classId: ClassId, student: Parameters<typeof things.read<'student'>>[2]) =>
     things.read(classId, 'student', student) !== null;
+  const holdsGrades = (classId: ClassId): boolean => {
+    const its = things.read(classId, 'class', classId);
+    return Boolean(its?.studentPage) && its?.returns === 'on_return';
+  };
   const files = openFiles({ changes, store, door });
   return {
     teacher,
@@ -126,12 +129,7 @@ export function putTogether({ teacher, server, store, door, changed }: Needs) {
     noSchool: openNoSchool({ things }),
     students: openStudents({ changes, things, newId }),
     stickers: openStickers({ things, newId }),
-    marks: openMarks({
-      changes,
-      workOf: work.workOf,
-      isOnRoster,
-      holdsGrades: classId => holdsGrades(things, classId),
-    }),
+    marks: openMarks({ changes, workOf: work.workOf, isOnRoster, holdsGrades }),
     files,
     countRefused: () => store.countRefused(),
     handouts: openHandouts({ changes, things, files, newId }),

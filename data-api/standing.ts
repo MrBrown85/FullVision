@@ -4,7 +4,7 @@ import { isAlike, markKey } from '../layer/change.ts';
 import { quizFor } from '../layer/grades/for-class.ts';
 import { suggest } from '../layer/grades/quiz-scores.ts';
 import { isWithheld } from '../layer/limits.ts';
-import { holdsGrades as holds, openReturns } from '../layer/returns.ts';
+import { openReturns } from '../layer/returns.ts';
 import { copyOf } from '../layer/view.ts';
 import { text } from '../layer/reads.ts';
 import type { Cell as Place } from '../layer/work.ts';
@@ -18,7 +18,10 @@ import { isShownOn, markOn } from './separate.ts';
 const classIn = (classId: ClassId) => layer().things.read(classId, 'class', classId);
 
 /** Whether students see a grade only once it is returned. */
-export const holdsGrades = kept((classId: ClassId): boolean => holds(layer().things, classId));
+export const holdsGrades = kept((classId: ClassId): boolean => {
+  const its = classIn(classId);
+  return Boolean(its?.studentPage) && its?.returns === 'on_return';
+});
 
 /** Whether students hand in work in this class, and so whether it can be sent back for another try. */
 export const takesRevisions = kept((classId: ClassId): boolean => {

@@ -1,0 +1,33 @@
+// What a student was given goes with it when their work is given a rubric (database/functions/mark-return.sql).
+import type { Json, ThingEdit } from '../change.ts';
+import type { DemoMark, Landed } from './mark.ts';
+import type { DemoThings } from './things.ts';
+
+interface Done {
+  readonly things: readonly ThingEdit[];
+  readonly landed: Landed;
+  readonly rows: DemoThings['rows'];
+  readonly marks: ReadonlyMap<string, { readonly work: string; readonly mark: DemoMark }>;
+}
+
+const isIn = (all: Json, id: string): boolean => Array.isArray(all) && all.includes(id);
+
+/** Remembers which work each change gave another rubric, for its Undo. */
+export function followingRows(): (done: Done) => void {
+  const setBy = new Map<string, readonly string[]>();
+  return ({ things, landed, rows, marks }) => {
+    const own = things.filter(({ thing, part }) => thing === 'assessment' && part === 'rubric').map(({ id }) => id);
+    const works = own.length ? own : (setBy.get(landed.undoes ?? '') ?? []);
+    if (!works.length) return;
+    setBy.set(landed.id, works);
+    for (const { work, mark } of [...marks.values()].filter(each => works.includes(each.work))) {
+      const rubric = rows('assessment')
+        .find(({ id }) => id === work)
+        ?.put('rubric');
+      const about = rows('criterion').filter(({ put }) => put('rubric') === rubric && put('here') === true);
+      mark.followRows(landed, (criterion, competency) =>
+        about.some(({ id, put }) => (put('copyOf') ?? id) === criterion && isIn(put('competencies'), competency)),
+      );
+    }
+  };
+}
