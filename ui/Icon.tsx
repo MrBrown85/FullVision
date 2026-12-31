@@ -253,6 +253,7 @@ const DRAWINGS = {
   },
   play: { size: 14, on: 24, line: 2, shape: <path d="M7 4l13 8-13 8z" fill="currentColor" /> },
   plus: { size: 14, on: 24, line: 2.4, shape: <path d="M12 5v14M5 12h14" /> },
+  popOut: { size: 14, on: 16, line: 1.6, shape: <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" /> },
   print: {
     size: 14,
     on: 16,

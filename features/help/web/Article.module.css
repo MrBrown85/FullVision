@@ -94,6 +94,11 @@
   background: var(--bg);
 }
 
+/* Popped out, the words keep to a line that reads well, and the pictures take all the room. */
+.article :is(p, figcaption, h3, h4, h5, li:not(:has(img))) {
+  max-width: var(--words, none);
+}
+
 /* A phone's screen, at a phone's size. */
 .narrow {
   max-width: 240px;
@@ -116,6 +121,26 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+}
+
+/* A picture, which opens large. */
+.picture {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  cursor: zoom-in;
+}
+
+.picture:hover img {
+  box-shadow: 0 0 0 2px var(--link);
+}
+
+.large {
+  display: block;
+  min-height: 0;
+  max-width: 100%;
+  max-height: calc(100vh - var(--space-8) - 60px);
+  margin: 0 auto;
 }
 
 /* A video's first picture, with a play button over it. */

@@ -1,14 +1,14 @@
 import type { RefObject } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { CloseButton } from '../../../ui/CloseButton.tsx';
-import { SearchBox } from '../../../ui/SearchBox.tsx';
+import { Icon } from '../../../ui/Icon.tsx';
 import { SidePanel } from '../../../ui/SidePanel.tsx';
 import type { Article } from '../model/articles.ts';
 import { articleAt } from '../model/articles.ts';
 import css from './Help.module.css';
+import { Holds } from './Holds.tsx';
 import type { Page } from './Listing.tsx';
-import { Listing } from './Listing.tsx';
-import { OpenArticle } from './OpenArticle.tsx';
+import { Over } from './Over.tsx';
 import { Shortcuts, useQuestionMark } from './Shortcuts.tsx';
 
 /** The panel's search box, or an article's Back: where the keyboard goes as either opens. */
@@ -84,39 +84,37 @@ function Panel({ at, shown, inside, onShow, page, opener, todayAt, onReport, onG
   // Its article is of today's app. The rebuilt app's own list opens instead.
   const onArticle = (slug: string) => (slug === 'keyboard-shortcuts' ? onKeys() : onShow(slug));
   const ways = { slugs: new Set(articles.map(({ slug }) => slug)), onArticle, todayAt };
+  const [isPoppedOut, setIsPoppedOut] = useState(false);
+  const holds = (isLarge: boolean) => (
+    <Holds
+      key={shown}
+      isLarge={isLarge}
+      article={open}
+      {...{ articles, hasFailed, search, onSearch: setSearch, ways, page, onShow, onShortcuts: onKeys, onReport }}
+    />
+  );
   return (
     <SidePanel isOpen={at !== null} labelledBy={id} opener={opener} onClose={close} onGone={onGone}>
-      <div ref={inside} className={css['help']}>
-        <header className={css['head']}>
-          <div className={css['top']}>
-            <h2 id={id} tabIndex={-1} className={css['title']}>
-              Help
-            </h2>
-            <CloseButton label="Close Help" onClose={close} />
-          </div>
-          {!open && !hasFailed && <Search text={search} onType={setSearch} />}
+      {/* Whichever of the two is being read is where the keyboard goes. */}
+      <div ref={isPoppedOut ? null : inside} className={css['help']}>
+        <header className={css['top']}>
+          <h2 id={id} tabIndex={-1} className={css['title']}>
+            Help
+          </h2>
+          <button type="button" className={css['popOut']} onClick={() => setIsPoppedOut(true)}>
+            <Icon name="popOut" /> Pop Out
+          </button>
+          <CloseButton label="Close Help" onClose={close} />
         </header>
-        {/* Each article starts from its top. */}
-        <div key={shown} className={css['body']}>
-          {hasFailed && <p>Help Articles Didn’t Load</p>}
-          {open && <OpenArticle article={open} ways={ways} onBack={() => onShow('')} />}
-          {!open && articles.length > 0 && (
-            <Listing
-              articles={articles}
-              search={search.trim()}
-              page={page}
-              todayAt={todayAt}
-              onArticle={onArticle}
-              onShortcuts={onKeys}
-              onReport={onReport}
-            />
-          )}
-        </div>
+        {holds(false)}
       </div>
+      {isPoppedOut && (
+        <Over title="Help" holds="all" onClose={() => setIsPoppedOut(false)}>
+          <div ref={inside} className={css['large']}>
+            {holds(true)}
+          </div>
+        </Over>
+      )}
     </SidePanel>
   );
 }
-
-const Search = (props: { readonly text: string; readonly onType: (text: string) => void }) => (
-  <SearchBox label="Search Help" placeholder="Search Help" clearLabel="Clear Search" keepsOnEscape {...props} />
-);
