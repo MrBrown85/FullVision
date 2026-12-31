@@ -2,7 +2,6 @@
 // work only, as on the report itself. Beside every other page they are the year so far (roster.ts).
 import { kept } from './changes.ts';
 import { readToday } from './classObservations.ts';
-import { readTermShown } from './classes.ts';
 import type { ClassId, StudentId } from './ids.ts';
 import { reportGrades, termOf } from './reportGrades.ts';
 import type { RosterBadge, RosterOrder } from './roster.ts';
@@ -28,13 +27,3 @@ export const readReportEnd = (classId: ClassId, report: number) => {
   const term = termOf(classId, report);
   return term?.ends ? term : null;
 };
-
-const readFirst = kept((classId: ClassId, report: string, _today: string): boolean => {
-  const grades = reportGrades(classId, Number(report));
-  // The same class seen up to the term the Gradebook shows, null for the year so far. Only the days are asked for, no mark.
-  const until = termOf(classId, readTermShown(classId) ?? 0)?.ends || null;
-  return Boolean(grades?.isOver) && !grades?.as({ until }).isOver;
-});
-/** Whether the course is over on this report and not yet in the Gradebook: under 50% is F on the one and IE in the other. */
-export const readEndsFirst = (classId: ClassId, report: number): boolean =>
-  readFirst(classId, String(report), readToday(classId));

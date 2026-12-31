@@ -40,17 +40,17 @@ const saysF = ({ parts }: StudentReport): boolean => parts.some(part => has('F',
 const hasComment = ({ parts }: StudentReport): boolean =>
   parts.some(part => part.kind === 'comment' && part.paragraphs.length > 0);
 
-/** `endsFirst`: the course is over on this report and not yet in the Gradebook. Otherwise the two say the same. */
+/** `gradebookIe`: whose course grade the Gradebook shows as IE. An F on their report is there because the course is over on it. */
 export function toHear(
   reports: readonly StudentReport[],
   comments: readonly StudentComment[],
-  endsFirst: boolean,
+  gradebookIe: ReadonlySet<StudentId>,
 ): ToHear {
   const waiting = new Set(comments.flatMap(each => (each.isWritten && !each.isApproved ? [each.studentId] : [])));
   const those = (isOne: (report: StudentReport) => boolean) =>
     new Set(reports.filter(isOne).map(({ studentId }) => studentId));
   return {
-    saysF: those(report => endsFirst && saysF(report)),
+    saysF: those(report => gradebookIe.has(report.studentId) && saysF(report)),
     needsApproval: those(report => waiting.has(report.studentId) && hasComment(report)),
   };
 }
